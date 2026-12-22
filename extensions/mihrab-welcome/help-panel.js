@@ -52,6 +52,10 @@ const COPY = {
   title: PANEL_TITLE,
   // النائبُ يقول **بماذا أبحث** لا كيف تعمل الآليّة.
   searchPlaceholder: "ابحث عن مصطلحٍ أو اختصار… (اكتب بلا همزٍ ولا تشكيلٍ إن شئت)",
+  // ‏[WEB-24] في العرض الضيّق يُقصّ النائبُ الطويل فيضيع نصفُه الثاني، وهو التلميح: فيقصر النائب، ويُكتب
+  // التلميحُ سطرًا تحت الخانة.
+  searchPlaceholderShort: "ابحث عن مصطلحٍ أو اختصار…",
+  searchHint: "اكتب بلا همزٍ ولا تشكيلٍ إن شئت.",
   tabGlossary: "المصطلحات",
   tabKeys: "الاختصارات",
   empty: "لا نتيجةَ لهذا البحث. جرّب كلمةً أقصر.",
@@ -230,6 +234,7 @@ function buildHtml(glossary, keys, arabicDigits) {
      ‎13px‎ = ‎12‎ لا ‎11‎: الملاحظةُ تُقرأ لا تُلمَح. */
   .note { display: block; font-size: .92em; color: var(--vscode-descriptionForeground); margin-top: 2px; }
   .empty { padding: 24px 0; opacity: .7; }
+  .hint { display: none; margin: 4px 0 0; font-size: .88em; color: var(--vscode-descriptionForeground); }
   .count { margin: 6px 0 0; font-size: .88em; opacity: .7; min-height: 1.2em; }
   /* [WEB-18] اللوحةُ تُفتح بجانب ما يقرؤه المستخدم (الجولةُ عادةً)، فعلى شاشةٍ ضيّقةٍ يكون لها نصفُها.
      تحت ‎560px‎ يصير كلُّ صفٍّ بطاقة: المصطلحُ ثمّ أصلُه أو اختصارُه تحته، بلا تمريرٍ أفقيّ. والقيمةُ تبقى
@@ -242,6 +247,7 @@ function buildHtml(glossary, keys, arabicDigits) {
     td { border-bottom: 0; padding: 2px 8px; overflow-wrap: anywhere; }
     tr { padding: 6px 0; border-bottom: 1px solid var(--vscode-editorWidget-border, #8884); }
     tr:has(> td.group) { border-bottom: 0; }
+    .hint { display: block; }
   }
 </style>
 </head>
@@ -249,6 +255,8 @@ function buildHtml(glossary, keys, arabicDigits) {
 <header>
   <h1>${esc(COPY.title)}</h1>
   <input id="q" type="search" placeholder="${esc(COPY.searchPlaceholder)}" aria-label="${esc(COPY.searchPlaceholder)}">
+  <!-- التلميحُ في aria-label الخانة كاملًا، فلا يُقرأ مرّتين. -->
+  <p id="hint" class="hint" aria-hidden="true">${esc(COPY.searchHint)}</p>
   <nav role="tablist" aria-label="${esc(COPY.title)}">
     <button id="t-glossary" role="tab" aria-selected="true" aria-controls="out" tabindex="0">${esc(COPY.tabGlossary)}</button>
     <button id="t-keys" role="tab" aria-selected="false" aria-controls="out" tabindex="-1">${esc(COPY.tabKeys)}</button>
@@ -396,6 +404,13 @@ function buildHtml(glossary, keys, arabicDigits) {
     vscode.postMessage({ type: 'close' });
   });
   q.addEventListener('input', render);
+  // ‏[WEB-24] النائبُ على قدر الخانة: قصيرٌ تحت ‎560px‎ والتلميحُ سطرٌ تحتها، وكاملٌ فوقها. ويتبدّل مع العرض.
+  const narrow = window.matchMedia('(max-width: 560px)');
+  const fitPlaceholder = () => {
+    q.placeholder = narrow.matches ? COPY.searchPlaceholderShort : COPY.searchPlaceholder;
+  };
+  fitPlaceholder();
+  narrow.addEventListener('change', fitPlaceholder);
   render();
   q.focus();
 </script>

@@ -24,7 +24,7 @@ class FakeElement {
 }
 
 /** يبني الصفحةَ ويشغّل نصَّها، ويعيد عناصرَها المسمّاة. */
-function page(glossary, keys) {
+function page(glossary, keys, opts = {}) {
   const html = H.buildHtml(glossary, keys);
   const script = /<script nonce="[^"]+">([\s\S]*)<\/script>/.exec(html)[1];
   const els = {};
@@ -41,7 +41,13 @@ function page(glossary, keys) {
     if (acquired++) throw new Error("acquireVsCodeApi مرّتين");
     return { postMessage: (m) => posted.push(JSON.parse(JSON.stringify(m))) };
   };
-  vm.runInNewContext(script, { document, acquireVsCodeApi });
+  // ‏matchMedia مزيَّف: ‏`opts.narrow` عرضُ البداية، و‏`els.resize(narrow)` يبدّله ويُطلق ‏change.
+  const mq = { matches: !!opts.narrow, on: [], addEventListener(t, f) { if (t === "change") this.on.push(f); } };
+  const window = { matchMedia: (q) => { mqQuery.push(q); return mq; } };
+  const mqQuery = [];
+  vm.runInNewContext(script, { document, acquireVsCodeApi, window });
+  els.resize = (narrow) => { mq.matches = narrow; mq.on.forEach((f) => f({ matches: narrow })); };
+  els.mqQuery = mqQuery;
   // الحدثُ من عنصرٍ بعينه (‏`target`)، افتراضُه خانةُ البحث: الصفحةُ تضع التركيزَ فيها عند الفتح.
   els.keydown = (key, opts = {}) => (docOn.keydown || []).forEach((f) =>
     f({ key, target: "target" in opts ? opts.target : els.q, isComposing: !!opts.isComposing, preventDefault() {} }));
@@ -218,4 +224,27 @@ test("‏[WEB-23] رسالةُ الإغلاق من الصفحة تُغلق ال�
   assert.strictEqual(disposed, 0);
   handler({ type: "close" });
   assert.strictEqual(disposed, 1);
+});
+
+test("‏[WEB-24] النائبُ على قدر الخانة: كاملٌ في العريض، وقصيرٌ في الضيّق والتلميحُ سطرٌ تحتها", () => {
+  const wide = page([], []);
+  assert.deepStrictEqual(wide.mqQuery, ["(max-width: 560px)"], "العتبةُ نفسُها التي تصير بها الصفوفُ بطاقات");
+  assert.strictEqual(wide.q.placeholder, H.COPY.searchPlaceholder);
+  wide.resize(true);
+  assert.strictEqual(wide.q.placeholder, H.COPY.searchPlaceholderShort, "يتبدّل مع تضييق اللوحة");
+  wide.resize(false);
+  assert.strictEqual(wide.q.placeholder, H.COPY.searchPlaceholder, "ويعود مع توسيعها");
+  assert.strictEqual(page([], [], { narrow: true }).q.placeholder, H.COPY.searchPlaceholderShort, "ويُفتح ضيّقًا قصيرًا");
+  // القصيرُ والتلميحُ معًا يقولان ما يقوله الكامل، لا أقلّ.
+  assert.ok(H.COPY.searchPlaceholder.startsWith(H.COPY.searchPlaceholderShort));
+  assert.ok(H.COPY.searchPlaceholder.includes(H.COPY.searchHint.replace(/\.$/, "")));
+});
+
+test("‏[WEB-24] سطرُ التلميح يظهر في الضيّق وحدَه، ولا يُقرأ مرّتين", () => {
+  const html = H.buildHtml([], []);
+  assert.ok(html.includes(`<p id="hint" class="hint" aria-hidden="true">${H.COPY.searchHint}</p>`));
+  assert.ok(/\n  \.hint \{ display: none;/.test(html), "مخفيٌّ في العريض");
+  const m = /@media \(max-width: 560px\) \{([\s\S]*?)\n  \}/.exec(html);
+  assert.ok(/\.hint \{ display: block; \}/.test(m[1]), "ظاهرٌ في الضيّق");
+  assert.ok(html.includes(`aria-label="${H.COPY.searchPlaceholder}"`), "والخانةُ تُسمّى بالنصّ الكامل");
 });

@@ -70,11 +70,61 @@
     "why": "[WEB-18] صفُّ العناوين بلا صنفٍ لا تُخفيه البطاقات، فيظهر «المصطلح بالإنجليزيّة» سطرين فوق بطاقةٍ لا أعمدةَ فيها."
   },
   {
+    "id": "help-hint-never-shown",
+    "guardFile": "extensions/mihrab-welcome/help-panel.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/help-panel.page.test.js",
+    "file": "extensions/mihrab-welcome/help-panel.js",
+    "old": "    .hint { display: block; }\n",
+    "new": "",
+    "expect": "سطرُ التلميح يظهر في الضيّق",
+    "why": "[WEB-24] النائبُ قصيرٌ والسطرُ مخفيّ: يضيع التلميحُ في العرض الضيّق كما كان."
+  },
+  {
+    "id": "help-hint-no-resize",
+    "guardFile": "extensions/mihrab-welcome/help-panel.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/help-panel.page.test.js",
+    "file": "extensions/mihrab-welcome/help-panel.js",
+    "old": "  narrow.addEventListener('change', fitPlaceholder);\n",
+    "new": "",
+    "expect": "النائبُ على قدر الخانة",
+    "why": "[WEB-24] اللوحةُ تُضيَّق أو تُوسَّع وهي مفتوحة، والنائبُ على عرض الفتح: مقصوصٌ أو ناقص."
+  },
+  {
+    "id": "help-hint-placeholder-full",
+    "guardFile": "extensions/mihrab-welcome/help-panel.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/help-panel.page.test.js",
+    "file": "extensions/mihrab-welcome/help-panel.js",
+    "old": "    q.placeholder = narrow.matches ? COPY.searchPlaceholderShort : COPY.searchPlaceholder;\n",
+    "new": "    q.placeholder = COPY.searchPlaceholder;\n",
+    "expect": "النائبُ على قدر الخانة",
+    "why": "[WEB-24] النائبُ الطويلُ يُقصّ في الخانة الضيّقة فيضيع التلميح، والسطرُ تحتها يكرّره."
+  },
+  {
+    "id": "help-hint-read-twice",
+    "guardFile": "extensions/mihrab-welcome/help-panel.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/help-panel.page.test.js",
+    "file": "extensions/mihrab-welcome/help-panel.js",
+    "old": "<p id=\"hint\" class=\"hint\" aria-hidden=\"true\">",
+    "new": "<p id=\"hint\" class=\"hint\">",
+    "expect": "سطرُ التلميح يظهر في الضيّق",
+    "why": "[WEB-24] قارئُ الشاشة يقرأ التلميحَ مرّتين: في اسم الخانة ثمّ في السطر تحتها."
+  },
+  {
+    "id": "help-hint-threshold",
+    "guardFile": "extensions/mihrab-welcome/help-panel.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/help-panel.page.test.js",
+    "file": "extensions/mihrab-welcome/help-panel.js",
+    "old": "  const narrow = window.matchMedia('(max-width: 560px)');\n",
+    "new": "  const narrow = window.matchMedia('(max-width: 700px)');\n",
+    "expect": "النائبُ على قدر الخانة",
+    "why": "[WEB-24] عتبةٌ غيرُ عتبة البطاقات: بين العرضين جدولٌ بنائبٍ قصيرٍ وتلميحٍ مخفيّ."
+  },
+  {
     "id": "help-narrow-dropped",
     "guardFile": "extensions/mihrab-welcome/help-panel.page.test.js",
     "guard": "node --test extensions/mihrab-welcome/help-panel.page.test.js",
     "file": "extensions/mihrab-welcome/help-panel.js",
-    "old": "  /* [WEB-18] اللوحةُ تُفتح بجانب ما يقرؤه المستخدم (الجولةُ عادةً)، فعلى شاشةٍ ضيّقةٍ يكون لها نصفُها.\n     تحت ‎560px‎ يصير كلُّ صفٍّ بطاقة: المصطلحُ ثمّ أصلُه أو اختصارُه تحته، بلا تمريرٍ أفقيّ. والقيمةُ تبقى\n     ‎<bdi>‎ داخليًّا في خليّةٍ ‎rtl‎، فتصطفّ يمينًا تحت مصطلحها. وصفُّ العناوين يُخفى عن العين وحدَها: قارئُ\n     الشاشة يقرأ كلَّ خليّةٍ بعنوان عمودها، وبلا الصفّ تُقرأ بلا عنوان. وصفُّ المجموعة عنوانٌ لما تحته لا بطاقة. */\n  @media (max-width: 560px) {\n    table, tbody, tr, td { display: block; width: auto; }\n    tr.head { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;\n              clip-path: inset(50%); white-space: nowrap; border: 0; }\n    td { border-bottom: 0; padding: 2px 8px; overflow-wrap: anywhere; }\n    tr { padding: 6px 0; border-bottom: 1px solid var(--vscode-editorWidget-border, #8884); }\n    tr:has(> td.group) { border-bottom: 0; }\n  }\n",
+    "old": "  /* [WEB-18] اللوحةُ تُفتح بجانب ما يقرؤه المستخدم (الجولةُ عادةً)، فعلى شاشةٍ ضيّقةٍ يكون لها نصفُها.\n     تحت ‎560px‎ يصير كلُّ صفٍّ بطاقة: المصطلحُ ثمّ أصلُه أو اختصارُه تحته، بلا تمريرٍ أفقيّ. والقيمةُ تبقى\n     ‎<bdi>‎ داخليًّا في خليّةٍ ‎rtl‎، فتصطفّ يمينًا تحت مصطلحها. وصفُّ العناوين يُخفى عن العين وحدَها: قارئُ\n     الشاشة يقرأ كلَّ خليّةٍ بعنوان عمودها، وبلا الصفّ تُقرأ بلا عنوان. وصفُّ المجموعة عنوانٌ لما تحته لا بطاقة. */\n  @media (max-width: 560px) {\n    table, tbody, tr, td { display: block; width: auto; }\n    tr.head { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;\n              clip-path: inset(50%); white-space: nowrap; border: 0; }\n    td { border-bottom: 0; padding: 2px 8px; overflow-wrap: anywhere; }\n    tr { padding: 6px 0; border-bottom: 1px solid var(--vscode-editorWidget-border, #8884); }\n    tr:has(> td.group) { border-bottom: 0; }\n    .hint { display: block; }\n  }\n",
     "new": "",
     "expect": "يصير كلُّ صفٍّ بطاقة",
     "why": "[WEB-18] بلا البطاقات يُعصَر الجدولُ في نصف شاشةٍ ضيّقة فيلتفّ كلُّ عمودٍ كلمةً كلمة."
