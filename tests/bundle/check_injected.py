@@ -2676,6 +2676,29 @@ def _layout_control_order():
                          "(الرئيسيُّ ‏icon قبل toggled، والثانويُّ بعده)")
 
 
+# اتّجاهُ النافذة المنفصلة [T168]: يُنسخ dir مع class من حاوية المنضدة. المُصغِّرُ يعيد تسمية trackAttributes والحاوية
+# (‏`hjt(this.layoutService.mainContainer,i,["class"])` في 1.143.18245)، ويُبقي ‏`this.layoutService.mainContainer` والمصفوفة.
+# والسطرُ في حزمتين من مصدرٍ واحد: المنضدة ونافذةُ الوكلاء (‏sessions.desktop.main.js)، فيُقرأ في كلتيهما.
+_AUX_TRACK = re.compile(r'\(this\.layoutService\.mainContainer,[\w$]+,(\[[^\]]*\])\)')
+
+
+_AUX_SESSIONS_JS = _bundle_pair((*_SESSIONS_DIR, _SESSIONS_ENTRY + ".js"))
+
+
+def _aux_track_bundles():
+    """حزمةُ المنضدة (‏JS) وحزمةُ نافذة الوكلاء (‏out/vs/sessions/…)، من الحزمة أو من ناتج التصغير كلتاهما."""
+    return [JS, _AUX_SESSIONS_JS]
+
+
+@check("النافذةُ المنفصلة في الحزمة تنسخ من حاوية المنضدة class وdir معًا، لا class وحده، في المنضدة ونافذة الوكلاء [T168]")
+def _aux_window_dir():
+    for path in _aux_track_bundles():
+        assert os.path.isfile(path), f"لا شيفرةَ مجمَّعة: {path}"
+        got = _AUX_TRACK.findall(open(path, encoding="utf-8", errors="replace").read())
+        assert got == ['["class","dir"]'], (f"ما يُنسخ من حاوية المنضدة إلى النافذة المنفصلة في {os.path.basename(path)} "
+                                            f"{got} لا ['[\"class\",\"dir\"]'] — لم تصل الرقعة، أو تغيّر شكلُ التصغير")
+
+
 def main():
     print("═══ L2: تأكيدات الحزمة المشحونة ═══")
     packaged = os.path.isdir(OUT)
