@@ -18,7 +18,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: macos-14, art: mihrab-arm64-macOS }
+          - { os: macos-15, art: mihrab-arm64-macOS }
+          - { os: macos-26, art: mihrab-arm64-macOS }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:

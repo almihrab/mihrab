@@ -19,7 +19,9 @@ run() {
   rm -rf /tmp/ud /tmp/ext; mkdir -p /tmp/ud/User; echo "{$D$2}" > /tmp/ud/User/settings.json
   (./bg 0 0 0 &); sleep 2
   ("$EXE" --inspect=$((P+100)) --remote-debugging-port=$P --user-data-dir=/tmp/ud --extensions-dir=/tmp/ext --use-mock-keychain --folder-uri "file://$W" > "out/$OS-$1-app.log" 2>&1 &)
-  perl -e "alarm 150; exec @ARGV" node spike/t172/pts.mjs $P > "out/$OS-$1-pts.json"; perl -e "alarm 60; exec @ARGV" node spike/t172/gpu.mjs $((P+100)) > "out/$OS-$1-gpu.json"; SW=$(node -e "console.log(JSON.parse(require('fs').readFileSync('out/$OS-$1-pts.json','utf8')).sw||0)")
+  perl -e "alarm 150; exec @ARGV" node spike/t172/pts.mjs $P > "out/$OS-$1-pts.json"; perl -e "alarm 60; exec @ARGV" node spike/t172/gpu.mjs $((P+100)) > "out/$OS-$1-gpu.json"
+  if [ -n "${3:-}" ]; then perl -e "alarm 60; exec @ARGV" node spike/t172/act.mjs $((P+100)) $3 > "out/$OS-$1-act.json"; cat "out/$OS-$1-act.json" >> out/verdicts.txt; perl -e "alarm 150; exec @ARGV" node spike/t172/pts.mjs $P top > "out/$OS-$1-pts.json"; fi
+  SW=$(node -e "console.log(JSON.parse(require('fs').readFileSync('out/$OS-$1-pts.json','utf8')).sw||0)")
   osascript -e "tell application \"System Events\" to set frontmost of (first process whose unix id is $(pgrep -f "$A/Contents/MacOS/" | head -1)) to true" 2>/dev/null; sleep 2
   screencapture -x -t bmp "out/$OS-$1-black.bmp"; screencapture -x "out/$OS-$1-black.png"
   pkill -9 -x bg; (./bg 255 255 255 &); sleep 3
@@ -34,9 +36,11 @@ run() {
   node -e "const g = JSON.parse(require('fs').readFileSync('out/$OS-$1-gpu.json', 'utf8')); console.log('$OS-$1 gpu_compositing=' + g.feature?.gpu_compositing, JSON.stringify(g.devices ?? g.error ?? ''))" | tee -a out/verdicts.txt
   rm -f out/$OS-$1-*.bmp
 }
-run dark-blur ""
-run light-blur ',"workbench.colorTheme":"محراب الفاتحة"'
-run dark-clear ',"mihrab.appearance.windowBackdrop":"clear"'
-run dark-none ',"mihrab.appearance.windowBackdrop":"none"'
+run dark-blur-fs "" fs
+run light-blur-fs ',"workbench.colorTheme":"محراب الفاتحة"' fs
+run dark-clear-fs ',"mihrab.appearance.windowBackdrop":"clear"' fs
+run dark-none-fs ',"mihrab.appearance.windowBackdrop":"none"' fs
+run dark-clear-resize ',"mihrab.appearance.windowBackdrop":"clear"' resize
+run dark-blur-resize "" resize
 pkill -9 -f "$A/Contents/MacOS"; pkill -9 -x bg
 exit 0

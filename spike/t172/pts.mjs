@@ -1,6 +1,6 @@
 // نقاطُ القياس على الشاشة [T172]: الفجوةُ تحت شريط العنوان، والفجوةُ بين شريط النشاط وما يليه، ونقطةٌ داخل المحرّر.
 // الاستعمال: node pts.mjs <منفذ> ← JSON بإحداثيّات الشاشة بالنقاط، ومعها devicePixelRatio وأبعادُ الشاشة.
-const port = process.argv[2];
+const [port, top] = process.argv.slice(2);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let t;
 for (let i = 0; i < 120 && !t; i++) {
@@ -24,6 +24,7 @@ const r = await ev(`(() => {
 	if (tb && ed && ed.t - tb.b >= 2) pts.push(P('gap-under-titlebar', (ed.l + ed.r) / 2, (tb.b + ed.t) / 2));
 	const nb = [ed, sb].filter(Boolean).filter(x => x.r <= ab.l - 2).sort((a, b) => b.r - a.r)[0];
 	if (ab && nb) pts.push(P('gap-beside-activitybar', (nb.r + ab.l) / 2, (ab.t + ab.b) / 2));
+	if (${JSON.stringify(top === 'top')}) { pts.push({ name: 'screen-top-2', x: Math.round(screen.width / 2), y: 2 }, { name: 'screen-top-12', x: Math.round(screen.width / 2), y: 12 }, { name: 'screen-top-30', x: Math.round(screen.width / 2), y: 30 }); }
 	if (ed) pts.push(P('inside-editor', (ed.l + ed.r) / 2, (ed.t + ed.b) / 2));
 	const st = getComputedStyle(document.querySelector('.monaco-workbench'));
 	return { reducedTransparency: matchMedia('(prefers-reduced-transparency: reduce)').matches, shellBg: getComputedStyle(document.querySelector('.monaco-workbench')).backgroundColor, dpr: devicePixelRatio, sw: screen.width, sh: screen.height, backdrop: st.getPropertyValue('--mihrab-window-backdrop').trim(),
