@@ -2,7 +2,7 @@
 # الاستعمال: bash mac.sh <اسم المشغّل>. البناءُ في art/ (x64 على Intel، وarm64 على arm).
 set -uo pipefail
 OS=$1; mkdir -p out unz; { sw_vers; uname -m; sysctl -n machdep.cpu.brand_string; } > out/env-$OS.txt 2>&1
-defaults write com.apple.universalaccess reduceTransparency -bool false; sudo defaults write /Users/runner/Library/Preferences/com.apple.universalaccess reduceTransparency -bool false 2>/dev/null; killall cfprefsd 2>/dev/null
+{ echo "-- write"; defaults write com.apple.universalaccess reduceTransparency -bool false; echo "rc=$?"; sudo defaults write /Users/runner/Library/Preferences/com.apple.universalaccess reduceTransparency -bool false; echo "sudo rc=$?"; killall cfprefsd; } >> out/env-$OS.txt 2>&1
 defaults read com.apple.universalaccess >> out/env-$OS.txt 2>&1
 swiftc -O -o bg spike/t172/bg.swift 2>> out/env-$OS.txt || exit 1
 ditto -xk "$(find art -name '*.zip' | head -1)" unz
@@ -29,7 +29,7 @@ run() {
     const f = c => JSON.parse(require('fs').readFileSync('out/$OS-$1-' + c + '.json', 'utf8')).at;
     const p = JSON.parse(require('fs').readFileSync('out/$OS-$1-pts.json', 'utf8'));
     const b = f('black'), w = f('white');
-    console.log('$OS-$1', p.backdrop || '-', p.cls, 'dpr=' + p.dpr, b.map((x, i) => x.name + ' ' + (100 * w[i].rgb.reduce((s, v, k) => s + v - x.rgb[k], 0) / 765).toFixed(1) + '% (' + x.rgb + ' / ' + w[i].rgb + ')').join(' · '));
+    console.log('$OS-$1', p.backdrop || '-', p.cls, 'rt=' + p.reducedTransparency, 'shell=' + p.shellBg, 'dpr=' + p.dpr, b.map((x, i) => x.name + ' ' + (100 * w[i].rgb.reduce((s, v, k) => s + v - x.rgb[k], 0) / 765).toFixed(1) + '% (' + x.rgb + ' / ' + w[i].rgb + ')').join(' · '));
   " | tee -a out/verdicts.txt
   rm -f out/$OS-$1-*.bmp
 }

@@ -26,7 +26,7 @@ const r = await ev(`(() => {
 	if (ab && nb) pts.push(P('gap-beside-activitybar', (nb.r + ab.l) / 2, (ab.t + ab.b) / 2));
 	if (ed) pts.push(P('inside-editor', (ed.l + ed.r) / 2, (ed.t + ed.b) / 2));
 	const st = getComputedStyle(document.querySelector('.monaco-workbench'));
-	return { dpr: devicePixelRatio, sw: screen.width, sh: screen.height, backdrop: st.getPropertyValue('--mihrab-window-backdrop').trim(),
+	return { reducedTransparency: matchMedia('(prefers-reduced-transparency: reduce)').matches, shellBg: getComputedStyle(document.querySelector('.monaco-workbench')).backgroundColor, dpr: devicePixelRatio, sw: screen.width, sh: screen.height, backdrop: st.getPropertyValue('--mihrab-window-backdrop').trim(),
 		cls: [...document.querySelector('.monaco-workbench').classList].filter(c => /^(vs|vs-dark|hc-black|hc-light)$/.test(c)).join(' '),
 		rects: { tb, ed, ab, sb }, pts };
 })()`);
