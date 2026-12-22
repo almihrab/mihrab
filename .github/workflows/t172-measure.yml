@@ -1,0 +1,33 @@
+# قياسٌ مؤقّت [T172]: زجاجُ ماك على Intel مقابل arm64، على بناء main. لا يُدمج.
+name: قياس — T172
+on:
+  push:
+    branches: [spike/t172-measure]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: t172-measure
+  cancel-in-progress: true
+env:
+  RUN: "50982656691"
+  GH_TOKEN: ${{ github.token }}
+jobs:
+  mac:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-15-intel, art: mihrab-x64-macOS }
+          - { os: macos-15, art: mihrab-arm64-macOS }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: gh run download "$RUN" -R "$GITHUB_REPOSITORY" -n ${{ matrix.art }} -D art
+      - run: bash spike/t172/mac.sh ${{ matrix.os }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "t172-${{ matrix.os }}", path: out, retention-days: 7 }
