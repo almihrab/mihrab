@@ -27,7 +27,7 @@ const r = await ev(`(() => {
 	if (ed) pts.push(P('inside-editor', (ed.l + ed.r) / 2, (ed.t + ed.b) / 2));
 	const st = getComputedStyle(document.querySelector('.monaco-workbench'));
 	return { reducedTransparency: matchMedia('(prefers-reduced-transparency: reduce)').matches, shellBg: getComputedStyle(document.querySelector('.monaco-workbench')).backgroundColor, dpr: devicePixelRatio, sw: screen.width, sh: screen.height, backdrop: st.getPropertyValue('--mihrab-window-backdrop').trim(),
-		cls: [...document.querySelector('.monaco-workbench').classList].filter(c => /^(vs|vs-dark|hc-black|hc-light)$/.test(c)).join(' '),
+		cls: [...document.querySelector('.monaco-workbench').classList].filter(c => /^(vs|vs-dark|hc-black|hc-light|floating-panels|modern-ui-frosted-glass)$/.test(c)).join(' '),
 		rects: { tb, ed, ab, sb }, pts };
 })()`);
 console.log(JSON.stringify(r));
