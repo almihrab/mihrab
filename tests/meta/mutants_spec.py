@@ -18,7 +18,8 @@
   · معرّفًا مكرَّرًا عبر الملفّات، أو مُصابًا في ملفّ حارسٍ غيرِ حارسه؛
   · ملفًّا غيرَ مرتَّب، أو فارغًا، أو ليس مصفوفة؛ أو ملفًّا لا ينتهي بـ`.json` في المجلّد (بقايا تعارض)؛
   · ‏`_meta.json` غائبًا أو فيه `mutants`؛ أو `tests/meta/mutants.json` (الشكلَ القديم) حاضرًا؛
-  · خطّةَ `--fix` لم تتمّ (انقطع وهو ينقل: يُتمّها `--fix` التالي).
+  · خطّةَ `--fix` لم تتمّ (انقطع وهو ينقل: يُتمّها `--fix` التالي)؛
+  · مفتاحًا لا يعرفه أحد (‏`platfrom` خطأً يُتجاهَل فيُزرع المُصابُ حيث لا يُقاس)، أو `platform` غيرَ النصّ "linux" [T196].
 
     python tests/meta/mutants_spec.py          # يتحقّق
     python tests/meta/mutants_spec.py --fix    # يضع كلَّ مُصابٍ في ملفّ حارسه ويرتّب (وبعد حلّ تعارضٍ فيها)
@@ -42,6 +43,10 @@ FIXING = "tests/meta/.mutants-fixing"
 PLAN = "plan.json"
 # الشكلُ القديم: ملفٌّ واحد. يُرفَض وجودُه — إعادةُ أساسِ فرعٍ قديمٍ تُبقيه فتضيع مُصاباتُه بصمت.
 LEGACY = "tests/meta/mutants.json"
+# مفاتيحُ المُصاب. و`platform` [T196]: مُصابٌ لا يقيسه حارسُه إلّا على تلك المنصّة (صلاحيّاتُ لينكس، dash) —
+# يُتخطّى في غيرها «لم يُزرَع (مُعلَن)» لا أخضرَ كاذبًا، ولا يُغطّي حارسَه هناك.
+KEYS = {"id", "guardFile", "guard", "file", "old", "new", "expect", "why", "sec", "requires", "platform"}
+PLATFORMS = {"linux"}
 
 
 class SpecError(Exception):
@@ -122,6 +127,11 @@ def load(root=ROOT, *, check_order=True):
                 continue
             if path_for(gf) != rel:
                 bad.append(f"{rel}: ‏`{mid}` حارسُه {gf} — مكانُه {path_for(gf)}")
+            unknown = sorted(set(m) - KEYS)
+            if unknown:
+                bad.append(f"{rel}: ‏`{mid}` فيه مفتاحٌ مجهول {', '.join(unknown)} — يُتجاهَل بصمت")
+            if "platform" in m and (not isinstance(m["platform"], str) or m["platform"] not in PLATFORMS):
+                bad.append(f"{rel}: ‏`{mid}` ‏`platform` = {m['platform']!r} — لا يُقبَل إلّا {', '.join(sorted(PLATFORMS))}")
             if mid in owner:
                 bad.append(f"معرّفٌ مكرَّر `{mid}`: في {owner[mid]} و{rel}")
             owner.setdefault(mid, rel)

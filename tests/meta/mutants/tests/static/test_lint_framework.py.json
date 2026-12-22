@@ -100,6 +100,36 @@
     "why": "طفرةٌ تُصيب المنبعَ تُعدّ «ملفًّا غائبًا» في كلّ نسخة عملٍ بلا ‎.upstream: يحمرّ CI السريعُ على ما ليس عطبًا."
   },
   {
+    "id": "spec-keys-drift",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/meta/mutants_spec.mjs",
+    "old": "\"sec\", \"requires\", \"platform\"]);",
+    "new": "\"sec\", \"requires\", \"platform\", \"os\"]);",
+    "expect": "واحدةٌ في المحمِّلَين",
+    "why": "[T196] مفتاحٌ يُضاف لمحمِّلٍ وحدَه."
+  },
+  {
+    "id": "spec-mjs-platform-any",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/meta/mutants_spec.mjs",
+    "old": "if (\"platform\" in m && !PLATFORMS.has(m.platform)) bad.push",
+    "new": "if (false) bad.push",
+    "expect": "غيرَ linux",
+    "why": "[T196] محمِّلُ node يقبل منصّةً مجهولة."
+  },
+  {
+    "id": "spec-mjs-unknown-key",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/meta/mutants_spec.mjs",
+    "old": "if (unknown.length) bad.push",
+    "new": "if (false) bad.push",
+    "expect": "platfrom",
+    "why": "[T196] محمِّلُ node يقبل مفتاحًا خطأً."
+  },
+  {
     "id": "tst05-mjs-dup",
     "guardFile": "tests/static/test_lint_framework.py",
     "guard": "python tests/static/test_lint_framework.py",
@@ -168,6 +198,46 @@
     "new": "  if (false)",
     "expect": "محمِّلُ node يرفض خطّةَ",
     "why": "[TST-05] `mutation.mjs` يزرع في سجلٍّ لم يتمّ نقلُه."
+  },
+  {
+    "id": "spec-keys-drift-py",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/meta/mutants_spec.py",
+    "old": "\"sec\", \"requires\", \"platform\"}",
+    "new": "\"sec\", \"requires\", \"platform\", \"os\"}",
+    "expect": "واحدةٌ في المحمِّلَين",
+    "why": "[T196] مفتاحٌ يُضاف لمحمِّل بايثون وحدَه."
+  },
+  {
+    "id": "spec-py-platform-any",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/meta/mutants_spec.py",
+    "old": "if \"platform\" in m and (not isinstance(m[\"platform\"], str) or m[\"platform\"] not in PLATFORMS):",
+    "new": "if False:",
+    "expect": "غيرَ linux",
+    "why": "[T196] منصّةٌ لا يعرفها المشغّلُ تُتخطّى في كلّ مكان فلا تُقاس."
+  },
+  {
+    "id": "spec-py-platform-type",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/meta/mutants_spec.py",
+    "old": "(not isinstance(m[\"platform\"], str) or m[\"platform\"] not in PLATFORMS)",
+    "new": "(m[\"platform\"] not in PLATFORMS)",
+    "expect": "unhashable type",
+    "why": "[T196] قائمةٌ في platform ترمي TypeError بدل رفضٍ يسمّي المُصاب. والمتوقَّعُ نصُّ الانهيار نفسِه: ‏py_load لا يلتقط إلّا SpecError."
+  },
+  {
+    "id": "spec-py-unknown-key",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/meta/mutants_spec.py",
+    "old": "            if unknown:\n",
+    "new": "            if False:\n",
+    "expect": "platfrom",
+    "why": "[T196] مفتاحٌ مكتوبٌ خطأً يُتجاهَل فيُزرع المُصابُ حيث لا يُقاس."
   },
   {
     "id": "tst05-dup-unchecked",

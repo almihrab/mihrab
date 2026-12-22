@@ -47,7 +47,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, posix, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { dumpText, failureText, makeNorm, parseTimeout, tail } from "./dump_norm.mjs";
-import { DIR as SPEC_DIR, LEGACY, META, loadSpec } from "./mutants_spec.mjs";
+import { DIR as SPEC_DIR, LEGACY, META, coveredGuards, elsewhere, loadSpec } from "./mutants_spec.mjs";
 import { byGuardFilter, changedPaths, jsImports, planChanged, specAt } from "./changed.mjs";
 import { classify, entryHash, fingerprintOf, groupByGuard, runBlocks } from "./baseline_plan.mjs";
 
@@ -229,11 +229,8 @@ for (const m of runSh.matchAll(/for _ext in (.+); do/g)) {
 }
 for (const d of extDirs) guardsInRun.add(d);
 
-// مُصابٌ على ملفٍّ داخل امتدادٍ يُغطّي أمرَ `node --test` الخاصَّ به.
-const covered = new Set(spec.mutants.map(m => m.guardFile));
-for (const d of extDirs) {
-  if (spec.mutants.some(m => m.guardFile.startsWith(d + "/"))) covered.add(d);
-}
+// مُصابٌ على ملفٍّ داخل امتدادٍ يُغطّي أمرَ `node --test` الخاصَّ به، ومُصابُ منصّةٍ لا يُغطّي (‏coveredGuards [T196]).
+const covered = coveredGuards(spec.mutants, extDirs);
 const declaredUncovered = new Map((spec.uncovered || []).map(u => [u.guardFile, u.why]));
 let rc = 0;
 
@@ -472,6 +469,7 @@ const skip = (m, why) => dump(m, `‹لم يُزرَع: ${why}›`);
 // وتحت `MIHRAB_REQUIRE_UPSTREAM=1` — حيث المنبعُ مفروضٌ حاضرًا — غيابُه فشلٌ لا تخطٍّ.
 const REQUIRE_UP = (process.env.MIHRAB_REQUIRE_UPSTREAM || "").trim() === "1";
 const needs = [];
+const otherOs = [];  // ‏`platform` غيرُ هذه المنصّة [T196]: يُقاس حيث هي
 // بصمةُ الشجرة بين التشغيلات [TST-08]: ما يتركه تشغيلٌ في الشجرة (ملفٌّ جديد، أو محتوًى تغيّر في ملفٍّ معدَّلٍ
 // أو غيرِ متتبَّع، أو ملفٌّ متجاهَلٌ جديدٌ أو محذوف) يُعيد الأساسَ قبل المُصاب التالي. ‏`--no-optional-locks`: ‏`git
 // status` لا يكتب الفهرس. و`--untracked-files=all`: الملفُّ الجديدُ داخل مجلّدٍ غيرِ متتبَّعٍ أو متجاهَلٍ يُرى بمفرده
@@ -494,6 +492,12 @@ const ctx = new Map();  // ‏id ⇒ { file, origBuf, original }: ما قرأه 
 const io = {
   note: text => console.log(`\n  ${text}`),
   prepare: m => {
+    if (elsewhere(m, process.platform)) {
+      otherOs.push(m.id);
+      console.log(`  ⏭️  ${m.id}: يُقاس على ${m.platform} وحدَه، فلم يُزرَع هنا (مُعلَن)`);
+      skip(m, `يُقاس على ${m.platform}`);
+      return false;
+    }
     const absent = reqList(m).filter(r => typeof r !== "string" || !existsSync(join(ROOT, r)));
     if (absent.length) {
       if (REQUIRE_UP) { rc = 1; console.log(`  ❌ ${m.id}: يحتاج ${absent.join("، ")} والمنبعُ مطلوب (MIHRAB_REQUIRE_UPSTREAM=1)`); skip(m, "منبعٌ مطلوبٌ غائب"); return false; }
@@ -602,25 +606,29 @@ if (touchedSite) {
   else { console.log(`\n  ❌ تعذّرت إعادةُ بناء site/public/ (خرج ${b.status}) — المخرَجُ في حالة آخرِ مُصاب`); rc = rc || 1; }
 }
 
-if (needs.length) {
-  console.log(`\n  ⏭️  لم يُزرَع لغياب \`.upstream\`: ${needs.length} — يُقاس حيث المنبعُ حاضر: ${needs.join("، ")}`);
+if (otherOs.length) console.log(`\n  ⏭️  لم يُزرَع لأنّه لمنصّةٍ أخرى: ${otherOs.length} — ${otherOs.join("، ")}`);
+if (needs.length) console.log(`\n  ⏭️  لم يُزرَع لغياب \`.upstream\`: ${needs.length} — يُقاس حيث المنبعُ حاضر: ${needs.join("، ")}`);
+// مُتخطًّى لغياب المنبع أو لأنّه لمنصّةٍ أخرى: لم يُقَس، ويُعدّ كذلك في كلّ خلاصة.
+const unplanted = needs.length + otherOs.length;
+if (unplanted) {
   // مرشِّحٌ كلُّ ما اختاره مُتخطًّى أخضرُ لم يقِس شيئًا — كالمرشِّح الذي لا يطابق شيئًا.
-  if (needs.length === selected.length) {
-    console.log("\n╚══ ⏭️  لم يُزرَع مُصابٌ واحد — لا يُقرأ أخضرَ ══╝");
+  if (unplanted === selected.length) {
+    const where = [...new Set(spec.mutants.filter(m => otherOs.includes(m.id)).map(m => m.platform))];
+    console.log(`\n╚══ ⏭️  لم يُزرَع مُصابٌ واحد — لا يُقرأ أخضرَ${where.length ? ` (يُقاس على ${where.join("، ")})` : ""} ══╝`);
     process.exit(2);
   }
 }
 // ‏`--changed` لا يطبع «كلُّ حارسٍ مُغطًّى»: قاس ما اختار وحده، ويقول كم ترك.
 if (CHANGED) {
   const left = spec.mutants.length - selected.length;
-  const ran = selected.length - needs.length;
+  const ran = selected.length - unplanted;
   console.log(rc === 0
-    ? `\n╚══ ✅ ${ran} مُصابًا يمسّه التغييرُ شوهد يحمرّ — ولم يُقَس ${left}${needs.length ? ` (و${needs.length} لم يُزرَع لغياب المنبع)` : ""}: تغذيةٌ لا إثبات ══╝`
+    ? `\n╚══ ✅ ${ran} مُصابًا يمسّه التغييرُ شوهد يحمرّ — ولم يُقَس ${left}${unplanted ? ` (${[needs.length && `${needs.length} لغياب المنبع`, otherOs.length && `${otherOs.length} لمنصّةٍ أخرى`].filter(Boolean).join(" و")} لم يُزرَع)` : ""}: تغذيةٌ لا إثبات ══╝`
     : "\n╚══ ❌ حارسٌ لا يفشل، أو تغطيةٌ ناقصة ══╝");
   process.exit(rc);
 }
-if (rc === 0 && needs.length) {
-  console.log(`\n╚══ ✅ ${selected.length - needs.length} مُصابًا زُرع فشوهد يحمرّ، و${needs.length} لم يُزرَع (مُعلَن) ══╝`);
+if (rc === 0 && unplanted) {
+  console.log(`\n╚══ ✅ ${selected.length - unplanted} مُصابًا زُرع فشوهد يحمرّ، و${unplanted} لم يُزرَع (مُعلَن) ══╝`);
   process.exit(0);
 }
 console.log(rc === 0 ? "\n╚══ ✅ كلُّ حارسٍ مُغطًّى شوهد وهو يحمرّ ══╝" : "\n╚══ ❌ حارسٌ لا يفشل، أو تغطيةٌ ناقصة ══╝");
