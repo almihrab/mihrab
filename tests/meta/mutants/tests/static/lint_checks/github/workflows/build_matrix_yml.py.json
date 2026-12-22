@@ -1,0 +1,32 @@
+[
+  {
+    "id": "up01-before-build",
+    "guardFile": "tests/static/lint_checks/github/workflows/build_matrix_yml.py",
+    "guard": "python tests/static/lint_patchers.py --module github.workflows.build_matrix_yml",
+    "file": ".github/workflows/build-matrix.yml",
+    "old": "        run: bash build/build.sh\n",
+    "new": "        run: bash build/build.sh --dry-run\n",
+    "expect": "لا خطوةَ `bash build/build.sh` قبل خطوة المنبع",
+    "why": "[UP-01] لا بناءَ قبل خطوة المنبع المطلوب: المنبعُ لم يُحضَّر، فتحمرّ بلا عطب."
+  },
+  {
+    "id": "up01-flag-not-raised",
+    "guardFile": "tests/static/lint_checks/github/workflows/build_matrix_yml.py",
+    "guard": "python tests/static/lint_patchers.py --module github.workflows.build_matrix_yml",
+    "file": ".github/workflows/build-matrix.yml",
+    "old": "          MIHRAB_REQUIRE_UPSTREAM: '1'\n",
+    "new": "          MIHRAB_REQUIRE_UPSTREAM: '0'\n",
+    "expect": "بـMIHRAB_REQUIRE_UPSTREAM='1'",
+    "why": "[UP-01] رايةُ المنبع تسقط من وظيفة البناء: ما يقرأ `.upstream` من L0 يعود «لم يُقَس» في كلّ موضعٍ من CI، والسيرُ أخضر."
+  },
+  {
+    "id": "up01-step-may-not-fail",
+    "guardFile": "tests/static/lint_checks/github/workflows/build_matrix_yml.py",
+    "guard": "python tests/static/lint_patchers.py --module github.workflows.build_matrix_yml",
+    "file": ".github/workflows/build-matrix.yml",
+    "old": "          MIHRAB_REQUIRE_UPSTREAM: '1'\n",
+    "new": "          MIHRAB_REQUIRE_UPSTREAM: '1'\n        continue-on-error: true\n",
+    "expect": "مشروطةٌ أو لا تُفشِل",
+    "why": "[UP-01] خطوةُ المنبع المطلوب لا تُفشِل السيرَ: تحمرّ ولا يحمرّ شيء."
+  }
+]

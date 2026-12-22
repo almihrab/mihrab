@@ -60,6 +60,26 @@
     "why": "[L0-2أ] build.sh يعود إلى قراءة النصّ بـsed: الثابتُ مشتقٌّ لا مكتوب فيسقط البناءُ والطبقاتُ خضراء."
   },
   {
+    "id": "sh-block-tracker-unbalanced",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "build/build.sh",
+    "old": "export MIHRAB_ROOT=\"$ROOT\"\n",
+    "new": "if true; then\nexport MIHRAB_ROOT=\"$ROOT\"\n",
+    "expect": "محلِّلُ الكتل أعمى",
+    "why": "[SRC-01] شاهدُ المحلِّل: كتلةٌ لا تُغلَق تجعل كلَّ عمقٍ بعدها خاطئًا، فيُقال أعمى لا يُقاس عليه."
+  },
+  {
+    "id": "src-patcher-called-directly",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "build/build.sh",
+    "old": "export MIHRAB_ROOT=\"$ROOT\"\n",
+    "new": "export MIHRAB_ROOT=\"$ROOT\"\n\"$PY_BIN\" \"$ROOT/build/patch_welcome_web_entries.py\" \"$UP/vscode\" || exit 1\n",
+    "expect": "يُذكَر في شيفرة build.sh",
+    "why": "‏**المُصابُ هو الخطأُ الذي أسقط بناءَين** [SRC-01]: مرقِّعُ مصدرٍ يُنادى من build.sh قبل `git add . ; git reset --hard` في dev/build.sh — يطبع نجاحَه ثمّ يُمحى أثرُه."
+  },
+  {
     "id": "brand-auth-favicon-wrong-src",
     "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
     "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
@@ -478,6 +498,36 @@
     "new": "  if [ -z \"${MIHRAB_ROOT:-}\" ]; then\n",
     "expect": "MIHRAB_ROOT بلا patches/apply.py لم يوقفه",
     "why": "[L3-03] حارسُ الجذر في كتلة الحقن يسأل عن MIHRAB_ROOT وحدَه، فجذرٌ مضبوطٌ بلا patches/apply.py يمضي إلى المنفِّذ ويفشل برسالة «فشلت الطبقةُ الثالثة» لا برسالةٍ تسمّي الجذر."
+  },
+  {
+    "id": "plan-filetype-icons-row-dropped",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "patches/manifest.py",
+    "old": "    (\"patcher\", \"build/patch_filetype_icons.py\", \".\"),\n",
+    "new": "",
+    "expect": "patch_filetype_icons.py يعدّل شجرةَ vscode",
+    "why": "[BR-07] مرقِّعُ أيقونات الأنواع بلا صفّ: تُشحن الأيقوناتُ ولا يشير إليها شيء، وملفّاتُ Rust وLua أوراقُ default."
+  },
+  {
+    "id": "plan-policy-links-row-dropped",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "patches/manifest.py",
+    "old": "    (\"patcher\", \"build/patch_policy_links.py\", \".\"),\n",
+    "new": "",
+    "expect": "patch_policy_links.py يعدّل شجرةَ vscode",
+    "why": "[SRC-01] مرقِّعُ روابط السياسة بلا صفّ: لا يطبّقه أحدٌ بعد الـreset، والرابطُ إلى aka.ms يُشحن."
+  },
+  {
+    "id": "plan-win-metadata-row-dropped",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "patches/manifest.py",
+    "old": "    (\"patcher\", \"build/patch_win_metadata.py\", \".\"),\n",
+    "new": "",
+    "expect": "patch_win_metadata.py يعدّل شجرةَ vscode",
+    "why": "[SRC-01] مرقِّعُ جدولٍ (`FILES` ثلاثيّات) بلا صفّ: بياناتُ Mihrab.exe تعود إلى VSCodium."
   },
   {
     "id": "tst04-auth-stray-ok",

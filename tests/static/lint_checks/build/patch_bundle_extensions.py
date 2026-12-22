@@ -4,10 +4,13 @@
 بوضع build على الشجرة بعد أصول الهويّة، وتفشل إن غاب أو فشل [L3-03]؛ وكتلةُ أصول الهويّة فيها = BRANDING_INJECT سطرًا
 سطرًا وجداولُ الوجهات مشتقّةٌ منه، وتعمل في bash بعد التجهيز فتحمل كلُّ وجهةٍ بايتاتِ مصدرها (فحصٌ سلوكيّ)، ومساعداتُها
 تعضّ على بياناتٍ فاسدة (اختبارٌ ذاتيّ)؛ ولكلّ وجهة حقنٍ في sessions والمصادقة قارئٌ مسجَّلٌ أو سببٌ معلَن،
-ووجهاتُ الحقن وقرّاؤها و‎`set -e`‎ قائمةٌ في المنبع [L0-7].
+ووجهاتُ الحقن وقرّاؤها و‎`set -e`‎ قائمةٌ في المنبع [L0-7]؛ ومرقِّعاتُ مصدر vscode تُطبَّق بعد الـreset بخطوةٍ في
+المانيفست، لا من build.sh مباشرةً [SRC-01].
 
 منقولةٌ كما هي [TST-04]: الأوّلُ من inject.py، والثاني من apply_plan.py (وحُذفت الوحدتان، إذ لم يبقَ فيهما فحص)،
-والخمسةُ الأخيرة من نقطة الدخول ومعها مساعداتُها وجدولا القرّاء (‏_INJECT_CONSUMERS و_INJECT_NO_READER).
+والستّةُ الأخيرة من نقطة الدخول ومعها مساعداتُها وجدولا القرّاء (‏_INJECT_CONSUMERS و_INJECT_NO_READER)؛
+وحُذف من فحص [SRC-01] استيرادُ importlib.util المحلّيّ، فالوحدةُ تستورده في رأسها. وفحصُ [SRC-01] يمشي
+`build/patch_*.py` كلَّها ولا يعلنها في `reads`.
 وقالبُ الحقن المحمَّل صار `_pbe_template` لأنّ `_inject_template` المنقولَ يقرأ القالبَ من نصّ المصدر.
 يكتشفها L0 (‏`_discover`) بلا سطرِ استيراد.
 تشغيلُها وحدَها: ‏`python tests/static/lint_patchers.py --module build.patch_bundle_extensions` (نحو دقيقة: الفحصُ
@@ -25,9 +28,9 @@ from lint_checks._apply import _rmtree
 from lint_checks._brand_stage import (_INJECT_WHERE, _STAGE_END, _STAGE_FIX, _STAGE_SRC, _STAGE_START, _STAGE_WHERE,
                                        _diff_msg, _stage_errors)
 from lint_checks._filetypes import _filetype_created_dests
-from lint_checks._framework import B, BUILD, ROOT, _bash, _read, _upstream, check
+from lint_checks._framework import B, BUILD, M, ROOT, _bash, _read, _upstream, check
 from lint_checks._parallel import _in_parallel
-from lint_checks._sh import _sh_block, _sh_block_info, _sh_expand
+from lint_checks._sh import _sh_blank, _sh_block, _sh_block_depths, _sh_block_info, _sh_expand
 
 
 @check("إصدار رُقَع النواة: VERSION_MARK حاضر في INJECT (لا حقنٌ بائت)",
@@ -1308,3 +1311,101 @@ def _branding_inject_upstream():
         off = re.search(r"(?m)^\s*set\b[^\n#]*\s(?:\+[a-zA-Z]*e|\+o\s+errexit)", text[on.end():at])
         assert not off, (f"build.sh المنبع يطفئ ‎`set -e`‎ قبل مرساة الحقن ({off.group(0).strip()}) — فشلُ نسخ أصلٍ "
                          "في الحقن يصير صامتًا")
+
+
+# ── مرقِّعاتُ مصدر vscode تُطبَّق بعد الـreset [SRC-01] (من نقطة الدخول)
+@check("مرقِّعُ مصدرِ vscode يُطبَّق بعد الـreset [SRC-01]",
+       subject="build/patch_bundle_extensions.py", reads=["build/build.sh", "patches/manifest.py"])
+def _vscode_source_patchers_survive_reset():
+    """‏[SRC-01] رُقعةٌ تُطبَّق قبل `dev/build.sh` تُمحى ولا يُقال.
+
+    ‏`dev/build.sh` يُجري `git add . ; git reset --hard` داخل شجرة vscode، فكلُّ
+    تعديلٍ على `src/**` أو `extensions/**` سبقه **يزول**. ولهذا يُطبِّق المنفِّذُ (‏patches/apply.py)
+    الطبقةَ الثالثة من كتلة الحقن داخل `build.sh` المنبع **بعد** `cd vscode`.
+
+    والعطبُ صامتٌ مضاعَف: المرقِّعُ يُنادى مبكّرًا، ويجد الملفَّ مُرقَّعًا من تجربةٍ
+    يدويّةٍ سابقة، فيطبع «مُرقَّعٌ سلفًا» — **شهادةُ نجاحٍ لملفٍّ يُمحى بعد سطور**.
+    وقع فعلًا في `patch_esbuild_fileurl.py`: السجلُّ يقول «مُرقَّعٌ سلفًا» في السطر 18،
+    والملفُّ غيرُ مُرقَّعٍ في السطر 22، وسقط بناءُ الويب بالعطب نفسِه بعد 6.7 دقيقة.
+
+    فالقاعدةُ بنيويّة: من كانت `FILES` له في شجرة vscode فطريقُه صفٌّ في APPLY_STEPS، ولا يُنادى من
+    `build.sh` مباشرةً. ونداءُ المنفِّذ في القالب على عمقِ الصفر وفشلُه قاتل.
+    """
+    build_sh = _read(os.path.join(BUILD, "build.sh"))
+    # وأهدافُ مرقِّعات «الملفّ المفرد» من المانيفست: لا `FILES` لها، فكانت كلُّها خارجَ هذا
+    # الفحص — ومسارُها في شجرة vscode كلِّها لا في `src/` وحدها: `git reset --hard` يمحو `build/` و`cli/` كذلك.
+    manifest_targets = {n: list(t) for n, m, t in M.PATCHERS if m == "file"}
+    in_tree = ("src/", "extensions/", "build/", "cli/")
+    steps = {p.rsplit("/", 1)[-1]: arg for k, p, arg in M.APPLY_STEPS if k == "patcher"}
+
+    # والعمقُ في الكتل: سطرٌ داخلَ `if false; then … fi` أو دالّةٍ لا تُنادى نصُّه سليمٌ وأثرُه غائب
+    # (قِيس: كان يمرّ أخضر). وشاهدُ المحلِّل أن ينتهيَ النصّان على صفرٍ لا يهبطان تحته.
+    import importlib.util as _ilu
+    _spec = _ilu.spec_from_file_location("_src01_pbe", os.path.join(BUILD, "patch_bundle_extensions.py"))
+    _pbe = _ilu.module_from_spec(_spec)
+    _spec.loader.exec_module(_pbe)
+    for label, text in (("build.sh", build_sh), ("قالبُ الحقن INJECT", _pbe.INJECT)):
+        end, _d, neg = _sh_block_depths(text)
+        assert end == 0 and neg is None, (
+            "‏[SRC-01] محلِّلُ الكتل أعمى على " + label + ": ينتهي على عمق " + str(end)
+            + (" ويهبط تحت الصفر في السطر " + str(neg) if neg else "")
+            + " — كتلُه غيرُ متوازنةٍ عنده، فلا يُقاس موضعُ نداء المنفِّذ.")
+    inj_lines = _pbe.INJECT.split("\n")
+    inj_depths = _sh_block_depths(_pbe.INJECT)[1]
+    inj_seen = _sh_blank(_pbe.INJECT).split("\n")
+    call = [i for i, l in enumerate(inj_lines)
+            if re.match(r'^\s*"\$\{_MIHRAB_PY\}" "\$\{MIHRAB_ROOT\}/patches/apply\.py" --mode build --tree \. '
+                        r'\|\| \{[^\n}]*exit 1; \}$', l)]
+    assert len(call) == 1, (
+        "‏[SRC-01] لا نداءَ واحدًا للمنفِّذ في قالب الحقن بصيغة "
+        "`\"${_MIHRAB_PY}\" \"${MIHRAB_ROOT}/patches/apply.py\" --mode build --tree . || { …; exit 1; }` — "
+        "نداءٌ يُبلَع فشلُه أو غائبٌ يترك الشجرةَ بلا ترقيع.")
+    assert "|| {" in inj_seen[call[0]] and inj_depths[call[0]] == 0, (
+        "‏[SRC-01] نداءُ المنفِّذ في القالب داخلَ كتلة (عمقُه " + str(inj_depths[call[0]]) + ") أو يراه المحلِّلُ "
+        "نصًّا مقتبسًا — `if false` حولَه يُبقي النصَّ ويُغيِّب الترقيع.")
+
+    wired = 0
+    for name in sorted(os.listdir(BUILD)):
+        if not (name.startswith("patch_") and name.endswith(".py")):
+            continue
+        # مرقِّعاتُ البناء ترقّع سكربتاتِ VSCodium أو المخرَج لا شجرةَ vscode. والفاصلُ تصنيفُ المانيفست لا
+        # بادئةُ المسار: ‏`build/` اسمٌ لمجلّدين (‏`vscode/build` و`build/` في VSCodium نفسِه).
+        if name in M.BUILD_PATCHERS:
+            continue
+        spec = importlib.util.spec_from_file_location("_src_" + name[:-3],
+                                                      os.path.join(BUILD, name))
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        files = getattr(mod, "FILES", None) or ()
+        if isinstance(files, str):
+            files = (files,)
+        # ‏`FILES` في مرقِّعات الجداول ثلاثيّاتُ (مسار، وسم، تعديلات) لا مسارات.
+        files = [f if isinstance(f, str) else f[0] for f in files
+                 if isinstance(f, str) or (isinstance(f, (tuple, list)) and f)]
+        targets = [f for f in files + manifest_targets.get(name, [])
+                   if isinstance(f, str) and f.startswith(in_tree)]
+        if not targets:
+            continue
+        wired += 1
+        # ‏(أ) خطوةٌ في الخطّة — يطبّقها المنفِّذ بعد الـreset — بوسيطها: هدفُ المانيفست لمرقِّع الملفّ المفرد
+        # (‏L1 يقيس ملفًّا والبناءُ يرقّع غيرَه إن افترقا)، و`.` لمن يرقّع قائمته FILES من جذر الشجرة.
+        assert name in steps, (
+            "‏[SRC-01] " + name + " يعدّل شجرةَ vscode (" + targets[0] + ") وليس خطوةً في APPLY_STEPS — "
+            "لا يطبّقه أحدٌ بعد `git reset --hard`. أضِف صفَّه (patches/README.md «أضفتَ مرقِّعًا؟»).")
+        if name in manifest_targets:
+            assert (steps[name] or "").split() == manifest_targets[name], (
+                "‏[SRC-01] " + name + " وسيطُه في APPLY_STEPS «" + str(steps[name]) + "» والمانيفستُ يقول «"
+                + " ".join(manifest_targets[name]) + "» — L1 يقيس ملفًّا والبناءُ يرقّع غيرَه.")
+        # ‏(ب) ولا يُنادى مباشرةً من build.sh: النداءُ المبكّر يطبع نجاحًا ثمّ يُمحى أثرُه.
+        for i, line in enumerate(build_sh.splitlines(), 1):
+            code = line.split("#", 1)[0]
+            assert "build/" + name not in code, (
+                "‏[SRC-01] " + name + " يُذكَر في شيفرة build.sh:" + str(i)
+                + " — وهو يعدّل شجرةَ vscode، فنداؤه هنا يُمحى أثرُه بـ`git reset --hard` في "
+                "`dev/build.sh` **بعد أن يطبع نجاحَه**، ونسخُه طريقٌ ثانٍ لا يقرؤه أحد. يطبّقه المنفِّذ من صفّه.")
+
+    # والغرضُ ألّا يمرّ الفحصُ وهو يقيس صفرًا: كلُّ مرقِّعِ ملفٍّ مفردٍ في المانيفست يُقاس هنا
+    # حتمًا (أهدافُه في شجرة vscode)، فأقلُّ من عددها يعني أنّ أحدَها سقط من الحلقة.
+    assert wired >= len(manifest_targets), (
+        "‏[SRC-01] لم يُقَس إلّا " + str(wired) + " مرقِّعًا لشجرة vscode، والمانيفستُ وحده فيه "
+        + str(len(manifest_targets)) + " — الفحصُ أعمى.")
