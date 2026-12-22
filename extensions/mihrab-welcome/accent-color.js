@@ -251,10 +251,21 @@ function mix(a, b, t) {
   return toHex(ca.map((x, i) => x * t + cb[i] * (1 - t)));
 }
 
+// النصوعُ دالّةٌ خالصةٌ للنصّ، وبحثُ اللون المخصَّص يطلبه للون نفسه آلافَ المرّات (نصفُ زمن التنشيط في القياس):
+// يُحفَظ بحدٍّ أعلى، ويُطرَد الأقدمُ إذا امتلأ. الحدُّ فوق ما يمرّ به أوسعُ بحث (‎~22 ألفَ لونٍ‎ للأحمر بكثافة ‎80‎)،
+// فلا يُطرَد لونٌ في بحثٍ واحد؛ وكلفتُه بضعةُ ميغابايتات.
+const LUMINANCE_MEMO_MAX = 32768;
+const luminanceMemo = new Map();
+
 function luminance(hex) {
+  const hit = luminanceMemo.get(hex);
+  if (hit !== undefined) return hit;
   const lin = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
   const [r, g, b] = parseHex(hex).map(lin);
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  const y = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  if (luminanceMemo.size >= LUMINANCE_MEMO_MAX) luminanceMemo.delete(luminanceMemo.keys().next().value);
+  luminanceMemo.set(hex, y);
+  return y;
 }
 
 function contrast(a, b) {
@@ -1711,6 +1722,7 @@ module.exports = {
   MODEL,
   ACCENTS,
   mix,
+  luminance,
   contrast,
   inkFor,
   hoverOf,
@@ -1720,7 +1732,7 @@ module.exports = {
   glassContrast,
   glassChecks,
   glassFor,
-  glowFor, glowSearch, GLOW_FULL_AT_DEFAULT, _glowMemo: glowMemo,
+  glowFor, glowSearch, GLOW_FULL_AT_DEFAULT, _glowMemo: glowMemo, _luminanceMemo: luminanceMemo, LUMINANCE_MEMO_MAX,
   alphaByte,
   lookOf,
   readLook,

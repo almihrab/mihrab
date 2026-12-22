@@ -1869,3 +1869,40 @@ test("[WEB-19] تنشيطٌ بالإعدادات الافتراضيّة ولون
   A.desiredBlocks("teal", "", A.lookOf(true, 60, 100), "");
   assert.ok(A._glowMemo.size > 0, "الكثافةُ المغيَّرة تمرّ بالبحث");
 });
+
+// ── [WEB-25] اللونُ المخصَّص: النصوعُ يُحسَب مرّةً للّون ──
+
+/** النصوعُ بالصيغة نفسِها بلا ذاكرة: ما تعيده الذاكرةُ يُقارَن به. */
+function luminanceFresh(hex) {
+  const lin = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).map(lin);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+test("[WEB-25] النصوعُ من الذاكرة هو نصوعُ اللون نفسِه: ألوانٌ تتشارك أوّلَها لا تختلط", (t) => {
+  t.after(() => A._luminanceMemo.clear());
+  A._luminanceMemo.clear();
+  const hexes = ["#FF0000", "#FF00FF", "#FFFF00", "#00FF00", "#3366CC", "#336600", "#000000", "#FFFFFF"];
+  for (let round = 0; round < 2; round++) {
+    for (const h of hexes) assert.strictEqual(A.luminance(h), luminanceFresh(h), `${h} في الدورة ${round + 1}`);
+    // كلُّ لونٍ يُحفَظ مرّةً: الدورةُ الثانية لا تُدخل جديدًا.
+    assert.strictEqual(A._luminanceMemo.size, hexes.length, `الذاكرةُ لم تحفظ كلَّ لونٍ مرّةً في الدورة ${round + 1}`);
+  }
+  // وما في الذاكرة يُعاد ولا يُحسَب: قيمةٌ مزروعةٌ تعود كما هي. والمفتاحُ بحروفٍ كبيرةٍ كما يكتبه ‏toHex، فقراءةٌ
+  // تغيّر حالةَ الحروف لا تجده.
+  A._luminanceMemo.set("#ABCDEF", 0.5);
+  assert.strictEqual(A.luminance("#ABCDEF"), 0.5, "النصوعُ حُسب من جديد ولم يُقرأ من الذاكرة");
+});
+
+test("[WEB-25] ذاكرةُ النصوع محدودة: الأقدمُ يُطرَد والجديدُ يُحفَظ", (t) => {
+  t.after(() => A._luminanceMemo.clear());
+  A._luminanceMemo.clear();
+  const hex = (n) => "#" + n.toString(16).padStart(6, "0").toUpperCase();
+  const N = A.LUMINANCE_MEMO_MAX + 10;
+  for (let n = 0; n < N; n++) A.luminance(hex(n));
+  assert.strictEqual(A._luminanceMemo.size, A.LUMINANCE_MEMO_MAX, "ذاكرةُ النصوع تجاوزت حدَّها");
+  assert.ok(!A._luminanceMemo.has(hex(0)), "الأقدمُ باقٍ");
+  assert.ok(A._luminanceMemo.has(hex(N - 1)), "الأحدثُ لم يُحفَظ");
+  // والقيمُ بعد الطرد صحيحةٌ كما قبله.
+  assert.strictEqual(A.luminance(hex(0)), luminanceFresh(hex(0)));
+});

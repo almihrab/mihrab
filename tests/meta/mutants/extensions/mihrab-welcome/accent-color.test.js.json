@@ -1240,6 +1240,46 @@
     "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
   },
   {
+    "id": "luminance-memo-key-case",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "  const hit = luminanceMemo.get(hex);\n",
+    "new": "  const hit = luminanceMemo.get(String(hex).toLowerCase());\n",
+    "expect": "حُسب من جديد ولم يُقرأ من الذاكرة",
+    "why": "[WEB-25] قراءةٌ بحروفٍ صغيرةٍ وحفظٌ بما جاء: ألوانُ ‏toHex كبيرةُ الحروف فلا تُقرأ الذاكرةُ أبدًا، ويضيع الكسبُ بصمت.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "luminance-memo-never-read",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "  if (hit !== undefined) return hit;\n  const lin = (v) =>",
+    "new": "  const lin = (v) =>",
+    "expect": "حُسب من جديد ولم يُقرأ من الذاكرة",
+    "why": "[WEB-25] بحثُ اللون المخصَّص يطلب نصوعَ اللون نفسِه آلافَ المرّات: بلا الذاكرة يعود التنشيطُ بلونٍ مخصَّصٍ إلى نحو ضعفِ زمنه (‎374→662ms‎ للأحمر بكثافة ‎80‎ في node على المكتب).",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "luminance-memo-never-written",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "  luminanceMemo.set(hex, y);\n",
+    "new": "",
+    "expect": "الذاكرةُ لم تحفظ كلَّ لونٍ",
+    "why": "[WEB-25] بحثُ اللون المخصَّص يطلب نصوعَ اللون نفسِه آلافَ المرّات: بلا الذاكرة يعود التنشيطُ بلونٍ مخصَّصٍ إلى نحو ضعفِ زمنه (‎374→662ms‎ للأحمر بكثافة ‎80‎ في node على المكتب).",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "luminance-memo-unbounded",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "  if (luminanceMemo.size >= LUMINANCE_MEMO_MAX) luminanceMemo.delete(luminanceMemo.keys().next().value);\n",
+    "new": "",
+    "expect": "ذاكرةُ النصوع تجاوزت حدَّها",
+    "why": "[WEB-25] ذاكرةٌ بلا حدٍّ تكبر بكلّ لونٍ يمرّ به البحثُ طوالَ الجلسة.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
     "id": "picker-not-from-menu",
     "file": "extensions/mihrab-welcome/accent-color.js",
     "old": "        return resolve(await pickCustom(vscode, previous, ctx, it.id === EDITOR_ITEM ? \"editor\" : \"accent\"));\n",
