@@ -1843,3 +1843,29 @@ test("[AC-10] ما تُرك للسمة: شركاءُ ما كتبه المستخ�
   assert.deepStrictEqual(A.accentReport({ "statusBar.background": "#FFFFFF" }, {}, A.desiredBlocks("teal", "")), { keys: [], left: [] },
     "الفيروزيُّ لا يكتب شيئًا فلا يُترك شيء");
 });
+
+// ── [WEB-19] التنشيطُ بالإعدادات الافتراضيّة لا يبحث عن التوهّج ──
+
+test("[WEB-19] الألوانُ السبعةُ بالكثافة الافتراضيّة تجتاز التوهّجَ كلَّه: البحثُ الكاملُ يؤكّد كلَّ ما يُختصَر", () => {
+  assert.strictEqual(A.GLOW_FULL_AT_DEFAULT.size, A.ACCENTS.length * 2, "الألوانُ السبعةُ في السمتين، لا غيرُها");
+  for (const a of A.ACCENTS) for (const t of ["dark", "light"]) {
+    assert.ok(A.GLOW_FULL_AT_DEFAULT.has(`${t}|${a[t]}`), `${a.id} ${t}`);
+    // البحثُ نفسُه بلا اختصار: لونٌ يرسب يومًا بتغيّر النموذج يُرى هنا، فيُخرَج من المجموعة.
+    assert.strictEqual(A.glowSearch(a[t], A.THEMES[t], A.DEFAULT_LOOK), 100, `${a.id} ${t} يرسب في توهّجٍ ما دون 100`);
+    // والاختصارُ يعيد ما طلبه المستخدم كما يعيده البحث.
+    for (const glow of [0, 37, 100]) {
+      const look = A.lookOf(true, 80, glow);
+      assert.strictEqual(A.glowFor(a[t], A.THEMES[t], look), A.glowSearch(a[t], A.THEMES[t], look), `${a.id} ${t} ${glow}`);
+    }
+  }
+});
+
+test("[WEB-19] تنشيطٌ بالإعدادات الافتراضيّة ولونٍ من السبعة لا يجري بحثَ التوهّج", () => {
+  A._glowMemo.clear();
+  for (const a of A.ACCENTS) A.desiredBlocks(a.id, "", A.DEFAULT_LOOK, "");
+  // كلُّ بحثٍ يُحفَظ في الذاكرة: ذاكرةٌ خاويةٌ = لا بحث (كان ‎101‎ فحصِ تباينٍ لكلّ سمة: ‎~250ms‎ عند كلّ تنشيط).
+  assert.strictEqual(A._glowMemo.size, 0);
+  // وكثافةٌ غيرُ الافتراضيّة تبحث كما كانت.
+  A.desiredBlocks("teal", "", A.lookOf(true, 60, 100), "");
+  assert.ok(A._glowMemo.size > 0, "الكثافةُ المغيَّرة تمرّ بالبحث");
+});

@@ -154,7 +154,8 @@ def _accent_look():
     بالمظهر الافتراضيّ لا يكتب شيئًا، ‏(٥) **واحتياطُ الورقة** لمن عطّل الامتداد يجتاز بالألوان السبعة عند كلّ كثافة."""
     rel = os.path.join("extensions", "mihrab-welcome", "accent-color.js")
     samples = ["#FF0000", "#FFFF00", "#FFFFFF", "#000000"]
-    looks = [(50, 100), (65, 100), (64.6, 100), (100, 100), (50, 40), (80, 60)]
+    # ‏(80, 100) المظهرُ الافتراضيّ: شاهدٌ مستقلٌّ لاختصار ‏glowFor (‏GLOW_FULL_AT_DEFAULT) [WEB-19].
+    looks = [(50, 100), (65, 100), (64.6, 100), (100, 100), (50, 40), (80, 60), (80, 100)]
     script = ("const A=require(process.argv[1]);const S=JSON.parse(process.argv[2]),L=JSON.parse(process.argv[3]);"
               "const items=A.ACCENTS.map(a=>({id:a.id,dark:a.dark,light:a.light}));"
               "for(const h of S){const r=A.resolveAccent(A.CUSTOM_ID,h);items.push({id:'custom'+h,dark:r.dark,light:r.light});}"

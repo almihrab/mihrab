@@ -1050,6 +1050,36 @@
     "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
   },
   {
+    "id": "glow-fast-path-any-opacity",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "  if (look.opacity === OPACITY_DEFAULT && GLOW_FULL_AT_DEFAULT.has(`${t}|${accent}`)) return look.glow;\n",
+    "new": "  if (GLOW_FULL_AT_DEFAULT.has(`${t}|${accent}`)) return look.glow;\n",
+    "expect": "لا يجري بحثَ التوهّج",
+    "why": "[WEB-19] زجاجٌ أشفُّ من الافتراض يُظهر التوهّجَ من خلف البطاقات؛ بلا بحثٍ يُكتب توهّجٌ كاملٌ يُسقط تباينَ النصّ.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "glow-fast-path-dropped",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "  if (look.opacity === OPACITY_DEFAULT && GLOW_FULL_AT_DEFAULT.has(`${t}|${accent}`)) return look.glow;\n",
+    "new": "",
+    "expect": "لا يجري بحثَ التوهّج",
+    "why": "[WEB-19] كلُّ تنشيطٍ بالإعدادات الافتراضيّة يعود إلى ‎202‎ فحصِ تباين (‎~250ms‎ في node على المكتب، ويجري كذلك في عامل الويب) ليصل إلى جوابٍ ثابت.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "glow-fast-path-full",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "  if (look.opacity === OPACITY_DEFAULT && GLOW_FULL_AT_DEFAULT.has(`${t}|${accent}`)) return look.glow;\n",
+    "new": "  if (look.opacity === OPACITY_DEFAULT && GLOW_FULL_AT_DEFAULT.has(`${t}|${accent}`)) return 100;\n",
+    "expect": "تجتاز التوهّجَ كلَّه",
+    "why": "[WEB-19] الاختصارُ يتجاهل قوّةَ التوهّج التي اختارها المستخدم، فيُرسم التوهّجُ كاملًا وقد خفّفه.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
     "id": "look-binary-search-returns",
     "file": "extensions/mihrab-welcome/accent-color.js",
     "old": "  while (best < look.glow && ok(best + 1)) best++;\n",

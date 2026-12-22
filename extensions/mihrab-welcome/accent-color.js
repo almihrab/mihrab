@@ -393,7 +393,16 @@ function alphaByte(p) {
  */
 const glowMemo = new Map();
 const glowWarned = new Set(); // سطرٌ واحدٌ لكلّ لونٍ وسمة: منزلقُ الأداة يمرّ بكثافاتٍ كثيرة (مراجعةُ الشيفرة)
+// ‏[WEB-19] الألوانُ السبعةُ بالكثافة الافتراضيّة تجتاز التوهّجَ كلَّه (‎0–100‎) في السمتين، فالجوابُ ما طلبه المستخدم
+// بلا بحث. والبحثُ ‎101‎ فحصِ تباينٍ لكلّ سمة، يجريه كلُّ تنشيطٍ بالإعدادات الافتراضيّة: نحو ‎250ms‎ في node على
+// المكتب، ويجري كذلك في عامل الويب. اختبارٌ يعيد البحثَ لكلّ لونٍ هنا (‏glowSearch)، فلونٌ يرسب يومًا يُرى لا يُفترَض.
+const GLOW_FULL_AT_DEFAULT = new Set(ACCENTS.flatMap((a) => [`dark|${a.dark}`, `light|${a.light}`]));
 function glowFor(accent, theme, look) {
+  const t = theme === THEMES.dark ? "dark" : theme === THEMES.light ? "light" : "";
+  if (look.opacity === OPACITY_DEFAULT && GLOW_FULL_AT_DEFAULT.has(`${t}|${accent}`)) return look.glow;
+  return glowSearch(accent, theme, look);
+}
+function glowSearch(accent, theme, look) {
   const key = `${theme.label}|${accent}|${look.opacity}|${look.glow}`;
   if (glowMemo.has(key)) return glowMemo.get(key);
   const ok = (p) => Object.values(glassChecks(accent, theme, glassFor(look.opacity, p / 100)).margin).every((m) => m >= 1);
@@ -1711,7 +1720,7 @@ module.exports = {
   glassContrast,
   glassChecks,
   glassFor,
-  glowFor,
+  glowFor, glowSearch, GLOW_FULL_AT_DEFAULT, _glowMemo: glowMemo,
   alphaByte,
   lookOf,
   readLook,
