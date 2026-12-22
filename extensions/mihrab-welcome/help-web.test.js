@@ -16,19 +16,21 @@ const Module = require("node:module");
 
 const HERE = __dirname;
 const SITE_DATA = path.join(HERE, "..", "..", "site", "data");
-// كلُّ جولة جلبٍ تبدأ بهذا الملفّ (‏loadHelpData يقرؤه أوّلًا)، فجلبٌ عالقٌ عليه جولةٌ كاملةٌ ولو لم يُقرأ غيرُه.
+// كلُّ جولة جلبٍ تبدأ بهذا الملفّ (‏loadHelpData يطلبه أوّلًا)، فطلبُه يَعُدّ الجولة.
 const FIRST_FILE = "glossary.json";
 
 /**
  * ‏`vscode` مزيّفٌ بما يلمسه التنشيطُ وحده، ويسجّل ما يُعرَض للمستخدم.
- * ‏`rounds[i]` يصف جولةَ الجلب رقم i: ‏`{ ms, fail, hang, failFiles }`؛ وما بعد آخرها مثلُ آخرها.
- * ‏`failFiles`: أسماءُ ملفّاتٍ تفشل وحدَها في الجولة، والباقي يصل.
+ * ‏`rounds[i]` يصف جولةَ الجلب رقم i: ‏`{ ms, fail, hang, failFiles, hangFiles }`؛ وما بعد آخرها مثلُ آخرها.
+ * ‏`failFiles`: أسماءُ ملفّاتٍ تفشل وحدَها في الجولة، والباقي يصل؛ و`hangFiles` ملفّاتٌ تعلق وحدَها؛
+ * و`fileMs` زمنُ ملفٍّ بعينه بدل ‏`ms`.
+ * ‏`seen.inFlightMax`: أكثرُ ما طُلب من الملفّات معًا ولم يُحسَم.
  * ‏`content`: محتوى بديلٌ لملفٍّ بعينه في الجولة، ليُعرف من أيّ جولةٍ جاء ما في اللوحة.
  * ‏`answer` ما يختاره المستخدمُ من أزرار التحذير (أو لا شيء).
  */
 function fakeVscode({ rounds, answer }) {
   const commands = new Map();
-  const seen = { warnings: [], panels: [], progress: [], progressAt: [], progressClosed: [], reads: 0, loads: 0 };
+  const seen = { warnings: [], panels: [], progress: [], progressAt: [], progressClosed: [], reads: 0, loads: 0, inFlight: 0, inFlightMax: 0 };
   const disposable = { dispose() {} };
   const event = () => disposable;
   const vscode = {
@@ -76,15 +78,17 @@ function fakeVscode({ rounds, answer }) {
           seen.reads++;
           if (path.basename(uri.path) === FIRST_FILE) seen.loads++;
           const round = rounds[Math.min(seen.loads - 1, rounds.length - 1)];
-          if (round.hang) return new Promise(() => {});
+          if (round.hang || (round.hangFiles || []).includes(path.basename(uri.path))) return new Promise(() => {});
+          seen.inFlight++;
+          seen.inFlightMax = Math.max(seen.inFlightMax, seen.inFlight);
           return new Promise((resolve, reject) => {
             setTimeout(() => {
               const name = path.basename(uri.path);
           if (round.fail || (round.failFiles || []).includes(name)) return reject(new Error("network"));
           if (round.content && name in round.content) return resolve(Buffer.from(round.content[name], "utf-8"));
               try { resolve(fs.readFileSync(path.join(SITE_DATA, path.basename(uri.path)))); } catch (e) { reject(e); }
-            }, round.ms || 0);
-          });
+            }, (round.fileMs && path.basename(uri.path) in round.fileMs ? round.fileMs[path.basename(uri.path)] : round.ms) || 0);
+          }).finally(() => { seen.inFlight--; });
         },
       },
     },
@@ -177,7 +181,8 @@ test("‏[WEB-15] انتظارٌ أطولُ من المهلة القصيرة ي�
   await slow.open();
   assert.deepStrictEqual(slow.seen.progress, [slow.ext.COPY.helpLoading], "مؤشّرٌ واحدٌ بنصّه");
   assert.strictEqual(slow.seen.panels.length, 1);
-  const fast = activateWeb({ rounds: [{ ms: 0 }] }, { progressDelayMs: 200 });
+  // جلبٌ يستغرق وقتًا أقصرَ من المهلة، لا صفرًا: ملفّان يصلان قبل مؤقّتٍ صفريٍّ سُجّل بعدهما لا يقيسان المهلةَ أصلًا.
+  const fast = activateWeb({ rounds: [{ ms: 20 }] }, { progressDelayMs: 200 });
   await fast.open();
   await new Promise((r) => setTimeout(r, 250));
   assert.deepStrictEqual(fast.seen.progress, [], "جلبٌ أسرعُ من المهلة بلا مؤشّر");
@@ -362,4 +367,44 @@ test("‏[WEB-22] نقرةٌ والتحذيرُ مفتوح ثمّ «أعِد ا�
   assert.strictEqual(seen.progressAt.length, 1, "مؤشّرٌ واحد");
   for (const r of answers) r(undefined);
   assert.deepStrictEqual(await Promise.all([a, b]), [false, false]);
+});
+
+// ── [WEB-26] الملفّان يُجلبان معًا، وكلٌّ يُحفَظ حالَ وصوله ──
+
+test("‏[WEB-26] الملفّان يُطلبان معًا لا واحدًا بعد الآخر", async () => {
+  const { open, seen } = activateWeb({ rounds: [{ ms: 30 }] });
+  assert.strictEqual(await open(), true);
+  assert.strictEqual(seen.inFlightMax, 2, "طُلب الثاني بعد وصول الأوّل: الجولةُ مجموعُ الزمنين لا أطولُهما");
+});
+
+for (const [stuck, arrived, tab] of [["keybindings.json", "glossary.json", glossaryTab], ["glossary.json", "keybindings.json", keysTab]]) {
+  test(`‏[WEB-26] ${stuck} عالقٌ لا يُضيع ${arrived}: تُفتح اللوحةُ بما وصل بعد المهلة، بلا تحذير`, async () => {
+    const { open, seen } = activateWeb({ rounds: [{ hangFiles: [stuck] }] }, { progressDelayMs: 10, notifyDelayMs: 1000, timeoutMs: 60 });
+    assert.strictEqual(await open(), true, "ما وصل ضاع مع العالق: لم تُفتح اللوحة");
+    assert.deepStrictEqual(seen.warnings, [], "ملفٌّ وصل وحُذِّر كأنّ الجلبَ فشل كلُّه");
+    assert.ok(tab(seen.panels[0]), `${arrived} لم يصل إلى اللوحة`);
+    // ونصفُ جلبٍ يُعاد مرّةً كما في ‏[WEB-21]، ثمّ تُفتح بما عندها.
+    assert.strictEqual(seen.loads, 2);
+  });
+}
+
+// نقرةٌ بين وصول الملفّين: إعادةُ ‏[WEB-21] تُطلب جولةً جديدة، لا تذهب في انتظار الجولة الجارية.
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+test("‏[WEB-26] نقرةٌ بعد وصول ملفٍّ وقبل فشل الآخر: يُعاد جلبُه مرّةً فتُفتح اللوحةُ بالاثنين", async () => {
+  const { open, seen } = activateWeb({ rounds: [{ failFiles: ["keybindings.json"], fileMs: { "keybindings.json": 120 } }, {}] });
+  await sleep(40);
+  assert.strictEqual(await open(), true);
+  assert.strictEqual(seen.loads, 2, "إعادةُ الجلسة ذهبت في انتظار الجولة الجارية");
+  assert.ok(glossaryTab(seen.panels[0]) && keysTab(seen.panels[0]), "النقرةُ بين الوصولين فتحت اللوحةَ بالنصف");
+});
+
+test("‏[WEB-26] نقرةٌ بعد وصول ملفٍّ والآخرُ عالق: المهلةُ تقطعه ثمّ يُعاد في جولةٍ جديدة", async () => {
+  const { open, seen } = activateWeb({ rounds: [{ hangFiles: ["keybindings.json"] }, {}] },
+    { progressDelayMs: 10, notifyDelayMs: 1000, timeoutMs: 80 });
+  await sleep(30);
+  assert.strictEqual(await open(), true);
+  assert.strictEqual(seen.loads, 2, "إعادةُ الجلسة ذهبت في انتظار الجولة الجارية");
+  assert.ok(glossaryTab(seen.panels[0]) && keysTab(seen.panels[0]), "النقرةُ بين الوصولين فتحت اللوحةَ بالنصف");
+  assert.deepStrictEqual(seen.warnings, []);
 });

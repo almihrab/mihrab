@@ -125,24 +125,24 @@ function unavailable(id, message, withDownload) {
 }
 
 /**
- * يقرأ ملفَّي بيانات المساعدة مرّةً واحدةً إلى الذاكرة.
+ * يقرأ ملفَّي بيانات المساعدة، ويسلّم كلًّا منهما إلى ‏`put` حالَ وصوله.
  *
  * ‏`workspace.fs` غيرُ متزامنٍ و`HelpPanel.open()` متزامن — والقراءةُ عند **التنشيط**
  * تحلّ الاثنين بلا تغيير واجهةِ اللوحة على المكتب. وحجمُ الملفَّين معًا دون ‎40‎ ك.ب،
  * فالثمنُ لا يُقاس مقابل لوحةٍ تُفتَح فورَ طلبها.
+ * ‏[WEB-26] والملفّان يُجلبان معًا لا واحدًا بعد الآخر، وكلٌّ يُسلَّم وحدَه: ملفٌّ عالقٌ لا يؤخّر
+ * الآخرَ ولا يُضيعه إذا قطعت المهلةُ الانتظار. الوعدُ يُحسَم بحسم الاثنين، وصولًا أو فشلًا.
  */
-async function loadHelpData(context) {
-  const cache = new Map();
+function loadHelpData(context, put) {
   const dec = new TextDecoder("utf-8");
-  for (const file of [GLOSSARY_FILE, KEYBINDINGS_FILE]) {
+  return Promise.all([GLOSSARY_FILE, KEYBINDINGS_FILE].map(async (file) => {
     try {
       const uri = vscode.Uri.joinPath(context.extensionUri, DATA_DIR, file);
-      cache.set(file, dec.decode(await vscode.workspace.fs.readFile(uri)));
+      put(file, dec.decode(await vscode.workspace.fs.readFile(uri)));
     } catch {
       // سقوطٌ لطيف: اللوحةُ نفسُها تقول «ملفّاتُ محرابٍ ناقصة» إن خلا الاثنان.
     }
-  }
-  return (file) => (cache.has(file) ? cache.get(file) : null);
+  }));
 }
 
 /**
@@ -159,24 +159,19 @@ const HELP_TIMING = { progressDelayMs: 300, notifyDelayMs: 2000, timeoutMs: 1000
  */
 function webHelp(context, helpPanel) {
   let pending = null;
+  // ما وصل في أيّ جولة جلبٍ يبقى: الأحدثُ وصولًا يحلّ محلّ ما قبله (والملفّان ثابتان في الامتداد، فلا يهمّ
+  // من أيّ جولةٍ جاء)، وما فشل في جولةٍ لا يمحو ما قبلها.
+  const data = new Map();
   // يكفي أحدُ الملفّين كما على المكتب: اللوحةُ تعرض ما وصل، ولسانُ ما لم يصل فارغ [WEB-15].
-  const got = (file) => !!helpPanel.read && helpPanel.read(file) !== null;
+  const got = (file) => data.has(file);
   const has = () => got(GLOSSARY_FILE) || got(KEYBINDINGS_FILE);
   const complete = () => got(GLOSSARY_FILE) && got(KEYBINDINGS_FILE);
   // ‏[WEB-21] ونصفُ جلبٍ يُعاد مرّةً قبل الفتح: اللوحةُ تُرسَم مرّةً ولا تُعاد ما بقيت مفتوحة، فما
   // لم يصل الآن لا يصل إليها. مرّةً في الجلسة لا لكلّ نقرة: ملفٌّ غائبٌ حقًّا لا يؤخّر كلَّ فتح.
   let partialRetried = false;
-  // ما وصل في أيّ جولة جلبٍ يبقى: الجديدُ يحلّ محلّ القديم، وما فشل في جولةٍ لا يمحو ما قبلها.
-  const data = new Map();
+  helpPanel.read = (file) => (data.has(file) ? data.get(file) : null);
   const load = () => {
-    const p = loadHelpData(context)
-      .then((read) => {
-        for (const file of [GLOSSARY_FILE, KEYBINDINGS_FILE]) {
-          const v = read(file);
-          if (v !== null) data.set(file, v);
-        }
-        helpPanel.read = (file) => (data.has(file) ? data.get(file) : null);
-      })
+    const p = loadHelpData(context, (file, text) => data.set(file, text))
       .catch(() => {})
       .finally(() => { if (pending === p) pending = null; });
     pending = p;
@@ -207,6 +202,9 @@ function webHelp(context, helpPanel) {
     for (;;) {
       // جلبٌ فشل قبلُ لا يبقى فشلًا إلى إعادة تحميل الصفحة: ما لم تصل البيانات يُجلَب من جديد.
       if (!has()) await wait(pending || load());
+      // ‏[WEB-26] ملفٌّ وصل والآخرُ في الطريق (نقرةٌ بين الوصولين): تُنتظَر الجولةُ نفسُها أوّلًا، وإلّا ذهبت
+      // إعادةُ الجلسة الوحيدة في انتظارها هي لا في جولةٍ جديدة. والعالقُ تقطعه المهلةُ فتُعاد بعدها.
+      if (has() && !complete() && pending) await wait(pending);
       if (has() && !complete() && !partialRetried) {
         partialRetried = true;
         await wait(pending || load());

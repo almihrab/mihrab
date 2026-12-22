@@ -1,5 +1,25 @@
 [
   {
+    "id": "help-fetch-put-after-all",
+    "guardFile": "extensions/mihrab-welcome/help-web.test.js",
+    "guard": "node --test extensions/mihrab-welcome/help-web.test.js",
+    "file": "extensions/mihrab-welcome/extension.web.js",
+    "old": "  return Promise.all([GLOSSARY_FILE, KEYBINDINGS_FILE].map(async (file) => {\n    try {\n      const uri = vscode.Uri.joinPath(context.extensionUri, DATA_DIR, file);\n      put(file, dec.decode(await vscode.workspace.fs.readFile(uri)));\n    } catch {\n      // سقوطٌ لطيف: اللوحةُ نفسُها تقول «ملفّاتُ محرابٍ ناقصة» إن خلا الاثنان.\n    }\n  }));\n",
+    "new": "  const got = [];\n  return Promise.all([GLOSSARY_FILE, KEYBINDINGS_FILE].map(async (file) => {\n    try {\n      const uri = vscode.Uri.joinPath(context.extensionUri, DATA_DIR, file);\n      got.push([file, dec.decode(await vscode.workspace.fs.readFile(uri))]);\n    } catch {}\n  })).then(() => { for (const [f, t] of got) put(f, t); });\n",
+    "expect": "ما وصل ضاع مع العالق",
+    "why": "[WEB-26] ما وصل يُحفَظ بعد حسم الاثنين: ملفٌّ عالقٌ يُضيع الآخرَ عند المهلة، فيُحذَّر المستخدمُ ونصفُ البيانات في يده."
+  },
+  {
+    "id": "help-fetch-sequential",
+    "guardFile": "extensions/mihrab-welcome/help-web.test.js",
+    "guard": "node --test extensions/mihrab-welcome/help-web.test.js",
+    "file": "extensions/mihrab-welcome/extension.web.js",
+    "old": "  return Promise.all([GLOSSARY_FILE, KEYBINDINGS_FILE].map(async (file) => {\n    try {\n      const uri = vscode.Uri.joinPath(context.extensionUri, DATA_DIR, file);\n      put(file, dec.decode(await vscode.workspace.fs.readFile(uri)));\n    } catch {\n      // سقوطٌ لطيف: اللوحةُ نفسُها تقول «ملفّاتُ محرابٍ ناقصة» إن خلا الاثنان.\n    }\n  }));\n",
+    "new": "  return (async () => {\n    for (const file of [GLOSSARY_FILE, KEYBINDINGS_FILE]) {\n      try {\n        const uri = vscode.Uri.joinPath(context.extensionUri, DATA_DIR, file);\n        put(file, dec.decode(await vscode.workspace.fs.readFile(uri)));\n      } catch {}\n    }\n  })();\n",
+    "expect": "طُلب الثاني بعد وصول الأوّل",
+    "why": "[WEB-26] جلبٌ متتابع: الجولةُ مجموعُ زمنَي الملفّين، وعلوقُ الأوّل يمنع طلبَ الثاني أصلًا."
+  },
+  {
     "id": "help-notify-delay-long",
     "guardFile": "extensions/mihrab-welcome/help-web.test.js",
     "guard": "node --test extensions/mihrab-welcome/help-web.test.js",
@@ -30,6 +50,16 @@
     "why": "[WEB-20] مؤقّتُ الإشعار يبقى بعد وصول البيانات، فيومض «جارٍ تحميلُ المساعدة…» واللوحةُ مفتوحةٌ أمامه."
   },
   {
+    "id": "help-partial-click-between",
+    "guardFile": "extensions/mihrab-welcome/help-web.test.js",
+    "guard": "node --test extensions/mihrab-welcome/help-web.test.js",
+    "file": "extensions/mihrab-welcome/extension.web.js",
+    "old": "      if (has() && !complete() && pending) await wait(pending);\n",
+    "new": "",
+    "expect": "إعادةُ الجلسة ذهبت في انتظار الجولة الجارية",
+    "why": "[WEB-26] نقرةٌ بين وصول الملفّين تصرف إعادةَ الجلسة الوحيدة في انتظار الجولة نفسِها: يفشل الثاني فتُفتح اللوحةُ بلسانٍ فارغٍ ولا إعادة."
+  },
+  {
     "id": "help-partial-no-retry",
     "guardFile": "extensions/mihrab-welcome/help-web.test.js",
     "guard": "node --test extensions/mihrab-welcome/help-web.test.js",
@@ -44,8 +74,8 @@
     "guardFile": "extensions/mihrab-welcome/help-web.test.js",
     "guard": "node --test extensions/mihrab-welcome/help-web.test.js",
     "file": "extensions/mihrab-welcome/extension.web.js",
-    "old": "          if (v !== null) data.set(file, v);\n",
-    "new": "          if (v !== null && !data.has(file)) data.set(file, v);\n",
+    "old": "    const p = loadHelpData(context, (file, text) => data.set(file, text))\n",
+    "new": "    const p = loadHelpData(context, (file, text) => { if (!data.has(file)) data.set(file, text); })\n",
     "expect": "الجديدُ يحلّ محلّ القديم",
     "why": "[WEB-21] ما وصل أوّلًا يغلب ما وصل بعده، فنسخةٌ أحدثُ من البيانات لا تصل اللوحةَ ما بقيت الصفحة."
   },
@@ -74,10 +104,20 @@
     "guardFile": "extensions/mihrab-welcome/help-web.test.js",
     "guard": "node --test extensions/mihrab-welcome/help-web.test.js",
     "file": "extensions/mihrab-welcome/extension.web.js",
-    "old": "        for (const file of [GLOSSARY_FILE, KEYBINDINGS_FILE]) {\n",
-    "new": "        data.clear();\n        for (const file of [GLOSSARY_FILE, KEYBINDINGS_FILE]) {\n",
+    "old": "    const p = loadHelpData(context, (file, text) => data.set(file, text))\n",
+    "new": "    data.clear();\n    const p = loadHelpData(context, (file, text) => data.set(file, text))\n",
     "expect": "لا تُضيع ما وصل",
     "why": "[WEB-21] إعادةٌ فشلت تمحو النصفَ الذي وصل، فتقول اللوحةُ «ملفّاتٌ ناقصة» وقد كانت المصطلحاتُ في الذاكرة."
+  },
+  {
+    "id": "help-read-never-set",
+    "guardFile": "extensions/mihrab-welcome/help-web.test.js",
+    "guard": "node --test extensions/mihrab-welcome/help-web.test.js",
+    "file": "extensions/mihrab-welcome/extension.web.js",
+    "old": "  helpPanel.read = (file) => (data.has(file) ? data.get(file) : null);\n",
+    "new": "",
+    "expect": "يفتح لوحةً مملوءة",
+    "why": "[WEB-26] اللوحةُ تقرأ البياناتِ من ‏helpPanel.read: بلا ربطها تُفتح فارغةً ولو وصل الملفّان."
   },
   {
     "id": "help-retry-no-join",
