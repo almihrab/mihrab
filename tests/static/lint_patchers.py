@@ -2,10 +2,14 @@
 # -*- coding: utf-8 -*-
 """L0 — فحص ساكن لطبقة رقعة محراب (ثوانٍ، بلا بناء، بلا منبع، صالح لـCI).
 
-يمسك: مرقِّع معطوب نحويًّا، وسم مكرّر/عدّ خاطئ في FILES، JSON غير صالح، **انجراف مانيفست
-حزمة اللغة عن الملفّات**، قواعد CSS غير مقصورة على RTL، ومانيفست الرُقَع غير متّسق.
+هذا الملفّ منفِّذُ L0 [TST-04]: يكتشف وحداتِ الفحوص تحت lint_checks/ (‏`_discover`) ويشغّلها، ومعه `--where`
+و`--module` و`--shuffle`. وكلُّ فحصٍ يسكن مرآةَ ما يحرسه تحت lint_checks/، إلّا فحوصَ الإطار هنا: أسلاكُ
+lint_checks، وصحّةُ التصريحات، ووجوبُ التصريح، والأسماءُ القديمة، وحارسُ `--module`، وعقدُ التوازي.
+وتبقى هنا لأنّها تحرس lint_checks/ ومنفِّذَها نفسَيهما: لا مرآةَ لها، فالحارسُ يرفض فحصًا موضوعُه داخل
+lint_checks/، وهي تقرأ سجلَّ نقطة الدخول وآلةَ `--where` و`--module` التي فيها. فحصٌ جديدٌ للإطار يُضاف هنا،
+ويقول ذلك `--where tests/static/lint_patchers.py`، ويعدّ فحوصَ الإطار.
 
-الاستعمال: python tests/static/lint_patchers.py   (خرج 0 = نجاح، 1 = فشل)
+الاستعمال: python tests/static/lint_patchers.py   (خرج 0 = نجاح، 1 = فشل؛ ‏--help للباقي)
 لا يعتمد pytest (أسرار CI صفريّة) — إطار فحص بسيط داخليّ.
 """
 import ast
@@ -754,8 +758,8 @@ def _placement_problems(registered, declared):
       اسمُ ملفّه أيضًا. وموضوعٌ داخل `lint_checks/` نفسِها يحمرّ هنا (لا يرفضه غيرُ هذا)؛ وموضوعٌ آخرُ لا يجد له
       ‏`_where_home` موضعًا (غيرُ موجود، ملتبس) يقوله `_declaration_problems` وحارسُ البنية، فلا يُكرَّر؛
     - في `rules/`: ‏`pattern=` — القاعدةُ شرطٌ على كلّ ما يطابقه، فلا مرآةَ لها؛ والنمطُ لا يسكن غيرَها.
-    ونقطةُ الدخول (‏lint_patchers.py) خارجُ هذا حتى تُنقل فحوصُها إلى وحدات. ومراجعُ بلا موضوعٍ ولا نمط يقولها
-    `_declaration_problems` أيضًا: هناك التصريحُ ناقص، وهنا الفحصُ بلا ملفٍّ يُفتح."""
+    ونقطةُ الدخول (‏lint_patchers.py) خارجُ هذا: فحوصُ الإطار فيها بلا مرآة (وثيقتُها تقول لماذا).
+    ومراجعُ بلا موضوعٍ ولا نمط يقولها `_declaration_problems` أيضًا: هناك التصريحُ ناقص، وهنا الفحصُ بلا ملفٍّ يُفتح."""
     probs = []
     for name, (mod, line) in sorted(registered.items(), key=lambda kv: (str(kv[1][0]), kv[1][1])):
         if not str(mod).startswith("lint_checks."):
@@ -987,6 +991,8 @@ def _where_home(path, root=None):
 
 
 NEAR_SHOWN = 5   # ‏فحوصٌ قريبةٌ تُعرض قبل اقتراح موضعٍ جديد
+# ‏نقطةُ الدخول من الجذر: ‏`--where` لها لا يقترح مرآةً تحت lint_checks/، ففحوصُ الإطار تسكنها هي [TST-04].
+ENTRY = "tests/static/lint_patchers.py"
 
 
 def _where_path(needle, root=None):
@@ -1065,7 +1071,9 @@ def _where(needle="", root=None):
     المسارُ الذي قابله]`، فلا يُظنّ `package.json` الجذرِ ما يحرسه فحصُ حزمة اللغة)؛ ثمّ كلُّ فحصٍ يحوي اسمُه أو
     مسارُه النصَّ ولم يُطبَع (موسومًا ‏`[بالاسم]` إن سبقه ما صرّح)؛ وبلا نصٍّ الفحوصُ كلُّها. لا فحصَ ⇒ ‎1‎.
     ونصٌّ يشبه مسارًا (فيه `/` أو `\\` أو ينتهي بـ`.py`) ولا فحصَ موضوعُه هو: تُطبع الفحوصُ القريبةُ التي تذكر اسمَ
-    ملفّه ولم تُطبَع، ثمّ أين يسكن فحصٌ جديدٌ له — على stderr، بعد ما على stdout. ‏`root` جذرُ المستودع (للاختبار)."""
+    ملفّه ولم تُطبَع، ثمّ أين يسكن فحصٌ جديدٌ له — على stderr، بعد ما على stdout. ونقطةُ الدخول (بمسارها أو باسمها)
+    لا يُقترح لها موضع: يقول سطرٌ إنّ فحوصَ الإطار تسكنها، بعددها؛ ولإطار lint_checks/ ومساعداتها سطرٌ يدلّ على فحوص الإطار واختبارِه.
+    ‏`root` جذرُ المستودع (للاختبار)."""
     key = _where_key(_where_path(needle, root))
     bare = "/" not in key.strip("/")
     declared = _declared_hits(needle, root) if needle.strip() else []
@@ -1081,7 +1089,23 @@ def _where(needle="", root=None):
     sys.stdout.flush()   # ‏في أنبوب: ما على stderr بعد النتائج لا قبلها
     if not hits:
         print(f"لا فحصَ صرّح بالمسار ولا يحوي اسمُه أو مسارُه «{needle}»", file=sys.stderr)
+    # ‏نقطةُ الدخول بمسارها أو بذيلٍ منه (‏`lint_patchers`)، وإطارُ lint_checks/ ومساعداتُها (أسماءٌ تبدأ بـ_):
+    # ‏فحوصُ الإطار تحرسهما. ووحدةُ المرآة يطبع `--where` فحوصَها هي، فلا سطرَ لها [TST-04].
+    k = key.strip("/")
+    entry = bool(k) and ("/" + _where_key(ENTRY)).endswith("/" + k.removesuffix(".py") + ".py")
+    parts = k.split("/")
+    inside = parts[:3] == ["tests", "static", "lint_checks"] and any(p.startswith("_") for p in parts[3:])
+    if entry:
+        framework = sum(1 for n, _ in _checks if _framework._REGISTERED_AT[n][0] == __name__)
+        print(f"{ENTRY} نقطةُ الدخول، وفيها فحوصُ الإطار (‎{framework}‎) وتبقى فيها: تحرس lint_checks/ نفسَها "
+              "ومنفِّذَ L0 (‏--where و--module). فحصٌ جديدٌ للإطار يُضاف إليها؛ وفحصٌ لملفٍّ آخر يسكن مرآتَه "
+              "(‏--where <الملفّ>) [TST-04]", file=sys.stderr)
+    elif inside:
+        print(f"إطارُ tests/static/lint_checks/ ومساعداتُها (أسماءٌ تبدأ بـ_) تحرسها فحوصُ الإطار في {ENTRY} "
+              f"(‏--where {ENTRY}) واختبارُ الإطار. بعد تعديلها شغّل الاثنين [TST-04]:\n"
+              f"  python {ENTRY}\n  python tests/static/test_lint_framework.py", file=sys.stderr)
     path_like = "/" in needle or "\\" in needle or needle.endswith(".py")
+    path_like = path_like and not entry   # ‏نقطةُ الدخول: لا موضعَ يُقترح لها ولا فحوصَ قريبة
     if path_like and not any(r == "موضوع" for r, _a, _n, _p in declared):
         # ‏فحصٌ قائمٌ قد يذكر الملفَّ باسمه وحده (‏`patches/manifest.py` ⇐ `manifest.py`) ولم يصرّح به بعد: يُعرَض قبل
         # الاقتراح، فلا يُنشأ ملفٌّ ثانٍ لمجالٍ له فحص. ولا يُعرَض حين يُرفَض المسار (فارغ، خارج المستودع، داخل

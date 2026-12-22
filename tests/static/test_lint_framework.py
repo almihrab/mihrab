@@ -787,13 +787,14 @@ def main():
         os.makedirs(os.path.join(fx_root, *rel.split("/")[:-1]), exist_ok=True)
         open(os.path.join(fx_root, *rel.split("/")), "w").close()
 
-    def where_fx(needle, decl=None):
-        decl = decl or fx
+    def where_fx(needle, decl=None, other=None):
+        decl, other = decl or fx, other or {}
         saved = list(lp._checks)
         lp._checks[:] = [(n, None) for n in decl]
         try:
             with mock.patch.dict(_framework._DECLARED, {n: d for n, d in decl.items() if d}, clear=True), \
-                    mock.patch.dict(_framework._REGISTERED_AT, {n: (lp.__name__, i) for i, n in enumerate(decl, 1)}):
+                    mock.patch.dict(_framework._REGISTERED_AT,
+                                    {n: (other.get(n, lp.__name__), i) for i, n in enumerate(decl, 1)}):
                 return where(needle, fx_root)
         finally:
             lp._checks[:] = saved
@@ -810,6 +811,34 @@ def main():
                   where_fx("./build/sup.json")[1] == lines_supp))
     cases.append(("‏`--where` يقرأ المسارَ المطلقَ تحت الجذر كما يقرأ النسبيّ",
                   where_fx(os.path.join(fx_root, "build", "sup.json"))[1] == lines_supp))
+    # ‏نقطةُ الدخول: فحوصُ الإطار تسكنها، فلا مرآةَ تُقترح لها تحت lint_checks/، وتُعَدّ فحوصُها وحدها [TST-04].
+    # ‏الملفُّ موجودٌ في المستودع المؤقّت، فلولا فرعُ نقطة الدخول لاقترح له `_where_home` مرآة؛ وفحصٌ في وحدةٍ أخرى لا يُعَدّ.
+    fx_tests = os.path.join(fx_root, "tests")
+    assert not os.path.exists(fx_tests), "حالةٌ سابقةٌ أنشأت tests/ في المستودع المؤقّت: هذه الحالة تحذفه كلَّه"
+    os.makedirs(os.path.join(fx_tests, "static"))
+    open(os.path.join(fx_tests, "static", "lint_patchers.py"), "w").close()
+    other = {"فحصُ الملحق": "lint_checks.rules.ci_workflows"}
+    try:
+        rc_entry, _l, err_entry = where_fx("tests/static/lint_patchers.py", other=other)
+        err_short = [where_fx(n, other=other)[2] for n in ("lint_patchers", "lint-patchers.py", "static/lint_patchers.py")]
+        err_tail = where_fx("patchers.py")[2]
+        err_inside = where_fx("tests/static/lint_checks/_framework.py")[2]
+        # ‏مساعدٌ (‏`_`) تحت tests/static/ خارج lint_checks/ ليس منه: يفرّق الجزءَ الثالث من المسار.
+        err_outside = [where_fx(n)[2] for n in ("tests/static/run.sh", "tests/static/patchers/_lib.py",
+                                                "tests/static/lint_checks/build/x.py")]
+    finally:
+        shutil.rmtree(fx_tests)
+    cases.append(("‏`--where` نقطةِ الدخول يقول إنّ فحوصَ الإطار تسكنها، ويعدّ فحوصَها وحدها، ولا يقترح لها مرآةً تحت lint_checks/",
+                  rc_entry == 0 and "نقطةُ الدخول" in err_entry and f"(\u200e{len(fx) - len(other)}\u200e)" in err_entry
+                  and "يسكن:" not in err_entry and "lint_checks/tests/" not in err_entry))
+    cases.append(("‏`--where` باسم نقطة الدخول وحده، أو بذيلٍ من مسارها، يقول الشيءَ نفسَه، وجزءٌ من اسمها لا",
+                  all("نقطةُ الدخول" in e for e in err_short) and "نقطةُ الدخول" not in err_tail))
+    framework_line = "فحوصُ الإطار في tests/static/lint_patchers.py"
+    cases.append(("‏`--where` بمسار إطار lint_checks/ يدلّ على فحوص الإطار واختبارِه بأمرَي تشغيلهما، لا على نقطة الدخول "
+                  "وحدها؛ وغيرُه تحت tests/static/ ووحدةُ المرآة لا",
+                  framework_line in err_inside and "  python tests/static/test_lint_framework.py" in err_inside
+                  and "  python tests/static/lint_patchers.py" in err_inside and "نقطةُ الدخول،" not in err_inside
+                  and not any(framework_line in e for e in err_outside)))
     sup = "build/sup.json"
     cases.append(("‏`--where` باسمِ ملفٍّ وحده، بامتداده أو بدونه، يجد ما صرّح بمسارٍ آخرُه هو، ويطبع المسارَ الذي قابله",
                   where_fx("sup.json")[1] == [row("فحصُ الملحق", "موضوع", sup), row("فحصُ المرجع أوّلًا", "مرجع", sup)]

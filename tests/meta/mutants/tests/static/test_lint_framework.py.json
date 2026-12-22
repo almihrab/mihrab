@@ -3110,6 +3110,56 @@
     "why": "‏`--where site/content` لا يجد قاعدةَ `site/**/*.md`. [TST-04]"
   },
   {
+    "id": "tst04-where-entry-count",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "_framework._REGISTERED_AT[n][0] == __name__)",
+    "new": "_framework._REGISTERED_AT[n][0] != __name__)",
+    "expect": "❌ ‏`--where` نقطةِ الدخول يقول إنّ فحوصَ الإطار تسكنها",
+    "why": "عددُ فحوص الإطار في رسالة `--where` يعدّ فحوصَ الوحدات بدل فحوص نقطة الدخول. [TST-04]"
+  },
+  {
+    "id": "tst04-where-entry-count-all",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "_checks if _framework._REGISTERED_AT[n][0] == __name__)",
+    "new": "_checks)",
+    "expect": "❌ ‏`--where` نقطةِ الدخول يقول إنّ فحوصَ الإطار تسكنها",
+    "why": "عددُ فحوص الإطار في رسالة `--where` يعدّ فحوصَ L0 كلَّها (مئتين وأكثر)، فيظنّ المطوّرُ أنّ الإطار لم يُقسَّم. [TST-04]"
+  },
+  {
+    "id": "tst04-where-entry-mirror",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "    path_like = path_like and not entry",
+    "new": "    path_like = path_like",
+    "expect": "❌ ‏`--where` نقطةِ الدخول يقول إنّ فحوصَ الإطار تسكنها",
+    "why": "‏`--where tests/static/lint_patchers.py` يقترح مرآةً لا تُكتشَف تحت lint_checks/tests/static/، فيضع المطوّرُ فحصَ إطارٍ في غير موضعه. [TST-04]"
+  },
+  {
+    "id": "tst04-where-entry-short",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "entry = bool(k) and (\"/\" + _where_key(ENTRY)).endswith(\"/\" + k.removesuffix(\".py\") + \".py\")",
+    "new": "entry = k == _where_key(ENTRY)",
+    "expect": "❌ ‏`--where` باسم نقطة الدخول وحده",
+    "why": "‏`--where lint_patchers` يسرد فحوصَ الإطار بلا سطرٍ يقول أين يُضاف فحصٌ للإطار. [TST-04]"
+  },
+  {
+    "id": "tst04-where-entry-tail-segment",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": ".endswith(\"/\" + k.removesuffix(\".py\") + \".py\")",
+    "new": ".endswith(k.removesuffix(\".py\") + \".py\")",
+    "expect": "❌ ‏`--where` باسم نقطة الدخول وحده",
+    "why": "‏`--where patchers.py` (جزءٌ من اسم ملفٍّ آخر) يُجاب بأنّه نقطةُ الدخول. [TST-04]"
+  },
+  {
     "id": "tst04-where-fixed-eq-key",
     "guardFile": "tests/static/test_lint_framework.py",
     "guard": "python tests/static/test_lint_framework.py",
@@ -3148,6 +3198,36 @@
     "new": "    if path_like and not hits:",
     "expect": "❌ ‏`--where` بمسارٍ يقرؤه فحصٌ ولا فحصَ موضوعُه",
     "why": "ملفٌّ يقرؤه فحصٌ مرجعًا ولا فحصَ يحكم عليه لا يُقترح له موضع. [TST-04]"
+  },
+  {
+    "id": "tst04-where-inside-lint-checks",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "    elif inside:\n",
+    "new": "    elif False:\n",
+    "expect": "❌ ‏`--where` بمسار إطار lint_checks/",
+    "why": "من يعدّل _framework.py أو مساعدًا في lint_checks/ لا يُدلّ على فحوص الإطار ولا على اختباره. [TST-04]"
+  },
+  {
+    "id": "tst04-where-inside-mirror-modules",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": " and any(p.startswith(\"_\") for p in parts[3:])",
+    "new": "",
+    "expect": "❌ ‏`--where` بمسار إطار lint_checks/",
+    "why": "من يعدّل وحدةَ مرآةٍ يُوجَّه إلى اختبار الإطار قبل فحوصها هي و`--module`. [TST-04]"
+  },
+  {
+    "id": "tst04-where-inside-off-by-one",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "parts[:3] == [\"tests\", \"static\", \"lint_checks\"]",
+    "new": "parts[:2] == [\"tests\", \"static\"]",
+    "expect": "❌ ‏`--where` بمسار إطار lint_checks/",
+    "why": "‏`--where` يقول لكلّ ملفٍّ تحت tests/static/ (‏run.sh، اختبارٌ آخر) إنّ فحوصَ الإطار تحرسه. [TST-04]"
   },
   {
     "id": "tst04-where-name-prefix",
