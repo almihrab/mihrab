@@ -86,6 +86,7 @@ patches/
 │  │  │  patch_html_lang.py
 │  │  │  patch_dialog_style.py
 │  │  │  patch_menu_style.py
+│  │  │  patch_crash_dialog_reason.py    ← رسالةُ انهيار الصفحة: العنوانُ جملة، والسببُ بالعربيّة في التفاصيل
 │  │  └─ settings_labels/
 │  │        patch_settings_labels.py
 │  │        mihrabSettingsLexicon.ts
