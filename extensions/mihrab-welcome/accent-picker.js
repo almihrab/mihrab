@@ -107,6 +107,11 @@ const COPY = {
   // ولم يمنعه نصُّ الطرفيّة أو خلفيّتُها أيضًا (فتقوله جملتُها بشرطَيه — مراجعةُ التجربة).
   edSelLeft: "ولا يتبعه{where} التحديدُ وتظليلُ الكلمة{term}، لأنّك كتبتَ منها بنفسك في ‎workbench.colorCustomizations‎: {keys}. وما لم تكتبه منها يبقى على ألوان السمة وقد لا يظهر جيّدًا فوق لونك؛ احذف ما كتبتَه لتتبعه كلُّها.",
   edSelTerm: " وتحديدُ الطرفيّة",
+  // ‏[THM-01c-3] الشريطان في جملةٍ مستقلّة لا تُطيل ما قبلها (قرارُ المالك، بأسمائهما للمستخدم): يتبعان، أو تُركا لأنّه كتب
+  // خلفيّةَ أحدهما (‏{keys} كلُّ ما كتبه منهما). وإطاراهما له ولا يمنعانهما، فيُقالان حين يتبعان (‏edBandBorder).
+  edBands: "ويتبعه{where} شريطُ السطر الذي تنتقل إليه ومنطقةُ البحث في التحديد.",
+  edBandsLeft: "ولا يتبعه{where} شريطُ السطر الذي تنتقل إليه ومنطقةُ البحث في التحديد، لأنّك كتبتَ منهما بنفسك في ‎workbench.colorCustomizations‎: {keys}. وما لم تكتبه منهما يبقى على ألوان السمة وقد لا يظهر جيّدًا فوق لونك؛ احذف ما كتبتَه ليتبعاه.",
+  edBandBorder: "وما كتبتَه من إطارَي الشريطين يبقى كما هو: {keys}. والإطارُ لا يمنعهما أن يتبعاه، فهو لا يغطّي الكود.",
   edFindLeft: "ولا تتبعه{where} نتائجُ البحث، لأنّك كتبتَ منها بنفسك في ‎workbench.colorCustomizations‎: {keys}. وما لم تكتبه منها يبقى على ألوان السمة وقد لا يظهر جيّدًا فوق لونك؛ احذف ما كتبتَه لتتبعه كلُّها.",
   // ‏terminal.foreground ليس تابعًا: يمنع خلفيّةَ الطرفيّة وتحديدَها أن يتبعا (مراجعتا التجربة والشيفرة). ومعه خلفيّتُها: يُقالان
   // معًا، فحذفُ أحدهما وحده لا يجعلهما يتبعان (مراجعةُ التجربة). و‏terminal.background وحدَه يمنع تحديدَها أيضًا (يُرسم فوق
@@ -540,8 +545,8 @@ function buildPickerHtml(start, presets, model = LOOK_MODEL) {
     say(COPY.edAdjusted.replace('{where}', where) + tail);
   }
   // الملاحظةُ حيّةٌ لقارئ الشاشة: تُكتب حين يتغيّر نصُّها وحده — لا مع كلّ ردٍّ أثناء السحب (مراجعةُ التجربة).
-  // ‏[THM-01b] جملُ السمة ‏t: ما يتبع (من المجموعتين ما لم يُترك)، ثمّ ما تُرك منهما بسببه، ثمّ الطرفيّةُ إن كتب نصَّها أو
-  // خلفيّتَها، ثمّ التوابعُ الأخرى.
+  // ‏[THM-01b] جملُ السمة ‏t: ما يتبع (من المجموعتين ما لم يُترك)، ثمّ ما تُرك منهما بسببه، ثمّ الشريطان ‏[THM-01c-3]، ثمّ
+  // الطرفيّةُ إن كتب نصَّها أو خلفيّتَها، ثمّ التوابعُ الأخرى.
   function edTail(t, named) {
     const L = (ED0.left && ED0.left[t]) || {}, sel = L.sel || [], find = L.find || [];
     // ‏[THM-01b] جملةُ الطرفيّة تقول نصَّها وخلفيّتَها، فلا يُعادان في القائمة (مراجعتا التجربة والشيفرة). وتحديدُها إن كتبه
@@ -556,6 +561,12 @@ function buildPickerHtml(start, presets, model = LOOK_MODEL) {
     else if (!find.length) out.push(COPY.edFollowFind);
     if (sel.length) out.push(COPY.edSelLeft.replace('{term}', tsMine || term || termBg ? '' : COPY.edSelTerm).replace('{keys}', list(sel)));
     if (find.length) out.push(COPY.edFindLeft.replace('{keys}', list(find)));
+    const bands = L.bands || [], borders = L.borders || [];
+    if (bands.length) out.push(COPY.edBandsLeft.replace('{keys}', list(bands)));
+    else {
+      out.push(COPY.edBands);
+      if (borders.length) out.push(COPY.edBandBorder.replace('{keys}', list(borders)));
+    }
     const termT = term && termBg ? COPY.edTermBothLeft : term ? COPY.edTermLeft : termBg ? COPY.edTermBgLeft : '';
     const [what, follow] = tsMine ? [COPY.edTermBg, COPY.edTermFollowBg] : sel.length ? [COPY.edTermBoth, COPY.edTermFollowSel] : [COPY.edTermBoth, COPY.edTermFollowBoth];
     if (termT) out.push(termT.replace('{what}', what).replace('{follow}', follow));

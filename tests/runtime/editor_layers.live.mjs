@@ -17,7 +17,8 @@
 //     ‏[THM-01c-2] (ولونُ المنبع ‏`upstream` في ‏tests/static/editor_layer_stacks.json لو غابا منها) — تحت ألف نتيجةٍ وفوقها (حيث تفقد
 //     بقيّةُ النتائج zIndex)، وهو ما رتّبه عليه حارسُ L0.
 //   • ‏[THM-01b] ومع لون محرّرٍ مخصَّص (أسودُ في الداكنة وأبيضُ في الفاتحة): الطبقاتُ بالشفافيّة التي تكتبها أداةُ الألوان
-//     له (‏accent-color.js ‏editorCustomizations) — وشاهدُها امتدادُ الترحيب في الحزمة لا ملفُّ السمة.
+//     له (‏accent-color.js ‏editorCustomizations) — وشاهدُها امتدادُ الترحيب في الحزمة لا ملفُّ السمة. ‏[THM-01c-3] والشريطان
+//     كذلك: تكتبهما الأداةُ له، ومنطقةُ البحث على الأسود بيضاءُ خفيفة (لونٌ بديلٌ أفتح).
 // لا حكمَ بالبكسل: اللقطاتُ للعين وحدها (تُحفَظ ويُقال مسارُها). ولا طرفيّةَ ولا مقارنةَ هنا — ألوانُهما يقيسها L0، وشفافيّاتُ
 // المحرّر المخصَّص يقيسها اختبارُ الوحدة (‏accent-color.test.js).
 //
@@ -69,7 +70,7 @@ const NEEDLE = "كتب";
 // ‏[THM-01c] وفوق ألف نتيجة: «ب» في سطرٍ بعيدٍ (خارجَ ما يُرسَم أوّلًا، ولا يحوي «كتب» فلا يمسّ قياسَ ما قبله).
 const MANY_NEEDLE = "ب", MANY_LINE = 300, MANY_COUNT = 1100;
 const FILE_TEXT = `${LINE}\nسطرٌ ثانٍ بلا تطابق\n${"\n".repeat(MANY_LINE - 3)}${Array(MANY_COUNT).fill(MANY_NEEDLE).join(" ")}\n`;
-// لونا الشريطين: من السمة إن كتبتهما، وإلّا لونُ المنبع (ويطابقه حارسُ L0 بالمنبع).
+// لونا الشريطين: ممّا كتبته الأداةُ للمحرّر المخصَّص ‏[THM-01c-3]، أو من السمة إن كتبتهما، وإلّا لونُ المنبع (ويطابقه حارسُ L0 بالمنبع).
 const BANDS_UPSTREAM = JSON.parse(readFileSync(join(ROOT, "tests", "static", "editor_layer_stacks.json"), "utf8")).upstream;
 const BAND_SCOPE = "editor.findRangeHighlightBackground", BAND_RANGE = "editor.rangeHighlightBackground";
 const SHOTS = join(tmpdir(), "mihrab-thm01-shots");
@@ -100,8 +101,12 @@ function bundleMatches(theme) {
 function welcomeMatches() {
   const f = join(dirname(EXE), "resources", "app", "extensions", "mihrab-welcome", "accent-color.js");
   if (!existsSync(f)) return null;
-  // نصٌّ يبقى بعد التصغير (اسمُ مفتاحٍ لا اسمُ دالّة — مراجعةُ الشيفرة): لا يكتبه امتدادُ الترحيب قبل الطبقات.
-  try { return readFileSync(f, "utf8").includes('"editor.wordHighlightStrongBackground"'); } catch { return null; }
+  // نصّان يبقيان بعد التصغير (اسما مفتاحين لا اسما دالّتين — مراجعةُ الشيفرة): لا يكتبهما امتدادُ الترحيب قبل الطبقات، ولا قبل
+  // الشريطين ‏[THM-01c-3] (إطارُ منطقة البحث في ‏BAND_BORDERS) — فحزمةٌ أقدمُ فجوةٌ لا فشل (مراجعةُ الاختبارات).
+  try {
+    const src = readFileSync(f, "utf8");
+    return ['"editor.wordHighlightStrongBackground"', '"editor.findRangeHighlightBorder"'].every((s) => src.includes(s));
+  } catch { return null; }
 }
 
 /** يُنهي شجرةَ العمليّة كلَّها وينتظر خروجَها: بقيّةٌ منها كانت ستُمسك المنفذَ فيتّصل التشغيلُ التالي بنافذتها [TST-09]. */

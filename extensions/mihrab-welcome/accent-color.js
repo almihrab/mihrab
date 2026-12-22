@@ -88,8 +88,8 @@ const THEMES = {
     editorToward: "#000000",
     // ‏[THM-01b] طبقاتُ التحديد والبحث الشفّافةُ في السمة (‏LAYER_KEYS) — يتبع منها لونَ المحرّر المخصَّص شفافيّتُها لا لونُها.
     layers: ["#45947126", "#45947126", "#45947126", "#45947126", "#45947159", "#45947138", "#E3BE6826"],
-    // ‏[THM-01c] شريطا السطر (‏BAND_KEYS: نطاقُ البحث في التحديد، وشريطُ السطر الذي يُنتقل إليه): لا تكتبهما الأداة، ويُرسَمان
-    // تحت الطبقات فوق كلّ محرّر — فهما أرضٌ ثابتةٌ في قياس التراكبات كالسطر الحاليّ. لونُهما في السمة ‏[THM-01c-2].
+    // ‏[THM-01c] شريطا السطر (‏BAND_KEYS: نطاقُ البحث في التحديد، وشريطُ السطر الذي يُنتقل إليه)، يُرسَمان تحت الطبقات. لونُهما
+    // في السمة ‏[THM-01c-2]، وتكتبهما الأداةُ فوق المحرّر المخصَّص بكثافةٍ له، أو بلونٍ بديل (‏bandsFor) ‏[THM-01c-3].
     bands: ["#0A0B1098", "#687AB124"],
   },
   light: {
@@ -736,7 +736,7 @@ function editorStampOwned(b, theme) {
   // والثمنُ مقبول: إن عدّل منها مفتاحًا واحدًا (أو أضاف إليها مفتاحًا لا نكتبه) ثمّ ضاعت الحالة، بقيت طبقاتُنا الأخرى فيها
   // له لا تُمحى، والأداةُ تقولها كلَّها له فيحذفها بيده؛ ومع الحالة تُمحى (مراجعتا الشيفرة والاختبارات).
   const L = layersFor(e, theme);
-  const whole = LAYER_GROUPS.filter((g) => g.every((k) => (LAYER_KEYS.includes(k) ? b[k] === L[k] : !(k in b))));
+  const whole = LAYER_GROUPS.filter((g) => g.every((k) => (WRITTEN_LAYERS.includes(k) ? b[k] === L[k] : !(k in b))));
   for (const g of whole) for (const k of g) if (k in b) o[k] = b[k];
   if (o["terminal.background"] && whole.includes(LAYER_GROUPS[0]) && b[TERMINAL_SELECTION] === L["editor.selectionBackground"]) o[TERMINAL_SELECTION] = b[TERMINAL_SELECTION];
   return o;
@@ -826,11 +826,18 @@ const LAYER_MARGIN = 0.1, TIGHT_MARGIN = 0.05;
 const stackMargin = (id) => (TIGHT_STACKS.includes(id) || BAND_STACK(id) ? TIGHT_MARGIN : LAYER_MARGIN);
 // كلُّ تراكبٍ يُقاس: كلُّ طبقةٍ وحدَها فوق المحرّر، وما يُرسَم على السطر فوقه، ثمّ التراكباتُ — وكلُّ بديلٍ في موضعٍ تراكبٌ
 // مستقلّ (موضعُ word ثلاثةُ تراكبات). ‏`{ keys, margin }`.
-const LAYER_PAINTS = [...LAYER_KEYS.map((k) => [k]), ...LAYER_ON_LINE.map((k) => [LINE, k])]
+// ‏[THM-01c-3] والطبقاتُ تُقاس بما ليس فيه شريط (‏LAYER_PAINTS)، والشريطان بما هما فيه (‏BAND_PAINTS، و‏rest ما فيه من غيرهما):
+// منطقةُ البحث الكحليّةُ تُغمّق ما تحتها فترفع الكودَ في السمة، فكانت حدودُ تراكباتها تطلب من الطبقات ما أعطاه الشريطُ هناك —
+// فتنطفئ فوق محرّرٍ لا يحتاج الشريطَ كثيفًا (التحديدُ غيرُ النشِط ‎2%‎ من ظهوره على محرّرٍ شبهِ أسود).
+const ALL_PAINTS = [...LAYER_KEYS.map((k) => [k]), ...LAYER_ON_LINE.map((k) => [LINE, k])]
   .map((keys) => ({ keys, margin: LAYER_MARGIN }))
   .concat(LAYER_STACKS.flatMap((id) => id.replace(/^many:/, "").split("+")
     .reduce((acc, tok) => acc.flatMap((s) => STACK_KEYS[tok].map((k) => [...s, k])), [[]])
     .map((keys) => ({ keys, margin: stackMargin(id) }))));
+const LAYER_PAINTS = ALL_PAINTS.filter((p) => !p.keys.some((k) => BAND_KEYS.includes(k)));
+const BAND_PAINTS = ALL_PAINTS.filter((p) => p.keys.some((k) => BAND_KEYS.includes(k)))
+  .map((p) => ({ ...p, rest: p.keys.filter((k) => !BAND_KEYS.includes(k)) }));
+const BAND_PAINTS_OF = Object.fromEntries(BAND_KEYS.map((k) => [k, BAND_PAINTS.flatMap((p, i) => (p.keys.includes(k) ? [i] : []))]));
 // ‏[THM-01c] فهارسُ تراكبات ‏LAYER_PAINTS التي فيها كلُّ طبقة (يعيد ‏computeLayers حسابَها وحدَها حين تتغيّر الطبقة).
 const PAINTS_OF = Object.fromEntries(LAYER_KEYS.map((k) => [k, LAYER_PAINTS.flatMap((p, i) => (p.keys.includes(k) ? [i] : []))]));
 // والطرفيّةُ تحديدُها لونُ تحديد المحرّر في السمة — يُكتب معه ما دامت خلفيّةُ الطرفيّة ونصُّها لم يكتبهما المستخدم،
@@ -845,30 +852,40 @@ const THEME_BLOCKS = ["dark", "light"].map((t) => `[${THEMES[t].label}]`);
 // ‏[THM-01b] إن كتب المستخدمُ مفتاحًا من مجموعةٍ لا نكتب منها شيئًا (يبقى ما كتبه بلونه وما لم يكتبه على السمة): تظليلُ كلمةٍ بشفافيّتنا فوق تحديدٍ بلونه لم يُقَس
 // على لونه (‏selection+word)، ونتيجةٌ أخرى بشفافيّتنا يُختبر بيانُها عن النتيجة الحاليّة التي في السمة (فإن غيّرها لم يبقَ
 // الاختبارُ اختبارًا).
+// ‏[THM-01c-3] إطارا الشريطين (للمستخدم دائمًا، تقولهما الأداة).
+const BAND_BORDERS = ["editor.findRangeHighlightBorder", "editor.rangeHighlightBorder"];
+// ‏[THM-01c-3] والمجموعةُ الثالثة خلفيّتا الشريطين وحدهما (قرارُ المالك): إطاراهما (‏BAND_BORDERS) للمستخدم ولا يمنعانهما، لأنّ
+// الإطارَ خطٌّ حول السطر لا يغطّي الكود، والشريطان تحته يُقاسان على المحرّر وحده. أمّا إطارُ النتيجة الحاليّة فيبقى في مجموعة
+// البحث بقاعدة الحضور: يُقاس على بقيّة النتائج وعلى شريط السطر (‏NON_TEXT في حارس L0)، فإطارٌ بلون المستخدم فوق نتائجَ بلوننا
+// لم يُقَس. ومجموعةٌ مستقلّة: مفتاحٌ فيها لا يمنع التحديدَ ولا البحث.
 const LAYER_GROUPS = [
   LAYER_KEYS.slice(0, 6),
   ["editor.findMatchBackground", "editor.findMatchHighlightBackground", "editor.findMatchBorder"],
+  BAND_KEYS,
 ];
+// ما تكتبه الأداةُ من الطبقات: السبعُ ثمّ الشريطان (‏layersFor لمحرّرٍ غير محرّر السمة).
+const WRITTEN_LAYERS = [...LAYER_KEYS, ...BAND_KEYS];
 
 const layerOver = (v, g) => mix(v.slice(0, 7), g, parseInt(v.slice(7), 16) / 255);
 // اللونُ تحت الكود في تراكبٍ ‏`s` (مفاتيحُ من الأسفل) بطبقات ‏`L` فوق المحرّر والسطرِ الحاليّ ‏`line`، وأضعفُ ألوان الكود عليه.
 const paint = (L, s, editor, line) => s.reduce((g, k) => (k === LINE ? line : layerOver(L[k], g)), editor);
 const weakestCode = (g, theme) => Math.min(...theme.code.map((c) => contrast(c, g)));
 
-// ‏[THM-01b] ذاكرةُ ‏layersFor لكلّ كائنِ سمة (حتميّة؛ وتبلغ ‎140 ms‎ على محرّرٍ داكنٍ مشبع، وتُستدعى في كلّ معاينة — مراجعةُ الشيفرة).
+// ‏[THM-01b] ذاكرةُ ‏layersFor لكلّ كائنِ سمة (حتميّة؛ وبلغت يومَها ‎140 ms‎ على محرّرٍ داكنٍ مشبع، وتُستدعى في كلّ معاينة — مراجعةُ الشيفرة).
 // بالكائن لا بالاسم: نسخةٌ معدَّلةٌ من السمة (في الاختبار) لا تأخذ ناتجَ الأصل.
 const layersMemo = new WeakMap();
 const floorsMemo = new WeakMap();
 
 /**
  * طبقاتُ السمة فوق المحرّر ‏`editor` (ناتجِ ‏fitEditor). لكلّ طبقةٍ أوّلًا أصغرُ شفافيّةٍ (بايت) تُبلغها تباينَها مع المحرّر في السمة —
- * فتظهر كما تظهر هناك. ثمّ ما دام تراكبٌ (‏LAYER_PAINTS) أضعفُ ألوان الكود فيه دون حدّه — ما هو عليه في التراكب نفسِه في السمة
- * ناقصَ هامشه (‎0.1‎، و‎0.05‎ لـ‏TIGHT_STACKS وتراكبات الشريطين) — يُخفَّف بايتًا أظهرُ طبقات التراكبات الفاشلة نسبةً إلى ظهورها في السمة: فيتوزّع
+ * فتظهر كما تظهر هناك. ثمّ ما دام تراكبٌ (‏LAYER_PAINTS، بلا شريط) أضعفُ ألوان الكود فيه دون حدّه — ما هو عليه في التراكب نفسِه في السمة
+ * ناقصَ هامشه (‎0.1‎، و‎0.05‎ لـ‏TIGHT_STACKS) — يُخفَّف بايتًا أظهرُ طبقات التراكبات الفاشلة نسبةً إلى ظهورها في السمة: فيتوزّع
  * التخفيفُ على طبقات التراكب ولا تدفعه طبقةٌ وحدها. ولا تنزل طبقةٌ عن ‎01‎: يقف التخفيفُ حين لا يبقى في التراكبات الفاشلة طبقةٌ
  * فوقها، فيبقى ما عَلِق منها دون حدّه (محرّرٌ بلون الكود). ثمّ تُرفع كلُّ طبقةٍ خُفّفت، بترتيب ‏LAYER_KEYS، ما بقيت
- * التراكباتُ التي هي فيها فوق حدودها. والسطرُ الحاليُّ ‏lineHighlightOf(editor) أرضيّةٌ لا تُخفَّف. لمحرّر السمة طبقاتُها هي. ‏`{ key: #RRGGBBAA }`.
+ * التراكباتُ التي هي فيها فوق حدودها. والسطرُ الحاليُّ ‏lineHighlightOf(editor) أرضيّةٌ لا تُخفَّف. ثمّ الشريطان بعدها (‏bandsFor) ‏[THM-01c-3].
+ * لمحرّر السمة طبقاتُها السبعُ هي (ولا تكتب الأداةُ له شيئًا). ‏`{ key: #RRGGBBAA }` بترتيب ‏WRITTEN_LAYERS.
  *
- * ‏recoverOwned يعرف طبقاتِنا بهذا الناتج حرفًا: تغييرُ الخوارزميّة أو ‏THEMES.layers أو ألوانِ الكود يجعل الطبقاتِ التي كتبتها
+ * ‏recoverOwned يعرف طبقاتِنا بهذا الناتج حرفًا: تغييرُ الخوارزميّة أو ‏THEMES.layers أو ‏THEMES.bands أو ألوانِ الكود يجعل الطبقاتِ التي كتبتها
  * نسخةٌ سابقةٌ تُحسَب للمستخدم فلا تُمحى، إن ضاعت الحالةُ المحفوظة (مزامنةُ إعدادات) — كـ‏lineHighlightOf اليوم (مراجعةُ الشيفرة).
  */
 function layersFor(editor, theme) {
@@ -884,9 +901,6 @@ function layersFor(editor, theme) {
 function computeLayers(editor, theme) {
   const L0 = Object.fromEntries(LAYER_KEYS.map((k, i) => [k, theme.layers[i]]));
   if (editor === theme.editor) return L0;
-  // ‏[THM-01c] والشريطان أرضٌ ثابتةٌ في القياس، لا طبقةٌ تُخفَّف: ليس لهما ‏A فلا يدخلان التخفيفَ ولا الرفع، ولا يُعادان.
-  const bands = Object.fromEntries(BAND_KEYS.map((k, i) => [k, theme.bands[i]]));
-  Object.assign(L0, bands);
   const line = lineHighlightOf(editor, theme);
   // حدُّ كلِّ تراكب: أضعفُ الكود فيه بطبقات السمة على محرّرها ناقصَ هامشه (ليس ‏floor ملفِّ البيانات: ذاك حدُّ السمة نفسِها).
   // وهو لا يتعلّق بمحرّر المستخدم، فيُحسب مرّةً لكلّ كائنِ سمة.
@@ -897,9 +911,9 @@ function computeLayers(editor, theme) {
   }
   const target = Object.fromEntries(LAYER_KEYS.map((k) => [k, contrast(layerOver(L0[k], theme.editor), theme.editor)]));
   const hex = (k, a) => L0[k].slice(0, 7) + a.toString(16).padStart(2, "0").toUpperCase();
-  const L = { ...bands }, A = {}, top = {};
+  const L = {}, A = {}, top = {};
   // ‏[THM-01c] أضعفُ الكود في كلّ تراكب محفوظٌ، وتغييرُ طبقةٍ يعيد حسابَ التراكبات التي هي فيها وحدَها: الخوارزميّةُ نفسُها
-  // والناتجُ نفسُه حرفًا، لكنّ تراكباتِ شريطَي السطر خمّستْ عددَها (أسوأُ معاينةٍ على محرّرٍ داكنٍ مشبع ‏‎257 ms‎، وتزايديًّا ‏‎105 ms‎).
+  // والناتجُ نفسُه حرفًا (كانت تراكباتُ شريطَي السطر تخمّس عددَها، فبلغت أسوأُ معاينةٍ ‏‎257 ms‎، وتزايديًّا ‏‎105 ms‎).
   const code = [];
   const set = (k, a) => {
     A[k] = a; L[k] = hex(k, a);
@@ -929,13 +943,139 @@ function computeLayers(editor, theme) {
       if (PAINTS_OF[k].some((i) => code[i] < floors[i])) { set(k, prev); break; }
     }
   }
-  return Object.fromEntries(LAYER_KEYS.map((k) => [k, L[k]]));
+  return { ...Object.fromEntries(LAYER_KEYS.map((k) => [k, L[k]])), ...bandsFor(editor, theme, L, line) };
+}
+
+// ── [THM-01c-3] شريطا السطر فوق لون المحرّر ──
+
+/** ‏CIELAB كما يحسبه حارسُ L0 (‏_lab في ‏lint_checks/extensions/mihrab_themes/gen_themes.py): ‏sRGB ← ‏XYZ ‏(D65) ← ‏Lab. */
+function labOf(hex) {
+  const lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+  const [r, g, b] = parseHex(hex).map(lin);
+  const f = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+  const fx = f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047), fy = f(0.2126 * r + 0.7152 * g + 0.0722 * b);
+  const fz = f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883);
+  return [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)];
+}
+
+/** فرقُ اللونين ‏ΔE76 (‏_delta_e في الحارس نفسِه). */
+function deltaE(a, b) {
+  const p = labOf(a), q = labOf(b);
+  return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+}
+
+// حدودُ الشريطين، كلٌّ باسمه في حارس L0 (‏_line_bands): كلٌّ منهما فوق المحرّر يتميّز عنه بهذا الفرق على الأقلّ
+// (‏BAND_DE_EDITOR)، وشريطُ السطر كذلك عن السطر الحاليّ، وفوقه عنه (‏BAND_DE_LINE). والتحديدُ النشِطُ وغيرُ النشِط تحت شريط
+// السطر يبقى من ظهوره بلا شريطٍ هذه النسبة (‏BAND_SELECTION_KEEP، و‏VISIBLE_KEEP في accent-color.test.js بالقيمة نفسِها)، وتحت
+// منطقة البحث ما يبقى منه تحتها في السمة إن كان أدنى (ربعُه في الداكنة؛ والحارسُ لا يشترط فيها شيئًا).
+const BAND_DE_MIN = 5;
+const BAND_SELECTION_KEEP = 0.65;
+// والتحديدُ غيرُ النشِط كالحارس، احتياطًا: لم يحسم الكثافةَ على محرّرٍ من شبكةٍ بخطوة ‎0x11‎ (‎5563‎ محرّرًا) — النشِطُ أشدُّ دائمًا.
+const SELECTION_KEYS = ["editor.selectionBackground", "editor.inactiveSelectionBackground"];
+const bandFloorsMemo = new WeakMap();
+
+// أدنى ما يُبقيه الشريطُ ‏`band` (‏#RRGGBBAA) من ظهور التحديدين تحته (من طبقات ‏`S`) فوق ‏`editor`، نسبةً إلى ظهورهما بلا شريط —
+// معادلةُ الحارس نفسُها.
+function selectionKept(S, band, editor) {
+  return Math.min(...SELECTION_KEYS.map((s) => {
+    const sel = layerOver(S[s], editor), d = contrast(sel, editor) - 1;
+    return d > 0 ? (contrast(layerOver(band, sel), layerOver(band, editor)) - 1) / d : Infinity;
+  }));
+}
+
+/**
+ * ‏[THM-01c-3] خلفيّتا الشريطين (‏BAND_KEYS) فوق المحرّر ‏`editor`، بعد طبقاته ‏`L` (وهي لا تُقاس بهما: ‏LAYER_PAINTS بلا شريط).
+ * كثافاتُ الشريط المقبولة ما يتميّز بها (‏BAND_DE_MIN): عن المحرّر، ولشريط السطر عن السطر الحاليّ ‏`line` وفوقه عنه — وليست
+ * متّصلة: شريطُ السطر يمرّ قربَ السطر الحاليّ ثمّ يتجاوزه. لكلٍّ منهما لونُ السمة بأخفّ كثافةٍ مقبولةٍ تُبلغه فرقَه عن المحرّر في السمة
+ * (‏ΔE)، أو بأكثفها إن لم يبلغه. فإن لم يُقبَل منه شيءٌ ولو مُصمَتًا (منطقةُ البحث الكحليّةُ على محرّرٍ شبهِ أسود، وشريطُ السطر
+ * الزبديُّ على الأصفر)، أو كان أخفُّ المقبول منه يُخفي التحديدَ تحته والبديلُ يُبقي منه أكثر، فاللونُ ‏theme.hoverToward بأخفّ كثافةٍ مقبولة: أفتحُ في
+ * الداكنة وأغمقُ في الفاتحة (قرارُ المالك: «ولو صار أفتحَ من المحرّر الأسود»). ويُخفَّف أوّلًا إلى أكثف مقبولٍ لا يُخفي التحديد.
+ * ثمّ يُخفَّف إلى الكثافة المقبولة التالية، أظهرُهما نسبةً إلى ما بدأ يطلبه، ما دام أحدُهما يُخفي التحديد أو سببًا (الكودُ بلاه
+ * أعلى) في تراكبٍ (‏BAND_PAINTS) أضعفُ الكود فيه دون حدّه. حدُّ التراكب: ما هو عليه في السمة ناقصَ هامشه، أو ما هو عليه هنا بلا
+ * الشريطين ناقصَ ما يُنزله الشريطان في السمة وهامشِه — أيُّهما أدنى: فالشريطُ لا يُنزل الكودَ فوق محرّرٍ أكثرَ ممّا يُنزله في السمة.
+ * ولا ينزل شريطٌ عن أخفّ مقبول: يبقى عنده ما عَلِق دون حدّه، كالطبقة عند ‎01‎ — وهو في أكثر المحرّرات الداكنة (158 من 210
+ * في العيّنة، وسيطُ العجز ‎0.38‎): شريطُ السطر عند أخفّ ما يميّزه عن السطر الحاليّ، وقرارُ المالك أن يُقدَّم تميّزُه (2026-12-22).
+ * فإن لم يُقبَل شيءٌ من اللونين فلونُ السمة بكثافتها. ثمّ يُرفع كلٌّ ما لم يَصِر به شريطٌ فوق أخفّ مقبوله في حالٍ يُخفَّف لها: فيبقى كلٌّ عند أخفّ مقبوله أو سليمًا.
+ */
+function bandsFor(editor, theme, L, line) {
+  let F = bandFloorsMemo.get(theme);
+  if (!F) {
+    const T = Object.fromEntries([...LAYER_KEYS.map((k, i) => [k, theme.layers[i]]), ...BAND_KEYS.map((k, i) => [k, theme.bands[i]])]);
+    const w = (keys) => weakestCode(paint(T, keys, theme.editor, theme.lineHighlight), theme);
+    F = {
+      paints: BAND_PAINTS.map((p) => ({ floor: w(p.keys) - p.margin, drop: Math.max(0, w(p.rest) - w(p.keys)) })),
+      keep: BAND_KEYS.map((k, i) => (k === BAND_KEYS[1] ? BAND_SELECTION_KEEP
+        : Math.min(BAND_SELECTION_KEEP, selectionKept(T, theme.bands[i], theme.editor)))),
+    };
+    bandFloorsMemo.set(theme, F);
+  }
+  const B = { ...L }, col = {}, ok = {}, at = {}, top = {}, norm = {};
+  const hex = (k, a, c = col[k]) => c + a.toString(16).padStart(2, "0").toUpperCase();
+  const seen = (k, a, c = col[k]) => deltaE(layerOver(hex(k, a, c), editor), editor);
+  const distinct = (k, a, c) => {
+    const v = hex(k, a, c), d = seen(k, a, c);
+    return k === BAND_KEYS[1] ? Math.min(d, deltaE(layerOver(v, editor), line), deltaE(layerOver(v, line), line)) : d;
+  };
+  const accepted = (k, c) => { const r = []; for (let a = 1; a < 256; a++) if (distinct(k, a, c) >= BAND_DE_MIN) r.push(a); return r; };
+  const hidesAt = (k, a, c = col[k]) => selectionKept(B, hex(k, a, c), editor) < F.keep[BAND_KEYS.indexOf(k)];
+  BAND_KEYS.forEach((k, i) => {
+    const target = deltaE(layerOver(theme.bands[i], theme.editor), theme.editor);
+    let c = theme.bands[i].slice(0, 7), r = accepted(k, c), want = Math.max(BAND_DE_MIN, target);
+    norm[k] = target;
+    if (!r.length || hidesAt(k, r[0], c)) {
+      // والبديلُ إن أبقى من التحديد أكثرَ ممّا يُبقيه لونُ السمة بأخفّ مقبوله (مراجعةُ الشيفرة: لا يُختار أسوأ).
+      const alt = accepted(k, theme.hoverToward), kept = (cc, a) => selectionKept(B, hex(k, a, cc), editor);
+      if (alt.length && (!r.length || kept(theme.hoverToward, alt[0]) > kept(c, r[0]))) {
+        c = theme.hoverToward; r = alt; want = norm[k] = BAND_DE_MIN;
+      }
+    }
+    // لا يُقبل لونٌ منهما (لا يقع بسمتَي محراب على شبكةٍ بخطوة ‎0x11‎): لونُ السمة بكثافتها، لا مُصمَتًا يغطّي التحديد.
+    if (!r.length) r = [parseInt(theme.bands[i].slice(7), 16)];
+    col[k] = c; ok[k] = r;
+    let j = r.findIndex((a) => seen(k, a) >= want);
+    if (j < 0) j = r.length - 1; // لا يبلغ فرقَه في السمة: أكثفُ المقبول (ويُخفَّف بعدُ كغيره)
+    // التخفيفُ لأجل التحديد قبل حلقة التراكبات: ‏hidesAt رخيص، وحسابُ التراكبات بايتًا بايتًا كان يبلغ ‎488 ms‎ في الفاتحة. والحلقةُ
+    // تسأل عنه كذلك (‏bad) فيبقى الناتجُ واحدًا بلا هذه الخطوة — سرعةٌ لا سلوك.
+    while (j > 0 && hidesAt(k, r[j])) j--;
+    at[k] = top[k] = j; B[k] = hex(k, r[j]);
+  });
+  const A = (k) => ok[k][at[k]];
+  // حدُّ كلّ تراكبٍ هنا ثابتٌ في الحلقة (ما تحت الشريطين وما فوقهما من الطبقات لا يتغيّر)، والكودُ فيه يُعاد حسابُه للشريط
+  // الذي تغيّر وحده (‏BAND_PAINTS_OF) — كحلقة الطبقات.
+  const lim = BAND_PAINTS.map((p, i) => Math.min(F.paints[i].floor,
+    weakestCode(paint(B, p.rest, editor, line), theme) - F.paints[i].drop - p.margin));
+  const code = BAND_PAINTS.map((p) => weakestCode(paint(B, p.keys, editor, line), theme));
+  // والشريطُ سببٌ في تراكبٍ دون حدّه إن كان الكودُ فيه بلاه أعلى: منطقةُ البحث الكحليّةُ ترفع الكود، فلا تُخفَّف لأجل شريط السطر
+  // فوقها (كانت تنزل إلى حدّها على أكثرِ المحرّرات الداكنة، والتراكبُ يسوء).
+  const without = (i, k) => weakestCode(paint(B, BAND_PAINTS[i].keys.filter((x) => x !== k), editor, line), theme);
+  const bad = (k) => hidesAt(k, A(k)) || BAND_PAINTS_OF[k].some((i) => code[i] < lim[i] && without(i, k) > code[i]);
+  const set = (k, j) => {
+    at[k] = j; B[k] = hex(k, A(k));
+    for (const i of BAND_PAINTS_OF[k]) code[i] = weakestCode(paint(B, BAND_PAINTS[i].keys, editor, line), theme);
+  };
+  for (;;) {
+    const ks = BAND_KEYS.filter((k) => at[k] > 0 && bad(k));
+    if (!ks.length) break;
+    const k = ks.reduce((m, x) => (seen(x, A(x)) / norm[x] > seen(m, A(m)) / norm[m] ? x : m));
+    set(k, at[k] - 1);
+  }
+  // ثمّ يُرفع كلٌّ منهما ما لم يصر أحدُهما فوق أخفّ مقبوله سببًا في تراكبٍ دون حدّه أو مُخفيًا للتحديد: خُفّف أحدُهما لأجل تراكبٍ
+  // سببُه الآخرُ قبل أن يُخفَّف (منطقةُ البحث على الأحمر الغامق ‏#440000). فالناتج: كلُّ شريطٍ عند أخفّ مقبوله، أو ليس سببًا في
+  // تراكبٍ دون حدّه ولا يُخفي التحديد — وهذا ما يقيسه الاختبار.
+  for (const k of BAND_KEYS) {
+    while (at[k] < top[k]) {
+      const prev = at[k];
+      set(k, prev + 1);
+      if (BAND_KEYS.some((x) => at[x] > 0 && bad(x))) { set(k, prev); break; }
+    }
+  }
+  return Object.fromEntries(BAND_KEYS.map((k) => [k, B[k]]));
 }
 
 function editorBlocked(k, users, top) {
   const mine = (x) => users(x) || top(x);
   // ‏[THM-01b] وطبقاتُ التحديد والبحث وتحديدُ الطرفيّة توابعُ كذلك.
-  const follower = EDITOR_FOLLOWERS.includes(k) || LAYER_KEYS.includes(k) || k === TERMINAL_SELECTION;
+  const follower = EDITOR_FOLLOWERS.includes(k) || WRITTEN_LAYERS.includes(k) || k === TERMINAL_SELECTION;
   if ((k === "editor.background" || follower) && mine("editor.foreground")) return true;
   // وما كتبه أعلى الملفّ (لكلّ السمات) — الخلفيّةُ أو تابعٌ منها: كتلةُ السمة تغلبه، فكان لونُنا يُكتب فوقه والوصفُ
   // يقول لا [9b]. والخلفيّةُ تمنع توابعَها معها؛ والتابعُ نفسُه يمنعه الدمجُ قبل هنا (‏mine في mergeCustomizations).
@@ -1009,7 +1149,7 @@ function mergeCustomizations(current, owned, desired) {
     // تُرك، ثمّ يُحذف مع إعادة اللون (مراجعةُ الشيفرة).
     // ويُسأل عن الكتلة قبل الكتابة: ما نكتبه في هذه الحلقة ليس له.
     const b0 = { ...b };
-    const users = (k) => k in b0 && (LAYER_KEYS.includes(k) || k === TERMINAL_SELECTION || b0[k] !== keys[k]);
+    const users = (k) => k in b0 && (WRITTEN_LAYERS.includes(k) || k === TERMINAL_SELECTION || b0[k] !== keys[k]);
     const top = (k) => userTop(result, k); // ما كتبه المستخدمُ أعلى الملفّ لكلّ السمات
     // ‏[AC-09] وما كتبه أعلى الملفّ له كذلك: كتلةُ السمة تغلبه، فكان لونُنا يُخفي لونَه في سِمتَي محراب وحدهما (ومع
     // الفيروزيّ يظهر لأنّا لا نكتب شيئًا) — والزوجُ والتوهّجُ معه كما في كتلة السمة (مراجعةُ التجربة).
@@ -1077,7 +1217,7 @@ function editorCustomizations(editorHex, theme) {
   if (!c || c === theme.editor) return {};
   // والطرفيّةُ بلون المحرّر حرفًا في السمة (‏terminal.background) — فتتبعه، وإلّا بدت بلونٍ آخرَ بجواره (مراجعةُ الشيفرة).
   // وألوانُ ‏ANSI يحرسها ‏terminal.minimumContrastRatio (‎4.5‎ افتراضًا في المنبع).
-  // ‏[THM-01b] وطبقاتُ التحديد والبحث بشفافيّةٍ لهذا المحرّر (‏layersFor)، وتحديدُ الطرفيّة تحديدُه كما في السمة.
+  // ‏[THM-01b] وطبقاتُ التحديد والبحث وخلفيّتا الشريطين بشفافيّةٍ لهذا المحرّر (‏layersFor)، وتحديدُ الطرفيّة تحديدُه كما في السمة.
   const layers = layersFor(c, theme);
   return { "editor.background": c, "tab.activeBackground": c, "editor.lineHighlightBackground": lineHighlightOf(c, theme),
     "terminal.background": c, ...layers, [TERMINAL_SELECTION]: layers["editor.selectionBackground"] };
@@ -1098,25 +1238,27 @@ function editorBlocker(current, owned, t) {
 
 /**
  * ‏[THM-01b] ما كتبه المستخدمُ بنفسه من توابع المحرّر في سمة ‏`t` (في كتلتها أو أعلى الملفّ) فلا يتبع لونَه — يُقال في الأداة:
- * ‏`{ sel, find, keys }` — كلُّ ما كتبه من مجموعة التحديد ومن مجموعة البحث (قائمةٌ فارغةٌ إن لم يكتب منها شيئًا، فالمجموعةُ
- * تتبع)، وما كتبه من التوابع الأخرى. لا شيءَ حين يمنع المحرّرَ كلَّه شيءٌ (‏editorBlocker): لأنّ للمنع جملتَه في الأداة (‏edBlocked).
+ * ‏`{ sel, find, bands, borders, keys }` — كلُّ ما كتبه من مجموعة التحديد ومن مجموعة البحث ومن خلفيّتَي الشريطين (قائمةٌ فارغةٌ
+ * إن لم يكتب منها شيئًا، فالمجموعةُ تتبع)، وما كتبه من إطارَي الشريطين (لا يمنعانهما)، وما كتبه من التوابع الأخرى. لا شيءَ حين يمنع المحرّرَ كلَّه شيءٌ (‏editorBlocker): لأنّ للمنع جملتَه في الأداة (‏edBlocked).
  */
 function editorLeft(current, owned, t) {
-  const none = { sel: [], find: [], keys: [] };
+  const none = { sel: [], find: [], bands: [], borders: [], keys: [] };
   if (editorBlocker(current, owned, t)) return none;
   const { result } = mergeCustomizations(current, owned, {});
   const raw = result[`[${THEMES[t].label}]`];
   const b = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
   const mine = (k) => k in b || userTop(result, k);
-  // المجموعتان تُقالان بالمجموعة (يُترك منها ما لم يكتبه أيضًا) وبكلِّ ما كتبه منها: يحذفها كلَّها لتتبع، لا واحدًا ثمّ
+  // المجموعاتُ تُقال بالمجموعة (يُترك منها ما لم يكتبه أيضًا) وبكلِّ ما كتبه منها: يحذفها كلَّها لتتبع، لا واحدًا ثمّ
   // يرى التاليَ (مراجعةُ التجربة). والتوابعُ الأخرى بمفاتيحها، ونصُّ الطرفيّة منها: يمنع خلفيّتَها وتحديدَها.
-  const [sel, find] = LAYER_GROUPS.map((g) => g.filter(mine));
+  // ‏[THM-01c-3] وإطارا الشريطين يُقالان وحدهما: له، ولا يمنعان الشريطين (‏LAYER_GROUPS).
+  const [sel, find, bands] = LAYER_GROUPS.map((g) => g.filter(mine));
+  const borders = BAND_BORDERS.filter(mine);
   const keys = [...EDITOR_FOLLOWERS, TERMINAL_SELECTION, "terminal.foreground"].filter(mine);
-  return { sel, find, keys };
+  return { sel, find, bands, borders, keys };
 }
 
 /** مفاتيحُ لون المحرّر (‏editorCustomizations) — لها سطرُها في الأداة، فلا تُعَدّ في سطر لون التطبيق. */
-const EDITOR_COLOR_KEYS = ["editor.background", ...EDITOR_FOLLOWERS, ...LAYER_KEYS, TERMINAL_SELECTION];
+const EDITOR_COLOR_KEYS = ["editor.background", ...EDITOR_FOLLOWERS, ...WRITTEN_LAYERS, TERMINAL_SELECTION];
 
 /**
  * ‏[AC-09] ما كتبه المستخدمُ أعلى ‏`workbench.colorCustomizations` فمنع شيئًا من لون التطبيق ‏`desired`: مفاتيحُه هو وحدها
@@ -1528,6 +1670,12 @@ module.exports = {
   LAYER_KEYS,
   LAYER_GROUPS,
   BAND_KEYS,
+  BAND_BORDERS,
+  WRITTEN_LAYERS,
+  BAND_PAINTS,
+  BAND_DE_MIN,
+  BAND_SELECTION_KEEP,
+  deltaE,
   LAYER_STACKS,
   STACK_KEYS,
   TIGHT_STACKS,
