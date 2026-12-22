@@ -232,7 +232,9 @@ tests/meta/mutants/extensions/mihrab-welcome/accent-color.test.js.json
   ولا مفتاحَ مجهولًا في مُصاب: اسمٌ مكتوبٌ خطأً كان يُتجاهَل بصمت.
 - **مُصابٌ لا يُقاس إلّا على لينكس** [T196] (صلاحيّاتُ ملفّات الأرشيف، بتُّ setuid، ‏dash): ‏`"platform": "linux"`.
   يُتخطّى على غيرها «لم يُزرَع (مُعلَن)» لا ❌ ولا أخضرَ كاذب، ولا يُغطّي حارسَه: حارسٌ كلُّ مُصاباته لينكسيّةٌ
-  يُطلب له مُصابٌ يُقاس على ويندوز. ويُقاس اليومَ يدويًّا على لينكس، ثمّ تُكتب نتيجتُه في طلب الدمج. في حاوية
+  يُطلب له مُصابٌ يُقاس على ويندوز. ويقيسه CI في كلّ دفعة: خطوةُ «مُصاباتُ لينكس» في وظيفة `quick` من
+  `build-matrix.yml` تشغّل ‏`node tests/meta/mutation.mjs --platform-only` (مُصاباتُ منصّة العدّاء وحدَها، ‏~٢٥ ث).
+  وقبل الدفع يُقاس محلّيًّا في حاوية
   ‏`node:22` (‏sh فيها dash وtar من GNU، وبعضُ المُصابات لا يُقاس إلّا بـdash)، بمستخدمٍ غيرِ root (بتُّ setuid)،
   وبلغة العدّاء C.UTF-8، على نسخةٍ من الشجرة مستودعًا git (البصمةُ بين المُصابات من `git status`). من جذر
   المستودع، و‎MSYS_NO_PATHCONV=1‎ لأنّ Git Bash على ويندوز يحوّل مسارَي ‎-v‎ فلا تُرى ‎/src‎:
@@ -243,8 +245,10 @@ tests/meta/mutants/extensions/mihrab-welcome/accent-color.test.js.json
     cp -r /src /w && rm -rf /w/.git && cd /w && git init -q && git add -A \
       && git -c user.email=x@x -c user.name=x commit -qm base && chown -R t /w
     su t -c "cd /w && git config --global --add safe.directory /w \
-      && PYTHONUTF8=1 node tests/meta/mutation.mjs --guard test_linux_tar"'
+      && PYTHONUTF8=1 node tests/meta/mutation.mjs --platform-only"'
   ```
+- **ما سيُختار بلا زرع** [T196]: ‏`--dry-run` مع أيّ مرشِّح يطبع المعرّفاتِ ويخرج قبل الزرع، بلا قفلٍ ولا استعادةٍ
+  من السجلّ — فهو آمنٌ داخل تشغيلٍ آخر (به يقيس `meta/changed.test.mjs` مرشِّحَ ‎--platform-only‎).
 - **ما يمسّه تغييرُك وحده** [TST-07]: ‏`git fetch` ثمّ `node tests/meta/mutation.mjs --changed origin/main`.
   يختار من نقطة التفرّع (مع ما لم يُودَع وما لم يُتتبَّع):
   - المُصابَ الجديدَ أو المعدَّل؛

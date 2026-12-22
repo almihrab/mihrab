@@ -17,6 +17,8 @@ export const KEYS = new Set(["id", "guardFile", "guard", "file", "old", "new", "
 export const PLATFORMS = new Set(["linux"]);
 // ⇒ مُصابٌ لا يقيسه حارسُه هنا: ‏`platform` منصّةٌ غيرُ هذه (‏process.platform).
 export const elsewhere = (m, platform) => m.platform !== undefined && m.platform !== platform;
+// ⇒ مُصابُ هذه المنصّة بالاسم (‏`--platform-only`): لا مُصابُ كلِّ المنصّات، ولا مُصابُ غيرها.
+export const onlyHere = (m, platform) => m.platform !== undefined && m.platform === platform;
 // ⇒ الحرّاسُ المغطّاة: ملفُّ حارسِ كلِّ مُصابٍ بلا منصّة، وكلُّ مجلّد امتدادٍ (‏`extDirs`) تحته مُصابٌ كذلك.
 // ومُصابُ منصّةٍ لا يُغطّي: يُتخطّى في غيرها، فحارسٌ كلُّ مُصاباته لينكسيّةٌ يُعدّ مغطًّى على ويندوز ولم يُقَس فيه.
 export function coveredGuards(mutants, extDirs) {
