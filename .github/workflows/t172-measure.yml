@@ -26,7 +26,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 24 }
-      - run: gh run download "$RUN" -R "$GITHUB_REPOSITORY" -n ${{ matrix.art }} -D art
+      - run: for i in 1 2 3 4; do rm -rf art; gh run download "$RUN" -R "$GITHUB_REPOSITORY" -n ${{ matrix.art }} -D art && break; sleep 30; done; ls art
       - run: bash spike/t172/mac.sh ${{ matrix.os }}
       - uses: actions/upload-artifact@v4
         if: always()
