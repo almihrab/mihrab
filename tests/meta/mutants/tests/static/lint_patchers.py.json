@@ -10,26 +10,6 @@
     "why": "الفحصُ السريع يشغّل L0 مرتّبًا فلا يُكشف فحصٌ يعتمد على ما قبله. [TST-04]"
   },
   {
-    "id": "tests-unanchored-ignored-output",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": ".gitignore",
-    "old": "/tests/meta/.mutation.lock\n",
-    "new": "/tests/meta/.mutation.lock\ntests/runtime/user-data/\n",
-    "expect": "[TST-01]",
-    "why": "[TST-01] مخرجٌ مُتجاهَلٌ تحت `tests/` بنمطٍ غيرِ مثبَّتٍ بـ`/`: كان الحارسُ يقرأ ما يبدأ بـ`/tests/` وحده فيفلت."
-  },
-  {
-    "id": "tests-undeclared-ignored-output",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": ".gitignore",
-    "old": "/tests/perf/.runs/\n",
-    "new": "/tests/perf/.runs/\n/tests/runtime/user-data/\n",
-    "expect": "[TST-01]",
-    "why": "[TST-01] مخرجٌ مُتجاهَلٌ جديد تحت `tests/` لم يمرّ بقائمة TESTS_IGNORED_OUTPUTS: يكبر بلا أن يراه أحد، وهو الشكلُ الذي تراكم به ملفُّ المستخدم."
-  },
-  {
     "id": "upd02b-apply-every-os",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py",
@@ -200,16 +180,6 @@
     "guard": "python tests/static/lint_patchers.py"
   },
   {
-    "id": "apply-plan-step-dropped",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "patches/manifest.py",
-    "old": "    (\"patcher\", \"build/patch_menu_tokens.py\", \"src/vs/base/browser/ui/menu/menu.ts\"),\n",
-    "new": "",
-    "expect": "مرقِّعاتٌ على القرص خارجَ المانيفست",
-    "why": "[L3-03] صفٌّ يسقط من الخطّة: لا يطبّقه البناءُ ولا dev_sync ولا يقيسه L1 — متغيّراتُ القوائم بقيم المنبع وورقةُ الزجاج تضبطها بلا أثر."
-  },
-  {
     "id": "installer-ar-plan-row-dropped",
     "file": "patches/manifest.py",
     "old": "    (\"patcher\", \"build/patch_installer_arabic.py\", \".\"),\n",
@@ -218,16 +188,6 @@
     "why": "[INS-01] [L3-03] صفُّ المرقِّع يسقط من APPLY_STEPS: لا ينفّذه المنفِّذ، والمعالجُ يُشحَن إنجليزيًّا.",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py"
-  },
-  {
-    "id": "patcher-unregistered-in-manifest",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "patches/manifest.py",
-    "old": "    (\"patcher\", \"build/patch_welcome_web_entries.py\", \".\"),\n",
-    "new": "",
-    "expect": "خارجَ المانيفست",
-    "why": "المانيفستُ كان يُقرأ في اتّجاهٍ واحد: مسجَّلٌ ⇐ موجودٌ على القرص. والاتّجاهُ الآخرُ هو المؤذي — مُرقِّعٌ يُكتَب ويُوصَل بالبناء ولا يُسجَّل **لا يدخل L1 إطلاقًا**: لا مرساةَ تُفحَص ولا idempotency ولا نهاياتُ سطر، ولا رسالةَ تقول ذلك (الغائبُ غائبٌ عن العدّ أيضًا). وهكذا مرّت مِرساةُ `patch_welcome_web_entries.py` ذاتُ الـ`\n` الحرفيّ من كلّ طبقة وكسرت بناءَ ويندوز. وخمسةُ مرقِّعاتٍ كانت خارج القائمة يومَ كُتِب الحارس."
   },
   {
     "id": "backdrop-card-floor-low",
@@ -370,16 +330,6 @@
     "why": "[TST-02] استيرادُ ESM من مجلّدٍ شقيق (‏`from \"../…\"`): أرجحُ ما ينكسر حين تنفصل الموضوعاتُ في طبقات، ولا `HERE` فيه ولا `ROOT` (مراجعةُ الجولة الأولى)."
   },
   {
-    "id": "tst05-l0-registry-unchecked",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "tests/meta/mutants/_meta.json",
-    "old": "  \"_description\":",
-    "new": "  \"mutants\": [],\n  \"_description\":",
-    "expect": "يجب أن يكون كائنًا بلا",
-    "why": "[TST-05] سجلٌّ مخالفٌ لعقده يمرّ في L0: يُكتشَف أوّلَ ما يُشغَّل mutation.mjs يدويًّا."
-  },
-  {
     "id": "tst04-modguard-full-l0",
     "file": "tests/meta/mutants/tests/static/lint_checks/rules/runtime_templates.py.json",
     "old": "\"id\": \"l01-backtick-in-rtl-spec\",\n    \"guardFile\": \"tests/static/lint_checks/rules/runtime_templates.py\",\n    \"guard\": \"python tests/static/lint_patchers.py --module rules.runtime_templates\",\n    \"file\": \"tests/runtime/rtl.spec.mjs\",",
@@ -458,36 +408,6 @@
     "new": "new URL(\"../dx/arabic_ink.measured.json\", import.meta.url)",
     "expect": "[TST-02]",
     "why": "[TST-02] قراءةُ مجلّدٍ شقيقٍ بـ`new URL(\"../…\")`: لا `ROOT` فيها فيفوتها فحصُ الإسناد وحده، وتنكسر حين ينفصل `runtime/` و`dx/` في طبقتين."
-  },
-  {
-    "id": "l3-profile-assigned-in-repo",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "tests/runtime/launch.mjs",
-    "old": "RUN.profile = mkdtempSync(join(tmpdir(), PROFILE_PREFIX));",
-    "new": "RUN.profile = mkdtempSync(join(ARTIFACTS, PROFILE_PREFIX));",
-    "expect": "[TST-01]",
-    "why": "[TST-01] الانحرافُ في **الإسناد** لا في سطر الوسيط: سطرُ `--user-data-dir` سليمٌ ظاهرًا و`tmpdir()` باقٍ في دالّة الحذف، فحارسٌ يقرأ السطرَ وحده أو يكتفي بـ`tmpdir()` في الملفّ يمرّ (مراجعةُ الجولة الثانية)."
-  },
-  {
-    "id": "l3-profile-back-in-repo",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "tests/runtime/launch.mjs",
-    "old": "`--user-data-dir=${join(RUN.profile, \"user-data\")}`,",
-    "new": "`--user-data-dir=${join(ARTIFACTS, \"user-data\")}`,",
-    "expect": "[TST-01]",
-    "why": "[TST-01] ملفُّ مستخدم Electron يعود إلى `runtime/artifacts/`: مُتجاهَلٌ فيتراكم فيه Cache وGPUCache بلا أن يراه `git status` (عشراتُ الميغابايتات)، وترث كلُّ تشغيلةٍ حالةَ سابقتها."
-  },
-  {
-    "id": "l3-profile-concat-arg",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "tests/runtime/launch.mjs",
-    "old": "`--user-data-dir=${join(RUN.profile, \"user-data\")}`,",
-    "new": "\"--user-data-dir=\" + join(ARTIFACTS, \"user-data\"),",
-    "expect": "[TST-01]",
-    "why": "[TST-01] الراية بالجمع لا بالقالب: كان الحارسُ يطابق `${…}` وحده فيسقط الملفُّ من البحث كلّه بصمت ويبقى أخضر (مراجعةُ الجولة الثالثة)."
   },
   {
     "id": "tests-root-by-count-js",

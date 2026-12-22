@@ -20,6 +20,16 @@
     "why": "[L3-03] ‏`--dry-run` يطبع سطرَ الخطّة بغير صيغته: الفحصُ يشغّله عمليّةً مستقلّةً كما يشغّله المطوّر، ويطلب «الخطّة: N خطوة» بعدد الخطوات و«NN/NN» (رقمان)."
   },
   {
+    "id": "apply-plan-step-dropped",
+    "guardFile": "tests/static/lint_checks/patches/manifest.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.manifest",
+    "file": "patches/manifest.py",
+    "old": "    (\"patcher\", \"build/patch_menu_tokens.py\", \"src/vs/base/browser/ui/menu/menu.ts\"),\n",
+    "new": "",
+    "expect": "مرقِّعاتٌ على القرص خارجَ المانيفست",
+    "why": "[L3-03] صفٌّ يسقط من الخطّة: لا يطبّقه البناءُ ولا dev_sync ولا يقيسه L1 — متغيّراتُ القوائم بقيم المنبع وورقةُ الزجاج تضبطها بلا أثر."
+  },
+  {
     "id": "l0-diff-proposed-to-missing",
     "guardFile": "tests/static/lint_checks/patches/manifest.py",
     "guard": "python tests/static/lint_patchers.py --module patches.manifest",
@@ -100,6 +110,16 @@
     "why": "[L0-3] وضعُ مرقِّعٍ مكتوبٌ خطأً: check_anchors وrefresh_snapshot يعاملان كلَّ ما ليس \"root\" وضعَ ملفٍّ فيتدهوران صامتين."
   },
   {
+    "id": "patcher-unregistered-in-manifest",
+    "guardFile": "tests/static/lint_checks/patches/manifest.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.manifest",
+    "file": "patches/manifest.py",
+    "old": "    (\"patcher\", \"build/patch_welcome_web_entries.py\", \".\"),\n",
+    "new": "",
+    "expect": "خارجَ المانيفست",
+    "why": "المانيفستُ كان يُقرأ في اتّجاهٍ واحد: مسجَّلٌ ⇐ موجودٌ على القرص. والاتّجاهُ الآخرُ هو المؤذي — مُرقِّعٌ يُكتَب ويُوصَل بالبناء ولا يُسجَّل **لا يدخل L1 إطلاقًا**: لا مرساةَ تُفحَص ولا idempotency ولا نهاياتُ سطر، ولا رسالةَ تقول ذلك (الغائبُ غائبٌ عن العدّ أيضًا). وهكذا مرّت مِرساةُ `patch_welcome_web_entries.py` ذاتُ الـ`\n` الحرفيّ من كلّ طبقة وكسرت بناءَ ويندوز. وخمسةُ مرقِّعاتٍ كانت خارج القائمة يومَ كُتِب الحارس."
+  },
+  {
     "id": "plan-card-before-gap",
     "guardFile": "tests/static/lint_checks/patches/manifest.py",
     "guard": "python tests/static/lint_patchers.py --module patches.manifest",
@@ -148,6 +168,16 @@
     "new": "    (\"diff\", \"patches/core/010-editor-text-direction-old.patch\", None),\n",
     "expect": "رُقعةُ منبعٍ مفقودة: [",
     "why": "[TST-04 · L0-2] صفٌّ في APPLY_STEPS بلا ملفّ: كان يقوله فحصُ الشكل حين كان قائمة؛ ولمّا صار نمطًا على القرص انتقل إلى فحص الوصل."
+  },
+  {
+    "id": "tst04-pm01-registered-ghost",
+    "guardFile": "tests/static/lint_checks/patches/manifest.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.manifest",
+    "file": "patches/manifest.py",
+    "old": "BUILD_PATCHERS = [\n    \"patch_bundle_extensions.py\",  # يرقّع build.sh المنبع (لا مصدر vscode)\n",
+    "new": "BUILD_PATCHERS = [\n    \"patch_bundle_extensions.py\",  # يرقّع build.sh المنبع (لا مصدر vscode)\n    \"patch_web_static_host.py\",\n",
+    "expect": "مسجَّلٌ ولا وجودَ له على القرص",
+    "why": "[PM-01] المانيفست يسجّل مرقِّعًا لا ملفَّ له (اسمٌ بقي بعد حذفه أو قبل كتابته)، فتفشل خطوةُ البناء التي تستدعيه أو تُتخطّى بلا كلمة."
   },
   {
     "id": "window-controls-before-backdrop",

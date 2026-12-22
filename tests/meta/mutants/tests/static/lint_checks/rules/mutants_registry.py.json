@@ -1,0 +1,22 @@
+[
+  {
+    "id": "tst05-l0-registry-unchecked",
+    "guardFile": "tests/static/lint_checks/rules/mutants_registry.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.mutants_registry",
+    "file": "tests/meta/mutants/_meta.json",
+    "old": "  \"_description\":",
+    "new": "  \"mutants\": [],\n  \"_description\":",
+    "expect": "يجب أن يكون كائنًا بلا",
+    "why": "[TST-05] سجلٌّ مخالفٌ لعقده يمرّ في L0: يُكتشَف أوّلَ ما يُشغَّل mutation.mjs يدويًّا."
+  },
+  {
+    "id": "tst04-tst05-loader-flat",
+    "guardFile": "tests/static/lint_checks/rules/mutants_registry.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.mutants_registry",
+    "file": "tests/meta/mutants_spec.py",
+    "old": "    for d, _, names in os.walk(base):\n",
+    "new": "    for d, _, names in [next(os.walk(base))]:\n",
+    "expect": "مُصابًا وحسب — يُقرأ غيرُ ما يُظنّ",
+    "why": "[TST-05] محمِّلُ السجلّ لا ينزل إلى المجلّدات الفرعيّة (مشيٌ بُسِّط أو صار listdir)، والسجلّ كلُّه فيها: يُقرأ بعضُه، فتنجو طفراتٌ لم تُشغَّل ولا يُرى ذلك."
+  }
+]
