@@ -1,0 +1,77 @@
+"use strict";
+/**
+ * [WEB-16] نصُّ صفحة لوحة المساعدة (‏buildHtml) يُشغَّل في ‏node:vm على DOM مزيَّفٍ صغير، فيُرى الجدولُ
+ * كما يبنيه المتصفّح: أيُّ عنصرٍ يحمل الاتّجاه، وأيُّ قيمةٍ تُكتب فيه.
+ */
+const test = require("node:test");
+const assert = require("node:assert");
+const vm = require("node:vm");
+const H = require("./help-panel.js");
+
+class FakeElement {
+  constructor(tag) {
+    this.tagName = tag.toUpperCase(); this.children = []; this.attrs = {}; this.on = {};
+    this.className = ""; this.dir = ""; this.value = ""; this.colSpan = 1; this.tabIndex = 0;
+    this._text = "";
+  }
+  set textContent(v) { this._text = String(v); this.children = []; }
+  get textContent() { return this._text + this.children.map((c) => c.textContent).join(""); }
+  appendChild(c) { this.children.push(c); return c; }
+  setAttribute(k, v) { this.attrs[k] = String(v); }
+  getAttribute(k) { return k in this.attrs ? this.attrs[k] : null; }
+  addEventListener(t, f) { (this.on[t] = this.on[t] || []).push(f); }
+  focus() {}
+}
+
+/** يبني الصفحةَ ويشغّل نصَّها، ويعيد عناصرَها المسمّاة. */
+function page(glossary, keys) {
+  const html = H.buildHtml(glossary, keys);
+  const script = /<script nonce="[^"]+">([\s\S]*)<\/script>/.exec(html)[1];
+  const els = {};
+  const document = {
+    createElement: (tag) => new FakeElement(tag),
+    getElementById: (id) => (els[id] = els[id] || new FakeElement(id === "q" ? "input" : "div")),
+    addEventListener() {},
+  };
+  vm.runInNewContext(script, { document });
+  return els;
+}
+
+/** صفوفُ الجدول (بلا العنوان ولا صفوف المجموعات) خلايا. */
+function bodyRows(out) {
+  const table = out.children.find((c) => c.tagName === "TABLE");
+  assert.ok(table, "الجدولُ مرسوم");
+  return table.children.slice(1).filter((tr) => tr.children.length === 2);
+}
+
+for (const [tab, cls, rows] of [
+  ["glossary", "en", { glossary: [{ ar: "مستودع", en: "repository" }], keys: [] }],
+  ["keys", "key", { glossary: [], keys: [{ ar: "لوحة الأوامر", win: "Ctrl+Shift+P", mac: "Cmd+Shift+P", group: "عامّ" }] }],
+]) {
+  test(`‏[WEB-16] تبويبُ ${tab}: خليّةُ القيمة على اتّجاه الصفحة، والقيمةُ وحدَها معزولةٌ ‎ltr‎`, () => {
+    const els = page(rows.glossary, rows.keys);
+    if (tab === "keys") els["t-keys"].on.click[0]();
+    const [tr] = bodyRows(els.out);
+    const td = tr.children[1];
+    // خليّةٌ تحمل ‎ltr‎ تحاذي بدايتَها يسارًا، فتنفصل القيمُ عن عنوان عمودها في اليمين.
+    assert.strictEqual(td.className, "", "لا صنفَ اتّجاهٍ على الخليّة نفسِها");
+    assert.strictEqual(td.dir, "", "ولا ‎dir‎ عليها: تبقى على ‎rtl‎ الموروث");
+    assert.strictEqual(td.children.length, 1);
+    const [val] = td.children;
+    assert.strictEqual(val.tagName, "BDI", "القيمةُ في ‎<bdi>‎ يعزلها عن جيرانها");
+    assert.strictEqual(val.dir, "ltr");
+    assert.strictEqual(val.className, cls, "والصنفُ عليها يعطيها خطَّ المحرّر");
+    const want = tab === "glossary" ? "repository" : (H.isMacHost() ? "Cmd+Shift+P" : "Ctrl+Shift+P");
+    assert.strictEqual(val.textContent, want);
+  });
+}
+
+test("‏[WEB-16] القيمةُ تبقى داخليّة: كتلةٌ ‎ltr‎ تحاذي بدايتَها يسارًا ولو بلا ‎text-align‎", () => {
+  // ‏‎text-align: start‎ موروثةٌ من الخليّة، وتُحسب على اتّجاه العنصر نفسِه: ‎<bdi>‎ كتلةً بـ‎ltr‎
+  // يعيد القيمَ إلى أقصى اليسار. وعلى عنصرٍ داخليٍّ لا أثرَ لها، فلا تُمنع هي بل الكتلة.
+  const html = H.buildHtml([], []);
+  const rule = /\.key, \.en \{([^}]*)\}/.exec(html);
+  assert.ok(rule, "قاعدةُ ‎.key, .en‎ موجودة");
+  assert.ok(/direction: ltr/.test(rule[1]) && /unicode-bidi: isolate/.test(rule[1]), "العزلُ باقٍ");
+  assert.ok(!/display\s*:(?!\s*inline\b)/.test(rule[1]), "لا ‎display‎ يجعل القيمةَ كتلة");
+});

@@ -217,8 +217,10 @@ function buildHtml(glossary, keys, arabicDigits) {
   table { width: 100%; border-collapse: collapse; }
   th, td { text-align: start; padding: 5px 8px; border-bottom: 1px solid var(--vscode-editorWidget-border, #8884); }
   th { font-weight: 600; opacity: .8; }
-  /* المفاتيح والأصلُ اللاتينيّ: اتّجاهٌ صريحٌ لا موروث — وإلّا قفزت المحايداتُ (‏Ctrl+Shift+P). */
-  .key, .en { direction: ltr; unicode-bidi: isolate; text-align: start; font-family: var(--vscode-editor-font-family); }
+  /* المفاتيح والأصلُ اللاتينيّ: اتّجاهٌ صريحٌ لا موروث — وإلّا قفزت المحايداتُ (‏Ctrl+Shift+P).
+     على ‎<bdi>‎ داخل الخليّة لا على الخليّة: خليّةٌ ‎ltr‎ تحاذي بدايتَها يسارًا فتنفصل القيمُ
+     عن عنوان عمودها في اليمين [WEB-16]. */
+  .key, .en { direction: ltr; unicode-bidi: isolate; font-family: var(--vscode-editor-font-family); }
   .group { margin: 14px 0 4px; font-weight: 600; opacity: .75; }
   /* ‏descriptionForeground لا opacity: الشفافيّةُ فوق الفاتحة تُنزل ‎#616161‎ إلى ~‎3.2:1‎
      على الأبيض (دون AA)، ورمزُ السمة مضمونُ التباين في الداكنة والفاتحة معًا. و‎.92em‎ من
@@ -326,8 +328,13 @@ function buildHtml(glossary, keys, arabicDigits) {
       const tdAr = el('td', null, r.ar);
       if (r.note) tdAr.appendChild(el('small', 'note', r.note));
       tr.appendChild(tdAr);
-      tr.appendChild(el('td', tab === 'glossary' ? 'en' : 'key',
-        tab === 'glossary' ? r.en : (IS_MAC ? r.mac : r.win)));
+      // الخليّةُ على اتّجاه الصفحة فتصطفّ مع عنوانها، والقيمةُ وحدَها معزولةٌ ‎ltr‎.
+      const tdVal = el('td');
+      const val = el('bdi', tab === 'glossary' ? 'en' : 'key',
+        tab === 'glossary' ? r.en : (IS_MAC ? r.mac : r.win));
+      val.dir = 'ltr';
+      tdVal.appendChild(val);
+      tr.appendChild(tdVal);
       table.appendChild(tr);
     }
     out.appendChild(table);

@@ -1,0 +1,32 @@
+[
+  {
+    "id": "help-table-value-block",
+    "guardFile": "extensions/mihrab-welcome/help-panel.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/help-panel.page.test.js",
+    "file": "extensions/mihrab-welcome/help-panel.js",
+    "old": "  .key, .en { direction: ltr; unicode-bidi: isolate; font-family",
+    "new": "  .key, .en { display: block; direction: ltr; unicode-bidi: isolate; font-family",
+    "expect": "القيمةُ تبقى داخليّة",
+    "why": "[WEB-16] ‏‎<bdi>‎ كتلةً بـ‎ltr‎ يحاذي بدايتَه يسارًا بـ‎text-align: start‎ الموروثة، فتعود القيمُ إلى أقصى اليسار بعيدةً عن عنوانها."
+  },
+  {
+    "id": "help-table-value-not-isolated",
+    "guardFile": "extensions/mihrab-welcome/help-panel.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/help-panel.page.test.js",
+    "file": "extensions/mihrab-welcome/help-panel.js",
+    "old": "      val.dir = 'ltr';\n",
+    "new": "",
+    "expect": "خليّةُ القيمة على اتّجاه الصفحة",
+    "why": "[WEB-16] قيمةٌ بلا ‎dir=ltr‎ تتبع اتّجاهَ الصفحة، فتقفز محايداتُها (‏Ctrl+Shift+P يُقرأ مقلوبًا)."
+  },
+  {
+    "id": "help-table-value-on-cell",
+    "guardFile": "extensions/mihrab-welcome/help-panel.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/help-panel.page.test.js",
+    "file": "extensions/mihrab-welcome/help-panel.js",
+    "old": "      const tdVal = el('td');\n",
+    "new": "      const tdVal = el('td', tab === 'glossary' ? 'en' : 'key');\n",
+    "expect": "خليّةُ القيمة على اتّجاه الصفحة",
+    "why": "[WEB-16] صنفُ ‎ltr‎ على الخليّة نفسِها يحاذيها يسارًا، فتنفصل القيمُ عن عنوان عمودها في اليمين."
+  }
+]
