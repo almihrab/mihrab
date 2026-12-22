@@ -2285,7 +2285,7 @@
     "old": "const stackMargin = (id) => (TIGHT_STACKS.includes(id) || BAND_STACK(id) ? TIGHT_MARGIN : LAYER_MARGIN);",
     "new": "const stackMargin = (id) => (BAND_STACK(id) ? TIGHT_MARGIN : LAYER_MARGIN);",
     "expect": "هامشُ الوحدة",
-    "why": "[THM-01d] أضيقُ التراكبات (استثناءا Alt+Enter ودَينُ البحث داخل تحديد) بهامش ‎0.1‎ لا ‎0.05‎ ملفِّ البيانات: الكودُ فيها يسوء عن السمة فوق ما يسمح به الملفّ (مراجعةُ الاختبارات). ‏[THM-01c-2] وتراكباتُ الشريطين صارت تقيّد الطبقاتِ قبل هذه الثلاثة، فيمسكه تطابقُ الهامش لا حدُّ التراكب.",
+    "why": "[THM-01d] أضيقُ التراكبات (الاستثناءاتُ المسمّاة الثلاثة: استثناءا Alt+Enter والبحثُ داخل تحديد) بهامش ‎0.1‎ لا ‎0.05‎ ملفِّ البيانات: الكودُ فيها يسوء عن السمة فوق ما يسمح به الملفّ (مراجعةُ الاختبارات). ‏[THM-01c-2] وتراكباتُ الشريطين صارت تقيّد الطبقاتِ قبل هذه الثلاثة، فيمسكه تطابقُ الهامش لا حدُّ التراكب.",
     "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
     "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
   },
