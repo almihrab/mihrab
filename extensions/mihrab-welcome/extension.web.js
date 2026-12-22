@@ -201,7 +201,9 @@ function webHelp(context, helpPanel) {
   };
   // نقراتٌ أثناء التحميل تنتظر الفتحَ نفسَه: مؤشّرٌ واحدٌ وتحذيرٌ واحد، لا واحدٌ لكلّ نقرة.
   let busy = null;
-  const run = async () => {
+  // ‏`self.p` وعدُ هذه النقرة، تعود به الانتظارَ الحاليّ بعد «أعِد المحاولة». يُضبط بعد أن يعود ‏`run(self)`،
+  // ولا يُقرأ إلّا بعد تحذيرٍ يُنتظَر، فيكون قد ضُبط.
+  const run = async (self) => {
     for (;;) {
       // جلبٌ فشل قبلُ لا يبقى فشلًا إلى إعادة تحميل الصفحة: ما لم تصل البيانات يُجلَب من جديد.
       if (!has()) await wait(pending || load());
@@ -212,14 +214,22 @@ function webHelp(context, helpPanel) {
       if (has()) return helpPanel.open();
       // والتحذيرُ لا يُشارَك: وعدُه لا يُحسم ما لم يُغلَق، وتحذيرٌ اختفى بـEsc أو إلى مركز
       // الإشعارات كان سيحبس كلَّ نقرةٍ بعده. فالنقرةُ التالية تبدأ من جديد.
+      // والانتظارُ الحاليّ هنا انتظارُ هذه النقرة دائمًا: نقرةٌ لا تملكه لا تعود إلى الحلقة، بل تنضمّ إليه
+      // بعد «أعِد المحاولة» (أدناه) [WEB-22].
       busy = null;
       const pick = await vscode.window.showWarningMessage(COPY.helpLoadFailed, COPY.helpRetry);
       if (pick !== COPY.helpRetry) return false;
+      // ونقرةٌ أحدثُ بدأت والتحذيرُ مفتوح: «أعِد المحاولة» ينضمّ إلى انتظارها لا يبدأ آخرَ بجانبه.
+      // وإلّا عادت هذه هي الانتظارَ الحاليّ، فالنقراتُ بعدها تنتظرها.
+      if (busy) return busy;
+      busy = self.p;
     }
   };
   const open = () => {
     if (busy) return busy;
-    const b = run();
+    const self = {};
+    const b = run(self);
+    self.p = b;
     busy = b;
     const done = () => { if (busy === b) busy = null; };
     b.then(done, done);

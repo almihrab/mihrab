@@ -80,12 +80,32 @@
     "why": "[WEB-21] إعادةٌ فشلت تمحو النصفَ الذي وصل، فتقول اللوحةُ «ملفّاتٌ ناقصة» وقد كانت المصطلحاتُ في الذاكرة."
   },
   {
+    "id": "help-retry-no-join",
+    "guardFile": "extensions/mihrab-welcome/help-web.test.js",
+    "guard": "node --test extensions/mihrab-welcome/help-web.test.js",
+    "file": "extensions/mihrab-welcome/extension.web.js",
+    "old": "      if (busy) return busy;\n      busy = self.p;\n",
+    "new": "      busy = self.p;\n",
+    "expect": "انتظارٌ واحدٌ وتحذيرٌ واحد",
+    "why": "[WEB-22] «أعِد المحاولة» ونقرةٌ أحدثُ تنتظر: جلبان وتحذيران معًا، وإشعارا تحميلٍ متطابقان أمام العين."
+  },
+  {
+    "id": "help-retry-not-current",
+    "guardFile": "extensions/mihrab-welcome/help-web.test.js",
+    "guard": "node --test extensions/mihrab-welcome/help-web.test.js",
+    "file": "extensions/mihrab-welcome/extension.web.js",
+    "old": "      if (busy) return busy;\n      busy = self.p;\n",
+    "new": "      if (busy) return busy;\n",
+    "expect": "يجعل النقرةَ الانتظارَ الحاليّ",
+    "why": "[WEB-22] الإعادةُ لا تصير الانتظارَ الحاليّ، فنقرةٌ أثناءها تبدأ جلبًا آخرَ بجانبها."
+  },
+  {
     "id": "help-web-clicks-not-shared",
     "guardFile": "extensions/mihrab-welcome/help-web.test.js",
     "guard": "node --test extensions/mihrab-welcome/help-web.test.js",
     "file": "extensions/mihrab-welcome/extension.web.js",
-    "old": "    if (busy) return busy;\n",
-    "new": "",
+    "old": "    if (busy) return busy;\n    const self = {};\n",
+    "new": "    const self = {};\n",
     "expect": "نقرتان أثناء التحميل",
     "why": "[WEB-15] كلُّ نقرةٍ أثناء التحميل مؤشّرٌ خاصٌّ بها، وعند الفشل تحذيرٌ لكلّ نقرة."
   },

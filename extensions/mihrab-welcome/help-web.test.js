@@ -318,3 +318,48 @@ test("‏[WEB-21] جلبٌ كاملٌ لا يُعاد: الإعادةُ للنص
   await open();
   assert.strictEqual(seen.loads, 1, "جلبُ التنشيط وحدَه");
 });
+
+const until = async (cond) => { for (let i = 0; i < 400 && !cond(); i++) await new Promise((r) => setTimeout(r, 5)); };
+
+test("‏[WEB-22] «أعِد المحاولة» يجعل النقرةَ الانتظارَ الحاليّ: نقرةٌ أثناءها تنتظرها، وبعد تحذيرها الثاني تبدأ من جديد", async () => {
+  // تحذيرٌ يبقى مفتوحًا حتّى يُجاب بيد الاختبار.
+  const answers = [];
+  const { ext, open, seen } = activateWeb({
+    rounds: [{ fail: true }, { hang: true }],
+    answer: () => new Promise((resolve) => answers.push(resolve)),
+  }, { progressDelayMs: 1000, notifyDelayMs: 1000, timeoutMs: 400 });
+  const a = open();                   // ‏(أ) جلبُ التنشيط فشل: تحذيرُها مفتوح، والانتظارُ فارغ
+  await until(() => answers.length === 1);
+  answers[0](ext.COPY.helpRetry);     // ‏(أ) «أعِد المحاولة»: جلبٌ جديدٌ يعلق
+  await new Promise((r) => setTimeout(r, 50));
+  // شرطُ التسلسل: النقرةُ التالية جاءت ومهلةُ (أ) لم تنتهِ.
+  assert.strictEqual(seen.warnings.length, 1, "مهلةُ (أ) لم تنتهِ بعد");
+  assert.strictEqual(open(), a, "نقرةٌ أثناء إعادة (أ) تنتظرها، لا تبدأ جلبًا آخرَ بجانبها");
+  await until(() => answers.length === 2); // ‏(أ) انتهت مهلتُها فحذّرت ثانيةً
+  assert.strictEqual(seen.warnings.length, 2);
+  // والتحذيرُ لا يحبس النقرات [WEB-15]: التاليةُ محاولةٌ جديدة.
+  const c = open();
+  assert.notStrictEqual(c, a, "بعد التحذير تبدأ النقرةُ من جديد");
+  await until(() => answers.length === 3);
+  for (const r of answers) r(undefined);
+  assert.deepStrictEqual(await Promise.all([a, c]), [false, false]);
+});
+
+test("‏[WEB-22] نقرةٌ والتحذيرُ مفتوح ثمّ «أعِد المحاولة»: انتظارٌ واحدٌ وتحذيرٌ واحد، لا اثنان", async () => {
+  const answers = [];
+  const { ext, open, seen } = activateWeb({
+    rounds: [{ fail: true }, { fail: true, ms: 150 }],
+    answer: () => new Promise((resolve) => answers.push(resolve)),
+  }, { progressDelayMs: 10, notifyDelayMs: 1000 });
+  const a = open();                   // ‏(أ) فشلت، وتحذيرُها مفتوح
+  await until(() => answers.length === 1);
+  const b = open();                   // ‏(ب) بدأت جلبًا والتحذيرُ مفتوح
+  answers[0](ext.COPY.helpRetry);     // ‏(أ) «أعِد المحاولة»: تنضمّ إلى (ب)
+  await until(() => answers.length === 2);
+  await new Promise((r) => setTimeout(r, 100));
+  assert.strictEqual(seen.warnings.length, 2, "تحذيرُ (أ) الأوّل وتحذيرُ (ب)، لا ثالثٌ من (أ)");
+  assert.strictEqual(seen.loads, 2, "جلبُ التنشيط وجلبُ (ب) وحدَه");
+  assert.strictEqual(seen.progressAt.length, 1, "مؤشّرٌ واحد");
+  for (const r of answers) r(undefined);
+  assert.deepStrictEqual(await Promise.all([a, b]), [false, false]);
+});
