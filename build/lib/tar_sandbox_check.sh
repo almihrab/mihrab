@@ -22,6 +22,21 @@
 # صَدَفةُ POSIX (‏dash): ‏bin/mihrab يبدأ بـ`#!/usr/bin/env sh`. والقراءةُ بـ`read` لا `cat`: بلا عمليّة، وملفٌّ غائب
 # بلا رسالة.
 _mihrab_is() { _mihrab_v=; { read -r _mihrab_v < "$1"; } 2>/dev/null; [ "$_mihrab_v" = "$2" ]; }
+# ‏[T238] ومن شغّله بلا طرفيّة (من مدير الملفّات بـ«Run as a Program»، أو من اختصار ‎.desktop‎ يشير إلى bin/mihrab)
+# لا يرى stderr: فإشعارٌ على سطح المكتب إن وُجد notify-send. وفي الخلفيّة: إشعارٌ بلا خادم إشعاراتٍ قد ينتظر ناقلَ
+# الجلسة، والخروجُ لا ينتظره. ومن طرفيّةٍ فالرسالةُ أمامه فلا إشعار، وبلا شاشةٍ (‏DISPLAY وWAYLAND_DISPLAY فارغان:
+# سكربتٌ أو ‏ssh) لا يراه أحدٌ فلا إشعار.
+# أمّا النقرُ المزدوج على bin/mihrab في «الملفّات» على أوبنتو فيفتحه نصًّا ولا يشغّله، والنقرُ على الملفّ mihrab
+# نفسِه لا يمرّ بهذا الفحص: لهما «اقرأني.txt» في الأرشيف.
+# والرابطُ في نصّ الإشعار يُقرأ وسومًا في GNOME: فلا ‎& < >‎ فيه، ويحرس ذلك test_tar_sandbox_check.py.
+_mihrab_notify() {
+	[ -t 2 ] && return 0
+	[ -n "${DISPLAY-}${WAYLAND_DISPLAY-}" ] || return 0
+	command -v notify-send >/dev/null 2>&1 || return 0
+	notify-send -u critical -a محراب "لا يُفتح محرابٌ من هذا المجلّد" "السببُ والعلاجُ في صفحة التنزيل، أو شغّل bin/mihrab في الطرفيّة لترى الرسالةَ كاملة.
+Mihrab cannot start from this folder: see the download page, or run bin/mihrab in a terminal for details.
+@@download_page@@#first-run-linux" >/dev/null 2>&1 &
+}
 _mihrab_check=
 [ -z "${MIHRAB_SKIP_SANDBOX_CHECK-}" ] && _mihrab_check=1
 case "${1-}" in tunnel | serve-web | agent) _mihrab_check= ;; esac
@@ -114,6 +129,7 @@ if [ -n "$_mihrab_why" ]; then
 			echo "Mihrab cannot start from this folder (the archive is fine): its chrome-sandbox is owned by root with the setuid bit as required, but the filesystem it is on is mounted nosuid, so the bit is ignored." >&2
 			echo "Extract the archive into /opt (or onto another disk without nosuid) as root with the command on the download page, or install the deb or rpm:" >&2
 			echo "@@download_page@@#first-run-linux" >&2
+			_mihrab_notify
 			exit 1
 		fi
 		if [ "$_mihrab_why" = apparmor ]; then
@@ -129,6 +145,7 @@ if [ -n "$_mihrab_why" ]; then
 		fi
 		echo "Extract the archive into /opt as root with the command on the download page (moving this folder is not enough), or install the deb or rpm:" >&2
 		echo "@@download_page@@#first-run-linux" >&2
+		_mihrab_notify
 		exit 1
 	fi
 fi

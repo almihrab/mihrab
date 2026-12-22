@@ -252,6 +252,21 @@ stage_linux_tar() {
   sh -n "$2/bin/mihrab" || { echo "❌ $2/bin/mihrab لا يُقرأ بـsh بعد إدراج الفحص [TAR-01]" >&2; return 1; }
 }
 
+# ‏[T238] ‏`اقرأني.txt` في أعلى الأرشيف: من فكّه ونقر الملفَّ `mihrab` نفسَه لا يرى شيئًا (لا يمرّ بفحص `bin/mihrab`)،
+# فيجد هنا كيف يشغّله وأمرَ ‎/opt‎ باسم الأرشيف نفسِه. ‏‎$1‎ القالبُ مُصيَّرًا (‏build/lib/tar_readme.txt)، و‎$2‎ النسخة،
+# و‎$3‎ اسمُ الأرشيف. والأمرُ في القالب هو أمرُ الصفحة (‏`_tar_opt_install` في site/sitegen/pages.py)، ويقارنهما
+# ‏`tests/static/test_linux_tar.py`. ويقف إن بقي في الناتج ‎{{‎ أو رمزُ عنوان، أو كان في ‎$3‎ ما لا يدخل sed.
+readme_linux_tar() {
+  local out="$2/اقرأني.txt"
+  # ‏الاسمُ يدخل sed بديلًا: حرفٌ من ‎| & \‎ يكسره، فلا يُقبل إلّا اسمٌ من هذه الحروف. و‎rm‎ قبل الكتابة: المرحلةُ
+  # روابطُ صلبة إلى ‎$OUT‎، فلو كان فيه ملفٌّ بهذا الاسم لكتب ‎>‎ فيه هو.
+  [[ "$3" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "❌ اسمُ الأرشيف «$3» فيه ما لا يدخل sed [T238]" >&2; return 1; }
+  rm -f "$out"
+  sed "s|{{tar}}|$3|g" "$1" > "$out" || return 1
+  ! grep -qE '\{\{|@@[A-Za-z_|]+@@' "$out" || { echo "❌ في $out ما لم يُستبدل [T238]" >&2; return 1; }
+  chmod 644 "$out"
+}
+
 if [[ "$OS_NAME" == "linux" ]]; then
   if want "linux-$VSCODE_ARCH-tar"; then
     echo "▶ أرشيفٌ محمول …"
@@ -262,9 +277,12 @@ if [[ "$OS_NAME" == "linux" ]]; then
     stage_linux_tar "$OUT" "$TAR_STAGE" "$TAR_CHECK"
     [[ "$(sha256_of "$OUT/bin/mihrab")" == "$BIN_SHA" ]] \
       || { echo "❌ $OUT/bin/mihrab تغيّر: حزمتا deb وrpm تُبنيان منه [TAR-01]" >&2; exit 1; }
+    TAR_README="$UP/.mihrab-tar-readme.txt"
+    "$PY_BIN" "$HERE/build/lib/urls.py" render "$HERE/build/lib/tar_readme.txt" "$TAR_README"
+    readme_linux_tar "$TAR_README" "$TAR_STAGE" "$STEM-linux-$VSCODE_ARCH-tar.tar.gz"
     pack_linux_tar "$TAR_STAGE" "$DIST/$STEM-linux-$VSCODE_ARCH-tar.tar.gz"
     verify_linux_tar "$DIST/$STEM-linux-$VSCODE_ARCH-tar.tar.gz"
-    rm -rf "$TAR_STAGE" "$TAR_CHECK"
+    rm -rf "$TAR_STAGE" "$TAR_CHECK" "$TAR_README"
     echo "   ✅ $STEM-linux-$VSCODE_ARCH-tar.tar.gz"
   fi
 

@@ -26,6 +26,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 
 for _s in (sys.stdout, sys.stderr):
     _s.reconfigure(encoding="utf-8")
@@ -71,6 +72,7 @@ tmp = tempfile.mkdtemp(prefix="tar01-check-")
 T = pathlib.Path(tmp).as_posix()
 FAKE = os.path.join(tmp, "fake")
 FAKE_NO_MNT = os.path.join(tmp, "fake-no-findmnt")
+FAKE_NOTIFY = os.path.join(tmp, "fake-notify")  # ‏[T238] ومعها notify-send
 APP = os.path.join(tmp, "app")
 LOG = T + "/calls.log"
 
@@ -90,10 +92,20 @@ STAT = ('#!/bin/sh\necho "stat $*" >> "%s"\n'
 MNT = '#!/bin/sh\necho "findmnt $*" >> "%s"\nprintf \'%%s\\n\' "$FAKE_MNT"\n' % LOG
 ELECTRON = ('#!/bin/sh\necho "electron ELECTRON_RUN_AS_NODE=$ELECTRON_RUN_AS_NODE $1" >> "%s"\n'
             '[ -z "$FAKE_AA_ERR" ] || echo "$FAKE_AA_ERR" >&2\nprintf \'%%s\' "$FAKE_AA"\n' % LOG)
+# ‏يسجّل وسائطَه سطرًا لكلّ وسيط ثمّ ينام: الفحصُ يرسله إلى الخلفيّة، فخروجُه لا ينتظر النوم. و`sleep` بمساره المطلق:
+# ‏PATH لا يحمل غيرَ المزيَّف.
+SLEEP = (shutil.which("sleep") or "sleep").replace("\\", "/")
+# ينام 8 ثوانٍ ثمّ يكتب ملفَّ ‎$FAKE_DONE‎: إن وُجد حين يعود الفحصُ فقد انتظره. وملفٌّ لكلّ تشغيل: ما يكتبه
+# مزيَّفُ تشغيلٍ سابقٍ متأخّرًا لا يقع في سجلّ التالي.
+NOTIFY = ('#!/bin/sh\n{ echo "notify-send"; for a in "$@"; do echo "  $a"; done; } >> "%s"\n"%s" 8\n: > "$FAKE_DONE"\n'
+          % (LOG, SLEEP))
+_runs = [0]
 HOME = os.path.join(tmp, "home")
-for d in (FAKE, FAKE_NO_MNT):
+for d in (FAKE, FAKE_NO_MNT, FAKE_NOTIFY):
     put(os.path.join(d, "stat"), STAT)
-put(os.path.join(FAKE, "findmnt"), MNT)
+for d in (FAKE, FAKE_NOTIFY):
+    put(os.path.join(d, "findmnt"), MNT)
+put(os.path.join(FAKE_NOTIFY, "notify-send"), NOTIFY)
 put(os.path.join(APP, "mihrab"), ELECTRON)
 put(os.path.join(APP, "bin", "mihrab"), "")
 
@@ -109,8 +121,8 @@ SYS = {"restrict": "kernel/apparmor_restrict_unprivileged_userns", "clone": "ker
        "maxns": "user/max_user_namespaces"}
 
 
-def run(sysvals=None, stat_out="", mnt="rw,relatime", aa="unconfined", args=(), helper=True, findmnt=True, skip=None,
-        aa_err="", argv=None, portable=None, portable_env=None):
+def run(sysvals=None, stat_out="", mnt="rw,relatime", aa="unconfined", args=(), helper=True, findmnt=True, skip=None, display="DISPLAY",
+        aa_err="", argv=None, portable=None, portable_env=None, notify=False, stderr_tty=False):
     shutil.rmtree(os.path.join(tmp, "proc"), ignore_errors=True)
     shutil.rmtree(HOME, ignore_errors=True)
     shutil.rmtree(os.path.join(APP, "data"), ignore_errors=True)
@@ -135,8 +147,8 @@ def run(sysvals=None, stat_out="", mnt="rw,relatime", aa="unconfined", args=(), 
         os.remove(helper_path)
     if os.path.exists(LOG):
         os.remove(LOG)
-    env = {"PATH": pathlib.Path(FAKE if findmnt else FAKE_NO_MNT).as_posix() if os.name != "nt"
-           else (FAKE if findmnt else FAKE_NO_MNT),
+    fake = FAKE_NOTIFY if notify else FAKE if findmnt else FAKE_NO_MNT
+    env = {"PATH": pathlib.Path(fake).as_posix() if os.name != "nt" else fake,
            "FAKE_STAT": stat_out, "FAKE_MNT": mnt, "FAKE_AA": aa, "FAKE_AA_ERR": aa_err,
            "HOME": pathlib.Path(HOME).as_posix()}
     if portable_env is not None:
@@ -145,8 +157,41 @@ def run(sysvals=None, stat_out="", mnt="rw,relatime", aa="unconfined", args=(), 
         env["SYSTEMROOT"] = os.environ.get("SYSTEMROOT", "")
     if skip is not None:
         env["MIHRAB_SKIP_SANDBOX_CHECK"] = skip
-    r = subprocess.run([SH, SCRIPT_FILE, *args], env=env, capture_output=True, text=True,
-                       encoding="utf-8", errors="replace", timeout=60)
+    if notify and display:  # ‏[T238] سطحُ مكتبٍ يُرى عليه الإشعار: X11 أو Wayland
+        env[display] = {"DISPLAY": ":0", "WAYLAND_DISPLAY": "wayland-0"}[display]
+    _runs[0] += 1
+    done = os.path.join(tmp, "notify-done-%d" % _runs[0])
+    env["FAKE_DONE"] = pathlib.Path(done).as_posix() if os.name != "nt" else done
+    t0 = time.monotonic()
+    if stderr_tty:  # ‏stderr طرفيّةٌ حقيقيّة (‏pty، لينكس وحده): من شغّله من الطرفيّة
+        import pty
+        import select
+        mfd, sfd = pty.openpty()
+        p = subprocess.run([SH, SCRIPT_FILE, *args], env=env, stdout=subprocess.PIPE, stderr=sfd, timeout=60)
+        os.close(sfd)
+        err = b""
+        while select.select([mfd], [], [], 0.3)[0]:
+            try:
+                chunk = os.read(mfd, 65536)
+            except OSError:
+                break
+            if not chunk:
+                break
+            err += chunk
+        os.close(mfd)
+        r = subprocess.CompletedProcess(p.args, p.returncode, p.stdout.decode("utf-8", "replace"),
+                                        err.decode("utf-8", "replace").replace("\r\n", "\n"))
+    else:
+        r = subprocess.run([SH, SCRIPT_FILE, *args], env=env, capture_output=True, text=True,
+                           encoding="utf-8", errors="replace", timeout=60)
+    r.elapsed = time.monotonic() - t0
+    r.waited = os.path.exists(done)
+    r.done = done
+    # ‏notify-send في الخلفيّة: يُنتظر سطرُ الرابط (آخرُ ما يكتبه) قليلًا، فإن لم يأتِ فلم يُستدعَ.
+    for _ in range(30 if notify else 0):
+        if os.path.exists(LOG) and "  " + LINK in open(LOG, encoding="utf-8").read().splitlines():
+            break
+        time.sleep(0.1)
     log = open(LOG, encoding="utf-8").read().splitlines() if os.path.exists(LOG) else []
     return r, log
 
@@ -289,6 +334,36 @@ for label, sysvals, kw, want in CASES:
     got = outcome(r)
     logs[label] = log
     report(got == want, f"{label} ⇐ {want}", (got, r.returncode, r.stdout.strip()[-100:], r.stderr.strip()[-300:]))
+
+print("── (١ب) بلا طرفيّة: إشعارٌ على سطح المكتب [T238]")
+r, log = run(AA, stat_out="1000 755", notify=True)
+body = "\n".join(log[log.index("notify-send") + 1:]) if "notify-send" in log else ""
+report(outcome(r) == "apparmor", "ومع notify-send الرسالةُ في stderr كما هي", (outcome(r), r.stderr.strip()[-200:]))
+report(body.startswith("  -u\n  critical\n  -a\n  محراب\n  لا يُفتح محرابٌ من هذا المجلّد\n  ") and body.endswith("\n" + LINK)
+       and "شغّل bin/mihrab في الطرفيّة" in body and "run bin/mihrab in a terminal" in body,
+       "‏stderr ليس طرفيّة ⇐ notify-send ‎-u critical‎ باسم محراب، وفيه bin/mihrab بالعربيّة والإنجليزيّة والرابطُ آخرًا", log)
+report(not r.waited and r.elapsed < 6, "والإشعارُ في الخلفيّة: الخروجُ لا ينتظره (‏notify-send المزيَّف ينام 8 ثوانٍ ثمّ يكتب ملفَّه)",
+       (r.waited, round(r.elapsed, 2)))
+for _ in range(120):  # ‏ضبطٌ موجب: الملفُّ يظهر بعد نوم المزيَّف، فغيابُه أعلاه ليس لأنّ مسارَه خطأ
+    if os.path.exists(r.done):
+        break
+    time.sleep(0.1)
+report(os.path.exists(r.done), "وملفُّ الانتهاء يظهر بعد نوم المزيَّف: غيابُه حين عاد الفحصُ يُقاس فعلًا", r.done)
+r, log = run(AA, stat_out="1000 755", notify=True, display="WAYLAND_DISPLAY")
+report("notify-send" in log, "وWayland وحده (‏WAYLAND_DISPLAY بلا DISPLAY) ⇐ إشعار", (outcome(r), log))
+report(not re.search(r"[&<>]", LINK), "والرابطُ بلا ‎& < >‎: ‏GNOME يقرأ نصَّ الإشعار وسومًا", LINK)
+r, log = run(AA, stat_out="1000 755", notify=True, display=False)
+report(outcome(r) == "apparmor" and "notify-send" not in log, "وبلا شاشة (‏DISPLAY وWAYLAND_DISPLAY فارغان) ⇐ لا إشعار", (outcome(r), log))
+r, log = run(AA, stat_out=GOOD, mnt="rw,nosuid", notify=True)
+report(outcome(r) == "nosuid" and "notify-send" in log, "وفي رسالة nosuid كذلك", (outcome(r), log))
+r, log = run(AA, stat_out=GOOD, notify=True)
+report(outcome(r) == "run" and "notify-send" not in log, "ومحرابٌ يُفتح ⇐ لا إشعار", (outcome(r), log))
+if sys.platform.startswith("linux"):
+    r, log = run(AA, stat_out="1000 755", notify=True, stderr_tty=True)
+    report(r.returncode == 1 and LINK in r.stderr and "notify-send" not in log,
+           "‏stderr طرفيّة (‏pty) ⇐ الرسالةُ أمامه، ولا إشعار", (r.returncode, log, r.stderr[-200:]))
+else:
+    print("  ⏭  ‏stderr طرفيّةً (‏pty) يُقاس على لينكس (CI)")
 
 print("── (٢) ما يُسأل")
 helper = T + "/app/bin/../chrome-sandbox"
