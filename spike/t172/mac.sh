@@ -4,7 +4,7 @@ set -uo pipefail
 OS=$1; PART=${2:-all}; mkdir -p out unz; { sw_vers; uname -m; sysctl -n machdep.cpu.brand_string; } > out/env-$OS.txt 2>&1
 { echo "-- write"; defaults write com.apple.universalaccess reduceTransparency -bool false; echo "rc=$?"; sudo defaults write /Users/runner/Library/Preferences/com.apple.universalaccess reduceTransparency -bool false; echo "sudo rc=$?"; killall cfprefsd; } >> out/env-$OS.txt 2>&1
 defaults read com.apple.universalaccess >> out/env-$OS.txt 2>&1
-swiftc -O -o bg spike/t172/bg.swift 2>> out/env-$OS.txt || exit 1
+cp spike/t172/grab.swift main.swift; swiftc -O -o grab main.swift 2>> out/env-$OS.txt; swiftc -O -o bg spike/t172/bg.swift 2>> out/env-$OS.txt || exit 1
 ditto -xk "$(find art -name '*.zip' | head -1)" unz
 A=$(find unz -maxdepth 3 -name '*.app' -print -quit); [ -n "$A" ] || exit 1
 ditto "$A" "/Applications/$(basename "$A")"; A="/Applications/$(basename "$A")"
@@ -54,7 +54,22 @@ agents() {
   screencapture -x "out/$OS-agents-$1.png"
   { echo "$OS-agents-$1 ax=$(cat "out/$OS-agents-$1-ax.txt")"; cat "out/$OS-agents-$1.json"; } | tee -a out/verdicts.txt
 }
+boot() { # <الاسم> <الإعدادات>: إقلاعٌ باردٌ ثمّ «إعادة فتح»، فوق أحمر
+  N=$((N+1)); P=$((9800+N)); pkill -9 -f "$A/Contents/MacOS"; pkill -9 -x bg; sleep 2; rm -rf /tmp/ud /tmp/ext; mkdir -p /tmp/ud/User; echo "{$D$2}" > /tmp/ud/User/settings.json
+  (./bg 230 30 30 &); sleep 2
+  for k in first second; do # الثاني: لونُ السمة محفوظٌ من الأوّل
+    ./grab 14 500,400 900,200 300,600 > "out/$OS-$1-$k.txt" 2>&1 & G=$!; sleep 1
+    ("$EXE" --inspect=$((P+100)) --remote-debugging-port=$P --user-data-dir=/tmp/ud --extensions-dir=/tmp/ext --use-mock-keychain --folder-uri "file://$W" > /dev/null 2>&1 &)
+    wait $G; { echo "== $OS $1 $k"; cat "out/$OS-$1-$k.txt" | head -60; } >> out/verdicts.txt
+    if [ $k = first ]; then osascript -e "tell application id \"dev.mihrab.ide\" to quit"; sleep 4; pkill -9 -f "$A/Contents/MacOS"; sleep 1; fi
+  done
+  ./grab 12 500,400 900,200 300,600 > "out/$OS-$1-reopen.txt" 2>&1 & G=$!; sleep 1
+  node spike/t172/act.mjs $((P+100)) reopen > "out/$OS-$1-act.json" 2>&1 & wait $G; { echo "== $OS $1 reopen"; head -60 "out/$OS-$1-reopen.txt"; } >> out/verdicts.txt
+}
 case $PART in
+  boot-light) boot light "$L" ;;
+  boot-dark) boot dark "" ;;
+  boot-clear) boot light-clear "$L$C" ;;
   fs) run dark-blur-fs "" fs; run light-blur-fs "$L" fs; run dark-clear-fs "$C" fs; run dark-none-fs "$X" fs ;;
   size) run dark-clear-resize "$C" resize; run dark-blur-resize "" resize; colour dark-blur-resize ;;
   reopen) run dark-blur-reopen "" reopen; run light-blur-reopen "$L" reopen; run dark-clear-reopen "$C" reopen ;;
