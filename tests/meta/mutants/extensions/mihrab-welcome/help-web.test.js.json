@@ -1,5 +1,35 @@
 [
   {
+    "id": "help-notify-delay-long",
+    "guardFile": "extensions/mihrab-welcome/help-web.test.js",
+    "guard": "node --test extensions/mihrab-welcome/help-web.test.js",
+    "file": "extensions/mihrab-welcome/extension.web.js",
+    "old": "const HELP_TIMING = { progressDelayMs: 300, notifyDelayMs: 2000, timeoutMs: 10000 };\n",
+    "new": "const HELP_TIMING = { progressDelayMs: 300, notifyDelayMs: 5000, timeoutMs: 10000 };\n",
+    "expect": "يُقال في إشعارٍ أيضًا",
+    "why": "[WEB-20] إشعارٌ بعد خمس ثوانٍ يأتي بعد أن يحسب المستخدمُ النقرةَ ضائعةً فيكرّرها أو يترك."
+  },
+  {
+    "id": "help-notify-in-statusbar",
+    "guardFile": "extensions/mihrab-welcome/help-web.test.js",
+    "guard": "node --test extensions/mihrab-welcome/help-web.test.js",
+    "file": "extensions/mihrab-welcome/extension.web.js",
+    "old": "    const notice = setTimeout(show(vscode.ProgressLocation.Notification), HELP_TIMING.notifyDelayMs);\n",
+    "new": "    const notice = setTimeout(show(vscode.ProgressLocation.Window), HELP_TIMING.notifyDelayMs);\n",
+    "expect": "يُقال في إشعارٍ أيضًا",
+    "why": "[WEB-20] المؤشّرُ الثاني في شريط الحالة أيضًا: زاويةٌ صغيرةٌ لا تراها العينُ عند الرابط الذي نُقر."
+  },
+  {
+    "id": "help-notify-timer-kept",
+    "guardFile": "extensions/mihrab-welcome/help-web.test.js",
+    "guard": "node --test extensions/mihrab-welcome/help-web.test.js",
+    "file": "extensions/mihrab-welcome/extension.web.js",
+    "old": "    return work.finally(() => { clearTimeout(limit); clearTimeout(hint); clearTimeout(notice); });\n",
+    "new": "    return work.finally(() => { clearTimeout(limit); clearTimeout(hint); });\n",
+    "expect": "لا يُظهره",
+    "why": "[WEB-20] مؤقّتُ الإشعار يبقى بعد وصول البيانات، فيومض «جارٍ تحميلُ المساعدة…» واللوحةُ مفتوحةٌ أمامه."
+  },
+  {
     "id": "help-web-clicks-not-shared",
     "guardFile": "extensions/mihrab-welcome/help-web.test.js",
     "guard": "node --test extensions/mihrab-welcome/help-web.test.js",
@@ -44,8 +74,8 @@
     "guardFile": "extensions/mihrab-welcome/help-web.test.js",
     "guard": "node --test extensions/mihrab-welcome/help-web.test.js",
     "file": "extensions/mihrab-welcome/extension.web.js",
-    "old": "    }, HELP_TIMING.progressDelayMs);\n",
-    "new": "    }, HELP_TIMING.timeoutMs);\n",
+    "old": "    const hint = setTimeout(show(vscode.ProgressLocation.Window), HELP_TIMING.progressDelayMs);\n",
+    "new": "    const hint = setTimeout(show(vscode.ProgressLocation.Window), HELP_TIMING.timeoutMs);\n",
     "expect": "يُظهر «جارٍ تحميلُ المساعدة…»",
     "why": "[WEB-15] على شبكةٍ بطيئة تمرّ ثوانٍ بعد النقرة ولا شيءَ يقول إنّ المساعدة في الطريق."
   },
@@ -64,8 +94,8 @@
     "guardFile": "extensions/mihrab-welcome/help-web.test.js",
     "guard": "node --test extensions/mihrab-welcome/help-web.test.js",
     "file": "extensions/mihrab-welcome/extension.web.js",
-    "old": "    }, HELP_TIMING.progressDelayMs);\n",
-    "new": "    }, 0);\n",
+    "old": "    const hint = setTimeout(show(vscode.ProgressLocation.Window), HELP_TIMING.progressDelayMs);\n",
+    "new": "    const hint = setTimeout(show(vscode.ProgressLocation.Window), 0);\n",
     "expect": "والسريعُ لا يومض",
     "why": "[WEB-15] المؤشّرُ يومض مع كلّ نقرةٍ ولو وصلت البياناتُ في لحظتها."
   },

@@ -148,8 +148,10 @@ async function loadHelpData(context) {
 /**
  * ‏[WEB-15] توقيتُ انتظار بيانات المساعدة. المؤشّرُ بعد مهلةٍ قصيرة فلا يومض في الحالة المعتادة،
  * والحدُّ الأقصى يقطع جلبًا عالقًا برسالةٍ وزرٍّ بدل صمتٍ لا ينتهي. كائنٌ يُعدَّل في الاختبار.
+ * ‏[WEB-20] ومؤشّرُ شريط الحالة صغيرٌ في زاوية، والعينُ عند الرابط الذي نُقر: انتظارٌ أطولُ من
+ * ثانيتين يُقال في إشعارٍ أيضًا، فلا يحسب المستخدمُ النقرةَ ضائعةً فيكرّرها أو يترك.
  */
-const HELP_TIMING = { progressDelayMs: 300, timeoutMs: 10000 };
+const HELP_TIMING = { progressDelayMs: 300, notifyDelayMs: 2000, timeoutMs: 10000 };
 
 /**
  * مساعدةُ المتصفّح: البياناتُ تُجلَب عند التنشيط، والأمرُ ينتظرها بإشارةٍ ومهلة، ويعيد الجلبَ
@@ -174,16 +176,17 @@ function webHelp(context, helpPanel) {
   // وصل متأخّرًا فلا ضرر: يملأ البياناتِ للنقرة التالية.
   const wait = (p) => {
     let limit = null;
-    let hint = null;
     const work = new Promise((resolve) => {
       limit = setTimeout(() => { if (pending === p) pending = null; resolve(); }, HELP_TIMING.timeoutMs);
       Promise.resolve(p).then(resolve, resolve);
     });
-    hint = setTimeout(() => {
-      void vscode.window.withProgress(
-        { location: vscode.ProgressLocation.Window, title: COPY.helpLoading }, () => work);
-    }, HELP_TIMING.progressDelayMs);
-    return work.finally(() => { clearTimeout(limit); clearTimeout(hint); });
+    // كلا المؤشّرين يُغلَق بانتهاء الانتظار نفسِه، وصولًا أو مهلة.
+    const show = (location) => () => {
+      void vscode.window.withProgress({ location, title: COPY.helpLoading }, () => work);
+    };
+    const hint = setTimeout(show(vscode.ProgressLocation.Window), HELP_TIMING.progressDelayMs);
+    const notice = setTimeout(show(vscode.ProgressLocation.Notification), HELP_TIMING.notifyDelayMs);
+    return work.finally(() => { clearTimeout(limit); clearTimeout(hint); clearTimeout(notice); });
   };
   // نقراتٌ أثناء التحميل تنتظر الفتحَ نفسَه: مؤشّرٌ واحدٌ وتحذيرٌ واحد، لا واحدٌ لكلّ نقرة.
   let busy = null;

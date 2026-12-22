@@ -26,7 +26,7 @@ const FIRST_FILE = "glossary.json";
  */
 function fakeVscode({ rounds, answer }) {
   const commands = new Map();
-  const seen = { warnings: [], panels: [], progress: [], reads: 0, loads: 0 };
+  const seen = { warnings: [], panels: [], progress: [], progressAt: [], progressClosed: [], reads: 0, loads: 0 };
   const disposable = { dispose() {} };
   const event = () => disposable;
   const vscode = {
@@ -37,12 +37,18 @@ function fakeVscode({ rounds, answer }) {
     window: {
       showWarningMessage: (m, ...buttons) => {
         seen.warnings.push(m);
+        seen.closedAtWarning = [...seen.progressClosed];
         const pick = typeof answer === "function" ? answer(seen.warnings.length, buttons) : undefined;
         return Promise.resolve(pick);
       },
       showInformationMessage: () => Promise.resolve(),
       showErrorMessage: () => Promise.resolve(),
-      withProgress: (opts, task) => { seen.progress.push(opts.title); return task(); },
+      withProgress: (opts, task) => {
+        seen.progress.push(opts.title);
+        seen.progressAt.push(opts.location);
+        // الإشعارُ يبقى ما بقي وعدُ العمل: يُسجَّل إغلاقُه ليُرى أنّه لا يعلق.
+        return task().then((v) => { seen.progressClosed.push(opts.location); return v; });
+      },
       createWebviewPanel: (type, title) => {
         const panel = {
           type, title, html: "",
@@ -88,7 +94,7 @@ function fakeVscode({ rounds, answer }) {
       joinPath: (base, ...parts) => ({ path: [base.path, ...parts].join("/") }),
     },
     ViewColumn: { Beside: -2 },
-    ProgressLocation: { Window: 10 },
+    ProgressLocation: { Window: 10, Notification: 15 },
     ThemeColor: function ThemeColor(id) { this.id = id; },
     DecorationRangeBehavior: { ClosedClosed: 1 },
     Range: function Range() {},
@@ -237,4 +243,30 @@ test("‏[WEB-15] تحذيرٌ اختفى ولم يُغلَق لا يحبس أم
   assert.strictEqual(seen.warnings.length, 1, "النقرةُ الأولى قالت فشلَها");
   assert.strictEqual(await open(), true, "النقرةُ الثانيةُ جلبت وفتحت اللوحة");
   assert.ok(filled(seen.panels[0]));
+});
+
+test("‏[WEB-20] انتظارٌ أطولُ من ثانيتين يُقال في إشعارٍ أيضًا، ويُغلَق معه حين تصل البيانات", async () => {
+  const slow = activateWeb({ rounds: [{ ms: 150 }] }, { progressDelayMs: 20, notifyDelayMs: 60 });
+  assert.strictEqual(await slow.open(), true);
+  await new Promise((r) => setImmediate(r));
+  assert.deepStrictEqual(slow.seen.progressAt, [10, 15], "شريطُ الحالة أوّلًا، ثمّ الإشعار");
+  assert.deepStrictEqual(slow.seen.progress, [slow.ext.COPY.helpLoading, slow.ext.COPY.helpLoading]);
+  assert.deepStrictEqual(slow.seen.progressClosed.sort(), [10, 15], "والمؤشّران أُغلقا مع الوصول");
+  // الافتراضُ ثانيتان، تقديرٌ لا قياس: بين الثانية التي ينقطع بعدها انتباهُ المستخدم عن عمله، والعشرِ التي
+  // يترك بعدها. ولم يُقَس على شبكةٍ بطيئةٍ حقيقيّة.
+  assert.strictEqual(loadWebEntry(fakeVscode({ rounds: [{}] }).vscode).HELP_TIMING.notifyDelayMs, 2000);
+});
+
+test("‏[WEB-20] انتظارٌ أقصرُ من مهلة الإشعار لا يُظهره: شريطُ الحالة وحدَه", async () => {
+  const mid = activateWeb({ rounds: [{ ms: 80 }] }, { progressDelayMs: 10, notifyDelayMs: 300 });
+  await mid.open();
+  await new Promise((r) => setTimeout(r, 350));
+  assert.deepStrictEqual(mid.seen.progressAt, [10], "لا إشعارَ بعد وصول البيانات");
+});
+
+test("‏[WEB-20] جلبٌ عالقٌ: الإشعارُ يُغلَق بالمهلة ثمّ يظهر التحذير، لا يبقى بجانبه", async () => {
+  const { ext, open, seen } = activateWeb({ rounds: [{ hang: true }] }, { progressDelayMs: 10, notifyDelayMs: 20, timeoutMs: 80 });
+  assert.strictEqual(await open(), false);
+  assert.deepStrictEqual(seen.warnings, [ext.COPY.helpLoadFailed]);
+  assert.ok(seen.closedAtWarning.includes(15), "إشعارُ التحميل أُغلق قبل أن يظهر التحذير");
 });
