@@ -720,6 +720,46 @@
     "why": "[T169] مِجَسُّ L2 لا يقرأ العنوانَ المخبوز: يُشحن إنجليزيًّا ولا يُرى."
   },
   {
+    "id": "t171-l2-default-ignored",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "        got[\"*\"] = d.group(1) if d else None\n",
+    "new": "        got[\"*\"] = \"system\"\n",
+    "expect": "default بغير system",
+    "why": "[T171] مِجَسٌّ لا يقرأ default: يخضرّ وdefault تغيّر."
+  },
+  {
+    "id": "t171-l2-first-branch-only",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "    got = _hc_auto_sources(open(main, encoding=\"utf-8\", errors=\"replace\").read())\n",
+    "new": "    got = _hc_auto_sources(open(main, encoding=\"utf-8\", errors=\"replace\").read())[:1]\n",
+    "expect": "فرعان",
+    "why": "[T171] فرعان في الحزمة ويُقرأ أوّلُهما: نسخةٌ غيرُ مرقَّعةٍ تمرّ."
+  },
+  {
+    "id": "t171-l2-no-merge",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "            for k in re.findall(r'case\"([\\w-]+)\":', c.group(1)):\n                got[k] = c.group(2)\n",
+    "new": "            k = re.findall(r'case\"([\\w-]+)\":', c.group(1))[-1]\n            got[k] = c.group(2)\n",
+    "expect": "حالتان مدمَجتان",
+    "why": "[T171] حالتان بجسمٍ واحد تُقرأ آخرتُهما وحدها: يحمرّ كذبًا على تصغيرٍ يدمج."
+  },
+  {
+    "id": "t171-l2-want-upstream",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "    want = [{\"vs\": \"light\", \"vs-dark\": \"dark\", \"hc-black\": \"dark\", \"hc-light\": \"light\", \"*\": \"system\"}]",
+    "new": "    want = [{\"vs\": \"light\", \"vs-dark\": \"dark\", \"*\": \"system\"}]",
+    "expect": "مرقَّعة",
+    "why": "[T171] المطلوبُ فرعُ المنبع: يخضرّ والرقعةُ لم تصل."
+  },
+  {
     "id": "tst04-l2-linux-icon-prefix-only",
     "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
     "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",

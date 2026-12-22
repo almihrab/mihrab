@@ -2761,6 +2761,36 @@ def _crash_reason_shipped():
     assert not errs, "رسالةُ انهيار الصفحة [T169]:\n    " + "\n    ".join(errs)
 
 
+# ‏[T171] فرعُ ‏auto في ‏updateSystemColorTheme كما يُخرجه المصغِّر (‏mainImpl.js في 1.143.18245): الثوابتُ مدمَجةٌ سلاسل
+# (‏`case"vs-dark":`)، والمتغيّرُ قبل ‏`.nativeTheme` يتغيّر كلَّ بناء. وقد يدمج المصغِّرُ حالتين بجسمٍ واحد (‏`case"a":case"b":`)، فتُقرأ كذلك.
+_HC_AUTO = re.compile(r'case"auto":switch\(this\.getPreferredBaseTheme\(\)\?\?this\.getStoredBaseTheme\(\)\)\{(.*?)\}break;')
+_HC_CASES = re.compile(r'((?:case"[\w-]+":)+)[\w$]+\.nativeTheme\.themeSource="(\w+)";break;')
+
+
+def _hc_auto_sources(mj):
+    """‏{السمة: themeSource} في كلّ فرع ‏auto بالحزمة، و‏default بمفتاح ‏`*`: قائمةٌ بعدد الفروع، فالمكرَّرُ يُرى."""
+    out = []
+    for m in _HC_AUTO.finditer(mj):
+        body, got = m.group(1), {}
+        for c in _HC_CASES.finditer(body):
+            for k in re.findall(r'case"([\w-]+)":', c.group(1)):
+                got[k] = c.group(2)
+        d = re.search(r'default:[\w$]+\.nativeTheme\.themeSource="(\w+)"$', body)
+        got["*"] = d.group(1) if d else None
+        out.append(got)
+    return out
+
+
+@check("«زيادة التباين» على ماك: في الحزمة تُبقي السمةُ العاليةُ في auto وضعَ النظام (الداكنةُ dark والفاتحةُ light) [T171]")
+def _hc_system_theme_shipped():
+    main = _bundle_pair(("mainImpl.js",))
+    assert os.path.isfile(main), f"لا شيفرةَ للعمليّة الرئيسة: {main}"
+    got = _hc_auto_sources(open(main, encoding="utf-8", errors="replace").read())
+    want = [{"vs": "light", "vs-dark": "dark", "hc-black": "dark", "hc-light": "light", "*": "system"}]
+    assert got == want, (f"فرعُ auto في mainImpl.js {got} لا {want} — لم تصل رقعةُ build/patch_hc_system_theme.py، "
+                         "أو تغيّر شكلُ التصغير")
+
+
 def main():
     print("═══ L2: تأكيدات الحزمة المشحونة ═══")
     packaged = os.path.isdir(OUT)

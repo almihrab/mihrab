@@ -1157,3 +1157,58 @@ def _l2_crash_reason_selftest():
             assert ok(km) == want, f"مِجَسُّ L2 لرسالة الانهيار {'يرفض' if want else 'يقبل'} حالةَ «{label}»"
     finally:
         _sh.rmtree(tmp, ignore_errors=True)
+
+
+@check("مِجَسُّ L2 لفرع auto في themeMainServiceImpl يعضّ على حزمٍ وهميّة (مرقَّعة · حالتان مدمَجتان · منبعيّة · معكوسة · مكرَّرة · default آخر · غياب) [T171]",
+       subject="tests/bundle/check_injected.py")
+def _l2_hc_system_theme_selftest():
+    import contextlib
+    import importlib.util
+    import io
+    import shutil as _sh
+    import tempfile
+    spec = importlib.util.spec_from_file_location(
+        "_mihrab_check_injected_t171", os.path.join(ROOT, "tests", "bundle", "check_injected.py"))
+    L2 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(L2)
+    # المقطعُ كما في mainImpl.js من 1.143.18245 (منسوخٌ منه)، وما بعده كما يُخرجه المصغِّرُ للرقعة.
+    head = 'case"auto":switch(this.getPreferredBaseTheme()??this.getStoredBaseTheme()){'
+    up = head + 'case"vs":ar.nativeTheme.themeSource="light";break;case"vs-dark":ar.nativeTheme.themeSource="dark";break;default:ar.nativeTheme.themeSource="system"}break;'
+    hc = 'case"hc-black":ar.nativeTheme.themeSource="dark";break;case"hc-light":ar.nativeTheme.themeSource="light";break;'
+    patched = up.replace("default:", hc + "default:")
+    merged = (head + 'case"vs":case"hc-light":ar.nativeTheme.themeSource="light";break;case"vs-dark":case"hc-black":'
+              'ar.nativeTheme.themeSource="dark";break;default:ar.nativeTheme.themeSource="system"}break;')
+    tmp = tempfile.mkdtemp()
+    real = L2._bundle_pair
+    try:
+        main = os.path.join(tmp, "mainImpl.js")
+        L2._bundle_pair = lambda rel: main
+
+        def ok(text):
+            if os.path.exists(main):
+                os.remove(main)
+            if text is not None:
+                with open(main, "w", encoding="utf-8", newline="") as f:
+                    f.write("x();" + text + "y();")
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    L2._hc_system_theme_shipped()
+                return True
+            except AssertionError:
+                return False
+        assert L2._hc_auto_sources(up) == [{"vs": "light", "vs-dark": "dark", "*": "system"}], "مِجَسُّ L2 لا يقرأ فرعَ المنبع كما هو"
+        cases = (
+            ("مرقَّعة", True, patched),
+            ("حالتان مدمَجتان بجسمٍ واحد", True, merged),
+            ("المنبعُ", False, up),
+            ("العاليتان معكوستان", False, up.replace("default:", hc.replace('"dark"', '"x"').replace('"light"', '"dark"').replace('"x"', '"light"') + "default:")),
+            ("العاليةُ الداكنة وحدها", False, up.replace("default:", hc.split("break;")[0] + "break;default:")),
+            ("فرعان", False, patched + patched),
+            ("default بغير system", False, patched.replace('default:ar.nativeTheme.themeSource="system"', 'default:ar.nativeTheme.themeSource="dark"')),
+            ("لا حزمة", False, None),
+        )
+        for label, want, text in cases:
+            assert ok(text) == want, f"مِجَسُّ L2 لفرع auto {'يرفض' if want else 'يقبل'} حالةَ «{label}»"
+    finally:
+        L2._bundle_pair = real
+        _sh.rmtree(tmp, ignore_errors=True)
