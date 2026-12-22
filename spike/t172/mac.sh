@@ -48,7 +48,7 @@ colour() {
 agents() {
   N=$((N+1)); P=$((9800+N)); pkill -9 -f "$A/Contents/MacOS"; pkill -9 -x bg; sleep 2; rm -rf /tmp/ud /tmp/ext; mkdir -p /tmp/ud/User; echo "{$D}" > /tmp/ud/User/settings.json
   if [ "$1" = ar ]; then defaults write dev.mihrab.ide AppleLanguages -array ar; else defaults delete dev.mihrab.ide AppleLanguages 2>/dev/null; fi
-  ("$EXE" --agents --inspect=$((P+100)) --remote-debugging-port=$P --user-data-dir=/tmp/ud --extensions-dir=/tmp/ext --use-mock-keychain > "out/$OS-agents-$1-app.log" 2>&1 &)
+  ("$EXE" --agents --skip-sessions-welcome --inspect=$((P+100)) --remote-debugging-port=$P --user-data-dir=/tmp/ud --extensions-dir=/tmp/ext --use-mock-keychain > "out/$OS-agents-$1-app.log" 2>&1 &)
   perl -e "alarm 120; exec @ARGV" node spike/t172/agents.mjs "$OS-agents-$1" $P > "out/$OS-agents-$1.json"
   osascript -e 'tell application "System Events" to tell (first process whose frontmost is true) to get {name, position of window 1, size of window 1, position of (first button of window 1 whose subrole is "AXCloseButton")}' > "out/$OS-agents-$1-ax.txt" 2>&1
   screencapture -x "out/$OS-agents-$1.png"
