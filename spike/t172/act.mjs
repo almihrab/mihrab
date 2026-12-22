@@ -24,6 +24,10 @@ const r = await send('Runtime.evaluate', { awaitPromise: true, returnByValue: tr
 		const oldId = w.id; w.webContents.forcefullyCrashRenderer(); let n;
 		for (let i = 0; i < 100 && !(n = E.BrowserWindow.getAllWindows().find(x => !x.isDestroyed() && x.id !== oldId)); i++) { await sleep(200); }
 	}
+	else if (${JSON.stringify(what)} === 'late') {
+		// الإصلاحُ المقترح محاكًى: بلا مادّةٍ وبلون السمة، ثمّ المادّةُ واللونُ الشفّاف معًا كما بعد اكتمال الرسم.
+		w.setVibrancy(null); w.setBackgroundColor('#F5F0E4'); await sleep(2000); w.setVibrancy('fullscreen-ui'); w.setBackgroundColor('#00000000'); await sleep(2000);
+	}
 	else { for (let i = 1; i <= 10; i++) { w.setBounds({ x: before.x, y: before.y, width: before.width - 30 * i, height: before.height - 20 * i }); await sleep(80); } await sleep(1500); }
 	${JSON.stringify(what)} === 'reopen' ? { what: 'reopen', asked: __asked, windows: E.BrowserWindow.getAllWindows().map(x => ({ id: x.id, gone: x.isDestroyed(), b: x.getBounds() })) } : ({ what: ${JSON.stringify(what)}, before, after: w.getBounds(), fullScreen: w.isFullScreen(), simple: w.isSimpleFullScreen?.() })` });
 console.log(JSON.stringify(r.result?.result?.value ?? r.result?.exceptionDetails?.exception?.description ?? r));
