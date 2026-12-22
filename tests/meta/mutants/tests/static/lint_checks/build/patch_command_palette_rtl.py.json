@@ -1,0 +1,162 @@
+[
+  {
+    "id": "t170-base-block-only",
+    "guardFile": "tests/static/lint_checks/build/patch_command_palette_rtl.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_command_palette_rtl",
+    "file": "build/patch_command_palette_rtl.py",
+    "old": "\"\\\\u0600-\\\\u06FF\\\\u0750-\\\\u077F\\\\u08A0-\\\\u08FF\\\\uFB50-\\\\uFDFF\\\\uFE70-\\\\uFEFC\"",
+    "new": "\"\\\\u0600-\\\\u06FF\"",
+    "expect": "يحكم خطأً",
+    "why": "[T170] الكتلةُ الأساس وحدها: تسميةٌ بأشكال العرض (ﻣﺴﺢ) أو حروف الملحق (ی بلا نقاط) تبقى يساريّة."
+  },
+  {
+    "id": "t170-crlf-ignored",
+    "guardFile": "tests/static/lint_checks/build/patch_command_palette_rtl.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_command_palette_rtl",
+    "file": "build/patch_command_palette_rtl.py",
+    "old": "    nl = \"\\r\\n\" if \"\\r\\n\" in text else \"\\n\"\n",
+    "new": "    nl = \"\\n\"\n",
+    "expect": "على CRLF",
+    "why": "[T170] شجرةُ منبعٍ بنهايات CRLF على ويندوز: المرساةُ لا تُطابَق فيفشل البناء."
+  },
+  {
+    "id": "t170-duplicate-anchor-accepted",
+    "guardFile": "tests/static/lint_checks/build/patch_command_palette_rtl.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_command_palette_rtl",
+    "file": "build/patch_command_palette_rtl.py",
+    "old": "    if n != 1:\n",
+    "new": "    if n < 1:\n",
+    "expect": "مكرَّرة",
+    "why": "[T170] مرساةٌ مكرَّرة تُرقَّع أولاها صامتةً: لا يُعرف أيُّ الموضعين في toCommandPick."
+  },
+  {
+    "id": "t170-no-idempotency",
+    "guardFile": "tests/static/lint_checks/build/patch_command_palette_rtl.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_command_palette_rtl",
+    "file": "build/patch_command_palette_rtl.py",
+    "old": "    if MARK in text:\n",
+    "new": "    if MARK in text and False:\n",
+    "expect": "التشغيلُ الثاني",
+    "why": "[T170] تشغيلٌ ثانٍ على شجرةٍ مرقَّعة يفشل فيُسقط إعادةَ البناء."
+  },
+  {
+    "id": "t170-no-mark",
+    "guardFile": "tests/static/lint_checks/build/patch_command_palette_rtl.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_command_palette_rtl",
+    "file": "build/patch_command_palette_rtl.py",
+    "old": "\" : commandPick.iconClasses, /* \" + MARK + \" */\\n\"",
+    "new": "\" : commandPick.iconClasses,\\n\"",
+    "expect": "لا التعليقُ ثمّ سطرُ iconClasses",
+    "why": "[T170] سطرٌ بلا وسم: لا يُعرف في الشجرة المرقَّعة أنّه من محراب، ولا يتخطّاه التشغيلُ الثاني."
+  },
+  {
+    "id": "t170-other-class",
+    "guardFile": "tests/static/lint_checks/build/patch_command_palette_rtl.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_command_palette_rtl",
+    "file": "build/patch_command_palette_rtl.py",
+    "old": "CLASS = \"mihrab-rtl-title\"",
+    "new": "CLASS = \"mihrab-rtl-label\"",
+    "expect": "لا التعليقُ ثمّ سطرُ iconClasses",
+    "why": "[T170] صنفٌ لا تقرؤه الورقة: الرقعةُ بلا أثر والفئةُ اللاتينيّة يسارًا كما كانت."
+  },
+  {
+    "id": "t170-replaces-classes",
+    "guardFile": "tests/static/lint_checks/build/patch_command_palette_rtl.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_command_palette_rtl",
+    "file": "build/patch_command_palette_rtl.py",
+    "old": "[...(commandPick.iconClasses ?? []), '",
+    "new": "['",
+    "expect": "لا التعليقُ ثمّ سطرُ iconClasses",
+    "why": "[T170] الصنفُ يحلّ محلّ أصناف الأمر بدل أن يُضاف إليها: تسقط أيقوناتُ أوامرٍ تحملها."
+  },
+  {
+    "id": "t170-supplement-dropped",
+    "guardFile": "tests/static/lint_checks/build/patch_command_palette_rtl.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_command_palette_rtl",
+    "file": "build/patch_command_palette_rtl.py",
+    "old": "\\\\u06FF\\\\u0750-\\\\u077F\\\\u08A0",
+    "new": "\\\\u06FF\\\\u08A0",
+    "expect": "يحكم خطأً",
+    "why": "[T170] الملحقُ وحده ساقط: حروفُ لغاتٍ تُكتب بالعربيّة (ݐ وأخواتها) تبقى تسميتُها يساريّة."
+  },
+  {
+    "id": "t170-tests-alias",
+    "guardFile": "tests/static/lint_checks/build/patch_command_palette_rtl.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_command_palette_rtl",
+    "file": "build/patch_command_palette_rtl.py",
+    "old": ".test(commandPick.label)",
+    "new": ".test(commandPick.commandAlias ?? '')",
+    "expect": "لا التعليقُ ثمّ سطرُ iconClasses",
+    "why": "[T170] الشرطُ على الاسم الإنجليزيّ البديل: لا يحمل عربيّةً أبدًا فلا يأخذ أمرٌ الصنف."
+  },
+  {
+    "id": "t170-contract-dropped",
+    "guardFile": "tests/static/lint_checks/build/patch_command_palette_rtl.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_command_palette_rtl",
+    "file": "patches/manifest.py",
+    "old": "     \"صفُّ القائمة يمرّر ‏iconClasses إلى التسمية [T170]\"),",
+    "new": "     \"صفُّ القائمة يمرّر ‏iconClasses إلى التسمية\"),",
+    "expect": "عقودُ [T170]",
+    "why": "[T170] عقدُ تمرير iconClasses غائب: لو كفّت القائمةُ عن تمريره صار الصنفُ بلا أثر صامتًا."
+  },
+  {
+    "id": "t170-css-no-dir",
+    "guardFile": "tests/static/lint_checks/build/patch_command_palette_rtl.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_command_palette_rtl",
+    "file": "patches/mihrab-rtl.css",
+    "old": ".monaco-workbench[dir=\"rtl\"] .monaco-icon-label.mihrab-rtl-title .label-name {",
+    "new": ".monaco-workbench .monaco-icon-label.mihrab-rtl-title .label-name {",
+    "expect": "لا [{'unicode-bidi': 'isolate'}]",
+    "why": "[T170] بلا [dir=\"rtl\"] يضعف المحدِّدُ عن القسم 21 فيغلبه plaintext."
+  },
+  {
+    "id": "t170-css-plaintext",
+    "guardFile": "tests/static/lint_checks/build/patch_command_palette_rtl.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_command_palette_rtl",
+    "file": "patches/mihrab-rtl.css",
+    "old": ".mihrab-rtl-title .label-name {\n\tunicode-bidi: isolate;",
+    "new": ".mihrab-rtl-title .label-name {\n\tunicode-bidi: plaintext;",
+    "expect": "لا [{'unicode-bidi': 'isolate'}]",
+    "why": "[T170] القسمُ 57 plaintext: يعيد الصفَّ يساريًّا والفئةَ اللاتينيّة يسارًا."
+  },
+  {
+    "id": "t170-section21-unscoped",
+    "guardFile": "tests/static/lint_checks/build/patch_command_palette_rtl.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_command_palette_rtl",
+    "file": "patches/mihrab-rtl.css",
+    "old": ".monaco-workbench[dir=\"rtl\"] .monaco-icon-label .label-name,\n",
+    "new": ".monaco-workbench .label-name,\n",
+    "expect": "plaintext",
+    "why": "[T170] ما يجعل الاسمَ plaintext تغيّر محدِّدُه: القسمُ 57 مبنيٌّ على أنّه القسمُ 21 بعينه."
+  },
+  {
+    "id": "t170-section21-widened",
+    "guardFile": "tests/static/lint_checks/build/patch_command_palette_rtl.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_command_palette_rtl",
+    "file": "patches/mihrab-rtl.css",
+    "old": ".monaco-workbench[dir=\"rtl\"] .monaco-icon-label .label-name,\n",
+    "new": ".monaco-workbench .monaco-icon-label.mihrab-rtl-title .label-name,\n.monaco-workbench[dir=\"rtl\"] .monaco-icon-label .label-name,\n",
+    "expect": "قاعدةٌ أخرى تمسّ اتّجاهَ التسمية",
+    "why": "[T170] قاعدةٌ أخرى بالصنف تعيده plaintext: ترتيبُها أو خصوصيّتُها يقرّر أيُّهما يغلب، والفحصُ لا يقرّر ذلك عنهما."
+  },
+  {
+    "id": "t170-l2-css-plaintext",
+    "guardFile": "tests/static/lint_checks/build/patch_command_palette_rtl.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_command_palette_rtl",
+    "file": "tests/bundle/check_injected.py",
+    "old": "\".mihrab-rtl-title .label-name{unicode-bidi:isolate}\", 1)",
+    "new": "\".mihrab-rtl-title .label-name\", 1)",
+    "expect": "لا يشهد",
+    "why": "[T170] شاهدُ L2 على المحدِّد بلا العزل: يخضرّ والقاعدةُ plaintext."
+  },
+  {
+    "id": "t170-l2-needle-loose",
+    "guardFile": "tests/static/lint_checks/build/patch_command_palette_rtl.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_command_palette_rtl",
+    "file": "tests/bundle/check_injected.py",
+    "old": "JS, ',\"mihrab-rtl-title\"]:', 1)",
+    "new": "JS, 'mihrab-rtl-title', 1)",
+    "expect": "لا يشهد",
+    "why": "[T170] شاهدُ L2 على اسم الصنف وحده: سلسلةٌ قد تأتي من الورقة لا من الرقعة."
+  }
+]
