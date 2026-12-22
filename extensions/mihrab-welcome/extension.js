@@ -154,7 +154,7 @@ function activate(context) {
     helpPanel,
     vscode.commands.registerCommand(TOGGLE_BIDI_MARKERS_CMD, () => bidiMarkers.toggle()),
     // [ON-03] المساعدةُ داخل المحرّر: المحتوى مكتوبٌ عندنا سلفًا، والناقصُ كان المنفذ.
-    vscode.commands.registerCommand(OPEN_HELP_CMD, () => helpPanel.open()),
+    vscode.commands.registerCommand(OPEN_HELP_CMD, (arg) => helpPanel.open(arg)),
     // [ON-04] الفحصُ اليدويّ يتجاوز الفاصلَ الزمنيّ ويقول نتيجتَه دائمًا (صمتُ الطلب إهمال).
     vscode.commands.registerCommand(CHECK_UPDATE_CMD, () => checkRelease(true)),
     // [UPD-03] ويُخفى من لوحة الأوامر حيث يعمل المحدِّث: «التحقّق من التحديثات» يتبع حالتَه الحقيقيّة

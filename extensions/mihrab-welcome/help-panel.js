@@ -47,6 +47,18 @@ const OPEN_CMD = "mihrab.openHelp";
 const DATA_DIR = "data";
 const GLOSSARY_FILE = "glossary.json";
 const KEYBINDINGS_FILE = "keybindings.json";
+/**
+ * ‏[WEB-27] تبويبا اللوحة. المدخلُ يطلب أحدَهما بمعامل الأمر: ‏`{ tab: "keys" }` من رابط الجولة
+ * (‏`command:mihrab.openHelp?…`)، فخطوةُ «اختصاراتُك تعمل بالعربيّة» تفتح على الاختصارات لا على
+ * المصطلحات. وبلا معامل (لوحةُ الأوامر، والاختصار) تُفتح على الأوّل كما كانت.
+ */
+const HELP_TABS = ["glossary", "keys"];
+
+/** التبويبُ الذي طلبه المدخل، أو ‏`null`. المعاملُ يأتي من أيّ مستدعٍ للأمر، فلا يُقبل إلّا اسمٌ معروف. */
+function requestedTab(arg) {
+  const tab = arg && typeof arg === "object" ? arg.tab : undefined;
+  return HELP_TABS.includes(tab) ? tab : null;
+}
 
 const COPY = {
   title: PANEL_TITLE,
@@ -180,7 +192,7 @@ function isMacHost() {
 }
 
 /** يبني HTML اللوحة. البياناتُ تُحقَن JSON ويُرشَّح في العرض (بحثٌ فوريٌّ بلا ذهابٍ وإياب). */
-function buildHtml(glossary, keys, arabicDigits) {
+function buildHtml(glossary, keys, arabicDigits, startTab = "glossary") {
   const nonce = randomNonce();
   const csp = [
     "default-src 'none'",
@@ -272,6 +284,8 @@ function buildHtml(glossary, keys, arabicDigits) {
   const DATA = ${data};
   const COPY = ${JSON.stringify(COPY)};
   const IS_MAC = ${JSON.stringify(isMacHost())};
+  const HELP_TABS = ${JSON.stringify(HELP_TABS)};
+  const START_TAB = ${JSON.stringify(HELP_TABS.includes(startTab) ? startTab : "glossary")};
   let tab = 'glossary';
   const out = document.getElementById('out');
   const q = document.getElementById('q');
@@ -404,6 +418,15 @@ function buildHtml(glossary, keys, arabicDigits) {
     vscode.postMessage({ type: 'close' });
   });
   q.addEventListener('input', render);
+  // ‏[WEB-27] اللوحةُ مفتوحةٌ ورابطٌ يطلب تبويبًا: المضيفُ يرسله ولا يعيد بناءَ الصفحة، فيبقى البحثُ كما هو.
+  // والتركيزُ إن كان على زرّ تبويبٍ ينتقل إلى المختار: لا يبقى على زرٍّ صار غيرَ محدَّدٍ وخارجَ ترتيب Tab.
+  window.addEventListener('message', (e) => {
+    const m = e.data;
+    if (!m || m.type !== 'tab' || !HELP_TABS.includes(m.tab)) return;
+    const onTab = Object.values(tabs).includes(document.activeElement);
+    selectTab(m.tab);
+    if (onTab) tabs[m.tab].focus();
+  });
   // ‏[WEB-24] النائبُ على قدر الخانة: قصيرٌ تحت ‎560px‎ والتلميحُ سطرٌ تحتها، وكاملٌ فوقها. ويتبدّل مع العرض.
   const narrow = window.matchMedia('(max-width: 560px)');
   const fitPlaceholder = () => {
@@ -411,7 +434,7 @@ function buildHtml(glossary, keys, arabicDigits) {
   };
   fitPlaceholder();
   narrow.addEventListener('change', fitPlaceholder);
-  render();
+  selectTab(START_TAB);
   q.focus();
 </script>
 </body>
@@ -434,11 +457,16 @@ class HelpPanel {
     this._panel = null;
   }
 
-  /** يفتح اللوحةَ (أو يرفعها إن كانت مفتوحة). يعيد `false` إن تعذّرت قراءةُ البيانات. */
-  open() {
+  /**
+   * يفتح اللوحةَ (أو يرفعها إن كانت مفتوحة). يعيد `false` إن تعذّرت قراءةُ البيانات.
+   * @param {{ tab?: "glossary"|"keys" }} [arg] معاملُ الأمر: التبويبُ المطلوب [WEB-27].
+   */
+  open(arg) {
     const vscode = this.vscode;
+    const tab = requestedTab(arg);
     if (this._panel) {
       this._panel.reveal();
+      if (tab) void this._panel.webview.postMessage({ type: "tab", tab });
       return true;
     }
     // قارئٌ غائبٌ ⇒ صفوفٌ خاوية ⇒ الرسالةُ الصريحةُ أدناه. ولا ارتدادَ إلى `fs` هنا:
@@ -459,7 +487,7 @@ class HelpPanel {
       { viewColumn: vscode.ViewColumn.Beside, preserveFocus: false },
       { enableScripts: true, retainContextWhenHidden: true, localResourceRoots: [] }
     );
-    panel.webview.html = buildHtml(glossary, keys, arabicDigits);
+    panel.webview.html = buildHtml(glossary, keys, arabicDigits, tab || "glossary");
     panel.webview.onDidReceiveMessage((m) => {
       if (m && m.type === "close") panel.dispose();
     });
@@ -482,6 +510,6 @@ class HelpPanel {
 
 module.exports = {
   HelpPanel, buildHtml, isMacHost, glossaryRows, keybindingRows, filterRows, readData, randomNonce,
-  OPEN_CMD, PANEL_TYPE, PANEL_TITLE, DATA_DIR, GLOSSARY_FILE, KEYBINDINGS_FILE,
+  OPEN_CMD, PANEL_TYPE, PANEL_TITLE, DATA_DIR, GLOSSARY_FILE, KEYBINDINGS_FILE, HELP_TABS, requestedTab,
   DIGITS_SETTING, COPY,
 };

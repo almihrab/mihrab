@@ -209,7 +209,7 @@ function webHelp(context, helpPanel) {
         partialRetried = true;
         await wait(pending || load());
       }
-      if (has()) return helpPanel.open();
+      if (has()) return helpPanel.open(wanted);
       // والتحذيرُ لا يُشارَك: وعدُه لا يُحسم ما لم يُغلَق، وتحذيرٌ اختفى بـEsc أو إلى مركز
       // الإشعارات كان سيحبس كلَّ نقرةٍ بعده. فالنقرةُ التالية تبدأ من جديد.
       // والانتظارُ الحاليّ هنا انتظارُ هذه النقرة دائمًا: نقرةٌ لا تملكه لا تعود إلى الحلقة، بل تنضمّ إليه
@@ -223,7 +223,11 @@ function webHelp(context, helpPanel) {
       busy = self.p;
     }
   };
-  const open = () => {
+  // ‏[WEB-27] التبويبُ المطلوب من آخر نقرةٍ طلبت: نقرةٌ تنضمّ إلى انتظارٍ قائمٍ تُفتح اللوحةُ على ما طلبته هي.
+  // ونقرةٌ بلا طلبٍ (لوحةُ الأوامر) تنضمّ ولا تمحو طلبَ ما قبلها، كما لا يبدّل الفتحُ بلا طلبٍ تبويبَ لوحةٍ مفتوحة.
+  let wanted;
+  const open = (arg) => {
+    if (arg || !busy) wanted = arg;
     if (busy) return busy;
     const self = {};
     const b = run(self);

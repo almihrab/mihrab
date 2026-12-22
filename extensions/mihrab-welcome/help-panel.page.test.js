@@ -20,21 +20,23 @@ class FakeElement {
   setAttribute(k, v) { this.attrs[k] = String(v); }
   getAttribute(k) { return k in this.attrs ? this.attrs[k] : null; }
   addEventListener(t, f) { (this.on[t] = this.on[t] || []).push(f); }
-  focus() {}
+  focus() { FakeElement.active = this; }
 }
 
 /** يبني الصفحةَ ويشغّل نصَّها، ويعيد عناصرَها المسمّاة. */
 function page(glossary, keys, opts = {}) {
-  const html = H.buildHtml(glossary, keys);
+  const html = H.buildHtml(glossary, keys, false, opts.startTab);
   const script = /<script nonce="[^"]+">([\s\S]*)<\/script>/.exec(html)[1];
   const els = {};
   const docOn = {};
   const posted = [];
   const document = {
     createElement: (tag) => new FakeElement(tag),
-    getElementById: (id) => (els[id] = els[id] || new FakeElement(id === "q" ? "input" : "div")),
+    getElementById: (id) => (els[id] = els[id] || Object.assign(new FakeElement(id === "q" ? "input" : "div"), { id })),
     addEventListener: (t, f) => { (docOn[t] = docOn[t] || []).push(f); },
+    get activeElement() { return FakeElement.active; },
   };
+  FakeElement.active = null;
   // ‏acquireVsCodeApi يُنادى مرّةً في الصفحة كما يشترط المضيف (الثانيةُ ترمي).
   let acquired = 0;
   const acquireVsCodeApi = () => {
@@ -43,7 +45,11 @@ function page(glossary, keys, opts = {}) {
   };
   // ‏matchMedia مزيَّف: ‏`opts.narrow` عرضُ البداية، و‏`els.resize(narrow)` يبدّله ويُطلق ‏change.
   const mq = { matches: !!opts.narrow, on: [], addEventListener(t, f) { if (t === "change") this.on.push(f); } };
-  const window = { matchMedia: (q) => { mqQuery.push(q); return mq; } };
+  const winOn = {};
+  const window = {
+    matchMedia: (q) => { mqQuery.push(q); return mq; },
+    addEventListener: (t, f) => { (winOn[t] = winOn[t] || []).push(f); },
+  };
   const mqQuery = [];
   vm.runInNewContext(script, { document, acquireVsCodeApi, window });
   els.resize = (narrow) => { mq.matches = narrow; mq.on.forEach((f) => f({ matches: narrow })); };
@@ -52,6 +58,8 @@ function page(glossary, keys, opts = {}) {
   els.keydown = (key, opts = {}) => (docOn.keydown || []).forEach((f) =>
     f({ key, target: "target" in opts ? opts.target : els.q, isComposing: !!opts.isComposing, preventDefault() {} }));
   els.posted = posted;
+  // رسالةٌ من المضيف (‏`webview.postMessage`) تصل الصفحةَ حدثَ ‏message على النافذة.
+  els.message = (data) => (winOn.message || []).forEach((f) => f({ data }));
   return els;
 }
 
@@ -131,7 +139,7 @@ test("‏[WEB-18] صفُّ العناوين يحمل الصنفَ ‎head‎ ا�
 
 /** ‏vscode مزيَّفٌ يكفي ‎HelpPanel.open‎: يسجّل ما تُنشأ به اللوحةُ وما يُنادى عليها. */
 function hostVscode() {
-  const seen = { created: [], reveals: [] };
+  const seen = { created: [], reveals: [], posted: [], panels: [] };
   const disposable = { dispose() {} };
   const vscode = {
     ViewColumn: { Active: -1, Beside: -2, One: 1 },
@@ -140,12 +148,14 @@ function hostVscode() {
       showWarningMessage() {},
       createWebviewPanel(type, title, show, opts) {
         const panel = {
-          webview: { html: "", onDidReceiveMessage: () => disposable },
+          webview: { html: "", onDidReceiveMessage: () => disposable,
+            postMessage: (m) => { seen.posted.push(m); return Promise.resolve(true); } },
           onDidDispose: () => disposable,
           reveal: (...args) => seen.reveals.push(args),
           dispose() {},
         };
         seen.created.push({ type, title, show, opts });
+        seen.panels.push(panel);
         return panel;
       },
     },
@@ -247,4 +257,98 @@ test("‏[WEB-24] سطرُ التلميح يظهر في الضيّق وحدَه�
   const m = /@media \(max-width: 560px\) \{([\s\S]*?)\n  \}/.exec(html);
   assert.ok(/\.hint \{ display: block; \}/.test(m[1]), "ظاهرٌ في الضيّق");
   assert.ok(html.includes(`aria-label="${H.COPY.searchPlaceholder}"`), "والخانةُ تُسمّى بالنصّ الكامل");
+});
+
+// ── [WEB-27] المدخلُ يطلب التبويب: رابطُ خطوة الاختصارات في الجولة يفتح على الاختصارات ──
+
+const ROWS = { glossary: [{ ar: "مستودع", en: "repository" }], keys: [{ ar: "لوحة الأوامر", win: "Ctrl+Shift+P", mac: "Cmd+Shift+P", group: "عامّ" }] };
+
+/** التبويبُ الظاهر: أيُّ زرٍّ محدَّد، وما يسمّي الجدولَ، وعنوانُ عموده الأوّل. */
+function shownTab(els) {
+  const table = els.out.children.find((c) => c.tagName === "TABLE");
+  return {
+    selected: ["t-glossary", "t-keys"].filter((id) => els[id].getAttribute("aria-selected") === "true"),
+    labelledby: els.out.getAttribute("aria-labelledby"),
+    firstColumn: table.children[0].children[0].textContent,
+  };
+}
+
+test("‏[WEB-27] الصفحةُ تبدأ بالتبويب المطلوب، وبلا طلبٍ بالمصطلحات كما كانت", () => {
+  assert.deepStrictEqual(shownTab(page(ROWS.glossary, ROWS.keys, { startTab: "keys" })),
+    { selected: ["t-keys"], labelledby: "t-keys", firstColumn: H.COPY.colAction }, "طُلبت الاختصاراتُ فبدأت بغيرها");
+  assert.deepStrictEqual(shownTab(page(ROWS.glossary, ROWS.keys)),
+    { selected: ["t-glossary"], labelledby: "t-glossary", firstColumn: H.COPY.colTerm });
+  // اسمٌ غيرُ معروفٍ لا يكسر الصفحة: تبدأ بالأوّل.
+  assert.deepStrictEqual(shownTab(page(ROWS.glossary, ROWS.keys, { startTab: "x" })).selected, ["t-glossary"]);
+});
+
+test("‏[WEB-27] رسالةُ المضيف تبدّل التبويبَ في لوحةٍ مفتوحة، والبحثُ باقٍ؛ وغيرُها لا يغيّر شيئًا", () => {
+  const els = page(ROWS.glossary, ROWS.keys);
+  els.q.value = "لوحة";
+  for (const bad of [{ type: "tab", tab: "x" }, { type: "tab", tab: "__proto__" }, { type: "other", tab: "keys" }, null]) {
+    // صفحةٌ ترمي من رسالةٍ كهذه عطبٌ مثلُ تبديلها: كلاهما يُقال بالجملة نفسِها.
+    try { els.message(bad); } catch (err) {
+      assert.fail(`رسالةٌ غيرُ مقصودةٍ بدّلت التبويب (رمت): ${JSON.stringify(bad)} — ${err.message}`);
+    }
+    assert.deepStrictEqual(shownTab(els).selected, ["t-glossary"], `رسالةٌ غيرُ مقصودةٍ بدّلت التبويب: ${JSON.stringify(bad)}`);
+  }
+  els.message({ type: "tab", tab: "keys" });
+  assert.deepStrictEqual(shownTab(els).selected, ["t-keys"], "رسالةُ التبويب لم تبدّله");
+  assert.strictEqual(els.q.value, "لوحة", "تبديلُ التبويب مسح البحث");
+});
+
+test("‏[WEB-27] معاملُ الأمر: لا يُقبل إلّا تبويبٌ معروفٌ في كائن", () => {
+  assert.strictEqual(H.requestedTab({ tab: "keys" }), "keys");
+  assert.strictEqual(H.requestedTab({ tab: "glossary" }), "glossary");
+  for (const bad of [undefined, null, "keys", ["keys"], { tab: "x" }, { tab: "__proto__" }, { tab: "constructor" }]) {
+    assert.strictEqual(H.requestedTab(bad), null, JSON.stringify(bad));
+  }
+});
+
+test("‏[WEB-27] المضيفُ يفتح على التبويب المطلوب، ومفتوحةً يرفعها ويرسل التبويب؛ وبلا طلبٍ لا يرسل شيئًا", () => {
+  const { vscode, seen } = hostVscode();
+  const read = (f) => (f === H.GLOSSARY_FILE ? JSON.stringify({ terms: ROWS.glossary }) : null);
+  const p = new H.HelpPanel(vscode, {}, read);
+  assert.strictEqual(p.open({ tab: "keys" }), true);
+  assert.match(seen.panels[0].webview.html, /const START_TAB = "keys";/, "اللوحةُ لم تُبنَ على التبويب المطلوب");
+  p.open();
+  assert.deepStrictEqual(seen.posted, [], "فتحٌ بلا طلبٍ بدّل التبويب");
+  p.open({ tab: "glossary" });
+  assert.deepStrictEqual(seen.posted, [{ type: "tab", tab: "glossary" }], "اللوحةُ المفتوحة لم يصلها التبويبُ المطلوب");
+  // وتُرفع كلَّ مرّة: رابطُ الجولة واللوحةُ خلف محرّرٍ آخر يُظهرها، لا يبدّل تبويبًا لا يُرى.
+  assert.deepStrictEqual(seen.reveals, [[], []], "اللوحةُ المفتوحة لم تُرفع مع طلب التبويب");
+  p.open({ tab: "x" });
+  assert.strictEqual(seen.posted.length, 1, "تبويبٌ غيرُ معروفٍ أُرسل");
+  assert.strictEqual(seen.created.length, 1);
+});
+
+test("‏[WEB-27] رابطُ خطوة الاختصارات في الجولة يطلب تبويبَ الاختصارات، كما يقرؤه VS Code", () => {
+  const pkg = require("./package.json");
+  const steps = pkg.contributes.walkthroughs.flatMap((w) => w.steps);
+  const step = steps.find((st) => st.id === "mihrab.step.shortcuts");
+  const link = /\(command:([A-Za-z0-9_.]+)\?([^)]*)\)/.exec(step.description);
+  assert.ok(link, "الرابطُ بلا معامل");
+  assert.strictEqual(link[1], H.OPEN_CMD);
+  // كما في ‏runStepCommand في gettingStarted.ts: ‏decodeURIComponent ثمّ JSON.
+  assert.strictEqual(H.requestedTab(JSON.parse(decodeURIComponent(link[2]))), "keys");
+  // والخطوةُ تكتمل بالأمر نفسِه، والمعاملُ لا يمسّ اسمَه.
+  assert.ok(step.completionEvents.includes("onCommand:" + H.OPEN_CMD));
+});
+
+test("‏[WEB-27] مدخلُ المكتب يمرّر معاملَ الأمر إلى اللوحة", () => {
+  // لا مزيَّفَ لتنشيط المكتب (يلمس عشراتِ الواجهات)، فيُقرأ سطرُ التسجيل نفسُه: بلا تمريرٍ يضيع طلبُ التبويب
+  // على المكتب وحدَه، والويبُ يمرّره (يحرسه ‏help-web.test.js).
+  const src = require("node:fs").readFileSync(require("node:path").join(__dirname, "extension.js"), "utf-8");
+  assert.match(src, /registerCommand\(OPEN_HELP_CMD,\s*\((\w+)\)\s*=>\s*helpPanel\.open\(\1\)\)/,
+    "أمرُ المساعدة على المكتب لا يمرّر معاملَه");
+});
+
+test("‏[WEB-27] التركيزُ على زرّ تبويبٍ ينتقل إلى التبويب المختار، وفي خانة البحث يبقى فيها", () => {
+  const els = page(ROWS.glossary, ROWS.keys);
+  assert.strictEqual(FakeElement.active, els.q, "الخانةُ تأخذ التركيزَ عند الفتح");
+  els.message({ type: "tab", tab: "keys" });
+  assert.strictEqual(FakeElement.active, els.q, "تبديلُ التبويب أخذ التركيزَ من خانة البحث");
+  els["t-keys"].focus();
+  els.message({ type: "tab", tab: "glossary" });
+  assert.strictEqual(FakeElement.active, els["t-glossary"], "التركيزُ بقي على زرٍّ صار غيرَ محدَّد");
 });

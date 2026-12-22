@@ -408,3 +408,24 @@ test("‏[WEB-26] نقرةٌ بعد وصول ملفٍّ والآخرُ عالق:
   assert.ok(glossaryTab(seen.panels[0]) && keysTab(seen.panels[0]), "النقرةُ بين الوصولين فتحت اللوحةَ بالنصف");
   assert.deepStrictEqual(seen.warnings, []);
 });
+
+// ── [WEB-27] التبويبُ المطلوب يعبر انتظارَ الويب ──
+
+test("‏[WEB-27] نقرةٌ تطلب الاختصاراتِ أثناء التحميل تُفتح اللوحةُ عليها، وآخرُ نقرةٍ تغلب", async () => {
+  const one = activateWeb({ rounds: [{ ms: 40 }] });
+  assert.strictEqual(await one.open({ tab: "keys" }), true);
+  assert.match(one.seen.panels[0].html, /const START_TAB = "keys";/, "طلبُ التبويب ضاع في انتظار البيانات");
+  // نقرتان أثناء التحميل: الثانيةُ تنضمّ إلى الأولى ‏[WEB-15]، واللوحةُ على ما طلبته الأحدث.
+  const two = activateWeb({ rounds: [{ ms: 40 }] });
+  const a = two.open();
+  const b = two.open({ tab: "keys" });
+  assert.deepStrictEqual(await Promise.all([a, b]), [true, true]);
+  assert.strictEqual(two.seen.panels.length, 1);
+  assert.match(two.seen.panels[0].html, /const START_TAB = "keys";/, "النقرةُ المنضمّة فُتحت على طلب الأولى");
+  // ونقرةٌ بلا طلبٍ تنضمّ بعد نقرةٍ طلبت (الجولةُ ثمّ لوحةُ الأوامر): لا تمحو الطلب.
+  const three = activateWeb({ rounds: [{ ms: 40 }] });
+  const c = three.open({ tab: "keys" });
+  const d = three.open();
+  assert.deepStrictEqual(await Promise.all([c, d]), [true, true]);
+  assert.match(three.seen.panels[0].html, /const START_TAB = "keys";/, "نقرةٌ بلا طلبٍ محت طلبَ ما قبلها");
+});

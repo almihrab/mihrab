@@ -1,5 +1,15 @@
 [
   {
+    "id": "help-desktop-arg-dropped",
+    "guardFile": "extensions/mihrab-welcome/help-panel.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/help-panel.page.test.js",
+    "file": "extensions/mihrab-welcome/extension.js",
+    "old": "(arg) => helpPanel.open(arg)",
+    "new": "() => helpPanel.open()",
+    "expect": "أمرُ المساعدة على المكتب لا يمرّر معاملَه",
+    "why": "[WEB-27] على المكتب وحدَه يضيع طلبُ التبويب: الجولةُ تفتح على المصطلحات."
+  },
+  {
     "id": "help-close-message-ignored",
     "guardFile": "extensions/mihrab-welcome/help-panel.page.test.js",
     "guard": "node --test extensions/mihrab-welcome/help-panel.page.test.js",
@@ -180,6 +190,106 @@
     "why": "[WEB-18] فتحٌ ثانٍ يسحب اللوحةَ من التبويب الذي وضعها فيه المستخدم إلى جانب المحرّر."
   },
   {
+    "id": "help-tab-any-arg",
+    "guardFile": "extensions/mihrab-welcome/help-panel.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/help-panel.page.test.js",
+    "file": "extensions/mihrab-welcome/help-panel.js",
+    "old": "  return HELP_TABS.includes(tab) ? tab : null;",
+    "new": "  return tab || null;",
+    "expect": "{\"tab\":\"x\"}",
+    "why": "[WEB-27] معاملُ الأمر يأتي من أيّ مستدعٍ (اختصارٌ بمعاملات، وامتدادٌ آخر): اسمٌ غيرُ معروفٍ يُرسل إلى الصفحة تبويبًا لا وجودَ له."
+  },
+  {
+    "id": "help-tab-focus-always",
+    "guardFile": "extensions/mihrab-welcome/help-panel.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/help-panel.page.test.js",
+    "file": "extensions/mihrab-welcome/help-panel.js",
+    "old": "    if (onTab) tabs[m.tab].focus();\n",
+    "new": "    tabs[m.tab].focus();\n",
+    "expect": "تبديلُ التبويب أخذ التركيزَ من خانة البحث",
+    "why": "[WEB-27] من كان يكتب في البحث فقد مكانَه بنقرة رابط."
+  },
+  {
+    "id": "help-tab-focus-stays",
+    "guardFile": "extensions/mihrab-welcome/help-panel.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/help-panel.page.test.js",
+    "file": "extensions/mihrab-welcome/help-panel.js",
+    "old": "    if (onTab) tabs[m.tab].focus();\n",
+    "new": "",
+    "expect": "التركيزُ بقي على زرٍّ صار غيرَ محدَّد",
+    "why": "[WEB-27] التركيزُ على زرٍّ صار ‏aria-selected=false‏ وخارجَ ترتيب Tab، خلافَ نمط التبويبات."
+  },
+  {
+    "id": "help-tab-host-no-post",
+    "guardFile": "extensions/mihrab-welcome/help-panel.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/help-panel.page.test.js",
+    "file": "extensions/mihrab-welcome/help-panel.js",
+    "old": "      if (tab) void this._panel.webview.postMessage({ type: \"tab\", tab });\n",
+    "new": "",
+    "expect": "اللوحةُ المفتوحة لم يصلها التبويبُ المطلوب",
+    "why": "[WEB-27] اللوحةُ مفتوحةٌ ورابطُ الجولة يطلب الاختصارات: تُرفع على ما كانت عليه."
+  },
+  {
+    "id": "help-tab-host-not-built",
+    "guardFile": "extensions/mihrab-welcome/help-panel.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/help-panel.page.test.js",
+    "file": "extensions/mihrab-welcome/help-panel.js",
+    "old": "    panel.webview.html = buildHtml(glossary, keys, arabicDigits, tab || \"glossary\");",
+    "new": "    panel.webview.html = buildHtml(glossary, keys, arabicDigits);",
+    "expect": "اللوحةُ لم تُبنَ على التبويب المطلوب",
+    "why": "[WEB-27] خطوةُ «اختصاراتُك تعمل بالعربيّة» تفتح اللوحةَ على المصطلحات، فيبحث المستخدمُ عمّا جاء من أجله في تبويبٍ آخر."
+  },
+  {
+    "id": "help-tab-host-post-always",
+    "guardFile": "extensions/mihrab-welcome/help-panel.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/help-panel.page.test.js",
+    "file": "extensions/mihrab-welcome/help-panel.js",
+    "old": "      if (tab) void this._panel.webview.postMessage({ type: \"tab\", tab });\n",
+    "new": "      void this._panel.webview.postMessage({ type: \"tab\", tab });\n",
+    "expect": "فتحٌ بلا طلبٍ بدّل التبويب",
+    "why": "[WEB-27] كلُّ فتحٍ يرسل تبويبًا ولو لم يُطلب: الاختصارُ يرفع اللوحةَ فيُرجعها إلى المصطلحات وقد كان المستخدمُ في الاختصارات."
+  },
+  {
+    "id": "help-tab-message-ignored",
+    "guardFile": "extensions/mihrab-welcome/help-panel.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/help-panel.page.test.js",
+    "file": "extensions/mihrab-welcome/help-panel.js",
+    "old": "    if (!m || m.type !== 'tab' || !HELP_TABS.includes(m.tab)) return;\n",
+    "new": "    return;\n",
+    "expect": "رسالةُ التبويب لم تبدّله",
+    "why": "[WEB-27] اللوحةُ مفتوحةٌ على المصطلحات ورابطُ الجولة يطلب الاختصارات: تُرفع ولا تتبدّل."
+  },
+  {
+    "id": "help-tab-message-in",
+    "guardFile": "extensions/mihrab-welcome/help-panel.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/help-panel.page.test.js",
+    "file": "extensions/mihrab-welcome/help-panel.js",
+    "old": "!HELP_TABS.includes(m.tab)",
+    "new": "!(m.tab in tabs)",
+    "expect": "رسالةٌ غيرُ مقصودةٍ بدّلت التبويب",
+    "why": "[WEB-27] ‏`in` يقبل ما يرثه الكائن (‏__proto__)، فيُختار تبويبٌ لا زرَّ له ويُرسم جدولٌ بلا تبويبٍ محدَّد."
+  },
+  {
+    "id": "help-tab-no-reveal",
+    "guardFile": "extensions/mihrab-welcome/help-panel.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/help-panel.page.test.js",
+    "file": "extensions/mihrab-welcome/help-panel.js",
+    "old": "      this._panel.reveal();\n",
+    "new": "      if (tab) { void this._panel.webview.postMessage({ type: \"tab\", tab }); return true; }\n      this._panel.reveal();\n",
+    "expect": "اللوحةُ المفتوحة لم تُرفع مع طلب التبويب",
+    "why": "[WEB-27] رابطُ الجولة واللوحةُ خلف محرّرٍ آخر: يتبدّل تبويبٌ لا يُرى، ويحسب المستخدمُ أنّ النقرةَ لم تفعل شيئًا."
+  },
+  {
+    "id": "help-tab-start-ignored",
+    "guardFile": "extensions/mihrab-welcome/help-panel.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/help-panel.page.test.js",
+    "file": "extensions/mihrab-welcome/help-panel.js",
+    "old": "  selectTab(START_TAB);\n  q.focus();",
+    "new": "  render();\n  q.focus();",
+    "expect": "طُلبت الاختصاراتُ فبدأت بغيرها",
+    "why": "[WEB-27] خطوةُ «اختصاراتُك تعمل بالعربيّة» تفتح اللوحةَ على المصطلحات، فيبحث المستخدمُ عمّا جاء من أجله في تبويبٍ آخر."
+  },
+  {
     "id": "help-table-value-block",
     "guardFile": "extensions/mihrab-welcome/help-panel.page.test.js",
     "guard": "node --test extensions/mihrab-welcome/help-panel.page.test.js",
@@ -228,5 +338,15 @@
     "new": "  h1 { font-size: 1.15em; margin: 0 0 8px; }\n",
     "expect": "اسمُ اللوحة لا يتكرّر",
     "why": "[WEB-17] ‏h1 ظاهرٌ يكرّر اسمَ التبويب فوقَه مباشرة ويأكل سطرًا من رأس اللوحة."
+  },
+  {
+    "id": "help-tour-link-no-arg",
+    "guardFile": "extensions/mihrab-welcome/help-panel.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/help-panel.page.test.js",
+    "file": "extensions/mihrab-welcome/package.json",
+    "old": "[افتح المساعدة](command:mihrab.openHelp?%7B%22tab%22%3A%22keys%22%7D)",
+    "new": "[افتح المساعدة](command:mihrab.openHelp)",
+    "expect": "الرابطُ بلا معامل",
+    "why": "[WEB-27] خطوةُ «اختصاراتُك تعمل بالعربيّة» تفتح اللوحةَ على المصطلحات، فيبحث المستخدمُ عمّا جاء من أجله في تبويبٍ آخر."
   }
 ]

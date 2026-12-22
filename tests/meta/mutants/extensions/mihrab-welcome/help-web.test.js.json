@@ -220,6 +220,36 @@
     "why": "[WEB-15] بعد المهلة يبقى الجلبُ العالقُ هو المنتظَر، فكلُّ ضغطةٍ على «أعِد المحاولة» تنتظره عشرَ ثوانٍ أخرى ولا تجلب شيئًا حتّى تُعاد الصفحة."
   },
   {
+    "id": "help-web-tab-dropped",
+    "guardFile": "extensions/mihrab-welcome/help-web.test.js",
+    "guard": "node --test extensions/mihrab-welcome/help-web.test.js",
+    "file": "extensions/mihrab-welcome/extension.web.js",
+    "old": "      if (has()) return helpPanel.open(wanted);",
+    "new": "      if (has()) return helpPanel.open();",
+    "expect": "طلبُ التبويب ضاع في انتظار البيانات",
+    "why": "[WEB-27] في المتصفّح يضيع طلبُ التبويب في انتظار البيانات: الجولةُ تفتح على المصطلحات."
+  },
+  {
+    "id": "help-web-tab-first-wins",
+    "guardFile": "extensions/mihrab-welcome/help-web.test.js",
+    "guard": "node --test extensions/mihrab-welcome/help-web.test.js",
+    "file": "extensions/mihrab-welcome/extension.web.js",
+    "old": "    if (arg || !busy) wanted = arg;\n    if (busy) return busy;",
+    "new": "    if (busy) return busy;\n    wanted = arg;",
+    "expect": "النقرةُ المنضمّة فُتحت على طلب الأولى",
+    "why": "[WEB-27] نقرةٌ تنضمّ إلى انتظارٍ قائمٍ تُفتح اللوحةُ على ما طلبته نقرةٌ قبلها لا على ما طلبته هي."
+  },
+  {
+    "id": "help-web-tab-no-arg-wipes",
+    "guardFile": "extensions/mihrab-welcome/help-web.test.js",
+    "guard": "node --test extensions/mihrab-welcome/help-web.test.js",
+    "file": "extensions/mihrab-welcome/extension.web.js",
+    "old": "    if (arg || !busy) wanted = arg;",
+    "new": "    wanted = arg;",
+    "expect": "نقرةٌ بلا طلبٍ محت طلبَ ما قبلها",
+    "why": "[WEB-27] الجولةُ ثمّ لوحةُ الأوامر أثناء التحميل: تُفتح على المصطلحات، خلافَ المكتب حيث الفتحُ بلا طلبٍ لا يبدّل شيئًا."
+  },
+  {
     "id": "help-web-warning-holds-clicks",
     "guardFile": "extensions/mihrab-welcome/help-web.test.js",
     "guard": "node --test extensions/mihrab-welcome/help-web.test.js",

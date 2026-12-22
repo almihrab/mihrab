@@ -228,7 +228,7 @@
           {
             "id": "mihrab.step.shortcuts",
             "title": "اختصاراتُك تعمل بالعربيّة",
-            "description": "لا تحتاج أن تبدّل لغةَ الكتابة قبل الاختصار: لوحةُ الأوامر والمساعدةُ تُفتحان ولوحتُك بالعربيّة.\n[افتح المساعدة](command:mihrab.openHelp)",
+            "description": "لا تحتاج أن تبدّل لغةَ الكتابة قبل الاختصار: لوحةُ الأوامر والمساعدةُ تُفتحان ولوحتُك بالعربيّة.\n[افتح المساعدة](command:mihrab.openHelp?%7B%22tab%22%3A%22keys%22%7D)",
             "media": {
               "markdown": "media/step-shortcuts.md"
             },
