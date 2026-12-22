@@ -540,7 +540,7 @@ test("[AC-06] لونُ المحرّر يُكتب في كتلتَي السمتي�
   const blocks = A.desiredBlocks("teal", "", undefined, "#101A2C");
   const dark = blocks["[محراب الداكنة]"] || {};
   assert.deepStrictEqual(Object.keys(dark).sort(), ["editor.background", "editor.lineHighlightBackground", "tab.activeBackground", "terminal.background",
-    ...A.LAYER_KEYS, A.TERMINAL_SELECTION].sort(), "مفاتيحُ المحرّر مع الفيروزيّ");
+    ...A.LAYER_KEYS, ...A.BAND_KEYS, A.TERMINAL_SELECTION].sort(), "مفاتيحُ المحرّر مع الفيروزيّ");
   // ‏[THM-01b] لا كتلةَ غيرُ كتلتَي سِمتَي محراب: سِمتا التباين العالي لهما ألوانُهما.
   assert.deepStrictEqual(Object.keys(blocks).sort(), ["[محراب الداكنة]", "[محراب الفاتحة]"]);
   assert.strictEqual(dark["editor.background"], "#101A2C");
@@ -605,7 +605,7 @@ const OTH = "editor.findMatchHighlightBackground";
 // السطرُ الحاليّ (مُصمَت). وكلُّ طبقةٍ وحدَها فوق المحرّر، وفوق السطر ما يُرسَم عليه (تظليلُ الكلمة وبقيّةُ النتائج).
 const STACKS_DATA = JSON.parse(fs.readFileSync(path.join(ROOT, "tests", "static", "editor_layer_stacks.json"), "utf8"));
 const STACKS = STACKS_DATA.stacks;
-// ‏[THM-01c] شريطا السطر بترتيب ‏A.BAND_KEYS: من السمة إن كتبتهما، وإلّا لونُ المنبع في ملفّ البيانات — قيمٌ لا تكتبها الأداة.
+// ‏[THM-01c] شريطا السطر بترتيب ‏A.BAND_KEYS: من السمة إن كتبتهما، وإلّا لونُ المنبع في ملفّ البيانات — ويطابقهما ‏THEMES.bands.
 // (‏[THM-01c-2] والسمتان تكتبانهما وجوبًا، فالرجوعُ احتياطٌ لا يُبلَغ.)
 function BANDS(name) {
   const c = themeColors(`mihrab-${name}-color-theme.json`);
@@ -617,8 +617,9 @@ const PAINTS = (name) => [...A.LAYER_KEYS.map((k) => [k]),
   .map((keys) => ({ keys, margin: 0.1 }))
   .concat(STACKS.flatMap((s) => s.layers.reduce((acc, alts) => acc.flatMap((x) => alts.map((k) => [...x, k])), [[]])
     .map((keys) => ({ keys, margin: +(s.measured[name] - s.floor[name]).toFixed(2) }))));
-// ‏`L` طبقاتُ الأداة، و‏`B` الشريطان من ‏BANDS (أرضٌ ثابتة يأخذها الاختبارُ من السمة والبيانات لا من الأداة).
-const ground = (L, s, ed, line, B) => s.reduce((g, k) => (k === "line" ? line : overlay(k in B ? B[k] : L[k], g)), ed);
+// ‏`L` طبقاتُ الأداة وشريطاها ‏[THM-01c-3]. و‏hasBand: تراكبٌ فيه أحدُ الشريطين.
+const ground = (L, s, ed, line) => s.reduce((g, k) => (k === "line" ? line : overlay(L[k], g)), ed);
+const hasBand = (p) => p.keys.some((k) => A.BAND_KEYS.includes(k));
 const weakestOn = (g, t) => Math.min(...t.code.map((c) => A.contrast(c, g)));
 
 test("[THM-01d] تراكباتُ الوحدة هي تراكباتُ ملفّ البيانات: المعرِّفاتُ بترتيبها، وكلُّ موضعٍ ببدائله", () => {
@@ -639,54 +640,59 @@ test("[THM-01d] تراكباتُ الوحدة هي تراكباتُ ملفّ ا�
 
 // ‏[THM-01b] قيمٌ ثابتة: ‏recoverOwned يعرف طبقاتِنا بقيمتها حرفًا وبالمجموعة كاملة (والدمجُ كذلك مع حالةٍ لا تعرفها)، فتغييرُ الناتج (ترتيبُ الرفع مثلًا) يجعل طبقاتِ نسخةٍ سابقةٍ
 // تُحسَب للمستخدم إن ضاعت الحالةُ المحفوظة — فليكن قرارًا مكتوبًا هنا لا انزلاقًا (مراجعةُ الاختبارات). بايتاتُ الشفافيّة
-// بترتيب ‏LAYER_KEYS: محرّرٌ بلا تخفيف (‏#101A2C)، ومحرّرٌ يُخفَّف ثمّ يُرفع (‏#000044 — يكشف ترتيبَ الرفع)، ومحرّرٌ
-// يُخفَّف ولا يُرفع منه شيء (‏#080055)، ومحرّرٌ يكشف كسرَ التعادل بين طبقتين متساويتين ظهورًا (‏#000050)، ومحرّرٌ آخرُ
-// طبقةٍ فيه تُرفع (‏#081C38) — كلاهما لا يقع في عيّنة الاختبار التالي فلا يلحظه (مراجعةُ الاختبارات)؛ وفاتحتان. وحين يتغيّر
-// الناتجُ عن قصدٍ تقول رسالةُ الفشل البايتاتِ الجديدة.
-// ‏[THM-01c] تغيّر عن قصد: شريطا السطر دخلا القياسَ أرضًا ثابتة، فتغيّرت ثلاثةُ محرّراتٍ داكنة (‏#000044 و‏#080866 وما كان
-// ‏#000073، وصار تُرفع فيه طبقتان فلم يعد يُخفَّف بلا رفع — فحلّ محلَّه ‏#080055). ويتغيّر مرّةً أخرى حين يصير الشريطُ طبقةً
-// تُخفَّف (‏THM-01c-3)، ولا إصدارَ بينهما. ‏[THM-01c-2] وتغيّر مرّةً ثانية: الشريطان بلونَي السمة وهامشُ تراكباتهما ‏0.05، فتغيّرت
-// المحرّراتُ الداكنةُ كلُّها، وحلّ ‏#000050 محلَّ ‏#080866 و‏#081C38 محلَّ ‏#1B143D (لم يعودا يكشفان كسرَ التعادل ورفعَ الأخيرة)، وصارت الفاتحةُ تُخفَّف فدخلها ‏#D6FF83 (أخضرُ ليمونيٌّ تُخفَّف فيه أربعُ طبقات: يثبّت ناتجَ فرع التخفيف في الفاتحة، ولا يمرّ به ‏#FBF6EA ولا ‏#FFFF00).
+// بترتيب ‏A.WRITTEN_LAYERS (السبعُ ثمّ الشريطان)، وما تغيّر لونُه من الشريطين بلونه. للطبقات: محرّرٌ بلا تخفيف (‏#101A2C)، ومحرّرٌ
+// يُخفَّف ثمّ يُرفع (‏#000044 — يكشف ترتيبَ الرفع)، ومحرّرٌ يُخفَّف ولا يُرفع منه شيء (‏#000073)، ومحرّرٌ يكشف كسرَ التعادل بين
+// طبقتين متساويتين ظهورًا (‏#080866)، ومحرّرٌ آخرُ طبقةٍ فيه تُرفع (‏#1B143D) — كلاهما لا يقع في عيّنة الاختبار التالي فلا يلحظه
+// (مراجعةُ الاختبارات)؛ وفاتحتان. وحين يتغيّر الناتجُ عن قصدٍ تقول رسالةُ الفشل البايتاتِ الجديدة.
+// ‏[THM-01c-3] الطبقاتُ عادت إلى قيم THM-01b حرفًا (تُقاس بتراكباتٍ بلا شريط)، ولم يصدر بينهما إصدار. وللشريطين: منطقةُ البحث
+// بلونها أخفَّ من السمة، بأخفّ كثافةٍ تُبلغها فرقَها (‏#101A2C)، وتصير بيضاءَ لأنّ الكحليَّ المقبولَ يُخفي التحديد (‏#161A1F) أو لا يتميّز
+// (‏#000000)، وتُخفَّف لأنّها سببٌ في تراكبٍ دون حدّه (‏#E4F4F1)؛ وشريطُ السطر أسودُ على الأصفر (‏#FFFF00)، ويُخفَّف لأجل التحديد
+// تحته (‏#FFFF66)، ويصير أسودَ لأنّ لونَ السمة لا يتميّز عن السطر الحاليّ إلّا بعد أن يتجاوزه، وأخفُّ ذلك يُخفي التحديد (‏#FFFF44)؛ ويُرفع شريطٌ خُفّف قبل الآخر (‏#000044)، ويُخفَّف
+// أظهرُهما نسبةً ولا يُرفع أحدُهما فيُسيء الآخر (‏#F5EFFF). أكثرُها لا يقع في عيّنة الاختبار التالي.
 test("[THM-01b] طبقاتُ محرّراتٍ معروفةٍ ثابتةٌ حرفًا", () => {
   const GOLD = [
-    ["dark", "#101A2C", "27 27 27 27 5B 38 26"],
-    ["dark", "#000044", "2C 2C 2C 2C 5D 3E 2A"],
-    ["dark", "#080055", "2C 2C 2C 2C 61 3B 29"],
-    ["dark", "#000050", "2A 2B 2B 2B 5D 3E 2A"],
-    ["dark", "#081C38", "26 26 26 26 5B 38 27"],
-    ["light", "#FBF6EA", "1F 1F 1F 1F 3F 25 55"],
-    ["light", "#FFFF00", "1F 1F 1F 1F 3E 25 55"],
-    ["light", "#D6FF83", "21 20 20 20 42 25 5A"],
+    ["dark", "#101A2C", "27 27 27 27 5B 38 27 72 28"],
+    ["dark", "#000044", "35 34 34 34 64 46 30 20 2B"],
+    ["dark", "#000073", "32 32 32 32 63 44 2F 19 27"],
+    ["dark", "#080866", "2F 30 30 30 61 40 2C 1D 2A"],
+    ["dark", "#1B143D", "29 29 29 29 5E 3B 28 36 34"],
+    ["dark", "#161A1F", "27 27 27 27 59 38 26 0C 21", { "editor.findRangeHighlightBackground": "#FFFFFF" }],
+    ["dark", "#000000", "33 33 33 33 62 45 30 11 22", { "editor.findRangeHighlightBackground": "#FFFFFF" }],
+    ["light", "#FBF6EA", "1F 1F 1F 1F 3F 25 55 2F 22"],
+    ["light", "#FFFF00", "1F 1F 1F 1F 3E 25 55 1A 16", { "editor.rangeHighlightBackground": "#000000" }],
+    ["light", "#FFFF66", "1F 1F 1F 1F 3E 25 55 16 4B"],
+    ["light", "#FFFF44", "1F 1F 1F 1F 3E 25 55 10 0D", { "editor.rangeHighlightBackground": "#000000" }],
+    ["light", "#E4F4F1", "1F 1F 1F 1F 41 26 57 35 20"],
+    ["light", "#F5EFFF", "1F 1F 1F 1F 40 26 57 37 1C"],
   ];
-  for (const [name, ed, bytes] of GOLD) {
-    const t = A.THEMES[name], L = A.layersFor(ed, t);
-    const want = Object.fromEntries(A.LAYER_KEYS.map((k, i) => [k, t.layers[i].slice(0, 7) + bytes.split(" ")[i]]));
-    assert.deepStrictEqual(L, want, `${name} ${ed}: تغيّرت الطبقات — الجديدة: "${A.LAYER_KEYS.map((k) => L[k].slice(7)).join(" ")}"`);
+  for (const [name, ed, bytes, other = {}] of GOLD) {
+    const t = A.THEMES[name], L = A.layersFor(ed, t), base = [...t.layers, ...t.bands];
+    const want = Object.fromEntries(A.WRITTEN_LAYERS.map((k, i) => [k, (other[k] || base[i].slice(0, 7)) + bytes.split(" ")[i]]));
+    assert.deepStrictEqual(L, want, `${name} ${ed}: تغيّرت الطبقات — الجديدة: "${A.WRITTEN_LAYERS.map((k) => L[k].slice(7)).join(" ")}"`);
   }
 });
 
-// ‏[THM-01c-2] حدُّ ظهور الطبقة المخفَّفة لكلّ سمة. ‎0.65‎ هو حدُّ ‏BAND_SELECTION_KEEP في حارس L0
-// (‏tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py). والداكنةُ ‎0.57‎ دَينٌ مسمًّى حتى THM-01c-3، قبِله المالك
-// 2026-12-21: نطاقُ البحث الكحليُّ الكثيف أرضٌ ثابتةٌ لا تخفّفها الأداةُ فوق المحرّر المخصّص، فتخفّف الطبقاتِ الأخرى أكثر.
-// المقيسُ على هذا الفرع: أسوأُ هذه الشبكة وشبكةٍ أكثفَ منها (كلُّ ‎20°‎ بإحدى عشرةَ إضاءةً وثلاثة تشبّعات) ‎0.579‎ (‏#000073)،
-// والفاتحةُ ‎0.96‎؛ والتخفيفُ على طبقةٍ واحدة (‏thm01b-greedy-first، مُصابٌ) ‎0.44‎ على الأكثف. ويُفشل الاختبارُ بعد
-// القياس متى زال الدَّين (أسوأُ الداكنة بلغ ‎0.65‎)، فيعود حدُّها ‎0.65‎ ولا يُنسى.
-const VISIBLE_KEEP = { dark: 0.57, light: 0.65 };
-test("[THM-01b] الطبقاتُ فوق كلّ محرّر: تظهر كما في السمة، والكودُ في كلّ تراكبٍ لا يسوء عنه في السمة بأكثرَ من هامشه (0.1، و0.05 لأضيقها)، والنتيجةُ الحاليّةُ تبين عن الأخرى", () => {
+// ‏[THM-01c-2] حدُّ ظهور الطبقة المخفَّفة. ‎0.65‎ هو حدُّ ‏BAND_SELECTION_KEEP في حارس L0
+// (‏tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py) وفي الوحدة (‏A.BAND_SELECTION_KEEP). ‏[THM-01c-3] وسُدّد دَينُ
+// الداكنة (‎0.57‎ في THM-01c-2): الطبقاتُ لا تُقاس بالشريطين، فأسوأُ ظهورٍ في الداكنة ‎0.729‎ (‏#000073)، والفاتحةُ لا تُخفَّف.
+const VISIBLE_KEEP = 0.65;
+test("[THM-01b] الطبقاتُ فوق كلّ محرّر: تظهر كما في السمة، والكودُ في كلّ تراكبٍ بلا شريطٍ لا يسوء عنه في السمة بأكثرَ من هامشه (0.1، و0.05 لأضيقها)، والنتيجةُ الحاليّةُ تبين عن الأخرى", () => {
+  assert.strictEqual(A.BAND_SELECTION_KEEP, VISIBLE_KEEP, "حدُّ الظهور في الوحدة غيرُه هنا");
   for (const [name, t] of Object.entries(A.THEMES)) {
     const themeFind = themeColors(`mihrab-${name}-color-theme.json`);
     const L0 = Object.fromEntries(A.LAYER_KEYS.map((k, i) => [k, t.layers[i]]));
     assert.deepStrictEqual(A.layersFor(t.editor, t), L0, `${name}: محرّرُ السمة ليس بطبقاتها`);
-    const paints = PAINTS(name), B = Object.fromEntries(A.BAND_KEYS.map((k, i) => [k, BANDS(name)[i]]));
-    const floors = paints.map((p) => weakestOn(ground(L0, p.keys, t.editor, t.lineHighlight, B), t) - p.margin);
+    // ‏[THM-01c-3] وبلا شريط: تراكباتُ الشريطين يقيسها الاختبارُ التالي.
+    const paints = PAINTS(name).filter((p) => !hasBand(p));
+    const floors = paints.map((p) => weakestOn(ground(L0, p.keys, t.editor, t.lineHighlight), t) - p.margin);
     const eds = [...new Set(EDITOR_SAMPLES.map((h) => A.fitEditor(h, t)))];
     assert.ok(eds.length > 150, `${name}: محرّراتٌ قليلة (${eds.length})`);
-    let lowered = 0, worst = Infinity;
+    let lowered = 0;
     for (const ed of eds) {
       const L = A.layersFor(ed, t), line = A.lineHighlightOf(ed, t);
-      assert.deepStrictEqual(Object.keys(L), A.LAYER_KEYS, `${name} ${ed}: المفاتيح`);
+      assert.deepStrictEqual(Object.keys(L), [...A.LAYER_KEYS, ...A.BAND_KEYS], `${name} ${ed}: المفاتيح`);
       paints.forEach((p, i) => {
-        const code = weakestOn(ground(L, p.keys, ed, line, B), t);
+        const code = weakestOn(ground(L, p.keys, ed, line), t);
         assert.ok(code >= floors[i], `${name} ${ed} ${p.keys.join(" ← ")}: تحتَ حدِّ تراكبه، الكودُ ${code.toFixed(3)} < ${floors[i].toFixed(3)}`);
       });
       for (const k of A.LAYER_KEYS) {
@@ -703,13 +709,12 @@ test("[THM-01b] الطبقاتُ فوق كلّ محرّر: تظهر كما في 
           // خُفّفت لأجل الكود: بايتٌ أكثرُ يُنزل تراكبًا هي فيه تحت حدّه — فلا تُخفَّف بلا سبب.
           lowered++;
           const more = { ...L, [k]: byte(a + 1) };
-          assert.ok(paints.some((p, i) => p.keys.includes(k) && weakestOn(ground(more, p.keys, ed, line, B), t) < floors[i]),
+          assert.ok(paints.some((p, i) => p.keys.includes(k) && weakestOn(ground(more, p.keys, ed, line), t) < floors[i]),
             `${name} ${ed} ${k}=${v}: خُفّفت ولا حاجة`);
           // وتبقى ظاهرةً: ما فوق ‎1:1‎ من ظهورها لا ينزل عن ‏VISIBLE_KEEP ممّا هو في السمة. حارسُ تراجعٍ مقيسٌ لا مواصفة، والحدُّ
           // نسبيّ لأنّ ظهورَ الطبقات في السمتين بين ‎1.169‎ و‎1.663‎: فحدٌّ مطلقٌ ‎1.2‎ يُسقط الفاتحةَ نفسَها.
           const r = (vis - 1) / (target - 1);
-          worst = Math.min(worst, r);
-          assert.ok(r >= VISIBLE_KEEP[name], `${name} ${ed} ${k}=${v}: اختفت (${vis.toFixed(3)} من ${target.toFixed(3)}، الحدّ ${VISIBLE_KEEP[name]})`);
+          assert.ok(r >= VISIBLE_KEEP, `${name} ${ed} ${k}=${v}: اختفت (${vis.toFixed(3)} من ${target.toFixed(3)}، الحدّ ${VISIBLE_KEEP})`);
         }
       }
       // النتيجةُ الحاليّة (مُصمَتةٌ من السمة) تبين عن الأخرى فوق هذا المحرّر — كما في ‏APART من حارس L0.
@@ -718,12 +723,114 @@ test("[THM-01b] الطبقاتُ فوق كلّ محرّر: تظهر كما في 
       // وحبرُها (‏findMatchHighlightForeground — المنبعُ يقلبهما) مقروءٌ عليها.
       assert.ok(A.contrast(themeFind["editor.findMatchHighlightForeground"], cur) >= 4.5, `${name}: حبرُ النتيجة الحاليّة`);
     }
-    // السمتان تُخفَّفان في بعض المحرّرات — فرعا الاختبار كلاهما يُمرّ بهما في كلٍّ منهما. ‏[THM-01c-2] صارت الفاتحةُ تُخفَّف
-    // (كانت لا تُخفَّف قبل الشريطين)، ولها في القيم الثابتة أعلاه محرّرٌ مخفَّف (مراجعةُ الاختبارات).
-    assert.ok(lowered > 0, `${name}: لم تُخفَّف طبقةٌ قطّ — فرعُ التخفيف لم يُختبَر`);
-    if (VISIBLE_KEEP[name] < 0.65) {
-      assert.ok(worst < 0.65, `${name}: أسوأُ ظهورٍ ${worst.toFixed(3)} بلغ ‎0.65‎ — سُدّد دَينُ THM-01c-2: أعِد VISIBLE_KEEP.${name} إلى ‎0.65‎`);
+    // الداكنةُ تُخفَّف في بعض المحرّرات — فرعا الاختبار كلاهما يُمرّ بهما فيها. والفاتحةُ لا تُخفَّف في هذه العيّنة: فإن صارت،
+    // فلتدخل القيمَ الثابتة أعلاه بمحرّرٍ مخفَّف. ‏[THM-01c-3] (كانت تُخفَّف في THM-01c-2 لأنّ الشريطين في قياس الطبقات.)
+    if (name === "dark") assert.ok(lowered > 0, "لم تُخفَّف طبقةٌ قطّ — فرعُ التخفيف لم يُختبَر");
+    else assert.strictEqual(lowered, 0, "الفاتحةُ صارت تُخفَّف: أضف لها محرّرًا في القيم الثابتة");
+  }
+});
+
+// ‏[THM-01c-3] ‏ΔE76 مستقلٌّ عن الوحدة: ‏CIELAB بثوابت حارس L0 (‏_lab)، والوحدةُ تطابقه.
+function labT(h) {
+  const lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+  const [r, g, b] = [1, 3, 5].map((i) => lin(parseInt(h.slice(i, i + 2), 16)));
+  const f = (x) => (x > 0.008856 ? x ** (1 / 3) : 7.787 * x + 16 / 116);
+  const [x, y, z] = [(0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047, 0.2126 * r + 0.7152 * g + 0.0722 * b, (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883].map(f);
+  return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+}
+const dE = (a, b) => { const p = labT(a), q = labT(b); return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); };
+// ‏`5` هو ‏BAND_DE_EDITOR في حارس L0، و‏A.BAND_DE_MIN في الوحدة.
+const BAND_DE = 5;
+// أضعفُ الكود في أيّ تراكبٍ فيه شريطٌ فوق محرّرات العيّنة (لا كلِّ محرّر: على شبكةٍ بخطوة ‎0x11‎ أدناه ‎1.514‎ داكنة على ‏#171A23 و‎2.238‎ فاتحة على ‏#EEFF00): حارسُ تراجعٍ مقيس (‎1.517‎ داكنة على ‏#000000، و‎2.295‎ فاتحة على
+// ‏#FFFF00) ناقصَ تسامح ‎0.01‎ مقرَّبًا إلى الأدنى. دون أضعف تراكبٍ في السمة نفسِها (‎1.69‎ و‎2.43‎ — ‏BAND_WEAKEST_ANCHOR في حارس L0)،
+// في تراكبٍ يجتمع فيه الشريطان فوق التحديد وتظليلِ الكلمة وبقيّةِ النتائج. وما دون حدّه النسبيّ أكثرُ: شريطُ السطر عند أخفّ ما يميّزه عن
+// السطر الحاليّ في أكثر المحرّرات الداكنة — قرارُ المالك أن يُقدَّم تميّزُه (2026-12-22).
+const BAND_CODE_FLOOR = { dark: 1.5, light: 2.28 };
+test("[THM-01c-3] شريطا السطر فوق كلّ محرّر: شروطُ الحارس (يتميّزان عن المحرّر، وشريطُ السطر عن السطر الحاليّ، والتحديدُ تحتهما يبقى)، وبلون السمة ما أمكن، ولا يُنزلان الكودَ أكثرَ ممّا في السمة", () => {
+  assert.strictEqual(A.BAND_DE_MIN, BAND_DE, "حدُّ التمييز في الوحدة غيرُه هنا");
+  assert.strictEqual(A.BAND_SELECTION_KEEP, VISIBLE_KEEP, "حدُّ ظهور التحديد في الوحدة غيرُه هنا");
+  for (const [p, q] of [["#000000", "#FFFFFF"], ["#0F1C24", "#0A0B10"], ["#F4F0E0", "#98B2CD"]]) {
+    assert.ok(Math.abs(A.deltaE(p, q) - dE(p, q)) < 1e-9, `‏deltaE(${p}, ${q}) في الوحدة غيرُه هنا`);
+  }
+  const SEL = ["editor.selectionBackground", "editor.inactiveSelectionBackground"], [SCOPE, RANGE] = A.BAND_KEYS;
+  const hx = (n) => n.toString(16).padStart(2, "0").toUpperCase();
+  // ظهورُ التحديدين تحت الشريط ‏`band` فوق ‏`g` نسبةً إليه بلا شريط — معادلةُ الحارس (‏_line_bands، الشرط 5).
+  const kept = (M, band, g) => Math.min(...SEL.map((s) => {
+    const sel = overlay(M[s], g);
+    return (A.contrast(overlay(band, sel), overlay(band, g)) - 1) / (A.contrast(sel, g) - 1);
+  }));
+  for (const [name, t] of Object.entries(A.THEMES)) {
+    const T = Object.fromEntries([...A.LAYER_KEYS.map((k, i) => [k, t.layers[i]]), ...A.BAND_KEYS.map((k, i) => [k, t.bands[i]])]);
+    const paints = PAINTS(name).filter(hasBand).map((p) => ({ ...p, rest: p.keys.filter((k) => !A.BAND_KEYS.includes(k)) }));
+    const on = (L, keys) => weakestOn(ground(L, keys, t.editor, t.lineHighlight), t);
+    // مواصفةُ التخفيف منسوخةٌ عمدًا من ‏bandsFor (حدُّ التراكب، وسببيّةُ الشريط): تُثبت أنّ ما خُفّف خُفّف لسببٍ وما بقي ثقيلًا
+    // بقي لسبب. أمّا جودةُ الناتج فمراسيها مستقلّة: شروطُ الحارس بحسابٍ مستقلّ (‏dE، ‏kept)، و‏BAND_CODE_FLOOR.
+    const F = paints.map((p) => ({ floor: on(T, p.keys) - p.margin, drop: Math.max(0, on(T, p.rest) - on(T, p.keys)) }));
+    // منطقةُ البحث تُبقي من التحديد تحتها ما تُبقيه في السمة إن كان أدنى من ‏VISIBLE_KEEP (ربعُه في الداكنة).
+    const scopeKeep = Math.min(VISIBLE_KEEP, kept(T, t.bands[0], t.editor));
+    if (name === "dark") assert.ok(scopeKeep < 0.3, `حدُّ منطقة البحث في الداكنة ${scopeKeep.toFixed(3)}: تغيّرت السمة`);
+    const eds = [...new Set(EDITOR_SAMPLES.map((h) => A.fitEditor(h, t)))];
+    let weakest = Infinity, alt = 0, thinned = 0, hid = 0, rangeAlt = 0;
+    for (const ed of eds) {
+      const L = A.layersFor(ed, t), line = A.lineHighlightOf(ed, t);
+      const code = (M, keys) => weakestOn(ground(M, keys, ed, line), t);
+      const lim = paints.map((p, i) => Math.min(F[i].floor, code(L, p.rest) - F[i].drop - p.margin));
+      const hides = (M, k) => kept(M, M[k], ed) < (k === RANGE ? VISIBLE_KEEP : scopeKeep);
+      const bad = (M, k) => hides(M, k)
+        || paints.some((p, j) => p.keys.includes(k) && code(M, p.keys) < lim[j] && code(M, p.keys.filter((x) => x !== k)) > code(M, p.keys));
+      // الكثافاتُ المقبولة للشريط ‏`k` بلون ‏`c`: يتميّز عن المحرّر (الشرطان 2 و7)، وشريطُ السطر عن السطر الحاليّ وفوقه عنه (3).
+      const accepted = (k, c) => {
+        const r = [];
+        for (let n = 1; n < 256; n++) {
+          const v = c + hx(n), o = overlay(v, ed);
+          if (dE(o, ed) >= BAND_DE && (k !== RANGE || (dE(o, line) >= BAND_DE && dE(overlay(v, line), line) >= BAND_DE))) r.push(n);
+        }
+        return r;
+      };
+      const atLow = {}, ups = {};
+      A.BAND_KEYS.forEach((k, i) => {
+        const v = L[k], a = parseInt(v.slice(7), 16), col = v.slice(0, 7);
+        assert.match(v, /^#[0-9A-F]{8}$/, `${name} ${ed} ${k}`);
+        // شروطُ الحارس كلُّها، بلا استثناء: هي ما يراه المستخدم.
+        const o = overlay(v, ed);
+        assert.ok(dE(o, ed) >= BAND_DE, `${name} ${ed} ${k}=${v}: لا يتميّز عن المحرّر (ΔE ${dE(o, ed).toFixed(2)})`);
+        if (k === RANGE) {
+          assert.ok(dE(o, line) >= BAND_DE, `${name} ${ed} ${v}: شريطُ السطر لا يتميّز عن السطر الحاليّ (ΔE ${dE(o, line).toFixed(2)})`);
+          assert.ok(dE(overlay(v, line), line) >= BAND_DE, `${name} ${ed} ${v}: شريطُ السطر فوق السطر الحاليّ لا يتميّز عنه`);
+        }
+        const keep = kept(L, v, ed);
+        assert.ok(keep >= (k === RANGE ? VISIBLE_KEEP : scopeKeep), `${name} ${ed} ${k}=${v}: يُخفي التحديدَ تحته (${keep.toFixed(3)})`);
+        // لونُ السمة، إلّا إن لم يُقبَل منه شيءٌ أو كان أخفُّ مقبولِه يُخفي التحديد والبديلُ يُبقي منه أكثر — فـ‏hoverToward (أفتحُ في
+        // الداكنة وأغمقُ في الفاتحة).
+        const own = t.bands[i].slice(0, 7), mine = accepted(k, own), alts = accepted(k, t.hoverToward);
+        const ownFails = alts.length > 0 && (!mine.length || (hides({ ...L, [k]: own + hx(mine[0]) }, k)
+          && kept(L, t.hoverToward + hx(alts[0]), ed) > kept(L, own + hx(mine[0]), ed)));
+        assert.strictEqual(col, ownFails ? t.hoverToward : own, `${name} ${ed} ${k}=${v}: اللون`);
+        if (ownFails) { alt++; if (k === RANGE) rangeAlt++; }
+        // ولا أثقلَ ممّا يحتاج: لونُ السمة بأخفّ مقبولٍ يُبلغه فرقَه في السمة (أو أكثفِ المقبول)، والبديلُ بأخفّ مقبول.
+        const ok = accepted(k, col);
+        const want = ownFails ? BAND_DE : Math.max(BAND_DE, dE(overlay(t.bands[i], t.editor), t.editor));
+        const start = ok.find((n) => dE(overlay(col + hx(n), ed), ed) >= want) ?? ok.at(-1);
+        assert.ok(ok.includes(a) && a <= start, `${name} ${ed} ${k}=${v}: أثقلُ ممّا يحتاج أو غيرُ مقبول (${hx(start)})`);
+        atLow[k] = a === ok[0];
+        ups[k] = ok.find((n) => n > a && n <= start);
+        // وما فوق أخفّ مقبوله ليس سببًا في تراكبٍ دون حدّه ولا يُخفي التحديد: ما عَلِق دون حدّه عَلِق والشريطُ عند أخفّ مقبوله.
+        assert.ok(atLow[k] || !bad(L, k), `${name} ${ed} ${k}=${v}: يُنزل الكودَ أكثرَ ممّا في السمة أو يُخفي التحديد، وفوق أخفّ مقبوله`);
+      });
+      A.BAND_KEYS.forEach((k) => {
+        if (ups[k] === undefined) return;
+        // خُفّف: الكثافةُ المقبولةُ التالية تجعل شريطًا فوق أخفّ مقبوله ‏bad — فلا يُخفَّف بلا سبب.
+        thinned++;
+        const more = { ...L, [k]: L[k].slice(0, 7) + hx(ups[k]) };
+        if (hides(more, k)) hid++;
+        assert.ok(A.BAND_KEYS.some((x) => (x === k || !atLow[x]) && bad(more, x)), `${name} ${ed} ${k}=${L[k]}: خُفّف ولا حاجة`);
+      });
+      for (const p of paints) weakest = Math.min(weakest, code(L, p.keys));
     }
+    assert.ok(weakest >= BAND_CODE_FLOOR[name], `${name}: أضعفُ الكود فوق الشريطين ${weakest.toFixed(3)} < ${BAND_CODE_FLOOR[name]}`);
+    // فروعُ الاختبار يُمرّ بها: لونٌ بديلٌ وتخفيفٌ في السمتين، وبديلُ شريط السطر في الفاتحة (الأصفر)، وتخفيفٌ لأجل التحديد فيها.
+    assert.ok(alt > 0 && thinned > 0, `${name}: فرعٌ لم يُختبَر — بديل ${alt}، تخفيف ${thinned}`);
+    if (name === "light") assert.ok(rangeAlt > 0 && hid > 0, `الفاتحة: فرعٌ لم يُختبَر — بديلُ شريط السطر ${rangeAlt}، تخفيفٌ للتحديد ${hid}`);
   }
 });
 
@@ -874,18 +981,18 @@ test("[THM-01b] حالةٌ محفوظةٌ لا تعرف طبقاتِنا (مزا
   const file = A.mergeCustomizations({}, {}, old).result;
   // الملفُّ بما كتبناه، والحالةُ ‏{}: وصل الملفُّ وحالتُه قديمة. فالإقلاعُ يدمجه باللون نفسِه، ثمّ يتغيّر اللون.
   const boot = A.mergeCustomizations(file, {}, old);
-  for (const k of [...A.LAYER_KEYS, A.TERMINAL_SELECTION]) assert.ok(k in (boot.owned[D] || {}), `${k}: لم يُعَدّ لنا`);
+  for (const k of [...A.WRITTEN_LAYERS, A.TERMINAL_SELECTION]) assert.ok(k in (boot.owned[D] || {}), `${k}: لم يُعَدّ لنا`);
   const on = A.mergeCustomizations(boot.result, boot.owned, next);
-  for (const k of [...A.LAYER_KEYS, A.TERMINAL_SELECTION]) {
+  for (const k of [...A.WRITTEN_LAYERS, A.TERMINAL_SELECTION]) {
     assert.strictEqual(on.result[D][k], next[D][k], `${k}: بقي على المحرّر القديم`);
   }
   // وحالةٌ قديمةٌ تملك مفاتيحَ المحرّر وألوانَ التمييز ولا تعرف الطبقات (نسخةٌ قبلها): البصمةُ تُقرأ قبل حذف ما نملكه، فتُتبنّى
   // الطبقاتُ وتحديدُ الطرفيّة كلُّها، ولا تقول الأداةُ إنّه كتبها (مراجعةُ الشيفرة).
-  const LT = [...A.LAYER_KEYS, A.TERMINAL_SELECTION];
+  const LT = [...A.WRITTEN_LAYERS, A.TERMINAL_SELECTION];
   const staleOwned = Object.fromEntries(Object.entries(old).map(([blk, ks]) => [blk, Object.fromEntries(Object.entries(ks).filter(([k]) => !LT.includes(k)))]));
   const st = A.mergeCustomizations(file, staleOwned, old);
   assert.deepStrictEqual(LT.filter((k) => !(k in (st.owned[D] || {}))), [], "حالةٌ تملك المحرّرَ دون الطبقات: لم تُتبنَّ");
-  assert.deepStrictEqual(A.editorLeft(st.result, st.owned, "dark"), { sel: [], find: [], keys: [] }, "حالةٌ تملك المحرّرَ دون الطبقات: قيلت طبقاتُنا له");
+  assert.deepStrictEqual(A.editorLeft(st.result, st.owned, "dark"), { sel: [], find: [], bands: [], borders: [], keys: [] }, "حالةٌ تملك المحرّرَ دون الطبقات: قيلت طبقاتُنا له");
   // وحالةٌ تملك مجموعةَ التحديد كلَّها ولا تعرف تحديدَ الطرفيّة: يُتبنّى بقيمتنا (مجموعتُه لنا مملوكةً لا متبنّاة).
   const selOwned = { [D]: { ...staleOwned[D], ...Object.fromEntries(A.LAYER_GROUPS[0].map((k) => [k, old[D][k]])) } };
   const so = A.mergeCustomizations(file, selOwned, old);
@@ -903,13 +1010,13 @@ test("[THM-01b] حالةٌ محفوظةٌ لا تعرف طبقاتِنا (مزا
 });
 
 test("[THM-01b] حالةٌ قديمةٌ لا تعرف الطبقات: تُقرأ من محرّر الملفّ لا ممّا نريده — الأداةُ قبل التطبيق، وتغييرُ اللون، وإرجاعُه، ومنعُه", () => {
-  const D = "[محراب الداكنة]", LT = [...A.LAYER_KEYS, A.TERMINAL_SELECTION];
+  const D = "[محراب الداكنة]", LT = [...A.WRITTEN_LAYERS, A.TERMINAL_SELECTION];
   const old = A.desiredBlocks("teal", "", undefined, "#1E2A44"), next = A.desiredBlocks("teal", "", undefined, "#3A1E2A");
   const file = A.mergeCustomizations({}, {}, old).result;
   // حالةُ نسخةٍ قبل الطبقات: تملك ما كتبناه إلّا الطبقاتِ وتحديدَ الطرفيّة، وبلا العلامة.
   const stale = Object.fromEntries(Object.entries(old).map(([blk, ks]) => [blk, Object.fromEntries(Object.entries(ks).filter(([k]) => !LT.includes(k)))]));
   // (أ) قبل أيّ تطبيق: الأداةُ لا تقول طبقاتِنا له.
-  assert.deepStrictEqual(A.editorLeft(file, stale, "dark"), { sel: [], find: [], keys: [] }, "حالةٌ قديمة: قيلت طبقاتُنا له قبل التطبيق");
+  assert.deepStrictEqual(A.editorLeft(file, stale, "dark"), { sel: [], find: [], bands: [], borders: [], keys: [] }, "حالةٌ قديمة: قيلت طبقاتُنا له قبل التطبيق");
   // (ب) تغييرُ اللون يكتب طبقاتِ الجديد، وإرجاعُه للسمة لا يُبقي منها شيئًا.
   const on = A.mergeCustomizations(file, stale, next);
   for (const k of LT) assert.strictEqual(on.result[D][k], next[D][k], `${k}: حالةٌ قديمة وتغيّر اللون: بقي على المحرّر القديم`);
@@ -924,7 +1031,7 @@ test("[THM-01b] حالةٌ قديمةٌ لا تعرف الطبقات: تُقرأ
 });
 
 test("[THM-01b] مزامنةٌ تأتي بالملفّ قبل حالته، وكتلةٌ لا ذكرَ لها في الحالة، ومحرّرٌ قديمٌ لا تملكه حالةٌ بلا علامة", () => {
-  const D = "[محراب الداكنة]", LT = [...A.LAYER_KEYS, A.TERMINAL_SELECTION], none = { sel: [], find: [], keys: [] };
+  const D = "[محراب الداكنة]", LT = [...A.WRITTEN_LAYERS, A.TERMINAL_SELECTION], none = { sel: [], find: [], bands: [], borders: [], keys: [] };
   const X = A.desiredBlocks("teal", "", undefined, "#1E2A44"), Y = A.desiredBlocks("teal", "", undefined, "#3A1E2A");
   // هنا طُبّق ‏X والحالةُ تعرف الطبقات؛ وغيّره إلى ‏Y على جهازٍ آخر فوصل ملفُّه قبل حالته: محرّرٌ لم نكتبه هنا، فطبقاتُه من الملفّ.
   const here = A.mergeCustomizations({}, {}, X), fileY = A.mergeCustomizations({}, {}, Y).result;
@@ -963,17 +1070,17 @@ test("[THM-01b] لا تبنّيَ بلا بصمة محرّرنا: مفتاحُ �
 });
 
 test("[THM-01b] ما تقوله الأداة: المجموعةُ التي تُركت وسببُها، والتوابعُ التي كتبها المستخدم، ولا شيءَ والمحرّرُ ممنوع", () => {
-  const none = { sel: [], find: [], keys: [] };
+  const none = { sel: [], find: [], bands: [], borders: [], keys: [] };
   assert.deepStrictEqual(A.editorLeft({}, {}, "dark"), none);
   const cc = { "editor.findMatchBorder": "#FF0000", "terminal.foreground": "#FFFFFF",
     "[محراب الداكنة]": { "editor.wordHighlightBackground": "#FF000040", "editor.selectionBackground": "#FF000040", "tab.activeBackground": "#000000",
       "terminal.selectionBackground": "#FF000040" } };
-  assert.deepStrictEqual(A.editorLeft(cc, {}, "dark"), { sel: ["editor.wordHighlightBackground", "editor.selectionBackground"], find: ["editor.findMatchBorder"], keys: ["tab.activeBackground", "terminal.selectionBackground", "terminal.foreground"] },
+  assert.deepStrictEqual(A.editorLeft(cc, {}, "dark"), { sel: ["editor.wordHighlightBackground", "editor.selectionBackground"], find: ["editor.findMatchBorder"], bands: [], borders: [], keys: ["tab.activeBackground", "terminal.selectionBackground", "terminal.foreground"] },
     "ما كتبه المستخدمُ من التوابع، ومن المجموعة كلُّه لا أوّلُه");
-  assert.deepStrictEqual(A.editorLeft(cc, {}, "light"), { sel: [], find: ["editor.findMatchBorder"], keys: ["terminal.foreground"] }, "أعلى الملفّ يسري في السمتين");
+  assert.deepStrictEqual(A.editorLeft(cc, {}, "light"), { sel: [], find: ["editor.findMatchBorder"], bands: [], borders: [], keys: ["terminal.foreground"] }, "أعلى الملفّ يسري في السمتين");
   // وما كتبه في كتلة الفاتحة يُقال عنها وحدها، وخلفيّةُ الطرفيّة وحدَها تصل الأداةَ مفتاحًا (مراجعةُ الاختبارات).
   const lc = { "[محراب الفاتحة]": { "editor.findMatchBackground": "#FF000040", "terminal.background": "#FFFFFF" } };
-  assert.deepStrictEqual(A.editorLeft(lc, {}, "light"), { sel: [], find: ["editor.findMatchBackground"], keys: ["terminal.background"] }, "كتلةُ الفاتحة لم تُقَل");
+  assert.deepStrictEqual(A.editorLeft(lc, {}, "light"), { sel: [], find: ["editor.findMatchBackground"], bands: [], borders: [], keys: ["terminal.background"] }, "كتلةُ الفاتحة لم تُقَل");
   assert.deepStrictEqual(A.editorLeft(lc, {}, "dark"), none, "قيل عن الداكنة ما كتبه في الفاتحة");
   // ما نملكه ليس منه.
   const first = A.mergeCustomizations({}, {}, A.desiredBlocks("teal", "", undefined, "#101A2C"));
@@ -984,6 +1091,50 @@ test("[THM-01b] ما تقوله الأداة: المجموعةُ التي تُر
   const desired = A.desiredBlocks("teal", "", undefined, "#101A2C");
   assert.deepStrictEqual(A.accentReport({ "editor.selectionBackground": "#FF000040", "editor.findMatchBorder": "#FF0000" }, {}, desired),
     { keys: [], left: [] }, "سطرُ لون التطبيق قال طبقاتِ المحرّر");
+  // ‏[THM-01c-3] وخلفيّتا الشريطين مجموعةٌ ثالثة (أعلى الملفّ وفي الكتلة)، وإطاراهما يُقالان وحدهما ولا يُعَدّان من التوابع.
+  const bc = { "editor.rangeHighlightBorder": "#FF0000", "[محراب الداكنة]": { "editor.findRangeHighlightBackground": "#FF000040", "editor.findRangeHighlightBorder": "#00FF00" } };
+  assert.deepStrictEqual(A.editorLeft(bc, {}, "dark"), { sel: [], find: [], bands: ["editor.findRangeHighlightBackground"],
+    borders: ["editor.findRangeHighlightBorder", "editor.rangeHighlightBorder"], keys: [] }, "الشريطان وإطاراهما");
+  assert.deepStrictEqual(A.editorLeft(bc, {}, "light"), { ...none, borders: ["editor.rangeHighlightBorder"] }, "إطارٌ أعلى الملفّ يسري في السمتين");
+  // وخلفيّةُ أحدهما أعلى الملفّ — حيث يقول سطرُ لون التطبيق ما كتبه المستخدم، وحذفُها يُعيد الشريطين — لا تُقال فيه: لها سطرُ المحرّر.
+  // (الخلفيّتان معًا لا تكشفان: حذفُ إحداهما لا يُعيد شيئًا — مراجعةُ الاختبارات.)
+  assert.deepStrictEqual(A.accentReport({ [A.BAND_KEYS[1]]: "#FF000040" }, {}, desired), { keys: [], left: [] },
+    "سطرُ لون التطبيق قال خلفيّتَي الشريطين");
+});
+
+// ‏[THM-01c-3] المجموعةُ الثالثة في الدمج: خلفيّةُ أحد الشريطين كتبها المستخدمُ تُبقيهما له (لا يُكتب الآخر)، ولا تمنع التحديدَ
+// ولا البحث؛ وإطارُهما لا يمنعهما ويبقى له؛ ومجموعةُ البحث تبقى بإطارها (قاعدةُ الحضور).
+test("[THM-01c-3] الدمج: خلفيّتا الشريطين مجموعةٌ مستقلّة، وإطاراهما لا يمنعانهما", () => {
+  const D = "[محراب الداكنة]", want = A.desiredBlocks("teal", "", undefined, "#101A2C"), ours = want[D];
+  const [SCOPE, RANGE] = A.BAND_KEYS;
+  assert.ok(SCOPE in ours && RANGE in ours, "لا تُكتب خلفيّتا الشريطين");
+  const darkOf = (user) => A.mergeCustomizations(user, {}, want).result[D] || {};
+  const bg = darkOf({ [D]: { [RANGE]: "#FF000040" } });
+  assert.strictEqual(bg[RANGE], "#FF000040");
+  assert.ok(!(SCOPE in bg), "كُتبت منطقةُ البحث بجوار شريطٍ كتبه المستخدم");
+  for (const k of [...A.LAYER_GROUPS[0], A.LAYER_KEYS[6]]) assert.strictEqual(bg[k], ours[k], `${k}: منعه الشريط`);
+  // وأعلى الملفّ كذلك.
+  assert.ok(!(RANGE in darkOf({ [SCOPE]: "#FF000040" })) && !(SCOPE in darkOf({ [SCOPE]: "#FF000040" })), "خلفيّةٌ أعلى الملفّ لم تمنع المجموعة");
+  // والإطارُ وحدَه: يتبعان، ويبقى إطارُه.
+  const br = darkOf({ [D]: { "editor.rangeHighlightBorder": "#FF0000", "editor.findRangeHighlightBorder": "#00FF00" } });
+  assert.strictEqual(br[RANGE], ours[RANGE], "إطارُ الشريط منعه");
+  assert.strictEqual(br[SCOPE], ours[SCOPE], "إطارُ منطقة البحث منعها");
+  assert.strictEqual(br["editor.rangeHighlightBorder"], "#FF0000");
+  // وإطارُ النتيجة الحاليّة يبقى يمنع مجموعةَ البحث وحدها.
+  const fb = darkOf({ [D]: { "editor.findMatchBorder": "#FF0000" } });
+  assert.ok(!(A.LAYER_KEYS[6] in fb) && fb[RANGE] === ours[RANGE], "إطارُ النتيجة الحاليّة: البحثُ كُتب أو منع الشريطين");
+  // ومحرّرٌ من الملفّ بلا حالة: الشريطان لنا معه (‏recoverOwned)، فيُمحيان مع إعادة اللون.
+  const first = A.mergeCustomizations({}, {}, want);
+  const back = A.mergeCustomizations(first.result, A.recoverOwned(first.result, ""), A.desiredBlocks("teal", ""));
+  assert.deepStrictEqual(back.result, {}, "بقي من الشريطين شيءٌ بعد إعادة اللون بلا حالة");
+  // وشريطٌ ثبّته المستخدمُ بيده بقيمتنا نفسِها، والحالةُ لا تملكه: له لا لنا — لا تُكتب منطقةُ البحث بجواره، وتقوله الأداة، ولا يُمحى
+  // بإعادة اللون (مراجعةُ الاختبارات: طبقاتُ المستخدم بـ‏LAYER_KEYS وحدها كانت تمحوه).
+  const pin = { [D]: { [RANGE]: ours[RANGE] } };
+  const pinned = A.mergeCustomizations(pin, {}, want);
+  assert.ok(!(SCOPE in pinned.result[D]) && !(RANGE in (pinned.owned[D] || {})), "شريطٌ ثبّته المستخدمُ بقيمتنا عُدّ لنا");
+  assert.deepStrictEqual(A.editorLeft(pinned.result, pinned.owned, "dark").bands, [RANGE], "شريطٌ ثبّته المستخدمُ لم يُقَل");
+  const unpin = A.mergeCustomizations(pinned.result, pinned.owned, A.desiredBlocks("teal", "")).result;
+  assert.deepStrictEqual(unpin, pin, "إعادةُ اللون محت شريطًا ثبّته المستخدم");
 });
 
 test("[AC-06] التفعيل: تغييرُ لون المحرّر يُطبَّق، وإفراغُه يعيد السمة", async () => {
@@ -1177,7 +1328,7 @@ test("[AC-01] التفعيل: كتابةٌ فشلت مرّةً لا تُعلِق
 
 
 test("[THM-01b] التفعيل: كتابةٌ فشلت مع حالةٍ لا تعرف الطبقات لا تُعلِق طبقاتِ المحرّر القديم", async () => {
-  const D = "[محراب الداكنة]", LT = [...A.LAYER_KEYS, A.TERMINAL_SELECTION];
+  const D = "[محراب الداكنة]", LT = [...A.WRITTEN_LAYERS, A.TERMINAL_SELECTION];
   const old = A.desiredBlocks("teal", "", undefined, "#1E2A44");
   const file = A.mergeCustomizations({}, {}, old).result;
   const stale = Object.fromEntries(Object.entries(old).map(([blk, ks]) => [blk, Object.fromEntries(Object.entries(ks).filter(([k]) => !LT.includes(k)))]));
@@ -1622,7 +1773,7 @@ test("[AC-09] التفعيل والأداةُ مفتوحة: تغيّرُ الم�
     "[محراب الداكنة]": { ...f.cfg[CC]["[محراب الداكنة]"], "editor.selectionBackground": "#FF000040" } };
   f.fire(CC); await settle();
   const l = f.panels[0].posted.filter((m) => m.type === "blocked").at(-1);
-  const fm = { sel: [], find: ["editor.findMatchBorder"], keys: [] };
+  const fm = { sel: [], find: ["editor.findMatchBorder"], bands: [], borders: [], keys: [] };
   assert.deepStrictEqual(l && l.editorLeft, { dark: { ...fm, sel: ["editor.selectionBackground"] }, light: fm }, "توابعُ كتبها المستخدمُ لم تصل الأداة");
   // حفظٌ واحدٌ يغيّر إعدادًا لمحراب والملفَّ معًا: تعلم الأداةُ أيضًا (مراجعةُ الاختبارات). ونصُّ المحرّر ولا لونَ له: لا يكتب
   // التطبيقُ شيئًا، فلا تغيّرَ ثانٍ يُبلغها بدلًا منه.

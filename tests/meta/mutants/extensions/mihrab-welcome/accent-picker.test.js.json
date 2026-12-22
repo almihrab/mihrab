@@ -362,8 +362,8 @@
   {
     "id": "thm01b-left-all",
     "file": "extensions/mihrab-welcome/accent-color.js",
-    "old": "  const mine = (k) => k in b || userTop(result, k);\n  // المجموعتان تُقالان",
-    "new": "  const mine = () => true;\n  // المجموعتان تُقالان",
+    "old": "  const mine = (k) => k in b || userTop(result, k);\n  // المجموعاتُ تُقال",
+    "new": "  const mine = () => true;\n  // المجموعاتُ تُقال",
     "expect": "قيلت توابعُ",
     "why": "[THM-01b] الأداةُ تقول كلَّ التوابع متروكةً ولو لم يكتبها المستخدم.",
     "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",

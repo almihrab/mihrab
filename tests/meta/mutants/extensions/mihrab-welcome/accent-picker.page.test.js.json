@@ -958,5 +958,35 @@
     "why": "[THM-01b] ما يتبع في سمةٍ يُقال عن الأخرى.",
     "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
     "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
+  },
+  {
+    "id": "thm01c3-page-bands-left-silent",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "    if (bands.length) out.push(COPY.edBandsLeft.replace('{keys}', list(bands)));\n    else {",
+    "new": "    if (false) out.push(COPY.edBandsLeft.replace('{keys}', list(bands)));\n    else {",
+    "expect": "الشريطان المتروكان",
+    "why": "[THM-01c-3] الأداةُ تقول إنّ الشريطين يتبعان وقد كتب المستخدمُ خلفيّةَ أحدهما.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
+  },
+  {
+    "id": "thm01c3-page-bands-silent",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "      out.push(COPY.edBands);\n",
+    "new": "",
+    "expect": "التحديدُ متروكٌ وقيل يتبع",
+    "why": "[THM-01c-3] جملةُ الشريطين لا تُقال حين يتبعان.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
+  },
+  {
+    "id": "thm01c3-page-border-silent",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "      if (borders.length) out.push(COPY.edBandBorder.replace('{keys}', list(borders)));",
+    "new": "",
+    "expect": "الإطارُ وحدَه لم يُقَل",
+    "why": "[THM-01c-3] الإطارُ الذي كتبه المستخدمُ لا يُقال، فلا يعرف أنّه لا يمنع الشريطين.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
   }
 ]
