@@ -28,5 +28,25 @@
     "new": "      const tdVal = el('td', tab === 'glossary' ? 'en' : 'key');\n",
     "expect": "خليّةُ القيمة على اتّجاه الصفحة",
     "why": "[WEB-16] صنفُ ‎ltr‎ على الخليّة نفسِها يحاذيها يسارًا، فتنفصل القيمُ عن عنوان عمودها في اليمين."
+  },
+  {
+    "id": "help-title-display-none",
+    "guardFile": "extensions/mihrab-welcome/help-panel.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/help-panel.page.test.js",
+    "file": "extensions/mihrab-welcome/help-panel.js",
+    "old": "  h1 { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;\n       clip-path: inset(50%); white-space: nowrap; border: 0; }\n",
+    "new": "  h1 { display: none; }\n",
+    "expect": "اسمُ اللوحة لا يتكرّر",
+    "why": "[WEB-17] ‏display:none يُسقط العنوانَ من شجرة الإتاحة، فتُفتح اللوحةُ لقارئ الشاشة بلا عنوانٍ ولا مَعلَم."
+  },
+  {
+    "id": "help-title-visible-again",
+    "guardFile": "extensions/mihrab-welcome/help-panel.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/help-panel.page.test.js",
+    "file": "extensions/mihrab-welcome/help-panel.js",
+    "old": "  h1 { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;\n       clip-path: inset(50%); white-space: nowrap; border: 0; }\n",
+    "new": "  h1 { font-size: 1.15em; margin: 0 0 8px; }\n",
+    "expect": "اسمُ اللوحة لا يتكرّر",
+    "why": "[WEB-17] ‏h1 ظاهرٌ يكرّر اسمَ التبويب فوقَه مباشرة ويأكل سطرًا من رأس اللوحة."
   }
 ]

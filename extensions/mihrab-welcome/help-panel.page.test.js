@@ -75,3 +75,14 @@ test("‏[WEB-16] القيمةُ تبقى داخليّة: كتلةٌ ‎ltr‎ �
   assert.ok(/direction: ltr/.test(rule[1]) && /unicode-bidi: isolate/.test(rule[1]), "العزلُ باقٍ");
   assert.ok(!/display\s*:(?!\s*inline\b)/.test(rule[1]), "لا ‎display‎ يجعل القيمةَ كتلة");
 });
+
+test("‏[WEB-17] اسمُ اللوحة لا يتكرّر للعين تحت تبويبها، ويبقى عنوانًا لقارئ الشاشة", () => {
+  const html = H.buildHtml([], []);
+  assert.ok(html.includes(`<h1>${H.COPY.title}</h1>`), "‏h1 باقٍ باسم اللوحة: عنوانُ الصفحة ومَعلَمُها");
+  const rule = /\n  h1 \{([^}]*)\}/.exec(html);
+  assert.ok(rule, "قاعدةُ h1 موجودة");
+  assert.ok(/position: absolute/.test(rule[1]) && /clip-path: inset\(50%\)/.test(rule[1]) && /width: 1px/.test(rule[1]),
+    "مخفيٌّ عن العين: خارجَ التدفّق ومقصوص");
+  // ‏display:none وvisibility:hidden يُسقطانه من شجرة الإتاحة أيضًا، فيفقد قارئُ الشاشة العنوان.
+  assert.ok(!/display\s*:\s*none|visibility\s*:\s*hidden/.test(rule[1]), "لا يُخفى عن قارئ الشاشة");
+});

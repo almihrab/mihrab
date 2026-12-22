@@ -203,7 +203,10 @@ function buildHtml(glossary, keys, arabicDigits) {
          background: var(--vscode-editor-background); }
   header { position: sticky; top: 0; padding: 12px 16px 8px; background: var(--vscode-editor-background);
            border-bottom: 1px solid var(--vscode-editorWidget-border, transparent); }
-  h1 { font-size: 1.15em; margin: 0 0 8px; }
+  /* [WEB-17] اسمُ اللوحة في تبويبها فوقَه مباشرة، فتكرارُه مرئيًّا يأكل سطرًا ولا يقول جديدًا.
+     يبقى ‎h1‎ لقارئ الشاشة (عنوانُ الصفحة ومَعلَمُ التنقّل بالعناوين) مخفيًّا عن العين وحدَها. */
+  h1 { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+       clip-path: inset(50%); white-space: nowrap; border: 0; }
   input { width: 100%; box-sizing: border-box; padding: 6px 10px; font: inherit; direction: rtl;
           color: var(--vscode-input-foreground); background: var(--vscode-input-background);
           border: 1px solid var(--vscode-input-border, transparent); border-radius: 3px; }
