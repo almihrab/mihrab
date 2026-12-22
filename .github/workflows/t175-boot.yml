@@ -1,0 +1,32 @@
+# قياسٌ مؤقّت [T175]: زجاجُ ماك على Intel مقابل arm64، على بناء main. لا يُدمج.
+name: قياس — T175
+on:
+  push:
+    branches: [spike/t175-boot]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: t175-boot
+  cancel-in-progress: true
+env:
+  RUN: "50982656691"
+  GH_TOKEN: ${{ github.token }}
+jobs:
+  mac:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15]
+        part: [boot-light, boot-dark, boot-clear]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: for i in 1 2 3 4; do rm -rf art; gh run download "$RUN" -R "$GITHUB_REPOSITORY" -n mihrab-arm64-macOS -D art && break; sleep 30; done; ls art
+      - run: bash spike/t172/mac.sh ${{ matrix.os }} ${{ matrix.part }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "t175-${{ matrix.os }}-${{ matrix.part }}", path: out, retention-days: 7 }
