@@ -20,6 +20,7 @@ import ast
 import contextlib
 import importlib.util
 import io
+import json
 import os
 import pathlib
 import random
@@ -174,7 +175,7 @@ def main():
             f.write("{}")
         if muts:
             with open(os.path.join(d, "g.py.json"), "w", encoding="utf-8") as f:
-                f.write(lp.json.dumps(sorted(muts, key=lambda m: (m["file"], m["id"]))))
+                f.write(json.dumps(sorted(muts, key=lambda m: (m["file"], m["id"]))))
 
     def anchors(entries):
         with tempfile.TemporaryDirectory() as root:
@@ -200,7 +201,7 @@ def main():
     # بعينه يحمرّ باسمه لا تحت حالةٍ تجمع خمسة شروط.
     spec_mod = load("_mutants_spec_case", SPEC_PY)
     m = lambda i, g="g.py", fl="a.txt": dict(id=i, guardFile=g, file=fl)
-    js = lambda *ms: lp.json.dumps(list(ms))
+    js = lambda *ms: json.dumps(list(ms))
 
     def make_tree(root, files, meta="{}", extra=None):
         """‏`files` تحت `tests/meta/mutants/`، و`extra` ‏{مسارٌ من الجذر: نصّ} خارجه."""
@@ -241,7 +242,7 @@ def main():
                     "console.log(JSON.stringify({err: e.message})); } })")
             r = subprocess.run([node, "-e", code, pathlib.Path(SPEC_MJS).as_uri(), root],
                                capture_output=True, encoding="utf-8")
-            out = lp.json.loads(r.stdout or '{"err": "node: لا خرج — ' + r.stderr[-200:].replace('"', "'") + '"}')
+            out = json.loads(r.stdout or '{"err": "node: لا خرج — ' + r.stderr[-200:].replace('"', "'") + '"}')
             return out.get("err", ""), out.get("ok", [])
 
     good = {"g.py.json": js(m("a"), m("b")), "t/h.py.json": js(m("a2", "t/h.py"))}
@@ -258,7 +259,7 @@ def main():
         ("JSON التالف باسم ملفّه", {"g.py.json": "[{"}, "{}", None, "g.py.json: لا يُقرأ JSON", True),
         ("‏NaN (ليس JSON)", {"g.py.json": '[{"id": NaN, "guardFile": "g.py", "file": "a"}]'}, "{}", None,
          "g.py.json: لا يُقرأ JSON", True),
-        ("مُصابًا بلا `id`", {"g.py.json": lp.json.dumps([{"guardFile": "g.py", "file": "a"}])}, "{}", None,
+        ("مُصابًا بلا `id`", {"g.py.json": json.dumps([{"guardFile": "g.py", "file": "a"}])}, "{}", None,
          "بلا `id`", True),
         ("الملفَّ القديمَ ويسمّي الترحيل", {"g.py.json": js(m("a"))}, "{}", legacy, "migrate_mutants.py --branch", True),
         ("خطّةَ `--fix` لم تتمّ", {"g.py.json": js(m("a"))}, "{}", plan, "انقطع وهو ينقل", True),
@@ -427,7 +428,7 @@ def main():
 
             def put(muts):
                 with open(legacy, "w", encoding="utf-8") as f:
-                    f.write(lp.json.dumps({"_description": "d", "mutants": muts}))
+                    f.write(json.dumps({"_description": "d", "mutants": muts}))
             A, B, C = m("A"), m("B", "t/h.py"), m("C")
             put([A, B, C])
             git(root, "init", "-q", "-b", "main")
@@ -439,9 +440,9 @@ def main():
             git(root, "checkout", "-q", "main")
             rc_split, out_split = migrate(root, "--split", "HEAD")
             g = os.path.join(meta_dir, "mutants", "g.py.json")
-            arr = lp.json.load(open(g, encoding="utf-8"))
+            arr = json.load(open(g, encoding="utf-8"))
             with open(g, "w", encoding="utf-8") as f:
-                f.write(lp.json.dumps([dict(x, file="c-main") if x["id"] == "C" else x for x in arr]))
+                f.write(json.dumps([dict(x, file="c-main") if x["id"] == "C" else x for x in arr]))
             spec_mod.fix(root)
             git(root, "add", "-A")
             git(root, "commit", "-q", "-m", "split")
@@ -887,19 +888,20 @@ def main():
     rc_new, _l, err_new = where("Extensions/mihrab-welcome/media")
     # ‏مجلّدٌ لا يصرّح به فحصٌ ولا بملفٍّ تحته (كان ‏extensions/mihrab-themes/tokens حتّى صار TH-01 يقرؤه في TST-04 5ج).
     # ‏ملفٌّ في المستودع لا فحصَ موضوعُه، ولو قرأه غيرُه (‏patches/manifest.py صار له فحصٌ في مرآته في TST-04 6ب-2،
-    # و‏assets/branding/manifest.py في 5هـ-1 فصار مسارُ وحدته يحويه). وشرطُ «مجلّدُ المسار أوّلًا» يقوم على فحوص
-    # ‏mihrab_welcome التي تذكر «extension» (‏accent_color_js.py): حين ينتقل فحصٌ موضوعُه extension.js إلى مرآته
-    # (‏extension_js.py) يحويه مسارُها، فاختر مسارًا آخرَ لا فحصَ له ويذكر مجلّدَه فحصٌ قريب.
-    rc_near, _l, err_near = where_bare("extensions/mihrab-welcome/extension.js")
+    # و‏assets/branding/manifest.py في 5هـ-1 فصار مسارُ وحدته يحويه). وشرطُ «مجلّدُ المسار أوّلًا» يقوم على فحصٍ
+    # ‏في build/lib يذكر «urls» (‏urls_sh.py) وفحوصٍ خارجه تذكره (‏urls_json.py). وكان المسارُ extensions/mihrab-welcome/extension.js
+    # ‏حتّى صارت فحوصُ mihrab_welcome التي تذكر «extension» خمسةً [TST-04] فملأت القائمةَ كلَّها؛ فإن تغيّر هذا
+    # ‏فاختر مسارًا آخرَ لا فحصَ له ويذكر مجلّدَه فحصٌ قريب.
+    rc_near, _l, err_near = where_bare("build/lib/urls.py")
     cases.append(("‏`--where` بمسارٍ لا فحصَ له يعرض أوّلًا فحوصًا تذكر اسمَ ملفّه",
-                  rc_near == 1 and "فحوصٌ قريبةٌ تذكر «extension»" in err_near
-                  and "tests/static/lint_checks/build/patch_bundle_extensions.py:" in err_near
+                  rc_near == 1 and "فحوصٌ قريبةٌ تذكر «urls»" in err_near
+                  and "tests/static/lint_checks/urls_json.py:" in err_near
                   and err_near.index("فحوصٌ قريبة") < err_near.index("يسكن")))
     shown = [x for x in err_near.splitlines() if x.startswith("  tests/static/") and ".py:" in x]
     cases.append(("‏`--where`: الفحوصُ القريبة خمسةٌ وحدها، وما يذكر مجلّدَ المسار أوّلًا، والباقي بعددِه",
-                  len(shown) == lp.NEAR_SHOWN and "غيرُها: --where extension" in err_near
-                  and "mihrab_welcome" in lp._where_key(shown[0])
-                  and "mihrab_welcome" not in lp._where_key(shown[-1])))
+                  len(shown) == lp.NEAR_SHOWN and "غيرُها: --where urls" in err_near
+                  and "build/lib" in lp._where_key(shown[0])
+                  and "build/lib" not in lp._where_key(shown[-1])))
     _r, _l, err_in = where_bare("tests/static/lint_checks/_framework.py")
     _r, _l, err_short = where_bare("extensions/mihrab-icons/icons/ab.svg")
     cases.append(("‏`--where`: لا فحوصَ قريبةً لمسارٍ مرفوض، ولا لاسمٍ أقصرَ من ثلاثة أحرف",

@@ -113,7 +113,7 @@ const THEMES = {
 };
 
 /*
- * نموذجُ حرّاس الزجاج في L0 (‏tests/static/lint_patchers.py: ‏_glass_contrast و_glass_menu_contrast
+ * نموذجُ حرّاس الزجاج في L0 (‏tests/static/lint_checks/patches/mihrab_glass_css.py: ‏_glass_contrast و_glass_menu_contrast
  * و_glass_popup_contrast) — لأنّ كلَّ ما يقيسونه يُشتقّ من ‏focusBorder، وهو ما يكتبه لونُ التطبيق.
  * ‏**L0 يقرأ هذا الكائنَ** (بين العلامتين، ‏JSON خالص) ويطابقه بالسمتين وورقة الزجاج، ويقيس الألوانَ السبعة
  * بنموذجه هو (وبحارس التبويبات ‏_glass_tabs_readable) فوق ما يكتبه ‏customizationsFor، ويشغّل نموذجَ هذه الوحدة
