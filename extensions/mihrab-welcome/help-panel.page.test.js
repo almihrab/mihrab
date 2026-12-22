@@ -86,3 +86,65 @@ test("‏[WEB-17] اسمُ اللوحة لا يتكرّر للعين تحت تب
   // ‏display:none وvisibility:hidden يُسقطانه من شجرة الإتاحة أيضًا، فيفقد قارئُ الشاشة العنوان.
   assert.ok(!/display\s*:\s*none|visibility\s*:\s*hidden/.test(rule[1]), "لا يُخفى عن قارئ الشاشة");
 });
+
+test("‏[WEB-18] تحت ‎560px‎ يصير كلُّ صفٍّ بطاقة، وصفُّ العناوين يُخفى، والقيمةُ تبقى داخليّة", () => {
+  const html = H.buildHtml([], []);
+  const m = /@media \(max-width: (\d+)px\) \{([\s\S]*?)\n  \}/.exec(html);
+  assert.ok(m, "قاعدةُ العرض الضيّق موجودة");
+  // نصفُ ما يبقى بعد الشريط الجانبيّ على حاسوبٍ بعرض ‎1366px‎ نحو ‎510px‎ (بطاقات)، وعلى ‎1920px‎ نحو ‎790px‎ (جدول).
+  assert.strictEqual(m[1], "560");
+  assert.ok(/table, tbody, tr, td \{ display: block;/.test(m[2]), "الصفوفُ والخلايا كتلٌ متراصّة");
+  const head = /tr\.head \{([^}]*)\}/.exec(m[2]);
+  assert.ok(head && /position: absolute/.test(head[1]) && /clip-path: inset\(50%\)/.test(head[1]),
+    "صفُّ العناوين يُخفى عن العين في البطاقات");
+  // ‏display:none وvisibility:hidden يُسقطان عناوينَ الأعمدة من شجرة الإتاحة، فتُقرأ الخلايا بلا عنوان عمودها.
+  assert.ok(!/display\s*:\s*none|visibility\s*:\s*hidden/.test(head[1]), "ويبقى لقارئ الشاشة");
+  assert.ok(/overflow-wrap: anywhere/.test(m[2]), "القيمةُ الطويلة تلتفّ ولا تمرّر أفقيًّا");
+  assert.ok(!/\.key|\.en|bdi/.test(m[2]), "القيمةُ لا تُمَسّ: كتلةٌ ‎ltr‎ تحاذي يسارًا [WEB-16]");
+});
+
+test("‏[WEB-18] صفُّ العناوين يحمل الصنفَ ‎head‎ الذي تُخفيه البطاقات", () => {
+  const els = page([{ ar: "مستودع", en: "repository" }], []);
+  const table = els.out.children.find((c) => c.tagName === "TABLE");
+  const [head] = table.children;
+  assert.strictEqual(head.children[0].tagName, "TH");
+  assert.strictEqual(head.className, "head");
+});
+
+/** ‏vscode مزيَّفٌ يكفي ‎HelpPanel.open‎: يسجّل ما تُنشأ به اللوحةُ وما يُنادى عليها. */
+function hostVscode() {
+  const seen = { created: [], reveals: [] };
+  const disposable = { dispose() {} };
+  const vscode = {
+    ViewColumn: { Active: -1, Beside: -2, One: 1 },
+    workspace: { getConfiguration: () => ({ get: () => undefined }) },
+    window: {
+      showWarningMessage() {},
+      createWebviewPanel(type, title, show, opts) {
+        const panel = {
+          webview: { html: "", onDidReceiveMessage: () => disposable },
+          onDidDispose: () => disposable,
+          reveal: (...args) => seen.reveals.push(args),
+          dispose() {},
+        };
+        seen.created.push({ type, title, show, opts });
+        return panel;
+      },
+    },
+  };
+  return { vscode, seen };
+}
+
+test("‏[WEB-18] اللوحةُ تُفتح بجانب ما يُقرأ، ومرّةً ثانيةً تظهر حيث تركها المستخدم", () => {
+  const { vscode, seen } = hostVscode();
+  const read = (f) => (f === H.GLOSSARY_FILE ? JSON.stringify({ terms: [{ ar: "مستودع", en: "repository" }] }) : null);
+  const p = new H.HelpPanel(vscode, {}, read);
+  assert.strictEqual(p.open(), true);
+  assert.strictEqual(seen.created.length, 1);
+  // بجانبها لا فوقها: الجولةُ (أو الملفّ) تبقى مقروءةً والمرجعُ إلى جانبها.
+  assert.deepStrictEqual(seen.created[0].show, { viewColumn: vscode.ViewColumn.Beside, preserveFocus: false });
+  assert.strictEqual(p.open(), true);
+  assert.strictEqual(seen.created.length, 1, "لا لوحةَ ثانية");
+  // ‏reveal بلا عمود: إن سحبها المستخدمُ تبويبًا في مجموعته بقيت هناك.
+  assert.deepStrictEqual(seen.reveals, [[]]);
+});

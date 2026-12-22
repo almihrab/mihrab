@@ -231,6 +231,18 @@ function buildHtml(glossary, keys, arabicDigits) {
   .note { display: block; font-size: .92em; color: var(--vscode-descriptionForeground); margin-top: 2px; }
   .empty { padding: 24px 0; opacity: .7; }
   .count { margin: 6px 0 0; font-size: .88em; opacity: .7; min-height: 1.2em; }
+  /* [WEB-18] اللوحةُ تُفتح بجانب ما يقرؤه المستخدم (الجولةُ عادةً)، فعلى شاشةٍ ضيّقةٍ يكون لها نصفُها.
+     تحت ‎560px‎ يصير كلُّ صفٍّ بطاقة: المصطلحُ ثمّ أصلُه أو اختصارُه تحته، بلا تمريرٍ أفقيّ. والقيمةُ تبقى
+     ‎<bdi>‎ داخليًّا في خليّةٍ ‎rtl‎، فتصطفّ يمينًا تحت مصطلحها. وصفُّ العناوين يُخفى عن العين وحدَها: قارئُ
+     الشاشة يقرأ كلَّ خليّةٍ بعنوان عمودها، وبلا الصفّ تُقرأ بلا عنوان. وصفُّ المجموعة عنوانٌ لما تحته لا بطاقة. */
+  @media (max-width: 560px) {
+    table, tbody, tr, td { display: block; width: auto; }
+    tr.head { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+              clip-path: inset(50%); white-space: nowrap; border: 0; }
+    td { border-bottom: 0; padding: 2px 8px; overflow-wrap: anywhere; }
+    tr { padding: 6px 0; border-bottom: 1px solid var(--vscode-editorWidget-border, #8884); }
+    tr:has(> td.group) { border-bottom: 0; }
+  }
 </style>
 </head>
 <body>
@@ -313,7 +325,7 @@ function buildHtml(glossary, keys, arabicDigits) {
       return;
     }
     const table = el('table');
-    const head = el('tr');
+    const head = el('tr', 'head');
     head.appendChild(el('th', null, tab === 'glossary' ? COPY.colTerm : COPY.colAction));
     head.appendChild(el('th', null, tab === 'glossary' ? COPY.colEnglish : COPY.colKey));
     table.appendChild(head);
