@@ -4,7 +4,7 @@
 وأيقوناتُ حقلَي بحث الإضافات والإعدادات وسهمُ قوائم الإعدادات في آخرها لا فوق نصّها [RTL-6]، وقيمُ قوائم الإعدادات
 والشيفرةُ في أوصافها باتّجاه محتواها [RTL-7]، وزرُّ إغلاق الحوار في آخره [RTL-9]،
 وعرضُه على الشاشة الضيّقة [T602]، وعنوانُ بطاقة الجولة يلتفّ [RTL-12]،
-وتسميةُ مركز الأوامر بعيدةٌ عن حافّته [RTL-14]، ومكدّسُ الخطّ العربيّ للمنصّات الثلاث (القاعدة 20) [AR-03]، والقواعدُ 21
+وتسميةُ مركز الأوامر بعيدةٌ عن حافّته [RTL-14]، وشاشةُ الطرفيّة قبل شريط التمرير [RTL-16]، ومكدّسُ الخطّ العربيّ للمنصّات الثلاث (القاعدة 20) [AR-03]، والقواعدُ 21
 إلى 31 (المحايداتُ في القشرة واللوحات والقوائم والإشعارات والتلميحات وشريط العنوان وودجات المحرّر، والأسهمُ الاتّجاهيّة،
 وحشواتُ تسمية الأيقونة)، وكتالوجُ الأيقونات الاتّجاهيّة ‏`patches/directional-icons.json` بالاتّجاهين [DR-06].
 
@@ -429,6 +429,57 @@ def _search_label_padded():
         assert not _search_label_errors(css + "\n" + extra + "\n", others), f"الفحصُ يعدّ قاعدةً {what} حشوةً للتسمية [RTL-14]"
     missing = _unpinned("[RTL-14]", _SL_UPSTREAM)
     assert not missing, f"لا عقدَ [RTL-14] في UPSTREAM_CONTRACTS على {' · '.join(missing)} — لو غيّر المنبعُ الحشوةَ أو الوضعَ بقيت القاعدةُ بلا معنى"
+
+
+# حاويتا الطرفيّة يساريّتان، والشاشةُ ومحتوى كلِّ علامةٍ (ومنها تلميحُ الطرفيّة الفارغة) يمينيّان: موضعُ الشاشة والعلامات حسابٌ من اليسار في المنبع.
+_TERM_LTR = ('.monaco-workbench[dir="rtl"] .xterm .xterm-scrollable-element',
+             '.monaco-workbench[dir="rtl"] .xterm .xterm-decoration-container')
+_TERM_RTL = ('.monaco-workbench[dir="rtl"] .xterm-screen', _TERM_LTR[1] + " > .xterm-decoration")
+_TERM_BOX = re.compile(r"\.(?:xterm-scrollable-element|xterm-decoration-container|xterm-decoration|xterm-screen|xterm-scrollbar)(?![\w-])")
+_TERM_UPSTREAM = [("terminalInstance.ts", "this.xterm.scrollbarWidth"), ("media/terminal.css", ".xterm-scrollable-element {"),
+                  ("media/xterm.css", ".xterm-decoration-container .xterm-decoration {"), ("xterm/decorationStyles.ts", "DecorationStyles.MarginLeft")]
+
+
+def _terminal_box_errors(css, others=()):
+    errs = []
+    for sel, want in [(s, "ltr") for s in _TERM_LTR] + [(s, "rtl") for s in _TERM_RTL]:
+        got = [d for s, d, ctx in _rules(css) if s == sel and not ctx]
+        if got != [{"direction": want}]:
+            errs.append(f"«{sel}» = {got} لا [{{'direction': '{want}'}}]")
+    for name, sheet in [(M.CSS_PATCH, css), *others]:
+        for s, d, ctx in _rules(sheet):
+            if name == M.CSS_PATCH and s in _TERM_LTR + _TERM_RTL and not ctx:
+                continue
+            moved = sorted(k for k in d if _SIDE.match(k)) if _TERM_BOX.search(re.split(r"[\s>+~]+", s)[-1]) else []
+            if moved:
+                errs.append(f"{name}: قاعدةٌ أخرى تنقل شاشةَ الطرفيّة أو علاماتِها ({', '.join(moved)}): «{s[-80:]}»")
+    return errs
+
+
+@check("شاشةُ الطرفيّة تنتهي قبل شريط التمرير، وعلامةُ الأمر في الهامش لا فوق النصّ [RTL-16]",
+       subject="patches/mihrab-rtl.css", reads=["patches/manifest.py", "patches/mihrab-glass.css", "patches/mihrab-identity.css"])
+def _terminal_clear_of_scrollbar():
+    css = _read(os.path.join(ROOT, M.CSS_PATCH))
+    others = tuple((n, _read(os.path.join(ROOT, n))) for n in (M.GLASS_CSS, M.IDENTITY_CSS))
+    errs = _terminal_box_errors(css, others)
+    assert not errs, f"{M.CSS_PATCH}، القسم 2 [RTL-16]: " + " · ".join(errs)
+    other = "قاعدةٌ أخرى تنقل شاشةَ الطرفيّة"
+    for what, extra, want in (
+            ("تعيد الحاويةَ يمينيّة", _RTL + ".xterm-scrollable-element { direction: rtl; }", other),
+            ("تعيد العلاماتِ يمينيّة", _RTL + ".xterm-decoration-container { direction: rtl; }", other),
+            ("تزيح الشاشةَ بهامش", _RTL + ".xterm > .xterm-screen { margin-right: 14px; }", other),
+            ("تنقل الشريطَ يسارًا", _RTL + ".xterm .xterm-scrollable-element > .xterm-scrollbar.xterm-vertical { left: 0; }", other),
+            ("داخل @media", f"@media print {{ {_TERM_LTR[0]} {{ direction: rtl; }} }}", other),
+            ("ثانيةً بالمحدِّد نفسِه", _TERM_LTR[0] + " { direction: rtl; }", "[{'direction': 'ltr'}, {'direction': 'rtl'}]")):
+        got = _terminal_box_errors(css + "\n" + extra + "\n", others)
+        assert any(want in e for e in got), f"الفحصُ لا يرى قاعدةً {what}: {got} [RTL-16]"
+    glass = ((M.GLASS_CSS, others[0][1] + "\n.monaco-workbench .xterm .xterm-scrollable-element { padding-right: 14px; }\n"),) + others[1:]
+    got = _terminal_box_errors(css, glass)
+    assert any(e.startswith(M.GLASS_CSS + ": " + other) for e in got), f"الفحصُ لا يرى قاعدةً في ورقة الزجاج تزيح الشاشة: {got} [RTL-16]"
+    assert not _terminal_box_errors(css + "\n" + _RTL + ".xterm-screen .x { margin-right: 2px; }\n", others), (
+        "الفحصُ يعدّ قاعدةً على ما بداخل الشاشة إزاحةً لها [RTL-16]")
+    missing = _unpinned("[RTL-16]", _TERM_UPSTREAM)
+    assert not missing, f"لا عقدَ [RTL-16] في UPSTREAM_CONTRACTS على {' · '.join(missing)} — لو غيّر المنبعُ الحسابَ أو الأسماءَ بقيت القاعدةُ بلا معنى"
 
 
 # ‏منقولان من css_layer.py [TST-04]: قصرُ الورقة على RTL، وانعكاسُ محرّر الدمج المقبول.

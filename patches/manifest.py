@@ -1090,6 +1090,25 @@ UPSTREAM_CONTRACTS += [
      "\tmax-width: 90vw;\n\tmax-height: 90vh;",
      "أقصى ارتفاع الحوار من الشاشة وشريطُ العنوان مخفيّ [T629]"),
 ]
+# ── شاشةُ الطرفيّة وشريطُ التمرير [RTL-16] (القسم 2): حاويتان يساريّتان لأنّ المنبع يحسب موضعَ الشاشة والعلامات من اليسار؛
+# فلو غيّر الحسابَ أو سمّى الحاويتين بغير اسميهما بقيت القاعدةُ بلا أثرٍ أو بلا معنى.
+UPSTREAM_CONTRACTS += [
+    ("src/vs/workbench/contrib/terminal/browser/terminalInstance.ts",
+     "parseInt(computedStyle.paddingRight) + this.xterm.scrollbarWidth/*scroll bar padding*/;",
+     "عددُ الأعمدة بعد طرح عرض الشريط [RTL-16]"),
+    ("src/vs/workbench/contrib/terminal/browser/media/terminal.css",
+     ".monaco-workbench .xterm .xterm-scrollable-element {\n\t/* Offset the scrollable element such that:\n"
+     "\t * - The terminal grid will be positioned to the right of the gutter\n"
+     "\t * - Elements are not hidden in the gutter */\n"
+     "\tmargin-left: calc(-1 * var(--vscode-spacing-size200));\n\tpadding-left: var(--vscode-spacing-size200);",
+     "حاويةُ التمرير باسمها وهامشها الأيسر 20px، وفيه علامةُ الأمر [RTL-16]"),
+    ("src/vs/workbench/contrib/terminal/browser/media/xterm.css",
+     ".xterm-screen .xterm-decoration-container .xterm-decoration {\n\tz-index: 6;\n\tposition: absolute;",
+     "العلاماتُ مطلقةُ الموضع في حاويتها [RTL-16]"),
+    ("src/vs/workbench/contrib/terminal/browser/xterm/decorationStyles.ts",
+     "element.style.marginLeft = `${scalar * DecorationStyles.MarginLeft}px`;",
+     "علامةُ الأمر في الهامش الأيسر بهامشٍ سالبٍ من بداية الحاوية [RTL-16]"),
+]
 # ── قوائمُ السياق على ماك [MAC-05] (‏build/patch_menu_style.py): مرساةُ المُرقِّع تحرس سطرَ الافتراض، وهذان يحرسان
 # معناه — أنّ 'native' صريحةً تبقى قائمةَ النظام، وأنّ 'custom' يعني قائمةَ محراب حتّى على ماك، وأنّ شريطَ القوائم العلويّ
 # في ماك أصليٌّ لا يقرأ الإعداد. وفحصُ ‏build/patch_menu_style.py يفرض الثلاثة.

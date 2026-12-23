@@ -126,7 +126,7 @@ def main(app_dir):
         if version != SUPPORTED_VERSION:
             fail("‏xterm " + str(version) + " لا " + SUPPORTED_VERSION + " — الرقعةُ مقيسةٌ "
                  "على هذا الإصدار وحدَه، والمُصغِّرُ يبدّل الأسماءَ بين النسخ. "
-                 "أعِد قياسَ المراسي ثمّ حدِّث SUPPORTED_VERSION.")
+                 "أعِد قياسَ المراسي، وموضعَ الشاشة والعلامات [RTL-16] في القسم 2 من mihrab-rtl.css، ثمّ حدِّث SUPPORTED_VERSION.")
     else:
         version = SUPPORTED_VERSION + " (غيرُ معلَن)"
         print("  ℹ️ لا package.json في هذه الشجرة — بوّابةُ الإصدار متخطّاةٌ بسببٍ "

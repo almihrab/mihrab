@@ -140,6 +140,16 @@
     "why": "[RTL-9] عقدُ المنبع على موضع الإغلاق يسقط ويبقى الحارسُ أخضر."
   },
   {
+    "id": "t297-contract-untagged",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/manifest.py",
+    "old": "\"عددُ الأعمدة بعد طرح عرض الشريط [RTL-16]\"",
+    "new": "\"عددُ الأعمدة بعد طرح عرض الشريط\"",
+    "expect": "لا عقدَ [RTL-16] في UPSTREAM_CONTRACTS",
+    "why": "[RTL-16] عقدُ حساب الأعمدة سقط: لو ترك المنبعُ الفراغَ في جهةٍ أخرى بقيت القاعدةُ تعالج ما لم يعد."
+  },
+  {
     "id": "t602-breakpoint-below-upstream",
     "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
     "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
@@ -520,6 +530,56 @@
     "why": "[RTL-9] الرسالةُ تحت الإغلاق."
   },
   {
+    "id": "t297-containers-back-to-rtl",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": ".monaco-workbench[dir=\"rtl\"] .xterm .xterm-scrollable-element,\n.monaco-workbench[dir=\"rtl\"] .xterm .xterm-decoration-container {\n\tdirection: ltr;\n}",
+    "new": ".monaco-workbench[dir=\"rtl\"] .xterm .xterm-scrollable-element,\n.monaco-workbench[dir=\"rtl\"] .xterm .xterm-decoration-container {\n\tdirection: rtl;\n}",
+    "expect": ".xterm-decoration-container» = [{'direction': 'rtl'}]",
+    "why": "[RTL-16] من يوحّد اتّجاهَ الطرفيّة «تنظيفًا» يعيد العيبين معًا."
+  },
+  {
+    "id": "t297-decoration-rule-dropped",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": ".monaco-workbench[dir=\"rtl\"] .xterm .xterm-scrollable-element,\n.monaco-workbench[dir=\"rtl\"] .xterm .xterm-decoration-container {",
+    "new": ".monaco-workbench[dir=\"rtl\"] .xterm .xterm-scrollable-element {",
+    "expect": ".xterm-decoration-container» = []",
+    "why": "[RTL-16] حاويةُ العلامات سقطت: علامةُ حالة الأمر فوق الحرف الأخير من سطره بدل الهامش."
+  },
+  {
+    "id": "t297-hint-content-ltr",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": ".monaco-workbench[dir=\"rtl\"] .xterm .xterm-decoration-container > .xterm-decoration {\n\tdirection: rtl;\n}\n",
+    "new": "",
+    "expect": "> .xterm-decoration» = []",
+    "why": "[RTL-16] تلميحُ الطرفيّة الفارغة يرث اليساريّةَ من حاوية العلامات فينقلب ترتيبُ جملته واختصارها. رُئي في لقطة القياس."
+  },
+  {
+    "id": "t297-screen-also-ltr",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": ".monaco-workbench[dir=\"rtl\"] .xterm-screen,\n",
+    "new": "",
+    "expect": "«.monaco-workbench[dir=\"rtl\"] .xterm-screen» = []",
+    "why": "[RTL-16] الشاشةُ نفسُها تفقد اتّجاهَها فترث اليساريّةَ من الحاوية: الأسطرُ العربيّة تُرسى يسارًا. الفحصُ يشترطها يمينيّةً مع الحاويتين."
+  },
+  {
+    "id": "t297-scrollable-rule-dropped",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": ".monaco-workbench[dir=\"rtl\"] .xterm .xterm-scrollable-element,\n.monaco-workbench[dir=\"rtl\"] .xterm .xterm-decoration-container {",
+    "new": ".monaco-workbench[dir=\"rtl\"] .xterm .xterm-decoration-container {",
+    "expect": ".xterm-scrollable-element» = []",
+    "why": "[RTL-16] حاويةُ التمرير سقطت من القاعدة: الشاشةُ تعود إلى الحافّة اليمنى وآخرُ كلّ سطرٍ تحت الشريط، ولا يكسر ذلك بناءً."
+  },
+  {
     "id": "t602-breakpoint-lower",
     "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
     "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
@@ -858,6 +918,36 @@
     "new": "            moved = []\n",
     "expect": "الفحصُ لا يرى قاعدةً تصفّر حشوتَها",
     "why": "[RTL-14] الفحصُ لا يرى قاعدةً أخرى تصفّر الحشوة."
+  },
+  {
+    "id": "t297-guard-other-rules-ignored",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "old": "            moved = sorted(k for k in d if _SIDE.match(k)) if _TERM_BOX",
+    "new": "            moved = [] if _TERM_BOX",
+    "expect": "الفحصُ لا يرى قاعدةً",
+    "why": "[RTL-16] الحارسُ يقارن القاعدةَ وحدَها ولا يرى أخرى تغلبها."
+  },
+  {
+    "id": "t297-guard-other-sheets-ignored",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "old": "    for name, sheet in [(M.CSS_PATCH, css), *others]:",
+    "new": "    for name, sheet in [(M.CSS_PATCH, css)]:",
+    "expect": "ورقة الزجاج تزيح الشاشة",
+    "why": "[RTL-16] الحارسُ لا يقرأ ورقتَي الزجاج والهويّة، وهما تُحمَّلان بعد ورقة الاتّجاه."
+  },
+  {
+    "id": "t297-guard-scrollbar-ignored",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "old": "|xterm-decoration|xterm-screen|xterm-scrollbar)",
+    "new": "|xterm-decoration|xterm-screen)",
+    "expect": "الفحصُ لا يرى قاعدةً تنقل الشريطَ يسارًا",
+    "why": "[RTL-16] الحارسُ لا يرى قاعدةً تنقل شريطَ الطرفيّة إلى اليسار، فيقع على الهامش والعلامات؛ وبقاؤه يمينًا قرارٌ كشريط المحرّر."
   },
   {
     "id": "t602-guard-any-context",

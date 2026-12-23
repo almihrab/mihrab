@@ -445,6 +445,11 @@ BUNDLE_MARKERS = [
     ("CSS60: أزرارُ الحوار تلتفّ بلا فراغ [T602]", CSS,
      "html[dir=rtl] .monaco-dialog-box:not(.align-vertical)>.dialog-buttons-row>.dialog-buttons{flex-wrap:wrap;margin-right:0}", 1),
     ("CSS60: ارتفاعُ الحوار من الظاهر [T629]", CSS, "html[dir=rtl] .monaco-dialog-modal-block .monaco-dialog-box{max-height:90dvh}", 1),
+    # القسم 2 [RTL-16]: شاشةُ الطرفيّة تنتهي قبل شريط التمرير، وعلامةُ الأمر في الهامش.
+    ("CSS2: حاويتا الطرفيّة يساريّتان فالشاشةُ قبل الشريط [RTL-16]", CSS,
+     ".monaco-workbench[dir=rtl] .xterm .xterm-scrollable-element,.monaco-workbench[dir=rtl] .xterm .xterm-decoration-container{direction:ltr}", 1),
+    ("CSS2: محتوى علامة الطرفيّة يمينيّ، ومنه تلميحُها [RTL-16]", CSS,
+     ".monaco-workbench[dir=rtl] .xterm .xterm-decoration-container>.xterm-decoration{direction:rtl}", 1),
     # إشاراتُ المرور على ماك [MAC-01]: الجهةُ من getTextInfo (لا يذكرها المنبعُ في القشرة)، وإزاحةُ شريط الأدوات معكوسة.
     ("جهةُ إشارات المرور من getTextInfo [MAC-01]", JS, ".getTextInfo?.()", 1),
     ("CSS50: شريطُ الأدوات داخل النافذة على ماك [MAC-01]", CSS,
