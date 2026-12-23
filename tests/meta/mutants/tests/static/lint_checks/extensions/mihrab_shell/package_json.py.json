@@ -190,6 +190,16 @@
     "why": "صندوقُ رسالة الالتزام ينجرف عن حجم المحرّر وحده، فتسقط حجّةُ VA-04 أنّ القياسَ خاصّيّةُ وجهٍ لا سطح؛ ولم يكن على فحص SC-01 في L0-6 مُصابٌ قبل نقله [SC-01 · TST-04]."
   },
   {
+    "id": "terminal-font-size-off-measurement",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_shell/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_shell.package_json",
+    "file": "extensions/mihrab-shell/package.json",
+    "old": "\"terminal.integrated.fontSize\": 15,",
+    "new": "\"terminal.integrated.fontSize\": 16,",
+    "expect": "والأرضيّةُ مقيسةٌ عند",
+    "why": "حجمُ خطّ الطرفيّة يتغيّر وحده، والقصُّ مقيسٌ عند 15: القيمةُ 1.5 تقصّ عند 16 في كثافتين [TY-02/ج]."
+  },
+  {
     "id": "terminal-gpu-back-on",
     "guardFile": "tests/static/lint_checks/extensions/mihrab_shell/package_json.py",
     "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_shell.package_json",
@@ -200,14 +210,54 @@
     "why": "‏`auto` هو افتراضُ المنبع بعينه، وهو ما كان مشحونًا حين بلّغ المستخدمُ عن «الحروف مقطعة». فالمُصابُ يُعيد الحالةَ المعطوبة حرفيًّا لا حالةً مخترعة، ويقيس أنّ سقوطَ المفتاح — وهو سقوطٌ لا يرمي خطأً ولا يكسر بناءً — يُحمِّر شيئًا."
   },
   {
-    "id": "terminal-line-height-to-code",
+    "id": "terminal-line-height-above-ceiling",
     "guardFile": "tests/static/lint_checks/extensions/mihrab_shell/package_json.py",
     "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_shell.package_json",
     "file": "extensions/mihrab-shell/package.json",
-    "old": "\"terminal.integrated.lineHeight\": 2.8,",
-    "new": "\"terminal.integrated.lineHeight\": 2.0,",
-    "expect": "terminal.integrated.lineHeight` = 2.0",
-    "why": "الطرفيّةُ تعرض مخرجاتٍ قد تحمل تشكيلًا، فأرضيّتُها أرضيّةُ النثر لا الكود. فصلُ الأرضيّتين لا يُنزل كلَّ سطحٍ إلى قيمة الجذر [TY-02]."
+    "old": "\"terminal.integrated.lineHeight\": 1.5,",
+    "new": "\"terminal.integrated.lineHeight\": 1.7,",
+    "expect": "فوق سقف الطرفيّة: الصفُّ 52px",
+    "why": "قيمةٌ فوق السقف بقليل: لولاها لارتخى هامشُ السقف ولم يحمرّ شيء [TY-02/ج]."
+  },
+  {
+    "id": "terminal-line-height-below-floor",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_shell/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_shell.package_json",
+    "file": "extensions/mihrab-shell/package.json",
+    "old": "\"terminal.integrated.lineHeight\": 1.5,",
+    "new": "\"terminal.integrated.lineHeight\": 1.45,",
+    "expect": "= 1.45 دون الأرضيّة المقيسة 1.5",
+    "why": "1.45 تتّسع لارتفاع الحبر حسابًا (44px فوق 40.25) وتقصّ أعلى «أٌ» فعلًا، لأنّ الحبرَ أعلى من وسط الصفّ [TY-02/ج]."
+  },
+  {
+    "id": "terminal-line-height-note-drops-unit",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_shell/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_shell.package_json",
+    "file": "extensions/mihrab-shell/package.json",
+    "old": "= floor(صندوق الحرف × القيمة)",
+    "new": "= حجم الخطّ × القيمة",
+    "expect": "لا يحمل الاشتقاقَ (ينقصه: floor(صندوق الحرف",
+    "why": "التعليقُ يعود إلى وحدة em، وهي العلّةُ التي أنتجت صفًّا 86px [TY-02/ج]."
+  },
+  {
+    "id": "terminal-line-height-to-editor-prose",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_shell/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_shell.package_json",
+    "file": "extensions/mihrab-shell/package.json",
+    "old": "\"terminal.integrated.lineHeight\": 1.5,",
+    "new": "\"terminal.integrated.lineHeight\": 2.8,",
+    "expect": "فوق سقف الطرفيّة: الصفُّ 86px",
+    "why": "قيمةُ النثر تُنسخ من المحرّر إلى الطرفيّة ووحدتُهما مختلفة: سطران في اللوحة. وهو ما كان مشحونًا [TY-02/ج]."
+  },
+  {
+    "id": "terminal-line-height-value-off-note",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_shell/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_shell.package_json",
+    "file": "extensions/mihrab-shell/package.json",
+    "old": "\"terminal.integrated.lineHeight\": 1.5,",
+    "new": "\"terminal.integrated.lineHeight\": 1.6,",
+    "expect": "ينقصه: والقيمةُ 1.6 مقيسةٌ",
+    "why": "القيمةُ تتغيّر داخل الحدّين والتعليقُ يصف 1.5. والبحثُ عن الرقم مفردًا كان يمرّ لأنّ 1.6 مذكورةٌ فيه بديلًا مرفوضًا [TY-02/ج]."
   },
   {
     "id": "tst04-dr05-editor-gpu-dropped",
@@ -278,6 +328,16 @@
     "new": "\"terminal.integrated.fontSize\": 14,",
     "expect": "≠ `editor.fontSize`",
     "why": "[VA-04] الطرفيّةُ على حجم المنبع والمحرّرُ على المقيس: العجزُ خاصّيّةُ وجهٍ، والوجهُ واحدٌ في السطحين."
+  },
+  {
+    "id": "terminal-import-text-stale",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_shell/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_shell.package_json",
+    "file": "extensions/mihrab-welcome/import-settings.js",
+    "old": "دون ‎1.5‎ يُقصّ أعلى التشكيل",
+    "new": "دون ‎2.8‎ يُقصّ أعلى التشكيل",
+    "expect": "لا يقول للمستخدم حدَّ الطرفيّة المقيس 1.5",
+    "why": "شاشةُ الاستيراد تقول للمستخدم حدًّا غيرَ المقيس فيُبقي سطرين في اللوحة [TY-02/ج]."
   },
   {
     "id": "def01-network-off-old-key",
@@ -388,6 +448,66 @@
     "new": "\"plainInkEm\": 1.86,",
     "expect": "لا يطابق قياسَه",
     "why": "الأرضيّةُ تُشتقّ من البكسلات المقيسة؛ تعديلُ الـem باليد لتمرير قيمةٍ أكثف يكسر الصلةَ بالقياس دون أن يلاحظ أحد [TY-02]."
+  },
+  {
+    "id": "terminal-measurement-clip-negative",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_shell/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_shell.package_json",
+    "file": "tests/dx/arabic_ink.measured.json",
+    "old": "\"1.55\": { \"rowPx\": 48, \"clippedTopDevicePx\": [0, 0, 0] }",
+    "new": "\"1.55\": { \"rowPx\": 48, \"clippedTopDevicePx\": [0, 0, -1] }",
+    "expect": "قصٌّ سالبٌ عند 1.55",
+    "why": "إزاحةٌ من أداة القياس تُنسخ مكان عدد البكسلات المقصوصة [TY-02/ج]."
+  },
+  {
+    "id": "terminal-measurement-clip-zeroed",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_shell/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_shell.package_json",
+    "file": "tests/dx/arabic_ink.measured.json",
+    "old": "\"1.45\": { \"rowPx\": 44, \"clippedTopDevicePx\": [1, 1, 1] }",
+    "new": "\"1.45\": { \"rowPx\": 44, \"clippedTopDevicePx\": [0, 0, 0] }",
+    "expect": "ينقصه: و1.4 تقصّ",
+    "why": "القصُّ المقيس يُصفَّر باليد فتنزل الأرضيّةُ إلى 1.45 وهي تقصّ [TY-02/ج]."
+  },
+  {
+    "id": "terminal-measurement-density-dropped",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_shell/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_shell.package_json",
+    "file": "tests/dx/arabic_ink.measured.json",
+    "old": "\"1.5\": { \"rowPx\": 46, \"clippedTopDevicePx\": [0, 0, 0] }",
+    "new": "\"1.5\": { \"rowPx\": 46, \"clippedTopDevicePx\": [0, 0] }",
+    "expect": "لا يغطّي كثافاتِ الشاشة كلَّها",
+    "why": "قيمةٌ تُعدّ سليمةً وكثافةٌ لم تُقَس عندها [TY-02/ج]."
+  },
+  {
+    "id": "terminal-measurement-floor-not-bracketed",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_shell/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_shell.package_json",
+    "file": "tests/dx/arabic_ink.measured.json",
+    "old": "\"1.4\": { \"rowPx\": 43, \"clippedTopDevicePx\": [1, 2, 2] }",
+    "new": "\"1.4\": { \"rowPx\": 43, \"clippedTopDevicePx\": [0, 0, 0] }",
+    "expect": "لا يحصر الأرضيّة بين",
+    "why": "قيمةٌ أصغر تُسجَّل سليمةً تحت أخرى تقصّ: قياسٌ متناقضٌ تنزل به الأرضيّةُ إلى 1.4 [TY-02/ج]."
+  },
+  {
+    "id": "terminal-measurement-missing",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_shell/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_shell.package_json",
+    "file": "tests/dx/arabic_ink.measured.json",
+    "old": "\"_terminal_measurement\": {",
+    "new": "\"_terminal_measured\": {",
+    "expect": "لا `_terminal_measurement` في",
+    "why": "سندُ الأرضيّة يُحذف أو يُعاد اسمُه، فيُقال السببُ لا KeyError [TY-02/ج]."
+  },
+  {
+    "id": "terminal-measurement-row-hand-edited",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_shell/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_shell.package_json",
+    "file": "tests/dx/arabic_ink.measured.json",
+    "old": "\"1.5\": { \"rowPx\": 46,",
+    "new": "\"1.5\": { \"rowPx\": 42,",
+    "expect": "القياسُ يُعاد ولا يُعدَّل باليد",
+    "why": "ارتفاعُ الصفّ يُكتب باليد ليطابق المحرّر فيسقط سندُ الأرضيّة [TY-02/ج]."
   },
   {
     "id": "tst04-ty02-composed-ink-hand-edited",

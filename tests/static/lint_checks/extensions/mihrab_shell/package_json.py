@@ -16,6 +16,7 @@
 """
 import copy
 import json
+import math
 import os
 import re
 
@@ -592,10 +593,10 @@ def _npm_online_default():
 
 
 # ‏منقولةٌ من نقطة الدخول [TST-04]: طباعةُ السطر وحجمُ الخطّ واتّجاهُ المحرّر والطرفيّةُ ومؤشّرُ المحادثة والمظهرُ الزجاجيّ.
-@check("طباعة السطر [TY-02 · DR-05]: سطرُ الكود يتّسع للهمزة وسطرُ النثر للتشكيل + قفل مسار GPU",
-       subject="extensions/mihrab-shell/package.json", reads=["tests/apply/snapshot/src/vs/editor/common/config/editorOptions.ts", "tests/dx/arabic_ink.measured.json"])
+@check("طباعة السطر [TY-02 · DR-05]: سطرُ الكود يتّسع للهمزة وسطرُ النثر للتشكيل، وصفُّ الطرفيّة بوحدتها + قفل مسار GPU",
+       subject="extensions/mihrab-shell/package.json", reads=["extensions/mihrab-welcome/import-settings.js", "tests/apply/snapshot/src/vs/editor/common/config/editorOptions.ts", "tests/dx/arabic_ink.measured.json"])
 def _line_height_and_gpu():
-    """يحرس رقمين لكلٍّ منهما اشتقاقٌ مكتوب، لا ذوقٌ ولا نسخٌ يدويّ.
+    """يحرس أرقامًا لكلٍّ منها اشتقاقٌ مكتوب، لا ذوقٌ ولا نسخٌ يدويّ.
 
     **‏`editor.lineHeight`** مشتقٌّ من مدى الحبر العربيّ المقيس، ويُقرأ من المصدر
     الواحد `tests/dx/arabic_ink.measured.json` لا من رقمٍ منسوخٍ هنا. والرقمُ السابق
@@ -611,6 +612,9 @@ def _line_height_and_gpu():
 
     والحارسُ **ذو حدّين**: أرضيّةٌ تمنع القصّ، وسقفٌ يمنع الاتّجاهَ الآخر. حارسٌ أُحاديٌّ
     يدفع الرقمَ صعودًا بلا ثمنٍ مرئيّ، وكلُّ زيادةٍ فوق الحاجة أسطرٌ تخرج من الشاشة.
+
+    **‏`terminal.integrated.lineHeight`** مضاعِفُ صندوق الحرف لا em، فحدّاه من قياس
+    الطرفيّة نفسِها (‏`_terminal_measurement`)، والقياسُ مربوطٌ بحجم خطّها.
 
     **‏`experimentalGpuAcceleration`** يُقفَل على `off`: طبقةُ GPU المنبعيّة بلا أيّ معالجة
     اتّجاه، والحمايةُ اليومَ ظرفيّةٌ («مطفأٌ افتراضيًّا في المنبع») لا بنيويّة. ويومَ يقلب
@@ -700,13 +704,53 @@ def _line_height_and_gpu():
         "‏`_comment_line_height` لا يحمل الاشتقاقَ كاملًا (ينقصه: " + " · ".join(missing_note) +
         ") — الرقمُ بلا سندِه يصير ذوقًا [TY-02]")
 
-    # **الاشتقاقُ يسري على كلّ سطحٍ يعرض عربيّةً بالوجه نفسِه، لا على المحرّر وحدَه.**
-    # الطرفيّةُ افتراضُها المنبعيّ ‎1‎ (نصفُ ما يحتاجه الحبر) — فسطرٌ ضيّقٌ فيها يقصّ
-    # العربيّةَ في مخرجات البرامج.
+    # **الطرفيّةُ بوحدةٍ أخرى** [TY-02/ج]: ‏`floor(صندوق الحرف × القيمة)`، والصندوقُ ‎2.07em‎.
+    # كان الحارسُ يقارن قيمتَها بأرضيّة المحرّر (em) وبلا سقف، فلم يقبل دون ‎2.683‎
+    # وبقيت ‎2.8‎: صفٌّ ‎86px‎ وسطران في اللوحة. فالحدّان من قياس الطرفيّة نفسِها: أصغرُ قيمةٍ لا تقصّ، و‎10٪‎ فوقها.
+    term = ink.get("_terminal_measurement")
+    assert term, "لا `_terminal_measurement` في arabic_ink.measured.json — ارتفاعُ صفّ الطرفيّة بلا سند [TY-02/ج]"
+    table = {float(k): v for k, v in term["byLineHeight"].items()}
+    for value, row in table.items():
+        want_row = math.floor(term["charBoxPx"] * value)
+        assert row["rowPx"] == want_row, (
+            f"صفُّ الطرفيّة عند {value} مكتوبٌ {row['rowPx']}px وfloor({term['charBoxPx']} × "
+            f"{value}) = {want_row}px — القياسُ يُعاد ولا يُعدَّل باليد [TY-02/ج]")
+        assert len(row["clippedTopDevicePx"]) == len(term["devicePixelRatios"]), (
+            f"قياسُ القصّ عند {value} لا يغطّي كثافاتِ الشاشة كلَّها [TY-02/ج]")
+        assert min(row["clippedTopDevicePx"]) >= 0, (
+            f"قصٌّ سالبٌ عند {value} — العددُ بكسلاتٌ مقصوصة لا إزاحة [TY-02/ج]")
+    clean = [v for v, row in table.items() if not any(row["clippedTopDevicePx"])]
+    cut = [v for v, row in table.items() if any(row["clippedTopDevicePx"])]
+    assert clean and cut and max(cut) < min(clean), (
+        "قياسُ الطرفيّة لا يحصر الأرضيّة بين قيمةٍ تقصّ وأخرى لا تقصّ [TY-02/ج]")
+    term_floor = min(clean)
     tlh = defaults.get("terminal.integrated.lineHeight")
-    assert isinstance(tlh, (int, float)) and tlh >= MIN_LINE_HEIGHT, (
-        f"‏`terminal.integrated.lineHeight` = {tlh!r} دون الأرضيّة المشتقّة {MIN_LINE_HEIGHT} "
-        f"— يُقصّ التشكيلُ في مخرجات الطرفيّة [TY-02]")
+    assert isinstance(tlh, (int, float)) and tlh >= term_floor, (
+        f"‏`terminal.integrated.lineHeight` = {tlh!r} دون الأرضيّة المقيسة {term_floor} "
+        f"— يُقصّ أعلى التشكيل في مخرجات الطرفيّة [TY-02/ج]")
+    assert tlh <= term_floor * MAX_INK_HEADROOM, (
+        f"‏`terminal.integrated.lineHeight` = {tlh!r} فوق سقف الطرفيّة: الصفُّ "
+        f"{math.floor(term['charBoxPx'] * tlh)}px، والسقفُ {term_floor * MAX_INK_HEADROOM:.2f}. "
+        f"القيمةُ مضاعِفُ صندوق الحرف لا em كالمحرّر، "
+        f"والزيادةُ أسطرٌ تخرج من اللوحة [TY-02/ج]")
+    tfs = defaults.get("terminal.integrated.fontSize")
+    assert tfs == term["atFontSizePx"], (
+        f"‏`terminal.integrated.fontSize` = {tfs!r} والأرضيّةُ مقيسةٌ عند "
+        f"{term['atFontSizePx']} — يُعاد قياسُ الطرفيّة عند الحجم الجديد [TY-02/ج]")
+    tnote = str(defaults.get("_comment_terminal_line_height", ""))
+    # عباراتٌ لا أرقامٌ مفردة: «1.4» جزءٌ من «1.45»، و«1.5» كثافةُ شاشةٍ أيضًا.
+    missing_tnote = [t for t in (f"والقيمةُ {tlh} مقيسةٌ", f"و{max(cut)} تقصّ",
+                                 f"صفٌّ {math.floor(term['charBoxPx'] * tlh)}px",
+                                 f"{term['charBoxPx']}px في", "floor(صندوق الحرف × القيمة)")
+                     if t not in tnote]
+    assert not missing_tnote, (
+        "‏`_comment_terminal_line_height` لا يحمل الاشتقاقَ (ينقصه: " +
+        " · ".join(missing_tnote) + ") [TY-02/ج]")
+    # وشاشةُ استيراد الإعدادات تقول الحدَّ للمستخدم حين تعارض قيمتُه قيمتَنا.
+    impact = _read(os.path.join(ROOT, "extensions", "mihrab-welcome", "import-settings.js"))
+    tline = impact.partition('"terminal.integrated.lineHeight":')[2].partition('",')[0]
+    assert f"دون ‎{term_floor}‎" in tline, (
+        f"‏`import-settings.js` لا يقول للمستخدم حدَّ الطرفيّة المقيس {term_floor} [TY-02/ج]")
 
     gpu = defaults.get("editor.experimentalGpuAcceleration")
     assert gpu == "off", (
