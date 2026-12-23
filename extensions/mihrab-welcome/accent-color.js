@@ -91,6 +91,8 @@ const THEMES = {
     // ‏[THM-01c] شريطا السطر (‏BAND_KEYS: نطاقُ البحث في التحديد، وشريطُ السطر الذي يُنتقل إليه)، يُرسَمان تحت الطبقات. لونُهما
     // في السمة ‏[THM-01c-2]، وتكتبهما الأداةُ فوق المحرّر المخصَّص بكثافةٍ له، أو بلونٍ بديل (‏bandsFor) ‏[THM-01c-3].
     bands: ["#0A0B1098", "#687AB124"],
+    // ‏[THM-01c-4] النتيجةُ الحاليّة: لونُها المُصمَت (‏editor.findMatchBackground) وإطارُها (‏editor.findMatchBorder) — يُقاس عليهما الشريطان.
+    findMatch: ["#6B5420", "#E3BE68"],
   },
   light: {
     label: "محراب الفاتحة",
@@ -109,6 +111,7 @@ const THEMES = {
     editorToward: "#FFFFFF",
     layers: ["#0F7C6E1F", "#0F7C6E1F", "#0F7C6E1F", "#0F7C6E1F", "#0F7C6E40", "#0F7C6E26", "#C79A3E59"],
     bands: ["#98B2CD30", "#FDFF0020"],
+    findMatch: ["#E3BE68", "#8A5A0E"],
   },
 };
 
@@ -990,6 +993,13 @@ function deltaE(a, b) {
 // منطقة البحث ما يبقى منه تحتها في السمة إن كان أدنى (ربعُه في الداكنة؛ والحارسُ لا يشترط فيها شيئًا).
 const BAND_DE_MIN = 5;
 const BAND_SELECTION_KEEP = 0.65;
+// ‏[THM-01c-4] وباقي شروط الحارس، بأسمائها فيه (قرارُ المالك 2026-12-23): بقيّةُ النتائج تُرى فوق شريط السطر (‏BAND_OTHER_MIN) وإطارُ
+// النتيجة الحاليّة كذلك (‏NON_TEXT) — الشرط 1؛ وشريطُ السطر عن منطقة البحث (‏BAND_DE_SCOPE) — 4؛ وكلٌّ من الشريطين عن بقيّة النتائج
+// والحاليّة والتحديد (‏BAND_DE_ACCENT) — 6 (وللكود، شقِّه الآخر، حدُّ الأداة النسبيّ: ‏bandsFor). لا تكاد تحسم إلّا على الأصفر الصارخ في الفاتحة.
+const BAND_OTHER_MIN = 1.25;
+const NON_TEXT = 3;
+const BAND_DE_SCOPE = 3;
+const BAND_DE_ACCENT = 10;
 // والتحديدُ غيرُ النشِط كالحارس، احتياطًا: لم يحسم الكثافةَ على محرّرٍ من شبكةٍ بخطوة ‎0x11‎ (‎5563‎ محرّرًا) — النشِطُ أشدُّ دائمًا.
 const SELECTION_KEYS = ["editor.selectionBackground", "editor.inactiveSelectionBackground"];
 const bandFloorsMemo = new WeakMap();
@@ -1005,17 +1015,21 @@ function selectionKept(S, band, editor) {
 
 /**
  * ‏[THM-01c-3] خلفيّتا الشريطين (‏BAND_KEYS) فوق المحرّر ‏`editor`، بعد طبقاته ‏`L` (وهي لا تُقاس بهما: ‏LAYER_PAINTS بلا شريط).
- * كثافاتُ الشريط المقبولة ما يتميّز بها (‏BAND_DE_MIN): عن المحرّر، ولشريط السطر عن السطر الحاليّ ‏`line` وفوقه عنه — وليست
+ * كثافاتُ الشريط المقبولة ما يتميّز بها (‏BAND_DE_MIN): عن المحرّر، ولشريط السطر عن السطر الحاليّ ‏`line` وفوقه عنه، ولا يختلط بها
+ * بألوان النتائج والتحديد، ولا تختفي النتائجُ فوق شريط السطر (‏apart) ‏[THM-01c-4] — وليست
  * متّصلة: شريطُ السطر يمرّ قربَ السطر الحاليّ ثمّ يتجاوزه. لكلٍّ منهما لونُ السمة بأخفّ كثافةٍ مقبولةٍ تُبلغه فرقَه عن المحرّر في السمة
  * (‏ΔE)، أو بأكثفها إن لم يبلغه. فإن لم يُقبَل منه شيءٌ ولو مُصمَتًا (منطقةُ البحث الكحليّةُ على محرّرٍ شبهِ أسود، وشريطُ السطر
  * الزبديُّ على الأصفر)، أو كان أخفُّ المقبول منه يُخفي التحديدَ تحته والبديلُ يُبقي منه أكثر، فاللونُ ‏theme.hoverToward بأخفّ كثافةٍ مقبولة: أفتحُ في
- * الداكنة وأغمقُ في الفاتحة (قرارُ المالك: «ولو صار أفتحَ من المحرّر الأسود»). ويُخفَّف أوّلًا إلى أكثف مقبولٍ لا يُخفي التحديد.
+ * الداكنة وأغمقُ في الفاتحة (قرارُ المالك: «ولو صار أفتحَ من المحرّر الأسود»). ‏[THM-01c-4] وبالقاعدة نفسِها ‏theme.editorToward إن لم يصلح
+ * البديلُ كذلك، بأخفّ كثافةٍ تُبلغه فرقَ السمة: على أكثر الأصفر الصارخ لا تُرى بقيّةُ النتائج فوق شريطٍ أسودَ خفيف، والكثيفُ يُخفي التحديد،
+ * فيصير الشريطُ أبيض (قرارُ المالك 2026-12-24، استثناءً من «أغمقُ في الفاتحة»). ويُخفَّف أوّلًا إلى أكثف مقبولٍ لا يُخفي التحديد.
  * ثمّ يُخفَّف إلى الكثافة المقبولة التالية، أظهرُهما نسبةً إلى ما بدأ يطلبه، ما دام أحدُهما يُخفي التحديد أو سببًا (الكودُ بلاه
  * أعلى) في تراكبٍ (‏BAND_PAINTS) أضعفُ الكود فيه دون حدّه. حدُّ التراكب: ما هو عليه في السمة ناقصَ هامشه، أو ما هو عليه هنا بلا
  * الشريطين ناقصَ ما يُنزله الشريطان في السمة وهامشِه — أيُّهما أدنى: فالشريطُ لا يُنزل الكودَ فوق محرّرٍ أكثرَ ممّا يُنزله في السمة.
  * ولا ينزل شريطٌ عن أخفّ مقبول: يبقى عنده ما عَلِق دون حدّه، كالطبقة عند ‎01‎ — وهو في أكثر المحرّرات الداكنة (158 من 210
  * في العيّنة، وسيطُ العجز ‎0.38‎): شريطُ السطر عند أخفّ ما يميّزه عن السطر الحاليّ، وقرارُ المالك أن يُقدَّم تميّزُه (2026-12-22).
- * فإن لم يُقبَل شيءٌ من اللونين فلونُ السمة بكثافتها. ثمّ يُرفع كلٌّ ما لم يَصِر به شريطٌ فوق أخفّ مقبوله في حالٍ يُخفَّف لها: فيبقى كلٌّ عند أخفّ مقبوله أو سليمًا.
+ * فإن لم يُقبَل شيءٌ من الألوان الثلاثة فلونُ السمة بكثافتها. ثمّ يُرفع كلٌّ ما لم يَصِر به شريطٌ فوق أخفّ مقبوله في حالٍ يُخفَّف لها: فيبقى كلٌّ عند أخفّ مقبوله أو سليمًا.
+ * وآخرًا ‏[THM-01c-4] تُرفع منطقةُ البحث ما لم يتميّز عنها شريطُ السطر (‏#FFFF44 وحدَه على شبكةٍ بخطوة ‎0x11‎: بايتٌ واحد).
  */
 function bandsFor(editor, theme, L, line) {
   let F = bandFloorsMemo.get(theme);
@@ -1036,20 +1050,36 @@ function bandsFor(editor, theme, L, line) {
     const v = hex(k, a, c), d = seen(k, a, c);
     return k === BAND_KEYS[1] ? Math.min(d, deltaE(layerOver(v, editor), line), deltaE(layerOver(v, line), line)) : d;
   };
-  const accepted = (k, c) => { const r = []; for (let a = 1; a < 256; a++) if (distinct(k, a, c) >= BAND_DE_MIN) r.push(a); return r; };
+  const [SCOPE, RANGE] = BAND_KEYS, OTHER = "editor.findMatchHighlightBackground";
+  const accents = [layerOver(L[OTHER], editor), theme.findMatch[0], layerOver(L[SELECTION_KEYS[0]], editor)];
+  // الشرطان 1 و6.
+  const apart = (k, a, c) => {
+    const g = layerOver(hex(k, a, c), editor);
+    return accents.every((x) => deltaE(g, x) >= BAND_DE_ACCENT)
+      && (k !== RANGE || (contrast(layerOver(L[OTHER], g), g) >= BAND_OTHER_MIN && contrast(theme.findMatch[1], g) >= NON_TEXT));
+  };
+  const accepted = (k, c) => {
+    const r = [];
+    for (let a = 1; a < 256; a++) if (distinct(k, a, c) >= BAND_DE_MIN && apart(k, a, c)) r.push(a);
+    return r;
+  };
   const hidesAt = (k, a, c = col[k]) => selectionKept(B, hex(k, a, c), editor) < F.keep[BAND_KEYS.indexOf(k)];
   BAND_KEYS.forEach((k, i) => {
     const target = deltaE(layerOver(theme.bands[i], theme.editor), theme.editor);
     let c = theme.bands[i].slice(0, 7), r = accepted(k, c), want = Math.max(BAND_DE_MIN, target);
     norm[k] = target;
-    if (!r.length || hidesAt(k, r[0], c)) {
-      // والبديلُ إن أبقى من التحديد أكثرَ ممّا يُبقيه لونُ السمة بأخفّ مقبوله (مراجعةُ الشيفرة: لا يُختار أسوأ).
-      const alt = accepted(k, theme.hoverToward), kept = (cc, a) => selectionKept(B, hex(k, a, cc), editor);
-      if (alt.length && (!r.length || kept(theme.hoverToward, alt[0]) > kept(c, r[0]))) {
-        c = theme.hoverToward; r = alt; want = norm[k] = BAND_DE_MIN;
+    // والبديلُ إن أبقى من التحديد أكثرَ ممّا يُبقيه لونُ السمة بأخفّ مقبوله (مراجعةُ الشيفرة: لا يُختار أسوأ).
+    const kept = (cc, a) => selectionKept(B, hex(k, a, cc), editor);
+    for (const cc of [theme.hoverToward, theme.editorToward]) {
+      if (r.length && !hidesAt(k, r[0], c)) break;
+      const alt = accepted(k, cc);
+      if (alt.length && (!r.length || kept(cc, alt[0]) > kept(c, r[0]))) {
+        c = cc; r = alt;
+        // والأبيضُ على الأصفر بفرق السمة لا بأخفّ مقبول: ‏ΔE76 يبالغ في فروق الأصفر المشبع، فأخفُّه لا تكاد العينُ تراه (قرارُ المالك 2026-12-24).
+        want = norm[k] = cc === theme.editorToward ? Math.max(BAND_DE_MIN, target) : BAND_DE_MIN;
       }
     }
-    // لا يُقبل لونٌ منهما (لا يقع بسمتَي محراب على شبكةٍ بخطوة ‎0x11‎): لونُ السمة بكثافتها، لا مُصمَتًا يغطّي التحديد.
+    // لا يُقبل لونٌ منها (لا يقع بسمتَي محراب على شبكةٍ بخطوة ‎0x11‎): لونُ السمة بكثافتها، لا مُصمَتًا يغطّي التحديد.
     if (!r.length) r = [parseInt(theme.bands[i].slice(7), 16)];
     col[k] = c; ok[k] = r;
     let j = r.findIndex((a) => seen(k, a) >= want);
@@ -1089,6 +1119,14 @@ function bandsFor(editor, theme, L, line) {
       if (BAND_KEYS.some((x) => at[x] > 0 && bad(x))) { set(k, prev); break; }
     }
   }
+  // الشرط 4: شريطُ السطر عن منطقة البحث، وفوقها عنها. ولا يُسأل هنا عن التحديد تحتها: الرفعُ بايتٌ أو اثنان، وظهورُه بعده فوق حدّه بهامش (يقيسه الاختبار).
+  const scopeApart = () => {
+    const g = layerOver(B[SCOPE], editor);
+    return Math.min(deltaE(layerOver(B[RANGE], editor), g), deltaE(layerOver(B[RANGE], g), g)) >= BAND_DE_SCOPE;
+  };
+  const from = at[SCOPE];
+  while (!scopeApart() && at[SCOPE] < ok[SCOPE].length - 1) set(SCOPE, at[SCOPE] + 1);
+  if (!scopeApart()) set(SCOPE, from); // لا كثافةَ تميّزهما (لا يقع على الشبكة): لا منطقةَ مُصمَتةٌ تغطّي الكود
   return Object.fromEntries(BAND_KEYS.map((k) => [k, B[k]]));
 }
 
@@ -1695,6 +1733,10 @@ module.exports = {
   BAND_PAINTS,
   BAND_DE_MIN,
   BAND_SELECTION_KEEP,
+  BAND_OTHER_MIN,
+  NON_TEXT,
+  BAND_DE_SCOPE,
+  BAND_DE_ACCENT,
   deltaE,
   LAYER_STACKS,
   STACK_KEYS,
