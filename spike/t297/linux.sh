@@ -1,6 +1,7 @@
 set -uo pipefail
-mkdir -p out unz; T=$(find art -name '*.tar.gz' | head -1); tar -xzf "$T" -C unz; J=$(find unz -path '*resources/app/product.json' | head -1); A=$(dirname "$(dirname "$(dirname "$J")")")
+mkdir -p out unz; find art -type f | tee out/files.txt; T=$(find art -name '*.tar.gz' ! -name '*server*' ! -name '*reh*' ! -name '*web*' ! -name '*cli*' | head -1); echo "TAR $T"; tar -xzf "$T" -C unz; J=$(find unz -path '*resources/app/product.json' | head -1); A=$(dirname "$(dirname "$(dirname "$J")")")
 EXE=$(find "$A" -maxdepth 1 -type f -perm -u+x ! -name '*.so*' ! -name 'chrome*' -printf '%s %p\n' | sort -rn | head -1 | cut -d' ' -f2-)
+echo "EXE=$EXE"; [ -n "$EXE" ] || { find unz -maxdepth 3 | head -40; exit 1; }
 export DISPLAY=:99; Xvfb :99 -screen 0 1280x800x24 & sleep 2; openbox & sleep 1
 W=$HOME/ws; mkdir -p "$W"; echo x > "$W/a.txt"; P=9800
 D='"workbench.startupEditor":"none","update.mode":"none","telemetry.telemetryLevel":"off","security.workspace.trust.enabled":false'
