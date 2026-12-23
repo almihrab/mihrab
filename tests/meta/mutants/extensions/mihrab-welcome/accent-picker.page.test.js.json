@@ -770,6 +770,116 @@
     "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
   },
   {
+    "id": "t13-page-bands-also-alone",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "    if (bands.length && (sel.length || find.length)) out.push(COPY.edBandsAlso",
+    "new": "    if (bands.length) out.push(COPY.edBandsAlso",
+    "expect": "الشريطان المتروكان لم يُقالا بكلّ ما كتبه",
+    "why": "[T13] جملةُ الشريطين المقصَّرة وحدها: لا جملةَ قبلها قالت أين كتب وما يبقى على السمة.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
+  },
+  {
+    "id": "t13-page-bands-also-long",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "لأنّك كتبتَ منهما: {keys}؛ احذف ما كتبتَه ليتبعاه.",
+    "new": "لأنّك كتبتَ منهما بنفسك في ‎workbench.colorCustomizations‎: {keys}؛ احذف ما كتبتَه ليتبعاه.",
+    "expect": "جملةُ المجموعتين وجملةُ الشريطين المقصَّرة",
+    "why": "[T13] جملةُ الشريطين بعد جملة مجموعةٍ تعود إلى صيغتها الطويلة: لا تُطيل الرسالة في أسوأ توليفة فلا يراها حدُّ الطول.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
+  },
+  {
+    "id": "t13-page-bands-also-never",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "    if (bands.length && (sel.length || find.length)) out.push(COPY.edBandsAlso",
+    "new": "    if (false) out.push(COPY.edBandsAlso",
+    "expect": "ترتيبُ الجمل حين يُترك كلُّ شيء",
+    "why": "[T13] جملةُ الشريطين لا تُقصَّر أبدًا: تعيد ما قالته جملةُ المجموعة قبلها.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
+  },
+  {
+    "id": "t13-page-bands-also-sel-only",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "    if (bands.length && (sel.length || find.length)) out.push(COPY.edBandsAlso",
+    "new": "    if (bands.length && sel.length) out.push(COPY.edBandsAlso",
+    "expect": "الشريطان بعد البحث المتروك لم يُقصَّرا",
+    "why": "[T13] بعد جملة البحث المتروك تُعاد جملةُ الشريطين كاملة.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
+  },
+  {
+    "id": "t13-page-bands-also-them",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "لأنّك كتبتَ منهما: {keys}",
+    "new": "لأنّك كتبتَ منها: {keys}",
+    "expect": "جملةُ المجموعتين وجملةُ الشريطين المقصَّرة",
+    "why": "[T13] ضميرُ الشريطين في الجملة المقصَّرة: «منهما» لا «منها».",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
+  },
+  {
+    "id": "t13-page-length-cap",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "    if (keys.length) out.push(keys.length === 1",
+    "new": "    if (keys.length) out.push(COPY.edBandsLeft.replace('{keys}', list(keys)));\n    if (keys.length) out.push(keys.length === 1",
+    "expect": "(الحدّ 1100)",
+    "why": "[T13] جملةٌ زائدةٌ في الرسالة تُطيلها فوق حدّها ولا يراها اختبارٌ غيرُه.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
+  },
+  {
+    "id": "t13-page-selfind-keys-sel",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "replace('{keys}', list([...sel, ...find])));",
+    "new": "replace('{keys}', list(sel)));",
+    "expect": "لم يتجدّد مع الملفّ، أو قيل تحديدُ الطرفيّة بغير شرطَيه",
+    "why": "[T13] الجملةُ الواحدة بمفاتيح التحديد وحدها: لا يعرف ما كتبه من البحث.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
+  },
+  {
+    "id": "t13-page-selfind-results",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "وتظليلُ الكلمة ونتائجُ البحث، لأنّك",
+    "new": "وتظليلُ الكلمة، لأنّك",
+    "expect": "جملةُ المجموعتين وجملةُ الشريطين المقصَّرة",
+    "why": "[T13] جملةُ المجموعتين معًا تُسقط نتائجَ البحث وفيها مفاتيحُه.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
+  },
+  {
+    "id": "t13-page-selfind-split",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "    if (sel.length && find.length) out.push(COPY.edSelFindLeft",
+    "new": "    if (false) out.push(COPY.edSelFindLeft",
+    "expect": "لم يتجدّد مع الملفّ، أو قيل تحديدُ الطرفيّة بغير شرطَيه",
+    "why": "[T13] المجموعتان متروكتان معًا: لا تُقال جملتُهما الواحدة، فتغيب نتائجُ البحث.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
+  },
+  {
+    "id": "t13-page-selfind-term",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "COPY.edSelFindLeft.replace('{term}', selTerm)",
+    "new": "COPY.edSelFindLeft.replace('{term}', '')",
+    "expect": "ترتيبُ الجمل حين يُترك كلُّ شيء",
+    "why": "[T13] الجملةُ الواحدة لا تقول تحديدَ الطرفيّة: لا يعرف أنّه يتبع بحذف ما كتبه.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
+  },
+  {
+    "id": "t13-page-selfind-term-after-keys",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "  edSelFindLeft: \"و{where}لا يتبعه التحديدُ وتظليلُ الكلمة ونتائجُ البحث، لأنّك كتبتَ منها بنفسك في ‎workbench.colorCustomizations‎: {keys}. وما لم تكتبه منها يبقى على ألوان السمة وقد لا يظهر جيّدًا فوق لونك؛ احذف ما كتبتَه لتتبعه كلُّها{term}.\",",
+    "new": "  edSelFindLeft: \"و{where}لا يتبعه التحديدُ وتظليلُ الكلمة ونتائجُ البحث، لأنّك كتبتَ منها بنفسك في ‎workbench.colorCustomizations‎: {keys}{term}. وما لم تكتبه منها يبقى على ألوان السمة وقد لا يظهر جيّدًا فوق لونك؛ احذف ما كتبتَه لتتبعه كلُّها.\",",
+    "expect": "تحديدُ الطرفيّة داخل «كتبتَ منها»",
+    "why": "[T13] تحديدُ الطرفيّة بعد المفاتيح في جملة المجموعتين معًا: صار ممّا «كتبتَ منها» ولم يكتبه.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
+  },
+  {
     "id": "t202-page-bg-sentence-always",
     "file": "extensions/mihrab-welcome/accent-picker.js",
     "old": "    const bgSentence = termBg && (term || !tsMine);",
@@ -812,10 +922,10 @@
   {
     "id": "t202-page-where-after-verb",
     "file": "extensions/mihrab-welcome/accent-picker.js",
-    "old": "edSelLeft: \"و{where}لا يتبعه التحديدُ",
-    "new": "edSelLeft: \"ولا يتبعه{where} التحديدُ",
+    "old": "edSelFindLeft: \"و{where}لا يتبعه التحديدُ",
+    "new": "edSelFindLeft: \"ولا يتبعه{where} التحديدُ",
     "expect": "اسمُ السمة ليس قبل الفعل في الجملة الأولى",
-    "why": "[T16] اسمُ السمة بين الفعل وفاعله في جملة التحديد حين تأتي أوّلًا: «ولا يتبعهفي الداكنة التحديدُ».",
+    "why": "[T16] اسمُ السمة بين الفعل وفاعله في الجملة الأولى حين تُترك المجموعتان: «ولا يتبعهفي الداكنة التحديدُ».",
     "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
     "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
   },
@@ -902,8 +1012,8 @@
   {
     "id": "thm01b-page-sel-no-term",
     "file": "extensions/mihrab-welcome/accent-picker.js",
-    "old": ".replace('{term}', tsMine || term || termBg ? '' : COPY.edSelTerm)",
-    "new": ".replace('{term}', '')",
+    "old": "const selTerm = tsMine || term || termBg ? '' : COPY.edSelTerm;",
+    "new": "const selTerm = '';",
     "expect": "التحديدُ متروكٌ وقيل يتبع",
     "why": "[THM-01b] مجموعةُ التحديد متروكة: لا يُقال إنّ تحديدَ الطرفيّة لا يتبع أيضًا.",
     "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
@@ -912,8 +1022,8 @@
   {
     "id": "thm01b-page-sel-term-ts-mine",
     "file": "extensions/mihrab-welcome/accent-picker.js",
-    "old": ".replace('{term}', tsMine || term || termBg ? '' : COPY.edSelTerm)",
-    "new": ".replace('{term}', term || termBg ? '' : COPY.edSelTerm)",
+    "old": "const selTerm = tsMine || term || termBg ? '' : COPY.edSelTerm;",
+    "new": "const selTerm = term || termBg ? '' : COPY.edSelTerm;",
     "expect": "تحديدُ الطرفيّة الذي كتبه قيل تابعًا للتحديد",
     "why": "[THM-01b] تحديدُ الطرفيّة كتبه المستخدم: يُقال مع مجموعة التحديد كأنّه يتبع بحذفها.",
     "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
@@ -922,8 +1032,8 @@
   {
     "id": "thm01b-page-sel-term-with-term",
     "file": "extensions/mihrab-welcome/accent-picker.js",
-    "old": ".replace('{term}', tsMine || term || termBg ? '' : COPY.edSelTerm)",
-    "new": ".replace('{term}', tsMine ? '' : COPY.edSelTerm)",
+    "old": "const selTerm = tsMine || term || termBg ? '' : COPY.edSelTerm;",
+    "new": "const selTerm = tsMine ? '' : COPY.edSelTerm;",
     "expect": "قيل تحديدُ الطرفيّة بغير شرطَيه",
     "why": "[THM-01b] مجموعةُ التحديد متروكةٌ ونصُّ الطرفيّة مكتوب: جملةُ التحديد تعِد بأنّ تحديدَ الطرفيّة يتبع بحذف ما كتبه منها، ولا يتبع ما بقي نصُّها.",
     "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
@@ -1022,8 +1132,8 @@
   {
     "id": "thm01c3-page-bands-left-silent",
     "file": "extensions/mihrab-welcome/accent-picker.js",
-    "old": "    if (bands.length) out.push(COPY.edBandsLeft.replace('{keys}', list(bands)));\n    else {",
-    "new": "    if (false) out.push(COPY.edBandsLeft.replace('{keys}', list(bands)));\n    else {",
+    "old": "    else if (bands.length) out.push(COPY.edBandsLeft.replace('{keys}', list(bands)));\n    else {",
+    "new": "    else if (false) out.push(COPY.edBandsLeft.replace('{keys}', list(bands)));\n    else {",
     "expect": "الشريطان المتروكان",
     "why": "[THM-01c-3] الأداةُ تقول إنّ الشريطين يتبعان وقد كتب المستخدمُ خلفيّةَ أحدهما.",
     "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",

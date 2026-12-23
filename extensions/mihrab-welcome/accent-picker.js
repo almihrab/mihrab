@@ -98,7 +98,7 @@ const COPY = {
   // ‏[THM-01b] مع محرّرٍ مخصَّصٍ يُطبَّق في السمة المختارة: ما يتبعه من المجموعتين، وما تُرك منهما لأنّ المستخدمَ كتب مفتاحًا
   // منها (لا نكتب منها شيئًا — مراجعةُ التجربة)، وما كتبه من التوابع الأخرى. و‏{where} اسمُ السمة في الجملة الأولى حين
   // يُطبَّق محرّرٌ مخصَّصٌ في الأخرى أيضًا، قبل الفعل لا بينه وبين فاعله: «وفي الداكنة يتبعه…» ‏[T16]. ولا يكون إلّا في جملةٍ
-  // قد تأتي أوّلًا (هذه الثلاث وedSelLeft)، فجملةٌ بعدها لا تحمله فارغًا يُنسى (مراجعةُ الشيفرة).
+  // قد تأتي أوّلًا (هذه الثلاث وedSelFindLeft؛ وedSelLeft بعد edFollowFind دائمًا)، فجملةٌ بعدها لا تحمله فارغًا يُنسى (مراجعةُ الشيفرة).
   edFollow: "و{where}يتبعه التحديدُ وتظليلُ الكلمة ونتائجُ البحث، بشفافيّةٍ تُبقيها ظاهرةً والكودَ تحتها مقروءًا.",
   edFollowSel: "و{where}يتبعه التحديدُ وتظليلُ الكلمة، بشفافيّةٍ تُبقيهما ظاهرَين والكودَ تحتهما مقروءًا.",
   edFollowFind: "و{where}تتبعه نتائجُ البحث، بشفافيّةٍ تُبقيها ظاهرةً والكودَ تحتها مقروءًا.",
@@ -107,12 +107,16 @@ const COPY = {
   // (‏editorLeft). و‏{term} تحديدُ الطرفيّة: لا يُكتب ومجموعةُ التحديد للسمة، فيُقال هنا ما لم يكتبه هو (فهو في قائمة التوابع)
   // ولم يمنعه نصُّ الطرفيّة أو خلفيّتُها أيضًا (فتقوله جملتُها بشرطَيه — مراجعةُ التجربة). وهو في آخرها لا مع ما كتبه ‏[T202]:
   // «كتبتَ منها» لا يشمل ما لم يكتبه.
-  edSelLeft: "و{where}لا يتبعه التحديدُ وتظليلُ الكلمة، لأنّك كتبتَ منها بنفسك في ‎workbench.colorCustomizations‎: {keys}. وما لم تكتبه منها يبقى على ألوان السمة وقد لا يظهر جيّدًا فوق لونك؛ احذف ما كتبتَه لتتبعه كلُّها{term}.",
+  edSelLeft: "ولا يتبعه التحديدُ وتظليلُ الكلمة، لأنّك كتبتَ منها بنفسك في ‎workbench.colorCustomizations‎: {keys}. وما لم تكتبه منها يبقى على ألوان السمة وقد لا يظهر جيّدًا فوق لونك؛ احذف ما كتبتَه لتتبعه كلُّها{term}.",
   edSelTerm: "، ومعها تحديدُ الطرفيّة",
+  // ‏[T13] والمجموعتان متروكتان معًا: جملةٌ واحدةٌ بكلّ ما كتبه منهما، لا جملتان تعيدان السببَ وما يبقى وما يُحذف.
+  edSelFindLeft: "و{where}لا يتبعه التحديدُ وتظليلُ الكلمة ونتائجُ البحث، لأنّك كتبتَ منها بنفسك في ‎workbench.colorCustomizations‎: {keys}. وما لم تكتبه منها يبقى على ألوان السمة وقد لا يظهر جيّدًا فوق لونك؛ احذف ما كتبتَه لتتبعه كلُّها{term}.",
   // ‏[THM-01c-3] الشريطان في جملةٍ مستقلّة لا تُطيل ما قبلها (قرارُ المالك، بأسمائهما للمستخدم): يتبعان، أو تُركا لأنّه كتب
   // خلفيّةَ أحدهما (‏{keys} كلُّ ما كتبه منهما). وإطاراهما له ولا يمنعانهما، فيُقالان حين يتبعان (‏edBandBorder).
   edBands: "ويتبعه شريطُ السطر الذي تنتقل إليه ومنطقةُ البحث في التحديد.",
   edBandsLeft: "ولا يتبعه شريطُ السطر الذي تنتقل إليه ومنطقةُ البحث في التحديد، لأنّك كتبتَ منهما بنفسك في ‎workbench.colorCustomizations‎: {keys}. وما لم تكتبه منهما يبقى على ألوان السمة وقد لا يظهر جيّدًا فوق لونك؛ احذف ما كتبتَه ليتبعاه.",
+  // ‏[T13] وبعد جملة مجموعةٍ متروكة: قالت تلك أين كتب وما يبقى على السمة، فلا تُعاد (قرارُ المالك). ووحدها تبقى كاملة.
+  edBandsAlso: "ولا يتبعه كذلك شريطُ السطر الذي تنتقل إليه ومنطقةُ البحث في التحديد، لأنّك كتبتَ منهما: {keys}؛ احذف ما كتبتَه ليتبعاه.",
   edBandBorder: "وما كتبتَه من إطارَي الشريطين يبقى كما هو: {keys}. والإطارُ لا يمنعهما أن يتبعاه، فهو لا يغطّي الكود.",
   edFindLeft: "ولا تتبعه نتائجُ البحث، لأنّك كتبتَ منها بنفسك في ‎workbench.colorCustomizations‎: {keys}. وما لم تكتبه منها يبقى على ألوان السمة وقد لا يظهر جيّدًا فوق لونك؛ احذف ما كتبتَه لتتبعه كلُّها.",
   // ‏terminal.foreground ليس تابعًا: يمنع خلفيّةَ الطرفيّة وتحديدَها أن يتبعا (مراجعتا التجربة والشيفرة). ومعه خلفيّتُها: يُقالان
@@ -547,7 +551,7 @@ function buildPickerHtml(start, presets, model = LOOK_MODEL) {
     say(COPY.edAdjusted.replace('{where}', where) + tail);
   }
   // الملاحظةُ حيّةٌ لقارئ الشاشة: تُكتب حين يتغيّر نصُّها وحده — لا مع كلّ ردٍّ أثناء السحب (مراجعةُ التجربة).
-  // ‏[THM-01b] جملُ السمة ‏t: ما يتبع (من المجموعتين ما لم يُترك)، ثمّ ما تُرك منهما بسببه، ثمّ الشريطان ‏[THM-01c-3]، ثمّ
+  // ‏[THM-01b] جملُ السمة ‏t: ما يتبع (من المجموعتين ما لم يُترك)، ثمّ ما تُرك منهما بسببه (جملةً واحدةً إن تُركتا معًا ‏[T13])، ثمّ الشريطان ‏[THM-01c-3]، ثمّ
   // الطرفيّةُ إن كتب نصَّها أو خلفيّتَها، ثمّ التوابعُ الأخرى.
   function edTail(t, named) {
     const L = (ED0.left && ED0.left[t]) || {}, sel = L.sel || [], find = L.find || [];
@@ -563,10 +567,13 @@ function buildPickerHtml(start, presets, model = LOOK_MODEL) {
     if (!sel.length && !find.length) out.push(COPY.edFollow);
     else if (!sel.length) out.push(COPY.edFollowSel);
     else if (!find.length) out.push(COPY.edFollowFind);
-    if (sel.length) out.push(COPY.edSelLeft.replace('{term}', tsMine || term || termBg ? '' : COPY.edSelTerm).replace('{keys}', list(sel)));
-    if (find.length) out.push(COPY.edFindLeft.replace('{keys}', list(find)));
+    const selTerm = tsMine || term || termBg ? '' : COPY.edSelTerm;
+    if (sel.length && find.length) out.push(COPY.edSelFindLeft.replace('{term}', selTerm).replace('{keys}', list([...sel, ...find])));
+    else if (sel.length) out.push(COPY.edSelLeft.replace('{term}', selTerm).replace('{keys}', list(sel)));
+    else if (find.length) out.push(COPY.edFindLeft.replace('{keys}', list(find)));
     const bands = L.bands || [], borders = L.borders || [];
-    if (bands.length) out.push(COPY.edBandsLeft.replace('{keys}', list(bands)));
+    if (bands.length && (sel.length || find.length)) out.push(COPY.edBandsAlso.replace('{keys}', list(bands)));
+    else if (bands.length) out.push(COPY.edBandsLeft.replace('{keys}', list(bands)));
     else {
       out.push(COPY.edBands);
       if (borders.length) out.push(COPY.edBandBorder.replace('{keys}', list(borders)));
