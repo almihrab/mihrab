@@ -4,11 +4,13 @@ EXE=$(find "$A" -maxdepth 1 -type f -perm -u+x ! -name '*.so*' ! -name 'chrome*'
 echo "EXE=$EXE"; [ -n "$EXE" ] || { find unz -maxdepth 3 | head -40; exit 1; }
 export DISPLAY=:99; Xvfb :99 -screen 0 1280x800x24 & sleep 2; openbox & sleep 1
 W=$HOME/ws; mkdir -p "$W"; echo x > "$W/a.txt"; P=9800
-D='"workbench.startupEditor":"none","update.mode":"none","telemetry.telemetryLevel":"off","security.workspace.trust.enabled":false'
-KB='[{"key":"ctrl+alt+shift+t","command":"workbench.action.terminal.focus"},{"key":"ctrl+alt+shift+s","command":"workbench.action.terminal.split"},{"key":"ctrl+alt+shift+e","command":"workbench.action.createTerminalEditor"}]'
+D='"workbench.startupEditor":"none","update.mode":"none","telemetry.telemetryLevel":"off","security.workspace.trust.enabled":false,"terminal.integrated.lineHeight":1'
+KB='[{"key":"ctrl+alt+shift+t","command":"workbench.action.terminal.focus"},{"key":"ctrl+alt+shift+f","command":"workbench.action.terminal.focusFind"},{"key":"ctrl+alt+shift+s","command":"workbench.action.terminal.split"},{"key":"ctrl+alt+shift+e","command":"workbench.action.createTerminalEditor"}]'
 run() { P=$((P+1)); U=/tmp/ud$P; mkdir -p $U/User; echo "{$D$2}" > $U/User/settings.json; echo "$KB" > $U/User/keybindings.json
  dbus-run-session -- "$EXE" --no-sandbox --disable-gpu --remote-debugging-port=$P --user-data-dir=$U --extensions-dir=/tmp/ext --folder-uri "file://$W" > "out/$1-app.log" 2>&1 &
  timeout 200 node spike/t297/term.mjs "$1" $P | tee -a out/verdicts.txt; pkill -9 -f -- "--user-data-dir=$U"; sleep 2; }
-run modern ""
-run classic ',"workbench.experimental.modernUI":false'
+O=',"terminal.integrated.stickyScroll.enabled":false'
+run modern "$O"
+run sticky ""
+run classic "$O"',"workbench.experimental.modernUI":false'
 exit 0
