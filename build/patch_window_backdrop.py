@@ -42,8 +42,12 @@
   (الداكنةُ ‏`dark` والفاتحةُ ‏`light`)، فلا يقلبه حفظُها إلى ‏`system`.
 - والنافذةُ تُنشأ بلون السمة المحفوظ كالمنبع، وتشفّ بعد إعلان الواجهة جاهزيّتَها (‏`onDidSignalReady`) وإطارَي رسم: كانت تظهر
   عند الإقلاع لوحًا فارغًا يُرى خلفه سطحُ المكتب (العيبُ قِيس على 26، وفي ‏`clear` حتّى مع «تقليل الشفافية»). وتعود إليه مع كلّ تحميل،
-  وعند انهيار الصفحة. ‏[MAC-03] وفي ‏`blur` تُنزَع المادّةُ عند الانهيار (‏`setVibrancy(null)`) ثمّ يُكتب اللون: كانت رسالةُ الانهيار
-  فوق زجاجٍ فارغٍ لا لونِ السمة (قِيس على 15 و26 في قياس MAC-02؛ وأنّ المادّةَ تغطّي اللونَ مستنتَج). ولا تعود المادّة: المنبعُ
+  وعند انهيار الصفحة. ‏[T292] والمادّةُ في ‏`blur` تُضاف مع هذا الكشف (‏`setVibrancy`) لا عند الإنشاء، وتُنزَع مع كلّ تحميل: كانت
+  تغطّي لونَ السمة، فتومض النافذةُ زجاجًا فارغًا ‎95–265‎ مللي ثانية قبل الواجهة، عند الإقلاع وعند إعادة الفتح (قِيس على 15 و26
+  بالسمتين بـ‎60‎ لقطةً في الثانية؛ ولا وميضَ في ‏`clear`). والمادّةُ المضافةُ بعد الرسم تُمرّر نحوَ ما كانت تُمرّره
+  (قِيس في الفاتحة بين المحرّر وشريط النشاط: ‎8.6%‎ على 15 و‎8.9%‎ على 26، وكان ‎7.8%‎).
+  ‏[MAC-03] وتُنزَع عند الانهيار (‏`setVibrancy(null)`) ثمّ يُكتب اللون: كانت رسالةُ الانهيار
+  فوق زجاجٍ فارغٍ لا لونِ السمة (قِيس على 15 و26 في قياس MAC-02). ولا تعود المادّة: المنبعُ
   يهدم النافذةَ بعد الرسالة (‏`destroyWindow`)، وزرّا «إعادة فتح» و«نافذة جديدة» يفتحان نافذةً جديدةً بزجاجها.
   والإصلاحُ قِيس على 15.8.3 و26.7.3 (arm64): لونُ السمة الحاليّة خلف الرسالة كـ‏`clear`، و«نافذة جديدة» بزجاجها.
 - وشريطُ العنوان المخصَّص على ماك لا يكتب ‏`frame: false` (‏`titleBarStyle: 'hidden'` وحده)، فشرطُه ‏`isMacintosh`؛
@@ -171,12 +175,8 @@ FILES = [
                 "			const options = instantiationService.invokeFunction(defaultBrowserWindowOptions, this.windowState, undefined, webPreferences);\n"
                 "			// " + MARK + ": نافذةٌ يُرى ما خلفها — صافيًا أو مموَّهًا بزجاج النظام (انظر windows.ts).\n"
                 "			const mihrabBackdrop = !config.isSessionsWindow && (isMacintosh || options.frame === false) ? mihrabWindowBackdrop(configurationService) : undefined;\n"
-                "			if (mihrabBackdrop === 'blur') {\n"
-                "				if (isMacintosh) {\n"
-                "					options.vibrancy = 'fullscreen-ui'; // MAC-02: يُرى ما يمرّ منها، ولا يكاد يُرى من `under-window`\n"
-                "				} else {\n"
-                "					options.backgroundMaterial = 'acrylic';\n"
-                "				}\n"
+                "			if (mihrabBackdrop === 'blur' && !isMacintosh) {\n"
+                "				options.backgroundMaterial = 'acrylic'; // وعلى ماك مادّتُه مع كشف النافذة (أدناه)\n"
                 "			} else if (mihrabBackdrop === 'clear') {\n"
                 "				options.transparent = true;\n"
                 "			}\n"
@@ -207,17 +207,20 @@ FILES = [
                 "					// MAC-02: بلون السمة حتّى تُرسم الواجهةُ ثمّ شفّافة — وإلّا ظهرت النافذةُ لحظةَ الإقلاع لوحًا فارغًا فوق سطح المكتب. وكذا إعادةُ التحميل.\n"
                 "					const mihrabColour = (colour: string) => { if (!win.isDestroyed()) { win.setBackgroundColor(colour); } };\n"
                 "					let mihrabLoads = 0; // ما وقع من تحميل: جاهزيّةُ صفحةٍ مضت لا تكشف التي بعدها (و‏isReady لا تفرّق بينهما)\n"
-                "					const mihrabCover = () => { mihrabLoads++; mihrabColour(this.themeMainService.getBackgroundColor()); };\n"
-                "					win.webContents.on('did-navigate', mihrabCover); // لا ‏did-start-navigation: يقع لنقرةٍ على رابطٍ تُلغى أيضًا، فتبقى النافذةُ مُصمَتة\n"
-                "					win.webContents.on('render-process-gone', () => {\n"
-                "						// MAC-03: مادّةُ «مموَّهة» تغطّي اللون، فتُنزَع قبله؛ ولا تعود: المنبعُ يهدم النافذةَ بعد رسالة الانهيار (destroyWindow)\n"
+                "					const mihrabCover = () => {\n"
+                "						mihrabLoads++;\n"
+                "						// MAC-03: مادّةُ «مموَّهة» تغطّي اللون، فتُنزَع قبله — عند الانهيار ومع كلّ تحميل. ونزعُها قد يعيد لونًا قديمًا، فاللونُ بعده\n"
                 "						if (mihrabBackdrop === 'blur' && !win.isDestroyed()) { win.setVibrancy(null); }\n"
-                "						mihrabCover();\n"
-                "					});\n"
+                "						mihrabColour(this.themeMainService.getBackgroundColor());\n"
+                "					};\n"
+                "					win.webContents.on('did-navigate', mihrabCover); // لا ‏did-start-navigation: يقع لنقرةٍ على رابطٍ تُلغى أيضًا، فتبقى النافذةُ مُصمَتة\n"
+                "					win.webContents.on('render-process-gone', mihrabCover); // ولا تعود المادّة: المنبعُ يهدم النافذةَ بعد رسالة الانهيار (destroyWindow)\n"
                 "					this._register(this.onDidSignalReady(() => {\n"
                 "						const load = mihrabLoads; // و‏executeJavaScript ينتظر أن يفرغ التحميل، فقد يتأخّر الزجاجُ ولا يسبق\n"
                 "						win.webContents.executeJavaScript('new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(0))))').then(() => {\n"
                 "							if (load === mihrabLoads) {\n"
+                "								// T292: المادّةُ هنا لا عند الإنشاء: كانت تغطّي اللونَ فيُرى زجاجٌ فارغٌ قبل الواجهة. وfullscreen-ui [MAC-02] لأنّ ما يمرّ من under-window لا يكاد يُرى\n"
+                "								if (mihrabBackdrop === 'blur' && !win.isDestroyed()) { win.setVibrancy('fullscreen-ui'); }\n"
                 "								mihrabColour('#00000000');\n"
                 "							}\n"
                 "						}, () => { /* تعذّر تشغيلُه في الصفحة، فتبقى النافذةُ بلون السمة */ });\n"
