@@ -26,3 +26,16 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: t297-linux, path: out, retention-days: 7 }
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: gh run download "$RUN" -R "$GITHUB_REPOSITORY" -n mihrab-x64-Windows -D art
+      - run: bash spike/t297/win.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: t297-windows, path: out, retention-days: 7 }

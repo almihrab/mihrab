@@ -26,6 +26,7 @@ const measure = async (tag, o = {}) => { const t = await c.evaluate(TERMS); out[
   if (x && o.drag) for (const kind of ["#", "س"]) { const r = x.rows.filter(r => r.t.startsWith(kind)).at(-1); if (!r) continue; const a = r.x[0] + 45, b = r.x[0] + 135; await drag(a, b, r.y); const s = (await c.evaluate(TERMS))[0].sel; out[tag].drags.push({ kind, off: s[0] ? [+(s[0][0] - a).toFixed(1), +(s[0][1] - b).toFixed(1)] : null }); }
   await shot(tag); save();
   console.log(name, tag, JSON.stringify(t.map(t => ({ over: t.overlap, left: t.gapLeft, scr: t.screen, bar: t.bars.filter(b => /vertical/.test(b.cls)).map(b => b.r)[0], deco: t.deco.at(-1), hint: t.hint, sticky: t.sticky, last: t.rows.slice(-3).map(r => [r.t.slice(0, 5), ...r.x]) }))), JSON.stringify(out[tag].drags)); };
+const blur = () => c.evaluate('document.activeElement?.blur()'); const act = async (k) => { await blur(); await sleep(150); await press(k, M); };
 const setup = async () => { await c.evaluate("(()=>{const s=document.createElement('style');s.textContent='.notifications-toasts{display:none!important}'+(" + (inj === "1") + "?" + JSON.stringify(FIX) + ":'');document.head.appendChild(s)})()"); };
 const term = async () => { for (let i = 0; i < 30 && !(await c.evaluate("!!document.querySelector('.xterm-rows > div')")); i++) await sleep(500); };
 const setFind = async (q) => { await press("f", M); await sleep(700); await c.evaluate("(()=>{const i=document.activeElement;i.value='';i.dispatchEvent(new Event('input',{bubbles:true}))})()"); await c.cmd("Input.insertText", { text: q }); await sleep(1200);
@@ -34,8 +35,9 @@ const setFind = async (q) => { await press("f", M); await sleep(700); await c.ev
    return {value:document.activeElement?.value,words:words.slice(-2),els:[...document.querySelectorAll('.xterm-find-result-decoration')].map(e=>[...R(e),e.style.outline]).slice(-3),bg}})()`);
   out["find:" + q] = w; console.log(name, "find", JSON.stringify(w)); await shot("find-" + (/[a-z]/.test(q) ? "lat" : "ar")); await press("esc"); save(); };
 await setup(); await press("t", M); await term(); await sleep(5000);
-await typeKeys("node -e \"for(let i=0;i<40;i++)console.log(i);console.log('http://localhost:8123/abc end');console.log('#'.repeat(process.stdout.columns));console.log('\\u0633\\u0637\\u0631'.repeat(Math.floor(process.stdout.columns/3)));console.log('\\u0623\\u0648\\u0644 \\u0643\\u0644\\u0645\\u0629 \\u0647\\u0646\\u0627')\""); await sleep(3000);
+await typeKeys("node -e \"for(let i=0;i<40;i++)console.log(i);console.log('#'.repeat(process.stdout.columns));console.log('\\u0633\\u0637\\u0631'.repeat(Math.floor(process.stdout.columns/3)));console.log('\\u0623\\u0648\\u0644 \\u0643\\u0644\\u0645\\u0629 \\u0647\\u0646\\u0627');console.log('http://localhost:8123/abc end');console.log('zulu here')\""); await sleep(3000);
 await measure("main", { drag: true });
+await typeKeys('node -v'); await sleep(2500);
 // علامةُ الأمر: تلميحُها وقائمتُها بجوارها.
 const D = await c.evaluate(`(()=>{const e=[...document.querySelectorAll('.terminal-command-decoration:not(.default)')].filter(e=>e.getBoundingClientRect().width&&e.getBoundingClientRect().top>0).at(-1);if(!e)return null;const b=e.getBoundingClientRect();return [b.left+b.width/2,b.top+Math.min(8,b.height/2),e.className]})()`);
 out.decoAt = D; if (D) { await c.cmd("Input.dispatchMouseEvent", { type: "mouseMoved", x: D[0] + 60, y: D[1] - 40 }); await c.cmd("Input.dispatchMouseEvent", { type: "mouseMoved", x: D[0], y: D[1] }); await sleep(1500);
@@ -47,12 +49,12 @@ const L = await c.evaluate(`(()=>{const r=[...document.querySelectorAll('.xterm-
 if (L) { await c.cmd("Input.dispatchMouseEvent", { type: "mouseMoved", x: L[0] + 40, y: L[2], modifiers: CTRL }); await sleep(300); await c.cmd("Input.dispatchMouseEvent", { type: "mouseMoved", x: L[0] + 44, y: L[2], modifiers: CTRL }); await sleep(1500);
   out.link = await c.evaluate(`[...document.querySelectorAll('.xterm-rows span')].filter(e=>/underline/.test(getComputedStyle(e).textDecorationLine)).map(e=>{const b=e.getBoundingClientRect();return [e.textContent.slice(0,40),b.left,b.right]})`); await shot("link"); await c.cmd("Input.dispatchMouseEvent", { type: "mouseMoved", x: L[0] + 40, y: L[2] - 200 }); }
 console.log(name, "link", JSON.stringify([L, out.link]));
-await press("t", M); await setFind("runner"); await press("t", M); await setFind("كلمة");
-await press("t", M); await press("s", M); await sleep(3500); await measure("split");
+await act("t"); await setFind("zulu"); await blur(); await press("t", M); await setFind("كلمة");
+await act("t"); await sleep(400); await act("s"); await sleep(3500); await measure("split");
 // تغييرُ الحجم: طيُّ الشريط الجانبيّ يغيّر عرضَ اللوحة.
-await press("k", M); await sleep(1500); await measure("resized");
-await press("e", M); await sleep(5000); await measure("editor");
-const ids = (await listTargets(+port)).map(t => t.id); await press("y", M); let aux = null;
+await act("k"); await sleep(1800); await measure("resized");
+await act("e"); await sleep(5000); await measure("editor");
+const ids = (await listTargets(+port)).map(t => t.id); await act("t"); await sleep(600); await act("y"); let aux = null;
 for (let i = 0; i < 24 && !aux; i++) { await sleep(500); aux = (await listTargets(+port)).find(t => t.type === "page" && !ids.includes(t.id)); }
 if (aux) { const k = new CDP(aux.webSocketDebuggerUrl); await new Promise((r, j) => { k.ws.onopen = r; k.ws.onerror = j; }); k.ws.onmessage = e => { const m = JSON.parse(e.data); if (m.id && k._pend[m.id]) { k._pend[m.id](m); delete k._pend[m.id]; } }; await k.cmd("Runtime.enable"); await k.cmd("Page.enable"); c = k; await sleep(3000); await setup(); await sleep(600); await measure("aux"); } else console.log(name, "aux none");
 save(); process.exit(0);
