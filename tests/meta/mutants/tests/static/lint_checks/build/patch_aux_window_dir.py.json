@@ -1,0 +1,102 @@
+[
+  {
+    "id": "t168-class-only",
+    "guardFile": "tests/static/lint_checks/build/patch_aux_window_dir.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_aux_window_dir",
+    "file": "build/patch_aux_window_dir.py",
+    "old": "container, ['class', 'dir']));\"",
+    "new": "container, ['class']));\"",
+    "expect": "لا نسخُ ['class', 'dir'] موسومًا",
+    "why": "[T168] الرقعةُ تكتب سطرَ المنبع نفسَه موسومًا: لا يتغيّر شيء."
+  },
+  {
+    "id": "t168-crlf-ignored",
+    "guardFile": "tests/static/lint_checks/build/patch_aux_window_dir.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_aux_window_dir",
+    "file": "build/patch_aux_window_dir.py",
+    "old": "    nl = \"\\r\\n\" if \"\\r\\n\" in text else \"\\n\"\n",
+    "new": "    nl = \"\\n\"\n",
+    "expect": "على CRLF",
+    "why": "[T168] شجرةُ منبعٍ بنهايات CRLF على ويندوز: المرساةُ لا تُطابَق فيفشل البناء."
+  },
+  {
+    "id": "t168-dir-only",
+    "guardFile": "tests/static/lint_checks/build/patch_aux_window_dir.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_aux_window_dir",
+    "file": "build/patch_aux_window_dir.py",
+    "old": "container, ['class', 'dir']));\"",
+    "new": "container, ['dir']));\"",
+    "expect": "لا نسخُ ['class', 'dir'] موسومًا",
+    "why": "[T168] النافذةُ المنفصلة تفقد أصنافَ المنضدة (السمةُ والمنصّةُ والكثافة)."
+  },
+  {
+    "id": "t168-duplicate-anchor-accepted",
+    "guardFile": "tests/static/lint_checks/build/patch_aux_window_dir.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_aux_window_dir",
+    "file": "build/patch_aux_window_dir.py",
+    "old": "    if n != 1:\n",
+    "new": "    if n < 1:\n",
+    "expect": "مكرَّر (",
+    "why": "[T168] السطرُ مكرَّرًا يُرقَّع أوّلُه بصمت وقد تغيّر المنبع."
+  },
+  {
+    "id": "t168-mark-dropped",
+    "guardFile": "tests/static/lint_checks/build/patch_aux_window_dir.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_aux_window_dir",
+    "file": "build/patch_aux_window_dir.py",
+    "old": "\" /* mihrab-aux-dir */\\n\"",
+    "new": "\"\\n\"",
+    "expect": "لا نسخُ ['class', 'dir'] موسومًا",
+    "why": "[T168] بلا وسمٍ لا يُعرف الملفُّ مرقَّعًا: التشغيلُ الثاني لا يجد المرساةَ فيفشل البناءُ المعاد."
+  },
+  {
+    "id": "t168-missing-anchor-silent",
+    "guardFile": "tests/static/lint_checks/build/patch_aux_window_dir.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_aux_window_dir",
+    "file": "build/patch_aux_window_dir.py",
+    "old": "    if n != 1:\n",
+    "new": "    if n > 1:\n",
+    "expect": "مرّ بلا مرساة",
+    "why": "[T168] المنبعُ غيّر السطرَ فيمرّ المرقِّعُ بلا أثرٍ ولا خطأ."
+  },
+  {
+    "id": "t168-patch-ignores-mark",
+    "guardFile": "tests/static/lint_checks/build/patch_aux_window_dir.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_aux_window_dir",
+    "file": "build/patch_aux_window_dir.py",
+    "old": "    if MARK in text:\n        print(\"مُرقَّع مسبقًا — تخطٍّ.\")\n        return 0\n",
+    "new": "    if False:\n        return 0\n",
+    "expect": "التشغيلُ الثاني",
+    "why": "[T168] التشغيلُ الثاني على شجرةٍ مرقَّعة يفشل لغياب المرساة."
+  },
+  {
+    "id": "t168-rtl-dir-elsewhere",
+    "guardFile": "tests/static/lint_checks/build/patch_aux_window_dir.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_aux_window_dir",
+    "file": "build/patch_workbench_rtl.py",
+    "old": "    \"\\n\\t\\tthis.mainContainer.setAttribute('dir', 'rtl'); /* mihrab-rtl */\"",
+    "new": "    \"\\n\\t\\tthis.mainContainer.parentElement?.setAttribute('dir', 'rtl'); /* mihrab-rtl */\"",
+    "expect": "لم يعد يضع dir على this.mainContainer",
+    "why": "[T168] الاتّجاهُ يوضع على عنصرٍ غير حاوية المنضدة: لا شيءَ يُنسخ إلى النافذة المنفصلة."
+  },
+  {
+    "id": "t168-contract-dropped",
+    "guardFile": "tests/static/lint_checks/build/patch_aux_window_dir.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_aux_window_dir",
+    "file": "patches/manifest.py",
+    "old": "     \"‏trackAttributes تنسخ القيمةَ أوّلَ مرّة، فالنافذةُ المنفصلة تُفتح يمينيّةً [T168]\"),",
+    "new": "     \"‏trackAttributes تنسخ القيمةَ أوّلَ مرّة، فالنافذةُ المنفصلة تُفتح يمينيّةً\"),",
+    "expect": "لا عقدَ [T168]",
+    "why": "[T168] عقدُ النسخ الأوّل يسقط فيمرّ تغييرُ المنبع إلى متابعة التغيّر وحده."
+  },
+  {
+    "id": "t168-upstream-observe-only",
+    "guardFile": "tests/static/lint_checks/build/patch_aux_window_dir.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_aux_window_dir",
+    "file": "tests/apply/snapshot/src/vs/base/browser/dom.ts",
+    "old": "export function trackAttributes(from: Element, to: Element, filter?: string[]): IDisposable {\n\tcopyAttributes(from, to, filter);\n",
+    "new": "export function trackAttributes(from: Element, to: Element, filter?: string[]): IDisposable {\n",
+    "expect": "وقعت 0 مرّةً",
+    "why": "[T168] المنبعُ يتابع التغيّرَ وحده: dir الذي وُضع قبل فتح النافذة لا يبلغها."
+  }
+]

@@ -181,6 +181,9 @@ APPLY_STEPS = [
     # ترتيبُ أزرار التخطيط في شريط العنوان للقشرة اليمينيّة [LAY-01]: كلُّ زرٍّ في جهة شريطه، و«تخصيصُ التخطيط»
     # أوّلًا بلا مقارنة عناوين (layoutActions.ts وauxiliaryBarActions.ts).
     ("patcher", "build/patch_layout_control_order.py", "."),
+    # النافذةُ المنفصلة تأخذ اتّجاهَ المنضدة لا أصنافَها وحدها [T168]: بدونه لا تبلغها قواعدُ
+    # ‏`.monaco-workbench[dir="rtl"]`، فيقع شريطُ أدوات عنوانها ملاصقًا لمركز الأوامر لا لأزرار النافذة.
+    ("patcher", "build/patch_aux_window_dir.py", "src/vs/workbench/services/auxiliaryWindow/browser/auxiliaryWindowService.ts"),
     # رابطُ «الامتدادات المسموحة» [BR-05] إلى صفحة محراب لا إلى aka.ms، في مصدر المولِّد
     # (`policyData.jsonc`، ملفٌّ مولَّدٌ مودَعٌ في المنبع) وفي وصف الإعداد (`extensionManagement.ts`).
     # يسبق `policyGenerator.ts` في خطوة التغليف — بعدها تكون الملفّاتُ قد كُتبت.
@@ -990,6 +993,14 @@ UPSTREAM_CONTRACTS += [
     ("src/vs/workbench/browser/parts/panel/panelActions.ts",
      "\t\t\t\t\t\tContextKeyExpr.equals('config.workbench.layoutControl.type', 'both')\n\t\t\t\t\t)\n\t\t\t\t),\n\t\t\torder: 1\n",
      "زرُّ اللوحة ‏order: 1 بين زرَّي الشريطين [LAY-01]"),
+]
+# ── اتّجاهُ النافذة المنفصلة [T168] (‏build/patch_aux_window_dir.py): الرقعةُ تضيف 'dir' إلى ما يُنسخ من حاوية المنضدة،
+# ومعناها قائمٌ على أنّ ‏trackAttributes تنسخ القيمةَ أوّلَ مرّةٍ ثمّ تتابع تغيّرها — لا تتابع وحده.
+UPSTREAM_CONTRACTS += [
+    ("src/vs/base/browser/dom.ts",
+     "export function trackAttributes(from: Element, to: Element, filter?: string[]): IDisposable {\n"
+     "\tcopyAttributes(from, to, filter);",
+     "‏trackAttributes تنسخ القيمةَ أوّلَ مرّة، فالنافذةُ المنفصلة تُفتح يمينيّةً [T168]"),
 ]
 # ‏يقرؤه L0 (‏_type_acquisition_default) من اللقطة: تعريفُ المفتاحين ونطاقُهما؛ ليس ملفَّ عقد.
 REFERENCE_FILES.append("extensions/typescript-language-features/package.json")

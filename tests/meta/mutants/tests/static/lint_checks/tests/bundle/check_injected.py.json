@@ -610,6 +610,36 @@
     "why": "[VA-05] المنبعُ يغيّر اسمَ حزمة الوكلاء فيتخطّى الحارسُ في كلّ بناءٍ كامل، والنافذةُ بهويّة VS Code."
   },
   {
+    "id": "t168-l2-any-count",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "        assert got == ['[\"class\",\"dir\"]'], (",
+    "new": "        assert '[\"class\",\"dir\"]' in got, (",
+    "expect": "يقبل حالةَ «مكرَّرة»",
+    "why": "[T168] مِجَسُّ L2 يقبل نسختين من السطر: شكلُ تصغيرٍ آخرُ أو حزمةٌ مضاعفة لا يُرى."
+  },
+  {
+    "id": "t168-l2-want-upstream",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "        assert got == ['[\"class\",\"dir\"]'], (",
+    "new": "        assert got == ['[\"class\"]'], (",
+    "expect": "لاتّجاه النافذة المنفصلة يرفض حالةَ «مرقَّعة»",
+    "why": "[T168] مِجَسُّ L2 يطلب سطرَ المنبع: يخضرّ والرقعةُ لم تصل."
+  },
+  {
+    "id": "t168-l2-workbench-only",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "    return [JS, _AUX_SESSIONS_JS]",
+    "new": "    return [JS]",
+    "expect": "يقبل حالةَ «الوكلاءُ بلا رقعة»",
+    "why": "[T168] مِجَسُّ L2 لا يقرأ حزمةَ نافذة الوكلاء: السطرُ فيها من المصدر نفسِه ولا يُرى إن لم تبلغه الرقعة."
+  },
+  {
     "id": "tst04-l2-linux-icon-prefix-only",
     "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
     "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",

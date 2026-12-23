@@ -1040,3 +1040,54 @@ def _l2_layout_order_selftest():
             assert ok(text) == want, f"مِجَسُّ L2 لترتيب أزرار التخطيط {'يرفض' if want else 'يقبل'} حالةَ «{label}»"
     finally:
         _sh.rmtree(tmp, ignore_errors=True)
+
+
+@check("مِجَسُّ L2 لاتّجاه النافذة المنفصلة يعضّ على حزمٍ وهميّة (مرقَّعة · منبعيّة · dir وحده · مكرَّرة · الوكلاءُ بلا رقعة · غياب) [T168]",
+       subject="tests/bundle/check_injected.py")
+def _l2_aux_window_dir_selftest():
+    import contextlib
+    import importlib.util
+    import io
+    import shutil as _sh
+    import tempfile
+    spec = importlib.util.spec_from_file_location(
+        "_mihrab_check_injected_t168", os.path.join(ROOT, "tests", "bundle", "check_injected.py"))
+    L2 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(L2)
+    # المقطعُ كما في حزمة 1.143.18245 (منسوخٌ منها؛ وفي sessions.desktop.main.js مثلُه باسمٍ آخرَ للدالّة).
+    js = ('t.add(hjt(bt.document.documentElement,e.document.documentElement)),t.add(hjt(bt.document.body,e.document.body)),'
+          't.add(hjt(this.layoutService.mainContainer,i,%s)),rn("code/auxiliaryWindow/didApplyHTML"),i}')
+    tmp = tempfile.mkdtemp()
+    try:
+        L2.JS = os.path.join(tmp, "out", "vs", "workbench", "workbench.desktop.main.js")
+        sjs = L2._AUX_SESSIONS_JS = os.path.join(tmp, "out", "vs", "sessions", "sessions.desktop.main.js")
+        for d in (L2.JS, sjs):
+            os.makedirs(os.path.dirname(d), exist_ok=True)
+
+        def ok(wb, ses):
+            for path, text in ((L2.JS, wb), (sjs, ses)):
+                if os.path.exists(path):
+                    os.remove(path)
+                if text is not None:
+                    with open(path, "w", encoding="utf-8", newline="") as f:
+                        f.write(text)
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    L2._aux_window_dir()
+                return True
+            except AssertionError:
+                return False
+        good = js % '["class","dir"]'
+        cases = (
+            ("مرقَّعة", True, good, good.replace("hjt(", "HQt(")),
+            ("المنبع", False, js % '["class"]', js % '["class"]'),
+            ("dir وحده", False, js % '["dir"]', good),
+            ("مكرَّرة", False, good + good, good),
+            ("الوكلاءُ بلا رقعة", False, good, js % '["class"]'),
+            ("لا حزمة", False, None, good),
+            ("لا حزمةَ للوكلاء", False, good, None),
+        )
+        for label, want, wb, ses in cases:
+            assert ok(wb, ses) == want, f"مِجَسُّ L2 لاتّجاه النافذة المنفصلة {'يرفض' if want else 'يقبل'} حالةَ «{label}»"
+    finally:
+        _sh.rmtree(tmp, ignore_errors=True)
