@@ -37,5 +37,5 @@ switch ($Op) {
  "res" { [U]::Res($W, $H) }
  "scale" { [U]::Scale($Percent) }
  "shot" { $s = [Windows.Forms.Screen]::PrimaryScreen.Bounds; if (-not $W) { $W = $s.Width; $H = $s.Height }; $b = New-Object Drawing.Bitmap $W, $H; [Drawing.Graphics]::FromImage($b).CopyFromScreen($X, $Y, 0, 0, $b.Size); $b.Save($Path); "$($s.Width)x$($s.Height)" }
- "form" { $f = New-Object Windows.Forms.Form; $f.FormBorderStyle = "None"; $f.StartPosition = "Manual"; $f.ShowInTaskbar = $false; $f.BackColor = [Drawing.ColorTranslator]::FromHtml($Color); $f.Bounds = New-Object Drawing.Rectangle $X, $Y, $W, $H; $f.TopMost = ($Percent -eq 1); [Windows.Forms.Application]::Run($f) }
+ "form" { $f = New-Object Windows.Forms.Form; $f.FormBorderStyle = "None"; $f.StartPosition = "Manual"; $f.ShowInTaskbar = $false; $f.BackColor = [Drawing.ColorTranslator]::FromHtml($Color); $f.Bounds = New-Object Drawing.Rectangle $X, $Y, $W, $H; $f.TopMost = ($Percent -eq 1); if ($Percent -ne 1) { $t = New-Object Windows.Forms.Timer; $t.Interval = 400; $t.Add_Tick({ $f.SendToBack() }); $t.Start() }; [Windows.Forms.Application]::Run($f) }
 }
