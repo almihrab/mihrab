@@ -374,9 +374,8 @@ const list = (ks) => ks.map((x) => "\u200e" + x + "\u200e").join("، ");
 const selLeft = (ks, term = true) => P.COPY.edSelLeft.replace("{where}", "").replace("{term}", term ? P.COPY.edSelTerm : "").replace("{keys}", list(ks));
 const findLeft = (ks) => P.COPY.edFindLeft.replace("{where}", "").replace("{keys}", list(ks));
 // جملةُ الطرفيّة: الخلفيّةُ وتحديدُها (‏"both")، أو بشرط حذف ما كتبه من التحديد أيضًا (‏"sel")، أو الخلفيّةُ وحدها (‏"bg").
-const TERM_MODE = { both: ["edTermBoth", "edTermFollowBoth"], sel: ["edTermBoth", "edTermFollowSel"], bg: ["edTermBg", "edTermFollowBg"] };
-const termLeft = (kind, mode = "both") => P.COPY[kind].replace("{where}", "")
-  .replace("{what}", P.COPY[TERM_MODE[mode][0]]).replace("{follow}", P.COPY[TERM_MODE[mode][1]]);
+const TERM_FOLLOW = { both: "edTermFollowBoth", sel: "edTermFollowSel", bg: "edTermFollowBg" };
+const termLeft = (kind, mode = "both") => P.COPY[kind].replace("{follow}", P.COPY[TERM_FOLLOW[mode]]);
 const ED0 = (o = {}) => ({ dark: "", light: "", from: { dark: "", light: "" }, themeEditor: TE, fit: { dark: "", light: "" }, blocked: { dark: "", light: "" }, themeOff: false, ...o });
 
 test("[9b] الصفحة: الانتقالُ إلى المحرّر لا يكتب، ويُخفي الجاهزةَ والمظهر، والأدواتُ تضبط محرّرَ السمة — ولونُ التطبيق محفوظ", () => {
@@ -574,6 +573,60 @@ test("[9b] الصفحة: «يظهر كما اخترتَه» حين لا يُعد
 });
 
 
+test("[T202] جملُ أداة لون المحرّر حرفًا، وقواعدُ صياغتها في كلّ توليفةٍ ممّا كتبه المستخدم", () => {
+  const fit = { dark: "#101A2C", light: "#F4F0E0" };
+  const reply = (p, edFit = fit) => p.reply({ type: "fit", id: "lapis", fit: { dark: lapis.dark, light: lapis.light }, edFit });
+  const blocked = (p, left) => p.reply({ type: "blocked", accent: [], accentLeft: [], editor: { dark: "", light: "" }, editorLeft: left });
+  const L = (x) => "\u200e" + x + "\u200e", W = L("workbench.colorCustomizations");
+  const p = page({ hex: "#5B95E5", preset: "lapis", target: "editor", editor: ED0({ ...fit, left: { dark: NOLEFT, light: NOLEFT } }) });
+  reply(p);
+  const ex = P.COPY.edExact + " ";
+  // القواعدُ أوّلًا، في كلّ توليفة: مجموعتان وشريطان وإطارٌ والطرفيّةُ بمفاتيحها الثلاثة وتابع — كلٌّ موجودٌ أو غائب، وبالسمتين وبلا اسم سمة.
+  const DIM = { sel: ["editor.selectionBackground"], find: ["editor.findMatchBorder"], bands: ["editor.rangeHighlightBackground"],
+    borders: ["editor.rangeHighlightBorder"], fg: ["terminal.foreground"], bg: ["terminal.background"], ts: ["terminal.selectionBackground"], other: ["tab.activeBackground"] };
+  const names = Object.keys(DIM), bad = [];
+  const q = page({ hex: "#5B95E5", preset: "lapis", target: "editor", editor: ED0({ dark: fit.dark, left: { dark: NOLEFT, light: NOLEFT } }) });
+  reply(q, { dark: fit.dark, light: "" });
+  for (const [pg, named] of [[q, false], [p, true]]) for (let m = 0; m < 1 << names.length; m++) {
+    const on = (n) => (m >> names.indexOf(n)) & 1 ? DIM[n] : [];
+    blocked(pg, { dark: { sel: on("sel"), find: on("find"), bands: on("bands"), borders: on("borders"),
+      keys: [...on("other"), ...on("bg"), ...on("ts"), ...on("fg")] }, light: NOLEFT });
+    const s = pg.$("note").textContent, at = `${named ? "بالسمة" : "بلا سمة"} ${names.filter((n) => on(n).length).join("+") || "لا شيء"}`;
+    if (/[{}]/.test(s)) bad.push(`${at}: موضعٌ لم يُملأ: ${s}`);
+    // «كتبتَ منها» لا يشمل ما لم يكتبه: لا طرفيّةَ بين «لا يتبعه» وسببِها.
+    for (const x of s.split(/(?<=\.) /)) {
+      const c = x.indexOf("لأنّك كتبتَ");
+      if (c > 0 && x.slice(0, c).includes("الطرفيّة")) bad.push(`${at}: تحديدُ الطرفيّة داخل «كتبتَ منها»: ${x}`);
+      if (x.includes("خلفيّتُها") || /خلفيّةُ الطرفيّة[^؛]*خلفيّتَها/.test(x)) bad.push(`${at}: ضميرٌ يعود على الخلفيّة: ${x}`);
+      if (x.includes("نصّها")) bad.push(`${at}: «نصّها» بلا اسم الطرفيّة: ${x}`);
+    }
+    if (named && !s.includes(" وفي الداكنة ")) bad.push(`${at}: اسمُ السمة ليس قبل الفعل في الجملة الأولى: ${s}`);
+    if ((s.match(/في الداكنة/g) || []).length > (named ? 1 : 0)) bad.push(`${at}: اسمُ السمة في غير الجملة الأولى: ${s}`);
+  }
+  assert.deepStrictEqual(bad, [], bad.slice(0, 8).join("\n"));
+  // و‏{where} في الجملة التي قد تأتي أوّلًا وحدها، وبعد الواو قبل الفعل: جملةٌ بعدها تحمله كانت تُملأ فارغًا (مراجعةُ الشيفرة).
+  const tail = Object.keys(P.COPY).filter((k) => /^ed(Follow|SelLeft|SelFindLeft|FindLeft|Bands|BandBorder|Term|Left)/.test(k));
+  assert.deepStrictEqual(tail.filter((k) => P.COPY[k].includes("{where}")).sort(), ["edFollow", "edFollowFind", "edFollowSel", "edSelLeft"],
+    "{where} في جملةٍ لا تأتي أوّلًا، أو غاب عن جملةٍ تأتي أوّلًا");
+  for (const k of ["edFollow", "edFollowFind", "edFollowSel", "edSelLeft"]) assert.ok(P.COPY[k].startsWith("و{where}"), `${k}: اسمُ السمة ليس قبل الفعل`);
+  assert.ok(P.COPY.inTheme.endsWith(" ") && !P.COPY.inTheme.startsWith(" "), "inTheme: المسافةُ ليست بينه وبين الفعل");
+  // ثمّ الحرفُ نفسُه لا ما يُبنى من ‏P.COPY: اختبارُ الترتيب يبني من النصوص فلا يرى ضميرًا عاد أو كلمةً تغيّرت (مراجعةُ التجربة).
+  blocked(p, { dark: { sel: ["editor.selectionBackground"], find: [], keys: [] }, light: NOLEFT });
+  assert.strictEqual(p.$("note").textContent, ex + "وفي الداكنة تتبعه نتائجُ البحث، بشفافيّةٍ تُبقيها ظاهرةً والكودَ تحتها مقروءًا."
+    + " ولا يتبعه التحديدُ وتظليلُ الكلمة، لأنّك كتبتَ منها بنفسك في " + W + ": " + L("editor.selectionBackground")
+    + ". وما لم تكتبه منها يبقى على ألوان السمة وقد لا يظهر جيّدًا فوق لونك؛ احذف ما كتبتَه لتتبعه كلُّها، ومعها تحديدُ الطرفيّة."
+    + " ويتبعه شريطُ السطر الذي تنتقل إليه ومنطقةُ البحث في التحديد.", "جملةُ التحديد واسمُ السمة قبل الفعل");
+  blocked(p, { dark: { sel: [], find: [], keys: ["terminal.foreground"] }, light: NOLEFT });
+  assert.ok(p.$("note").textContent.endsWith(" وكتبتَ بنفسك لونَ نصّ الطرفيّة " + L("terminal.foreground") + "؛ احذفه لتتبعه خلفيّةُ الطرفيّة وتحديدُها."),
+    "جملةُ نصّ الطرفيّة: " + p.$("note").textContent);
+  blocked(p, { dark: { sel: ["editor.selectionBackground"], find: [], keys: ["terminal.background", "terminal.foreground"] }, light: NOLEFT });
+  assert.ok(p.$("note").textContent.includes(" وكتبتَ بنفسك لونَ نصّ الطرفيّة " + L("terminal.foreground") + " وخلفيّتَها " + L("terminal.background")
+    + "؛ احذفهما معًا لتتبعه خلفيّةُ الطرفيّة، ويتبعه تحديدُها حين تحذف أيضًا ما كتبتَه من التحديد وتظليلِ الكلمة."), "جملةُ النصّ والخلفيّة: " + p.$("note").textContent);
+  blocked(p, { dark: { sel: [], find: [], keys: ["terminal.background"] }, light: NOLEFT });
+  assert.ok(p.$("note").textContent.endsWith(" وكتبتَ بنفسك خلفيّةَ الطرفيّة " + L("terminal.background") + "؛ احذفها لتتبعه خلفيّةُ الطرفيّة وتحديدُها."),
+    "جملةُ الخلفيّة: " + p.$("note").textContent);
+});
+
 test("[9b] الصفحة: المربّعُ الصغيرُ على سمةٍ غيرِ الحاليّة يُري المختارَ وحدَه، والسمتان في اتّجاهين تُذكران كلٌّ وحدَها", () => {
   const p = page({ hex: "#5B95E5", preset: "lapis", target: "editor", editor: ED0({ dark: "#808080", light: "#808080" }) });
   p.$("edLight").click();
@@ -636,6 +689,12 @@ test("[THM-01b] الصفحة: ما يتبع المحرّرَ في السمة ا�
   blocked(p, { dark: { sel: ["editor.selectionBackground"], find: [], keys: ["terminal.selectionBackground"] }, light: NOLEFT });
   assert.strictEqual(p.$("note").textContent, exact + P.COPY.edFollowFind.replace("{where}", "") + " " + selLeft(["editor.selectionBackground"], false) + " " + BANDS_ON + " "
     + P.COPY.edLeft1.replace("{where}", "").replace("{key}", "terminal.selectionBackground"), "تحديدُ الطرفيّة الذي كتبه قيل تابعًا للتحديد");
+  // ‏[T202] وخلفيّتُها مع تحديدٍ كتبه، بلا نصّها: لا جملةَ للطرفيّة (حذفُ الخلفيّة لا يجعل تحديدَه يتبع، فلا تَعِد بشيء)، والخلفيّةُ
+  // في القائمة مع تحديدها بترتيب الملفّ.
+  blocked(p, { dark: { sel: [], find: [], keys: ["terminal.background", "terminal.selectionBackground"] }, light: NOLEFT });
+  assert.strictEqual(p.$("note").textContent, exact + follow() + " "
+    + P.COPY.edLeftMany.replace("{keys}", list(["terminal.background", "terminal.selectionBackground"])),
+    "خلفيّةُ الطرفيّة مع تحديدٍ كتبه قيلت في جملةٍ لا تَعِد بشيء، أو غابت عن القائمة");
   // والثلاثةُ معًا (تحديدٌ كتبه، ومجموعةٌ متروكة، ونصُّ الطرفيّة): جملتُها تقول الخلفيّةَ وحدها، فحذفُ ما كتبه من التحديد لا
   // يجعل تحديدًا كتبه هو يتبع (مراجعةُ الاختبارات).
   blocked(p, { dark: { sel: ["editor.selectionBackground"], find: [], keys: ["terminal.selectionBackground", "terminal.foreground"] }, light: NOLEFT });

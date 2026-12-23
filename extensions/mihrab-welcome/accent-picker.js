@@ -97,37 +97,39 @@ const COPY = {
   edAdjusted: "عُدِّل اللونُ {where} كي تبقى ألوانُ الكود فوقه مقروءة.",
   // ‏[THM-01b] مع محرّرٍ مخصَّصٍ يُطبَّق في السمة المختارة: ما يتبعه من المجموعتين، وما تُرك منهما لأنّ المستخدمَ كتب مفتاحًا
   // منها (لا نكتب منها شيئًا — مراجعةُ التجربة)، وما كتبه من التوابع الأخرى. و‏{where} اسمُ السمة في الجملة الأولى حين
-  // يُطبَّق محرّرٌ مخصَّصٌ في الأخرى أيضًا.
-  edFollow: "ويتبعه{where} التحديدُ وتظليلُ الكلمة ونتائجُ البحث، بشفافيّةٍ تُبقيها ظاهرةً والكودَ تحتها مقروءًا.",
-  edFollowSel: "ويتبعه{where} التحديدُ وتظليلُ الكلمة، بشفافيّةٍ تُبقيهما ظاهرَين والكودَ تحتهما مقروءًا.",
-  edFollowFind: "وتتبعه{where} نتائجُ البحث، بشفافيّةٍ تُبقيها ظاهرةً والكودَ تحتها مقروءًا.",
+  // يُطبَّق محرّرٌ مخصَّصٌ في الأخرى أيضًا، قبل الفعل لا بينه وبين فاعله: «وفي الداكنة يتبعه…» ‏[T16]. ولا يكون إلّا في جملةٍ
+  // قد تأتي أوّلًا (هذه الثلاث وedSelLeft)، فجملةٌ بعدها لا تحمله فارغًا يُنسى (مراجعةُ الشيفرة).
+  edFollow: "و{where}يتبعه التحديدُ وتظليلُ الكلمة ونتائجُ البحث، بشفافيّةٍ تُبقيها ظاهرةً والكودَ تحتها مقروءًا.",
+  edFollowSel: "و{where}يتبعه التحديدُ وتظليلُ الكلمة، بشفافيّةٍ تُبقيهما ظاهرَين والكودَ تحتهما مقروءًا.",
+  edFollowFind: "و{where}تتبعه نتائجُ البحث، بشفافيّةٍ تُبقيها ظاهرةً والكودَ تحتها مقروءًا.",
   // ما كتبه بلونه يظهر بلونه، وما لم يكتبه من المجموعة يبقى على السمة — لا «تبقى المجموعةُ على السمة» ولونُه أمامه
   // (مراجعةُ التجربة). والسببُ في صدرها وما كتبه بعده، ثمّ ما يبقى وما يُحذف (مراجعةُ التجربة). و‏{keys} كلُّ ما كتبه منها
   // (‏editorLeft). و‏{term} تحديدُ الطرفيّة: لا يُكتب ومجموعةُ التحديد للسمة، فيُقال هنا ما لم يكتبه هو (فهو في قائمة التوابع)
-  // ولم يمنعه نصُّ الطرفيّة أو خلفيّتُها أيضًا (فتقوله جملتُها بشرطَيه — مراجعةُ التجربة).
-  edSelLeft: "ولا يتبعه{where} التحديدُ وتظليلُ الكلمة{term}، لأنّك كتبتَ منها بنفسك في ‎workbench.colorCustomizations‎: {keys}. وما لم تكتبه منها يبقى على ألوان السمة وقد لا يظهر جيّدًا فوق لونك؛ احذف ما كتبتَه لتتبعه كلُّها.",
-  edSelTerm: " وتحديدُ الطرفيّة",
+  // ولم يمنعه نصُّ الطرفيّة أو خلفيّتُها أيضًا (فتقوله جملتُها بشرطَيه — مراجعةُ التجربة). وهو في آخرها لا مع ما كتبه ‏[T202]:
+  // «كتبتَ منها» لا يشمل ما لم يكتبه.
+  edSelLeft: "و{where}لا يتبعه التحديدُ وتظليلُ الكلمة، لأنّك كتبتَ منها بنفسك في ‎workbench.colorCustomizations‎: {keys}. وما لم تكتبه منها يبقى على ألوان السمة وقد لا يظهر جيّدًا فوق لونك؛ احذف ما كتبتَه لتتبعه كلُّها{term}.",
+  edSelTerm: "، ومعها تحديدُ الطرفيّة",
   // ‏[THM-01c-3] الشريطان في جملةٍ مستقلّة لا تُطيل ما قبلها (قرارُ المالك، بأسمائهما للمستخدم): يتبعان، أو تُركا لأنّه كتب
   // خلفيّةَ أحدهما (‏{keys} كلُّ ما كتبه منهما). وإطاراهما له ولا يمنعانهما، فيُقالان حين يتبعان (‏edBandBorder).
-  edBands: "ويتبعه{where} شريطُ السطر الذي تنتقل إليه ومنطقةُ البحث في التحديد.",
-  edBandsLeft: "ولا يتبعه{where} شريطُ السطر الذي تنتقل إليه ومنطقةُ البحث في التحديد، لأنّك كتبتَ منهما بنفسك في ‎workbench.colorCustomizations‎: {keys}. وما لم تكتبه منهما يبقى على ألوان السمة وقد لا يظهر جيّدًا فوق لونك؛ احذف ما كتبتَه ليتبعاه.",
+  edBands: "ويتبعه شريطُ السطر الذي تنتقل إليه ومنطقةُ البحث في التحديد.",
+  edBandsLeft: "ولا يتبعه شريطُ السطر الذي تنتقل إليه ومنطقةُ البحث في التحديد، لأنّك كتبتَ منهما بنفسك في ‎workbench.colorCustomizations‎: {keys}. وما لم تكتبه منهما يبقى على ألوان السمة وقد لا يظهر جيّدًا فوق لونك؛ احذف ما كتبتَه ليتبعاه.",
   edBandBorder: "وما كتبتَه من إطارَي الشريطين يبقى كما هو: {keys}. والإطارُ لا يمنعهما أن يتبعاه، فهو لا يغطّي الكود.",
-  edFindLeft: "ولا تتبعه{where} نتائجُ البحث، لأنّك كتبتَ منها بنفسك في ‎workbench.colorCustomizations‎: {keys}. وما لم تكتبه منها يبقى على ألوان السمة وقد لا يظهر جيّدًا فوق لونك؛ احذف ما كتبتَه لتتبعه كلُّها.",
+  edFindLeft: "ولا تتبعه نتائجُ البحث، لأنّك كتبتَ منها بنفسك في ‎workbench.colorCustomizations‎: {keys}. وما لم تكتبه منها يبقى على ألوان السمة وقد لا يظهر جيّدًا فوق لونك؛ احذف ما كتبتَه لتتبعه كلُّها.",
   // ‏terminal.foreground ليس تابعًا: يمنع خلفيّةَ الطرفيّة وتحديدَها أن يتبعا (مراجعتا التجربة والشيفرة). ومعه خلفيّتُها: يُقالان
   // معًا، فحذفُ أحدهما وحده لا يجعلهما يتبعان (مراجعةُ التجربة). و‏terminal.background وحدَه يمنع تحديدَها أيضًا (يُرسم فوق
-  // خلفيّةٍ لم تُقَس عليها الطبقات). و‏{what}/{follow}: الخلفيّةُ وتحديدُها؛ أو الخلفيّةُ وتحديدُها، والتحديدُ بشرط حذف ما كتبه
-  // من التحديد وتظليل الكلمة أيضًا إن كانت مجموعتُه متروكة؛ أو الخلفيّةُ وحدها إن كتب تحديدَها هو (فهو في قائمة التوابع) — (مراجعتا التجربة والشيفرة).
-  edTermLeft: "ولا تتبعه{where} {what}: كتبتَ لونَ نصّها ‎terminal.foreground‎ بنفسك، فاحذفه {follow}.",
-  edTermBothLeft: "ولا تتبعه{where} {what}: كتبتَ بنفسك لونَ نصّها ‎terminal.foreground‎ وخلفيّتَها ‎terminal.background‎، فاحذفهما {follow}.",
-  edTermBgLeft: "ولا تتبعه{where} {what}: كتبتَ خلفيّتَها ‎terminal.background‎ بنفسك، فاحذفها {follow}.",
-  edTermBoth: "خلفيّةُ الطرفيّة وتحديدُها",
-  edTermBg: "خلفيّةُ الطرفيّة",
-  edTermFollowBoth: "ليتبعاه",
-  edTermFollowBg: "لتتبعه",
-  edTermFollowSel: "لتتبعه خلفيّتُها، ويتبعه تحديدُها حين تحذف أيضًا ما كتبتَه من التحديد وتظليلِ الكلمة",
-  edLeft1: "ويبقى{where} ‎{key}‎ كما كتبتَه بنفسك فلا يتبعه.",
-  edLeftMany: "ويبقى{where} ما كتبتَه بنفسك كما هو فلا يتبعه: {keys}.",
-  inTheme: " في {theme}",
+  // خلفيّةٍ لم تُقَس عليها الطبقات). ‏[T202] والسببُ أوّلًا والطرفيّةُ باسمها (لا ضميرَ يعود على «الخلفيّة»)، ثمّ ‏{follow}:
+  // الخلفيّةُ وتحديدُها؛ أو الخلفيّةُ وتحديدُها، والتحديدُ بشرط حذف ما كتبه من التحديد وتظليل الكلمة أيضًا إن كانت مجموعتُه
+  // متروكة؛ أو الخلفيّةُ وحدها إن كتب تحديدَها هو (فهو في قائمة التوابع) — (مراجعتا التجربة والشيفرة). وخلفيّتُها بلا نصّها
+  // وتحديدُها كتبه هو: لا جملةَ لها، فالخلفيّةُ في قائمة التوابع ككلّ ما كتبه (‏bgSentence في ‏edTail).
+  edTermLeft: "وكتبتَ بنفسك لونَ نصّ الطرفيّة ‎terminal.foreground‎؛ احذفه {follow}.",
+  edTermBothLeft: "وكتبتَ بنفسك لونَ نصّ الطرفيّة ‎terminal.foreground‎ وخلفيّتَها ‎terminal.background‎؛ احذفهما معًا {follow}.",
+  edTermBgLeft: "وكتبتَ بنفسك خلفيّةَ الطرفيّة ‎terminal.background‎؛ احذفها {follow}.",
+  edTermFollowBoth: "لتتبعه خلفيّةُ الطرفيّة وتحديدُها",
+  edTermFollowBg: "لتتبعه خلفيّةُ الطرفيّة",
+  edTermFollowSel: "لتتبعه خلفيّةُ الطرفيّة، ويتبعه تحديدُها حين تحذف أيضًا ما كتبتَه من التحديد وتظليلِ الكلمة",
+  edLeft1: "ويبقى ‎{key}‎ كما كتبتَه بنفسك فلا يتبعه.",
+  edLeftMany: "ويبقى ما كتبتَه بنفسك كما هو فلا يتبعه: {keys}.",
+  inTheme: "في {theme} ",
   edBlocked: "لا يُطبَّق لونُ المحرّر في {theme}: كتبتَ ‎{key}‎ بنفسك في ‎workbench.colorCustomizations‎ — احذفه ليعمل.",
   bothThemes: "السمتين",
   // ‏[AC-09] ما كتبه المستخدمُ أعلى الملفّ فمنع لونَ التطبيق: مفتاحُه هو (ما يحذفه)، بلا سمة (يمنع السمتين معًا)، وبلا عدد.
@@ -553,7 +555,9 @@ function buildPickerHtml(start, presets, model = LOOK_MODEL) {
     // هو يبقى في القائمة: حذفُ نصّها لا يجعله يتبع.
     const all = L.keys || [], term = all.includes('terminal.foreground'), termBg = all.includes('terminal.background');
     const tsMine = all.includes('terminal.selectionBackground');
-    const keys = all.filter((k) => k !== 'terminal.foreground' && k !== 'terminal.background');
+    // ‏[T202] وخلفيّتُها وحدها مع تحديدٍ كتبه: جملتُها لا تَعِد بشيءٍ لا تقوله القائمة (حذفُها لا يجعل تحديدَه يتبع)، فهي في القائمة.
+    const bgSentence = termBg && (term || !tsMine);
+    const keys = all.filter((k) => k !== 'terminal.foreground' && (k !== 'terminal.background' || !bgSentence));
     const list = (ks) => ks.map((x) => '\u200e' + x + '\u200e').join('، ');
     const out = [];
     if (!sel.length && !find.length) out.push(COPY.edFollow);
@@ -567,9 +571,9 @@ function buildPickerHtml(start, presets, model = LOOK_MODEL) {
       out.push(COPY.edBands);
       if (borders.length) out.push(COPY.edBandBorder.replace('{keys}', list(borders)));
     }
-    const termT = term && termBg ? COPY.edTermBothLeft : term ? COPY.edTermLeft : termBg ? COPY.edTermBgLeft : '';
-    const [what, follow] = tsMine ? [COPY.edTermBg, COPY.edTermFollowBg] : sel.length ? [COPY.edTermBoth, COPY.edTermFollowSel] : [COPY.edTermBoth, COPY.edTermFollowBoth];
-    if (termT) out.push(termT.replace('{what}', what).replace('{follow}', follow));
+    const termT = term && termBg ? COPY.edTermBothLeft : term ? COPY.edTermLeft : bgSentence ? COPY.edTermBgLeft : '';
+    const follow = tsMine ? COPY.edTermFollowBg : sel.length ? COPY.edTermFollowSel : COPY.edTermFollowBoth;
+    if (termT) out.push(termT.replace('{follow}', follow));
     if (keys.length) out.push(keys.length === 1 ? COPY.edLeft1.replace('{key}', keys[0]) : COPY.edLeftMany.replace('{keys}', list(keys)));
     const where = named ? COPY.inTheme.replace('{theme}', t === 'dark' ? COPY.themeDark : COPY.themeLight) : '';
     return out.map((x, i) => x.replace('{where}', i ? '' : where)).join(' ');
