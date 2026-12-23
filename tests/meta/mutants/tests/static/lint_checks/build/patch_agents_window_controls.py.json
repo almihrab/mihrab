@@ -1,0 +1,172 @@
+[
+  {
+    "id": "agents-controls-gettextinfo-dropped",
+    "guardFile": "tests/static/lint_checks/build/patch_agents_window_controls.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_agents_window_controls",
+    "file": "build/patch_agents_window_controls.py",
+    "old": "mihrabLocale.getTextInfo?.() ?? mihrabLocale.textInfo",
+    "new": "mihrabLocale.textInfo",
+    "expect": "ماك بنظامٍ عربيّ، Electron 43:",
+    "why": "[T289] الجهةُ من textInfo وحدَها، وهي غائبةٌ في Electron 43: يُحجز يسارًا والإشاراتُ يمينًا فوق الأزرار."
+  },
+  {
+    "id": "agents-controls-mac-right-narrow",
+    "guardFile": "tests/static/lint_checks/build/patch_agents_window_controls.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_agents_window_controls",
+    "file": "build/patch_agents_window_controls.py",
+    "old": ".style.width = '78px'",
+    "new": ".style.width = '70px'",
+    "expect": "ماك بنظامٍ عربيّ، Electron 43:",
+    "why": "[T289] عرضُ المنبع على ماك: الفسحةُ بعد إشارات macOS 26 تضيق من ‎18‎ إلى ‎10‎، وفي المنبع بالإنجليزيّة ‎14‎."
+  },
+  {
+    "id": "agents-controls-mac-right-not-reserved",
+    "guardFile": "tests/static/lint_checks/build/patch_agents_window_controls.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_agents_window_controls",
+    "file": "build/patch_agents_window_controls.py",
+    "old": "\"\\t\\t\\t\\tappend(this.rightContent, $('div.window-controls-container')).style.width = '78px';\\n\"",
+    "new": "\"\"",
+    "expect": "ماك بنظامٍ عربيّ، Electron 43:",
+    "why": "[T289] الإشاراتُ يمينًا ولا حاويةَ لها."
+  },
+  {
+    "id": "agents-controls-mac-web-included",
+    "guardFile": "tests/static/lint_checks/build/patch_agents_window_controls.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_agents_window_controls",
+    "file": "build/patch_agents_window_controls.py",
+    "old": "} else if (isMacintosh && isNative) {",
+    "new": "} else if (isMacintosh) {",
+    "expect": "الويب على ماك:",
+    "why": "[T289] الويبُ على ماك يأخذ فرعَ النافذة الأصليّة فتسقط حاويتاه."
+  },
+  {
+    "id": "agents-controls-textinfo-fallback-dropped",
+    "guardFile": "tests/static/lint_checks/build/patch_agents_window_controls.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_agents_window_controls",
+    "file": "build/patch_agents_window_controls.py",
+    "old": "mihrabLocale.getTextInfo?.() ?? mihrabLocale.textInfo",
+    "new": "mihrabLocale.getTextInfo?.()",
+    "expect": "ماك بنظامٍ عربيّ، محرّكٌ بـtextInfo:",
+    "why": "[T289] محرّكٌ بالخاصّة القديمة وحدَها لا تُعرف جهتُه."
+  },
+  {
+    "id": "agents-controls-win-left-not-reserved",
+    "guardFile": "tests/static/lint_checks/build/patch_agents_window_controls.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_agents_window_controls",
+    "file": "build/patch_agents_window_controls.py",
+    "old": "append(this.leftContent, $('div.window-controls-container.wco-enabled')).style.width = 'calc(env(titlebar-area-x, 0px) * min(1, var(--zoom-factor, 1)))';",
+    "new": "",
+    "expect": "ويندوز بأزرار النظام:",
+    "why": "[T289] العيبُ نفسُه على ويندوز: أزرارُ النظام يسارًا فوق زرّ الشريط الجانبيّ ولا مكانَ محجوزًا."
+  },
+  {
+    "id": "agents-controls-win-left-shrink-uncorrected",
+    "guardFile": "tests/static/lint_checks/build/patch_agents_window_controls.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_agents_window_controls",
+    "file": "build/patch_agents_window_controls.py",
+    "old": "'calc(env(titlebar-area-x, 0px) * min(1, var(--zoom-factor, 1)))'",
+    "new": "'env(titlebar-area-x, 0px)'",
+    "expect": "ويندوز بأزرار النظام: ['C.wco-enabled{env(titlebar-area-x, 0px)}'",
+    "why": "[T289] عند تصغير الواجهة يكبر الحجزُ يسارًا بمقلوب معامل التصغير: فراغٌ زائد بين أزرار النظام وزرّ الشريط الجانبيّ."
+  },
+  {
+    "id": "agents-controls-win-right-fallback-dropped",
+    "guardFile": "tests/static/lint_checks/build/patch_agents_window_controls.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_agents_window_controls",
+    "file": "build/patch_agents_window_controls.py",
+    "old": "env(titlebar-area-width, calc(100vw - 138px))",
+    "new": "env(titlebar-area-width, 100vw)",
+    "expect": "ويندوز بأزرار النظام:",
+    "why": "[T289] إن غاب متغيّرُ النظام سقط حجزُ المنبع (‎138px‎) يمينًا."
+  },
+  {
+    "id": "agents-controls-win-right-shrink-uncorrected",
+    "guardFile": "tests/static/lint_checks/build/patch_agents_window_controls.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_agents_window_controls",
+    "file": "build/patch_agents_window_controls.py",
+    "old": "'calc((100vw - env(titlebar-area-width, calc(100vw - 138px)) - env(titlebar-area-x, 0px)) * min(1, var(--zoom-factor, 1)))'",
+    "new": "'calc(100vw - env(titlebar-area-width, calc(100vw - 138px)) - env(titlebar-area-x, 0px))'",
+    "expect": "ويندوز بأزرار النظام: ['C.wco-enabled{calc(env(titlebar-area-x, 0px) * min(1, var(--zoom-factor, 1)))}', 'C.wco-enabled{calc(100vw",
+    "why": "[T289] ومثلُه يمينًا إن كانت لغةُ الواجهة يساريّة."
+  },
+  {
+    "id": "agents-controls-zoom-contract-condition-untagged",
+    "guardFile": "tests/static/lint_checks/build/patch_agents_window_controls.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_agents_window_controls",
+    "file": "patches/manifest.py",
+    "old": "\"نافذةُ الوكلاء: شريطُ العنوان يعاكس تصغيرَ الواجهة تحت 1 [T289]\"",
+    "new": "\"نافذةُ الوكلاء: شريطُ العنوان يعاكس تصغيرَ الواجهة تحت 1\"",
+    "expect": "لا عقدَ [T289] في UPSTREAM_CONTRACTS على ['< 1 ||",
+    "why": "[T289] تغيُّرُ شرط المعاكسة يمرّ بلا إنذار."
+  },
+  {
+    "id": "agents-controls-zoom-contract-css-untagged",
+    "guardFile": "tests/static/lint_checks/build/patch_agents_window_controls.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_agents_window_controls",
+    "file": "patches/manifest.py",
+    "old": "\"نافذةُ الوكلاء: معاكسةُ التصغير بمقلوب المعامل على الشريط كلِّه [T289]\"",
+    "new": "\"نافذةُ الوكلاء: معاكسةُ التصغير بمقلوب المعامل على الشريط كلِّه\"",
+    "expect": "لا عقدَ [T289] في UPSTREAM_CONTRACTS على ['.counter-zoom {",
+    "why": "[T289] لو كفّ المنبعُ عن المعاكسة صار الحجزُ أضيقَ من أزرار النظام عند التصغير."
+  },
+  {
+    "id": "agents-controls-zoom-contract-elements-untagged",
+    "guardFile": "tests/static/lint_checks/build/patch_agents_window_controls.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_agents_window_controls",
+    "file": "patches/manifest.py",
+    "old": "\"نافذةُ الوكلاء: شريطُها فيه عناصرُ دائمًا، فلا معاكسةَ فوق 1 [T289]\"",
+    "new": "\"نافذةُ الوكلاء: شريطُها فيه عناصرُ دائمًا، فلا معاكسةَ فوق 1\"",
+    "expect": "لا عقدَ [T289] في UPSTREAM_CONTRACTS على ['get hasZoomableElements()",
+    "why": "[T289] لو صارت مشروطةً وقعت المعاكسةُ فوق 1 ونقص الحجزُ عن أزرار النظام."
+  },
+  {
+    "id": "agents-controls-zoom-contract-variable-untagged",
+    "guardFile": "tests/static/lint_checks/build/patch_agents_window_controls.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_agents_window_controls",
+    "file": "patches/manifest.py",
+    "old": "\"نافذةُ الوكلاء: معاملُ التكبير باسمه على شريط العنوان [T289]\"",
+    "new": "\"نافذةُ الوكلاء: معاملُ التكبير باسمه على شريط العنوان\"",
+    "expect": "لا عقدَ [T289] في UPSTREAM_CONTRACTS على [\"setProperty('--zoom-factor',",
+    "why": "[T289] لو تغيّر اسمُ المتغيّر رجع المعاملُ إلى 1 وعاد الفراغُ الزائد."
+  },
+  {
+    "id": "agents-controls-l2-any-side",
+    "guardFile": "tests/static/lint_checks/build/patch_agents_window_controls.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_agents_window_controls",
+    "file": "tests/bundle/check_injected.py",
+    "old": "r\"\\.leftContent,[^;{}]{0,60}?wco-enabled",
+    "new": "r\"Content,[^;{}]{0,60}?wco-enabled",
+    "expect": "يقبل خطأً: حجزُ ويندوز في اليمين",
+    "why": "[T289] فحصُ الحزمة يقبل الحجزَ في الجهة الخاطئة."
+  },
+  {
+    "id": "agents-controls-l2-any-width",
+    "guardFile": "tests/static/lint_checks/build/patch_agents_window_controls.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_agents_window_controls",
+    "file": "tests/bundle/check_injected.py",
+    "old": "\\.style\\.width=[\\\"'`]78px",
+    "new": "\\.style\\.width=[\\\"'`]\\d+px",
+    "expect": "يقبل خطأً: عرضُ المنبع على ماك",
+    "why": "[T289] فحصُ الحزمة يقبل أيَّ عرضٍ على ماك."
+  },
+  {
+    "id": "agents-controls-l2-not-called",
+    "guardFile": "tests/static/lint_checks/build/patch_agents_window_controls.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_agents_window_controls",
+    "file": "tests/bundle/check_injected.py",
+    "old": "    wrong = agents_controls_wrong(_readtext(SESSIONS_BUNDLE))\n",
+    "new": "    wrong = []\n",
+    "expect": "لا يستدعي agents_controls_wrong",
+    "why": "[T289] الجدولُ مختبَرٌ وفحصُ الحزمة لا يستعمله."
+  },
+  {
+    "id": "agents-controls-l2-old-property",
+    "guardFile": "tests/static/lint_checks/build/patch_agents_window_controls.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_agents_window_controls",
+    "file": "tests/bundle/check_injected.py",
+    "old": "r\"\\.getTextInfo\\?\\.\\(\\)\", 1)",
+    "new": "r\"\\.textInfo\", 1)",
+    "expect": "مقطعُ المنبع غيرُ المرقَّع: رفضته",
+    "why": "[T289] فحصُ الحزمة يكتفي بالخاصّة الغائبة في Electron 43، وهي في المنبع أيضًا."
+  }
+]

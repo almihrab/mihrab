@@ -1125,6 +1125,27 @@ def _sessions_aquarium_logo():
     print("  ⏭️  شعار حوض sessions غير مشحون بعد — يحتاج إعادة بناء v18 (الربط مضمون بـL0).")
 
 
+# مكانُ أزرار النظام في نافذة الوكلاء [T289] بعد التصغير: كلُّ نصٍّ وعددُه في sessions.desktop.main.js (الاقتباسُ أيًّا كان).
+_AGENTS_CONTROLS = (
+    ("جهةُ لغة النظام من getTextInfo على ماك", r"\.getTextInfo\?\.\(\)", 1),
+    ("حاويةُ ماك يمينًا بعرض 78px", r"\.rightContent,[^;{}]{0,60}?window-controls-container[\"'`]\)\)\.style\.width=[\"'`]78px[\"'`]", 1),
+    ("حجزُ ويندوز يسارًا من النظام", r"\.leftContent,[^;{}]{0,60}?wco-enabled[\"'`]\)\)\.style\.width=[\"'`]calc\(env\(titlebar-area-x, 0px\) \* min\(1, var\(--zoom-factor, 1\)\)\)[\"'`]", 1),
+    ("حجزُ ويندوز يمينًا من النظام", r"windowControlsContainer\.style\.width=[\"'`]calc\(\(100vw - env\(titlebar-area-width, calc\(100vw - 138px\)\) - env\(titlebar-area-x, 0px\)\) \* min\(1, var\(--zoom-factor, 1\)\)\)[\"'`]", 1),
+)
+
+
+def agents_controls_wrong(js):
+    """ما خالف جدولَ ‏_AGENTS_CONTROLS في نصّ الحزمة. يحكم عليه L0 بعيّناتٍ (‏patch_agents_window_controls)."""
+    return [f"{name}: {len(re.findall(pat, js))} لا {n}" for name, pat, n in _AGENTS_CONTROLS if len(re.findall(pat, js)) != n]
+
+
+@check("نافذةُ الوكلاء: مكانُ أزرار النظام في الجهة التي يرسمها فيها [T289]")
+def _agents_controls_shipped():
+    assert os.path.isfile(SESSIONS_BUNDLE), "لا حزمةَ لنافذة الوكلاء (sessions.desktop.main.js) — هل غيّر المنبعُ اسمَها؟"
+    wrong = agents_controls_wrong(_readtext(SESSIONS_BUNDLE))
+    assert not wrong, "مكانُ أزرار النظام في نافذة الوكلاء لم يُشحن: " + " · ".join(wrong)
+
+
 # ورقةُ الهويّة في نافذة الوكلاء [VA-05 · BR-07]: حزمتُها مستقلّة (‏sessions.desktop.main.css)، ويحقن استيرادَها
 # ‏patch_sessions_identity.py. والشواهدُ نفسُها التي في حزمة المحرّر: أصنافُ الهويّة، وشواهدُ القواعد على أصنافٍ
 # منبعيّة بحدٍّ أدنى هو عددُها في المصدر بلا تعليقات (مصغِّرٌ يُسقط أحدَ القناعين يُحمِّر).

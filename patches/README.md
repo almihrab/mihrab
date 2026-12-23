@@ -105,6 +105,7 @@ patches/
 │  │  │  patch_hc_system_theme.py        ← «زيادة التباين» على ماك تبدّل السمةَ مرّةً واحدة لا مرّتين
 │  │  │  patch_glass_window_controls.py
 │  │  │  patch_mac_traffic_lights.py     ← مكانُ إشارات المرور على ماك في جهتها [MAC-01]
+│  │  │  patch_agents_window_controls.py ← مكانُ أزرار النظام في نافذة الوكلاء [T289]
 │  │  │  patch_menu_tokens.py
 │  │  └─ phone_mode/                     ← وضعُ الهاتف في نسخة المتصفّح وحدَها: صنفٌ ومفتاحُ سياقٍ وافتراضات [T391]
 │  │        patch_phone_mode.py

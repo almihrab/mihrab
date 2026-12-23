@@ -246,6 +246,8 @@ APPLY_STEPS = [
     ("patcher", "build/patch_hc_system_theme.py", "src/vs/platform/theme/electron-main/themeMainServiceImpl.ts"),
     # مكانُ إشارات المرور على ماك [MAC-01]: في الجهة التي يرسمها فيها النظام، وكشفُ لغة النظام العربيّة بـ‏`getTextInfo()`.
     ("patcher", "build/patch_mac_traffic_lights.py", "src/vs/workbench/browser/parts/titlebar/titlebarPart.ts"),
+    # ومثلُه في نافذة الوكلاء [T289]، ومعه أزرارُ النظام على ويندوز: مكانُها في الجهة التي يرسمها فيها النظام.
+    ("patcher", "build/patch_agents_window_controls.py", "src/vs/sessions/browser/parts/titlebarPart.ts"),
     # لوحةُ الأوامر [T170]: أمرٌ في عنوانه عربيّةٌ يأخذ صنفًا يقرؤه القسمُ 57 في mihrab-rtl.css، فيُرى يمينيًّا وفئتُه اللاتينيّةُ يمينًا.
     ("patcher", "build/patch_command_palette_rtl.py", "src/vs/platform/quickinput/browser/commandsQuickAccess.ts"),
     # ارتفاعُ بنود القوائم وقوّةُ تمويهها متغيّران (بقيم المنبع افتراضًا): الورقةُ المولَّدة تُحقَن في
@@ -650,6 +652,20 @@ UPSTREAM_CONTRACTS = [
     ("src/vs/base/common/platform.ts",
      "export function isTahoeOrNewer(osVersion: string): boolean {\n\treturn parseFloat(osVersion) >= 25;",
      "إشاراتُ المرور: macOS 26 = دارون 25 [MAC-04]"),
+    # نافذةُ الوكلاء على ويندوز بأزرار النظام [T289]: الحجزُ يُضرب في min(1, --zoom-factor) لأنّ المنبعَ لا يعاكس التصغيرَ في
+    # الشريط كلِّه إلّا تحت 1. لو غيّر الشرطَ أو اسمَ المتغيّر زاد الحجزُ أو نقص عن أزرار النظام بلا إنذار.
+    ("src/vs/sessions/browser/parts/titlebarPart.ts",
+     "return getZoomFactor(getWindow(this.element)) < 1 || !this.hasZoomableElements;",
+     "نافذةُ الوكلاء: شريطُ العنوان يعاكس تصغيرَ الواجهة تحت 1 [T289]"),
+    ("src/vs/sessions/browser/parts/titlebarPart.ts",
+     "\tget hasZoomableElements(): boolean {\n\t\treturn true;",
+     "نافذةُ الوكلاء: شريطُها فيه عناصرُ دائمًا، فلا معاكسةَ فوق 1 [T289]"),
+    ("src/vs/sessions/browser/parts/titlebarPart.ts",
+     "this.element.style.setProperty('--zoom-factor', zoomFactor.toString());",
+     "نافذةُ الوكلاء: معاملُ التكبير باسمه على شريط العنوان [T289]"),
+    ("src/vs/workbench/browser/parts/titlebar/media/titlebarpart.css",
+     ".monaco-workbench .part.titlebar > .titlebar-container.counter-zoom {\n\tzoom: calc(1.0 / var(--zoom-factor));",
+     "نافذةُ الوكلاء: معاكسةُ التصغير بمقلوب المعامل على الشريط كلِّه [T289]"),
 ]
 # ── مؤشّرُ «يعمل…» في المحادثة بلا علامة VS Code: ‏`chat.experimental.persistentProgress` = `drawMonochromeNoIcon`
 # في extensions/mihrab-shell/package.json. لا مرقِّعَ يمسّه، فلو أعاد المنبعُ تسميةَ المفتاح أو القيمة، أو كفَّ القارئُ

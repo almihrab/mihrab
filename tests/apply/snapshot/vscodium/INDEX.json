@@ -141,6 +141,7 @@
   "src/vs/platform/window/common/window.ts",
   "src/vs/platform/windows/electron-main/windowImpl.ts",
   "src/vs/platform/windows/electron-main/windows.ts",
+  "src/vs/sessions/browser/parts/titlebarPart.ts",
   "src/vs/sessions/browser/workbench.ts",
   "src/vs/sessions/contrib/aquarium/browser/fish.ts",
   "src/vs/sessions/contrib/aquarium/browser/media/aquarium.css",
