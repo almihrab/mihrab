@@ -1,13 +1,13 @@
-# قياسٌ مؤقّت [T177–T179]: نوافذُ ويندوز على بناء main. لا يُدمج.
-name: قياس — T177
+# قياسٌ مؤقّت [T181 وT183 وT289]: نوافذُ ويندوز على بناء main. لا يُدمج.
+name: قياس — T183
 on:
   push:
-    branches: [spike/t177-measure]
+    branches: [spike/t183-measure]
 permissions:
   contents: read
   actions: read
 concurrency:
-  group: t177-measure
+  group: t183-measure
   cancel-in-progress: true
 env:
   RUN: "50982656691"
@@ -17,8 +17,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2022, windows-2025]
-        part: [glass, warp, agents]
+        os: [windows-2025, windows-11-arm]
+        part: [dropper, scale, agents]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     defaults: { run: { shell: bash } }
@@ -27,7 +27,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 24 }
       - run: for i in 1 2 3; do rm -rf art; gh run download "$RUN" -R "$GITHUB_REPOSITORY" -n mihrab-x64-Windows -D art && break; sleep 20; done; Z=$(find art -name '*win-x64-zip*.zip' | head -1); ls -R art | head; mkdir app; 7z x -y -oapp "$Z" > /dev/null; find app -maxdepth 2 -name Mihrab.exe
-      - run: node spike/t177/win.mjs ${{ matrix.os }} ${{ matrix.part }} "$(cygpath -w "$(find app -maxdepth 2 -name Mihrab.exe | head -1)")"
+      - run: node spike/t183/win.mjs ${{ matrix.os }} ${{ matrix.part }} "$(cygpath -w "$(find app -maxdepth 2 -name Mihrab.exe | head -1)")"
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: "t177-${{ matrix.os }}-${{ matrix.part }}", path: out, retention-days: 7 }
+        with: { name: "t183-${{ matrix.os }}-${{ matrix.part }}", path: out, retention-days: 7 }
