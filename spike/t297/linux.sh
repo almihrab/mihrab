@@ -12,5 +12,5 @@ run() { P=$((P+1)); U=/tmp/ud$P; mkdir -p $U/User; echo "{$D$2}" > $U/User/setti
 O=',"terminal.integrated.stickyScroll.enabled":false'
 run modern "$O"
 run sticky ""
-run classic "$O"',"workbench.experimental.modernUI":false'
+#run classic "$O"',"workbench.experimental.modernUI":false'
 exit 0

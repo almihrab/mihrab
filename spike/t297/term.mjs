@@ -2,7 +2,7 @@
 import { writeFileSync, mkdirSync } from "node:fs";
 import { CDP, sleep, insertText } from "../../tests/runtime/harness.mjs";
 const [name, port] = process.argv.slice(2); mkdirSync("out", { recursive: true });
-const FIX = `.monaco-workbench[dir="rtl"] .xterm .xterm-scrollable-element,.monaco-workbench[dir="rtl"] .xterm .xterm-decoration-container{direction:ltr}`;
+const FIX = `.monaco-workbench[dir="rtl"] .xterm .xterm-scrollable-element,.monaco-workbench[dir="rtl"] .xterm .xterm-decoration-container{direction:ltr}.monaco-workbench[dir="rtl"] .xterm .xterm-decoration-container>.xterm-decoration{direction:rtl}`;
 const out = { name }; const save = () => writeFileSync(`out/${name}.json`, JSON.stringify(out, null, 1));
 let c; for (let i = 0; i < 90 && !c; i++) { try { const k = await CDP.attach(+port); if (await k.evaluate("!!document.querySelector('.monaco-workbench .part.titlebar')")) c = k; else k.close(); } catch { /* */ } await sleep(1000); }
 if (!c) { console.log("BAD no workbench"); process.exit(1); }
@@ -30,7 +30,7 @@ await typeKeys("node -e \"for(let i=0;i<60;i++)console.log(i);console.log('#'.re
 await c.evaluate("document.querySelectorAll('.notifications-toasts').forEach(e=>e.style.display='none')");
 await inject(false); await sleep(400); await measure("before");
 await inject(true); await sleep(600); await measure("after");
-await press("t", M); await press("f", M); await sleep(800); await insertText(c, "runner@", { delay: 5 }).catch(e => { out.findErr = String(e); }); await sleep(1500);
+await press("t", M); await press("f", M); await sleep(800); await c.evaluate("(()=>{const i=document.activeElement;i.select&&i.select()})()"); await insertText(c, "runner@", { delay: 5 }).catch(e => { out.findErr = String(e); }); await sleep(1500);
 out.findFocus = await c.evaluate("document.activeElement?.className+' | '+document.activeElement?.value"); await measure("find-after"); await inject(false); await sleep(400); await measure("find-before"); await inject(true); await press("esc");
 await press("t", M); await sleep(500); await press("s", M); await sleep(5000); await measure("after-split"); await inject(false); await sleep(400); await measure("before-split");
 await press("e", M); await sleep(6000); await measure("before-editor"); await inject(true); await sleep(400); await measure("after-editor");
