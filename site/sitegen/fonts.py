@@ -52,13 +52,20 @@ _UR_AR_MONO = ("U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0898-08E1,"
                "U+10E60-10E7E,U+1EE00-1EEBB")
 MONO_AR_FAMILY = "Mihrab Code Arabic"
 
+# خطُّ عناوين الصفحات: عربيُّه وحدَه، بلا لاتينيّةٍ ولا مسافة (‏`assets/fonts/README.md`).
+SHOW_FAMILY = "Reem Kufi"
+
 FONT_FACES = [
     ("plex-arabic-400.woff2", "IBM Plex Sans Arabic", 400, _UR_AR),
     ("plex-arabic-600.woff2", "IBM Plex Sans Arabic", 600, _UR_AR),
     ("plex-latin-400.woff2", "IBM Plex Sans Arabic", 400, _UR_LA),
     ("plex-latin-600.woff2", "IBM Plex Sans Arabic", 600, _UR_LA),
+    # ملفّا ‎600‎ نفسُهما بوزن العناوين ‎500‎: بلا ذلك يأخذ المتصفّحُ ‎400‎، فتُرسم «Git» نحيلةً بجوار الكوفيّ.
+    ("plex-arabic-600.woff2", "IBM Plex Sans Arabic", 500, _UR_AR),
+    ("plex-latin-600.woff2", "IBM Plex Sans Arabic", 500, _UR_LA),
     ("plex-arabic-400.woff2", MONO_AR_FAMILY, 400, _UR_AR_MONO),
     ("plex-arabic-600.woff2", MONO_AR_FAMILY, 600, _UR_AR_MONO),
+    ("reem-kufi-arabic-500.woff2", SHOW_FAMILY, 500, "U+0600-06FF"),
 ]
 # الملفّاتُ الفريدة: وجهان يتشاركان ملفًّا يُنسَخ مرّةً ويُعَدّ مرّة.
 FONT_FILES = []
@@ -120,14 +127,16 @@ def write_fonts_css(dst_assets):
         # ملفّاتِ `FONT_FACES` وحدَها — فكان الخطُّ يصل الزائرَ عاريًا من إشعاره.
         # والقاعدةُ مكتوبةٌ في `.gitignore` («إلزامٌ قانونيٌّ لا نظافةٌ اختياريّة»)
         # ومطبَّقةٌ على `patches/fonts/` منذ البداية، وغابت عن هذا المجلّد وحدَه.
-        for _doc in ("OFL.txt", "README.md"):
+        for _doc in ("OFL.txt", "OFL-reem-kufi.txt", "README.md"):
             _src = os.path.join(src_dir, _doc)
             if os.path.isfile(_src):
                 with open(_src, "rb") as f_in,                         open(os.path.join(dst_dir, _doc), "wb") as f_out:
                     f_out.write(f_in.read())
-        assert os.path.isfile(os.path.join(dst_dir, "OFL.txt")), (
-            "أوجهٌ مورَّدةٌ بلا `site/assets/fonts/OFL.txt` — إرفاقُ الرخصة شرطٌ "
-            "قانونيٌّ لإعادة التوزيع، والنشرُ إعادةُ توزيع")
+        # لكلّ عائلةٍ رخصتُها بإشعار حقوقها: نصُّ OFL واحدٌ والإشعارُ مختلف.
+        for _lic in ("OFL.txt", "OFL-reem-kufi.txt"):
+            assert os.path.isfile(os.path.join(dst_dir, _lic)), (
+                "أوجهٌ مورَّدةٌ بلا `site/assets/fonts/%s` — إرفاقُ الرخصة شرطٌ "
+                "قانونيٌّ لإعادة التوزيع، والنشرُ إعادةُ توزيع" % _lic)
 
     header = ('@charset "UTF-8";\n'
               "/* مولَّد من site/sitegen/fonts.py — لا تحرّره. %s مورَّدة، في %s. */\n"

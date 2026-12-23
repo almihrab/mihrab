@@ -16,22 +16,22 @@
    الترويسةُ نفسُها في كلّ الصفحات، لكنّ روابطَها تظهر هنا: «نزِّل» فعلٌ لا وجهة،
    ويجب أن يكون آخرَ ما تمرّ عليه العين قبل حافّة الشاشة اليسرى (نهايةُ المسح في RTL). */
 .site-header .site-links {
-	display: flex; gap: var(--s1); align-items: center;
+	display: flex; gap: var(--s1); align-items: center; margin-inline-start: auto;
 }
 .site-header .site-links a {
-	color: var(--text-dim); font-size: 15px; padding: 5px var(--s3);
-	border-radius: 6px; white-space: nowrap;
+	color: var(--text); font-size: 15px; padding: 5px var(--s3);
+	border-radius: 10px; white-space: nowrap;
 }
-.site-header .site-links a:hover { color: var(--text); background: var(--surface); text-decoration: none; }
-/* الحاليُّ لا يُعلَّم باللون وحدَه: «جرّبه في المتصفّح» ذهبيٌّ دائمًا، فمن على `/dev/` كان يرى رابطين
-   ذهبيّين لا يعرف أيّهما صفحتُه. وزنٌ كسطر التبديل في الدرج، وخطٌّ سفليٌّ فوقه. */
+.site-header .site-links a:hover { color: var(--text); background: var(--glass-line); text-decoration: none; }
+/* الحاليُّ لا يُعلَّم باللون وحدَه: وزنٌ كسطر التبديل في الدرج، وخلفيّةٌ، وخطٌّ سفليّ. */
 .site-header .site-links a[aria-current="true"] {
-	color: var(--gold); font-weight: 600;
-	text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 2px;
+	font-weight: 600; background: var(--glass-line);
+	text-decoration: underline; text-decoration-color: var(--gold); text-underline-offset: 6px; text-decoration-thickness: 2px;
 }
 .site-header .site-links a.cta {
 	color: var(--bg); background: var(--accent); font-weight: 600;
 	border: 1px solid var(--accent);
+	text-decoration-color: currentColor; /* الذهبيُّ لا يُرى على الزرّ */
 }
 .site-header .site-links a.cta:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--bg); }
 
@@ -53,10 +53,9 @@
    الزرّ. والبرهانُ (اللقطة) بعده مباشرةً لمن بقي.
    ════════════════════════════════════════════════════════════════════════ */
 .hero { text-align: center; padding: var(--s8) 0 var(--s7); }
-.hero .mark-lg { width: 76px; height: 76px; color: var(--gold); margin-bottom: var(--s4); }
+.hero .mark-lg { width: 66px; height: 84px; margin-bottom: var(--s4); }
 .hero h1 {
-	font-size: 58px; line-height: 1.15; margin: 0 0 var(--s3);
-	color: var(--gold);
+	font-size: 64px; line-height: 1.25; margin: 0 0 var(--s3);
 }
 .hero .tagline { font-size: 24px; line-height: 1.5; color: var(--text); margin: 0 0 var(--s4); }
 .hero .lede {
@@ -73,7 +72,7 @@
 .btn {
 	display: inline-flex; align-items: center; gap: var(--s2);
 	font-family: var(--font-ar); font-size: 18px; font-weight: 600;
-	padding: 13px var(--s6); border-radius: 10px; cursor: pointer;
+	padding: 13px var(--s6); border-radius: 14px; cursor: pointer;
 	border: 1px solid transparent; text-decoration: none;
 	transition: background .15s, border-color .15s, transform .1s;
 }
@@ -84,13 +83,10 @@
 .btn-ghost { background: transparent; color: var(--text); border-color: var(--border); font-size: 16px; padding: 12px var(--s5); }
 .btn-ghost:hover { border-color: var(--gold); color: var(--gold); }
 /* درجةٌ بين الأوّليّ والشبحيّ: «جرّبه في المتصفّح» ليس الفعلَ الأوّلَ على
-   المكتب، وليس رابطًا ثانويًّا كـ«التوثيق». حدٌّ ذهبيٌّ بلا تعبئة. */
-.btn-soft { background: transparent; color: var(--gold); border-color: var(--gold); }
-.btn-soft:hover { background: var(--gold); color: var(--bg); border-color: var(--gold); }
+   المكتب، وليس رابطًا ثانويًّا كـ«التوثيق». حدٌّ بلون النصّ بلا تعبئة. */
+.btn-soft { background: transparent; color: var(--text); border-color: currentColor; }
+.btn-soft:hover { color: var(--accent); }
 
-/* رابطُ المحرِّر في الترويسة: ظاهرٌ بلا أن يزاحم زرَّ «نزِّل». */
-.site-header .site-links a.app-link { color: var(--gold); }
-.site-header .site-links a.app-link:hover { color: var(--gold); background: var(--surface); }
 /* ‏السهمُ محرفٌ خامٌّ لا هروبُ CSS: كان هنا محرفُ تحكّم (‏U+0011)
    متبوعًا بـ«97»، فكان كلُّ زائرٍ يقرأ في الترويسة «جرّبه في المتصفّح 97».
    والعلّةُ أنّ هروبَ CSS ‏(U+2197) كُتب داخل نصٍّ يفهم \21 ثمانيًّا. */
@@ -315,18 +311,18 @@
 
 /* ════════ التذييل ════════ */
 .site-footer {
-	border-top: 1px solid var(--border); margin-top: var(--s8);
+	margin-top: var(--s8);
 	padding: var(--s7) var(--s5) var(--s8);
-	background: var(--bg-alt); font-size: 14.5px;
+	background: var(--shell); font-size: 15px;
 }
 .footer-in {
 	max-width: 1080px; margin: 0 auto;
 	display: grid; grid-template-columns: 1.4fr repeat(3, 1fr); gap: var(--s6);
 }
-.footer-in h4 { margin: 0 0 var(--s3); font-size: 12px; color: var(--gold); font-weight: 600; }
+.footer-in h4 { margin: 0 0 var(--s3); font-size: 16px; font-weight: 600; }
 .footer-in ul { list-style: none; padding: 0; margin: 0; }
 .footer-in li { margin-bottom: var(--s2); }
-.footer-in a { color: var(--text-dim); }
+.footer-in a { color: var(--text); }
 /* هدفُ اللمس ‎28‎ لا ‎22‎ (قِيس على الحيّ ‎360‎/‎412‎: الرابطُ ‎22‎ بكسلًا وبينه
    وجارِه ‎8‎). منطقةُ النقر تُمدّ بعنصرٍ زائفٍ مطلقٍ لا بحشو: `inline-block` مع
    حشوٍ وهامشٍ سالب جُرِّب أوّلًا فرفع خطوةَ السطر من ‎30‎ إلى ‎35‎ (محاذاةُ الأساس
@@ -338,7 +334,7 @@
 .footer-brand p { color: var(--text-dim); font-size: 14px; line-height: 1.75; margin: 0; }
 .footer-legal {
 	max-width: 1080px; margin: var(--s7) auto 0; padding-top: var(--s4);
-	border-top: 1px solid var(--border); color: var(--text-dim); font-size: 13px;
+	border-top: 1px solid var(--glass-line); color: var(--text-dim); font-size: 13.5px;
 }
 
 /* ── البحثُ يختفي حين لا يعمل ──
@@ -408,6 +404,7 @@
 	   **التنقّلُ كلُّه** — الدرجُ الجانبيُّ لا يُفتَح إلّا منها. ولا يُبلَغ زرٌّ
 	   خارجَ الشاشة إلّا بسحب الصفحة جانبًا، وهو ما لا يفعله أحد.
 
+	   (أرقامُ الترويسة قبل [DSN-01]؛ والحكمُ باقٍ: لا فيضَ على ‎320‎.)
 	   والمقاساتُ مقيسةٌ بالتشكيل الحقيقيّ على الوجه المورَّد (‏HarfBuzz):
 	     المجموعُ الحاليّ                463.8   ⇒ فيضُ 103.8 على 360 · 143.8 على 320
 	     ‑ إخفاءُ البحث                  −16.0   (الفجوةُ لا الصندوق: عرضُه صفرٌ أصلًا)
@@ -435,8 +432,13 @@
 	   **الظاهرَ** وقتَ الضغطة (‏`visibleSearch`). */
 	.header-search { display: none; }
 	.site-header .site-links a.app-link { display: none; }
-	/* والسمةُ لا تُفقَد: `prefers-color-scheme` يتولّاها بلا زرّ. */
-	#theme-toggle { display: none; }
+	/* والسمةُ لا تُفقَد: زرُّها ينتقل إلى الدرج (‏`.nav-theme` في `docs.js`)، إلّا ‎404‎ فلا درجَ لها. */
+	.theme-toggle { display: none; }
+	.nav-theme { display: flex; align-items: center; min-height: 44px; width: 100%; margin: 0 0 var(--s3); }
+	/* والفجواتُ أضيق: على ‎320‎ مع تكبير النصّ ‎200%‎ كانت «القائمة» تخرج عن اللوح. */
+	.site-header { gap: var(--s2); padding-inline: var(--s4); }
+	.site-header .header-spacer { display: none; }
+	.site-header::before { inset-inline: var(--s3); }
 
 	.hero h1 { font-size: 34px; }
 	/* ⚠️ **جدولُ التنزيل كان يفيض ‎80‎ بكسلًا داخل حاويته** (‏‎408‎ في ‎328‎ على ‎360‎،

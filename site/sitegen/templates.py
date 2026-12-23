@@ -7,11 +7,20 @@ from .data import APP, DEV_NAV, NAV, ORIGIN, REPO, SITE, UPSTREAM_DOCS
 
 # ═════════════════════ القوالب ═════════════════════
 MARK_SVG = (
-    '<svg class="%s" viewBox="0 0 24 32" fill="none" aria-hidden="true">'
-    '<path d="M2 31V14C2 7.4 6.5 2 12 2s10 5.4 10 12v17" stroke="currentColor" '
-    'stroke-width="2.2" stroke-linecap="round"/>'
-    '<path d="M7 31V15c0-3.4 2.2-6 5-6s5 2.6 5 6v16" stroke="currentColor" '
-    'stroke-width="1.4" opacity=".55" stroke-linecap="round"/></svg>'
+    '<svg class="%s" viewBox="0 0 100 128" fill="none" stroke-linecap="round" aria-hidden="true">'
+    '<path d="M22 116V58A56 56 0 0 1 50 8 56 56 0 0 1 78 58V116" stroke="var(--accent)" stroke-width="8"/>'
+    '<path d="M35 116V74A28 28 0 0 1 50 50 28 28 0 0 1 65 74V116" stroke="var(--accent)" '
+    'stroke-width="5" opacity=".5"/><path d="M50 85V109" stroke="var(--gold)" stroke-width="7"/></svg>'
+)
+
+# شمسٌ وقمر، وCSS يُظهر أحدَهما بحسب السمة.
+THEME_ICONS = (
+    '<svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" '
+    'stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/>'
+    '<path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/></svg>'
+    '<svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" '
+    'stroke-linejoin="round" aria-hidden="true">'
+    '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>'
 )
 
 
@@ -43,8 +52,11 @@ GUIDES = {
 OTHER_GUIDE = {"user": "dev", "dev": "user"}
 
 
-def nav_html(active, base, guide="user"):
-    """درجُ الدليل `guide`: سطرُ التبديل بين الدليلين، ثمّ «جرّب»، ثمّ أقسامُه."""
+def nav_html(active, base, guide="user", inside=True):
+    """درجُ الدليل `guide`: سطرُ التبديل بين الدليلين، ثمّ «جرّب»، ثمّ أقسامُه.
+
+    ‏`inside=False` للصفحة الأولى والتنزيل: ليستا في دليل، فلا يُعلَّم أيُّ الدليلين حاليًّا.
+    """
     # ── ومحرابُ المتصفّح **أوّلَ عنصرٍ في الدرج** ──
     # رابطُ الترويسة إليه يُخفى تحت ‎560px‎ (‏انظر التعليلَ المقيسَ في
     # `mihrab-home.css`: الترويسةُ تفيض ‎143‎ بكسلًا على ‎320px‎ ولا يسع فيه
@@ -64,7 +76,7 @@ def nav_html(active, base, guide="user"):
     # السطر لا طريقَ من صفحةٍ في دليلٍ إلى الدليل الآخر ولا إلى صفحته الأولى. وفوق ‎900px‎
     # يُخفى (‏`.guide-switch` في `mihrab-docs.css`): الترويسةُ تحمل الرابطين نفسيهما.
     def _sw(key):
-        cur = ' aria-current="true"' if key == guide else ""
+        cur = ' aria-current="true"' if inside and key == guide else ""
         return '<a href="%s/%s"%s>%s</a>' % (base, GUIDES[key]["href"], cur,
                                             html.escape(GUIDES[key]["name"]))
     parts = ['<p class="guide-switch">%s<span aria-hidden="true"> · </span>%s</p>'
@@ -183,7 +195,8 @@ def header_html(base, active, with_search, with_nav=False, guide="user"):
     # التي لا بديلَ فيها إلّا الدرجُ الجانبيّ. وهو العلاجُ عينُه يُطبَّق نصفَ
     # تطبيق. و`.site-links` تُدفَع إلى الحافّة بدلَ الحقل الذاهب كي لا تلتصقَ
     # بالعلامة.
-    noscript_hide = ('<noscript><style>.search-box,.search-key{display:none}'
+    # وزرّا «القائمة» والسمة مثلُه: لا يفعلان شيئًا بلا سكربت، فيُخفَيان في كلّ صفحة.
+    noscript_hide = ('<noscript><style>.search-box,.search-key,.nav-toggle,.theme-toggle{display:none}'
                      '.site-header .site-links{margin-inline-start:auto}'
                      '</style></noscript>')
 
@@ -195,7 +208,7 @@ def header_html(base, active, with_search, with_nav=False, guide="user"):
     # الحقلُ بين ‎561‎ و‎720‎ يضيق عن التلميح الكامل فيُقصّ وسطَ كلمة («ابحث في التو»، و«ابحث في دليل
     # المساهم» أطول): قِيس عرضُه ‎95px‎ عند ‎561‎ في صفحة توثيق، والتلميحُ ‎~99px‎ والدليلُ أطولُ منه.
     # والحقلُ نفسُه مخفيٌّ بلا جافاسكربت (‏`noscript_hide`)، فلا يفوت أحدًا أن يضعه السكربت.
-    mid = (noscript_hide + '<div class="header-search search-box">'
+    mid = ('<div class="header-search search-box">'
            '<input type="search" id="site-search" class="search-input" '
            'placeholder="%s" data-placeholder-short="ابحث…" aria-label="بحث" aria-keyshortcuts="/" '
            'role="combobox" aria-expanded="false" aria-autocomplete="list" '
@@ -205,6 +218,7 @@ def header_html(base, active, with_search, with_nav=False, guide="user"):
            '<div class="sr-only search-status" role="status" aria-live="polite">'
            '</div></div>' % html.escape(GUIDES[guide]["placeholder"])
            if with_search else '<div class="header-spacer"></div>')
+    mid = noscript_hide + mid
 
     def link(href, text, cls="", key=None):
         cur = ' aria-current="true"' if key and key == active else ""
@@ -239,16 +253,17 @@ def header_html(base, active, with_search, with_nav=False, guide="user"):
     # قائمةٍ، يضغطه… ولا شيء. وزرٌّ ميّتٌ أسوأُ من غيابه: الغيابُ يدفعه للتمرير،
     # والموتُ يقنعه أنّ الموقعَ معطوب. و`aria-controls` كان يشير إلى `site-nav`
     # غيرِ الموجود أصلًا، فقارئُ الشاشة يَعِد بهدفٍ لا وجودَ له.
-    nav_btn = ('<button class="icon-btn" id="nav-toggle" type="button" '
+    # ومنذ [DSN-01] للأولى والتنزيل والفهرسين درجٌ (‏`drawer` في `page_shell`)، فلا يغيب الزرُّ إلّا عن ‎404‎.
+    nav_btn = ('<button class="icon-btn nav-toggle" id="nav-toggle" type="button" '
                'aria-expanded="false" aria-controls="site-nav">القائمة</button>'
                if with_nav else "")
 
     return ('<header class="site-header">'
             '<a class="brand" href="%s/">%s<span>محراب</span></a>'
             '%s%s'
-            '<button class="icon-btn" id="theme-toggle" type="button">فاتح</button>'
+            '<button class="icon-btn theme-toggle" id="theme-toggle" type="button" aria-label="بدّل السمة">%s</button>'
             '%s'
-            '</header>' % (base, MARK_SVG % "mark", mid, links, nav_btn))
+            '</header>' % (base, MARK_SVG % "mark", mid, links, THEME_ICONS, nav_btn))
 
 
 # وعمودُ «ابدأ» في صفحات دليل المساهم يبدأ دليلَه هو: روابطُ «البدء في دقيقة» و«الإعدادات» هناك
@@ -285,13 +300,20 @@ def footer_html(base, guide="user"):
 
 
 def page_shell(title, body, base, description="", active=None, canon_path="",
-               with_search=True, extra_js=(), with_nav=False, icon=None, guide="user"):
+               with_search=True, extra_js=(), with_nav=False, icon=None, guide="user", drawer=None):
     """قالبُ الصفحة.
 
-    `product=True` يضيف ورقةَ أنماط المنتج ويحذف درجَ التوثيق. وفُصلت الورقتان
+    ‏`drawer`: درجُ تنقّلٍ للجوّال في صفحةٍ بلا عمود تنقّل. قيمتُه `inside` في `nav_html`،
+    و`None` بلا درج.
+
+    والورقتان (‏`mihrab-docs.css` و`mihrab-home.css`) تُحمَّلان في كلّ صفحة، وفُصلتا
     عمدًا: التوثيقُ يُقرأ والصفحةُ الأولى تُقنِع، ودمجُهما يجعل كلَّ تعديلٍ تسويقيّ
     يخاطر بتخطيط صفحات التوثيق كلِّها.
     """
+    if drawer is not None:
+        with_nav = True
+        body = ('<div class="drawer"><nav class="site-nav" id="site-nav" aria-label="التنقّل">%s</nav></div>%s'
+                % (nav_html(None, base, guide, inside=drawer), body))
     css = ['<link rel="stylesheet" href="%s/assets/fonts.css">' % base,
            '<link rel="stylesheet" href="%s/assets/mihrab-docs.css">' % base,
            '<link rel="stylesheet" href="%s/assets/mihrab-home.css">' % base]
@@ -309,8 +331,8 @@ def page_shell(title, body, base, description="", active=None, canon_path="",
 <meta property="og:description" content="{desc}">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="ar_AR">
-<meta name="theme-color" content="#F5F0E4" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0F1C24" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F3F7F5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0F1F23" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="{icon}" type="image/svg+xml">
 <link rel="canonical" href="{canon}">
 {css}

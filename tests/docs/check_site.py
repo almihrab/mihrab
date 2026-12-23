@@ -88,6 +88,8 @@ SECTIONS = [
     priv.s53_priv03_privacy_page,
     sign.s54_sign10_english_summary,
     priv.s55_priv04_english_line,
+    guides.s56_dsn01_phone_menu,
+    guides.s57_dsn01_theme_colours,
 ]
 
 

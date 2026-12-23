@@ -260,7 +260,65 @@ async function main() {
 	try { narrowCases(fx, ctx, src, expect); } catch (e) {
 		fails.push('انهار سيناريو «الشاشة الضيّقة»: ' + (e && e.stack || e) + ' [AND-08]');
 	}
+	try { themeCases(fx, ctx, src, expect); } catch (e) {
+		fails.push('انهار سيناريو «زرّ السمة والقائمة»: ' + (e && e.stack || e) + ' [DSN-01]');
+	}
 	process.stdout.write(JSON.stringify({ ran, fails }));
+}
+
+// زرّا السمة (الترويسةُ والدرج) اسمُهما **الوجهة**، ويتبعان النظامَ حتّى يختار الزائر، والاختيارُ يُحفظ
+// ويصبغ شريطَ المتصفّح. ثمّ القائمةُ تُغلَق حين تتّسع النافذةُ فيختفي زرُّها.
+function themeCases(fx, ctx, src, expect) {
+	const TO_LIGHT = 'بدّل إلى الفاتح', TO_DARK = 'بدّل إلى الداكن';
+	const run = light => {
+		buildPage(Object.assign({}, fx, { tree: JSON.parse(JSON.stringify(fx.tree)) }));
+		const d = getDocument(), system = { matches: light, addEventListener: (t, f) => { system.changed = f; } };
+		const saved = [], resize = [];
+		vm.runInNewContext(src, Object.assign({}, ctx, { document: d,
+			localStorage: { getItem: () => null, setItem: (k, v) => saved.push(v) },
+			window: Object.assign({}, ctx.window, {
+				matchMedia: q => (q === '(prefers-color-scheme: light)' ? system : { matches: false }),
+				addEventListener: (t, f) => { if (t === 'resize') resize.push(f); } }) }), { filename: 'docs.js' });
+		const top = d.getElementById('theme-toggle'), inNav = d.querySelector('.nav-theme');
+		const bars = () => d.querySelectorAll('meta[name="theme-color"]').map(m => m.getAttribute('content'));
+		const named = (want, when) => {
+			const got = [top && top.getAttribute('aria-label'), top && top.title, inNav && inNav.textContent];
+			expect(got.every(n => n === want), 'زرّا السمة ' + when + ': ' + JSON.stringify(got) + ' لا «' + want + '» [DSN-01]');
+		};
+		return { d, system, saved, resize, top, inNav, bars, named };
+	};
+	const dark = run(false);
+	dark.named(TO_LIGHT, 'والنظامُ داكن');
+	const [lightBar, darkBar] = dark.bars();
+	expect(lightBar && darkBar && lightBar !== darkBar, 'وسما `theme-color` ليسا اثنين مختلفين: ' + JSON.stringify(dark.bars()) + ' [DSN-01]');
+	dark.system.matches = true;
+	expect(!!dark.system.changed, 'لا مستمعَ لتبدّل سمة النظام: الأيقونةُ تتبدّل والاسمُ لا [DSN-01]');
+	if (dark.system.changed) { dark.system.changed(); dark.named(TO_DARK, 'وقد بدّل النظامُ سمتَه'); }
+
+	const p = run(true);
+	p.named(TO_DARK, 'والنظامُ فاتح');
+	if (!p.top || !p.inNav) return;
+	const chose = (btn, mode, bar, next, where) => {
+		btn._fire('click', {});
+		p.named(next, 'بعد التبديل من ' + where);
+		expect(p.d.documentElement.getAttribute('data-theme') === mode && p.saved[p.saved.length - 1] === mode,
+			'التبديلُ من ' + where + ' لا يضع «' + mode + '» أو لا يحفظه: ' + JSON.stringify(p.saved) + ' [DSN-01]');
+		expect(p.bars().every(c => c === bar), 'شريطُ المتصفّح بعد التبديل من ' + where + ' '
+			+ JSON.stringify(p.bars()) + ' لا ' + bar + ' [DSN-01]');
+	};
+	chose(p.top, 'dark', darkBar, TO_LIGHT, 'الترويسة');
+	chose(p.inNav, 'light', lightBar, TO_DARK, 'القائمة');
+
+	const nav = p.d.querySelector('.site-nav'), btn = p.d.getElementById('nav-toggle');
+	const isOpen = () => nav.classList.contains('open');
+	btn.offsetWidth = 60;
+	btn._fire('click', {});
+	expect(isOpen(), 'زرُّ «القائمة» لا يفتح الدرج [DSN-01]');
+	p.resize.forEach(f => f({ type: 'resize' }));
+	expect(isOpen(), 'تغيُّرُ الحجم أغلق القائمةَ وزرُّها ظاهر: لوحةُ مفاتيح الهاتف تغيّر الحجم [DSN-01]');
+	btn.offsetWidth = 0;
+	p.resize.forEach(f => f({ type: 'resize' }));
+	expect(!isOpen(), 'اتّسعت النافذةُ واختفى زرُّ «القائمة» وبقي الدرجُ مفتوحًا: المتنُ خاملٌ بلا ما يُغلقه [DSN-01]');
 }
 
 // حقلٌ يعلن «/»: مفتاحُه المرسومُ ظاهرٌ بجواره، و`aria-keyshortcuts`. وحقلٌ لا يعلنه: لا هذا ولا ذاك.

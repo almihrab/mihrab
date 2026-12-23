@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""الدليلان وروابطُ الموقع الداخليّة وما يُرسَم من Markdown وصورُه وفيديوه [DEV-01] [LNK-01] [MD-01] [IMG-01] [MEDIA-01].
+"""الدليلان وروابطُ الموقع الداخليّة وما يُرسَم من Markdown وصورُه وفيديوه [DEV-01] [DSN-01] [LNK-01] [MD-01] [IMG-01] [MEDIA-01].
 
 للموقع دليلان: التوثيقُ على الجذر، ودليلُ المساهم تحت `/dev/`، ولكلٍّ فهرسُ بحثه يختاره `docs.js`
 من `data-index` على `<body>`. وعطوبُ هذا كلِّه لا ترمي خطأً: فهرسٌ خاطئٌ يُرجع نتائجَ الدليل الآخر،
@@ -16,6 +16,7 @@ from .core import *  # noqa: F401,F403
 
 TAGS = {
     "DEV-01": "صفحةً تبحث في فهرس الدليل الآخر أو في فهرسٍ غائب، أو «لا نتائج» لا تدلّ على الدليل الآخر باسمه، أو نتيجةَ بحثٍ إلى صفحةٍ غائبة أو في الدليل الخطأ، أو صفحةً في `site/dev/` بلا نتيجة، أو بابًا غائبًا عن الصفحة الأولى أو سطرَ المساهم تحت أزرارها، أو ترويسةً أو تذييلًا بلا رابط دليل المساهم، أو تذييلَ صفحة مساهمٍ يقود إلى التوثيق، أو سطرَ تبديلٍ ناقصًا في الدرج، أو رابطًا خارجيًّا في متن دليل المساهم بلا علامة «موقعٌ آخر»",
+    "DSN-01": "صفحةً بلا قائمةٍ على الهاتف، أو متنًا يبقى في التبويب خلف الدرج المفتوح، أو درجًا يبقى مفتوحًا وقد اتّسعت النافذة، أو زرَّ ترويسةٍ ميّتًا بلا جافاسكربت، أو زرَّ سمةٍ اسمُه الحالةُ لا الوجهة، أو سمةً اختيرت ولا تُحفظ، أو لونَ سمةٍ يختلف بين نسخه (ومنها شريطُ المتصفّح)، أو تباينًا دون ‎4.5‎، أو زرَّ «نزِّل» بلا خطٍّ سفليٍّ يُرى في صفحة التنزيل، أو عنوانًا بغير خطّ العناوين أو بلاتينيّةٍ من وزنٍ آخر",
     "LNK-01": "رابطًا نسبيًّا أو سكربتًا أو صورةً أو ورقةً في أيّ صفحةٍ لا يجد هدفَه في المخرَج، أو مرساةً (‏`#…`) لا عنوانَ بها في صفحتها، أو رابطًا من جذر النطاق، أو حرفَ تحكّمٍ في صفحة",
     "MD-01": "تعليقَ HTML ظاهرًا نصًّا في صفحة، أو قائمةً مرقّمةً قطعتها كتلةُ كودٍ أو فقرة، أو معرِّفًا مكرَّرًا في صفحة",
     "MEDIA-01": "فيديو بلا `controls` أو يبدأ وحدَه أو يُجلَب مع الصفحة، أو بلا غلافه أو بغلافٍ فوق ‎400‎ كيلوبايت أو بلا ترجمةٍ نصّيّةٍ عربيّةٍ مفعَّلة، أو مصدرًا ليس من `media.lock.json`، أو ملفًّا في المخرَج غيرَ ما بُصم في القفل أو فوق ‎20‎ ميغابايت أو بترميزٍ غيرِ H.264 أو بأبعادٍ أو مدّةٍ أو صوتٍ غيرِ ما في القفل أو بلا faststart، أو فيديو في القفل لا تعرضه صفحة، أو ملفًّا غريبًا في `assets/video/`",
@@ -119,7 +120,8 @@ def s46_dev01_guides(c):
                    for t in re.findall(r'<a\b[^>]*>', sw.group(1)) if 'aria-current="true"' in t] if sw else []
             if not (sw and re.search(r'href="[^"]*/docs/"', sw.group(1))
                     and re.search(r'href="[^"]*/dev/"', sw.group(1))
-                    and len(cur) == 1 and cur[0].endswith("/" + ("dev/" if in_dev else "docs/"))):
+                    and (not cur if page in ("index.html", "download/index.html")
+                         else len(cur) == 1 and cur[0].endswith("/" + ("dev/" if in_dev else "docs/")))):
                 bad("[DEV-01] سطرُ التبديل بين الدليلين ناقصٌ في درج %s" % page)
         # وروابطُ متن دليل المساهم إلى أصلٍ آخر تحمل علامتَه (‏↗ ونصًّا مخفيًّا).
         if in_dev:
@@ -154,6 +156,125 @@ def s46_dev01_guides(c):
             bad("[DEV-01] بابٌ غائبٌ عن الصفحة الأولى: %s" % href)
     if not re.search(r'<p class="cta-dev">[^<]*<a href="\./dev/">', home):
         bad("[DEV-01] سطرُ المساهم غائبٌ تحت أزرار الصفحة الأولى")
+
+
+def s56_dsn01_phone_menu(c):
+    # ── [DSN-01] كلُّ صفحةٍ لها على الهاتف قائمة ──
+    # روابطُ الترويسة تختفي هناك، فبلا الدرج لا يبقى إلّا «نزِّل». و‎404‎ مستثناة: أزرارُها في متنها
+    # هي روابطُها كلُّها.
+    for page in _pages():
+        if page == "404.html":
+            continue
+        src = read(page)
+        if 'id="nav-toggle"' not in src or 'id="site-nav"' not in src:
+            bad("[DSN-01] %s بلا قائمةٍ على الهاتف (‏`nav-toggle` و`site-nav`)" % page)
+        # والدرجُ خارج `.layout` يسبق المتن: `.drawer ~ main` في `setInert` لا يرى متنًا قبله، فيمضي
+        # Tab خلف الحاجب.
+        at = src.find('<nav class="site-nav"')
+        if not (0 <= src.find('<div class="layout">') < at or 0 <= src.find('<div class="drawer"><nav class="site-nav"') < src.find("<main")):
+            bad("[DSN-01] الدرجُ بعد المتن أو خارج `.drawer` في %s: لا يخمل المتنُ والقائمةُ مفتوحة" % page)
+        btn = re.search(r'<button[^>]*id="theme-toggle"[^>]*>(.*?)</button>', src, re.S)
+        if not (btn and 'class="sun"' in btn.group(1) and 'class="moon"' in btn.group(1) and "aria-label=" in btn.group(0)):
+            bad("[DSN-01] زرُّ السمة في %s بلا أيقونتيه أو بلا اسم" % page)
+        hidden = re.search(r"<noscript><style>([^<]*)\{display:none\}", src)
+        if not hidden or not {".nav-toggle", ".theme-toggle"} <= set(hidden.group(1).split(",")):
+            bad("[DSN-01] زرّا الترويسة ظاهران بلا جافاسكربت في %s ولا يفعلان شيئًا" % page)
+    inert = re.search(r"function setInert\(.*?querySelectorAll\('([^']*)'\)", read("assets/docs.js"), re.S)
+    if not inert or ".drawer ~ main" not in [x.strip() for x in inert.group(1).split(",")]:
+        bad("[DSN-01] ‏`setInert` في `docs.js` لا يشمل المتنَ خلف `.drawer`: التبويبُ يمضي خلف الدرج المفتوح")
+    # والزرّان يظهران حيث يُعوَّل عليهما: «القائمة» تحت ‎900‎، وزرُّ السمة في الدرج تحت ‎560‎ حيث يُخفى أخوه.
+    def shown(cls, vw, parent):
+        path = [(parent[0], {parent[1]}, False, False), ("button", {"icon-btn", cls}, False, False)]
+        return (c._css_get(c._rules, c._tokens, path, "display", vw, raw=True) or "inline-block") != "none"
+    header, nav = ("header", "site-header"), ("nav", "site-nav")
+    for vw, want in ((360, "block"), (900, "block"), (901, "none"), (1440, "none")):
+        got = c._css_get(c._rules, c._tokens, [("div", {"drawer"}, False, False)], "display", vw, raw=True)
+        if got != want:
+            bad("[DSN-01] ‏`.drawer` على عرض %d ‏`%s` لا `%s`" % (vw, got, want))
+    for vw in (360, 560, 561, 900):
+        if not shown("nav-toggle", vw, header):
+            bad("[DSN-01] زرُّ «القائمة» مخفيٌّ على عرض %d" % vw)
+        if not (shown("theme-toggle", vw, header) or shown("nav-theme", vw, nav)):
+            bad("[DSN-01] لا زرَّ سمةٍ على عرض %d: لا في الترويسة ولا في القائمة" % vw)
+
+
+def _theme_blocks(css):
+    """رموزُ الألوان في كلّ كتلةٍ تكتبها: الداكنُ الافتراضيّ، والفاتحُ من النظام، والاختياران."""
+    pats = {"الافتراضيّ": r"(?m)^:root\s*\{([^}]*)\}",
+            "نظامٌ فاتح": r"@media\s*\(prefers-color-scheme:\s*light\)\s*\{\s*:root\s*\{([^}]*)\}",
+            "اختيارُ الفاتح": r':root\[data-theme="?light"?\]\s*\{([^}]*)\}',
+            "اختيارُ الداكن": r':root\[data-theme="?dark"?\]\s*\{([^}]*)\}'}
+    out = {}
+    for name, pat in pats.items():
+        m = re.search(pat, css)
+        need(m, "[DSN-01] لا كتلةَ ألوانٍ «%s» في mihrab-docs.css" % name)
+        out[name] = {k: v.strip().upper() for k, v in re.findall(r"(--[\w-]+)\s*:\s*(#[0-9A-Fa-f]+)", m.group(1))}
+    return out
+
+
+def _contrast(a, b):
+    def lum(h):
+        v = [int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+        v = [x / 12.92 if x <= .04045 else ((x + .055) / 1.055) ** 2.4 for x in v]
+        return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]
+    hi, lo = sorted((lum(a), lum(b)), reverse=True)
+    return (hi + .05) / (lo + .05)
+
+
+def s57_dsn01_theme_colours(c):
+    # ── [DSN-01] ألوانُ السمة مكتوبةٌ في ستّة مواضع، وكلُّها لونٌ واحد ──
+    # كتلتا كلّ سمةٍ في CSS، ووسما `theme-color`، و`THEME_BAR` في السكربت: تغيّرت الألوانُ وبقي السكربت،
+    # فعاد شريطُ المتصفّح إلى اللون القديم عند كلّ من ضغط زرَّ السمة.
+    blocks = _theme_blocks(read("assets/mihrab-docs.css"))
+    for a, b in (("نظامٌ فاتح", "اختيارُ الفاتح"), ("الافتراضيّ", "اختيارُ الداكن")):
+        diff = sorted(k for k in set(blocks[a]) | set(blocks[b]) if blocks[a].get(k) != blocks[b].get(k))
+        if diff:
+            bad("[DSN-01] كتلتا «%s» و«%s» تختلفان في: %s" % (a, b, "، ".join(diff)))
+    home, js = read("index.html"), read("assets/docs.js")
+    # ‏`_css_get` لا يطابق `[attr]`، فيُقرأ وسمُ الحاليّة صنفًا، والوزنُ واحد.
+    current = [(m, sel.replace('[aria-current="true"]', ".current"), d) for m, sel, d in c._rules]
+
+    def cta(prop):
+        path = [("header", {"site-header"}, False, False), ("nav", {"site-links"}, False, False), ("a", {"cta", "current"}, False, False)]
+        return c._css_get(current, c._tokens, path, prop, 1280, raw=True) or "currentColor"
+    if "underline" not in cta("text-decoration"):
+        bad("[DSN-01] «نزِّل» بلا خطٍّ سفليٍّ في صفحة التنزيل: لا يقول شيءٌ إنّها الحاليّة")
+    for mode, block in (("light", blocks["اختيارُ الفاتح"]), ("dark", blocks["اختيارُ الداكن"])):
+        meta = re.search(r'<meta name="theme-color" content="(#\w+)" media="\(prefers-color-scheme: %s\)">' % mode, home)
+        bar = re.search(r"THEME_BAR = \{[^}]*\b%s: '(#\w+)'" % mode, js)
+        got = [m.group(1).upper() if m else None for m in (meta, bar)]
+        if got != [block.get("--bg")] * 2:
+            bad("[DSN-01] لونُ شريط المتصفّح (%s) في القالب و`THEME_BAR` %s لا `--bg` ‏%s" % (mode, got, block.get("--bg")))
+        # وكلُّ لونٍ يُكتَب به يُقرأ على كلّ خلفيّةٍ يقع عليها (‏WCAG AA للنصّ العاديّ).
+        pairs = [(ink, bg) for ink in ("--text", "--text-dim", "--gold", "--accent", "--warn")
+                 for bg in ("--bg", "--bg-alt", "--surface", "--shell")] + [("--bg", "--accent"), ("--bg", "--accent-hover")]
+        for ink, bg in pairs:
+            ratio = _contrast(block[ink], block[bg])
+            if ratio < 4.5:
+                bad("[DSN-01] تباينُ `%s` على `%s` في %s ‏%.2f دون ‎4.5‎" % (ink, bg, mode, ratio))
+        # وزرُّ «نزِّل» ملوّنٌ في كلّ صفحة، فخطُّه السفليُّ وحدَه يقول «أنت هنا» في صفحة التنزيل (‏WCAG 1.4.11: ‏‎3‎).
+        line = cta("text-decoration-color")
+        line = cta("color") if line.lower() == "currentcolor" else line
+        hexes = [block.get(v[4:-1], "") for v in (line, cta("background"))]
+        need(all(len(h) == 7 for h in hexes), "[DSN-01] لونُ خطّ «نزِّل» أو خلفيّتُه ليس رمزًا معتمًا من ألوان السمة: %r على %r" % (line, cta("background")))
+        ratio = _contrast(*hexes)
+        if ratio < 3:
+            bad("[DSN-01] خطُّ الصفحة الحاليّة `%s` على زرّ «نزِّل» في %s ‏%.2f دون ‎3‎" % (line, mode, ratio))
+    # وخطُّ العناوين يُنشر ليُستعمل: وجهٌ لا يشير إليه عنوانٌ، أو مدًى أضيقُ من العربيّة يرسم الكلمةَ بخطّين.
+    font = c._css_get(c._rules, c._tokens, [("h1", set(), False, False)], "font-family", 1280, raw=True)
+    if font != "var(--font-show)":
+        bad("[DSN-01] ‏`h1` بـ`%s` لا بخطّ العناوين" % font)
+    # ولاتينيّتُه من خطّ المتن بوزنه: وزنٌ لا وجهَ له يأخذ المتصفّحُ أقربَه، فتُرسم «Git» نحيلةً بجوار الكوفيّ.
+    plex = re.findall(r'@font-face\{font-family:"IBM Plex Sans Arabic"[^}]*font-weight:(\d+)[^}]*unicode-range:([^;}]*)', read("assets/fonts.css"))
+    whole = {ur for _w, ur in plex}
+    kufi = re.findall(r'@font-face\{font-family:"Reem Kufi"[^}]*font-weight:(\d+)', read("assets/fonts.css"))
+    for el in (("h1", set(), False, False), ("a", {"brand"}, False, False)):
+        weight = c._css_get(c._rules, c._tokens, [el], "font-weight", 1280, raw=True)
+        if weight not in kufi or {ur for w, ur in plex if w == weight} != whole:
+            bad("[DSN-01] ‏`%s` بوزن %s، ولا بدّ أن يكون للكوفيّ (%s) ولخطّ المتن وجهٌ به: وإلّا اختلف وزنُ العربيّة واللاتينيّة في العنوان" % (el[0], weight, "، ".join(kufi)))
+    face = re.search(r'@font-face\{[^}]*"Reem Kufi"[^}]*unicode-range:([^;}]*)', read("assets/fonts.css"))
+    if not face or face.group(1).strip().upper() != "U+0600-06FF":
+        bad("[DSN-01] مدى خطّ العناوين %r ليس العربيّةَ كلَّها" % (face and face.group(1)))
 
 
 def s47_lnk01_internal_links(c):

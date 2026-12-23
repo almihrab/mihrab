@@ -93,7 +93,8 @@ python -m http.server -d site/public      # معاينةٌ على http://localho
 ## الترخيص والنسبة
 
 - **المحتوى:** مشتقٌّ من [`microsoft/vscode-docs`](https://github.com/microsoft/vscode-docs) بموجب **CC BY 3.0 US**. تُجيز الرخصةُ الأعمالَ المشتقّة، والترجمةُ منها، بشرط النِسبة. ويحمل تذييلُ كلّ صفحةٍ النِسبةَ آليًّا من `source_path`. ولا تمنح الرخصةُ حقًّا في علامات مايكروسوفت ولا شعاراتها، فلا يُستعمل شيءٌ منها هنا.
-- **الخطّ:** [IBM Plex Sans Arabic](https://github.com/IBM/plex) — © 2017 IBM Corp. بموجب **SIL Open Font License 1.1**، واسمُ الخطّ المحجوز «‏Plex». نُقلت الملفّاتُ كما هي، بلا تعديلٍ ولا إعادة توليد. والنصُّ الكامل في [`assets/fonts/OFL.txt`](assets/fonts/OFL.txt)، ويُنشَر مع الملفّات لأنّ الرخصة تشترط ذلك ([التفاصيل](assets/fonts/README.md)).
+- **خطُّ المتن:** [IBM Plex Sans Arabic](https://github.com/IBM/plex) — © 2017 IBM Corp. بموجب **SIL Open Font License 1.1**، واسمُ الخطّ المحجوز «‏Plex». نُقلت الملفّاتُ كما هي، بلا تعديلٍ ولا إعادة توليد. والنصُّ الكامل في [`assets/fonts/OFL.txt`](assets/fonts/OFL.txt)، ويُنشَر مع الملفّات لأنّ الرخصة تشترط ذلك ([التفاصيل](assets/fonts/README.md)).
+- **خطُّ العناوين:** [Reem Kufi](https://github.com/aliftype/reem-kufi) — © 2015-2022 The Reem Kufi Project Authors بموجب **SIL Open Font License 1.1**، واسمُ الخطّ المحجوز «‏Josefin Sans». الملفُّ معدَّل: وزنٌ واحد، ومحارفُ العربيّة وعلاماتٌ قليلة، وبديلٌ محذوفٌ للكاف ([ما تغيّر](assets/fonts/README.md)). والنصُّ الكامل في [`assets/fonts/OFL-reem-kufi.txt`](assets/fonts/OFL-reem-kufi.txt).
 
 ## حرر هذا الدليل
 

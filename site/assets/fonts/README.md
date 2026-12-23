@@ -1,7 +1,7 @@
-# خطُّ الموقع — IBM Plex Sans Arabic
+# خطّا الموقع — IBM Plex Sans Arabic وReem Kufi
 
 > **الرخصة: SIL Open Font License 1.1** — نصُّها الكامل بإشعار حقوق النشر في
-> [`OFL.txt`](OFL.txt) بجوار الملفّات.
+> [`OFL.txt`](OFL.txt) (‏IBM Plex) و[`OFL-reem-kufi.txt`](OFL-reem-kufi.txt) (‏Reem Kufi) بجوار الملفّات.
 >
 > ⚠️ **وإرفاقُه إلزامٌ قانونيٌّ لا نظافةٌ اختياريّة.** البندُ ٢ من OFL‑1.1 يشترط
 > مصاحبةَ الإشعار والرخصة **لكلّ نسخةٍ يُعاد توزيعُها** — والنشرُ على الويب إعادةُ
@@ -9,10 +9,10 @@
 > منذ البداية، وقد غابت عن هذا المجلّد يومَ وُرِّد: أربعةُ ملفّاتٍ دخلت المستودعَ
 > وطريقَها إلى الموقع المنشور بلا إشعارٍ واحد.
 >
-> فلا يُضاف وجهٌ هنا إلّا ومعه بندُه في الجدول أدناه، و`OFL.txt` يصل المخرَجَ مع
-> الملفّات (‏`write_fonts_css` ينسخه — لا حلقةَ `main()` العامّة، فهي تتخطّى المجلّدات).
+> فلا يُضاف وجهٌ هنا إلّا ومعه بندُه في الجدول أدناه، وملفّا الرخصة يصلان المخرَجَ مع
+> الملفّات (‏`write_fonts_css` ينسخهما — لا حلقةَ `main()` العامّة، فهي تتخطّى المجلّدات).
 
-## ما وُرِّد ولماذا أربعةٌ لا اثنان
+## ‏IBM Plex: ما وُرِّد ولماذا أربعةٌ لا اثنان
 
 | الملفّ | المدى | الوزن | الحجم | ‏SHA‑256 (‏16 محرفًا) |
 |---|---|---|---|---|
@@ -43,6 +43,53 @@
 الواحدة**. فبلا `unicode-range` يصير نصفُ الموقع بخطّ النظام.
 
 والمدَيان في `site/sitegen/fonts.py` (‏`_UR_AR` و`_UR_LA`)، ويحرسهما `[FNT-01]`.
+
+## ‏Reem Kufi: لعناوين الصفحات
+
+| الملفّ | المدى | الوزن | الحجم | ‏SHA‑256 (‏16 محرفًا) |
+|---|---|---|---|---|
+| `reem-kufi-arabic-500.woff2` | عربيّ | ‎500‎ | ‎9,784‎ | `a93b29b11ee6122c` |
+
+**المصدر:** [`ofl/reemkufi`](https://github.com/google/fonts/tree/main/ofl/reemkufi) من Google Fonts،
+الملفّ `ReemKufi[wght].ttf`، الإصدار ‎2.000‎، وبصمتُه (‏SHA‑256) تبدأ بـ`33ead1986cd48c13`. وملفُّنا معدَّلٌ لا منقولٌ كما هو:
+
+- وزنٌ واحدٌ (‏‎500‎) من الخطّ المتغيّر.
+- محارفُ `U+0600–06FF`، ومعها المسافةُ و`! . : « »` وعلاماتُ الاتّجاه والوصل. وهذه الأخيرةُ لا يستعملها
+  الموقع: `unicode-range` يقصر الخطَّ على `U+0600–06FF`، فتأتي من IBM Plex.
+- حُذف من البديل `cv01` شكلا الكاف المنفردة والأخيرة. نستعمل `cv01` لشكل الهاء والتاء المربوطة في آخر
+  الكلمة، وهو يغيّر معهما حروفًا أخرى، لكنّه يرسم الكافَ الأخيرةَ («نصّك») كأنّها طاء.
+
+والاسمُ المحجوزُ في رخصته «‏Josefin Sans»، فيجوز أن تحمل النسخةُ المعدَّلةُ اسمَ Reem Kufi.
+
+وموضعُه سلسلةُ `--font-show`: ‏`h1`، واسمُ محراب في الترويسة والتذييل. وما ليس عربيًّا في العنوان يأتي من
+IBM Plex، وهو الثاني في السلسلة، ويحرس ذلك [CSS-01]. وملفّا ‎600‎ من IBM Plex مُعلَنان بوزن ‎500‎ أيضًا، وإلّا
+رُسمت لاتينيّةُ العنوان بوزن ‎400‎ نحيلةً بجوار الكوفيّ، ويحرس ذلك [FNT-01] و[DSN-01].
+
+**ولإعادة توليده** بـ`fontTools==4.65.0` و`brotli`، والسكربتُ يأخذ مسارَ المصدر ثمّ مسارَ الناتج:
+
+```python
+import sys
+from fontTools import subset
+from fontTools.ttLib import TTFont
+from fontTools.varLib.instancer import instantiateVariableFont
+
+font = TTFont(sys.argv[1], recalcTimestamp=False)
+gsub = font["GSUB"].table
+for i in {i for r in gsub.FeatureList.FeatureRecord if r.FeatureTag == "cv01" for i in r.Feature.LookupListIndex}:
+    for table in gsub.LookupList.Lookup[i].SubTable:
+        mapping = getattr(getattr(table, "ExtSubTable", table), "mapping", {})
+        for glyph in ("kaf-ar.isol", "kaf-ar.fina"):
+            mapping.pop(glyph, None)
+font = instantiateVariableFont(font, {"wght": 500})
+options = subset.Options(flavor="woff2", layout_features=["*"], name_IDs=["*"], notdef_outline=True, recalc_timestamp=False)
+subsetter = subset.Subsetter(options)
+subsetter.populate(unicodes=[*range(0x600, 0x700), 0x20, 0xA0, 0xAB, 0xBB, 0x2E, 0x3A, 0x21, 0x200C, 0x200D, 0x200E, 0x200F])
+subsetter.subset(font)
+font.flavor = "woff2"
+font.save(sys.argv[2])
+```
+
+إصدارٌ آخرُ من الأداة قد يعطي ملفًّا يختلف بايتاتٍ: حدِّث الحجمَ والبصمةَ هنا وفي `EXPECT_FACES`.
 
 ## ‏`plex-mono` غيرُ مورَّدٍ عمدًا
 

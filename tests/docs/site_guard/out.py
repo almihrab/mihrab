@@ -471,9 +471,10 @@ def s10_min02_gzip_cap(c):
     # ما يُنزِّله الزائرُ فعلًا (gzip، المستوى 9): التجريدُ أنزل أوراقَ CSS من ‎16.4‎/‎10.6‎ ك.ب إلى
     # ‎3.9‎/‎2.7‎ (قِيس 2026-11-25). والسقفُ فوق القياس بنحو ‎15%‎: إعادةُ التعليقات (مجرِّدٌ
     # معطَّل) أو ملفٌّ يتضخّم بلا قرار يحمرّ هنا لا عند الزائر. ورفعُ السقف قرارٌ مكتوبٌ هنا.
-    # وJS من ‎14.7‎/‎7.2‎ إلى ‎5.6‎/‎3.2‎.
+    # وJS من ‎14.7‎/‎7.2‎ إلى ‎5.6‎/‎3.2‎. ورُفع سقفا `mihrab-docs.css` و`docs.js` مع التصميم الجديد
+    # (‏[DSN-01]: الترويسةُ الزجاجيّة، وزرُّ السمة في الدرج): صارا ‎4.7‎ و‎6.6‎.
     import gzip as _gz
-    _GZ_CAP = {"mihrab-docs.css": 4500, "mihrab-home.css": 3100, "docs.js": 6400, "site.js": 3700}
+    _GZ_CAP = {"mihrab-docs.css": 5400, "mihrab-home.css": 3100, "docs.js": 7400, "site.js": 3700}
     for _an, _cap in sorted(_GZ_CAP.items()):
         with open(os.path.join(OUT, "assets", _an), "rb") as _gf:
             _gzn = len(_gz.compress(_gf.read(), 9, mtime=0))

@@ -65,14 +65,14 @@ def s14_css01_stylesheets(c):
         # `font-family` بلا `var()`). قِيست الثلاثُ بالطفرة: خضراء. فتُحصَر
         # السلسلتان في `:root` من ورقةٍ واحدة، وكلُّ `font-family` تشير إليهما.
         _root_txt = "".join(m.group(1) for m in re.finditer(r":root(?:[^{]*)\{([^}]*)\}", _bare))
-        for _prop in ("--font-ar", "--font-mono"):
+        for _prop in ("--font-ar", "--font-mono", "--font-show"):
             _n_all = len(re.findall(r"(?<![\w-])%s\s*:" % _prop, _bare))
             _n_root = len(re.findall(r"(?<![\w-])%s\s*:" % _prop, _root_txt))
             check(_n_all == _n_root and (_cn == "mihrab-docs.css" or _n_all == 0), lambda: "‏`%s` مُعلَنةٌ خارج `:root` أو خارج `mihrab-docs.css` (في %s) — إعلانُ "
                 "عنصرٍ أو ورقةٍ لاحقةٍ يغلب سلسلةَ الخطّ المورَّد صامتًا [CSS-01]"
                 % (_prop, _cn))
         for _ff in re.findall(r"(?<![\w-])font-family\s*:\s*([^;}]+)", _bare):
-            check(re.fullmatch(r"var\(--font-(ar|mono)\)|inherit", _ff.strip()), lambda: "‏`font-family: %s` في %s لا تشير إلى `--font-ar`/`--font-mono` — خطٌّ "
+            check(re.fullmatch(r"var\(--font-(ar|mono|show)\)|inherit", _ff.strip()), lambda: "‏`font-family: %s` في %s لا تشير إلى `--font-ar`/`--font-mono`/`--font-show` — خطٌّ "
                 "خارج السلسلة المورَّدة [CSS-01]" % (_ff.strip()[:50], _cn))
         check(not re.search(r"(?<![\w-])font\s*:", _bare), lambda: "مختصَرُ `font:` في %s يُعيد `font-family` إلى قيمةٍ بلا `var()` فيُسقِط "
             "الخطَّ المورَّد صامتًا — يُكتَب `font-family`/`font-size` مفصَّلةً [CSS-01]" % _cn)
@@ -82,6 +82,12 @@ def s14_css01_stylesheets(c):
             _fa0 = _fa[-1].strip().split(",")[0].strip().strip("\"'")
             check(_fa0 == "IBM Plex Sans Arabic", lambda: "أوّلُ `--font-ar` الفعليُّ هو %r — الخطُّ المورَّد لا يصل أحدًا "
                 "[CSS-01]" % _fa0)
+            # خطُّ العناوين بلا لاتينيّةٍ ولا أرقامٍ غربيّة: الثاني في سلسلته خطُّ المتن، وإلّا رُسم
+            # «VS Code» في العنوان بخطّ النظام.
+            _fs = [x.strip().strip("\"'") for x in
+                   (re.findall(r"--font-show\s*:\s*([^;}]+)[;}]", _bare) or [""])[-1].split(",")]
+            check(_fs[:2] == ["Reem Kufi", _fa0], lambda: "سلسلةُ `--font-show` تبدأ بـ%r لا بخطّ العناوين ثمّ خطّ المتن: "
+                "لاتينيّةُ العنوان تسقط إلى خطّ النظام [CSS-01]" % (_fs[:2],))
             # ── والقائمةُ كلُّها قائمةُ خطوطٍ صالحة، لا أوّلُها وحدَه ──
             # الخاصّيّةُ المخصَّصة تقبل أيَّ رموز، والبطلانُ لا يظهر إلّا حين تُستبدَل
             # في `font-family`: فاصلةٌ ناقصةٌ بين اسمين، أو فاصلةٌ زائدةٌ في الآخر،
@@ -91,7 +97,7 @@ def s14_css01_stylesheets(c):
             # الأربعُ بالطفرة: خضراء. فكلُّ عنصرٍ إمّا سلسلةٌ مقتبسةٌ وإمّا معرِّفاتٌ
             # متتاليةٌ بلا رقمٍ في أوّلها، وليس كلمةً من كلمات CSS العامّة.
             _css_wide = {"inherit", "initial", "unset", "revert", "revert-layer", "default"}
-            for _prop in ("--font-ar", "--font-mono"):
+            for _prop in ("--font-ar", "--font-mono", "--font-show"):
                 _vals = re.findall(r"%s\s*:\s*([^;}]+)[;}]" % _prop, _bare)
                 need(_vals, lambda: "لا `%s` في `mihrab-docs.css` [CSS-01]" % _prop)
                 for _item in _vals[-1].split(","):
@@ -154,12 +160,20 @@ def s16_fnt01_inventory(c):
          "9ed8dcb02e6c7246de4c120295fafa39a7bb73085f4951a4524a07dc911069f2"),
         ("plex-latin-600.woff2", "IBM Plex Sans Arabic", 600,
          "63f4757271e403f7baec0862f284ffaa4560ea6096ba9fe8bc6e585ca656e724"),
+        # والملفّان نفسُهما بوزن العناوين ‎500‎.
+        ("plex-arabic-600.woff2", "IBM Plex Sans Arabic", 500,
+         "16734a5adb27b0f363e566cbbeacec480da0dc0baa19c8f0053251c2e2bc0eac"),
+        ("plex-latin-600.woff2", "IBM Plex Sans Arabic", 500,
+         "63f4757271e403f7baec0862f284ffaa4560ea6096ba9fe8bc6e585ca656e724"),
         # والاسمُ الثاني للملفَّين العربيَّين — لسلسلة أحاديّ المسافة: الملفُّ
         # عينُه والبصمةُ عينُها، والعائلةُ غيرُها. ويُقاس مداه أسفلَه.
         ("plex-arabic-400.woff2", "Mihrab Code Arabic", 400,
          "6010e7fd0dce5d527583951750728cbe3c895efbd16aa0f809ab8c824878c9d8"),
         ("plex-arabic-600.woff2", "Mihrab Code Arabic", 600,
          "16734a5adb27b0f363e566cbbeacec480da0dc0baa19c8f0053251c2e2bc0eac"),
+        # خطُّ عناوين الصفحات، مقلَّمٌ على العربيّة.
+        ("reem-kufi-arabic-500.woff2", "Reem Kufi", 500,
+         "a93b29b11ee6122c8c1899a05c06dc3f4a4c6a79b53bf7465c57b5a0baba1cca"),
     ]
     MONO_AR_FAMILY = "Mihrab Code Arabic"
 
@@ -195,7 +209,10 @@ def s17_fnt01_font_faces_promise(c):
     check(len(wanted) >= 2, lambda: "تعذّر قراءةُ `FONT_FACES` من `site/sitegen/fonts.py` — تغيّرت صيغتُها؛ "
         "يُحدَّث الحارس [FNT-01]")
     # والوعدُ يُقابَل بالجرد المستقلّ: تقليصُ `FONT_FACES` عطبٌ لا إعفاء.
-    _shrunk = [n for n, _f, _w, _h in EXPECT_FACES if n not in wanted]
+    # ويُقابَل العددُ لا الاسمُ وحدَه: الملفُّ الواحدُ يُعلَن بأكثرَ من وزنٍ واسم.
+    _need = [n for n, _f, _w, _h in EXPECT_FACES]
+    _shrunk = ["%s (مُعلَنٌ %d من %d)" % (n, wanted.count(n), _need.count(n))
+               for n in sorted(set(_need)) if wanted.count(n) < _need.count(n)]
     check(not _shrunk, lambda: "وجهٌ يشترطه الجردُ ولا تَعِد به `FONT_FACES` في `site/sitegen/fonts.py`: %s — "
         "وتقليصُ الوعد يُنقِص المُقاسَ والقياسَ معًا فيمرّ أخضر. من أسقط وجهًا "
         "عمدًا يُسقِطه من `EXPECT_FACES` هنا بتعليلٍ مكتوب [FNT-01]"
@@ -239,13 +256,15 @@ def s18_fnt01_hash_family_weight(c):
             "فحدِّث `EXPECT_FACES` [FNT-01]" % (_fn, _got[:12], _sha[:12]))
         # الزوجُ (عائلة، ملفّ) لا الملفُّ وحدَه: الملفُّ العربيُّ يُعلَن مرّتين
         # باسمين، وقياسُ «أوّلِ وجهٍ يحمل الملفّ» كان يرى الأوّلَ ويعمى عن الثاني.
-        _fm = re.search(r'@font-face\{font-family:"' + re.escape(_fam)
-                        + r'";src:url\("fonts/' + re.escape(_fn)
-                        + r'"\)[^}]*?font-weight:(\d+)', fcss)
+        _fm = list(dict.fromkeys(re.findall(r'@font-face\{font-family:"' + re.escape(_fam)
+                                            + r'";src:url\("fonts/' + re.escape(_fn)
+                                            + r'"\)[^}]*?font-weight:(\d+)', fcss)))
         need(_fm, lambda: "لا `@font-face` باسم «%s» لـ%s في `fonts.css` — عائلةٌ غائبةٌ أو "
             "مغايرةٌ لا تصل السلسلةَ أصلًا [FNT-01]" % (_fam, _fn))
-        check(int(_fm.group(1)) == _wt, lambda: "‏%s باسم «%s» مُعلَنٌ بوزن %s والجردُ يقول %d — وزنٌ مكرّرٌ يترك "
-            "الغامقَ اصطناعيًّا [FNT-01]" % (_fn, _fam, _fm.group(1), _wt))
+        # والأوزانُ كلُّها لا وزنُ السطر وحدَه: وجهٌ زائدٌ بوزنٍ مُعلَنٍ يغلب إن جاء بعد الصحيح.
+        _ws = [str(w) for n, f, w, _h in EXPECT_FACES if (n, f) == (_fn, _fam)]
+        check(sorted(_fm) == sorted(_ws), lambda: "‏%s باسم «%s» مُعلَنٌ بوزن %s والجردُ يقول %s — فيرسم المتصفّحُ "
+            "النصَّ بوزنٍ آخر [FNT-01]" % (_fn, _fam, " و".join(_fm), " و".join(_ws)))
 
 
 def s19_fnt01_pages_load_sheet(c):
@@ -433,23 +452,24 @@ def s21_fnt01_license(c):
     # المصدرَ وحدَه لا يكفي: حلقةُ النسخ تنقل ملفّاتِ `FONT_FACES` وحدَها.
     for _where, _d in (("المصدر", os.path.join(SITE, "assets", "fonts")),
                        ("المخرَج", os.path.join(OUT, "assets", "fonts"))):
-        _lic = os.path.join(_d, "OFL.txt")
-        need(os.path.isfile(_lic), lambda: "لا `OFL.txt` في %s (%s) — وأوجهُ الخطّ مورَّدةٌ وتُنشَر. إرفاقُ "
-            "الإشعار والرخصةِ شرطٌ في OFL‑1.1 لكلّ إعادةِ توزيع، والنشرُ إعادةُ "
-            "توزيع [FNT-01]" % (_where, os.path.relpath(_d, ROOT)))
-        with open(_lic, encoding="utf-8") as _lf:
-            _lt = _lf.read()
-        # النصُّ الكاملُ بإشعاره، لا ترويسةً مقتضبة: «Copyright» وحدَه يمرّ على
-        # ملفٍّ فارغٍ إلّا من سطر.
-        check("SIL Open Font License" in _lt and "Copyright" in _lt, lambda: "‏`OFL.txt` في %s لا يحمل نصَّ الرخصة وإشعارَ حقوق النشر [FNT-01]" % _where)
-        check(len(_lt) > 3000, lambda: "‏`OFL.txt` في %s أقصرُ من نصّ OFL‑1.1 (%d محرفًا) — رخصةٌ مبتورةٌ "
-            "لا تُجزئ [FNT-01]" % (_where, len(_lt)))
-        # والهُويّةُ لا الطولُ وحدَه: نصٌّ من ‎3001‎ محرفِ حشوٍ فيه الكلمتان كان
-        # يمرّ أخضر. فتُشترَط علاماتُ **رخصةِ خطِّنا بعينه**: مالكُ الحقّ، ورقمُ
-        # النسخة، والاسمُ المحجوز — وهي ما يجعل الملفَّ إشعارًا لا نصًّا طويلًا.
-        for _mark in ("IBM Corp", "Version 1.1", "Reserved Font Name"):
-            check(_mark in _lt, lambda: "‏`OFL.txt` في %s لا يحمل «%s» — ليس إشعارَ رخصةِ الخطّ "
-                "المورَّد [FNT-01]" % (_where, _mark))
+        for _ln, _owner in (("OFL.txt", "IBM Corp"), ("OFL-reem-kufi.txt", "Reem Kufi Project Authors")):
+            _lic = os.path.join(_d, _ln)
+            need(os.path.isfile(_lic), lambda: "لا `%s` في %s (%s) — وأوجهُ الخطّ مورَّدةٌ وتُنشَر. إرفاقُ "
+                "الإشعار والرخصةِ شرطٌ في OFL‑1.1 لكلّ إعادةِ توزيع، والنشرُ إعادةُ "
+                "توزيع [FNT-01]" % (_ln, _where, os.path.relpath(_d, ROOT)))
+            with open(_lic, encoding="utf-8") as _lf:
+                _lt = _lf.read()
+            # النصُّ الكاملُ بإشعاره، لا ترويسةً مقتضبة: «Copyright» وحدَه يمرّ على
+            # ملفٍّ فارغٍ إلّا من سطر.
+            check("SIL Open Font License" in _lt and "Copyright" in _lt, lambda: "‏`%s` في %s لا يحمل نصَّ الرخصة وإشعارَ حقوق النشر [FNT-01]" % (_ln, _where))
+            check(len(_lt) > 3000, lambda: "‏`%s` في %s أقصرُ من نصّ OFL‑1.1 (%d محرفًا) — رخصةٌ مبتورةٌ "
+                "لا تُجزئ [FNT-01]" % (_ln, _where, len(_lt)))
+            # والهُويّةُ لا الطولُ وحدَه: نصٌّ من ‎3001‎ محرفِ حشوٍ فيه الكلمتان كان
+            # يمرّ أخضر. فتُشترَط علاماتُ **رخصةِ خطِّنا بعينه**: مالكُ الحقّ، ورقمُ
+            # النسخة، والاسمُ المحجوز — وهي ما يجعل الملفَّ إشعارًا لا نصًّا طويلًا.
+            for _mark in (_owner, "Version 1.1", "Reserved Font Name"):
+                check(_mark in _lt, lambda: "‏`%s` في %s لا يحمل «%s» — ليس إشعارَ رخصةِ الخطّ "
+                    "المورَّد [FNT-01]" % (_ln, _where, _mark))
 
     faces = re.findall(r"@font-face\{([^}]+)\}", fcss)
     check(len(faces) == len(declared), lambda: "عددُ `@font-face` لا يطابق المُعلَن [FNT-01]")

@@ -16,7 +16,7 @@
 	   تحت شريطِ متصفّحٍ داكن — والشريطُ على الجوّال ثلثُ ما فوق الطيّة. فحين
 	   يوجد اختيارٌ صريح نكتبه في الوسيطَين معًا: أيُّهما طابق أعطى اللونَ
 	   نفسَه. وحين لا اختيار، لا نلمس شيئًا فيعود القرارُ للنظام كما يجب. */
-	var THEME_BAR = { dark: '#0F1C24', light: '#F5F0E4' };
+	var THEME_BAR = { dark: '#0F1F23', light: '#F3F7F5' };
 	function paintBrowserBar(mode) {
 		var metas = document.querySelectorAll('meta[name="theme-color"]');
 		if (!metas.length || !THEME_BAR[mode]) { return; }
@@ -29,13 +29,9 @@
 	/* ── ارتفاعُ الترويسة يُقاس لا يُكتَب ──
 	   ‏`.kbd-toolbar` لاصقٌ تحت الترويسة، والمراسي تحتاج هامشَ تمريرٍ بقدرها.
 	   وكان `62px` مكتوبًا في CSS يدويًّا وارتفاعُها محسوبٌ من محتواها: أيُّ
-	   تغييرٍ في الحشو أو حجم الخطّ يزحزحه صامتًا ويبقى الرقم. (وومضةُ `swap`
-	   تزحزحه **ربعَ بكسل** لا أكثر: أطولُ عناصرها فوق ‎560px‎ هو حقلُ البحث،
-	   وسطرُه `normal` أي من مقاييس الخطّ — ‎40.00‎ بـPlex و‎38.00‎ بدونه — فالترويسةُ
-	   ‎65.00‎ ثمّ ‎64.75‎، وكلتاهما تُقرَّب إلى ‎65‎ فلا يتحرّك شيء. وحيث يُخفى
-	   الحقلُ — تحت ‎560px‎ أو بلا سكربت — يعلوها زرُّ «نزِّل» بسطرٍ بالبكسل:
-	   ‎64.75‎ ثابتةً. قِيس على ‎1280‎ و‎360‎ و‎320‎ و‎256‎. وعلى اللمس ‎69‎: العلامةُ
-	   `.brand` ‎44‎ تحت `pointer: coarse`.) فتُكتَب القيمةُ
+	   تغييرٍ في الحشو أو حجم الخطّ يزحزحه صامتًا ويبقى الرقم. وهو
+	   ‎68‎ بالفأرة و‎72‎ باللمس (قِيس في [DSN-01]).
+	   فتُكتَب القيمةُ
 	   المقيسةُ في `--header-h`، ويُعاد القياسُ كلَّما تغيّر مقاسُ الترويسة.
 	   والرقمُ في CSS احتياطُ من عطّل السكربت. وصفرٌ (طباعة، ترويسةٌ مخفيّة)
 	   لا يُكتَب.
@@ -99,27 +95,35 @@
 	}
 	if (document.readyState === 'complete') { markLoaded(); } else { window.addEventListener('load', markLoaded); }
 
-	var themeBtn = document.getElementById('theme-toggle');
-	if (themeBtn) {
-		/* التسميةُ تصف **الوجهة** لا الحالة. والقالبُ يكتب «فاتح» ابتدائيًّا لأنّ
-		   الداكنَ افتراضُنا؛ فإن كان المحفوظُ فاتحًا وجب تصحيحُها قبل أوّل نقرة،
-		   وإلّا عرض الزرُّ «فاتح» على صفحةٍ فاتحةٍ أصلًا. */
-		var startDark = root.getAttribute('data-theme')
+	/* زرُّ السمة في الترويسة أيقونة، وفي الدرج على الهاتف نصّ. واسمُ كليهما **الوجهة** لا الحالة. */
+	var themeBtns = [];
+	var lightSystem = window.matchMedia('(prefers-color-scheme: light)');
+	function isDark() {
+		return root.getAttribute('data-theme')
 			? root.getAttribute('data-theme') === 'dark'
-			: !window.matchMedia('(prefers-color-scheme: light)').matches;
-		themeBtn.textContent = startDark ? 'فاتح' : 'داكن';
-
-		themeBtn.addEventListener('click', function () {
-			var isDark = root.getAttribute('data-theme')
-				? root.getAttribute('data-theme') === 'dark'
-				: !window.matchMedia('(prefers-color-scheme: light)').matches;
-			var next = isDark ? 'light' : 'dark';
-			root.setAttribute('data-theme', next);
-			try { localStorage.setItem('mihrab-docs-theme', next); } catch (e) {}
-			themeBtn.textContent = next === 'dark' ? 'فاتح' : 'داكن';
-			paintBrowserBar(next);
+			: !lightSystem.matches;
+	}
+	function nameTheme() {
+		var label = isDark() ? 'بدّل إلى الفاتح' : 'بدّل إلى الداكن';
+		themeBtns.forEach(function (b) {
+			if (b.id === 'theme-toggle') { b.setAttribute('aria-label', label); b.title = label; } else { b.textContent = label; }
 		});
 	}
+	function addThemeBtn(btn) {
+		themeBtns.push(btn);
+		btn.addEventListener('click', function () {
+			var next = isDark() ? 'light' : 'dark';
+			root.setAttribute('data-theme', next);
+			try { localStorage.setItem('mihrab-docs-theme', next); } catch (e) {}
+			nameTheme();
+			paintBrowserBar(next);
+		});
+		nameTheme();
+	}
+	var themeBtn = document.getElementById('theme-toggle');
+	if (themeBtn) { addThemeBtn(themeBtn); }
+	/* نظامٌ يبدّل سمتَه والصفحةُ مفتوحة: CSS يبدّل الأيقونةَ وحدَه، فيُتبعها الاسم. */
+	if (lightSystem.addEventListener) { lightSystem.addEventListener('change', nameTheme); }
 
 	/* ── درجُ التنقّل على الجوال ── */
 	var nav = document.querySelector('.site-nav');
@@ -138,6 +142,11 @@
 		navClose.textContent = '✕ إغلاق';
 		nav.insertBefore(navClose, nav.firstChild);
 		navClose.addEventListener('click', function () { closeNav(); });
+		var navTheme = document.createElement('button');
+		navTheme.type = 'button';
+		navTheme.className = 'icon-btn nav-theme';
+		nav.insertBefore(navTheme, navClose.nextSibling);
+		addThemeBtn(navTheme);
 	}
 	/* ⚠️ **وما خلف الدرج خاملٌ (`inert`) ما دام مفتوحًا.** قِيس (الجولة ‎14‎، ‎360‎
 	   و‎412‎ و‎768‎ بلوحة مفاتيح): بعد آخرِ رابطٍ في الدرج يمضي Tab إلى «محرابِ المتصفّح»
@@ -145,7 +154,7 @@
 	   لا تُرى. الحاجبُ خارج القائمة فيبقى قابلًا للنقر. */
 	function setInert(on) {
 		Array.prototype.forEach.call(
-			document.querySelectorAll('.site-header, .site-footer, .layout > :not(.site-nav)'),
+			document.querySelectorAll('.site-header, .site-footer, .layout > :not(.site-nav), .drawer ~ main'),
 			function (el) { el.inert = on; });
 	}
 	function closeNav() {
@@ -173,6 +182,10 @@
 		});
 	}
 	if (scrim) { scrim.addEventListener('click', closeNav); }
+	/* لوحيٌّ أُدير والدرجُ مفتوح: زرُّ «القائمة» يختفي فوق ‎900‎، والمتنُ يبقى خاملًا بلا ما يُغلقه. */
+	window.addEventListener('resize', function () {
+		if (nav && navBtn && nav.classList.contains('open') && !navBtn.offsetWidth) { closeNav(); }
+	});
 	document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { closeNav(); } });
 
 	/* ── زرّ النسخ في كتل الكود ── */

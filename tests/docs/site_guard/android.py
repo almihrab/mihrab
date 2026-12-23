@@ -547,7 +547,7 @@ def s31_and04_touch_targets(c):
     need(_kids, lambda: "لا رابطَ في الدرج يحمل ابنًا (‏`.nav-app` وسهمُه) — تغيّر المخرَج، يُراجَع الحارس [AND-04]")
     check(_nav_disp not in ("flex", "inline-flex", "grid", "inline-grid"), lambda: "‏`.site-nav a` على اللمس `display: %s` و%d رابطًا في الدرج يحمل ابنًا — النصُّ "
         "والسهمُ عنصران متجاوران والمسافةُ بينهما تسقط [AND-04]" % (_nav_disp, _kids))
-    _hdr_btn = [("header", {"site-header"}, False, False), ("button", {"icon-btn"}, False, False)]
+    _hdr_btn = [("header", {"site-header"}, False, False), ("button", {"icon-btn", "nav-toggle", "theme-toggle"}, False, False)]
     _hdr_mh = _css_get(_rules, _tokens, _hdr_btn, "min-height", 412, coarse=True)
     check(_hdr_mh is not None and _hdr_mh >= 44, lambda: "«القائمة» وزرُّ السمة في الترويسة على اللمس `min-height` %r — كانت ‎31.6‎ [AND-04]" % _hdr_mh)
 

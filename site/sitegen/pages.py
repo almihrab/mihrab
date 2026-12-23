@@ -275,7 +275,7 @@ def build_landing():
     return page_shell(
         "محراب — محرّرُ أكوادٍ عربيُّ الواجهة والاتّجاه", body, ".",
         SITE["hero"]["lede"], active="home", canon_path="",
-        with_search=False, extra_js=("site.js",))
+        with_search=False, extra_js=("site.js",), drawer=False)
 
 
 
@@ -674,7 +674,7 @@ def build_download():
         "نزِّل محراب", body, "..",
         "نزِّل محراب — محرّرُ الأكواد العربيّ. ويندوز ولينكس وmacOS، مجّانيٌّ ومفتوحُ المصدر.",
         active="download", canon_path="download/",
-        with_search=False, extra_js=("site.js",))
+        with_search=False, extra_js=("site.js",), drawer=False)
 
 
 # ═════════════════════ صفحة الاختصارات ═════════════════════

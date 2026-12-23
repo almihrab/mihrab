@@ -165,6 +165,83 @@
     "guard": "python tests/docs/check_site.py"
   },
   {
+    "id": "dsn01-bar-stale",
+    "file": "site/assets/docs.js",
+    "old": "light: '#F3F7F5' }",
+    "new": "light: '#F5F0E4' }",
+    "expect": "لونُ شريط المتصفّح (light)",
+    "why": "[DSN-01] العطبُ الذي وقع: تغيّرت ألوانُ الموقع وبقي السكربتُ يصبغ شريطَ المتصفّح باللون القديم.",
+    "sec": "s57_dsn01_theme_colours",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py"
+  },
+  {
+    "id": "dsn01-choice-not-saved",
+    "file": "site/assets/docs.js",
+    "old": "\t\t\ttry { localStorage.setItem('mihrab-docs-theme', next); } catch (e) {}\n",
+    "new": "",
+    "expect": "أو لا يحفظه",
+    "why": "[DSN-01] السمةُ المختارة تضيع في الصفحة التالية.",
+    "sec": "s38_cap04_sandbox",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py"
+  },
+  {
+    "id": "dsn01-main-not-inert",
+    "file": "site/assets/docs.js",
+    "old": ".layout > :not(.site-nav), .drawer ~ main'",
+    "new": ".layout > :not(.site-nav)'",
+    "expect": "لا يشمل المتنَ خلف `.drawer`",
+    "why": "[DSN-01] متنُ الصفحة الأولى يبقى في التبويب خلف الدرج المفتوح.",
+    "sec": "s56_dsn01_phone_menu",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py"
+  },
+  {
+    "id": "dsn01-nav-theme-stale",
+    "file": "site/assets/docs.js",
+    "old": "\t\taddThemeBtn(navTheme);\n",
+    "new": "\t\tnavTheme.textContent = 'بدّل إلى الفاتح';\n",
+    "expect": "بعد التبديل من القائمة",
+    "why": "[DSN-01] زرُّ الدرج اسمُه ثابتٌ لا يتبع السمة.",
+    "sec": "s38_cap04_sandbox",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py"
+  },
+  {
+    "id": "dsn01-resize-keeps-open",
+    "file": "site/assets/docs.js",
+    "old": "&& !navBtn.offsetWidth)",
+    "new": "&& false)",
+    "expect": "وبقي الدرجُ مفتوحًا",
+    "why": "[DSN-01] لوحيٌّ أُدير والقائمةُ مفتوحة: المتنُ خاملٌ بلا ما يُغلقها.",
+    "sec": "s38_cap04_sandbox",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py"
+  },
+  {
+    "id": "dsn01-system-change-unheard",
+    "file": "site/assets/docs.js",
+    "old": "lightSystem.addEventListener('change', nameTheme);",
+    "new": "",
+    "expect": "لا مستمعَ لتبدّل سمة النظام",
+    "why": "[DSN-01] الأيقونةُ تتبدّل مع النظام والاسمُ يبقى.",
+    "sec": "s38_cap04_sandbox",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py"
+  },
+  {
+    "id": "dsn01-theme-names-state",
+    "file": "site/assets/docs.js",
+    "old": "isDark() ? 'بدّل إلى الفاتح' : 'بدّل إلى الداكن'",
+    "new": "isDark() ? 'بدّل إلى الداكن' : 'بدّل إلى الفاتح'",
+    "expect": "زرّا السمة والنظامُ داكن",
+    "why": "[DSN-01] اسمُ الزرّ عكسُ ما يفعل.",
+    "sec": "s38_cap04_sandbox",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py"
+  },
+  {
     "id": "hdr-short-always",
     "file": "site/assets/docs.js",
     "old": "> room - 2 ? hintShort : hintFull",
@@ -730,6 +807,28 @@
     "sec": "s31_and04_touch_targets"
   },
   {
+    "id": "and04-theme-button-small",
+    "file": "site/assets/mihrab-docs.css",
+    "old": "\t.site-header .icon-btn { min-width: 44px; min-height: 44px; }",
+    "new": "\t.icon-btn { min-height: 40px; }",
+    "expect": "في الترويسة على اللمس `min-height`",
+    "why": "[AND-04] زرُّ السمة على اللوحيّ ‎40‎: قاعدتُه هو غلبت قاعدةَ اللمس.",
+    "sec": "s31_and04_touch_targets",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py"
+  },
+  {
+    "id": "css01-show-no-body-font",
+    "file": "site/assets/mihrab-docs.css",
+    "old": "--font-show: \"Reem Kufi\", \"IBM Plex Sans Arabic\",",
+    "new": "--font-show: \"Reem Kufi\",",
+    "expect": "لاتينيّةُ العنوان تسقط إلى خطّ النظام",
+    "why": "[CSS-01] خطُّ العناوين بلا لاتينيّة: بلا خطّ المتن بعده يُرسم «VS Code» في العنوان بخطّ النظام.",
+    "sec": "s14_css01_stylesheets",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py"
+  },
+  {
     "id": "css01-stray-text-in-root",
     "guardFile": "tests/docs/check_site.py",
     "guard": "python tests/docs/check_site.py",
@@ -739,6 +838,72 @@
     "expect": "جملةٌ ليست إعلانًا داخل `:root` في mihrab-docs.css",
     "why": "[CSS-01] نصٌّ طليقٌ في `:root` يبتلع `--font-ar` بلا خطأٍ من المتصفّح. ولا يبلغه تعليقٌ مبتور بعد اليوم: المجرِّدُ يوقف البناءَ قبله ([MIN-01])، فهذا مسارُه الباقي.",
     "sec": "s14_css01_stylesheets"
+  },
+  {
+    "id": "dsn01-dim-unreadable",
+    "file": "site/assets/mihrab-docs.css",
+    "old": "\t--text: #E3ECEA; --text-dim: #9DB3B0;",
+    "new": "\t--text: #E3ECEA; --text-dim: #6F8582;",
+    "expect": "تباينُ `--text-dim`",
+    "why": "[DSN-01] نصٌّ خافتٌ دون ‎4.5‎ لا يحمرّ له شيء.",
+    "sec": "s57_dsn01_theme_colours",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py"
+  },
+  {
+    "id": "dsn01-drawer-on-desktop",
+    "file": "site/assets/mihrab-docs.css",
+    "old": ".drawer { display: none; }\n",
+    "new": "",
+    "expect": "‏`.drawer` على عرض",
+    "why": "[DSN-01] القائمةُ كلُّها فوق المتن على سطح المكتب.",
+    "sec": "s56_dsn01_phone_menu",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py"
+  },
+  {
+    "id": "dsn01-h1-body-font",
+    "file": "site/assets/mihrab-docs.css",
+    "old": "h1 { font-family: var(--font-show);",
+    "new": "h1 { font-family: var(--font-ar);",
+    "expect": "لا بخطّ العناوين",
+    "why": "[DSN-01] الخطُّ يُنشر ولا يستعمله عنوان.",
+    "sec": "s57_dsn01_theme_colours",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py"
+  },
+  {
+    "id": "dsn01-h1-weight-not-kufi",
+    "file": "site/assets/mihrab-docs.css",
+    "old": "font-size: 42px; font-weight: 500;",
+    "new": "font-size: 42px; font-weight: 400;",
+    "expect": "ولا بدّ أن يكون للكوفيّ",
+    "why": "[DSN-01] العنوانُ بوزن المتن: الكوفيُّ يبقى بوزنه الوحيد ‎500‎، وتُرسم «Git» بجواره نحيلة.",
+    "sec": "s57_dsn01_theme_colours",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py"
+  },
+  {
+    "id": "dsn01-light-copies-differ",
+    "file": "site/assets/mihrab-docs.css",
+    "old": "\t\t--text: #12302E; --text-dim: #4C6663;",
+    "new": "\t\t--text: #2C3B40; --text-dim: #4C6663;",
+    "expect": "كتلتا «نظامٌ فاتح» و«اختيارُ الفاتح» تختلفان",
+    "why": "[DSN-01] من نظامُه فاتحٌ يرى ألوانًا غيرَ من ضغط الزرّ.",
+    "sec": "s57_dsn01_theme_colours",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py"
+  },
+  {
+    "id": "dsn01-menu-button-hidden",
+    "file": "site/assets/mihrab-docs.css",
+    "old": "\t.nav-toggle { display: inline-block; }\n",
+    "new": "",
+    "expect": "زرُّ «القائمة» مخفيٌّ على عرض",
+    "why": "[DSN-01] الدرجُ في كلّ صفحةٍ ولا زرَّ يفتحه.",
+    "sec": "s56_dsn01_phone_menu",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py"
   },
   {
     "id": "hint-grow-late-relative",
@@ -1019,11 +1184,44 @@
     "guardFile": "tests/docs/check_site.py",
     "guard": "python tests/docs/check_site.py",
     "file": "site/assets/mihrab-home.css",
-    "old": ".hero .mark-lg { width: 76px; height: 76px; color: var(--gold);",
-    "new": ".hero .mark-lg { width: 76px; height: 76px; color: var(--gold-deep);",
+    "old": ".btn-ghost:hover { border-color: var(--gold); color: var(--gold); }",
+    "new": ".btn-ghost:hover { border-color: var(--gold-deep); color: var(--gold); }",
     "expect": "تشير إلى خاصّيّةٍ لا تُعلِنها أيُّ ورقة",
     "why": "[CSS-01] `var()` إلى خاصّيّةٍ لم تُعلَن: تُعاد تسميةُ رمزٍ ويبقى قديمُه في ورقةٍ أخرى، فالقيمةُ `unset` بلا خطأ.",
     "sec": "s14_css01_stylesheets"
+  },
+  {
+    "id": "dsn01-cta-current-invisible",
+    "file": "site/assets/mihrab-home.css",
+    "old": "\ttext-decoration-color: currentColor; /* الذهبيُّ لا يُرى على الزرّ */\n",
+    "new": "",
+    "expect": "خطُّ الصفحة الحاليّة",
+    "why": "[DSN-01] العطبُ الذي وقع: خطٌّ ذهبيٌّ تحت «نزِّل» على زرٍّ فيروزيّ، فلا يُرى أنّ صفحةَ التنزيل هي الحاليّة.",
+    "sec": "s57_dsn01_theme_colours",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py"
+  },
+  {
+    "id": "dsn01-cta-no-underline",
+    "file": "site/assets/mihrab-home.css",
+    "old": "\ttext-decoration-color: currentColor; /* الذهبيُّ لا يُرى على الزرّ */\n",
+    "new": "\ttext-decoration: none; text-decoration-color: currentColor;\n",
+    "expect": "«نزِّل» بلا خطٍّ سفليٍّ في صفحة التنزيل",
+    "why": "[DSN-01] زرٌّ يُسقط خطَّ الروابط: صفحةُ التنزيل بلا علامةٍ تقول إنّها الحاليّة.",
+    "sec": "s57_dsn01_theme_colours",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py"
+  },
+  {
+    "id": "dsn01-phone-theme-hidden",
+    "file": "site/assets/mihrab-home.css",
+    "old": "\t.nav-theme { display: flex;",
+    "new": "\t.nav-theme { display: none;",
+    "expect": "لا زرَّ سمةٍ على عرض",
+    "why": "[DSN-01] زرُّ الترويسة مخفيٌّ على الهاتف وبديلُه كذلك.",
+    "sec": "s56_dsn01_phone_menu",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py"
   },
   {
     "id": "and03-ios-reads-android",
@@ -1697,6 +1895,28 @@
     "why": "‏`OUT` في `sitegen/data.py` يُهمل `MIHRAB_SITE_OUT` فتبني بناءاتُ الحارس المؤقّتةُ فوق `site/public` الحقيقيّ — يدوس مخرَجًا قائمًا لأجل فحص. ويُثبت أنّ الحارسَ يرى `data.py`."
   },
   {
+    "id": "dsn01-kufi-range-narrow",
+    "file": "site/sitegen/fonts.py",
+    "old": "SHOW_FAMILY, 500, \"U+0600-06FF\"",
+    "new": "SHOW_FAMILY, 500, \"U+0621-063A\"",
+    "expect": "مدى خطّ العناوين",
+    "why": "[DSN-01] الميمُ والنونُ والهاءُ من خطٍّ آخر وسطَ الكلمة.",
+    "sec": "s57_dsn01_theme_colours",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py"
+  },
+  {
+    "id": "fnt01-extra-face-wins",
+    "file": "site/sitegen/fonts.py",
+    "old": "    (\"plex-latin-600.woff2\", \"IBM Plex Sans Arabic\", 500, _UR_LA),\n",
+    "new": "    (\"plex-latin-600.woff2\", \"IBM Plex Sans Arabic\", 500, _UR_LA),\n    (\"plex-latin-400.woff2\", \"IBM Plex Sans Arabic\", 500, _UR_LA),\n",
+    "expect": "مُعلَنٌ بوزن 400 و500 والجردُ يقول 400",
+    "why": "[FNT-01] وجهٌ زائدٌ بوزن العناوين بعد الصحيح: المتصفّحُ يأخذ الأخير، فتعود «Git» نحيلةً والوجهُ الصحيحُ مُعلَن.",
+    "sec": "s18_fnt01_hash_family_weight",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py"
+  },
+  {
     "id": "fnt01-face-dropped-from-promise",
     "guardFile": "tests/docs/check_site.py",
     "guard": "python tests/docs/check_site.py",
@@ -1728,6 +1948,27 @@
     "expect": "وجهٌ بلا `font-display:swap`",
     "why": "[FNT-01] `font-display` غيرُ `swap` في `fonts.css` المولَّد: النصُّ مخفيٌّ حتّى يصل الخطّ، فصفحةٌ فارغةٌ على اتّصالٍ بطيء.",
     "sec": "s21_fnt01_license"
+  },
+  {
+    "id": "fnt01-kufi-licence-unpublished",
+    "file": "site/sitegen/fonts.py",
+    "old": "for _doc in (\"OFL.txt\", \"OFL-reem-kufi.txt\", \"README.md\"):",
+    "new": "for _doc in (\"OFL.txt\", \"README.md\"):",
+    "expect": "بلا `site/assets/fonts/OFL-reem-kufi.txt`",
+    "why": "[FNT-01] خطٌّ يُنشر بلا رخصته: إرفاقُها شرطٌ في OFL لكلّ إعادة توزيع.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py"
+  },
+  {
+    "id": "fnt01-latin-heading-face-dropped",
+    "file": "site/sitegen/fonts.py",
+    "old": "    (\"plex-latin-600.woff2\", \"IBM Plex Sans Arabic\", 500, _UR_LA),\n",
+    "new": "",
+    "expect": "وجهٌ يشترطه الجردُ ولا تَعِد به `FONT_FACES`",
+    "why": "[FNT-01] العطبُ الذي وقع: لا وجهَ لاتينيًّا بوزن العناوين، فتُرسم «Git» بوزن 400 بجوار الكوفيّ.",
+    "sec": "s17_fnt01_font_faces_promise",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py"
   },
   {
     "id": "fnt01-mono-range-widened",
@@ -3055,6 +3296,61 @@
     "guard": "python tests/docs/check_site.py"
   },
   {
+    "id": "dsn01-dead-buttons-noscript",
+    "file": "site/sitegen/templates.py",
+    "old": ".search-key,.nav-toggle,.theme-toggle{display:none}",
+    "new": ".search-key{display:none}",
+    "expect": "ظاهران بلا جافاسكربت",
+    "why": "[DSN-01] زرٌّ ميّتٌ يقنع الزائرَ أنّ الموقعَ معطوب.",
+    "sec": "s56_dsn01_phone_menu",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py"
+  },
+  {
+    "id": "dsn01-drawer-after-main",
+    "file": "site/sitegen/templates.py",
+    "old": "aria-label=\"التنقّل\">%s</nav></div>%s'\n                % (nav_html(None, base, guide, inside=drawer), body))",
+    "new": "aria-label=\"التنقّل\">%s</nav></div>'\n                % nav_html(None, base, guide, inside=drawer)).join([body, \"\"])",
+    "expect": "الدرجُ بعد المتن أو خارج",
+    "why": "[DSN-01] `~` لا يرى متنًا قبل الدرج: يمضي Tab خلف الحاجب.",
+    "sec": "s56_dsn01_phone_menu",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py"
+  },
+  {
+    "id": "dsn01-drawer-renamed",
+    "file": "site/sitegen/templates.py",
+    "old": "<div class=\"drawer\"><nav",
+    "new": "<div class=\"nav-drawer\"><nav",
+    "expect": "الدرجُ بعد المتن أو خارج",
+    "why": "[DSN-01] صنفٌ أُعيدت تسميتُه في القالب وحدَه: لا يخمل المتنُ ولا تختفي القائمةُ على المكتب.",
+    "sec": "s56_dsn01_phone_menu",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py"
+  },
+  {
+    "id": "dsn01-home-marks-guide",
+    "file": "site/sitegen/templates.py",
+    "old": "if inside and key == guide",
+    "new": "if key == guide",
+    "expect": "سطرُ التبديل بين الدليلين ناقصٌ في درج index.html",
+    "why": "[DEV-01] الصفحةُ الأولى تقول إنّ الزائر في «التوثيق».",
+    "sec": "s46_dev01_guides",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py"
+  },
+  {
+    "id": "dsn01-home-no-phone-menu",
+    "file": "site/sitegen/templates.py",
+    "old": "    if drawer is not None:\n",
+    "new": "    if drawer:\n",
+    "expect": "بلا قائمةٍ على الهاتف",
+    "why": "[DSN-01] ‏`drawer=False` درجٌ بلا دليلٍ حاليّ لا غيابُ درج: الصفحةُ الأولى تبقى على الهاتف بلا تنقّل.",
+    "sec": "s56_dsn01_phone_menu",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py"
+  },
+  {
     "id": "fnt01-pages-without-fonts-css",
     "guardFile": "tests/docs/check_site.py",
     "guard": "python tests/docs/check_site.py",
@@ -3111,8 +3407,8 @@
   {
     "id": "hint-key-noscript",
     "file": "site/sitegen/templates.py",
-    "old": ".search-box,.search-key{display:none}",
-    "new": ".search-box{display:none}",
+    "old": ".search-box,.search-key,.nav-toggle,.theme-toggle{display:none}",
+    "new": ".search-box,.nav-toggle,.theme-toggle{display:none}",
     "expect": "بلا جافاسكربت",
     "why": "[AND-08] بلا جافاسكربت يبقى المفتاحُ على حقل الترشيح ولا اختصارَ يعمل.",
     "sec": "s33_and08_search_arrows_filter",

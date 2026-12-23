@@ -188,7 +188,7 @@ def main():
     docs_home = page_shell(
         "توثيق محراب", docs_body, "..",
         "توثيقُ محرّر محراب بالعربيّة: البدء، المحرّر، الاختصارات، الطرفيّة.",
-        active="docs", canon_path="docs/")
+        active="docs", canon_path="docs/", drawer=True)
     write(os.path.join(OUT, "docs", "index.html"), docs_home)
 
     # ── دليلُ المساهم: `/dev/` ──
@@ -202,7 +202,7 @@ def main():
     write(os.path.join(OUT, "dev", "index.html"), page_shell(
         GUIDES["dev"]["name"], dev_body, "..",
         "دليلُ من يبني محرابًا: خريطةُ المستودع، والبناء، والرُّقَع، والفحوص.",
-        active="dev", canon_path="dev/", guide="dev"))
+        active="dev", canon_path="dev/", guide="dev", drawer=True))
 
     # ── واجهةُ المنتج ──
     write(os.path.join(OUT, "index.html"), build_landing())
