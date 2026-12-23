@@ -35,7 +35,7 @@ const setFind = async (q) => { await press("f", M); await sleep(700); await c.ev
    return {value:document.activeElement?.value,words:words.slice(-2),els:[...document.querySelectorAll('.xterm-find-result-decoration')].map(e=>[...R(e),e.style.outline]).slice(-3),bg}})()`);
   out["find:" + q] = w; console.log(name, "find", JSON.stringify(w)); await shot("find-" + (/[a-z]/.test(q) ? "lat" : "ar")); await press("esc"); save(); };
 await setup(); await press("t", M); await term(); await sleep(5000);
-await typeKeys("node -e \"for(let i=0;i<40;i++)console.log(i);console.log('#'.repeat(process.stdout.columns));console.log('\\u0633\\u0637\\u0631'.repeat(Math.floor(process.stdout.columns/3)));console.log('\\u0623\\u0648\\u0644 \\u0643\\u0644\\u0645\\u0629 \\u0647\\u0646\\u0627');console.log('http://localhost:8123/abc end');console.log('zulu here')\""); await sleep(3000);
+await typeKeys("node -e \"for(let i=0;i<40;i++)console.log(i);console.log('\\u0623\\u0648\\u0644 \\u0643\\u0644\\u0645\\u0629 \\u0647\\u0646\\u0627');console.log('zulu here');console.log('#'.repeat(process.stdout.columns));console.log('\\u0633\\u0637\\u0631'.repeat(Math.floor(process.stdout.columns/3)))\""); await sleep(3000);
 await measure("main", { drag: true });
 await typeKeys('node -v'); await sleep(2500);
 // علامةُ الأمر: تلميحُها وقائمتُها بجوارها.
@@ -45,9 +45,10 @@ out.decoAt = D; if (D) { await c.cmd("Input.dispatchMouseEvent", { type: "mouseM
   await click(c, D[0], D[1]); await sleep(1000); out.menu = await c.evaluate(`(()=>{const v=document.querySelector('.context-view .monaco-menu')||[...document.querySelectorAll('.shadow-root-host')].map(h=>h.shadowRoot?.querySelector('.monaco-menu')).find(Boolean);if(!v)return null;const b=v.getBoundingClientRect();return [b.left,b.right,b.top,b.bottom,v.textContent.slice(0,120)]})()`); await shot("deco-menu"); await press("esc"); }
 console.log(name, "deco", JSON.stringify({ at: D, hover: out.hover, menu: out.menu }));
 // الرابط: الخطُّ تحته في موضعه.
-const L = await c.evaluate(`(()=>{const r=[...document.querySelectorAll('.xterm-rows > div')].find(r=>r.textContent.startsWith('http'));if(!r)return null;const g=document.createRange();g.selectNodeContents(r);const b=g.getBoundingClientRect();return [b.left,b.right,b.top+b.height/2]})()`);
-if (L) { await c.cmd("Input.dispatchMouseEvent", { type: "mouseMoved", x: L[0] + 40, y: L[2], modifiers: CTRL }); await sleep(300); await c.cmd("Input.dispatchMouseEvent", { type: "mouseMoved", x: L[0] + 44, y: L[2], modifiers: CTRL }); await sleep(1500);
-  out.link = await c.evaluate(`[...document.querySelectorAll('.xterm-rows span')].filter(e=>/underline/.test(getComputedStyle(e).textDecorationLine)).map(e=>{const b=e.getBoundingClientRect();return [e.textContent.slice(0,40),b.left,b.right]})`); await shot("link"); await c.cmd("Input.dispatchMouseEvent", { type: "mouseMoved", x: L[0] + 40, y: L[2] - 200 }); }
+await press('esc'); await blur(); await act('t'); await sleep(400); await typeKeys('echo http://localhost:8123/abc'); await sleep(1500);
+const L = await c.evaluate(`(()=>{const r=[...document.querySelectorAll('.xterm-rows > div')].filter(r=>r.textContent.startsWith('http')).at(-1);if(!r)return null;const g=document.createRange();g.selectNodeContents(r);const b=g.getBoundingClientRect();return [b.left,b.right,b.top+b.height/2]})()`);
+if (L) for (let n = 0; n < 4 && !out.link?.length; n++) { for (const d of [70, 40, 44, 48]) { await c.cmd("Input.dispatchMouseEvent", { type: "mouseMoved", x: L[0] + d, y: L[2], modifiers: CTRL }); await sleep(250); } await sleep(1200);
+  out.link = await c.evaluate(`[...document.querySelectorAll('.xterm-rows span')].filter(e=>/underline/.test(getComputedStyle(e).textDecorationLine)).map(e=>{const b=e.getBoundingClientRect();return [e.textContent.slice(0,40),b.left,b.right]})`); } if (L) { await shot("link"); await c.cmd("Input.dispatchMouseEvent", { type: "mouseMoved", x: L[0] + 40, y: L[2] - 200 }); }
 console.log(name, "link", JSON.stringify([L, out.link]));
 await act("t"); await setFind("zulu"); await blur(); await press("t", M); await setFind("كلمة");
 await act("t"); await sleep(400); await act("s"); await sleep(3500); await measure("split");
@@ -56,5 +57,5 @@ await act("k"); await sleep(1800); await measure("resized");
 await act("e"); await sleep(5000); await measure("editor");
 const ids = (await listTargets(+port)).map(t => t.id); await act("t"); await sleep(600); await act("y"); let aux = null;
 for (let i = 0; i < 24 && !aux; i++) { await sleep(500); aux = (await listTargets(+port)).find(t => t.type === "page" && !ids.includes(t.id)); }
-if (aux) { const k = new CDP(aux.webSocketDebuggerUrl); await new Promise((r, j) => { k.ws.onopen = r; k.ws.onerror = j; }); k.ws.onmessage = e => { const m = JSON.parse(e.data); if (m.id && k._pend[m.id]) { k._pend[m.id](m); delete k._pend[m.id]; } }; await k.cmd("Runtime.enable"); await k.cmd("Page.enable"); c = k; await sleep(3000); await setup(); await sleep(600); await measure("aux"); } else console.log(name, "aux none");
+if (aux) { const k = new CDP(aux.webSocketDebuggerUrl); await new Promise((r, j) => { k.ws.onopen = r; k.ws.onerror = j; }); k.ws.onmessage = e => { const m = JSON.parse(e.data); if (m.id && k._pend[m.id]) { k._pend[m.id](m); delete k._pend[m.id]; } }; await k.cmd("Runtime.enable"); await k.cmd("Page.enable"); c = k; await sleep(3000); await setup(); await term(); await sleep(3000); const X = await c.evaluate(`(()=>{const b=document.querySelector('.xterm-screen')?.getBoundingClientRect();return b&&[b.left+60,b.top+60]})()`); if (X) await click(c, ...X); await sleep(400); await typeKeys("node -e \"for(let i=0;i<60;i++)console.log(i);console.log('#'.repeat(process.stdout.columns))\""); await sleep(3000); await measure("aux"); } else console.log(name, "aux none", JSON.stringify((await listTargets(+port)).map(t => [t.type, t.url.slice(0, 60)])));
 save(); process.exit(0);

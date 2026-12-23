@@ -39,3 +39,21 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: t297-windows, path: out, retention-days: 7 }
+  mac:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-15, art: mihrab-arm64-macOS }
+          - { os: macos-15-intel, art: mihrab-x64-macOS }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: gh run download "$RUN" -R "$GITHUB_REPOSITORY" -n ${{ matrix.art }} -D art
+      - run: bash spike/t297/mac.sh ${{ matrix.os }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "t297-${{ matrix.os }}", path: out, retention-days: 7 }
