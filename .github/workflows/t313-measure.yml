@@ -1,0 +1,31 @@
+# قياسٌ مؤقّت [T313]: شريطُ عنوان النافذة المنفصلة على ماك، على بناء main. لا يُدمج.
+name: قياس — T313
+on:
+  push:
+    branches: [spike/t313-measure]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: t313-measure
+  cancel-in-progress: true
+env:
+  RUN: "51319506173"
+  GH_TOKEN: ${{ github.token }}
+jobs:
+  mac:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-26]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: gh run download "$RUN" -R "$GITHUB_REPOSITORY" -n mihrab-arm64-macOS -D art
+      - run: bash spike/t313/mac.sh ${{ matrix.os }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "t313-${{ matrix.os }}", path: out, retention-days: 7 }
