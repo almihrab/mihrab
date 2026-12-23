@@ -37,6 +37,8 @@ const form = (o) => { const c = spawn("pwsh", ["-NoProfile", "-File", "spike/t18
 const stop = c => spawnSync("taskkill", ["/PID", String(c.pid), "/T", "/F"]);
 // نقطةٌ في الصفحة (بنقاط CSS) إلى بكسلات الشاشة.
 const origin = async (a, c) => { const st = await c.evaluate(STATE), i = probe(a.child.pid, "info"), [L, T, R, B] = i.rect; const ox = Math.max(0, Math.round((R - L - st.iw * st.dpr) / 2)), oy = Math.max(0, Math.round(B - T - st.ih * st.dpr - ox)); return { st, i, at: (x, y) => ({ X: Math.round(L + ox + x * st.dpr), Y: Math.round(T + oy + y * st.dpr) }) }; };
+// شاشةُ إعداد الخصوصيّة تغطّي سطحَ المكتب على عدّاء windows-11-arm (عمليّاتُ العدّاء وحدَه).
+say(os, "oobe", ps(["-Command", "Get-Process | Where-Object { $_.ProcessName -match 'WWAHost|CloudExperience|UserOOBE|WebExperience|FirstLogon' } | ForEach-Object { $_.ProcessName; Stop-Process -Id $_.Id -Force }"])); await sleep(3000);
 say(os, "build", ps(["-Command", "[Environment]::OSVersion.Version.ToString()"]), "screen", win("shot", { Path: resolve(`out/${os}-${part}-0.png`) }));
 
 if (part === "dropper") {
@@ -48,8 +50,8 @@ if (part === "dropper") {
 			await key(c, 80, "KeyP", 2); await sleep(1200); await insertText(c, "a.txt"); await sleep(1200); await key(c, 13, "Enter"); await sleep(1500);
 			const BG = "(() => { const e = document.querySelector('.monaco-editor .monaco-editor-background'); return e ? getComputedStyle(e).backgroundColor : null; })()";
 			const before = await c.evaluate(BG);
-			await key(c, 80, "KeyP", 10); await sleep(1200); await insertText(c, "لونٌ مخصَّصٌ للتطبيق"); await sleep(1200); await key(c, 13, "Enter"); await sleep(4000);
-			const inFrame = async body => { for (const t of (await listTargets(a.port)).filter(t => /vscode-webview:/.test(t.url || ""))) { const w = await attach(t); const r = await w.evaluate(`(() => { const f = document.querySelector('iframe'); const d = f && f.contentDocument; if (!d || !d.getElementById('drop')) return null; const $ = i => d.getElementById(i), o = f.getBoundingClientRect(); return (${body})(d, $, o); })()`).catch(() => null); w.close(); if (r) { return r; } } return null; };
+						const inFrame = async body => { for (const t of (await listTargets(a.port)).filter(t => /vscode-webview:/.test(t.url || ""))) { const w = await attach(t); const r = await w.evaluate(`(() => { const f = document.querySelector('iframe'); const d = f && f.contentDocument; if (!d || !d.getElementById('drop')) return null; const $ = i => d.getElementById(i), o = f.getBoundingClientRect(); return (${body})(d, $, o); })()`).catch(() => null); w.close(); if (r) { return r; } } return null; };
+			for (let i = 0; i < 4 && !(await inFrame("() => 1")); i++) { await key(c, 27, "Escape"); await key(c, 80, "KeyP", 10); await sleep(1500); await insertText(c, "لونٌ مخصَّصٌ للتطبيق"); await sleep(2500); say(os, name, "try", i, await c.evaluate("[...document.querySelectorAll('.quick-input-list .monaco-list-row')].slice(0, 3).map(r => r.getAttribute('aria-label'))")); await key(c, 13, "Enter"); await sleep(5000); }
 			await inFrame("(d, $) => { $('tgtEditor').click(); return 1; }"); await sleep(1500);
 			const q = await inFrame("(d, $, o) => { $('drop').scrollIntoView({ block: 'center' }); const b = $('drop').getBoundingClientRect(); return { x: o.left + b.left + b.width / 2, y: o.top + b.top + b.height / 2, hidden: $('drop').hidden, hex: $('hex').value }; }");
 			const fr = await c.evaluate("(() => { const b = [...document.querySelectorAll('iframe.webview')].map(e => e.getBoundingClientRect()).find(b => b.width > 100); return b ? [b.left, b.top] : null; })()");
@@ -59,6 +61,8 @@ if (part === "dropper") {
 			win("click", p); await sleep(2500); win("shot", { Path: resolve(`out/${os}-dropper-${name}-open.png`) });
 			win("click", { X: 85, Y: 625 }); await sleep(3000);
 			const after = await inFrame("(d, $) => ({ hex: $('hex').value, info: $('edInfo').textContent, light: $('edLight').getAttribute('aria-checked') })");
+			await inFrame("(d, $) => { const b = d.querySelector('#accept') ?? [...d.querySelectorAll('button')].find(b => /اعتماد/.test(b.textContent)); b?.click(); return 1; }"); await sleep(3000);
+			await key(c, 80, "KeyP", 2); await sleep(1200); await insertText(c, "a.txt"); await sleep(1500); await key(c, 13, "Enter"); await sleep(2500);
 			say(os, name, "screen", colour, "button", q, p, "picked", after, "editor", before, "→", await c.evaluate(BG), "settings", readFileSync(a.file, "utf8").match(/"mihrab[^\n]*/g));
 			win("shot", { Path: resolve(`out/${os}-dropper-${name}-done.png`) });
 		} catch (e) { say(os, name, "BAD", String(e)); win("shot", { Path: resolve(`out/${os}-dropper-${name}-bad.png`) }); }
@@ -76,7 +80,9 @@ if (part === "scale") {
 				for (const [n, b] of st.drawn.entries()) { const p = at((b.r[0] + b.r[2]) / 2, (b.r[1] + b.r[3]) / 2); win("move", p); await sleep(700); const o = at(0, 0), w = Math.round(460 * st.dpr), h = Math.round(64 * st.dpr); win("shot", { X: Math.max(0, st.drawn[0].r[0] < st.iw / 2 ? o.X : o.X + Math.round(st.iw * st.dpr) - w), Y: Math.max(0, o.Y), W: w, H: h, Path: resolve(`out/${os}-scale-${name}-${when}-${n}.png`) }); }
 				return { st, at }; };
 			const { st, at } = await run("normal"); win("shot", { Path: resolve(`out/${os}-scale-${name}-full.png`) });
-			const mx = st.drawn[1]; win("click", at((mx.r[0] + mx.r[2]) / 2, (mx.r[1] + mx.r[3]) / 2)); await sleep(2500);
+			const mx = st.drawn[1];
+			await c.evaluate("window.__ev = []; for (const t of ['mousedown', 'mouseup', 'click', 'dblclick']) window.addEventListener(t, e => __ev.push([t, Math.round(e.clientX), Math.round(e.clientY), e.target.className?.slice?.(0, 40)]), true)");
+			for (let i = 1; i <= 3; i++) { win("click", at((mx.r[0] + mx.r[2]) / 2, (mx.r[1] + mx.r[3]) / 2)); await sleep(2500); const z = probe(a.child.pid, "info"); say(os, name, "click", i, "zoomed", z.zoomed, z.rect, await c.evaluate("__ev")); if (z.zoomed || z.rect?.[2] >= 1920) { break; } }
 			await run("max");
 		} catch (e) { say(os, name, "BAD", String(e)); win("shot", { Path: resolve(`out/${os}-scale-${name}-bad.png`) }); }
 		kill(a); stop(f); await sleep(1000);
