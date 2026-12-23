@@ -1,0 +1,28 @@
+# قياسٌ مؤقّت [T297]. لا يُدمج.
+name: قياس — T297
+on:
+  push:
+    branches: [spike/t297-measure]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: t297-measure
+  cancel-in-progress: true
+env:
+  RUN: "51319506173"
+  GH_TOKEN: ${{ github.token }}
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb openbox dbus fonts-noto-core
+      - run: gh run download "$RUN" -R "$GITHUB_REPOSITORY" -n mihrab-x64-Linux -D art
+      - run: bash spike/t297/linux.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: t297-linux, path: out, retention-days: 7 }
