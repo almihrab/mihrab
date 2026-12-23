@@ -1,0 +1,252 @@
+[
+  {
+    "id": "t169-code-no-lrm",
+    "guardFile": "tests/static/lint_checks/build/patch_crash_dialog_reason.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_crash_dialog_reason",
+    "file": "build/patch_crash_dialog_reason.py",
+    "old": "mihrabLtr(String(details.exitCode ?? '<unknown>'))",
+    "new": "String(details.exitCode ?? '<unknown>')",
+    "expect": "سطرُ السبب ليس",
+    "why": "[T169] الرمزُ بلا LRM: يقفز سالبُه إلى آخره في السياق اليمينيّ."
+  },
+  {
+    "id": "t169-crlf-ignored",
+    "guardFile": "tests/static/lint_checks/build/patch_crash_dialog_reason.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_crash_dialog_reason",
+    "file": "build/patch_crash_dialog_reason.py",
+    "old": "    nl = \"\\r\\n\" if \"\\r\\n\" in text else \"\\n\"\n",
+    "new": "    nl = \"\\n\"\n",
+    "expect": "على CRLF",
+    "why": "[T169] شجرةُ منبعٍ بنهايات CRLF على ويندوز: المرساتان لا تُطابَقان فيفشل البناء."
+  },
+  {
+    "id": "t169-detail-not-appended",
+    "guardFile": "tests/static/lint_checks/build/patch_crash_dialog_reason.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_crash_dialog_reason",
+    "file": "build/patch_crash_dialog_reason.py",
+    "old": "start again.\\\")) + mihrabGone,\\n\"",
+    "new": "start again.\\\")),\\n\"",
+    "expect": "لا يُلحق",
+    "why": "[T169] سطرُ السبب يُحسب ولا يُعرض: يختفي السببُ والرمزُ من المربّع."
+  },
+  {
+    "id": "t169-duplicate-anchor-accepted",
+    "guardFile": "tests/static/lint_checks/build/patch_crash_dialog_reason.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_crash_dialog_reason",
+    "file": "build/patch_crash_dialog_reason.py",
+    "old": "        if n != 1:\n",
+    "new": "        if n < 1:\n",
+    "expect": "و«العنوانُ مكرَّر»",
+    "why": "[T169] مرساةٌ مكرَّرةٌ تُرقَّع أولاها بصمت وقد تغيّر المنبع."
+  },
+  {
+    "id": "t169-half-patch",
+    "guardFile": "tests/static/lint_checks/build/patch_crash_dialog_reason.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_crash_dialog_reason",
+    "file": "build/patch_crash_dialog_reason.py",
+    "old": "    for anchor, _, name in pairs:\n",
+    "new": "    for anchor, _, name in pairs[:1]:\n",
+    "expect": "و«التفاصيلُ مكرَّرة»",
+    "why": "[T169] التفاصيلُ لا تُعدّ قبل الكتابة: مكرَّرةً تُرقَّع أولاها بصمت، وغائبةً يُكتب العنوانُ وحده."
+  },
+  {
+    "id": "t169-mark-dropped",
+    "guardFile": "tests/static/lint_checks/build/patch_crash_dialog_reason.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_crash_dialog_reason",
+    "file": "build/patch_crash_dialog_reason.py",
+    "old": "'; /* \" + MARK + \" */\\n\"",
+    "new": "';\\n\"",
+    "expect": "سطرُ السبب ليس",
+    "why": "[T169] بلا وسمٍ لا يُعرف الملفُّ مرقَّعًا: التشغيلُ الثاني لا يجد المرساةَ فيفشل البناءُ المعاد."
+  },
+  {
+    "id": "t169-missing-anchor-silent",
+    "guardFile": "tests/static/lint_checks/build/patch_crash_dialog_reason.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_crash_dialog_reason",
+    "file": "build/patch_crash_dialog_reason.py",
+    "old": "        if n != 1:\n",
+    "new": "        if n > 1:\n",
+    "expect": "و«العنوانُ غائب»",
+    "why": "[T169] مرساةٌ غائبةٌ تمرّ بصمت: العنوانُ يبقى قالبَ المنبع والبناءُ أخضر."
+  },
+  {
+    "id": "t169-patch-ignores-mark",
+    "guardFile": "tests/static/lint_checks/build/patch_crash_dialog_reason.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_crash_dialog_reason",
+    "file": "build/patch_crash_dialog_reason.py",
+    "old": "    if MARK in text:\n",
+    "new": "    if False:\n",
+    "expect": "التشغيلُ الثاني",
+    "why": "[T169] بناءٌ معادٌ على شجرةٍ مرقَّعة يفشل: المرساتان ذهبتا."
+  },
+  {
+    "id": "t169-reason-dropped",
+    "guardFile": "tests/static/lint_checks/build/patch_crash_dialog_reason.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_crash_dialog_reason",
+    "file": "build/patch_crash_dialog_reason.py",
+    "old": "           \"memory-eviction\")",
+    "new": "           )",
+    "expect": "بلا فرعٍ يترجمها",
+    "why": "[T169] كلمةُ Electron بلا فرعٍ تمرّ إنجليزيّةً بين علامتي LRM."
+  },
+  {
+    "id": "t169-title-keeps-template",
+    "guardFile": "tests/static/lint_checks/build/patch_crash_dialog_reason.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_crash_dialog_reason",
+    "file": "build/patch_crash_dialog_reason.py",
+    "old": "const message = localize('appGone', \\\"The window terminated unexpectedly\\\");",
+    "new": "const message = localize('appGoneDetails', \\\"The window terminated unexpectedly (reason: '{0}', code: '{1}')\\\", details?.reason, details?.exitCode);",
+    "expect": "appGoneDetails",
+    "why": "[T169] العنوانُ يبقى قالبَ المنبع: سطران، والسببُ إنجليزيّ فيه."
+  },
+  {
+    "id": "t169-unknown-no-lrm",
+    "guardFile": "tests/static/lint_checks/build/patch_crash_dialog_reason.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_crash_dialog_reason",
+    "file": "build/patch_crash_dialog_reason.py",
+    "old": "default: return mihrabLtr(reason ?? '<unknown>');",
+    "new": "default: return reason ?? '';",
+    "expect": "الكلمةُ المجهولة",
+    "why": "[T169] كلمةٌ لا نعرفها بلا LRM: ينقلب حولها القوسُ والنقطتان في السطر اليمينيّ، و<unknown> يصير فراغًا."
+  },
+  {
+    "id": "t169-embed-double-pair",
+    "guardFile": "tests/static/lint_checks/build/patch_crash_dialog_reason.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_crash_dialog_reason",
+    "file": "extensions/language-pack-ar/translations/main.i18n.json",
+    "old": "\"mihrab.appGoneReason\": \"\\u202b",
+    "new": "\"mihrab.appGoneReason\": \"\\u202b\\u202b",
+    "expect": "mihrab.appGoneReason =",
+    "why": "[T169] علامتان في أوّل سطر السبب: التضمينُ لا يُغلق."
+  },
+  {
+    "id": "t169-embed-elsewhere",
+    "guardFile": "tests/static/lint_checks/build/patch_crash_dialog_reason.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_crash_dialog_reason",
+    "file": "extensions/language-pack-ar/translations/main.i18n.json",
+    "old": "\"appStalledDetail\": \"",
+    "new": "\"appStalledDetail\": \"\\u202b",
+    "expect": "في غير أسطر التفاصيل",
+    "why": "[T169] العلامةُ تنتقل إلى نصٍّ آخر بلا قياس."
+  },
+  {
+    "id": "t169-embed-escape-as-text",
+    "guardFile": "tests/static/lint_checks/build/patch_crash_dialog_reason.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_crash_dialog_reason",
+    "file": "extensions/language-pack-ar/translations/main.i18n.json",
+    "old": "\"appGoneDetailEmptyWindow\": \"\\u202b",
+    "new": "\"appGoneDetailEmptyWindow\": \"\\\\u202b",
+    "expect": "appGoneDetailEmptyWindow =",
+    "why": "[T169] الشرطةُ مضاعفة: يُعرض «\\u202b» نصًّا في المربّع."
+  },
+  {
+    "id": "t169-embed-raw-char",
+    "guardFile": "tests/static/lint_checks/build/patch_crash_dialog_reason.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_crash_dialog_reason",
+    "file": "extensions/language-pack-ar/translations/main.i18n.json",
+    "old": "\"mihrab.appGoneReason\": \"\\u202b",
+    "new": "\"mihrab.appGoneReason\": \"‫",
+    "expect": "محرفٌ خفيٌّ",
+    "why": "[T169] العلامةُ محرفٌ خفيّ: لا تُرى في المراجعة وتسقط بلا أثر."
+  },
+  {
+    "id": "t169-embed-reason-no-rle",
+    "guardFile": "tests/static/lint_checks/build/patch_crash_dialog_reason.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_crash_dialog_reason",
+    "file": "extensions/language-pack-ar/translations/main.i18n.json",
+    "old": "\"mihrab.appGoneReason\": \"\\u202b",
+    "new": "\"mihrab.appGoneReason\": \"",
+    "expect": "mihrab.appGoneReason =",
+    "why": "[T169] سطرُ السبب بلا RLE: يقع الرمزُ يمينَ السبب في مربّع ويندوز."
+  },
+  {
+    "id": "t169-embed-sentence-no-pdf",
+    "guardFile": "tests/static/lint_checks/build/patch_crash_dialog_reason.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_crash_dialog_reason",
+    "file": "extensions/language-pack-ar/translations/main.i18n.json",
+    "old": "حيث توقّفت.\\u202c\"",
+    "new": "حيث توقّفت.\"",
+    "expect": "appGoneDetailWorkspace =",
+    "why": "[T169] جملةُ المجلّد بلا PDF: زوجٌ ناقص."
+  },
+  {
+    "id": "t169-pack-oom-dropped",
+    "guardFile": "tests/static/lint_checks/build/patch_crash_dialog_reason.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_crash_dialog_reason",
+    "file": "extensions/language-pack-ar/translations/main.i18n.json",
+    "old": "      \"mihrab.goneReason.oom\": \"نفاد الذاكرة\",\n",
+    "new": "",
+    "expect": "goneReason.oom",
+    "why": "[T169] نفادُ الذاكرة يُعرض «oom» في مربّعٍ عربيّ."
+  },
+  {
+    "id": "t169-pack-reason-quoted",
+    "guardFile": "tests/static/lint_checks/build/patch_crash_dialog_reason.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_crash_dialog_reason",
+    "file": "extensions/language-pack-ar/translations/main.i18n.json",
+    "old": "السبب: {0} (الرمز {1})\\u202c",
+    "new": "السبب: '{0}' (الرمز {1})\\u202c",
+    "expect": "appGoneReason",
+    "why": "[T169] علامتا الاقتباس تعودان فتنقسمان حول الكلمة."
+  },
+  {
+    "id": "t169-pack-title-english",
+    "guardFile": "tests/static/lint_checks/build/patch_crash_dialog_reason.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_crash_dialog_reason",
+    "file": "extensions/language-pack-ar/translations/main.i18n.json",
+    "old": "\"appGone\": \"توقّفت النافذة عن العمل فجأةً\"",
+    "new": "\"appGone\": \"The window terminated unexpectedly\"",
+    "expect": "appGone =",
+    "why": "[T169] عنوانُ المربّع يعود إنجليزيًّا في واجهةٍ عربيّة."
+  },
+  {
+    "id": "t169-contract-dropped",
+    "guardFile": "tests/static/lint_checks/build/patch_crash_dialog_reason.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_crash_dialog_reason",
+    "file": "patches/manifest.py",
+    "old": "RenderProcessGoneDetails من Electron كما هي [T169]",
+    "new": "RenderProcessGoneDetails من Electron كما هي",
+    "expect": "لا عقدَ [T169]",
+    "why": "[T169] لا شيءَ يحمرّ إن صار المنبعُ يمرّر إلى الرسالة غيرَ تفاصيل Electron."
+  },
+  {
+    "id": "t169-adds-not-exact",
+    "guardFile": "tests/static/lint_checks/build/patch_crash_dialog_reason.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_crash_dialog_reason",
+    "file": "tests/static/lint_checks/build/patch_crash_dialog_reason.py",
+    "old": "    if adds != _WANT_ADDS:\n",
+    "new": "    if False:\n",
+    "expect": "«سطرٌ زائدٌ في الكتلة»",
+    "why": "[T169] حكمُ L0 يعدّ أسطرًا بعينها: سطرٌ زائدٌ أو متغيّرٌ في الكتلة يخضرّ."
+  },
+  {
+    "id": "t169-electron-reasons-any-interface",
+    "guardFile": "tests/static/lint_checks/build/patch_crash_dialog_reason.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_crash_dialog_reason",
+    "file": "tests/static/lint_checks/build/patch_crash_dialog_reason.py",
+    "old": "r\"interface RenderProcessGoneDetails \\{.*?\\breason: \\(([^)]*)\\);\"",
+    "new": "r\"\\breason: \\(([^)]*)\\);\"",
+    "expect": "قارئُ كلمات Electron يقرأ واجهةً أخرى",
+    "why": "[T169] قارئُ كلمات Electron يأخذ أوّلَ حقلِ reason في الملفّ أيًّا كانت واجهتُه: فيقارن كلماتٍ لا شأن لها بالانهيار."
+  },
+  {
+    "id": "t169-embed-inner-ignored",
+    "guardFile": "tests/static/lint_checks/build/patch_crash_dialog_reason.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_crash_dialog_reason",
+    "file": "tests/static/lint_checks/build/patch_crash_dialog_reason.py",
+    "old": " or _MARKS.search(v[1:-1])",
+    "new": "",
+    "expect": "حكمُ التضمين لم يمسك «زوجان»",
+    "why": "[T169] الفحصُ لا يرى علامةَ اتّجاهٍ في وسط السطر."
+  },
+  {
+    "id": "t169-embed-others-ignored",
+    "guardFile": "tests/static/lint_checks/build/patch_crash_dialog_reason.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_crash_dialog_reason",
+    "file": "tests/static/lint_checks/build/patch_crash_dialog_reason.py",
+    "old": "    if others:\n",
+    "new": "    if False and others:\n",
+    "expect": "حكمُ التضمين لم يمسك «في نصٍّ آخر من الوحدة»",
+    "why": "[T169] الفحصُ لا يرى العلامتين في غير الأسطر الثلاثة."
+  }
+]

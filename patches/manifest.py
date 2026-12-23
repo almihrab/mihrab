@@ -176,6 +176,8 @@ APPLY_STEPS = [
     ("patcher", "build/patch_html_lang.py", "src/vs/code/electron-browser/workbench/workbench.ts"),
     # افتراضُ الحوار المشروط = custom: بدونه يعرض ويندوز حوارَه بلغته وباتّجاه LTR.
     ("patcher", "build/patch_dialog_style.py", "src/vs/workbench/electron-browser/desktop.contribution.ts"),
+    # رسالةُ انهيار الصفحة [T169] (مربّعُ نظامٍ، لا نافذةُ الواجهة): العنوانُ جملةٌ واحدة، والسببُ مترجَمًا والرمزُ بين علامتي LRM في سطر التفاصيل.
+    ("patcher", "build/patch_crash_dialog_reason.py", "src/vs/platform/windows/electron-main/windowImpl.ts"),
     # افتراضُ قوائم السياق على ماك = custom [MAC-05]: قائمةُ النظام لا تبلغها أوراقُنا (LTR، واختصارُها ‎1.9:1‎).
     ("patcher", "build/patch_menu_style.py", "src/vs/workbench/electron-browser/desktop.contribution.ts"),
     # ترتيبُ أزرار التخطيط في شريط العنوان للقشرة اليمينيّة [LAY-01]: كلُّ زرٍّ في جهة شريطه، و«تخصيصُ التخطيط»
@@ -1001,6 +1003,14 @@ UPSTREAM_CONTRACTS += [
      "export function trackAttributes(from: Element, to: Element, filter?: string[]): IDisposable {\n"
      "\tcopyAttributes(from, to, filter);",
      "‏trackAttributes تنسخ القيمةَ أوّلَ مرّة، فالنافذةُ المنفصلة تُفتح يمينيّةً [T168]"),
+]
+# ── رسالةُ انهيار الصفحة [T169] (‏build/patch_crash_dialog_reason.py): سطرُ السبب يترجم ما يمرّره Electron، فمعناه
+# قائمٌ على أنّ ‏details هي ‏RenderProcessGoneDetails كما هي (السببُ كلمةُ Electron والرمزُ رقمُه).
+UPSTREAM_CONTRACTS += [
+    ("src/vs/platform/windows/electron-main/windowImpl.ts",
+     "this._register(Event.fromNodeEventEmitter(this._win.webContents, 'render-process-gone', (event, details) => details)"
+     "(details => this.onWindowError(WindowError.PROCESS_GONE, { ...details })));",
+     "‏details في رسالة الانهيار هي ‏RenderProcessGoneDetails من Electron كما هي [T169]"),
 ]
 # ‏يقرؤه L0 (‏_type_acquisition_default) من اللقطة: تعريفُ المفتاحين ونطاقُهما؛ ليس ملفَّ عقد.
 REFERENCE_FILES.append("extensions/typescript-language-features/package.json")

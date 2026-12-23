@@ -2699,6 +2699,61 @@ def _aux_window_dir():
                                             f"{got} لا ['[\"class\",\"dir\"]'] — لم تصل الرقعة، أو تغيّر شكلُ التصغير")
 
 
+# رسالةُ انهيار الصفحة [T169]: مفاتيحُ سطر السبب في وحدة windowImpl المشحونة، كلٌّ بترجمته العربيّة — وجودُها في
+# nls.keys.json يثبت أنّ الرقعةَ صُرِّفت، وقالبُ appGoneDetails غائبٌ منها لأنّ الرقعةَ تحذفه.
+_CRASH_MODULE = "vs/platform/windows/electron-main/windowImpl"
+_CRASH_KEYS = ("appGone", "mihrab.appGoneReason") + tuple("mihrab.goneReason." + r for r in (
+    "clean-exit", "abnormal-exit", "killed", "crashed", "oom", "launch-failed", "integrity-failure", "memory-eviction"))
+
+_CRASH_EMBEDDED = ("mihrab.appGoneReason", "appGoneDetailWorkspace", "appGoneDetailEmptyWindow")
+
+
+def _crash_nls_errors(keys, msgs):
+    """ما يخالف العقدَ في الخريطة المشحونة: ‏keys كـnls.keys.json (‏[[الوحدة، [المفاتيح]]…])، و‏msgs المصفوفةُ بترتيبها."""
+    if sum(len(ks) for _m, ks in keys) != len(msgs):
+        return ["nls.keys.json لا يصف nls.messages.json — لا يُقاس بخريطةٍ لا تطابق"]
+    got, i = {}, 0
+    for mod, ks in keys:
+        for key in ks:
+            if mod == _CRASH_MODULE:
+                got[key] = msgs[i]
+            i += 1
+    if not got:
+        return [f"لا وحدةَ {_CRASH_MODULE} في nls.keys.json — تغيّر اسمُها"]
+    errs = []
+    if "appGoneDetails" in got:
+        errs.append("قالبُ appGoneDetails باقٍ في الوحدة المشحونة — لم تصل الرقعة")
+    for key in _CRASH_KEYS:
+        text = got.get(key)
+        if text is None:
+            errs.append(f"{key} غائبٌ من الوحدة المشحونة — لم تصل الرقعة")
+        elif not re.search(r"[؀-ۿ]", text) or re.search(r"[A-Za-z]", text):
+            errs.append(f"{key} = «{text}» لم يُخبَز عربيًّا")
+    line = got.get("mihrab.appGoneReason", "")
+    if line and ("{0}" not in line or "{1}" not in line or "'" in line):
+        errs.append(f"سطرُ السبب المخبوز «{line}» لا {{0}} و{{1}} بلا علامات اقتباس")
+    if "{" in got.get("appGone", ""):
+        errs.append("العنوانُ المخبوز بمعاملات")
+    # الأسطرُ الثلاثة مضمَّنةٌ يمينًا (RLE…PDF) لأنّ TaskDialog على ويندوز يرسم الفقرةَ من اليسار، ولا أثرَ للعلامتين في رسالةٍ أخرى.
+    for key in _CRASH_EMBEDDED:
+        text = got.get(key, "")
+        if text[:1] != "\u202b" or text[-1:] != "\u202c":
+            errs.append(f"{key} المخبوز {ascii(text[:1])}…{ascii(text[-1:])} بلا RLE وPDF حوله")
+    for mark in "\u202b\u202c":
+        n = sum(m.count(mark) for m in msgs)
+        if n != len(_CRASH_EMBEDDED):
+            errs.append(f"{ascii(mark)} وقعت {n} مرّةً في الرسائل المشحونة لا {len(_CRASH_EMBEDDED)}")
+    return errs
+
+
+@check("رسالةُ انهيار الصفحة في الحزمة: مفاتيحُ سطر السبب وكلماتُ Electron الثماني مخبوزةٌ عربيّة، ولا قالبَ appGoneDetails [T169]")
+def _crash_reason_shipped():
+    keys_path, msgs_path = os.path.join(OUT, "nls.keys.json"), os.path.join(OUT, "nls.messages.json")
+    assert os.path.isfile(keys_path) and os.path.isfile(msgs_path), f"لا nls.keys.json أو nls.messages.json في {OUT}"
+    errs = _crash_nls_errors(json.loads(_readtext(keys_path)), json.loads(_readtext(msgs_path)))
+    assert not errs, "رسالةُ انهيار الصفحة [T169]:\n    " + "\n    ".join(errs)
+
+
 def main():
     print("═══ L2: تأكيدات الحزمة المشحونة ═══")
     packaged = os.path.isdir(OUT)

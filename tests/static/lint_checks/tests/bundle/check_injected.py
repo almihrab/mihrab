@@ -1091,3 +1091,69 @@ def _l2_aux_window_dir_selftest():
             assert ok(wb, ses) == want, f"مِجَسُّ L2 لاتّجاه النافذة المنفصلة {'يرفض' if want else 'يقبل'} حالةَ «{label}»"
     finally:
         _sh.rmtree(tmp, ignore_errors=True)
+
+
+@check("مِجَسُّ L2 لرسالة انهيار الصفحة يعضّ على خرائطَ وهميّة (مرقَّعة · منبعيّة · كلمةٌ غيرُ مخبوزة · مفتاحٌ غائب · لا وحدة · عنوانٌ إنجليزيّ · سطرُ سببٍ معطوب · سطرٌ بلا تضمين · العلامتان في غير موضعهما · خريطةٌ لا تطابق · غياب) [T169]",
+       subject="tests/bundle/check_injected.py")
+def _l2_crash_reason_selftest():
+    import contextlib
+    import importlib.util
+    import io
+    import shutil as _sh
+    import tempfile
+    spec = importlib.util.spec_from_file_location(
+        "_mihrab_check_injected_t169", os.path.join(ROOT, "tests", "bundle", "check_injected.py"))
+    L2 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(L2)
+    mod = "vs/platform/windows/electron-main/windowImpl"
+    reasons = {"clean-exit": "خروج طبيعيّ", "abnormal-exit": "خروج غير طبيعيّ", "killed": "إيقاف قسريّ", "crashed": "انهيار",
+               "oom": "نفاد الذاكرة", "launch-failed": "تعذّر التشغيل", "integrity-failure": "فشل فحص السلامة",
+               "memory-eviction": "إخلاء من الذاكرة"}
+    good = {"appGone": "توقّفت النافذة عن العمل فجأةً", "mihrab.appGoneReason": "\u202bالسبب: {0} (الرمز {1})\u202c",
+            "appGoneDetailWorkspace": "\u202bنعتذر.\u202c", "appGoneDetailEmptyWindow": "\u202bنعتذر أيضًا.\u202c",
+            **{"mihrab.goneReason." + r: t for r, t in reasons.items()}}
+
+    def tree(entries, other=True):
+        keys = ([["vs/other", ["x"]]] if other else []) + ([[mod, list(entries)]] if entries is not None else [])
+        msgs = (["س"] if other else []) + (list(entries.values()) if entries is not None else [])
+        return keys, msgs
+    tmp = tempfile.mkdtemp()
+    try:
+        L2.OUT = tmp
+
+        def ok(keys_msgs):
+            for n in ("nls.keys.json", "nls.messages.json"):
+                if os.path.exists(os.path.join(tmp, n)):
+                    os.remove(os.path.join(tmp, n))
+            if keys_msgs is not None:
+                for n, v in zip(("nls.keys.json", "nls.messages.json"), keys_msgs):
+                    with open(os.path.join(tmp, n), "w", encoding="utf-8") as f:
+                        json.dump(v, f, ensure_ascii=False)
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    L2._crash_reason_shipped()
+                return True
+            except AssertionError:
+                return False
+        upstream = {"appGone": "انتهت", "appGoneDetails": "انتهت (السبب: '{0}'، الرمز: '{1}')"}
+        keys, msgs = tree(good)
+        cases = (
+            ("مرقَّعة", True, (keys, msgs)),
+            ("المنبعُ كما هو", False, tree(upstream)),
+            ("مرقَّعةٌ وقالبُ المنبع باقٍ", False, tree({**good, "appGoneDetails": "x"})),
+            ("كلمةٌ غيرُ مخبوزة", False, tree({**good, "mihrab.goneReason.oom": "oom"})),
+            ("مفتاحٌ غائب", False, tree({k: v for k, v in good.items() if k != "mihrab.goneReason.killed"})),
+            ("لا وحدة", False, tree(None)),
+            ("العنوانُ إنجليزيّ", False, tree({**good, "appGone": "The window terminated unexpectedly"})),
+            ("سطرُ السبب باقتباس", False, tree({**good, "mihrab.appGoneReason": "\u202bالسبب: '{0}' (الرمز {1})\u202c"})),
+            ("سطرُ السبب بلا الرمز", False, tree({**good, "mihrab.appGoneReason": "\u202bالسبب: {0}\u202c"})),
+            ("سطرُ السبب بلا RLE", False, tree({**good, "mihrab.appGoneReason": "السبب: {0} (الرمز {1})\u202b\u202c"})),
+            ("جملةٌ بلا PDF", False, tree({**good, "appGoneDetailWorkspace": "\u202b\u202cنعتذر."})),
+            ("العلامتان في رسالةٍ أخرى", False, tree({**good, "appStalledDetail": "\u202bس\u202c"})),
+            ("خريطةٌ لا تطابق", False, (keys, msgs[:-1])),
+            ("لا خريطة", False, None),
+        )
+        for label, want, km in cases:
+            assert ok(km) == want, f"مِجَسُّ L2 لرسالة الانهيار {'يرفض' if want else 'يقبل'} حالةَ «{label}»"
+    finally:
+        _sh.rmtree(tmp, ignore_errors=True)

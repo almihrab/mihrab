@@ -640,6 +640,86 @@
     "why": "[T168] مِجَسُّ L2 لا يقرأ حزمةَ نافذة الوكلاء: السطرُ فيها من المصدر نفسِه ولا يُرى إن لم تبلغه الرقعة."
   },
   {
+    "id": "t169-l2-any-text",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "        elif not re.search(r\"[؀-ۿ]\", text) or re.search(r\"[A-Za-z]\", text):\n",
+    "new": "        elif not text:\n",
+    "expect": "يقبل حالةَ «كلمةٌ غيرُ مخبوزة»",
+    "why": "[T169] مِجَسُّ L2 يقبل كلمةً إنجليزيّة: ترجمةٌ لم تُخبز لا تُرى."
+  },
+  {
+    "id": "t169-l2-embed-count-ignored",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "        if n != len(_CRASH_EMBEDDED):",
+    "new": "        if n < len(_CRASH_EMBEDDED):",
+    "expect": "يقبل حالةَ «العلامتان في رسالةٍ أخرى»",
+    "why": "[T169] مِجَسُّ L2 لا يرى العلامتين في رسالةٍ أخرى."
+  },
+  {
+    "id": "t169-l2-embed-end-ignored",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": " or text[-1:] != \"\\u202c\"",
+    "new": "",
+    "expect": "يقبل حالةَ «جملةٌ بلا PDF»",
+    "why": "[T169] مِجَسُّ L2 لا يرى سطرًا شُحن بلا PDF."
+  },
+  {
+    "id": "t169-l2-embed-start-ignored",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "if text[:1] != \"\\u202b\" or text[-1:]",
+    "new": "if text[-1:]",
+    "expect": "يقبل حالةَ «سطرُ السبب بلا RLE»",
+    "why": "[T169] مِجَسُّ L2 لا يرى سطرًا شُحن بلا RLE."
+  },
+  {
+    "id": "t169-l2-missing-ok",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "            errs.append(f\"{key} غائبٌ من الوحدة المشحونة — لم تصل الرقعة\")\n",
+    "new": "            pass\n",
+    "expect": "يقبل حالةَ «مفتاحٌ غائب»",
+    "why": "[T169] مِجَسُّ L2 يقبل مفتاحًا غائبًا: كلمةٌ أُسقطت من الرقعة تخضرّ."
+  },
+  {
+    "id": "t169-l2-reason-quote-ok",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": " or \"'\" in line):",
+    "new": "):",
+    "expect": "يقبل حالةَ «سطرُ السبب باقتباس»",
+    "why": "[T169] مِجَسُّ L2 يقبل علامتي الاقتباس في سطر السبب المخبوز فتنقسمان حول الكلمة."
+  },
+  {
+    "id": "t169-l2-template-ignored",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "    if \"appGoneDetails\" in got:\n",
+    "new": "    if False:\n",
+    "expect": "يقبل حالةَ «مرقَّعةٌ وقالبُ المنبع باقٍ»",
+    "why": "[T169] مِجَسُّ L2 لا يرى قالبَ المنبع باقيًا: نصفُ رقعةٍ يخضرّ."
+  },
+  {
+    "id": "t169-l2-title-unchecked",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "_CRASH_KEYS = (\"appGone\", \"mihrab.appGoneReason\") + tuple(",
+    "new": "_CRASH_KEYS = (\"mihrab.appGoneReason\",) + tuple(",
+    "expect": "يقبل حالةَ «العنوانُ إنجليزيّ»",
+    "why": "[T169] مِجَسُّ L2 لا يقرأ العنوانَ المخبوز: يُشحن إنجليزيًّا ولا يُرى."
+  },
+  {
     "id": "tst04-l2-linux-icon-prefix-only",
     "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
     "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
