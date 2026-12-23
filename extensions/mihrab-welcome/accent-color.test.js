@@ -1188,6 +1188,38 @@ test("[AC-06] حالةٌ ضاعت: مفاتيحُ المحرّر في الملف
   }
 });
 
+test("[THM-01b] بصمةٌ بلون السمة أو بمحرّرٍ لا يُقرأ أو بغير صيغة #RRGGBB ليست لنا: لا تُستعاد مع حالةٍ ضاعت، ولا يتبنّاها الدمج", () => {
+  // شروطُ ‏editorStampOwned: لونُ السمة لا نكتبه (‏editorCustomizations لا تكتب له شيئًا)، ولا نكتب محرّرًا لا يُقرأ، ولا لونًا
+  // بغير ‎#RRGGBB‎. فبصمةٌ كاملةٌ بأحدها كتبها المستخدمُ بيده. والدمجُ يسأل البصمةَ نفسَها حين لا تعرف الحالةُ محرّرَ الملفّ
+  // (‏adoptedLayers): بلا علامة، أو بعلامةٍ ومحرّرٍ آخر — فيُحرَس الطريقان، والدمجُ بفرعَيه، بلا محرّرٍ مطلوب وبمحرّر.
+  // تُجمع المخالفاتُ كلُّها ثمّ تُقال، فشرطٌ سقط يُري كلَّ طريقٍ سقط فيه لا أوّلَها وحده.
+  const bad = [];
+  const tryOr = (where, f) => { try { return f(); } catch (e) { bad.push(`${where}: رمى: ${e.message}`); return null; } };
+  for (const t of ["dark", "light"]) {
+    const th = A.THEMES[t], D = `[${th.label}]`, ok = A.fitEditor("#283040", th), grey = t === "dark" ? "#808080" : "#5A5A5A";
+    const stamp = (e, base = e) => ({ "editor.background": e, "tab.activeBackground": e, "editor.lineHighlightBackground": A.lineHighlightOf(base, th), "terminal.background": e });
+    // الضابط: البناءُ نفسه بمحرّرٍ نكتبه يُعَدّ لنا في الطريقين، فلا يصير ما تحته أخضرَ بلا معنى إن تغيّر شكلُ البصمة.
+    assert.ok(Object.keys(A.recoverOwned({ [D]: stamp(ok) }, "")[D] || {}).length, `${D}: بصمةُ ${ok} التي نكتبها لم تُستعَد: تغيّر شكلُ البصمة`);
+    assert.ok(A.mergeCustomizations({ [D]: stamp(ok) }, {}, A.desiredBlocks("teal", "")).adopted[D], `${D}: بصمةُ ${ok} التي نكتبها لم يتبنّها الدمج: تغيّر شكلُ البصمة`);
+    assert.ok(!A.editorReadable(grey, th), `${D}: ${grey} صار مقروءًا: اختر غيرَه`);
+    const states = [["بلا علامة", {}], ["بعلامةٍ ومحرّرٍ آخر", { [D]: { [A.LAYERS_KNOWN]: true, "editor.background": ok } }]];
+    const wants = [["بلا محرّرٍ مطلوب", A.desiredBlocks("teal", "")], ["بمحرّرٍ مطلوب", A.desiredBlocks("teal", "", undefined, "#283040")]];
+    for (const [why, b] of [["بلون السمة", stamp(th.editor)], ["لا يُقرأ", stamp(grey)], ["بغير صيغة #RRGGBB", stamp("#283040AA", "#283040")]]) {
+      const cur = { [D]: b };
+      const rec = tryOr(`${D} ${why}: الاستعادة`, () => A.recoverOwned(cur, ""));
+      if (rec && Object.keys(rec).length) bad.push(`${D} ${why}: حالةٌ ضاعت فعُدّت بصمتُه لنا`);
+      for (const [sl, owned] of states) for (const [wl, want] of wants) {
+        const at = `${D} ${why}، ${sl}، ${wl}`;
+        const on = tryOr(`${at}: الدمج`, () => A.mergeCustomizations(cur, owned, want));
+        if (!on) continue;
+        if (Object.keys(on.adopted).length) bad.push(`${at}: دمجٌ تبنّى بصمتَه`);
+        for (const k of Object.keys(b)) if ((on.result[D] || {})[k] !== b[k]) bad.push(`${at}: ${k}: مُحي أو كُتب فوقه`);
+      }
+    }
+  }
+  assert.deepStrictEqual(bad, [], bad.join("\n"));
+});
+
 test("[9b] لونُ المحرّر لكلّ سمة: إعدادان بصيغة ‎#RRGGBB‎ للمستخدم وحدَه، والقديمُ مُهمَلٌ يدلّ عليهما", () => {
   const props = JSON.parse(fs.readFileSync(path.join(__dirname, "package.json"), "utf8")).contributes.configuration.properties;
   for (const [t, name] of [["dark", "الداكنة"], ["light", "الفاتحة"]]) {
