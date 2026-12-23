@@ -2,7 +2,7 @@
 description: تثبيت الامتدادات وإدارتها، وما يأتي مدمجًا في محراب.
 source_path: docs/configure/extensions/extension-marketplace.md
 translated_at: 2026-11-22
-source_sha: "cd60f2802148b8360a4568758bc4504953f0acad"
+source_sha: "a52891f04114e5b2993afeede3ee10a82e807739"
 ---
 
 > **في [`@@app|bare@@`](@@app@@):** امتداداتُ Open VSX تعمل، أمّا ما يحتاج أداةً أصليّةً فلا: امتدادُ لغةٍ يبقى تلوينُه ويسقط ما يعتمد على برنامجٍ أصليٍّ كخادم اللغة.

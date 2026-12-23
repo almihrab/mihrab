@@ -2,7 +2,7 @@
 description: سمات الألوان وأيقونات الملفّات والخطّ العربيّ.
 source_path: docs/configure/themes.md
 translated_at: 2026-11-22
-source_sha: "5fe0a82e191325b2c1ca9a9a26e97252522250e8"
+source_sha: "2e89843122f13292dc75663dc09d84697d7744e3"
 ---
 
 ## تبديل السمة

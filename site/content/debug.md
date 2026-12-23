@@ -2,7 +2,7 @@
 description: نقاط التوقّف وتهيئة التشغيل ومراقبة القيم.
 source_path: docs/debugtest/debugging.md
 translated_at: 2026-11-22
-source_sha: "c6c191ec9ed2a4c5240db4d909c9682ce35e71b2"
+source_sha: "c947388930d24fbf95c2cfed5fb6f6a9e8847131"
 ---
 
 > **هذه الصفحةُ عن نسخة المكتب.** في [`@@app|bare@@`](@@app@@) لا طرفيّةَ ولا تشغيلَ ولا تنقيح — لا جهازَ خلف الصفحة يُنفّذ.

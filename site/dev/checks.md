@@ -12,6 +12,7 @@ description: أيُّ فحصٍ يحرس الموقع، وماذا تفعل حي�
 | المسرد أو الاختصارات | ومعه `python tests/static/lint_patchers.py` |
 | صفحاتِ `content/` | ومعه `python tests/docs/check_drift.py --offline` |
 | المولِّدَ دون قصد تغيير المخرَج | ومعه [أدوات الإثبات](#أدوات-الإثبات) |
+| فحصَ الانجراف `check_drift.py` | ومعه `python tests/docs/test_check_drift.py` |
 | حارسَ الموقع `site_guard/` | ومعه `python tests/docs/test_site_guard_names.py` |
 | راسمَ Markdown في `sitegen/text.py` | ومعه `python tests/docs/test_render_md.py` |
 
@@ -297,5 +298,5 @@ node tests/meta/mutation.mjs --guard check_site --dump-failures <مجلّدٌ ف
 1. **فحوص CI** خضراء كلُّها.
 2. **أيُّ فرقٍ في المخرَج** مذكورٌ في الطلب باسم ملفّه، ومثبَتٌ بـ`same_output.py`.
 3. **لكلّ فحصٍ جديد** مُصابٌ في `tests/meta/mutants/` يحمل `sec`، ووسمُه موصوفٌ في `TAGS` وجدولُه مُعاد التوليد.
-4. **تحديثُ ترجمة** معه `translated_at` و`source_sha` جديدان.
+4. **تحديثُ ترجمة** معه `translated_at` و`source_sha` جديدان. وإن روجعت الصفحةُ على المنبع ولم يتغيّر نصُّها، فـ`source_sha` وحده.
 5. **ملفٌّ أو وحدةٌ جديدة** لها صفٌّ في [خريطة ملفّات `site/`](@@repo@@/blob/main/site/README.md#خريطة-الملفات) في المستودع.

@@ -2,7 +2,7 @@
 description: نواحي شاشة محراب الخمس، وماذا يفعل كلٌّ منها.
 source_path: docs/editing/getting-started/userinterface.md
 translated_at: 2026-11-22
-source_sha: "d541b5c82d5ce86b4f9477c1c22cb4ff0540c13a"
+source_sha: "bbf6f50ac00c70b7cd27166d0ee4c4dc8e08b74d"
 ---
 
 شاشةُ محراب خمسُ نواحٍ. وترتيبُها من اليمين إلى اليسار، لأنّ الواجهة عربيّةُ الاتّجاه كليًّا لا مقلوبةً جزئيًّا.

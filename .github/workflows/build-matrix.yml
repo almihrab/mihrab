@@ -82,6 +82,7 @@ jobs:
         run: |
           python tests/docs/test_same_output.py
           python tests/docs/test_det_check.py
+          python tests/docs/test_check_drift.py
           python tests/docs/test_strip.py
           python tests/docs/test_update_feed.py
           python tests/docs/test_render_md.py
@@ -313,6 +314,7 @@ jobs:
           python tests/static/test_lint_framework.py
           python tests/meta/mutant_anchors.py
           python tests/docs/test_det_check.py
+          python tests/docs/test_check_drift.py
           python tests/docs/test_strip.py
           python tests/docs/test_update_feed.py
           python tests/docs/test_render_md.py

@@ -2,7 +2,7 @@
 description: أوّلُ ملفٍّ وأوّلُ تشغيل في محراب — في دقيقة.
 source_path: docs/editing/getting-started/editor-tutorial.md
 translated_at: 2026-11-22
-source_sha: "1c797c7858f6c5df2e68c4bb5a7cff56b471d1ba"
+source_sha: "0d272f9d7fb1977f454144b76230bfcfbc8346b9"
 ---
 
 > **هذه الصفحةُ عن نسخة المكتب.** في [`@@app|bare@@`](@@app@@) لا طرفيّةَ ولا تشغيلَ ولا تنقيح — لا جهازَ خلف الصفحة يُنفّذ.

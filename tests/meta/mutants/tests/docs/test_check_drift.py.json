@@ -1,0 +1,182 @@
+[
+  {
+    "id": "drift-date-any-field",
+    "guardFile": "tests/docs/test_check_drift.py",
+    "guard": "python tests/docs/test_check_drift.py",
+    "file": "tests/docs/check_drift.py",
+    "old": "re.compile(r\"^DateApproved: ",
+    "new": "re.compile(r\"DateApproved: ",
+    "expect": "[DRIFT-03] حقلٌ آخر",
+    "why": "يُطابَق حقلٌ آخر ينتهي بالاسم نفسه."
+  },
+  {
+    "id": "drift-date-any-value",
+    "guardFile": "tests/docs/test_check_drift.py",
+    "guard": "python tests/docs/test_check_drift.py",
+    "file": "tests/docs/check_drift.py",
+    "old": "DateApproved: \\d{1,2}/\\d{1,2}/\\d{4}$",
+    "new": "DateApproved: \\S+$",
+    "expect": "[DRIFT-03] قيمةٌ ليست تاريخًا",
+    "why": "تُقبَل أيُّ قيمةٍ مكان التاريخ."
+  },
+  {
+    "id": "drift-date-every-line",
+    "guardFile": "tests/docs/test_check_drift.py",
+    "guard": "python tests/docs/test_check_drift.py",
+    "file": "tests/docs/check_drift.py",
+    "old": "text[:end], count=1)",
+    "new": "text[:end])",
+    "expect": "[DRIFT-03] سطرُ تاريخٍ ثانٍ",
+    "why": "يُفرَغ كلُّ سطر تاريخٍ لا الأوّلُ وحده."
+  },
+  {
+    "id": "drift-date-hides-body",
+    "guardFile": "tests/docs/test_check_drift.py",
+    "guard": "python tests/docs/test_check_drift.py",
+    "file": "tests/docs/check_drift.py",
+    "old": "    if old == new:\n        return None\n",
+    "new": "    if old == new or DATE_LINE.search(new):\n        return None\n",
+    "expect": "[DRIFT-02] التاريخُ وسطرٌ في المتن",
+    "why": "تغيّر التاريخُ وسطرٌ آخر معه: يُحسَب كلُّه تاريخًا فيمرّ الانجرافُ صامتًا."
+  },
+  {
+    "id": "drift-date-in-body",
+    "guardFile": "tests/docs/test_check_drift.py",
+    "guard": "python tests/docs/test_check_drift.py",
+    "file": "tests/docs/check_drift.py",
+    "old": "    end = text.find(\"\\n---\\n\", 4) if text.startswith(\"---\\n\") else -1\n    if end == -1:\n        return text\n",
+    "new": "    end = len(text)\n    return DATE_LINE.sub(\"DateApproved:\", text)\n",
+    "expect": "[DRIFT-03] سطرُ تاريخٍ في المتن",
+    "why": "سطرُ تاريخٍ في متن الصفحة محتوًى، لا تاريخُ الإصدار."
+  },
+  {
+    "id": "drift-date-line-dropped",
+    "guardFile": "tests/docs/test_check_drift.py",
+    "guard": "python tests/docs/test_check_drift.py",
+    "file": "tests/docs/check_drift.py",
+    "old": "DATE_LINE.sub(\"DateApproved:\", text[:end], count=1)",
+    "new": "re.sub(DATE_LINE.pattern + r\"\\n\", \"\", text[:end], count=1, flags=re.M)",
+    "expect": "[DRIFT-03] سطرُ التاريخ حُذف",
+    "why": "يُحذَف السطرُ من الطرفين بدل إفراغ قيمته، فلا يُرى حذفُه من المنبع."
+  },
+  {
+    "id": "drift-date-not-ignored",
+    "guardFile": "tests/docs/test_check_drift.py",
+    "guard": "python tests/docs/test_check_drift.py",
+    "file": "tests/docs/check_drift.py",
+    "old": "    return DATE_LINE.sub(\"DateApproved:\", text[:end], count=1) + text[end:]\n",
+    "new": "    return text\n",
+    "expect": "[DRIFT-01] التاريخُ وحده",
+    "why": "كلُّ إصدارٍ من VS Code يُحمِّر الصفحاتِ كلَّها، فلا يقرأ أحدٌ الفحص."
+  },
+  {
+    "id": "drift-date-prefix-only",
+    "guardFile": "tests/docs/test_check_drift.py",
+    "guard": "python tests/docs/test_check_drift.py",
+    "file": "tests/docs/check_drift.py",
+    "old": "\\d{1,2}/\\d{1,2}/\\d{4}$\", re.M)",
+    "new": "\\d{1,2}/\\d{1,2}/\\d{4}.*$\", re.M)",
+    "expect": "[DRIFT-03] نصٌّ بعد التاريخ",
+    "why": "يُبتلَع ما بعد التاريخ في السطر نفسه."
+  },
+  {
+    "id": "drift-date-two-digits",
+    "guardFile": "tests/docs/test_check_drift.py",
+    "guard": "python tests/docs/test_check_drift.py",
+    "file": "tests/docs/check_drift.py",
+    "old": "DateApproved: \\d{1,2}/\\d{1,2}/",
+    "new": "DateApproved: \\d{2}/\\d{2}/",
+    "expect": "[DRIFT-01] التاريخُ وحده، وشهرُه",
+    "why": "تاريخٌ مثل 9/2/2026 لا يُطابَق، فيعود الاحمرارُ بلا سبب."
+  },
+  {
+    "id": "drift-front-matter-ignored",
+    "guardFile": "tests/docs/test_check_drift.py",
+    "guard": "python tests/docs/test_check_drift.py",
+    "file": "tests/docs/check_drift.py",
+    "old": "count=1) + text[end:]\n",
+    "new": "count=1)[:0] + text[end:]\n",
+    "expect": "[DRIFT-02] التاريخُ وسطرٌ في الترويسة",
+    "why": "تُهمَل الترويسةُ كلُّها لا سطرُ التاريخ وحده."
+  },
+  {
+    "id": "drift-moved-exit-zero",
+    "guardFile": "tests/docs/test_check_drift.py",
+    "guard": "python tests/docs/test_check_drift.py",
+    "file": "tests/docs/check_drift.py",
+    "old": "return 1 if (missing or drifted) else 0",
+    "new": "return 1 if missing else 0",
+    "expect": "[DRIFT-02]",
+    "why": "صفحةٌ منجرفة والفحصُ يخرج بنجاح."
+  },
+  {
+    "id": "drift-no-history-link",
+    "guardFile": "tests/docs/test_check_drift.py",
+    "guard": "python tests/docs/test_check_drift.py",
+    "file": "tests/docs/check_drift.py",
+    "old": "https://github.com/%s/commits/main/%s\" % (REPO, src)",
+    "new": "https://github.com/%s/commits/main/\" % REPO",
+    "expect": "[DRIFT-05] رابطُ ما تغيّر",
+    "why": "يعرف المساهمُ أنّ الأصلَ تغيّر ولا يصل إلى ما تغيّر."
+  },
+  {
+    "id": "drift-old-missing-green",
+    "guardFile": "tests/docs/test_check_drift.py",
+    "guard": "python tests/docs/test_check_drift.py",
+    "file": "tests/docs/check_drift.py",
+    "old": "                drifted.append((fn, meta[\"source_path\"], \"تعذّرت المقارنة: %s\" % str(e)[:90]))\n",
+    "new": "                ok += 1\n",
+    "expect": "[DRIFT-04]",
+    "why": "النسخةُ المسجَّلة لا تُجلَب فتُحسَب الصفحةُ مواكِبة: أخضرُ بلا مقارنة."
+  },
+  {
+    "id": "drift-old-reply-crash",
+    "guardFile": "tests/docs/test_check_drift.py",
+    "guard": "python tests/docs/test_check_drift.py",
+    "file": "tests/docs/check_drift.py",
+    "old": "            except Exception as e:  # لا مقارنةَ",
+    "new": "            except OSError as e:  # لا مقارنةَ",
+    "expect": "KeyError",
+    "why": "ردٌّ بلا محتوًى يُسقِط الفحصَ كلَّه بدل أن تُعلَّم صفحتُه."
+  },
+  {
+    "id": "drift-space-ignored",
+    "guardFile": "tests/docs/test_check_drift.py",
+    "guard": "python tests/docs/test_check_drift.py",
+    "file": "tests/docs/check_drift.py",
+    "old": "    if old == new:\n        return None\n",
+    "new": "    if old.split() == new.split():\n        return None\n",
+    "expect": "[DRIFT-02] مسافةٌ بادئةٌ",
+    "why": "المسافةُ البادئة تغيّر معنى Markdown، فإهمالُها انجرافٌ صامت."
+  },
+  {
+    "id": "drift-stop-after-dated",
+    "guardFile": "tests/docs/test_check_drift.py",
+    "guard": "python tests/docs/test_check_drift.py",
+    "file": "tests/docs/check_drift.py",
+    "old": "                dated += 1\n",
+    "new": "                dated += 1\n                break\n",
+    "expect": "[DRIFT-05] صفحاتٌ معًا",
+    "why": "يتوقّف الفحصُ عند أوّل صفحةٍ تغيّر تاريخُها وحده."
+  },
+  {
+    "id": "drift-stop-after-uncompared",
+    "guardFile": "tests/docs/test_check_drift.py",
+    "guard": "python tests/docs/test_check_drift.py",
+    "file": "tests/docs/check_drift.py",
+    "old": "% str(e)[:90]))\n                continue\n",
+    "new": "% str(e)[:90]))\n                break\n",
+    "expect": "[DRIFT-05] صفحاتٌ معًا",
+    "why": "يتوقّف الفحصُ عند أوّل صفحةٍ لا تُقارَن، فلا يُفحَص ما بعدها."
+  },
+  {
+    "id": "drift-unreachable-green",
+    "guardFile": "tests/docs/test_check_drift.py",
+    "guard": "python tests/docs/test_check_drift.py",
+    "file": "tests/docs/check_drift.py",
+    "old": "            unknown.append((fn, str(e)[:90]))\n",
+    "new": "            ok += 1\n",
+    "expect": "[DRIFT-06]",
+    "why": "المنبعُ لا يُبلَغ فتُحسَب الصفحةُ مواكِبة: أخضرُ بلا فحص."
+  }
+]
