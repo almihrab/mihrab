@@ -11,6 +11,6 @@ run() { P=$((P+1)); U=/tmp/ud$P; mkdir -p $U/User; echo "{$D$2}" > $U/User/setti
  timeout 200 node spike/t297/term.mjs "$1" $P | tee -a out/verdicts.txt; pkill -9 -f -- "--user-data-dir=$U"; sleep 2; }
 O=',"terminal.integrated.stickyScroll.enabled":false'
 run modern "$O"
-run sticky ""
+#run sticky ""
 #run classic "$O"',"workbench.experimental.modernUI":false'
 exit 0

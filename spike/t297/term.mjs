@@ -30,7 +30,7 @@ await typeKeys("node -e \"for(let i=0;i<60;i++)console.log(i);console.log('#'.re
 await c.evaluate("document.querySelectorAll('.notifications-toasts').forEach(e=>e.style.display='none')");
 await inject(false); await sleep(400); await measure("before");
 await inject(true); await sleep(600); await measure("after");
-await press("t", M); await press("f", M); await sleep(800); await c.evaluate("(()=>{const i=document.activeElement;i.select&&i.select()})()"); await insertText(c, "runner@", { delay: 5 }).catch(e => { out.findErr = String(e); }); await sleep(1500);
+await press("t", M); await press("f", M); await sleep(800); await c.evaluate("(()=>{const i=document.activeElement;i.value='';i.dispatchEvent(new Event('input',{bubbles:true}))})()"); await insertText(c, "runner@", { delay: 5 }).catch(e => { out.findErr = String(e); }); await sleep(1500);
 out.findFocus = await c.evaluate("document.activeElement?.className+' | '+document.activeElement?.value"); await measure("find-after"); await inject(false); await sleep(400); await measure("find-before"); await inject(true); await press("esc");
 await press("t", M); await sleep(500); await press("s", M); await sleep(5000); await measure("after-split"); await inject(false); await sleep(400); await measure("before-split");
 await press("e", M); await sleep(6000); await measure("before-editor"); await inject(true); await sleep(400); await measure("after-editor");
