@@ -18,13 +18,15 @@ run() { # <اسم> <تعديل> <لغة أو -> [again]
   ("$EXE" --remote-debugging-port=$P --user-data-dir=/tmp/ud --extensions-dir=/tmp/ext --use-mock-keychain --folder-uri "file://$W" > "out/$OS-$1-app.log" 2>&1 &)
   perl -e "alarm 150; exec @ARGV" node spike/t313/crash.mjs "$OS-$1" $P crash /tmp/ud "$EXE" "$W/b.ts" | tee -a out/verdicts-$OS.txt
 }
-P1='plutil -replace CFBundleDevelopmentRegion -string ar Info.plist'
-P2="$P1; plutil -replace CFBundleLocalizations -json '[\"ar\"]' Info.plist; mkdir -p Resources/ar.lproj"
-P3="$P2; find Resources -maxdepth 1 -name '*.lproj' ! -name ar.lproj -exec rm -rf {} +"
-run asis-en : -
-run asis-en-2 : - again
-run asis-ar : ar
-run only-ar-en "$P3" -
-run only-ar-ar "$P3" ar
-run loc-ar-en "$P2" -
+# نظامٌ عربيّ: المفاتيحُ في النطاق العامّ، لا في نطاق التطبيق.
+gkeys() { { echo "== global: $1"; for k in AppleLanguages AppleLocale AppleTextDirection NSForceRightToLeftWritingDirection; do echo "$k: $(defaults read -g $k 2>&1 | tr -d '\n' | tail -c 90)"; done; } >> out/global-$OS.txt; }
+gkeys start
+run app-ar-1 : ar
+run app-ar-2 : ar again
+sudo languagesetup -langspec ar >> out/global-$OS.txt 2>&1; killall cfprefsd; sleep 2; gkeys languagesetup
+defaults write -g AppleLanguages -array ar-SA; defaults write -g AppleLocale ar_SA; killall cfprefsd; sleep 1; gkeys lang-only
+run sys-lang-1 : -
+defaults write -g AppleTextDirection -bool true; defaults write -g NSForceRightToLeftWritingDirection -bool true; killall cfprefsd; sleep 1; gkeys full
+run sys-full-1 : -
+run sys-full-2 : - again
 kill_app; exit 0
