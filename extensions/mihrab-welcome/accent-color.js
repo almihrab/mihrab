@@ -837,9 +837,9 @@ const STACK_KEYS = { line: [LINE], selection: ["editor.selectionBackground"], in
 // ‏currentLineHighlight.ts) ولا تكرارُ التحديد (لا يُرسَم إلّا مع تحديد). والسطرُ لا يقيّد طبقةً في سِمتَينا اليوم (فُحص نحوُ
 // ‎5500‎ محرّرٍ مقرَّب)؛ يبقى في القياس لأنّ المحرّرَ يرسمه، والاختبارُ يقيسه من ملفّ البيانات.
 const LAYER_ON_LINE = [...OCC_KEYS.slice(1), "editor.findMatchHighlightBackground"];
-// ‏[THM-01d] وما يسوء فيه الكودُ عن السمة بـ‎0.05‎ لا ‎0.1‎: أضيقُ التراكبات في ملفّ البيانات (استثناءا Alt+Enter ودَينُ البحث داخل
-// تحديد) — هامشُها هناك (‏measured − floor) هو هذا، والاختبارُ يطابقه. ‏[THM-01c-2] وكلُّ تراكبٍ فيه شريطُ سطر (‏BAND_STACK)
-// بالقاعدة لا بالقائمة: الشريطان يُنزلان الكودَ فيضيق ما فوقهما.
+// ‏[THM-01d] وما يسوء فيه الكودُ عن السمة بـ‎0.05‎ لا ‎0.1‎: أضيقُ التراكبات في ملفّ البيانات (الاستثناءاتُ المسمّاة
+// الثلاثة: استثناءا Alt+Enter والبحثُ داخل تحديد) — هامشُها هناك (‏measured − floor) هو هذا، والاختبارُ يطابقه.
+// ‏[THM-01c-2] وكلُّ تراكبٍ فيه شريطُ سطر (‏BAND_STACK) بالقاعدة لا بالقائمة: الشريطان يُنزلان الكودَ فيضيق ما فوقهما.
 const TIGHT_STACKS = ["selection+other", "selection+word+other", "many:selection+other+word"];
 const BAND_STACK = (id) => /(^|[:+])(range|scope)(\+|$)/.test(id);
 const LAYER_MARGIN = 0.1, TIGHT_MARGIN = 0.05;
