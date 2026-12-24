@@ -14,9 +14,12 @@ lint_checks/، وهي تقرأ سجلَّ نقطة الدخول وآلةَ `--wh
 """
 import ast
 import collections
+import contextlib
 import difflib
 import importlib
+import io
 import keyword
+import multiprocessing
 import os
 import posixpath
 import random
@@ -24,6 +27,7 @@ import re
 import sys
 import textwrap
 import types
+from multiprocessing import connection
 
 for _s in (sys.stdout, sys.stderr):
     try:
@@ -863,12 +867,17 @@ def _old_modules_valid():
 def _check_at(name):
     """⇒ «المسار:السطر» لنداء `check(...)` الذي سجّل الفحص، من جذر المستودع وبشرطةٍ مائلة `/` على كلّ نظام:
     الملفُّ الذي يُفتَح لإصلاحه، أيًّا كان عمقُه في `lint_checks/`. وفحصٌ أُضيف إلى `_checks` بلا `check(...)`
-    (اختبارٌ يبني قائمتَه) لا موضعَ له: يُقال ذلك ولا ينهار المشغّلُ عند طباعة فشله."""
+    (اختبارٌ يبني قائمتَه) لا موضعَ له: يُقال ذلك ولا ينهار المشغّلُ عند طباعة فشله. وملفٌّ على قرصٍ غيرِ قرص المستودع
+    (فحصٌ مصطنعٌ في المجلّد المؤقّت على ويندوز) لا مسارَ نسبيًّا إليه، فيُطبع مسارُه كاملًا."""
     if name not in _framework._REGISTERED_AT:
         return "(موضعٌ غيرُ مسجَّل: أُضيف بلا check)"
     mod, line = _framework._REGISTERED_AT[name]
     path = __file__ if mod == __name__ else getattr(sys.modules.get(mod), "__file__", None)
-    return f"{os.path.relpath(path, ROOT).replace(os.sep, '/') if path else mod}:{line}"
+    try:
+        at = os.path.relpath(path, ROOT) if path else mod
+    except ValueError:   # ‏قرصان على ويندوز
+        at = path
+    return f"{at.replace(os.sep, '/')}:{line}"
 
 
 def _declared_lines(name):
@@ -1308,30 +1317,26 @@ def _module_of(text, root=None):
     return None, why + "\nالوحداتُ التي سجّلت فحوصًا:\n  " + "\n  ".join(short)
 
 
-def main(seed=None, module=None):
-    """يشغّل الفحوص بترتيب تسجيلها؛ ومع `seed` (‏`--shuffle`) بترتيبٍ مخلوطٍ بها، تُطبع في الرأس وفي الخلاصة مع
-    الأمر الذي يعيدها — فحصٌ يحمرّ مخلوطًا ويخضرّ مرتّبًا يعتمد على ما تركه فحصٌ قبله. الخلطُ على نسخة: قائمةُ
-    التسجيل (‏`_checks`) يقرؤها غيرُه (‏`--where`، والاختبارات) فلا تُمسّ. ومع `module` (‏`lint_checks.<وحدة>`، ‏`--module`)
-    فحوصُ تلك الوحدة وحدها — ليكون حارسًا لمُصاباتها لا ينتظر الفحوصَ كلَّها؛ ولا يُحكَم فيه على إعفاءاتٍ عن
-    فحوصٍ لم تُشغَّل."""
-    print("═══ L0: فحص ساكن لطبقة الرقعة ═══")
-    order = [c for c in _checks if module is None or _framework._REGISTERED_AT.get(c[0], (None,))[0] == module]
-    if module is not None:
-        assert order, f"لا فحوصَ في {module}"   # ‏`_module_of` يمنعه؛ وإلّا خضرةٌ بلا فحص
-        print(f"  📦 وحدةٌ واحدة: {_module_file(module)} — {len(order)} من {len(_checks)} فحصًا")
-    if seed is not None:
-        random.Random(seed).shuffle(order)
-        print(f"  🔀 ترتيبٌ مخلوطٌ ببذرة {seed} — أعِده بـ:\n       {_replay(seed, module)}")
+# ‏قِيس 2026-12-22 على ويندوز (12 معالجًا منطقيًّا): L0 ‎202‎ ثانيةً متتاليًا، و‎124‎ بعمليّتين، و‎63–70‎ بأربع، و‎77–78‎ بستّ
+# (تتزاحم على المعالج، وأطولُ فحصٍ وحدَه نحوُ ‎53‎) [TST-04].
+JOBS = min(4, os.cpu_count() or 1)
+# ‏وانتظارُ أكثرَ من ‎63‎ مقبضًا معًا يرمي `ValueError` على ويندوز؛ والحدُّ يترك هامشَ مقبضين.
+JOBS_MAX = 61
+
+
+def _execute(order):
+    """يشغّل `order` واحدًا بعد واحدٍ ويطبع سطرَ كلٍّ منها ⇒ (عددُ ما فشل، الصامتة، إعفاءاتٌ عن مشهود). وبها يجري
+    التشغيلُ المتتالي وكلُّ عمليّةٍ عاملةٍ في `--jobs`، فالحكمُ على الفحص واحدٌ فيهما. و`order` أيُّ مُكرَّر: العاملةُ
+    تطلب الفحصَ التالي حين تفرغ."""
     is_tracked, asserts_of = _witness_tracker()
     failed = 0
     silent, needless = [], []
-    skips0 = 0 if module is None else len(_upstream_skips)   # ‏وحدةٌ واحدة: ما تخطّته فحوصُها، لا ما سُجّل في الاستيراد
     # ‏الشاهدُ بـ`sys.monitoring` (بايثون 3.12) لا بـ`sys.settrace`: حدثُ السطر يُطلَق **مرّةً لكلّ موضع** ثمّ
     # يُطفأ (‏DISABLE)، و`restart_events()` قبل كلّ فحصٍ يعيده — فمجموعةُ (الملفّ، السطر) هي نفسُها، بلا ثمنِ
     # نداءٍ على كلّ سطرٍ يُنفَّذ. قِيس: مظهرُ الزجاج ‎265→46‎ ثانية ولونُ التطبيق ‎92→11‎، والمجموعتان متطابقتان
     # في كلّ فحصٍ قِيس. وخلافًا لـ`settrace` يرى الخيوطَ كلَّها: توكيدٌ في خيطٍ يُنتظَر داخل الفحص يشهد له —
     # فلا يترك فحصٌ خيطًا حيًّا بعده (يُحتسَب ما ينفّذه لفحصٍ لاحق). ويرى الإطارَ الجاريَ أيضًا، وهو ما لم يره
-    # ‏`settrace`: أسطرُ ‏main() نفسِها لا تُسجَّل، وإلّا شهد توكيدٌ يُضاف هنا لكلّ فحص. و‏`restart_events()` عامٌّ
+    # ‏`settrace`: أسطرُ هذه الدالّة نفسِها لا تُسجَّل، وإلّا شهد توكيدٌ يُضاف هنا لكلّ فحص. و‏`restart_events()` عامٌّ
     # للأدوات كلّها: يعيد ما أطفأه مُغطٍّ (‏COVERAGE_CORE=sysmon) — أبطأُ له لا أخطأ.
     assert hasattr(sys, "monitoring"), "L0 يحتاج بايثون ‎3.12+‎ (‏sys.monitoring لشاهد التفعيل)"
     mon = sys.monitoring
@@ -1340,7 +1345,7 @@ def main(seed=None, module=None):
     assert tool is not None, "لا مُعرِّفَ أداةٍ حرٌّ في sys.monitoring لشاهد التفعيل (مُغطٍّ أو مُنقِّحٌ يحجزها كلَّها؟)"
     mon.use_tool_id(tool, WITNESS_TOOL)
     hit = set()  # (الملفّ، السطر) لكلّ سطرٍ نُفِّذ في ملفٍّ متتبَّع — في الفحص الجاري
-    own = main.__code__
+    own = _execute.__code__
 
     def _line(code, line):
         if code is not own and is_tracked(code.co_filename):
@@ -1375,10 +1380,114 @@ def main(seed=None, module=None):
         mon.set_events(tool, 0)
         mon.register_callback(tool, mon.events.LINE, None)
         mon.free_tool_id(tool)
+    return failed, silent, needless
+
+
+def _worker(conn):
+    """عمليّةٌ عاملة [TST-04]: تستقبل أسماءَ الفحوص من `conn` واحدًا واحدًا، وتردّ بعد كلٍّ ما طبعه، ومع None خلاصتَها.
+    ما يطبعه الفحصُ على stdout يُجمَع فلا تختلط سطورُ فحصين؛ أمّا stderr، وما تكتبه عمليّةٌ يشغّلها الفحصُ بلا التقاط، فيُطبع
+    في حينه. و‏Ctrl+C أو موتُ الأب ينهيها بصمت."""
+    fns, buf = dict(_checks), io.StringIO()
+
+    def feed():
+        while (name := conn.recv()) is not None:
+            yield name, fns[name]
+            conn.send(buf.getvalue())
+            buf.seek(0)
+            buf.truncate()
+
+    with contextlib.suppress(KeyboardInterrupt, EOFError, BrokenPipeError):
+        with contextlib.redirect_stdout(buf):
+            done = _execute(feed())
+        conn.send((*done, list(_upstream_skips)))
+
+
+def _execute_jobs(order, jobs):
+    """كـ`_execute`، على `jobs` عمليّات ⇒ ومعها ما تخطّته لغياب المنبع، وعددُ الخلاصات الضائعة [TST-04]. عمليّاتٌ لا خيوط: الشاهدُ واحدٌ للعمليّة،
+    وفحوصٌ تبدّل أسماءً مشتركة (‏`patched`). و`spawn` على كلّ منصّة: كلُّ عمليّةٍ تستورد الفحوصَ من جديد، كما في ويندوز.
+    وعمليّةٌ تموت يفشل بها فحصُها باسمه، وما لم يُشغَّل لموت العمليّات كلِّها يفشل باسمه: لا خضرةَ بفحصٍ سقط."""
+    ctx, names = multiprocessing.get_context("spawn"), [n for n, _ in order]
+    todo, busy, procs = iter(names), {}, []
+    failed, lost, silent, needless, skips = 0, 0, [], [], []
+
+    def give(conn):
+        busy[conn] = next(todo, None)
+        with contextlib.suppress(OSError):   # ‏ماتت قبل أن تستلم: يقوله recv بعدها باسم الفحص
+            conn.send(busy[conn])
+
+    try:
+        for _ in range(min(jobs, len(names))):
+            ours, theirs = ctx.Pipe()
+            procs.append(ctx.Process(target=_worker, args=(theirs,), daemon=True))
+            procs[-1].start()
+            theirs.close()
+            give(ours)
+        while busy:
+            for conn in connection.wait(list(busy)):
+                name = busy[conn]
+                try:
+                    got = conn.recv()
+                except (EOFError, OSError):
+                    del busy[conn]
+                    if name is None:
+                        lost += 1   # ‏لا يُعرف كم فشل من فحوصها: عددُه في الخلاصة الضائعة. تقوله خلاصةُ `main`، والخروجُ 1
+                    else:
+                        failed += 1
+                        print(_fail_lines(name, RuntimeError("ماتت عمليّتُه قبل أن ينتهي")))
+                    continue
+                if name is None:
+                    del busy[conn]
+                    failed += got[0]
+                    for mine, theirs_ in zip((silent, needless, skips), got[1:]):
+                        mine.extend(theirs_)
+                else:
+                    print(got, end="", flush=True)
+                    give(conn)
+        for name in todo:
+            failed += 1
+            print(_fail_lines(name, RuntimeError("لم يُشغَّل: ماتت العمليّاتُ كلُّها قبله")))
+    finally:
+        for p in procs:
+            p.terminate()
+            p.join()
+    for got in (silent, needless):
+        got.sort(key=names.index)   # ‏ترتيبٌ واحدٌ أيًّا كانت أوّلُ عمليّةٍ تنتهي
+    return failed, silent, needless, skips, lost
+
+
+def main(seed=None, module=None, jobs=1):
+    """يشغّل الفحوص بترتيب تسجيلها؛ ومع `seed` (‏`--shuffle`) بترتيبٍ مخلوطٍ بها، تُطبع في الرأس وفي الخلاصة مع
+    الأمر الذي يعيدها — فحصٌ يحمرّ مخلوطًا ويخضرّ مرتّبًا يعتمد على ما تركه فحصٌ قبله. الخلطُ على نسخة: قائمةُ
+    التسجيل (‏`_checks`) يقرؤها غيرُه (‏`--where`، والاختبارات) فلا تُمسّ. ومع `module` (‏`lint_checks.<وحدة>`، ‏`--module`)
+    فحوصُ تلك الوحدة وحدها — ليكون حارسًا لمُصاباتها لا ينتظر الفحوصَ كلَّها؛ ولا يُحكَم فيه على إعفاءاتٍ عن
+    فحوصٍ لم تُشغَّل. ومع `jobs` أكثرَ من واحدٍ (‏`--jobs`) على عمليّاتٍ معًا."""
+    print("═══ L0: فحص ساكن لطبقة الرقعة ═══")
+    order = [c for c in _checks if module is None or _framework._REGISTERED_AT.get(c[0], (None,))[0] == module]
+    if module is not None:
+        assert order, f"لا فحوصَ في {module}"   # ‏`_module_of` يمنعه؛ وإلّا خضرةٌ بلا فحص
+        print(f"  📦 وحدةٌ واحدة: {_module_file(module)} — {len(order)} من {len(_checks)} فحصًا")
+    serial, lost = " متتاليًا" if jobs > 1 else "", 0
+    if seed is not None:
+        random.Random(seed).shuffle(order)
+        print(f"  🔀 ترتيبٌ مخلوطٌ ببذرة {seed} — أعِده{serial} بـ:\n       {_replay(seed, module)}")
+    skips0 = 0 if module is None else len(_upstream_skips)   # ‏وحدةٌ واحدة: ما تخطّته فحوصُها، لا ما سُجّل في الاستيراد
+    if jobs > 1:
+        print(f"  ⚙️  على {jobs} من العمليّات معًا: السطورُ بترتيب انتهاء الفحوص")
+        failed, silent, needless, skips, lost = _execute_jobs(order, jobs)
+        _upstream_skips.extend(skips)
+    else:
+        failed, silent, needless = _execute(order)
     print(f"─── {len(order) - failed}/{len(order)} نجحت ───")
     if seed is not None:
         # ‏والبذرةُ في الخلاصة أيضًا: سجلُّ CI طويل، والرأسُ بعيدٌ عن ❌.
-        print(f"  🔀 بذرة {seed} — الترتيبُ نفسُه بـ:\n       {_replay(seed, module)}")
+        print(f"  🔀 بذرة {seed} — الترتيبُ نفسُه{serial} بـ:\n       {_replay(seed, module)}")
+    if lost:
+        print(f"  ❌ {lost} من العمليّات ماتت قبل أن تردّ خلاصتَها: ما فشل من فحوصها يحمل ❌ أعلاه ولم يُطرح من «نجحت»، ولا يُعرف\n"
+              "       الصامتُ منها — أعِد L0 بلا --jobs")
+    if failed and jobs > 1:
+        print("  ⚙️  فحصٌ يحمرّ مع --jobs ويخضرّ بدونه يصطدم بفحصٍ يعمل معه في ملفٍّ أو منفذٍ مشترك. للتأكّد أعِد وحدتَه وحدَها\n"
+              "       بالمسار المطبوع تحت ❌، أو L0 كلَّه بلا --jobs:\n"
+              "       python tests/static/lint_patchers.py --module <المسار>")
     if _upstream_skips[skips0:]:
         print(f"  ⏭️  لم يُقَس لغياب `.upstream`: {len(dict.fromkeys(_upstream_skips[skips0:]))} — "
               "يُقاس في وظيفة البناء بعد build.sh (MIHRAB_REQUIRE_UPSTREAM=1)")
@@ -1393,15 +1502,17 @@ def main(seed=None, module=None):
         print(f"  ❌ إعفاءٌ عن فحصٍ زائل: «{name}» — احذف سطرَ الإعفاء.")
     for name in needless:
         print(f"  ❌ إعفاءٌ عن فحصٍ مشهود: «{name}» نفّذ توكيدًا — احذف سطرَ الإعفاء.")
-    return 1 if (failed or silent or stale or needless) else 0
+    return 1 if (failed or lost or silent or stale or needless) else 0
 
 
-USAGE = """الاستعمال: python tests/static/lint_patchers.py [--require-upstream] [--module وحدة] [--shuffle [بذرة]]
+USAGE = """الاستعمال: python tests/static/lint_patchers.py [--require-upstream] [--module وحدة | --jobs [عدد]] [--shuffle [بذرة]]
        python tests/static/lint_patchers.py --where [نصّ]
   بلا وسيط             يشغّل فحوصَ L0 كلَّها بترتيب تسجيلها
   --module وحدة        فحوصُ وحدةٍ واحدةٍ تحت lint_checks/ وحدها، باسمها المنقَّط (‏patches.manifest، build.patch_floating_gap)
                        أو بمسار ملفّها كما يطبعه ❌ — ثوانٍ لا دقائق، ليكون حارسًا لمُصاباتها؛ ويجتمع مع
                        --shuffle لا مع --where
+  --jobs [عدد]         يشغّلها على عمليّاتٍ معًا (بلا عددٍ أربعٌ، أو عددُ المعالجات إن قلّ)، فتطبع سطورَها
+                       بترتيب انتهائها. للجهاز المحلّيّ: L0 كلُّه في ثلث زمنه؛ ويجتمع مع --shuffle لا مع --module ولا --where
   --require-upstream   غيابُ ‎.upstream‎ عطبٌ لا تخطٍّ (كـMIHRAB_REQUIRE_UPSTREAM=1)
   --shuffle [بذرة]     يشغّلها بترتيبٍ مخلوط، وبلا بذرةٍ تُختار واحدةٌ عشوائيًّا؛ والبذرةُ عددٌ غيرُ سالبٍ بأرقامٍ
                        لاتينيّة، تُطبع في الرأس والخلاصة مع أمرٍ يعيدها — يكشف فحصًا يعتمد على ما قبله. وCI يشغّل
@@ -1414,7 +1525,7 @@ USAGE = """الاستعمال: python tests/static/lint_patchers.py [--require-u
 
 
 def _cli(argv):
-    """⇒ ‏("main"، البذرة أو None) أو ("module"، (نصُّ الوحدة، البذرة أو None)) أو ("where"، النصّ) أو ("help"، None)
+    """⇒ ‏("main"، البذرة أو None) أو ("jobs"، (العدد، البذرة أو None)) أو ("module"، (نصُّ الوحدة، البذرة أو None)) أو ("where"، النصّ) أو ("help"، None)
     أو ("usage"، السبب) أو ("hint"، السبب بالأمر كلِّه مصحَّحًا يُنسخ، فلا يُطبع الاستعمالُ كلُّه). ‏`--module <وحدة>`
     في أيّ موضع، مرّةً واحدة، ويجتمع مع `--shuffle` وحده. ‏`--require-upstream`
     يقرؤه `_framework` من `sys.argv`، فيُقبَل هنا ويُترَك له؛ ووسيطٌ مجهولٌ يوقف بسببه بدلَ أن يشغّل L0 كلَّه (‏`--wher`
@@ -1434,6 +1545,22 @@ def _cli(argv):
         fixed = " ".join(fixed)
         return "hint", f"الوحدةُ وسيطٌ بعد مسافة، لا بعد «=»:\n  python tests/static/lint_patchers.py {fixed}"
     args = [a for a in args if a != "--require-upstream"]
+    if "--jobs" in args:
+        i = args.index("--jobs")
+        n = next((a for a in args[i + 1:i + 2] if not a.startswith("--")), None)
+        rest = args[:i] + args[i + (1 if n is None else 2):]
+        if n is not None and not (n.isascii() and n.isdigit() and 1 <= int(n) <= JOBS_MAX):
+            return "usage", f"عددُ العمليّات من 1 إلى {JOBS_MAX} بأرقامٍ لاتينيّة، لا «{n}»؛ مثلًا:\n  python tests/static/lint_patchers.py --jobs {JOBS}"
+        if "--jobs" in rest:
+            return "usage", "--jobs مرّتين: عددٌ واحدٌ لكلّ تشغيل"
+        what, arg = _cli(rest)
+        if what == "main":
+            return "jobs", (int(n or JOBS), arg)
+        if what == "module":
+            return "usage", "لا يجتمع --jobs مع --module: ‏--jobs لـL0 كلِّه، و--module لوحدةٍ واحدة (ثوانٍ) — اختر أحدَهما"
+        if what == "where":
+            return "usage", "لا يجتمع --jobs مع --where: ‏--where لا يشغّل فحصًا"
+        return what, arg
     if "--module" in args:
         i = args.index("--module")
         if args[i + 1:i + 2] in (["-h"], ["--help"]):
@@ -1495,6 +1622,8 @@ def _run(argv):
             print(f"{why}\n{_HELP_LINE}", file=sys.stderr)
             return 2
         return main(arg[1], mod)
+    if what == "jobs":
+        return main(arg[1], jobs=arg[0])
     return _where(arg) if what == "where" else main(arg)
 
 

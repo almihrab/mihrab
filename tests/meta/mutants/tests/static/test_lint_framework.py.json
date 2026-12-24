@@ -870,6 +870,16 @@
     "why": "سطرُ ‎❌‎ يدلّ على نقطة الدخول لكلّ فحص، فلا يجد المطوّرُ ملفَّ الفحص المنقول. [TST-04]"
   },
   {
+    "id": "tst04-check-at-two-drives",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "    except ValueError:   # ‏قرصان على ويندوز\n",
+    "new": "    except KeyError:   # ‏قرصان على ويندوز\n",
+    "expect": "❌ موضعُ فحصٍ على قرصٍ غيرِ قرص المستودع مسارُه كاملًا، لا انهيار",
+    "why": "طباعةُ فشلِ فحصٍ ملفُّه على قرصٍ آخر تنهار بـValueError من relpath، فيسقط التشغيلُ كلُّه بدل أن يقول الفشل. [TST-04]"
+  },
+  {
     "id": "tst04-check-at-unregistered-crash",
     "guardFile": "tests/static/test_lint_framework.py",
     "guard": "python tests/static/test_lint_framework.py",
@@ -1608,6 +1618,176 @@
     "why": "‏`import` لحزمة يُقال له «استورد منه ما تستعمله» ولا اسمَ فيها يُستورَد. [TST-04]",
     "guardFile": "tests/static/test_lint_framework.py",
     "guard": "python tests/static/test_lint_framework.py"
+  },
+  {
+    "id": "tst04-jobs-cli-max",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "1 <= int(n) <= JOBS_MAX",
+    "new": "1 <= int(n)",
+    "expect": "❌ الوسائط: ‏`--jobs` بعددٍ خارجَ المدى",
+    "why": "`--jobs 100` يُقبَل فينهار على ويندوز: الانتظارُ لا يقبل أكثرَ من 63 مقبضًا. [TST-04]"
+  },
+  {
+    "id": "tst04-jobs-cli-seed-dropped",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "            return \"jobs\", (int(n or JOBS), arg)",
+    "new": "            return \"jobs\", (int(n or JOBS), None)",
+    "expect": "❌ الوسائط: ‏`--jobs` بعددٍ أو بلا عدد",
+    "why": "`--jobs --shuffle 5` يشغّل بلا خلط. [TST-04]"
+  },
+  {
+    "id": "tst04-jobs-cli-twice",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "        if \"--jobs\" in rest:",
+    "new": "        if False:",
+    "expect": "❌ الوسائط: ‏`--jobs` بعددٍ خارجَ المدى",
+    "why": "`--jobs 2 --jobs 3` يأخذ أحدَهما بصمت. [TST-04]"
+  },
+  {
+    "id": "tst04-jobs-cli-with-module",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "        if what == \"module\":\n            return \"usage\"",
+    "new": "        if False:\n            return \"usage\"",
+    "expect": "❌ الوسائط: ‏`--jobs` بعددٍ خارجَ المدى",
+    "why": "`--module x --jobs` يُسقط أحدَ الخيارين بصمت. [TST-04]"
+  },
+  {
+    "id": "tst04-jobs-cli-zero",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "1 <= int(n) <= JOBS_MAX",
+    "new": "int(n) <= JOBS_MAX",
+    "expect": "❌ الوسائط: ‏`--jobs` بعددٍ خارجَ المدى",
+    "why": "`--jobs 0` يُقبَل فيشغّل متتاليًا بصمت. [TST-04]"
+  },
+  {
+    "id": "tst04-jobs-death-green",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "                        failed += 1\n                        print(_fail_lines(name, RuntimeError(\"ماتت",
+    "new": "                        print(_fail_lines(name, RuntimeError(\"ماتت",
+    "expect": "❌ ‏`--jobs 2`: عمليّةٌ ماتت يفشل",
+    "why": "عمليّةٌ ماتت في فحصها يُعَدّ فحصُها ناجحًا. [TST-04]"
+  },
+  {
+    "id": "tst04-jobs-failed-dropped",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "                    failed += got[0]\n",
+    "new": "",
+    "expect": "❌ ‏`--jobs 2`: الفاشلُ والصامتُ",
+    "why": "فحصٌ فشل في عمليّةٍ عاملة يخرج به L0 أخضر. [TST-04]"
+  },
+  {
+    "id": "tst04-jobs-lists-dropped",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "                        mine.extend(theirs_)",
+    "new": "                        pass",
+    "expect": "❌ ‏`--jobs 2`: الفاشلُ والصامتُ",
+    "why": "الصامتُ والإعفاءُ الزائدُ في العاملات لا يُقالان. [TST-04]"
+  },
+  {
+    "id": "tst04-jobs-lost-green",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "failed or lost or silent",
+    "new": "failed or silent",
+    "expect": "❌ ‏`--jobs 2`: عمليّةٌ ماتت قبل أن تردّ",
+    "why": "خلاصةٌ ضاعت، فلا يُعرف الصامتُ من فحوصها، ويخرج L0 أخضر. [TST-04]"
+  },
+  {
+    "id": "tst04-jobs-lost-subtracted",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "{len(order) - failed}/{len(order)} نجحت",
+    "new": "{len(order) - failed - lost}/{len(order)} نجحت",
+    "expect": "❌ ‏`--jobs 2`: عمليّةٌ ماتت قبل أن تردّ",
+    "why": "خلاصةٌ ضاعت تُنقص «نجحت» بلا فحصٍ فشل، والسطرُ بعدها يقول إنّه لم يُطرح شيء. [TST-04]"
+  },
+  {
+    "id": "tst04-jobs-lost-unsaid",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "    if lost:\n",
+    "new": "    if False:\n",
+    "expect": "❌ ‏`--jobs 2`: عمليّةٌ ماتت قبل أن تردّ",
+    "why": "آخرُ الخرج «نجحت» كلُّها، والخروجُ 1 بلا سببٍ يُرى. [TST-04]"
+  },
+  {
+    "id": "tst04-jobs-one-process",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "        for _ in range(min(jobs, len(names))):",
+    "new": "        for _ in range(1):",
+    "expect": "❌ ‏`--jobs 2`: فحصان ينتظر",
+    "why": "`--jobs` يشغّل عمليّةً واحدةً ويطبع أنّها أربع. [TST-04]"
+  },
+  {
+    "id": "tst04-jobs-output-repeats",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "            buf.seek(0)\n            buf.truncate()\n",
+    "new": "",
+    "expect": "❌ ‏`--jobs 2`: فحصان ينتظر",
+    "why": "كلُّ ردٍّ يعيد ما طبعته الفحوصُ قبله. [TST-04]"
+  },
+  {
+    "id": "tst04-jobs-run-drops-count",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "        return main(arg[1], jobs=arg[0])",
+    "new": "        return main(arg[1])",
+    "expect": "❌ ‏`--jobs 2`: فحصان ينتظر",
+    "why": "`--jobs` يُقبَل ولا يوازي شيئًا. [TST-04]"
+  },
+  {
+    "id": "tst04-jobs-silent-order",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "        got.sort(key=names.index)",
+    "new": "        pass",
+    "expect": "❌ ‏`--jobs 2`: الصامتةُ بترتيب",
+    "why": "ترتيبُ الصامتة يتغيّر بين تشغيلين فلا يُقارَن سجلّان. [TST-04]"
+  },
+  {
+    "id": "tst04-jobs-skips-dropped",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "        _upstream_skips.extend(skips)\n",
+    "new": "",
+    "expect": "❌ ‏`--jobs 2`: الفاشلُ والصامتُ",
+    "why": "ما لم يُقَس لغياب المنبع لا يُعَدّ مع `--jobs`. [TST-04]"
+  },
+  {
+    "id": "tst04-jobs-unrun-green",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "        for name in todo:\n            failed += 1\n",
+    "new": "        for name in todo:\n",
+    "expect": "❌ ‏`--jobs 2`: ماتت العمليّاتُ",
+    "why": "ماتت العمليّاتُ فلم تُشغَّل فحوصٌ، وتُعَدّ ناجحة. [TST-04]"
   },
   {
     "id": "tst04-main-fail-no-location",
@@ -2824,7 +3004,7 @@
     "guardFile": "tests/static/test_lint_framework.py",
     "guard": "python tests/static/test_lint_framework.py",
     "file": "tests/static/lint_patchers.py",
-    "old": "        print(f\"  🔀 بذرة {seed} — الترتيبُ نفسُه بـ:\\n       {_replay(seed, module)}\")",
+    "old": "        print(f\"  🔀 بذرة {seed} — الترتيبُ نفسُه{serial} بـ:\\n       {_replay(seed, module)}\")",
     "new": "        pass",
     "expect": "❌ ‏`--shuffle 5`: البذرةُ في الرأس وفي الخلاصة",
     "why": "البذرةُ في رأس سجلٍّ طويلٍ وحدَها، بعيدةً عن ❌. [TST-04]"

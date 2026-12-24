@@ -159,8 +159,8 @@ def main():
             n = len(lp._checks)
             lp.WITNESS_ROOTS.append(tracked)
             lp.ASSERT_FREE_WAIVERS["w-waived"] = "إعفاءٌ لفحصٍ صار مشهودًا"
-            # ‏أسطرُ main() نفسِها تُعَدّ توكيداتٍ هنا: لو سجّلها الشاهدُ (يرى الإطارَ الجاري) لشهد ‏`w-none` بها.
-            main_code = lp.main.__code__
+            # ‏أسطرُ حلقة التشغيل (‏_execute) نفسِها تُعَدّ توكيداتٍ هنا: لو سجّلها الشاهدُ (يرى الإطارَ الجاري) لشهد ‏`w-none` بها.
+            main_code = lp._execute.__code__
             main_lines = {ln for _s, _e, ln in main_code.co_lines() if ln}
             lp_file = os.path.normcase(main_code.co_filename)
             lp._assert_lines = lambda f: assert_lines(f) | (main_lines if os.path.normcase(f) == lp_file else set())
@@ -194,7 +194,7 @@ def main():
         ("فحصٌ في وحدةٍ متتبَّعة يُنفّذ توكيدًا ⇒ مشهود", "w-assert" not in got),
         ("توكيدٌ في مساعدٍ بوحدةٍ ثانية ⇒ مشهود", "w-helper" not in got),
         ("فحصٌ بلا توكيد ⇒ صامت، ولو شارك رقمُ سطره توكيدًا في ملفٍّ آخر", "w-none" in got),
-        ("أسطرُ main() نفسِها لا تشهد لفحص (تُعَدّ هنا توكيدات)", "w-none" in got and bool(main_lines)),
+        ("أسطرُ حلقة التشغيل نفسِها لا تشهد لفحص (تُعَدّ هنا توكيدات)", "w-none" in got and bool(main_lines)),
         ("مجلّدٌ شقيقٌ يشارك الجذرَ بادئتَه ⇒ صامت", "w-sibling" in got),
         ("توكيدٌ في مولِّد ⇒ مشهود", "w-gen" not in got),
         ("توكيدٌ في نداءٍ راجعٍ من المكتبة القياسيّة ⇒ مشهود", "w-callback" not in got),
