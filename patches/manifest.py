@@ -219,6 +219,8 @@ APPLY_STEPS = [
     ("patcher", "build/patch_glass_window_controls.py", "."),
     # مكانُ إشارات المرور على ماك [MAC-01]: في الجهة التي يرسمها فيها النظام، وكشفُ لغة النظام العربيّة بـ‏`getTextInfo()`.
     ("patcher", "build/patch_mac_traffic_lights.py", "src/vs/workbench/browser/parts/titlebar/titlebarPart.ts"),
+    # لوحةُ الأوامر [T170]: أمرٌ في عنوانه عربيّةٌ يأخذ صنفًا يقرؤه القسمُ 57 في mihrab-rtl.css، فيُرى يمينيًّا وفئتُه اللاتينيّةُ يمينًا.
+    ("patcher", "build/patch_command_palette_rtl.py", "src/vs/platform/quickinput/browser/commandsQuickAccess.ts"),
     # ارتفاعُ بنود القوائم وقوّةُ تمويهها متغيّران (بقيم المنبع افتراضًا): الورقةُ المولَّدة تُحقَن في
     # shadow DOM فلا تبلغها قاعدة، والمتغيّرُ يعبر الظلَّ بالوراثة. يمسّ menu.ts بعد `patch_menu_rtl` ولا
     # يتطلّبه: مراسيه في شجرة VSCodium قبل الخطّة (‏L1 يقيسه عليها)، فليس في PATCHER_PREREQUISITES.
@@ -1015,6 +1017,19 @@ UPSTREAM_CONTRACTS += [
      "this._register(Event.fromNodeEventEmitter(this._win.webContents, 'render-process-gone', (event, details) => details)"
      "(details => this.onWindowError(WindowError.PROCESS_GONE, { ...details })));",
      "‏details في رسالة الانهيار هي ‏RenderProcessGoneDetails من Electron كما هي [T169]"),
+]
+# ── لوحةُ الأوامر [T170] (‏build/patch_command_palette_rtl.py): الرقعةُ تضع صنفًا في ‏iconClasses، فمعناها قائمٌ على أنّ القائمةَ
+# تمرّره إلى التسمية، وأنّ التسميةَ تضعه على عنصر ‏.monaco-icon-label الذي يقرؤه القسمُ 57.
+UPSTREAM_CONTRACTS += [
+    ("src/vs/platform/quickinput/browser/quickInputList.ts",
+     "\t\toptions.extraClasses = mainItem.iconClasses;",
+     "صفُّ القائمة يمرّر ‏iconClasses إلى التسمية [T170]"),
+    ("src/vs/base/browser/ui/iconLabel/iconLabel.ts",
+     "\t\tconst labelClasses = ['monaco-icon-label'];",
+     "التسميةُ تبدأ أصنافَها بـ‏monaco-icon-label [T170]"),
+    ("src/vs/base/browser/ui/iconLabel/iconLabel.ts",
+     "\t\t\tif (options.extraClasses) {\n\t\t\t\tlabelClasses.push(...options.extraClasses);",
+     "والأصنافُ الإضافيّة على عنصر ‏.monaco-icon-label نفسِه [T170]"),
 ]
 # ‏يقرؤه L0 (‏_type_acquisition_default) من اللقطة: تعريفُ المفتاحين ونطاقُهما؛ ليس ملفَّ عقد.
 REFERENCE_FILES.append("extensions/typescript-language-features/package.json")
