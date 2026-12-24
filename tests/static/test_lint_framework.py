@@ -55,6 +55,86 @@ MIGRATE_PY = os.path.join(lp.ROOT, "tests", "meta", "migrate_mutants.py")
 SPEC_MJS = os.path.join(lp.ROOT, "tests", "meta", "mutants_spec.mjs")
 
 
+# ‏فحوصٌ مصطنعةٌ في ملفٍّ يُشغَّل بـ`--jobs`: كلُّ عمليّةٍ تستورده من جديد (‏spawn) فتراها كلُّها. ‏`لقاء` فحصان ينتظر كلٌّ
+# منهما ملفَّ الآخر: لا ينجحان إلّا معًا. والاسمُ الأوّلُ في السطر يختار المجموعة [TST-04].
+JOBS_FX = '''
+import os, sys, time
+sys.path.insert(0, {static!r})
+import lint_patchers as lp
+here = os.path.dirname(os.path.abspath(__file__))
+lp.WITNESS_ROOTS.append(here)
+lp._checks[:] = []
+lp._upstream_skips[:] = []
+lp.ASSERT_FREE_WAIVERS.clear()
+
+
+def meet(mine, other):
+    open(os.path.join(here, mine), "w").close()
+    end = time.monotonic() + 60
+    while not os.path.exists(os.path.join(here, other)) and time.monotonic() < end:
+        time.sleep(0.02)
+    assert os.path.exists(os.path.join(here, other)), "وحدَه"
+
+
+def slow_silent():
+    end = time.monotonic() + 60
+    while not os.path.exists(os.path.join(here, "z")) and time.monotonic() < end:
+        time.sleep(0.02)
+    time.sleep(2)   # ‏لتسبقه خلاصةُ العمليّة الأخرى ولو على جهازٍ مزدحم
+
+
+def good():
+    print("طُبع في الفحص")
+    assert True
+
+
+def bad():
+    assert False, "سببُ الفشل"
+
+
+def skip():
+    lp._upstream_skips.append("ملفٌّ في المنبع")
+    assert True
+
+
+kind = os.environ["FX_JOBS"]
+fx = {{"mix": [("لقاء أ", lambda: meet("a", "b")), ("لقاء ب", lambda: meet("b", "a")), ("سليم", good), ("فاشل", bad),
+              ("صامت", lambda: 1), ("متخطٍّ", skip), ("معفًى مشهود", good)],
+      "die": [("يموت", lambda: os._exit(3)), ("سليم ١", good), ("سليم ٢", good)],
+      "alldie": [("يموت ١", lambda: os._exit(3)), ("يموت ٢", lambda: os._exit(3)), ("لا يُبلَغ", good)],
+      "late": [("سليم ١", good), ("سليم ٢", good)],
+      "order": [("صامت ١", slow_silent), ("صامت ٢", lambda: open(os.path.join(here, "z"), "w").close())]}}[kind]
+if kind == "late":   # ‏تموت بعد فحوصها وقبل أن تردّ خلاصتَها
+    real = lp._execute
+    lp._execute = lambda order: (real(order), os._exit(3))
+if kind == "mix":
+    lp.ASSERT_FREE_WAIVERS["معفًى مشهود"] = "سبب"
+for name, fn in fx:
+    lp.check(name)(fn)
+if __name__ == "__main__":
+    sys.exit(lp._run(sys.argv[1:]))
+'''
+
+
+def jobs_runs(runs):
+    """يشغّل `JOBS_FX` لكلّ (مجموعة، وسائط) معًا، كلٌّ في مجلّده ⇒ ‏[(رمزُ الخروج، ما طُبع)] بترتيبها."""
+    with tempfile.TemporaryDirectory() as tmp:
+        procs = []
+        for i, (kind, argv) in enumerate(runs):
+            d = os.path.join(tmp, str(i))
+            os.makedirs(d)
+            script = os.path.join(d, "fx_jobs.py")
+            with open(script, "w", encoding="utf-8") as f:
+                f.write(JOBS_FX.format(static=HERE))
+            procs.append(subprocess.Popen([sys.executable, script, *argv], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                          env={**os.environ, "FX_JOBS": kind, "PYTHONIOENCODING": "utf-8"}))
+        try:
+            return [(p.returncode, out.decode("utf-8").replace("\r\n", "\n")) for p, (out, _e) in [(p, p.communicate(timeout=180)) for p in procs]]
+        finally:
+            for p in procs:
+                p.kill()
+
+
 class Cases(list):
     """كلُّ حالةٍ تُطبع حين تُقاس: انهيارٌ بعدها لا يُخفي ما سبقه من ❌."""
 
@@ -1528,6 +1608,13 @@ def main():
         unregistered = f"انهار: {type(e).__name__}"
     cases.append(("فحصٌ أُضيف إلى `_checks` بلا `check(...)` يُطبَع بلا موضعٍ لا بانهيار",
                   "غيرُ مسجَّل" in unregistered))
+    try:
+        with mock.patch.object(lp.os.path, "relpath", side_effect=ValueError("path is on mount 'C:', start on mount 'D:'")):
+            far = lp._check_at(entry_check)
+    except ValueError:
+        far = "انهار"
+    cases.append(("موضعُ فحصٍ على قرصٍ غيرِ قرص المستودع مسارُه كاملًا، لا انهيار",
+                  far.startswith(lp.__file__.replace(os.sep, "/") + ":")))
     cases.append(("الوسائط: ‏`--require-upstream` يُقبَل، والكلماتُ بعد `--where` نصٌّ واحد، ‏`--help` مساعدة، "
                   "والمجهولُ يوقف",
                   lp._cli([]) == ("main", None) and lp._cli(["--require-upstream"]) == ("main", None)
@@ -1537,6 +1624,39 @@ def main():
                   and lp._cli(["--where", "-h"]) == ("help", None)
                   and usage(["--help", "x"], "زائد", "x")
                   and usage(["--wher"], "غيرُ مفهوم", "--wher") and usage(["x", "--where"], "غيرُ مفهوم: x")))
+
+    # ‏‎--jobs‎: الفحوصُ على عمليّاتٍ حقيقيّة، والحكمُ حكمُ التشغيل المتتالي [TST-04].
+    cases.append(("الوسائط: ‏`--jobs` بعددٍ أو بلا عدد، قبل ‏`--shuffle` أو بعده، ويحمل بذرتَه",
+                  lp._cli(["--jobs"]) == ("jobs", (lp.JOBS, None)) and lp._cli(["--jobs", "2"]) == ("jobs", (2, None))
+                  and lp._cli(["--jobs", "--shuffle", "5"]) == ("jobs", (lp.JOBS, 5))
+                  and lp._cli(["--shuffle", "5", "--jobs", "3"]) == ("jobs", (3, 5))
+                  and lp._cli(["--require-upstream", "--jobs", "2"]) == ("jobs", (2, None))
+                  and lp._cli(["--jobs", "--help"]) == ("help", None)))
+    cases.append(("الوسائط: ‏`--jobs` بعددٍ خارجَ المدى أو غيرِ لاتينيّ، أو مرّتين، أو مع ‏`--module` و‏`--where` يوقف بسببه",
+                  usage(["--jobs", "0"], "من 1 إلى 61", "«0»") and usage(["--jobs", "-1"], "«-1»") and usage(["--jobs", "٤"], "لاتينيّة")
+                  and usage(["--jobs", "2", "--jobs", "3"], "مرّتين")
+                  and usage(["--jobs", "62"], "«62»") and lp._cli(["--jobs", "61"]) == ("jobs", (61, None))
+                  and usage(["--module", "x", "--jobs"], "مع --module") and usage(["--jobs", "--where", "x"], "مع --where")))
+    (rc_mix, mix), (rc_die, die), (rc_all, alldie), (rc_late, late), (_rc, ordered) = jobs_runs(
+        [("mix", ["--jobs", "2", "--shuffle", "0"]), *((k, ["--jobs", "2"]) for k in ("die", "alldie", "late", "order"))])
+    cases.append(("‏`--jobs 2`: فحصان ينتظر كلٌّ منهما الآخر ينجحان معًا، وسطرُ كلِّ فحصٍ يُطبع مرّةً بما طبعه قبله",
+                  mix.count("✅ لقاء أ") == 1 and mix.count("✅ لقاء ب") == 1 and mix.count("طُبع في الفحص\n  ✅ سليم\n") == 1
+                  and mix.count("طُبع في الفحص") == 2 and "على 2 من العمليّات معًا" in mix and "ببذرة 0 — أعِده متتاليًا بـ" in mix))
+    cases.append(("‏`--jobs 2`: الفاشلُ والصامتُ والمتخطّى والإعفاءُ الزائدُ يقولها كما يقولها المتتالي، والخروجُ 1",
+                  rc_mix == 1 and "❌ فاشل" in mix and "سببُ الفشل" in mix and "─── 6/7 نجحت ───" in mix
+                  and "شاهدُ التفعيل: 1 فحصًا" in mix and "لم يُقَس لغياب `.upstream`: 1" in mix
+                  and "إعفاءٌ عن فحصٍ مشهود: «معفًى مشهود»" in mix and "--module <المسار>" in mix
+                  and re.search(r"❌ فاشل\n       ← .*fx_jobs\.py:\d+\n", mix) is not None))
+    cases.append(("‏`--jobs 2`: عمليّةٌ ماتت يفشل بها فحصُها باسمه، وتُتمّ الأخرى ما بقي",
+                  rc_die == 1 and "❌ يموت" in die and "ماتت عمليّتُه" in die and "─── 2/3 نجحت ───" in die
+                  and "✅ سليم ١" in die and "✅ سليم ٢" in die))
+    cases.append(("‏`--jobs 2`: ماتت العمليّاتُ كلُّها ⇒ ما لم يُشغَّل يفشل باسمه، لا خضرةَ به",
+                  rc_all == 1 and "❌ لا يُبلَغ" in alldie and "لم يُشغَّل" in alldie and "─── 0/3 نجحت ───" in alldie))
+    cases.append(("‏`--jobs 2`: عمليّةٌ ماتت قبل أن تردّ خلاصتَها ⇒ تقولها الخلاصةُ بعد «نجحت» والخروجُ 1",
+                  rc_late == 1 and "─── 2/2 نجحت ───" in late
+                  and "❌ 2 من العمليّات ماتت قبل أن تردّ خلاصتَها" in late.split("─── 2/2 نجحت ───")[-1]))
+    cases.append(("‏`--jobs 2`: الصامتةُ بترتيب الفحوص لا بترتيب انتهاء العمليّات",
+                  0 < ordered.rfind("       صامت ١\n") < ordered.rfind("       صامت ٢\n")))
 
     name = lp._checks[0][0]
     cases.append(("فحصٌ باسمٍ مسجَّلٍ يحمرّ ولو بكائنِ نصٍّ آخر",
