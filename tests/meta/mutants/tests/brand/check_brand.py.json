@@ -10,6 +10,36 @@
     "why": "‏`check_brand.py` كان مُعلَنًا «بلا مُصاب» بحجّة «كسابقه — يقرأ الحزمةَ المشحونة». **والقياس: صفرُ قراءةٍ للحزمة** — يشهد لسلوك قاعدة التطبيع على شجرةٍ مصنوعة، ويعمل بلا بناء. فالإعفاءُ كان يُشترى بحجّةٍ لا تنطبق، وذاك أخطرُ من إعلانٍ صريح. والمُصابُ يُفسِد لاحقةَ ملفّات الأصل، فتُعَدُّ ملفّاتُ الإنجليزيّة تسرّبًا للهويّة — ويسقط تمييزُ «ما نُعيد منه البناء» عن «ما يُصيَّر»."
   },
   {
+    "id": "t51-label-unmapped",
+    "guardFile": "tests/brand/check_brand.py",
+    "guard": "python tests/brand/check_brand.py",
+    "file": "build/mihrab_brand.py",
+    "old": "    (re.compile(r\"^موثوق من Microsoft$\"), TRUSTED_LABEL),\n",
+    "new": "",
+    "expect": "عباراتُ «موثوق من Microsoft» الخمسُ",
+    "why": "[T51] الفاصلُ العربيّ يبقى «موثوق من Microsoft» في الأقسام الثلاثة."
+  },
+  {
+    "id": "t51-residue-blind-english",
+    "guardFile": "tests/brand/check_brand.py",
+    "guard": "python tests/brand/check_brand.py",
+    "file": "build/mihrab_brand.py",
+    "old": "|(?i:trusted by Microsoft)\")",
+    "new": "\")",
+    "expect": "والإنجليزيّةُ القديمةُ تُرى",
+    "why": "[T51] المرقِّعُ يسقط فتُشحن «Trusted by Microsoft» ولا تراها البوّابتان ولا L2."
+  },
+  {
+    "id": "t51-scan-message-misnames",
+    "guardFile": "tests/brand/check_brand.py",
+    "guard": "python tests/brand/check_brand.py",
+    "file": "build/mihrab_brand.py",
+    "old": " if _TRUST_RESIDUE.fullmatch(w)\n",
+    "new": " if False\n",
+    "expect": "الرسالةُ تسمّي جدولَ الإصلاح",
+    "why": "[T51] البوّابةُ تقول إنّ العطب في جدول «المحادثة» والإصلاحُ في TRUSTED_TEXTS: تُرسل المصلِحَ إلى الملفّ الخطأ."
+  },
+  {
     "id": "t52-early-gate-scans-pack",
     "guardFile": "tests/brand/check_brand.py",
     "guard": "python tests/brand/check_brand.py",

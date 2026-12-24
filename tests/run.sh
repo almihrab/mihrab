@@ -48,6 +48,7 @@ echo
 "$PY" "$HERE/static/test_ascii_user_agent.py" || rc=1
 "$PY" "$HERE/static/test_update_name.py" || rc=1
 "$PY" "$HERE/static/test_name_long_ui.py" || rc=1
+"$PY" "$HERE/static/test_trusted_label.py" || rc=1
 echo
 
 # ── معجم عناوين الإعدادات: اختبارٌ سلوكيّ (يصرّف الوحدة ويستدعيها فعلًا) ──

@@ -121,6 +121,7 @@ patches/
 │     │  patch_ascii_user_agent.py       ← ترويسةُ User-Agent باسم «Mihrab»: الاسمُ العربيّ لا يُرسَل في HTTP [UA-01]
 │     │  patch_update_name.py            ← واجهةُ التحديث تسمّي المنتجَ «محراب»: فئةُ الأوامر والشاراتُ والتلميح [BR-13]
 │     │  patch_name_long_ui.py           ← بقيّةُ الجمل التي يقرؤها المستخدم تسمّي المنتجَ «محراب» لا «Mihrab» [BR-14]
+│     │  patch_trusted_label.py          ← الامتداداتُ وخوادمُ MCP الموثوقةُ افتراضيًّا: «Trusted by default in Mihrab»، والثقةُ لا تُنسب إلى Microsoft [T51]
 │     │  patch_npm_online_info.py        ← إعدادُ npm.fetchOnlinePackageInfo يوقف البحثَ في سجلّ npm و‏npm view، ولا يعيده مجلّدٌ غيرُ موثوق [NPM-01]
 │     └─ config_folder/
 │           patch_config_folder.py

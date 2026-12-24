@@ -1,0 +1,52 @@
+[
+  {
+    "id": "t51-ar-mcp-tooltip-unmapped",
+    "guardFile": "tests/static/test_trusted_label.py",
+    "guard": "python tests/static/test_trusted_label.py",
+    "file": "build/mihrab_brand.py",
+    "old": "    (re.compile(r\"خادم MCP هذا موثوق من Microsoft ولديه(\\r?\\n)حق الوصول دائماً إلى هذا الحساب\"),\n     \"خادم MCP هذا \" + TRUSTED_LABEL + \"،\\\\1وله وصولٌ دائم إلى هذا الحساب\"),\n",
+    "new": "",
+    "expect": "trustedMcpServerTooltip",
+    "why": "[T51] تلميحُ خادم MCP بالعربيّة يبقى «موثوق من Microsoft»."
+  },
+  {
+    "id": "t51-ar-wording-drift",
+    "guardFile": "tests/static/test_trusted_label.py",
+    "guard": "python tests/static/test_trusted_label.py",
+    "file": "build/mihrab_brand.py",
+    "old": "     \"هذا الامتداد \" + TRUSTED_LABEL + \"،\\\\1وله وصولٌ دائم إلى هذا الحساب\"),",
+    "new": "     \"هذا الامتداد \" + TRUSTED_LABEL + \"،\\\\1ولديه وصولٌ دائم إلى هذا الحساب\"),",
+    "expect": "trustedExtensionTooltip",
+    "why": "[T51] نصُّ المالك يتغيّر بلا قرار: «ولديه» بدل «وله»."
+  },
+  {
+    "id": "t51-chat-separator-missed",
+    "guardFile": "tests/static/test_trusted_label.py",
+    "guard": "python tests/static/test_trusted_label.py",
+    "file": "build/patch_trusted_label.py",
+    "old": "    _CHAT: [(\"'\" + OLD_LABEL + \"'\", 1, \"'\" + NEW_LABEL + \"'\")],",
+    "new": "    _CHAT: [],",
+    "expect": "chatLanguageModelActions.ts لا «by Microsoft» بعد الترقيع",
+    "why": "[T51] فاصلُ نماذج اللغة في المحادثة يُنسى: يبقى «Trusted by Microsoft» في موضعٍ من الثلاثة."
+  },
+  {
+    "id": "t51-count-ignored",
+    "guardFile": "tests/static/test_trusted_label.py",
+    "guard": "python tests/static/test_trusted_label.py",
+    "file": "build/patch_trusted_label.py",
+    "old": "        if got != n:",
+    "new": "        if got < 1:",
+    "expect": "الفاصل: موضعٌ ثانٍ",
+    "why": "[T51] موضعٌ جديدٌ في المنبع يُرقَّع بلا قراءة: العددُ المنتظَرُ لا يُفحص."
+  },
+  {
+    "id": "t51-half-patch-accepted",
+    "guardFile": "tests/static/test_trusted_label.py",
+    "guard": "python tests/static/test_trusted_label.py",
+    "file": "build/patch_trusted_label.py",
+    "old": "        if any(olds) or news != wants:",
+    "new": "        if news != wants:",
+    "expect": "نصفُ ترقيع: الجديدُ بعدده والقديمُ باقٍ",
+    "why": "[T51] القديمُ والجديدُ معًا يُتخطّى «مرقَّعًا سلفًا» فتبقى العبارةُ القديمةُ في الشجرة."
+  }
+]
