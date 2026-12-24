@@ -357,7 +357,7 @@ def _parts(title, description, body_html):
         name, text = read(head), read(re.sub(unseen, "</td>", body, flags=re.S)).removesuffix(" ·")
         part = {"h": name, "x": text, "alt": " ".join(
             filter(None, [glossary_aliases((name or title) + " " + text)] + [read(u) for u in re.findall(unseen, body, re.S)]))}
-        # وبدائلُ العنوان وحدَها (صفحةٍ أو قسم): من كتب «الإضافات» يريد «الامتدادات» قبل كلّ قسمٍ يذكرها.
+        # وبدائلُ العنوان وحدَها (صفحةٍ أو قسم): من كتب «الامتدادات» يريد «الإضافات» قبل كلّ قسمٍ يذكرها.
         aka = glossary_aliases(name or title)
         if aka:
             part["aka"] = aka
@@ -405,9 +405,8 @@ def _collect(content_dir, titles, sections, url_prefix, nav_name):
         pages.append((slug, meta, body_html, headings))
         # ⚠️ **النصُّ كاملًا لا أوّلُه.** قطعٌ عند ‎1200‎ محرفٍ كان يُسقط جدولَ الاختصارات كلَّه من بحث الموقع.
         # والفهرسُ يُجلَب مرّةً عند أوّل فتحٍ للنافذة.
-        # و`alt` بدائلُ المسرد الممنوعة: حزمةُ اللغة المورَّدة تعرض على الشاشة «الإضافات»
-        # والمسردُ يعتمد «الامتداد» (‏`_gap` في `glossary.json`) — فمن قرأ الكلمةَ في
-        # المحرِّر وكتبها هنا كان يقرأ «لا نتائج». البدائلُ لا تظهر في المتن ولا في النتائج.
+        # و`alt` بدائلُ المسرد (`glossary_aliases`): من اعتاد «الامتدادات» في محرّرٍ آخر أو في إصدارٍ سابق
+        # وكتبها هنا كان يقرأ «لا نتائج». البدائلُ لا تظهر في المتن ولا في النتائج.
         index.append({"url": url_prefix + slug + "/", "title": titles[slug], "section": sections[slug],
                       "parts": _parts(titles[slug], meta["description"], page_html)})
     # بترتيب التنقّل لا بترتيب أسماء الملفّات: أوائلُه تُعرَض في النافذة قبل الكتابة، وبه يُفصَل بين متساويَين.

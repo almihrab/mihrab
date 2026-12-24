@@ -36,7 +36,7 @@ try:
     _us.loader.exec_module(_ut)
 finally:
     sys.dont_write_bytecode = _dwb
-LINK = _ut.load()["site"] + "policies/#الامتدادات-المسموحة"
+LINK = _ut.load()["site"] + "policies/#الإضافات-المسموحة"
 
 
 def body(url, n):

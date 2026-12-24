@@ -410,7 +410,7 @@
           "id": "workbench.view.debug"
         },
         {
-          "ar": "إظهار الامتدادات",
+          "ar": "إظهار الإضافات",
           "win": "Ctrl+Shift+X",
           "mac": "Cmd+Shift+X",
           "id": "workbench.view.extensions"

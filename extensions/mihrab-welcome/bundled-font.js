@@ -59,7 +59,7 @@ function loadFontDataUri(extensionPath) {
   try {
     if (p && fs.statSync(p).isFile()) buf = fs.readFileSync(p);
   } catch { /* يُعالَج أدناه — الفرقُ بين «غائب» و«معطوب» يُقال بالرسالة لا بالصمت */ }
-  if (!buf) throw new Error(COPY.missing(p || "(لا مسارَ امتداد)"));
+  if (!buf) throw new Error(COPY.missing(p || "(لا مسارَ إضافة)"));
   // بصمةُ الصيغة: `readFileSync` ينجح على ملفٍّ مقتطعٍ أو على كعبٍ فارغ، و«الحمولةُ موجودة»
   // تأكيدٌ ينجح عليهما معًا. فيُفحَص **ما قُرئ** لا أنّه قُرئ.
   if (buf.length < 4 || buf.toString("latin1", 0, 4) !== WOFF2_MAGIC) {

@@ -274,7 +274,7 @@
     "guardFile": "tests/static/lint_checks/extensions/mihrab_welcome/package_json.py",
     "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_welcome.package_json",
     "file": "extensions/mihrab-welcome/package.json",
-    "old": "\"description\": \"يعمل هذا الامتداد كاملًا قبل الثقة بالمجلّد. ولا يستطيع المجلّد أن يُطفئ تنبيه اللصق حتّى تثق به.\"",
+    "old": "\"description\": \"تعمل هذه الإضافة كاملةً قبل الثقة بالمجلّد. ولا يستطيع المجلّد أن يُطفئ تنبيه اللصق حتّى تثق به.\"",
     "new": "\"description\": \"\"",
     "expect": "وهو فارغ",
     "why": "[T651] صفحةُ الإضافة تقول إنّها محدودةٌ ولا تقول فيمَ."

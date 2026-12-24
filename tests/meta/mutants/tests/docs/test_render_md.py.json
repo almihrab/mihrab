@@ -760,6 +760,46 @@
     "guard": "python tests/docs/test_render_md.py"
   },
   {
+    "id": "t245-old-anchor-collides",
+    "file": "site/sitegen/text.py",
+    "old": "                if old in seen_ids:\n",
+    "new": "                if False:\n",
+    "expect": "old-anchor-taken",
+    "why": "[BR-15] مرساةٌ قديمةٌ بمعرِّف عنوانٍ آخر: معرِّفان متطابقان في الصفحة.",
+    "guardFile": "tests/docs/test_render_md.py",
+    "guard": "python tests/docs/test_render_md.py"
+  },
+  {
+    "id": "t245-old-anchor-dropped",
+    "file": "site/sitegen/text.py",
+    "old": "old = '<a id=\"%s\"></a>' % html.escape(old)",
+    "new": "old = \"\"",
+    "expect": "MD-01/old-anchor]",
+    "why": "[BR-15] المرساةُ القديمة لا تُكتب: رابطُ إصدارٍ مشحونٍ يفتح الصفحةَ من أوّلها.",
+    "guardFile": "tests/docs/test_render_md.py",
+    "guard": "python tests/docs/test_render_md.py"
+  },
+  {
+    "id": "t245-search-alias-dropped",
+    "file": "site/sitegen/text.py",
+    "old": " + t.get(\"search\", [])",
+    "new": "",
+    "expect": "MD-01/search-alias",
+    "why": "[BR-15] من يبحث عن «الامتدادات» لا يجد صفحةَ الإضافات.",
+    "guardFile": "tests/docs/test_render_md.py",
+    "guard": "python tests/docs/test_render_md.py"
+  },
+  {
+    "id": "t245-search-alias-plural",
+    "file": "site/sitegen/text.py",
+    "old": " and plural(ar) not in text",
+    "new": "",
+    "expect": "MD-01/search-alias-plural",
+    "why": "[BR-15] صفحةُ «الإضافات» بلا بديل: «الامتدادات» تقود إلى صفحةٍ تذكرها في نصّها.",
+    "guardFile": "tests/docs/test_render_md.py",
+    "guard": "python tests/docs/test_render_md.py"
+  },
+  {
     "id": "tag-free",
     "file": "site/sitegen/text.py",
     "old": "    if not (isinstance(tag, str) and _TAG.match(tag)):",

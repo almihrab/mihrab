@@ -51,6 +51,12 @@ CASES = [
     # ضغطتان متتاليتان قبعاتٌ مستقلّةٌ بينهما «ثمّ»، لا قبعةٌ واحدةٌ عليها «K Ctrl».
     ("{{Ctrl+K Z}}", '<p><span class="keys"><span class="stroke" dir="ltr"><kbd class="chord" dir="ltr">Ctrl</kbd><span class="plus">+</span>'
      '<kbd class="chord" dir="ltr">K</kbd></span><span class="then">ثمّ</span><span class="stroke" dir="ltr"><kbd class="chord" dir="ltr">Z</kbd></span></span></p>', "chord-two-strokes"),
+    # ── مرساةٌ قديمةٌ لعنوانٍ أُعيدت تسميتُه [BR-15] ──
+    ("## ب ج {قديم: ا-ج}", '<h2 id="ب-ج"><a id="ا-ج"></a>ب ج</h2>', "old-anchor"),
+    ("## ب\n\n## ج {قديم: ب}", REJ, "old-anchor-taken"),
+    ("## ج {قديم: ب}\n\n## ب", '<h2 id="ج"><a id="ب"></a>ج</h2>\n<h2 id="ب-2">ب</h2>', "old-anchor-first"),
+    ("## ب {قديم: ب}", REJ, "old-anchor-self"),
+    ("## ب {قديم}", REJ, "old-anchor-empty"),
     # ── تعليقُ HTML ──
     ("a\n\n<!-- مولَّد: x -->\n\nb", "<p>a</p>\n<p>b</p>", "comment-dropped"),
     ("<!-- x\n-->", REJ, "comment-multiline"),
@@ -467,7 +473,15 @@ def main():
         msg = str(e)
     if not (msg and msg.startswith("page.md: ") and msg.endswith("`a` ![ b") and "\x00" not in msg):
         fails.append("[MD-01/img-inline-msg] رسالةُ الرفض لا تسمّي الملفَّ أو لا تقتبس النصَّ كما كُتب: %r" % msg)
-    total = len(CASES) + len(FIXTURES) + len(SHOT_CASES) + len(VIDEO_CASES) + len(LOCK_CASES) + 4
+    # فهرسُ البحث: من اعتاد «الامتدادات» يجد صفحةَ الإضافات، وصفحةٌ لا تذكرها لا تأخذ البديل [BR-15].
+    got = text.glossary_aliases("تروسُ الإضافة يفتح").split(), text.glossary_aliases("نصٌّ آخر")
+    if "الامتدادات" not in got[0] or got[1]:
+        fails.append("[MD-01/search-alias] بدائلُ البحث: %r" % (got,))
+    # والعنوانُ جمعٌ: صفحةُ «الإضافات» تأخذ بديلَ «الإضافة»، وإلّا سبقتها صفحةٌ تذكرها في نصّها.
+    got = text.glossary_aliases("الإضافات").split()
+    if "الامتدادات" not in got:
+        fails.append("[MD-01/search-alias-plural] بدائلُ العنوان الجمع: %r" % (got,))
+    total = len(CASES) + len(FIXTURES) + len(SHOT_CASES) + len(VIDEO_CASES) + len(LOCK_CASES) + 6
     if fails:
         print("❌ %d حالةً خاطئة من %d:" % (len(fails), total))
         for f in fails:

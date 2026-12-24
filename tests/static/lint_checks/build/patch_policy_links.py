@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""‏`build/patch_policy_links.py` [BR-05]: رابطُ «الامتدادات المسموحة» الذي يضعه المرقِّعُ في ملفّات السياسة ووصفِ الإعداد
+"""‏`build/patch_policy_links.py` [BR-05]: رابطُ «الإضافات المسموحة» الذي يضعه المرقِّعُ في ملفّات السياسة ووصفِ الإعداد
 يبدأ بعنوان الموقع من urls.json، وصفحتُه في `site/content/` وفي تنقّل الموقع، ومرساتُه عنوانٌ فيها، والترجمةُ العربيّة
 تحمله لا رابطَ المنبع.
 
@@ -16,8 +16,11 @@ import sys
 from lint_checks._framework import BUILD, ROOT, _read, _urls_mod, check
 
 
-# ── رابطُ «الامتدادات المسموحة» يشير إلى صفحةٍ قائمةٍ في الموقع [BR-05] (من نقطة الدخول)
-@check("رابطُ «الامتدادات المسموحة» يشير إلى صفحةٍ قائمةٍ في الموقع [BR-05]",
+SHIPPED_ANCHOR = "الامتدادات-المسموحة"
+
+
+# ── رابطُ «الإضافات المسموحة» يشير إلى صفحةٍ قائمةٍ في الموقع [BR-05] (من نقطة الدخول)
+@check("رابطُ «الإضافات المسموحة» يشير إلى صفحةٍ قائمةٍ في الموقع [BR-05]",
        subject="build/patch_policy_links.py", reads=["urls.json", "site/sitegen/data.py", "site/sitegen/text.py", "extensions/language-pack-ar/translations/main.i18n.json"])
 def _policy_link_points_to_site_page():
     """‏`patch_policy_links.py` يضع في ملفّات السياسة ووصفِ الإعداد رابطًا إلى موقع محراب بدل aka.ms.
@@ -39,10 +42,10 @@ def _policy_link_points_to_site_page():
 
     canonical = _urls_mod().load()["site"]
     assert link.startswith(canonical), (
-        "رابطُ الامتدادات المسموحة (" + link + ") لا يبدأ بعنوان الموقع (" + canonical
+        "رابطُ الإضافات المسموحة (" + link + ") لا يبدأ بعنوان الموقع (" + canonical
         + ") — يشير إلى غير موقع محراب [BR-05]")
     m = re.fullmatch(r"([a-z0-9-]+)/#(.+)", link[len(canonical):])
-    assert m, ("رابطُ الامتدادات المسموحة ليس `" + canonical + "<صفحة>/#<مرساة>`: " + link)
+    assert m, ("رابطُ الإضافات المسموحة ليس `" + canonical + "<صفحة>/#<مرساة>`: " + link)
     slug, anchor = m.group(1), m.group(2)
 
     site_dir = os.path.join(ROOT, "site")
@@ -65,10 +68,15 @@ def _policy_link_points_to_site_page():
     assert slug in _sd.SLUG_TITLE, (
         "صفحةُ الرابط `" + slug + "` ليست في تنقّل الموقع (NAV في site/sitegen/data.py) [BR-05]")
     _meta, body = _st.parse_front_matter(_read(page), page)
-    ids = [h[1] for h in _st.render_md(body, page)[1]]
+    page_html, heads = _st.render_md(body, page)
+    ids = [h[1] for h in heads]
     assert anchor in ids, (
         "مرساةُ الرابط `#" + anchor + "` ليست عنوانًا في site/content/" + slug + ".md — العناوين: "
         + " · ".join(ids) + " [BR-05]")
+    # الإصداراتُ المشحونة قبل [BR-15 · T245] تحمل المرساةَ السابقة، ولا يصل إليها تعديل.
+    assert '<a id="' + SHIPPED_ANCHOR + '"></a>' in page_html, (
+        "المرساةُ `#" + SHIPPED_ANCHOR + "` غابت من site/content/" + slug + ".md — إصداراتٌ مشحونةٌ تشير إليها؛ "
+        "أعد `{قديم: " + SHIPPED_ANCHOR + "}` إلى عنوانها [BR-15]")
 
     # والترجمةُ العربيّة: ما تعرضه الواجهةُ فعلًا لوصف الإعداد ووصف السياسة.
     # مُصيَّرةً كما تُشحَن [URL-02]: الرابطُ في المصدر رمزٌ (‏`@@site@@policies/…`).

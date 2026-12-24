@@ -114,8 +114,6 @@ def _langpack_names_real_sources():
 # الحكمُ بمعنى الرسالة لا بإملاء الكلمة: «الملحق» بلا تشكيلٍ عمدًا، لأنّ البحثَ يقارن الحروفَ كما هي ولا أحدَ يكتب
 # الحركات. والحزمةُ مفاتيحُها لا تقول الإنجليزيّة، فالجداولُ الثلاثةُ «وحدة/مفتاح» كتبها من قرأها؛ والجديدُ يُضاف كذلك.
 _MARKS = re.compile("[\u064b-\u0652]")
-# رابطا السياسة فيهما مرساةُ صفحةٍ في الموقع لا نصٌّ يُقرأ.
-_ANCHOR = "#الامتدادات-المسموحة"
 # معناها امتدادُ الملفّ.
 _FILE_EXT = frozenset((
     "abstractFileDialogService/noExt", "contextkeys/resourceExtname", "fileIconThemeSchema/schema.file",
@@ -163,7 +161,7 @@ _AR_SUFFIX = re.compile(r"(?<![\w.])\.[a-z0-9]{1,6}(?!\.?\w)")
 def _term_problems(ar, file_ext=False, plugin=False, silent=False):
     """ما يخالف القاعدةَ في نصٍّ واحد. `file_ext` و`plugin`: معنى الرسالة امتدادُ ملفّ، أو تذكر plugin؛ و`silent`: مفتاحُها
     يذكر plugin ونصُّها لا يذكره."""
-    bare = _MARKS.sub("", ar.replace(_ANCHOR, ""))
+    bare = _MARKS.sub("", ar)
     file_word, plug_word, bad = "امتداد" in bare, "ملحق" in bare, []
     if file_word and not file_ext:
         bad.append("«امتداد» لغير امتداد الملفّ (ما يُثبَّت من السوق «إضافة»)")
@@ -184,7 +182,7 @@ def _extension_terms():
                       ("اسمُ الملفّ وإضافتُه", {"file_ext": True}, 1), ("إدارة الملحقات", {}, 1),
                       ("إدارة المُلحَقات", {}, 1), ("تثبيت ملحق", {"plugin": True}, 0),
                       ("تثبيت إضافة", {"plugin": True}, 1), ("المسار", {"plugin": True, "silent": True}, 0),
-                      ("إدارة الإضافات", {}, 0), ("راجع policies/" + _ANCHOR, {}, 0)):
+                      ("إدارة الإضافات", {}, 0), ("راجع policies/#الامتدادات-المسموحة", {}, 1)):
         got = _term_problems(ar, **kw)
         assert len(got) == n, f"الحكمُ على «{ar}» ({kw}): {got}"
     for text, want in (("للملفّات ذات الامتداد \u200e.log.", True), ("عدّل package.json", False),

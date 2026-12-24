@@ -412,7 +412,7 @@
   {
     "id": "privpage-nc-title-empty",
     "file": "network.json",
-    "old": "    {\"title\": \"مستودعاتُ الامتدادات المدمجة\",\n",
+    "old": "    {\"title\": \"مستودعاتُ الإضافات المدمجة\",\n",
     "new": "    {\"title\": \"\",\n",
     "expect": "بلا اسم (‏title)",
     "why": "[PRIV-PAGE] ما ليس اتّصالًا بلا اسم: بندُه في الصفحة سببٌ بلا موضوع.",
@@ -422,8 +422,8 @@
   {
     "id": "privpage-title-duplicate",
     "file": "network.json",
-    "old": "      \"title\": \"تحديثاتُ الامتدادات\",\n",
-    "new": "      \"title\": \"قائمةُ الامتدادات الخبيثة\",\n",
+    "old": "      \"title\": \"تحديثاتُ الإضافات\",\n",
+    "new": "      \"title\": \"قائمةُ الإضافات الخبيثة\",\n",
     "expect": "title) مكرَّر",
     "why": "[PRIV-PAGE] اسمان متطابقان: كتلةٌ واحدةٌ في صفحة الخصوصيّة لاتّصالين، وحارسُها يقرأ الاثنين منها.",
     "guardFile": "tests/static/lint_checks/network_json.py",
@@ -432,7 +432,7 @@
   {
     "id": "privpage-title-empty",
     "file": "network.json",
-    "old": "      \"title\": \"قائمةُ الامتدادات الخبيثة\",\n",
+    "old": "      \"title\": \"قائمةُ الإضافات الخبيثة\",\n",
     "new": "      \"title\": \" \",\n",
     "expect": "extension-blocklist: الحقلُ title فارغ",
     "why": "[PRIV-PAGE] اتّصالٌ بلا اسمٍ قصير: صفحةُ الخصوصيّة تعرضه بعنوانٍ فارغ.",

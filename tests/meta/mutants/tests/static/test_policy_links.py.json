@@ -22,8 +22,8 @@
   {
     "id": "policy-link-other-key",
     "file": "build/patch_policy_links.py",
-    "old": "LINK = urls.get(\"site\") + \"policies/#الامتدادات-المسموحة\"",
-    "new": "LINK = urls.get(\"download_page\") + \"policies/#الامتدادات-المسموحة\"",
+    "old": "LINK = urls.get(\"site\") + \"policies/#الإضافات-المسموحة\"",
+    "new": "LINK = urls.get(\"download_page\") + \"policies/#الإضافات-المسموحة\"",
     "expect": "الرابطُ = `site` من urls.json",
     "why": "[BR-05] المتوقَّعُ مستقلٌّ عن المُختبَر: رابطٌ يُقرأ من مفتاحٍ آخر يحمرّ ولا يُقارَن بنفسه.",
     "guardFile": "tests/static/test_policy_links.py",

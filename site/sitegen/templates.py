@@ -139,7 +139,7 @@ FOOTER_LINKS = [
         ("{base}/start/", "البدء في دقيقة"),
         ("{base}/interface/", "جولة في الواجهة"),
         ("{base}/settings/", "الإعدادات"),
-        ("{base}/extensions/", "الامتدادات"),
+        ("{base}/extensions/", "الإضافات"),
     ]),
     ("المشروع", [
         (REPO, "المستودع على GitHub"),

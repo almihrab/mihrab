@@ -24,8 +24,8 @@
     "guardFile": "tests/static/lint_checks/build/lib/urls_sh.py",
     "guard": "python tests/static/lint_patchers.py --module build.lib.urls_sh",
     "file": "build/patch_policy_links.py",
-    "old": "    import urls  # noqa: E402\nfinally:\n    sys.dont_write_bytecode = _dwb\n    sys.path.remove(_LIB)\n\nOLD = \"https://aka.ms/vscode/enterprise/extensions/allowed\"\nLINK = urls.get(\"site\") + \"policies/#الامتدادات-المسموحة\"",
-    "new": "    pass\nfinally:\n    sys.dont_write_bytecode = _dwb\n    sys.path.remove(_LIB)\n\nOLD = \"https://aka.ms/vscode/enterprise/extensions/allowed\"\nLINK = os.environ.get(\"MIHRAB_SITE\", \"\") + \"policies/#الامتدادات-المسموحة\"",
+    "old": "    import urls  # noqa: E402\nfinally:\n    sys.dont_write_bytecode = _dwb\n    sys.path.remove(_LIB)\n\nOLD = \"https://aka.ms/vscode/enterprise/extensions/allowed\"\nLINK = urls.get(\"site\") + \"policies/#الإضافات-المسموحة\"",
+    "new": "    pass\nfinally:\n    sys.dont_write_bytecode = _dwb\n    sys.path.remove(_LIB)\n\nOLD = \"https://aka.ms/vscode/enterprise/extensions/allowed\"\nLINK = os.environ.get(\"MIHRAB_SITE\", \"\") + \"policies/#الإضافات-المسموحة\"",
     "expect": "build/patch_policy_links.py: لا يستورد urls",
     "why": "[URL-04] مرقِّعُ روابط السياسة يأخذ أصلَ الموقع من البيئة ويترك استيرادَ urls، فيُطبَع في ملفّات السياسة رابطٌ لا يتبع urls.json — ويبني بلا خطأ."
   },

@@ -873,8 +873,8 @@
     "file": "site/assets/docs.js",
     "old": " : every(terms, s._aka) ? (i ? 3 : 2)",
     "new": "",
-    "expect": "الاضافات",
-    "why": "[DSN-04] «الإضافات» تقود إلى أوّل صفحةٍ تذكرها لا إلى «الامتدادات».",
+    "expect": "الامتدادات",
+    "why": "[DSN-04] «الامتدادات» تقود إلى أوّل صفحةٍ تذكرها لا إلى «الإضافات».",
     "sec": "s38_cap04_sandbox",
     "guardFile": "tests/docs/check_site.py",
     "guard": "python tests/docs/check_site.py"
@@ -6037,8 +6037,8 @@
   {
     "id": "sign05-uninstall-linux-gone",
     "file": "site/sitegen/pages.py",
-    "old": "          '<code dir=\"ltr\">~/.config/Mihrab</code>، والامتداداتُ في <code dir=\"ltr\">~/.mihrab</code>.</p></div></details>'\n",
-    "new": "          '<code dir=\"ltr\">~/.config/mihrab</code>، والامتداداتُ في <code dir=\"ltr\">~/.mihrab</code>.</p></div></details>'\n",
+    "old": "          '<code dir=\"ltr\">~/.config/Mihrab</code>، والإضافاتُ في <code dir=\"ltr\">~/.mihrab</code>.</p></div></details>'\n",
+    "new": "          '<code dir=\"ltr\">~/.config/mihrab</code>، والإضافاتُ في <code dir=\"ltr\">~/.mihrab</code>.</p></div></details>'\n",
     "expect": "لا يذكر",
     "why": "[SIGN-05] فقرةُ الإزالة على لينكس باسم مجلّدٍ لا يكتبه البناء (‏nameShort ‏Mihrab بحرفٍ كبير).",
     "guardFile": "tests/docs/check_site.py",
@@ -6048,7 +6048,7 @@
   {
     "id": "sign05-uninstall-mac-ext-gone",
     "file": "site/sitegen/pages.py",
-    "old": "          '<code dir=\"ltr\">~/Library/Application Support/Mihrab</code>، والامتداداتُ في '\n          '<code dir=\"ltr\">~/.mihrab</code>.</p></div></details>'\n",
+    "old": "          '<code dir=\"ltr\">~/Library/Application Support/Mihrab</code>، والإضافاتُ في '\n          '<code dir=\"ltr\">~/.mihrab</code>.</p></div></details>'\n",
     "new": "          '<code dir=\"ltr\">~/Library/Application Support/Mihrab</code>.</p></div></details>'\n",
     "expect": "صفُّ ماك",
     "why": "[SIGN-05] صفُّ ماك بلا مجلّد الامتدادات، والمسارُ نفسُه باقٍ في صفّ لينكس: فحصُ القسم كلِّه كان يمرّ.",

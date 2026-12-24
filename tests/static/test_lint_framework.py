@@ -837,12 +837,13 @@ def main():
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
             rc = lp._where(needle, root)
         return rc, out.getvalue().splitlines(), err.getvalue()
+    # فحصٌ في ملفٍّ آخر قد يقرأ ملفًّا من الإضافة (‏`reads`)، فيُسرَد «مرجعًا»؛ وما سواه من وحدتها وحدَها.
     rc_path, lines_path, _e = where("extensions/mihrab-icons")
     rc_name, lines_name, _e = where(icon[:14])
     rc_none, _l, err_none = where("لا-فحصَ-بهذا-الاسم")
     cases.append(("‏`--where` يجد بمسار المستودع (بالشرطة) وبجزءٍ من الاسم، ويخرج بـ0؛ ولا مطابقَ ⇒ ‎1‎",
                   rc_path == 0 and any(icon_at in x for x in lines_path)
-                  and all("extensions/mihrab_icons/" in x for x in lines_path)
+                  and all("extensions/mihrab_icons/" in x for x in lines_path if "[مرجع]" not in x)
                   and rc_name == 0 and any(icon in x for x in lines_name)
                   and rc_none == 1 and "لا فحصَ" in err_none and "يسكن" not in err_none
                   and "لا موضعَ" not in err_none))

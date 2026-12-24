@@ -303,7 +303,7 @@ case "$(need)" in
 esac
 path_ok "$_t" && is_mihrab "$_t" && parents_ok "$_t" || exit 1
 say "تكتب الأداةُ ملفَّ AppArmor يسمح لمحراب في هذا المسار بوسيلة الحماية التي يعتمد عليها:" "  $_t" \
-	"والإذنُ لهذا المسار لا لمحراب نفسِه: ما وُضع مكانَه بعدُ ناله، وما يشغّله محرابٌ (كطرفيّته وامتداداته) يناله كذلك، كما" \
+	"والإذنُ لهذا المسار لا لمحراب نفسِه: ما وُضع مكانَه بعدُ ناله، وما يشغّله محرابٌ (كطرفيّته وإضافاته) يناله كذلك، كما" \
 	"كان لكلّ برنامجٍ على أوبنتو 22.04. والفكُّ في /opt بصلاحيّة المدير لا يحتاج إلى هذا." \
 	"This tool writes an AppArmor profile that lets Mihrab at this path use the sandbox it relies on. The permission is" \
 	"for the path, not for Mihrab: anything later put in its place gets it, and programs Mihrab starts (such as its" \

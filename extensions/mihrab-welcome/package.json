@@ -25,7 +25,7 @@
   "capabilities": {
     "untrustedWorkspaces": {
       "supported": "limited",
-      "description": "يعمل هذا الامتداد كاملًا قبل الثقة بالمجلّد. ولا يستطيع المجلّد أن يُطفئ تنبيه اللصق حتّى تثق به.",
+      "description": "تعمل هذه الإضافة كاملةً قبل الثقة بالمجلّد. ولا يستطيع المجلّد أن يُطفئ تنبيه اللصق حتّى تثق به.",
       "restrictedConfigurations": [
         "mihrab.clipboard.pasteNotice"
       ]
@@ -200,7 +200,7 @@
     "colors": [
       {
         "id": "mihrab.glassGlow",
-        "description": "توهّجُ لون التطبيق خلف زجاج سِمتَي محراب: شفافيّتُه قوّةُ التوهّج. يكتبه امتدادُ الترحيب من «قوّة التوهّج» وكثافة الزجاج.",
+        "description": "توهّجُ لون التطبيق خلف زجاج سِمتَي محراب: شفافيّتُه قوّةُ التوهّج. تكتبه إضافةُ الترحيب من «قوّة التوهّج» وكثافة الزجاج.",
         "defaults": { "dark": "focusBorder", "light": "focusBorder", "highContrast": "focusBorder", "highContrastLight": "focusBorder" }
       }
     ],

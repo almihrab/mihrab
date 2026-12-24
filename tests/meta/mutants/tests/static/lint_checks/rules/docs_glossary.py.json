@@ -1,5 +1,35 @@
 [
   {
+    "id": "t245-signing-file-word",
+    "file": "docs/سياسة-توقيع-الشيفرة.md",
+    "old": "إعداداتُ المستخدم وإضافاتُه",
+    "new": "إعداداتُ المستخدم وامتداداتُه",
+    "expect": "docs/سياسة-توقيع-الشيفرة.md: …",
+    "why": "[T245] صفحةُ سياسة التوقيع تُولَّد من docs/: كلمةٌ قديمةٌ فيها تبلغ الموقعَ ولا يراها نمطُ site/content.",
+    "guardFile": "tests/static/lint_checks/rules/docs_glossary.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.docs_glossary"
+  },
+  {
+    "id": "t245-own-manifest-file-word",
+    "file": "extensions/mihrab-welcome/package.json",
+    "old": "تكتبه إضافةُ الترحيب من",
+    "new": "يكتبه امتدادُ الترحيب من",
+    "expect": "extensions/mihrab-welcome/package.json: …",
+    "why": "[BR-15] وصفٌ في بيان إضافتنا يعود إلى «الامتداد»، والواجهةُ تعرضه.",
+    "guardFile": "tests/static/lint_checks/rules/docs_glossary.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.docs_glossary"
+  },
+  {
+    "id": "t245-privacy-file-word",
+    "file": "network.json",
+    "old": "\"title\": \"معرضُ الإضافات\"",
+    "new": "\"title\": \"معرضُ الامتدادات\"",
+    "expect": "network.json: …",
+    "why": "[BR-15] صفحةُ الخصوصيّة تُولَّد من network.json.",
+    "guardFile": "tests/static/lint_checks/rules/docs_glossary.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.docs_glossary"
+  },
+  {
     "id": "l05-glossary-forbidden-term",
     "guardFile": "tests/static/lint_checks/rules/docs_glossary.py",
     "guard": "python tests/static/lint_patchers.py --module rules.docs_glossary",
@@ -18,6 +48,56 @@
     "new": "استعمل «لوحة الأوامر السريعة» واكتب «طيّ»",
     "expect": "مصطلحاتٌ خارج المسرد",
     "why": "[L0-5] لفظٌ ممنوعٌ بين «» وليس نصًّا على الشاشة: الاقتباسُ وحده لا يُعفيه."
+  },
+  {
+    "id": "t245-site-marked-word",
+    "file": "site/content/git.md",
+    "old": "مضيفُ الإضافات هناك",
+    "new": "مضيفُ الامْتِدادات هناك",
+    "expect": "site/content/git.md: …",
+    "why": "[BR-15] الكلمةُ مشكولةً من داخلها: الحكمُ بعد نزع الحركات.",
+    "guardFile": "tests/static/lint_checks/rules/docs_glossary.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.docs_glossary"
+  },
+  {
+    "id": "t245-site-page-file-word",
+    "file": "site/content/git.md",
+    "old": "مضيفُ الإضافات هناك",
+    "new": "مضيفُ الامتدادات هناك",
+    "expect": "site/content/git.md: …",
+    "why": "[BR-15] صفحةٌ تعود إلى «الامتداد» لما يُثبَّت من السوق، والواجهةُ تقول «الإضافة».",
+    "guardFile": "tests/static/lint_checks/rules/docs_glossary.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.docs_glossary"
+  },
+  {
+    "id": "t245-site-ext-stale",
+    "file": "site/content/start.md",
+    "old": "الامتدادُ الذي تختاره عند الحفظ",
+    "new": "النوعُ الذي تختاره عند الحفظ",
+    "expect": "لم تعد في ملفّاتها",
+    "why": "[BR-15] موضعٌ معلَنٌ زال: لا يبقى إعفاءٌ ميّت.",
+    "guardFile": "tests/static/lint_checks/rules/docs_glossary.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.docs_glossary"
+  },
+  {
+    "id": "t245-site-nav-file-word",
+    "file": "site/sitegen/data.py",
+    "old": "(\"extensions\", \"الإضافات\")",
+    "new": "(\"extensions\", \"الامتدادات\")",
+    "expect": "site/sitegen/data.py: …",
+    "why": "[BR-15] عنوانُ الصفحة في التنقّل من شيفرة المولِّد لا من المحتوى.",
+    "guardFile": "tests/static/lint_checks/rules/docs_glossary.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.docs_glossary"
+  },
+  {
+    "id": "t245-old-anchor-anywhere",
+    "file": "tests/static/lint_checks/rules/docs_glossary.py",
+    "old": "r\"^(#{2,3}\\s.*?)\\{قديم:",
+    "new": "r\"^(.*?)\\{قديم:",
+    "expect": "في سطر العنوان وحدَه",
+    "why": "[BR-15] `{قديم: …}` في فقرةٍ يراها القارئ، والقاعدةُ تتخطّاها.",
+    "guardFile": "tests/static/lint_checks/rules/docs_glossary.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.docs_glossary"
   },
   {
     "id": "tst04-docs-glossary-pattern-blind",

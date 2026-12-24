@@ -271,7 +271,7 @@ async function main() {
 			const alias = [].concat(...parts.map(({ s }) => (s.alt || '').split(' '))).find(w => /^[ء-ي]{5,}$/.test(P0(w)) && shown.indexOf(P0(w)) === -1);
 			expect(alias && ask(alias).length > 0, 'بديلُ المسرد «' + alias + '» لا نتيجةَ له');
 			// واسمُ الصفحة على شاشة المحرِّر يقود إليها قبل ما يذكره، وواوُ العطف لا تُضيع العنوان.
-			for (const [q, to] of [['الاضافات', 'extensions/'], ['تصحيح الأخطاء', 'debug/'], ['بحث واستبدال', 'search/']]) {
+			for (const [q, to] of [['الاضافات', 'extensions/'], ['الامتدادات', 'extensions/'], ['تصحيح الأخطاء', 'debug/'], ['بحث واستبدال', 'search/']]) {
 				got = ask(q);
 				expect(got.length && got[0].href === url({ url: to }), '«' + q + '» تقود أوّلًا إلى ' + (got[0] || {}).href + ' لا إلى ' + to + ' [DSN-04]');
 			}

@@ -4,30 +4,30 @@
     "guardFile": "tests/static/lint_checks/build/patch_policy_links.py",
     "guard": "python tests/static/lint_patchers.py --module build.patch_policy_links",
     "file": "build/patch_policy_links.py",
-    "old": "LINK = urls.get(\"site\") + \"policies/#الامتدادات-المسموحة\"",
+    "old": "LINK = urls.get(\"site\") + \"policies/#الإضافات-المسموحة\"",
     "new": "LINK = urls.get(\"site\") + \"policies/#الامتدادات-المسموح-بها\"",
     "expect": "ليست عنوانًا",
-    "why": "[BR-05] رابطُ «الامتدادات المسموحة» في ملفّات السياسة ووصف الإعداد يشير إلى مرساةٍ ليست في الصفحة: يفتح أعلاها لا القسمَ المقصود."
+    "why": "[BR-05] رابطُ «الإضافات المسموحة» في ملفّات السياسة ووصف الإعداد يشير إلى مرساةٍ ليست في الصفحة: يفتح أعلاها لا القسمَ المقصود."
   },
   {
     "id": "policy-link-other-domain",
     "guardFile": "tests/static/lint_checks/build/patch_policy_links.py",
     "guard": "python tests/static/lint_patchers.py --module build.patch_policy_links",
     "file": "build/patch_policy_links.py",
-    "old": "LINK = urls.get(\"site\") + \"policies/#الامتدادات-المسموحة\"",
-    "new": "LINK = \"https://mihrab.com/policies/#الامتدادات-المسموحة\"",
+    "old": "LINK = urls.get(\"site\") + \"policies/#الإضافات-المسموحة\"",
+    "new": "LINK = \"https://mihrab.com/policies/#الإضافات-المسموحة\"",
     "expect": "لا يبدأ بعنوان الموقع",
-    "why": "[BR-05] رابطُ «الامتدادات المسموحة» في ملفّات السياسة ووصف الإعداد يشير إلى غير موقع محراب."
+    "why": "[BR-05] رابطُ «الإضافات المسموحة» في ملفّات السياسة ووصف الإعداد يشير إلى غير موقع محراب."
   },
   {
     "id": "policy-link-page-missing",
     "guardFile": "tests/static/lint_checks/build/patch_policy_links.py",
     "guard": "python tests/static/lint_patchers.py --module build.patch_policy_links",
     "file": "build/patch_policy_links.py",
-    "old": "LINK = urls.get(\"site\") + \"policies/#الامتدادات-المسموحة\"",
-    "new": "LINK = urls.get(\"site\") + \"policy/#الامتدادات-المسموحة\"",
+    "old": "LINK = urls.get(\"site\") + \"policies/#الإضافات-المسموحة\"",
+    "new": "LINK = urls.get(\"site\") + \"policy/#الإضافات-المسموحة\"",
     "expect": "صفحةُ الرابط غائبة",
-    "why": "[BR-05] رابطُ «الامتدادات المسموحة» في ملفّات السياسة ووصف الإعداد يشير إلى صفحةٍ لا توجد: المديرُ يصل 404."
+    "why": "[BR-05] رابطُ «الإضافات المسموحة» في ملفّات السياسة ووصف الإعداد يشير إلى صفحةٍ لا توجد: المديرُ يصل 404."
   },
   {
     "id": "policy-link-ar-dup-upstream",
@@ -44,7 +44,7 @@
     "guardFile": "tests/static/lint_checks/build/patch_policy_links.py",
     "guard": "python tests/static/lint_patchers.py --module build.patch_policy_links",
     "file": "extensions/language-pack-ar/translations/main.i18n.json",
-    "old": "\"extensions.allowed.policy\": \"حدد قائمة بالإضافات المسموحة. يساعد هذا في الحفاظ على بيئة تطوير آمنة ومتسقة بتقييد استخدام الإضافات غير المصرح بها. مزيد من المعلومات: @@site@@policies/#الامتدادات-المسموحة\"",
+    "old": "\"extensions.allowed.policy\": \"حدد قائمة بالإضافات المسموحة. يساعد هذا في الحفاظ على بيئة تطوير آمنة ومتسقة بتقييد استخدام الإضافات غير المصرح بها. مزيد من المعلومات: @@site@@policies/#الإضافات-المسموحة\"",
     "new": "\"extensions.allowed.policy\": \"حدد قائمة بالإضافات المسموحة. يساعد هذا في الحفاظ على بيئة تطوير آمنة ومتسقة بتقييد استخدام الإضافات غير المصرح بها. مزيد من المعلومات: https://example.org/allowed\"",
     "expect": "extensions.allowed.policy`",
     "why": "[BR-05] الترجمةُ العربيّة لوصف السياسة تحيل إلى غير صفحة محراب (ورابطُ المنبع نفسُه يمسكه فحصُ الملفّ كلِّه قبلها)."
@@ -54,7 +54,7 @@
     "guardFile": "tests/static/lint_checks/build/patch_policy_links.py",
     "guard": "python tests/static/lint_patchers.py --module build.patch_policy_links",
     "file": "extensions/language-pack-ar/translations/main.i18n.json",
-    "old": "\"extensions.allowed\": \"حدد قائمة بالإضافات المسموحة. يساعد هذا في الحفاظ على بيئة تطوير آمنة ومتسقة بتقييد استخدام الإضافات غير المصرح بها. لمزيد من المعلومات حول تكوين هذا الإعداد، راجع [تكوين الإضافات المسموحة](@@site@@policies/#الامتدادات-المسموحة).\"",
+    "old": "\"extensions.allowed\": \"حدد قائمة بالإضافات المسموحة. يساعد هذا في الحفاظ على بيئة تطوير آمنة ومتسقة بتقييد استخدام الإضافات غير المصرح بها. لمزيد من المعلومات حول تكوين هذا الإعداد، راجع [تكوين الإضافات المسموحة](@@site@@policies/#الإضافات-المسموحة).\"",
     "new": "\"extensions.allowed\": \"حدد قائمة بالإضافات المسموحة. يساعد هذا في الحفاظ على بيئة تطوير آمنة ومتسقة بتقييد استخدام الإضافات غير المصرح بها. لمزيد من المعلومات حول تكوين هذا الإعداد، راجع [تكوين الإضافات المسموحة](https://example.org/allowed).\"",
     "expect": "extensions.allowed`",
     "why": "[BR-05] الترجمةُ العربيّة لوصف الإعداد — وهي ما يعرضه محرّرُ الإعدادات — تحيل إلى غير صفحة محراب (ورابطُ المنبع نفسُه يمسكه فحصُ الملفّ كلِّه قبلها)."
@@ -64,10 +64,20 @@
     "guardFile": "tests/static/lint_checks/build/patch_policy_links.py",
     "guard": "python tests/static/lint_patchers.py --module build.patch_policy_links",
     "file": "site/content/policies.md",
-    "old": "## الامتدادات المسموحة\n",
-    "new": "## الامتدادات المسموح بها\n",
+    "old": "## الإضافات المسموحة {",
+    "new": "## الإضافات المسموح بها {",
     "expect": "ليست عنوانًا",
     "why": "[BR-05] عنوانُ القسم يتغيّر فتتغيّر مرساتُه، والرابطُ المشحون يبقى على القديمة."
+  },
+  {
+    "id": "t245-shipped-anchor-gone",
+    "file": "site/content/policies.md",
+    "old": " {قديم: الامتدادات-المسموحة}",
+    "new": "",
+    "expect": "غابت من site/content/policies.md",
+    "why": "[BR-15] إعادةُ تسمية القسم بلا مرساته السابقة: رابطُ السياسة في الإصدارات المشحونة ينكسر.",
+    "guardFile": "tests/static/lint_checks/build/patch_policy_links.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_policy_links"
   },
   {
     "id": "policy-page-not-in-nav",

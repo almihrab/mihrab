@@ -212,7 +212,7 @@ lines = r.out.splitlines()
 report("تمّ. شغّله الآن، وكلّما أردته:" in lines and "Done. Run it now, and whenever you want:" in lines
        and lines[-1] == RUN_CMD, "يقول تمّ، ثمّ أمرُ التشغيل سطرًا أخيرًا بمساره بين علامتَي تنصيص", r.out)
 pre = r.out.split("كُتب الملفّ")[0]
-report("ما وُضع مكانَه بعدُ ناله" in pre and "كطرفيّته وامتداداته" in pre and "أوبنتو 22.04" in pre
+report("ما وُضع مكانَه بعدُ ناله" in pre and "كطرفيّته وإضافاته" in pre and "أوبنتو 22.04" in pre
        and "anything later put in its place" in pre and "programs Mihrab starts" in pre and "Ubuntu 22.04" in pre,
        "يقول الثمنَ قبل sudo بالعربيّة والإنجليزيّة: المسارُ، وما يشغّله محراب، وأوبنتو 22.04", pre)
 report("كلمةَ مرور حسابك" in pre and "Ctrl+C" in pre, "ويقول قبل sudo إنّ كلمةَ المرور تُطلب وكيف يُلغى", pre)

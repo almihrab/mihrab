@@ -468,9 +468,23 @@ def _render_md(src, path_hint, _parts, base):
         m = re.match(r"^(#{2,3})\s+(.+)$", stripped)
         if m:
             lvl, txt = len(m.group(1)), m.group(2).strip()
+            # ‏`{قديم: مرساة}` بعد عنوانٍ أُعيدت تسميتُه: مرساتُه السابقةُ تبقى تعمل، فإصداراتٌ شُحنت تحمل
+            # رابطَها [BR-15]. والفهرسُ والبحثُ يريان العنوانَ وحدَه.
+            old = ""
+            alias = re.match(r"^(.*\S)\s+\{قديم:\s*([^\s{}]+)\s*\}$", txt)
+            if alias:
+                txt, old = alias.group(1), alias.group(2)
+            elif "{قديم" in txt:
+                raise SystemExit("%s: مرساةٌ قديمةٌ لا تُقرأ — تُكتب `## العنوان {قديم: المرساة}`: %s"
+                                 % (path_hint, stripped))
             hid = heading_id(txt)
+            if old:
+                if old in seen_ids:
+                    raise SystemExit("%s: المرساةُ القديمة `%s` معرِّفُ عنوانٍ آخر في الصفحة." % (path_hint, old))
+                seen_ids.add(old)
+                old = '<a id="%s"></a>' % html.escape(old)
             headings.append((lvl, hid, txt))
-            out.append('<h%d id="%s">%s</h%d>' % (lvl, hid, inline(txt), lvl))
+            out.append('<h%d id="%s">%s%s</h%d>' % (lvl, hid, old, inline(txt), lvl))
             i += 1
             continue
 
@@ -679,11 +693,16 @@ _GLOSSARY_CACHE = None
 
 
 def glossary_aliases(text):
-    """بدائلُ المسرد الممنوعةُ لكلّ مصطلحٍ معتمَدٍ ورد في النصّ — لفهرس البحث وحدَه.
+    """بدائلُ المسرد لكلّ مصطلحٍ معتمَدٍ ورد في النصّ — لفهرس البحث وحدَه: الممنوعةُ (`forbidden`)، وما ليس
+    ممنوعًا لأنّ له معنًى آخر ويبحث به القارئ (`search`، مثل «الامتدادات» للإضافات [BR-15]).
 
     والكلمةُ المفردةُ المنتهيةُ بتاءٍ مربوطة تُلحَق بجمعها السالم (‏«الإضافة» ⇐
     «الإضافات»): ما على الشاشة جمعٌ في الغالب (عنوانُ الشريط الجانبيّ)، والبحثُ
-    مطابقةُ نصٍّ لا صرف. ولا يُجمَع المركَّب ولا ما لا ينتهي بالتاء."""
+    مطابقةُ نصٍّ لا صرف. ولا يُجمَع المركَّب ولا ما لا ينتهي بالتاء. والمعتمَدُ كذلك يُعرَف بجمعه: عنوانُ الصفحة
+    «الإضافات» لا «الإضافة»."""
+    def plural(w):
+        return w[:-1] + "ات" if " " not in w and w.endswith("ة") else w
+
     global _GLOSSARY_CACHE
     if _GLOSSARY_CACHE is None:
         gpath = os.path.join(DATA, "glossary.json")
@@ -691,16 +710,13 @@ def glossary_aliases(text):
         if os.path.isfile(gpath):
             with open(gpath, encoding="utf-8") as f:
                 terms = json.load(f).get("terms", [])
-        _GLOSSARY_CACHE = [(t["ar"], t.get("forbidden", [])) for t in terms if t.get("forbidden")]
+        _GLOSSARY_CACHE = [(t["ar"], t.get("forbidden", []) + t.get("search", [])) for t in terms]
     out = []
     for ar, forbidden in _GLOSSARY_CACHE:
-        if ar not in text:
+        if ar not in text and plural(ar) not in text:
             continue
         for w in forbidden:
-            if w not in out:
-                out.append(w)
-            if " " not in w and w.endswith("ة"):
-                plural = w[:-1] + "ات"
-                if plural not in out:
-                    out.append(plural)
+            for form in (w, plural(w)):
+                if form not in out:
+                    out.append(form)
     return " ".join(out)

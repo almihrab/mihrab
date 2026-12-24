@@ -4,6 +4,7 @@
 نُقل من lint_checks/langpack.py [TST-04]: شرطٌ على كلّ صفحةٍ يطابقها النمط لا على ملفٍّ واحد، فهو قاعدة.
 يكتشفه L0 (‏`_discover`) بلا سطرِ استيراد.
 """
+import ast
 import glob
 import json
 import os
@@ -69,3 +70,73 @@ def _docs_glossary_respected():
                 if wrong in text:
                     bad.append(f"{fn}: «{wrong}» ⇐ المعتمد «{t['ar']}» (أو اقتبس نصَّ الشاشة بحرفه بين «»)")
     assert not bad, "مصطلحاتٌ خارج المسرد:\n    " + "\n    ".join(bad)
+
+
+# «الامتداد» في نصوص الموقع لامتداد الملفّ وحدَه. وهذه مواضعُه كلُّها: (الملفّ، ما حول الكلمة).
+_FILE_EXT_TEXT = (
+    ("site/content/folders.md", "ملفًّا بامتداد `.code-workspace`"),
+    ("site/content/intellisense.md", "امتدادُ ملفٍّ غيرُ معروفٍ يعني لا خادم"),
+    ("site/content/start.md", "الامتدادُ الذي تختاره عند الحفظ"),
+    ("site/data/site.json", "احفظه بامتداد لغته"),
+)
+# وما ليس نثرًا: مرساةُ عنوانٍ أُعيدت تسميتُه، في سطر العنوان وحدَه (في غيره يراها القارئ حرفيًّا).
+_OLD_ANCHOR = re.compile(r"^(#{2,3}\s.*?)\{قديم:[^{}]*\}", re.M)
+_MARKS = re.compile("[\u064b-\u0652]")
+_JSON_TEXT = ("network.json", "site/data/site.json", "site/data/keybindings.json",
+              *(f"extensions/mihrab-{n}/package.json" for n in ("icons", "shell", "themes", "welcome")))
+_PY_TEXT = ("site/sitegen/data.py", "site/sitegen/pages.py", "site/sitegen/privacy.py", "site/sitegen/signing.py",
+            "site/sitegen/templates.py")
+# ما تُولَّد منه صفحةُ سياسة التوقيع (‏DOC_REL في site/sitegen/signing.py): خارجَ site/ فلا يبلغه النمط.
+_SIGNING_DOC = "docs/سياسة-توقيع-الشيفرة.md"
+
+
+def _json_shown(node):
+    """نصوصُ JSON إلّا مفاتيحَ التعليق."""
+    if isinstance(node, dict):
+        return [s for k, v in node.items() if not str(k).startswith("_") for s in _json_shown(v)]
+    if isinstance(node, list):
+        return [s for v in node for s in _json_shown(v)]
+    return [node] if isinstance(node, str) else []
+
+
+def _py_shown(src):
+    """نصوصُ بايثون إلّا نصوصَ التوثيق (تعبيرٌ وحدَه في سطره)."""
+    tree = ast.parse(src)
+    docs = {id(n.value) for n in ast.walk(tree) if isinstance(n, ast.Expr)}
+    return [n.value for n in ast.walk(tree)
+            if isinstance(n, ast.Constant) and isinstance(n.value, str) and id(n) not in docs]
+
+
+@check("الموقعُ وREADME وبياناتُ إضافاتنا: «الامتداد» لامتداد الملفّ وحدَه، وما يُثبَّت من السوق «إضافة» [BR-15]",
+       pattern=PATTERN, reads=["README.md", _SIGNING_DOC, *_JSON_TEXT, *_PY_TEXT])
+def _site_extension_word():
+    """المسردُ لا يمنع «الامتداد» لأنّه صحيحٌ لامتداد الملفّ، فتُعلَن مواضعُه الصحيحة هنا وما سواها خطأ.
+    صفحةُ الخصوصيّة تُولَّد من `network.json`، فنصوصُها منه، وصفحةُ سياسة التوقيع من `_SIGNING_DOC`. والحكمُ بلا حركات: «امْتداد» كلمةٌ نفسُها."""
+    assert _py_shown('"""امتداد"""\nx = "امتدادٌ"\n') == ["امتدادٌ"], "نصُّ التوثيق يُعدّ نصًّا، أو نصٌّ يُسقَط"
+    assert _json_shown({"_comment": "امتداد", "a": ["ب"]}) == ["ب"], "التعليقُ يُعدّ نصًّا، أو نصٌّ يُسقَط"
+
+    assert _OLD_ANCHOR.sub(r"\1", "## أ {قديم: امتداد}\nب {قديم: امتداد}") == "## أ \nب {قديم: امتداد}", (
+        "المرساةُ القديمة تُتخطّى في سطر العنوان وحدَه")
+
+    def _text(rel):
+        with open(os.path.join(ROOT, *rel.split("/")), encoding="utf-8") as f:
+            return f.read()
+    pages = sorted(os.path.relpath(p, ROOT).replace(os.sep, "/")
+                   for p in glob.glob(os.path.join(ROOT, *PATTERN.split("/"))))
+    shown = {rel: _OLD_ANCHOR.sub(r"\1", _text(rel)) for rel in [*pages, "README.md", _SIGNING_DOC]}
+    shown.update({rel: "\n".join(_json_shown(json.loads(_text(rel)))) for rel in _JSON_TEXT})
+    shown.update({rel: "\n".join(_py_shown(_text(rel))) for rel in _PY_TEXT})
+
+    shown = {rel: _MARKS.sub("", text) for rel, text in shown.items()}
+    allowed = [(rel, _MARKS.sub("", s)) for rel, s in _FILE_EXT_TEXT]
+    stale = [f"{rel}: «{s}»" for rel, s in allowed if s not in shown.get(rel, "")]
+    assert not stale, "مواضعُ في _FILE_EXT_TEXT لم تعد في ملفّاتها، فحدِّثها:\n       " + "\n       ".join(stale)
+    bad = []
+    for rel, text in shown.items():
+        for r, s in allowed:
+            if r == rel:
+                text = text.replace(s, "")
+        bad += [f"{rel}: …{text[max(0, m.start() - 30):m.end() + 20]}…".replace("\n", " ")
+                for m in re.finditer("امتداد", text)]
+    assert not bad, ("«امتداد» لغير امتداد الملفّ (ما يُثبَّت من السوق «إضافة»؛ وامتدادُ الملفّ يُعلَن في "
+                     "_FILE_EXT_TEXT):\n       " + "\n       ".join(bad))
