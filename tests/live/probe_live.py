@@ -415,6 +415,15 @@ def q10_app(web):
         notes.append("ℹ️  ‏`@` في المسار يحوّله المضيفُ إلى `%%40` (‏%d) — رحلةٌ يتبعها المتصفّح [DEP-03]" % st)
         st, hd, _ = get(APP + "/" + APP_NM, "HEAD")
     check(st == 200, "‏%s ⇒ %d [DEP-03]" % (APP_NM, st))
+    # ‏[WEB-30] حزمةُ اللغة التي يسمّيها `boot.js` تُخدَم: بدونها تُطلَب ترجمةُ كلِّ إضافةٍ مدمجةٍ من لا شيء.
+    st, _hd, body = get(APP + "/extensions/language-pack-ar/package.json", follow=False)
+    try:
+        locs = (json.loads(body.decode("utf-8-sig")).get("contributes") or {}).get("localizations") or [] if st == 200 else []
+    except (ValueError, AttributeError):
+        locs = []
+    check(any(isinstance(l, dict) and l.get("languageId") == "ar" for l in locs),
+          "‏%s/extensions/language-pack-ar/package.json ⇒ %d، بلا localizations للعربيّة — ترجماتُ الإضافات المدمجة "
+          "لا مصدرَ لها في المتصفّح [WEB-30]" % (APP, st))
     st, _hd, body = get(APP + "/" + app_host.WITNESS, follow=False)
     try:
         live = json.loads(body.decode("utf-8")) if st == 200 else None

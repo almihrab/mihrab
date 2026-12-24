@@ -1,0 +1,82 @@
+diff --git a/src/vs/base/common/product.ts b/src/vs/base/common/product.ts
+index 2c732eb..c467736 100644
+--- a/src/vs/base/common/product.ts
++++ b/src/vs/base/common/product.ts
+@@ -132,6 +132,12 @@ export interface IProductConfiguration {
+ 	readonly webviewContentExternalBaseUrlTemplate?: string;
+ 	readonly target?: string;
+ 	readonly nlsCoreBaseUrl?: string;
++	/**
++	 * URL of a language pack shipped with the web build, `{language}` standing for the display language:
++	 * the browser reads the translations of built-in extensions from its `package.json` and files, and does
++	 * not look for a language pack in the extension gallery. Absent, the gallery is queried.
++	 */
++	readonly builtInExtensionsLanguagePackUrlTemplate?: string;
+ 	/** Build-time hash of the commit and core NLS tables used to identify translated-message caches. */
+ 	readonly nlsMetadataHash?: string;
+ 
+diff --git a/src/vs/platform/languagePacks/browser/languagePacks.ts b/src/vs/platform/languagePacks/browser/languagePacks.ts
+index b0b64c6..6b9bc05 100644
+--- a/src/vs/platform/languagePacks/browser/languagePacks.ts
++++ b/src/vs/platform/languagePacks/browser/languagePacks.ts
+@@ -9,18 +9,28 @@ import { IExtensionGalleryService } from '../../extensionManagement/common/exten
+ import { IExtensionResourceLoaderService } from '../../extensionResourceLoader/common/extensionResourceLoader.js';
+ import { ILanguagePackItem, LanguagePackBaseService } from '../common/languagePacks.js';
+ import { ILogService } from '../../log/common/log.js';
++import { IExtensionManifest } from '../../extensions/common/extensions.js';
++import { IProductService } from '../../product/common/productService.js';
+ 
+ export class WebLanguagePacksService extends LanguagePackBaseService {
+ 	constructor(
+ 		@IExtensionResourceLoaderService private readonly extensionResourceLoaderService: IExtensionResourceLoaderService,
+ 		@IExtensionGalleryService extensionGalleryService: IExtensionGalleryService,
+-		@ILogService private readonly logService: ILogService
++		@ILogService private readonly logService: ILogService,
++		@IProductService private readonly productService: IProductService
+ 	) {
+ 		super(extensionGalleryService);
+ 	}
+ 
+ 	async getBuiltInExtensionTranslationsUri(id: string, language: string): Promise<URI | undefined> {
+ 
++		// A build that ships its own language pack names it: the translations come from there, and the gallery is
++		// not asked for a language pack published by someone else. Not falling back to the gallery is deliberate.
++		const languagePackUrlTemplate = this.productService.builtInExtensionsLanguagePackUrlTemplate;
++		if (languagePackUrlTemplate) {
++			return this.getShippedTranslationsUri(URI.parse(languagePackUrlTemplate.replace('{language}', language)), id, language);
++		}
++
+ 		const queryTimeout = new CancellationTokenSource();
+ 		setTimeout(() => queryTimeout.cancel(), 1000);
+ 
+@@ -70,6 +80,30 @@ export class WebLanguagePacksService extends LanguagePackBaseService {
+ 		return URI.joinPath(uri, translation.path);
+ 	}
+ 
++	private readonly shippedLanguagePacks = new Map<string, Promise<IExtensionManifest | undefined>>();
++
++	private async getShippedTranslationsUri(languagePack: URI, id: string, language: string): Promise<URI | undefined> {
++		const key = languagePack.toString();
++		let manifest = this.shippedLanguagePacks.get(key);
++		if (!manifest) {
++			// Read once per language: a missing or broken pack is a deployment error, warned about once and
++			// remembered for the session (a transient failure too), rather than retried for every extension.
++			manifest = this.extensionResourceLoaderService.readExtensionResource(URI.joinPath(languagePack, 'package.json'))
++				.then(content => JSON.parse(content) as IExtensionManifest)
++				.catch(err => {
++					this.logService.warn(`Cannot read the language pack shipped for language ${language} at ${languagePack.toString()}`, err);
++					return undefined;
++				});
++			this.shippedLanguagePacks.set(key, manifest);
++		}
++		const translation = (await manifest)?.contributes?.localizations?.find(l => l.languageId === language)?.translations.find(t => t.id === id);
++		if (!translation) {
++			this.logService.trace(`No translation found for id '${id}' in the shipped language pack`);
++			return undefined;
++		}
++		return URI.joinPath(languagePack, translation.path);
++	}
++
+ 	// Web doesn't have a concept of language packs, so we just return an empty array
+ 	getInstalledLanguages(): Promise<ILanguagePackItem[]> {
+ 		return Promise.resolve([]);

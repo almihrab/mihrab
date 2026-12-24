@@ -141,6 +141,10 @@ APPLY_STEPS = [
     # ‏043 ⇐ المقترح م-٦٥ [QI-01]: مربّعُ البحث يفتح تحت الفأرة التي نقرت مركزَ الأوامر، وصندوقُ الإدخال ذو السجلّ يجعل عبارتَه الإرشاديّة
     # تلميحًا عند الفأرة: فبعد مهلة التلميح تظهر العبارةُ الظاهرةُ أصلًا مرّةً ثانيةً فوق أوّل خيار. التلميحُ الفارغ لا يُرسَم.
     ("diff", "patches/core/043-quick-input-placeholder-hover.patch", None),
+    # ‏048 ⇐ المقترح م-٧٥ [WEB-30]: في المتصفّح تُطلَب ترجماتُ الإضافات المدمجة من حزمة لغةٍ يجدها البحثُ في السوق (‏`tag:"lp-ar"`)،
+    # أي حزمةِ طرفٍ ثالثٍ على Open VSX لا حزمتِنا. ومفتاحُ المنتَج `builtInExtensionsLanguagePackUrlTemplate` يسمّي حزمةً مشحونةً مع
+    # بناء الويب، فتُقرأ ترجماتُها منها، ولا يُسأل السوق.
+    ("diff", "patches/core/048-web-shipped-language-pack.patch", None),
     ("patcher", "build/patch_welcome_rtl.py",
      "src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.ts"),
     # ‏[SIGN-04] لوحُ الترحيب لا يطلب `announcements-extra.json` (شيفرةُ رقعة VSCodium ‏00-community-add-announcements)،
@@ -389,6 +393,7 @@ DIFF_PROPOSED_TO = {
     "patches/core/041-content-widget-exact-rtl.patch": PROPOSED_MICROSOFT,
     "patches/core/042-terminal-hint-width.patch": PROPOSED_MICROSOFT,
     "patches/core/043-quick-input-placeholder-hover.patch": PROPOSED_MICROSOFT,
+    "patches/core/048-web-shipped-language-pack.patch": PROPOSED_MICROSOFT,
 }
 
 # طبقة الأنماط (تُفحَص في L0/L2 لا L1):

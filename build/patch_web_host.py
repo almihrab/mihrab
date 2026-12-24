@@ -122,6 +122,37 @@ def _gallery_resource_errors(gallery):
                     " ".join(missing) + " — المنبعُ يملأ الأربعةَ كلَّها [WEB-28]")
     return errs
 
+# ── [WEB-30] ترجماتُ الإضافات المدمجة من حزمتنا المشحونة ──
+# ‏`boot.js` يسمّي `extensions/language-pack-{language}` من هذه الشجرة (رقعةُ 048)، ولا يُسأل السوق. فحزمةٌ
+# غائبةٌ أو بلا لغة الواجهة أو بملفٍّ مذكورٍ لا وجودَ له: كلُّ إضافةٍ مدمجةٍ تنشط تطلب ما لا يُخدَم، بلا رسالةٍ يراها أحد.
+LANGUAGE_PACK_DIR = "extensions/language-pack-{language}"
+
+
+def _language_pack_errors(web, language):
+    """عيوبُ حزمة اللغة المشحونة في شجرةٍ مبنيّة، كما يقرؤها المتصفّح [WEB-30]."""
+    rel = LANGUAGE_PACK_DIR.replace("{language}", str(language))
+    root = os.path.join(web, *rel.split("/"))
+    try:
+        man = json.loads(open(os.path.join(root, "package.json"), encoding="utf-8-sig").read())
+    except (OSError, ValueError) as e:
+        return [rel + "/package.json غيرُ مقروء (" + type(e).__name__ + ") — ترجماتُ الإضافات المدمجة "
+                "لا مصدرَ لها في المتصفّح [WEB-30]"]
+    locs = [l for l in ((man.get("contributes") or {}).get("localizations") or [])
+            if isinstance(l, dict) and l.get("languageId") == language]
+    if not locs:
+        return [rel + "/package.json بلا localizations للغة " + repr(language) + " [WEB-30]"]
+    errs = []
+    for t in locs[0].get("translations") or []:
+        if not isinstance(t, dict):
+            errs.append(rel + ": عنصرٌ في translations ليس كائنًا (" + repr(t)[:40] + ") [WEB-30]")
+            continue
+        path = str(t.get("path") or "")
+        if not os.path.isfile(os.path.join(root, *[x for x in path.split("/") if x not in ("", ".")])):
+            errs.append(rel + ": ترجمةُ " + str(t.get("id")) + " تشير إلى " + path +
+                        " وليس في الشجرة — طلبٌ يقبض 404 عند كلّ تنشيط [WEB-30]")
+    return errs
+
+
 # الأيقونات: (اسمُ الهدف في الشجرة, مصدرُه في المستودع)
 # ── [WEB-07] ما لا يُقرأ لا يُشحَن ─────────────────────────────────────────────
 # ‏`out/nls.metadata.json` بياناتُ بناءٍ لا بياناتُ تشغيل: صفرُ إشاراتٍ إليه في
@@ -432,6 +463,8 @@ def verify(web):
             if "crossorigin" not in m.group(0):
                 errs.append("‏تبكيرُ خطٍّ بلا `crossorigin` — يُنزّل الخطُّ مرّتَين "
                             "والمظهرُ سليم [WEB-10]")
+
+    errs.extend(_language_pack_errors(web, _read_overrides().get("defaultLocale")))
 
     mpath = os.path.join(web, "manifest.json")
     try:

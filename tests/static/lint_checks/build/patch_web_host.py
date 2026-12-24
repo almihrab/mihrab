@@ -274,3 +274,77 @@ def _web_gallery_resources():
             src = _read(p).replace("\r\n", "\n")  # نسخةُ عملٍ بـCRLF على ويندوز: الإبرُ بـ\n
             for n in needles:
                 assert n in src, f"{rel}: لا «{n.strip()}» — المنبعُ غيّر كيف يقرأ resourceUrlTemplate أو يملؤه"
+
+
+# ── [WEB-30] ترجماتُ الإضافات المدمجة في المتصفّح من حزمتنا المشحونة، لا من حزمةٍ يجدها البحثُ في السوق
+@check("‏boot.js يسمّي حزمةَ اللغة المشحونة (رقعةُ 048)، والحزمةُ في المستودع كاملة، و‎--verify‎ يرفض حزمةً غائبةً أو ناقصة [WEB-30]",
+       subject="build/patch_web_host.py",
+       reads=["web/boot.js", "product-overrides/product.json", "extensions/language-pack-ar/package.json",
+              "patches/core/048-web-shipped-language-pack.patch",
+              "tests/apply/snapshot/src/vs/platform/languagePacks/browser/languagePacks.ts"])
+def _web_shipped_language_pack():
+    import contextlib
+    import io
+    import tempfile
+    W = _web_host_mod()
+    key = "builtInExtensionsLanguagePackUrlTemplate"
+    # (1) ‏boot.js يملأ المفتاحَ من أصل الصفحة إلى المجلّد الذي يفحصه ‎--verify‎ نفسِه.
+    boot = _read(os.path.join(ROOT, "web", "boot.js"))
+    line = key + ": new URL('extensions/', location.href).href + 'language-pack-{language}'"
+    assert line in boot, f"web/boot.js بلا «{line}» — المتصفّحُ يسأل السوقَ عن حزمة لغةٍ فتجيب حزمةُ طرفٍ ثالث [WEB-30]"
+    assert W.LANGUAGE_PACK_DIR == "extensions/language-pack-{language}", \
+        f"LANGUAGE_PACK_DIR = {W.LANGUAGE_PACK_DIR!r} ≠ ما يسمّيه boot.js — ‎--verify‎ يفحص مجلّدًا لا يُقرأ"
+    # (2) والحزمةُ في المستودع كما ستُشحن: لغةُ الواجهة فيها، وكلُّ ملفٍّ تذكره موجود.
+    lang = W._read_overrides().get("defaultLocale")
+    assert lang == "ar", f"product-overrides: defaultLocale = {lang!r}"
+    errs = W._language_pack_errors(ROOT, lang)
+    assert not errs, "حزمةُ اللغة في المستودع: " + " · ".join(errs[:3])
+    # (3) ‎--verify‎ يرفض: حزمةً غائبة، وحزمةً بلا لغة الواجهة، وترجمةً تشير إلى ملفٍّ غائب — كلٌّ برسالته.
+    with tempfile.TemporaryDirectory() as t:
+        pack = os.path.join(t, "extensions", "language-pack-ar")
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
+            W.verify(t)
+        assert "language-pack-ar/package.json غيرُ مقروء" in err.getvalue(), \
+            "‎--verify‎ يقبل شجرةً بلا حزمة اللغة التي يسمّيها boot.js [WEB-30]"
+        os.makedirs(os.path.join(pack, "translations"))
+        def _write(locs):
+            with open(os.path.join(pack, "package.json"), "w", encoding="utf-8") as f:
+                json.dump({"contributes": {"localizations": locs}}, f)
+        _write([{"languageId": "fr", "translations": []}])
+        assert any("بلا localizations للغة 'ar'" in e for e in W._language_pack_errors(t, "ar")), \
+            "حزمةٌ بلا لغة الواجهة تمرّ [WEB-30]"
+        _write([{"languageId": "ar", "translations": [
+            {"id": "vscode.git-base", "path": "./translations/vscode.git-base.i18n.json"},
+            {"id": "vscode.emmet", "path": "./translations/vscode.emmet.i18n.json"}]}])
+        with open(os.path.join(pack, "translations", "vscode.git-base.i18n.json"), "w", encoding="utf-8") as f:
+            f.write("{}")
+        got = W._language_pack_errors(t, "ar")
+        assert len(got) == 1 and "ترجمةُ vscode.emmet" in got[0], f"ترجمةٌ إلى ملفٍّ غائبٍ لا تُبلَّغ وحدَها: {got}"
+        # وملفُّ package.json معطوبٌ يُبلَّغ ولا يُسقط ‎--verify‎ بتتبّع.
+        with open(os.path.join(pack, "package.json"), "w", encoding="utf-8") as f:
+            f.write("{")
+        got = W._language_pack_errors(t, "ar")
+        assert len(got) == 1 and "غيرُ مقروء (JSONDecodeError)" in got[0], f"package.json معطوب: {got}"
+        # وعنصرٌ ليس كائنًا يُبلَّغ ولا يُسقط ‎--verify‎ بتتبّع.
+        _write([{"languageId": "ar", "translations": ["vscode.emmet"]}])
+        got = W._language_pack_errors(t, "ar")
+        assert len(got) == 1 and "ليس كائنًا" in got[0], f"عنصرٌ غريبٌ في translations: {got}"
+    # (4) والرقعةُ تصيب الموضعَ الذي يسأل السوق: في المنبع (اللقطة) السؤالُ نفسُه، وفي الرقعة المفتاحُ يسبقه بلا رجوعٍ إليه.
+    snap = _read(os.path.join(ROOT, "tests", "apply", "snapshot", "src", "vs", "platform", "languagePacks", "browser", "languagePacks.ts"))
+    for n in ("async getBuiltInExtensionTranslationsUri(id: string, language: string)", 'text: `tag:"lp-${language}"`'):
+        assert n in snap, f"اللقطة: لا «{n}» — المنبعُ غيّر كيف يجد حزمةَ اللغة في المتصفّح؛ أعِد قياسَ الرقعة 048"
+    patch = _read(os.path.join(ROOT, "patches", "core", "048-web-shipped-language-pack.patch"))
+    for n in ("+\treadonly " + key + "?: string;",
+              "+\t\tconst languagePackUrlTemplate = this.productService." + key + ";",
+              "+\t\t\treturn this.getShippedTranslationsUri(",
+              # ‏`.then(ok, err)` لا يلتقط ما يرميه `JSON.parse` في الأوّل: حزمةٌ فاسدةٌ تبقى وعدًا مرفوضًا بلا تحذير.
+              "+\t\t\t\t.then(content => JSON.parse(content) as IExtensionManifest)\n+\t\t\t\t.catch(err => {"):
+        assert n in patch, f"الرقعة 048: لا «{n.strip('+').strip()}» [WEB-30]"
+    # والفرعُ قبل سؤال السوق في الدالّة، وما تضيفه الرقعةُ لا يسأل السوقَ في أيّ موضع: لا رجوعَ إليه من داخل الفرع.
+    _key_at = patch.find("+\t\tconst languagePackUrlTemplate")
+    _query_at = patch.find("\t\tconst queryTimeout = new CancellationTokenSource();")
+    assert 0 <= _key_at < _query_at, "الرقعة 048: فرعُ الحزمة المشحونة ليس قبل سؤال السوق في getBuiltInExtensionTranslationsUri [WEB-30]"
+    _added = [ln for ln in patch.splitlines() if ln.startswith("+") and not ln.startswith("+++")]
+    _asks = [ln for ln in _added if "extensionGalleryService" in ln or "query(" in ln]
+    assert not _asks, f"الرقعة 048 تضيف سؤالًا للسوق: {_asks[0].strip()} [WEB-30]"

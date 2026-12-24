@@ -260,6 +260,96 @@
     "why": "[WEB-28] عنوانٌ ينقصه رمزٌ يمرّ: المنبعُ يملأ الأربعةَ، والناقصُ يطلب ملفًّا واحدًا لكلّ إضافة."
   },
   {
+    "id": "web30-pack-any-language",
+    "guardFile": "tests/static/lint_checks/build/patch_web_host.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_web_host",
+    "file": "build/patch_web_host.py",
+    "old": "            if isinstance(l, dict) and l.get(\"languageId\") == language]",
+    "new": "            if isinstance(l, dict)]",
+    "expect": "حزمةٌ بلا لغة الواجهة تمرّ",
+    "why": "[WEB-30] حزمةٌ بلغةٍ أخرى تمرّ، والمتصفّحُ لا يجد فيها ترجمةً للعربيّة."
+  },
+  {
+    "id": "web30-pack-dir-drift",
+    "guardFile": "tests/static/lint_checks/build/patch_web_host.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_web_host",
+    "file": "build/patch_web_host.py",
+    "old": "LANGUAGE_PACK_DIR = \"extensions/language-pack-{language}\"",
+    "new": "LANGUAGE_PACK_DIR = \"extensions/{language}\"",
+    "expect": "LANGUAGE_PACK_DIR = 'extensions/{language}'",
+    "why": "[WEB-30] ‏‎--verify‎ يفحص مجلّدًا غيرَ الذي يسمّيه boot.js: الحزمةُ المقروءة بلا حارس."
+  },
+  {
+    "id": "web30-pack-entry-crash",
+    "guardFile": "tests/static/lint_checks/build/patch_web_host.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_web_host",
+    "file": "build/patch_web_host.py",
+    "old": "        if not isinstance(t, dict):\n            errs.append(",
+    "new": "        if False:\n            errs.append(",
+    "expect": "AttributeError",
+    "why": "[WEB-30] عنصرٌ ليس كائنًا في translations يُسقط ‎--verify‎ بتتبّعٍ بدل رسالة."
+  },
+  {
+    "id": "web30-pack-files-unchecked",
+    "guardFile": "tests/static/lint_checks/build/patch_web_host.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_web_host",
+    "file": "build/patch_web_host.py",
+    "old": "        if not os.path.isfile(os.path.join(root, *[x for x in path.split(\"/\") if x not in (\"\", \".\")])):",
+    "new": "        if False:",
+    "expect": "ترجمةٌ إلى ملفٍّ غائبٍ لا تُبلَّغ",
+    "why": "[WEB-30] ترجمةٌ مذكورةٌ بلا ملفّ تمرّ: طلبٌ يقبض 404 عند كلّ تنشيطٍ لإضافتها."
+  },
+  {
+    "id": "web30-pack-json-crash",
+    "guardFile": "tests/static/lint_checks/build/patch_web_host.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_web_host",
+    "file": "build/patch_web_host.py",
+    "old": "    except (OSError, ValueError) as e:\n        return [rel + \"/package.json غيرُ مقروء",
+    "new": "    except OSError as e:\n        return [rel + \"/package.json غيرُ مقروء",
+    "expect": "JSONDecodeError",
+    "why": "[WEB-30] ‏package.json معطوبٌ في الحزمة يُسقط ‎--verify‎ بتتبّعٍ بدل رسالة."
+  },
+  {
+    "id": "web30-verify-pack-skipped",
+    "guardFile": "tests/static/lint_checks/build/patch_web_host.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_web_host",
+    "file": "build/patch_web_host.py",
+    "old": "    errs.extend(_language_pack_errors(web, _read_overrides().get(\"defaultLocale\")))\n",
+    "new": "",
+    "expect": "‎--verify‎ يقبل شجرةً بلا حزمة اللغة",
+    "why": "[WEB-30] ‏‎--verify‎ لا يفحص الحزمةَ المشحونة: شجرةٌ بلاها تُنشر وكلُّ إضافةٍ مدمجةٍ تطلب ما لا يُخدَم."
+  },
+  {
+    "id": "web30-patch-asks-gallery",
+    "guardFile": "tests/static/lint_checks/build/patch_web_host.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_web_host",
+    "file": "patches/core/048-web-shipped-language-pack.patch",
+    "old": "+\t\t\treturn this.getShippedTranslationsUri(",
+    "new": "+\t\t\tawait this.extensionGalleryService.query({ text: '' }, CancellationToken.None);\n+\t\t\treturn this.getShippedTranslationsUri(",
+    "expect": "الرقعة 048 تضيف سؤالًا للسوق",
+    "why": "[WEB-30] فرعُ الحزمة المشحونة يسأل السوقَ أيضًا: الطلبُ إلى الطرف الثالث يعود ولو قرأنا حزمتَنا."
+  },
+  {
+    "id": "web30-patch-falls-back",
+    "guardFile": "tests/static/lint_checks/build/patch_web_host.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_web_host",
+    "file": "patches/core/048-web-shipped-language-pack.patch",
+    "old": "+\t\t\treturn this.getShippedTranslationsUri(",
+    "new": "+\t\t\tvoid this.getShippedTranslationsUri(",
+    "expect": "الرقعة 048: لا «return this.getShippedTranslationsUri(",
+    "why": "[WEB-30] الرقعةُ تقرأ الحزمةَ ثمّ تمضي إلى السوق: حزمةُ الطرف الثالث تعود."
+  },
+  {
+    "id": "web30-patch-then-swallows",
+    "guardFile": "tests/static/lint_checks/build/patch_web_host.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_web_host",
+    "file": "patches/core/048-web-shipped-language-pack.patch",
+    "old": "+\t\t\t\t.then(content => JSON.parse(content) as IExtensionManifest)\n+\t\t\t\t.catch(err => {",
+    "new": "+\t\t\t\t.then(content => JSON.parse(content) as IExtensionManifest, err => {",
+    "expect": "الرقعة 048: لا «.then(content",
+    "why": "[WEB-30] ‏.then(ok, err) لا يلتقط ما يرميه JSON.parse: حزمةٌ فاسدةٌ تبقى وعدًا مرفوضًا بلا تحذير."
+  },
+  {
     "id": "web28-desktop-gets-key",
     "guardFile": "tests/static/lint_checks/build/patch_web_host.py",
     "guard": "python tests/static/lint_patchers.py --module build.patch_web_host",
@@ -268,5 +358,15 @@
     "new": "    \"serviceUrl\": \"https://open-vsx.org/vscode/gallery\",\n    \"resourceUrlTemplate\": \"https://open-vsx.org/vscode/unpkg/{publisher}/{name}/{version}/{path}\",",
     "expect": "مكانُه هويّةُ الويب وحدَها",
     "why": "[WEB-28] المفتاحُ في المكتبيّ يفتح طلباتِ ترجمةٍ ومواردَ لم تُقَس ولا يذكرها network.json."
+  },
+  {
+    "id": "web30-boot-no-key",
+    "guardFile": "tests/static/lint_checks/build/patch_web_host.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_web_host",
+    "file": "web/boot.js",
+    "old": "      builtInExtensionsLanguagePackUrlTemplate: new URL('extensions/', location.href).href + 'language-pack-{language}'\n",
+    "new": "",
+    "expect": "web/boot.js بلا «builtInExtensionsLanguagePackUrlTemplate",
+    "why": "[WEB-30] ‏boot.js بلا المفتاح: المتصفّحُ يسأل Open VSX عن tag:\"lp-ar\" فتُقرأ الترجماتُ من حزمة طرفٍ ثالث."
   }
 ]

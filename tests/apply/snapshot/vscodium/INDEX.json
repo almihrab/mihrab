@@ -112,6 +112,7 @@
   "src/vs/platform/configuration/common/configuration.ts",
   "src/vs/platform/diagnostics/node/diagnosticsService.ts",
   "src/vs/platform/extensionManagement/common/extensionManagement.ts",
+  "src/vs/platform/languagePacks/browser/languagePacks.ts",
   "src/vs/platform/meteredConnection/common/meteredConnection.config.contribution.ts",
   "src/vs/platform/native/electron-main/nativeHostMainService.ts",
   "src/vs/platform/quickinput/browser/commandsQuickAccess.ts",

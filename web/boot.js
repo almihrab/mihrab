@@ -43,7 +43,14 @@ try {
   const { create } = await import('./out/vs/workbench/workbench.web.main.internal.js');
 
   create(document.body, {
-    productConfiguration: { ...product, linkProtectionTrustedDomains: trusted },
+    productConfiguration: {
+      ...product,
+      linkProtectionTrustedDomains: trusted,
+      // ‏[WEB-30] ترجماتُ الإضافات المدمجة من حزمتنا المشحونة مع هذه الشجرة (رقعةُ 048)، لا من حزمةٍ يجدها البحثُ في
+      // السوق: بلا هذا المفتاح يسأل المنبعُ Open VSX عن `tag:"lp-ar"` فتجيب حزمةُ طرفٍ ثالث. والعنوانُ من أصل الصفحة
+      // لا نصًّا، كأصلِنا في `trusted`. و`{language}` يملؤه المنبع، فيُلحَق نصًّا: ‏`URL` يرمّز القوسين.
+      builtInExtensionsLanguagePackUrlTemplate: new URL('extensions/', location.href).href + 'language-pack-{language}'
+    },
 
     // ── الـwebviews من نطاقٍ مستقلٍّ لا من أصلِنا [WEB-13] ──
     // ⚠️ تركُ هذا فارغًا **لا** يخدمها محلّيًّا: المنبعُ يرتدّ إلى

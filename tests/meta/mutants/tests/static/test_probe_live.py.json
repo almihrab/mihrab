@@ -378,5 +378,15 @@
     "new": "    check(True, \"‏%s/ ⇒ 200",
     "expect": "المحرِّرُ كاملًا على نطاق الإطارات",
     "why": "[WEB-13] قاعدةٌ أوسعُ من `pre/` تخدم المحرِّرَ كاملًا على كلّ اسمٍ تحت نطاق الإطارات: أصلٌ ثالثٌ بتخزينٍ منفصلٍ يُفهرَس، ويشارك أصلَ الإطار الذي يحمل الاسمَ نفسَه."
+  },
+  {
+    "id": "web30-probe-pack-unchecked",
+    "file": "tests/live/probe_live.py",
+    "old": "    check(any(isinstance(l, dict) and l.get(\"languageId\") == \"ar\" for l in locs),",
+    "new": "    check(True,",
+    "expect": "حزمةُ اللغة لا تُخدَم على المحرِّر",
+    "why": "[WEB-30] نشرٌ يُسقط extensions/language-pack-ar يمرّ أخضرَ: ترجماتُ المدمجة بلا مصدرٍ ولا رسالة.",
+    "guardFile": "tests/static/test_probe_live.py",
+    "guard": "python tests/static/test_probe_live.py"
   }
 ]

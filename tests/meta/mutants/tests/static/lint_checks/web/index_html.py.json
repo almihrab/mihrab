@@ -54,8 +54,8 @@
     "guardFile": "tests/static/lint_checks/web/index_html.py",
     "guard": "python tests/static/lint_patchers.py --module web.index_html",
     "file": "web/boot.js",
-    "old": "    productConfiguration: { ...product, linkProtectionTrustedDomains: trusted },",
-    "new": "    productConfiguration: { ...product, nameLong: 'Mihrab', linkProtectionTrustedDomains: trusted },",
+    "old": "      ...product,\n      linkProtectionTrustedDomains: trusted,\n",
+    "new": "      ...product,\n      nameLong: 'Mihrab',\n      linkProtectionTrustedDomains: trusted,\n",
     "expect": "مكتوبٌ حرفيًّا في boot.js",
     "why": "[WEB-04] اسمُ المنتج مكتوبٌ في boot.js هويّةً ثانيةً تفترق عن product-overrides بصمت."
   },

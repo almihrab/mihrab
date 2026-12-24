@@ -39,7 +39,7 @@ REAL_TRANSPORT = pl._transport   # يُستبدل في `run`، ويُسأل وح
 
 bad = ran = 0
 # العددُ ثابت: حالةٌ تسقط من الجدول، أو فرعٌ لا يُبلَغ، يُنقص `ran` والاختبارُ أخضر.
-TOTAL = 70
+TOTAL = 72
 
 
 def report(ok, label, detail=""):
@@ -113,6 +113,7 @@ TREE = {k: v for k, v in json.loads(MANIFEST).items() if k != "_comment"}
 WEB = {"file": "Mihrab-%s-web.tar.gz" % TREE["version"], "size": 10, "sha256": "ab" * 32}
 APP_PAGE = b"<html><title>editor</title></html>"
 NM_AT = "/" + pl.APP_NM.replace("@", "%40")
+PACK = "/extensions/language-pack-ar/package.json"   # [WEB-30]
 
 
 def healthy():
@@ -144,6 +145,7 @@ def healthy():
     r[APP + "/" + pl.APP_NM] = (307, {"Location": NM_AT}, b"")   # كما قِيس في wrangler dev
     r[APP + NM_AT] = (200, {}, b"xterm")
     r[APP + "/" + pl.app_host.WITNESS] = (200, {}, json.dumps(WEB).encode())
+    r[APP + PACK] = (200, {}, json.dumps({"contributes": {"localizations": [{"languageId": "ar", "translations": []}]}}).encode())
     return {"routes": r, "hosts": {HOST, urlsplit(APP).hostname, pl.WEBVIEW_HOST, "github.com", "%s.github.io" % ORG.lower(), "www." + HOST},
             "missing": (404, {}, OURS_404), "cert_days": 60, "cert_error": None, "cert_days_by_host": {},
             "tree": dict(TREE), "strip": {},
@@ -396,6 +398,10 @@ CASES = (
         dict(WEB, file="Mihrab-0.0.1-web.tar.gz")).encode())})),
      "حيًّا: Mihrab-0.0.1-web.tar.gz", "المحرِّرُ يخدم إصدارًا سابقًا (نشرٌ سقط بعد مانيفستٍ جديد)"),
     (web_and(lambda w: w["routes"].pop(APP + "/" + pl.app_host.WITNESS)), "حيًّا: 404", "لا شاهدَ إصدارٍ على المحرِّر"),
+    (web_and(lambda w: w["routes"].pop(APP + PACK)), "language-pack-ar/package.json ⇒ 404",
+     "حزمةُ اللغة لا تُخدَم على المحرِّر [WEB-30]"),
+    (web_and(lambda w: w["routes"].update({APP + PACK: (200, {}, b'{"contributes": {"localizations": [{"languageId": "fr"}]}}')})),
+     "بلا localizations للعربيّة", "حزمةُ اللغة بلا العربيّة [WEB-30]"),
     (lambda w: w["routes"].update({SITE + "/": (200, {"Content-Security-Policy": pl.site_host.CSP + ", default-src *"},
                                                  w["routes"][SITE + "/"][2])}),
      "‏%s/: ‏content-security-policy كما كُتب — حيًّا" % SITE, "سطرُ سياسةٍ ثانٍ على الصفحة الأولى (مجموعًا)"),
