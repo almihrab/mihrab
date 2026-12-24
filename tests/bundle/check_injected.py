@@ -2654,7 +2654,8 @@ def _static_web_extensions():
         why = _help_data_mismatch(base)
         assert not why, f"‏{name}: بياناتُ المساعدة في الشجرة الثابتة: {why} [ON-03]"
 
-    # وجولاتُ الترحيب: الشرطُ `isWeb` هو ما يملأ العمودَ الذي كان خاويًا.
+    # وجولاتُ الترحيب: في الشجرة الثابتة جولةٌ واحدةٌ على الأقلّ لا يحجبها `!isWeb`، فلا يعود العمودُ خاويًا. وشرطُ جولة
+    # المتصفّح نفسُه يحرسه open-tour.test.js [T346].
     wpkg = json.loads(_readtext(os.path.join(exts, "mihrab-welcome", "package.json")))
     walks = wpkg["contributes"]["walkthroughs"]
     web_walks = [w for w in walks if w.get("when") != "!isWeb"]

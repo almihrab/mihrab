@@ -38,5 +38,25 @@
     "new": "  void vscode.commands.executeCommand(OPEN_WALKTHROUGH_CMD, WELCOME_PAGE, false);\n",
     "expect": "صفحةُ الترحيب أوّلًا",
     "why": "الأمران معًا: يعود السباق. [ON-07]"
+  },
+  {
+    "id": "t346-explorer-text-with-server",
+    "guardFile": "extensions/mihrab-welcome/open-tour.test.js",
+    "guard": "node --test extensions/mihrab-welcome/open-tour.test.js",
+    "file": "extensions/mihrab-welcome/package.json",
+    "old": "        \"view\": \"workbench.explorer.emptyView\",\n        \"when\": \"isWeb && !remoteName\",",
+    "new": "        \"view\": \"workbench.explorer.emptyView\",\n        \"when\": \"isWeb\",",
+    "expect": "[T346] ما يقول «محرابٌ في متصفّحك» لا يظهر وخلف الصفحة خادم",
+    "why": "[T346] المستكشفُ يقول «يحرّر ملفّاتِ جهازك، ولا شيءَ يُرفَع» والمجلّداتُ على خادم."
+  },
+  {
+    "id": "t346-web-tour-with-server",
+    "guardFile": "extensions/mihrab-welcome/open-tour.test.js",
+    "guard": "node --test extensions/mihrab-welcome/open-tour.test.js",
+    "file": "extensions/mihrab-welcome/package.json",
+    "old": "        \"id\": \"mihrab.web\",\n        \"when\": \"isWeb && !remoteName\",",
+    "new": "        \"id\": \"mihrab.web\",\n        \"when\": \"isWeb\",",
+    "expect": "[T346] ما يقول «محرابٌ في متصفّحك» لا يظهر وخلف الصفحة خادم",
+    "why": "[T346] جولةُ المتصفّح تظهر وخلف الصفحة خادم، فتقول «بلا خادم» والطرفيّةُ مفتوحةٌ تحتها."
   }
 ]

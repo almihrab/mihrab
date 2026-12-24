@@ -40,3 +40,12 @@ test("نقطتا الدخول تفتحان الجولةَ من هنا، لا ب�
     assert.doesNotMatch(js, /workbench\.action\.openWalkthrough/, `${f} يفتح الجولةَ بلا صفحة الترحيب`);
   }
 });
+
+test("[T346] ما يقول «محرابٌ في متصفّحك» لا يظهر وخلف الصفحة خادم", () => {
+  // الواجهةُ نفسُها قد يكون خلفها خادمُ محراب (تطبيقُ أندرويد مثلًا): ففيها طرفيّةٌ وتشغيل، والمجلّدُ على الخادم. فقولُ الجولة
+  // «بلا خادم»، وقولُ المستكشف «يحرّر ملفّاتِ جهازك»، لا يصحّان هناك.
+  const { viewsWelcome, walkthroughs } = require("./package.json").contributes;
+  const browser = [...viewsWelcome, ...walkthroughs].filter((c) => /متصفّحك/.test(`${c.title ?? ""}${c.contents ?? ""}`));
+  assert.strictEqual(browser.length, 2, "المتوقَّع: ترحيبُ المستكشف وجولةُ المتصفّح");
+  for (const c of browser) assert.strictEqual(c.when, "isWeb && !remoteName", `شرطُ ${c.id ?? c.view}`);
+});

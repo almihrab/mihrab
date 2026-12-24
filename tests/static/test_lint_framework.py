@@ -1010,8 +1010,8 @@ def main():
     rc_mirror, lines_mirror, _e = where_bare("extensions/mihrab-icons")
     cases.append(("‏`--where` بمسارٍ فيه شرطةٌ قصيرة (‏`mihrab-icons`) يجد فحوصَ مجلّد المرآة (‏mihrab_icons) بلا تصريح",
                   rc_mirror == 0 and lines_mirror and all("extensions/mihrab_icons/" in x for x in lines_mirror)))
-    rc_new, _l, err_new = where("Extensions/mihrab-welcome/media")
-    # ‏مجلّدٌ لا يصرّح به فحصٌ ولا بملفٍّ تحته (كان ‏extensions/mihrab-themes/tokens حتّى صار TH-01 يقرؤه في TST-04 5ج).
+    # ‏`where_bare` لا `where`: كلُّ مجلّدٍ يُختار مثالًا يصرّح به فحصٌ يومًا (‏mihrab-themes/tokens في TST-04 5ج، ثمّ هذا في T346).
+    rc_new, _l, err_new = where_bare("Extensions/mihrab-welcome/media")
     # ‏ملفٌّ في المستودع لا فحصَ موضوعُه، ولو قرأه غيرُه (‏patches/manifest.py صار له فحصٌ في مرآته في TST-04 6ب-2،
     # و‏assets/branding/manifest.py في 5هـ-1 فصار مسارُ وحدته يحويه). وشرطُ «مجلّدُ المسار أوّلًا» يقوم على فحصٍ
     # ‏في build/lib يذكر «urls» (‏urls_sh.py) وفحوصٍ خارجه تذكره (‏urls_json.py). وكان المسارُ extensions/mihrab-welcome/extension.js
