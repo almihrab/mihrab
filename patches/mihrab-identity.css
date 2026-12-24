@@ -207,3 +207,9 @@
 .monaco-workbench:where(.mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) div.simple-find-part {
 	border: 1px solid var(--vscode-widget-border, var(--vscode-contrastBorder, var(--vscode-editorWidget-border)));
 }
+/* ومقبضُ عرض مربّع المحرّر ‏[THM-01l]: المنبعُ يملؤه ساكنًا بلون الحافّة نفسِه بعرض نقطتين، فتبدو الحافّةُ من جهته
+   أسمكَ. بلا لونٍ ساكنًا إلّا إن كتب المستخدمُ ‏editorWidget.resizeBorder، ويظهر عند المرور بلون التركيز كما في المنبع. */
+.monaco-workbench.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json .monaco-editor .find-widget .monaco-sash,
+.monaco-workbench.mihrab-mihrab-themes-themes-mihrab-light-color-theme-json .monaco-editor .find-widget .monaco-sash {
+	background-color: var(--vscode-editorWidget-resizeBorder, transparent);
+}

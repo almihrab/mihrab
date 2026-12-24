@@ -200,6 +200,26 @@
     "why": "[T735] المنبعُ يغيّر إخفاءها ولا يُعلم."
   },
   {
+    "id": "thm01l-count-contract-gone",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/manifest.py",
+    "old": "فسحتُه يسارًا [THM-01l]\"",
+    "new": "فسحتُه يسارًا\"",
+    "expect": "لا عقدَ [THM-01l]",
+    "why": "[THM-01l] لو نقل المنبعُ فسحةَ العدّاد بقيت القاعدةُ تعكس ما لم يعد."
+  },
+  {
+    "id": "thm01l-sash-contract-gone",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/manifest.py",
+    "old": "\"مقبضُ مربّع البحث في المحرّر يُملأ ساكنًا بلون الحافّة [THM-01l]\"",
+    "new": "\"مقبضُ مربّع البحث في المحرّر يُملأ ساكنًا بلون الحافّة\"",
+    "expect": "لا عقدَ [THM-01l]",
+    "why": "[THM-01l] عقدُ مقبض المحرّر يسقط عند ترقية المنبع بلا صوت."
+  },
+  {
     "id": "mac04-glass-tahoe-width-mirrored",
     "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
     "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
@@ -690,6 +710,26 @@
     "why": "[T735] الواجهةُ تنزاح 205 على هاتفٍ بالعرض: وقع على المحاكي 2026-12-27."
   },
   {
+    "id": "thm01l-button-keeps-left",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": ".simple-find-part .button {\n\tmargin-left: 0;",
+    "new": ".simple-find-part .button {\n\tmargin-left: 3px;",
+    "expect": "القسم 59 [THM-01l]",
+    "why": "[THM-01l] فسحةُ المنبع اليسرى تبقى مع فسحتنا فتتباعد الأزرار."
+  },
+  {
+    "id": "thm01l-count-glued",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": ".simple-find-part .matchesCount {\n\tpadding-left: 0;\n\tpadding-right: 5px;",
+    "new": ".simple-find-part .matchesCount {\n\tpadding-left: 0;\n\tpadding-right: 0;",
+    "expect": "القسم 59 [THM-01l]",
+    "why": "[THM-01l] العدّادُ يلتصق بحقل البحث."
+  },
+  {
     "id": "tst04-ar03-arabic-face-dropped",
     "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
     "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
@@ -1018,5 +1058,15 @@
     "new": "           for name, css in list(sheets.items())[:1] for s, d, ctx in _rules(css) if re.search(r\"\\.monaco-dialog-box(?!",
     "expect": "الفحصُ لا يرى ارتفاعًا آخرَ",
     "why": "[T629] الفحصُ يقرأ ورقتَنا الأولى وحدَها."
+  },
+  {
+    "id": "thm01l-guard-blind-to-second-rule",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "old": "if \".simple-find-part\" in s and _FC_LAST",
+    "new": "if s in _FC_WANT and _FC_LAST",
+    "expect": "الفحصُ لا يرى قاعدةً أعمقَ تصفّر الفسحة",
+    "why": "[THM-01l] الفحصُ يقرأ محدِّدَيه وحدَهما: قاعدةٌ أعمقُ تلصق العدّادَ ولا تُرى."
   }
 ]

@@ -444,6 +444,13 @@ BUNDLE_MARKERS = [
     ("CSS56: تسميةُ مركز الأوامر بعيدةٌ عن حافّته [RTL-14]", CSS,
      ".monaco-workbench[dir=rtl] .part.titlebar>.titlebar-container>.titlebar-center>.window-title>.command-center"
      " .action-item.command-center-center .action-item.command-center-quick-pick.compact-mode{padding-left:0;padding-right:8px}", 1),
+    # القسم 59 [THM-01l]: فسحةُ العدّاد والأزرار في مربّع بحث الطرفيّة في جهة البداية.
+    ("CSS59: عدّادُ مربّع بحث الطرفيّة بعيدٌ عن الحقل [THM-01l]", CSS,
+     ".monaco-workbench[dir=rtl] .simple-find-part .matchesCount{padding-left:0;padding-right:5px}", 1),
+    ("CSS59: أزرارُ مربّع بحث الطرفيّة [THM-01l]", CSS,
+     ".monaco-workbench[dir=rtl] .simple-find-part .button{margin-left:0;margin-right:3px}", 1),
+    ("ورقةُ الهويّة: مقبضُ مربّع بحث المحرّر بلا خطٍّ ساكنًا [THM-01l]", CSS,
+     "-color-theme-json .monaco-editor .find-widget .monaco-sash{background-color:var(--vscode-editorWidget-resizeBorder, transparent)}", 1),
     # القسم 60 [T602]: الحوارُ بعرض الشاشة الضيّقة، وأزرارُه لا تُقصّ. ما داخل ‎@media‎ لا يدمجه المصغِّرُ بما خارجها.
     ("CSS60: الحوارُ بعرض الشاشة الضيّقة [T602]", CSS, "@media(max-width:500px){html[dir=rtl] .monaco-dialog-box{width:90vw;min-width:0}", 1),
     ("CSS60: صفُّ أزرار الحوار لا ينكمش [T602]", CSS, "html[dir=rtl] .monaco-dialog-box>.dialog-buttons-row{flex-shrink:0}", 1),

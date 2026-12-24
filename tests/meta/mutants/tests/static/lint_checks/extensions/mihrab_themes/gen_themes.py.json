@@ -550,6 +550,26 @@
     "why": "[THM-01k] حافّةٌ في السمة تحيط لوحاتٍ كثيرةً غيرَ مربّع البحث."
   },
   {
+    "id": "thm01l-sash-line-back",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-dark-color-theme.json",
+    "old": "\"simpleFindWidget.sashBorder\": \"#00000000\"",
+    "new": "\"simpleFindWidget.sashBorder\": \"#454545\"",
+    "expect": "simpleFindWidget.sashBorder = #454545 ليس شفّافًا",
+    "why": "[THM-01l] خطُّ مقبض مربّع الطرفيّة يعود ساكنًا في الداكنة."
+  },
+  {
+    "id": "thm01l-shared-sash-in-theme",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-dark-color-theme.json",
+    "old": "\"simpleFindWidget.sashBorder\": \"#00000000\"",
+    "new": "\"simpleFindWidget.sashBorder\": \"#00000000\",\n    \"editorWidget.resizeBorder\": \"#00000000\"",
+    "expect": "editorWidget.resizeBorder مكتوب",
+    "why": "[THM-01l] إخفاءُ مقبض المحرّر من السمة يُخفي مقابضَ المتصفّح المدمج معه."
+  },
+  {
     "id": "tst04-l08b-palette-collapsed",
     "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
     "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
@@ -998,6 +1018,16 @@
     "new": "\"scrollbarSlider.background\": \"#A0947B80\"",
     "expect": "والمكتوبُ في SLIDER_FLOORS",
     "why": "[THM-01k] لونٌ تغيّر ورقمُه المكتوبُ قديم."
+  },
+  {
+    "id": "thm01l-sash-key-missing",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-light-color-theme.json",
+    "old": "    \"simpleFindWidget.sashBorder\": \"#00000000\",\n",
+    "new": "",
+    "expect": "simpleFindWidget.sashBorder = None ليس شفّافًا",
+    "why": "[THM-01l] المفتاحُ يسقط من الفاتحة فيعود رماديُّ المنبع صامتًا."
   },
   {
     "id": "tst04-l08b-semantic-kind-dropped",

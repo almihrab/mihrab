@@ -104,6 +104,10 @@ WB_DARK = {
     # وشفافيّتُها كلِّها ‎50%‎: علاماتُ البحث والتكرار في المسطرة تُرى من تحته. وهي أساسُ مقبض الخريطة المصغّرة (نصفُها في المنبع).
     "scrollbarSlider.background": "#46626E80", "scrollbarSlider.hoverBackground": "#6B889480",
     "scrollbarSlider.activeBackground": "#8DA3AC80",
+    # ‏[THM-01l] مقبضُ عرض مربّع البحث المشترك (الطرفيّةُ والمحادثةُ وصفحاتُ الويب والمتصفّحُ المدمج): خطُّ المنبع الرماديُّ يلاصق
+    # حافّةَ المربّع فتبدو من جهةٍ أسمكَ. بلا لونٍ ساكنًا، ويظهر عند المرور بلون التركيز كبقيّة المقابض. ومقبضُ مربّع المحرّر في
+    # ورقة الهويّة (القسم 36) لا هنا: مفتاحُه ‏editorWidget.resizeBorder يلوّن مقابضَ تغيير حجم الصفحة في المتصفّح المدمج ومقبضَ بحث الدفاتر.
+    "simpleFindWidget.sashBorder": "#00000000",
     "editorWidget.background": "#152530", "editorSuggestWidget.background": "#152530",
     "editorSuggestWidget.selectedBackground": "#204640", "editorHoverWidget.background": "#152530",
     "peekViewEditor.background": "#12212B",
@@ -149,6 +153,7 @@ WB_LIGHT = {
     # المقبضُ كما في الداكنة [THM-01k].
     "scrollbarSlider.background": "#A3977E80", "scrollbarSlider.hoverBackground": "#6E655280",
     "scrollbarSlider.activeBackground": "#4A433680",
+    "simpleFindWidget.sashBorder": "#00000000",
     "editorWidget.background": "#EFE8D8", "editorSuggestWidget.background": "#F1EBDD",
     "editorSuggestWidget.selectedBackground": "#D9E5DC", "editorHoverWidget.background": "#F1EBDD",
     "peekViewEditor.background": "#EFE8D8",

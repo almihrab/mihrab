@@ -490,7 +490,7 @@ GLASS_THEME_FILES = ("mihrab-dark-color-theme.json", "mihrab-light-color-theme.j
 IDENTITY_CLASSES = ("mihrab-welcome-mark", "mihrab-welcome-pattern", "mihrab-welcome-lede")
 
 # أصنافٌ **منبعيّة** تستهدفها ورقةُ الهويّة لتضع علامةَ محراب مكانَ علامة VS Code، أو حافّةَ مربّع البحث
-# في سمتَي محراب [THM-01k] — استثناءٌ معلَنٌ ضيّق من قاعدة
+# ومقبضَ عرضه في سمتَي محراب [THM-01k] [THM-01l] — استثناءٌ معلَنٌ ضيّق من قاعدة
 # «أصنافُنا وحدَها» [VA-05]: كلُّ صنفٍ هنا مثبَّتٌ بعقدٍ في UPSTREAM_CONTRACTS (فلا تصير القاعدةُ خاملةً إن أعاد
 # المنبعُ تسميتَه)، ولقاعدته شاهدٌ فريدٌ لا يعرفه المنبع يبحث عنه L2 في الحزمة (فالصنفُ نفسُه موجودٌ في CSS المنبع
 # ولا يشهد على وصول ورقتنا). (الصنف، شاهدُ L2، ما يضعه)
@@ -1254,6 +1254,26 @@ UPSTREAM_CONTRACTS += [
     ("src/vs/workbench/contrib/terminal/browser/xterm/decorationStyles.ts",
      "element.style.marginLeft = `${scalar * DecorationStyles.MarginLeft}px`;",
      "علامةُ الأمر في الهامش الأيسر بهامشٍ سالبٍ من بداية الحاوية [RTL-16]"),
+]
+# ── مقبضُ عرض مربّع البحث وفسحةُ عدّاده [THM-01l]: السمةُ تُخفي خطَّ مقبض الطرفيّة ساكنًا (‏simpleFindWidget.sashBorder)، والقسمُ
+# 36 من ورقة الهويّة يُخفي خطَّ مقبض المحرّر، والقسمُ 59 من ورقة الاتّجاه ينقل الفسحتين إلى جهة البداية. وظهورُ المقبض عند المرور من المنبع.
+UPSTREAM_CONTRACTS += [
+    ("src/vs/workbench/contrib/codeEditor/browser/find/simpleFindWidget.ts",
+     "collector.addRule(`.monaco-workbench .simple-find-part .monaco-sash { background-color: ${resizeBorderBackground}; border-color: ${resizeBorderBackground} }`);",
+     "مقبضُ مربّع البحث في الطرفيّة: تعبئتُه وحافّتُه بلون simpleFindWidget.sashBorder وحده [THM-01l]"),
+    ("src/vs/editor/contrib/find/browser/findWidget.css",
+     ".monaco-editor .find-widget .monaco-sash {\n\tleft: 0 !important;\n\tbackground-color: var(--vscode-editorWidget-resizeBorder, var(--vscode-editorWidget-border));",
+     "مقبضُ مربّع البحث في المحرّر يُملأ ساكنًا بلون الحافّة [THM-01l]"),
+    ("src/vs/workbench/contrib/browserView/electron-browser/media/browser.css",
+     "background: var(--vscode-editorWidget-resizeBorder, var(--vscode-editorWidget-border));",
+     "المتصفّحُ المدمج يلوّن مقابضَ تغيير حجم الصفحة بـeditorWidget.resizeBorder، فلا تكتبه السمة [THM-01l]"),
+    ("src/vs/base/browser/ui/sash/sash.css",
+     ".monaco-sash.hover:before,\n.monaco-sash.active:before {\n\tbackground: var(--vscode-sash-hoverBorder);",
+     "المقبضُ يظهر عند المرور والسحب بلون sash.hoverBorder [THM-01l]"),
+    ("src/vs/workbench/contrib/codeEditor/browser/find/simpleFindWidget.css",
+     ".monaco-workbench .simple-find-part .matchesCount {\n\twidth: 73px;\n\tmax-width: 73px;\n\tmin-width: 73px;\n\tpadding-left: 5px;",
+     "عدّادُ مربّع البحث في الطرفيّة: فسحتُه يسارًا [THM-01l]"),
+    ("src/vs/workbench/contrib/codeEditor/browser/find/simpleFindWidget.css", ".monaco-workbench .simple-find-part .button {\n\tmin-width: 20px;\n\twidth: 20px;\n\theight: 20px;\n\tline-height: 20px;\n\tdisplay: flex;\n\tflex: initial;\n\tjustify-content: center;\n\tmargin-left: 3px;", "أزرارُ مربّع البحث في الطرفيّة: فسحتُها يسارًا [THM-01l]"),
 ]
 # ── قوائمُ السياق على ماك [MAC-05] (‏build/patch_menu_style.py): مرساةُ المُرقِّع تحرس سطرَ الافتراض، وهذان يحرسان
 # معناه — أنّ 'native' صريحةً تبقى قائمةَ النظام، وأنّ 'custom' يعني قائمةَ محراب حتّى على ماك، وأنّ شريطَ القوائم العلويّ

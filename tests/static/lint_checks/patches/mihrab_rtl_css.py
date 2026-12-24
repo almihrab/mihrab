@@ -4,7 +4,7 @@
 وأيقوناتُ حقلَي بحث الإضافات والإعدادات وسهمُ قوائم الإعدادات في آخرها لا فوق نصّها [RTL-6]، وقيمُ قوائم الإعدادات
 والشيفرةُ في أوصافها باتّجاه محتواها [RTL-7]، وزرُّ إغلاق الحوار في آخره [RTL-9]،
 وعرضُه على الشاشة الضيّقة [T602]، وعنوانُ بطاقة الجولة يلتفّ [RTL-12]،
-وتسميةُ مركز الأوامر بعيدةٌ عن حافّته [RTL-14]، وشاشةُ الطرفيّة قبل شريط التمرير [RTL-16]، ومكدّسُ الخطّ العربيّ للمنصّات الثلاث (القاعدة 20) [AR-03]، والقواعدُ 21
+وتسميةُ مركز الأوامر بعيدةٌ عن حافّته [RTL-14]، وشاشةُ الطرفيّة قبل شريط التمرير [RTL-16]، وعدّادُ مربّع بحث الطرفيّة بعيدٌ عن حقله [THM-01l]، ومكدّسُ الخطّ العربيّ للمنصّات الثلاث (القاعدة 20) [AR-03]، والقواعدُ 21
 إلى 31 (المحايداتُ في القشرة واللوحات والقوائم والإشعارات والتلميحات وشريط العنوان وودجات المحرّر، والأسهمُ الاتّجاهيّة،
 وحشواتُ تسمية الأيقونة)، وكتالوجُ الأيقونات الاتّجاهيّة ‏`patches/directional-icons.json` بالاتّجاهين [DR-06].
 
@@ -480,6 +480,50 @@ def _terminal_clear_of_scrollbar():
         "الفحصُ يعدّ قاعدةً على ما بداخل الشاشة إزاحةً لها [RTL-16]")
     missing = _unpinned("[RTL-16]", _TERM_UPSTREAM)
     assert not missing, f"لا عقدَ [RTL-16] في UPSTREAM_CONTRACTS على {' · '.join(missing)} — لو غيّر المنبعُ الحسابَ أو الأسماءَ بقيت القاعدةُ بلا معنى"
+
+
+# ── [THM-01l] فسحةُ العدّاد والأزرار في مربّع البحث المشترك (الطرفيّةُ وصفحاتُ الويب والمحادثة) في جهة البداية (القسم 59).
+_FC_SEL = '.monaco-workbench[dir="rtl"] .simple-find-part '
+_FC_WANT = {_FC_SEL + ".matchesCount": {"padding-left": "0", "padding-right": "5px"},
+            _FC_SEL + ".button": {"margin-left": "0", "margin-right": "3px"}}
+_FC_UPSTREAM = [("simpleFindWidget.css", ".matchesCount {\n\twidth: 73px;\n\tmax-width: 73px;\n\tmin-width: 73px;\n\tpadding-left: 5px;"),
+                ("simpleFindWidget.css", ".simple-find-part .button {\n\tmin-width: 20px;\n\twidth: 20px;\n\theight: 20px;\n\tline-height: 20px;\n\tdisplay: flex;"
+                                         "\n\tflex: initial;\n\tjustify-content: center;\n\tmargin-left: 3px;"),
+                # ومقبضا العرض (السمةُ وورقةُ الهويّة): عقودُهما هنا مع عقدَي الفسحة، لئلّا يسقط أحدُها عند ترقية المنبع بصمت.
+                ("simpleFindWidget.ts", ".simple-find-part .monaco-sash { background-color:"),
+                ("find/browser/findWidget.css", ".find-widget .monaco-sash {"),
+                ("media/browser.css", "--vscode-editorWidget-resizeBorder"),
+                ("sash/sash.css", ".monaco-sash.hover:before")]
+# العدّادُ (وصنفُ حالته حين لا نتائج) والأزرارُ، أو قاعدةٌ على أبناء المربّع كلِّهم.
+_FC_LAST = re.compile(r"\.(?:matchesCount|no-results|button)(?![\w-])|^(?:div|\*)(?::|$)")
+_FC_PROP = re.compile(r"(?:padding|margin)(?:$|-left|-right|-inline)|all$")
+
+
+def _find_count_errors(css):
+    got = {}
+    for s, d, ctx in _rules(css):
+        if ".simple-find-part" in s and _FC_LAST.search(re.split(r"[\s>+~]+", s)[-1]) and any(_FC_PROP.match(k) for k in d):
+            got.setdefault(s, []).append((d, bool(ctx)))
+    want = {s: [(d, False)] for s, d in _FC_WANT.items()}
+    return [f"«{s}» = {got.get(s)} لا {want.get(s)}" for s in sorted({*got, *want}) if got.get(s) != want.get(s)]
+
+
+@check("عدّادُ مربّع بحث الطرفيّة بعيدٌ عن حقله، والأزرارُ عن العدّاد [THM-01l]",
+       subject="patches/mihrab-rtl.css", reads=["patches/manifest.py"])
+def _find_count_spaced():
+    css = _read(os.path.join(ROOT, M.CSS_PATCH))
+    errs = _find_count_errors(css)
+    assert not errs, f"{M.CSS_PATCH}، القسم 59 [THM-01l]: " + " · ".join(errs)
+    for what, extra in (("ثانيةً بالمحدِّد نفسِه", _FC_SEL + ".matchesCount { padding: 0; }"),
+                        ("أعمقَ تصفّر الفسحة", _FC_SEL + ".monaco-findInput + .matchesCount { padding-right: 0; }"),
+                        ("على العدّاد بلا نتائج", _FC_SEL + ".no-results { padding-right: 0; }"),
+                        ("على أبناء المربّع كلّهم", '.monaco-workbench[dir="rtl"] .simple-find-part > div { margin-right: 0; }'),
+                        ("داخل @media", f"@media print {{ {_FC_SEL}.button {{ margin-right: 0; }} }}")):
+        assert _find_count_errors(css + "\n" + extra + "\n"), f"الفحصُ لا يرى قاعدةً {what} [THM-01l]"
+    calm = css + "\n" + _FC_SEL + ".button.disabled { opacity: 0.5; }\n"
+    assert not _find_count_errors(calm), "الفحصُ يُحمِّر على قاعدةٍ لا تمسّ الفسحة [THM-01l]"
+    missing = _unpinned("[THM-01l]", _FC_UPSTREAM)
+    assert not missing, f"لا عقدَ [THM-01l] في UPSTREAM_CONTRACTS على {' · '.join(missing)} — لو نقل المنبعُ الفسحةَ بقيت القاعدةُ تعكس ما لم يعد"
 
 
 # ‏منقولان من css_layer.py [TST-04]: قصرُ الورقة على RTL، وانعكاسُ محرّر الدمج المقبول.

@@ -67,6 +67,7 @@
     "scrollbarSlider.background": "#46626E80",
     "scrollbarSlider.hoverBackground": "#6B889480",
     "scrollbarSlider.activeBackground": "#8DA3AC80",
+    "simpleFindWidget.sashBorder": "#00000000",
     "editorWidget.background": "#152530",
     "editorSuggestWidget.background": "#152530",
     "editorSuggestWidget.selectedBackground": "#204640",

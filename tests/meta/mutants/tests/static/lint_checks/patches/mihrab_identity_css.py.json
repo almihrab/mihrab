@@ -200,6 +200,36 @@
     "why": "[THM-01k] استثناءُ border: من الحارس لا يُجيز order: نفسَها."
   },
   {
+    "id": "thm01l-editor-sash-dark-only",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_identity_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_identity_css",
+    "file": "patches/mihrab-identity.css",
+    "old": ".monaco-workbench.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json .monaco-editor .find-widget .monaco-sash,\n.monaco-workbench.mihrab-mihrab-themes-themes-mihrab-light-color-theme-json .monaco-editor .find-widget .monaco-sash {",
+    "new": ".monaco-workbench.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json .monaco-editor .find-widget .monaco-sash {",
+    "expect": "محدِّداتُ حافّة مربّع البحث",
+    "why": "[THM-01l] المقبضُ يبقى سميكًا في الفاتحة."
+  },
+  {
+    "id": "thm01l-editor-sash-every-theme",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_identity_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_identity_css",
+    "file": "patches/mihrab-identity.css",
+    "old": ".monaco-workbench.mihrab-mihrab-themes-themes-mihrab-light-color-theme-json .monaco-editor .find-widget .monaco-sash {",
+    "new": ".monaco-workbench .monaco-editor .find-widget .monaco-sash {",
+    "expect": "سمةُ طرفٍ ثالثٍ لا تُمَسّ",
+    "why": "[THM-01l] إخفاءُ المقبض يُفرض على سمات غيرنا."
+  },
+  {
+    "id": "thm01l-editor-sash-ignores-user",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_identity_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_identity_css",
+    "file": "patches/mihrab-identity.css",
+    "old": "\tbackground-color: var(--vscode-editorWidget-resizeBorder, transparent);",
+    "new": "\tbackground-color: transparent;",
+    "expect": "مقبضُ العرض بلا خطٍّ ساكنًا إلّا بلونٍ كتبه المستخدم",
+    "why": "[THM-01l] لونُ المستخدم في editorWidget.resizeBorder يُهمَل."
+  },
+  {
     "id": "tst04-identity-at-rule",
     "guardFile": "tests/static/lint_checks/patches/mihrab_identity_css.py",
     "guard": "python tests/static/lint_patchers.py --module patches.mihrab_identity_css",

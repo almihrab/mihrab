@@ -6,7 +6,7 @@
 وقوسُ محراب مكانَ رمز VS Code في الورقة نفسِها [BR-07]: في خطّ الأيقونات وتبويب المحرّر (القسم 35، الحرفُ مُفرَغ
 والقوسُ بمسار الأصل وحجمِ الحرف ولونِ موضعه، وكلُّ معرّفٍ يرسم حرفَ VS Code له قاعدة)، وفي خانة مؤشّر «يعمل…» (القسم
 34). مسارُ القوس من `assets/branding/sessions/mihrab-sessions-icon.svg`.
-وحافّةُ مربّعَي البحث في سمتَي محراب (القسم 36) [THM-01k].
+وحافّةُ مربّعَي البحث في سمتَي محراب (القسم 36) [THM-01k]، ومقبضُ عرض مربّع المحرّر بلا خطٍّ ساكنًا [THM-01l].
 
 منقولٌ من css_layer.py كما هو، وفحصا القوس من نقطة الدخول [TST-04]؛ يكتشفه L0 (‏`_discover`) بلا سطرِ استيراد.
 تشغيلُه وحدَه: ‏`python tests/static/lint_patchers.py --module patches.mihrab_identity_css` (ثوانٍ)،
@@ -373,12 +373,15 @@ def _chat_arch_css():
 
 
 # ── حافّةُ مربّع البحث في سمتَي محراب [THM-01k]
-@check("ورقةُ الهويّة: حافّةُ مربّعَي البحث في سمتَي محراب وحدَهما، وبلون widget.border إن كتبه المستخدم [THM-01k]",
+@check("ورقةُ الهويّة: حافّةُ مربّعَي البحث في سمتَي محراب وحدَهما، وبلون widget.border إن كتبه المستخدم [THM-01k]، ومقبضُ المحرّر بلا خطٍّ ساكنًا [THM-01l]",
        subject="patches/mihrab-identity.css", reads=["extensions/mihrab-themes/package.json", "patches/manifest.py"])
 def _find_widget_edge():
     # محدِّدُ المربّع المشترك (0,2,1): فوق قاعدة المنبع العامّة، ودون إلغاء المتصفّح المدمج للحافّة (0,3,0) أيًّا كان الترتيب.
     want = {sel for t in _glass_theme_classes().values()
             for sel in (f".monaco-workbench.{t} .monaco-editor .find-widget", f".monaco-workbench:where(.{t}) div.simple-find-part")}
+    # ‏[THM-01l] مقبضُ عرض مربّع المحرّر: بلا خطٍّ ساكنًا، ولونُ المستخدم في ‏editorWidget.resizeBorder أوّلًا.
+    sash = {f".monaco-workbench.{t} .monaco-editor .find-widget .monaco-sash" for t in _glass_theme_classes().values()}
+    want |= sash
     got = {}
     for sel, props in _css_rules(_read(os.path.join(ROOT, M.IDENTITY_CSS)), nested=True):
         for part in (p.strip() for p in sel.split(",")):
@@ -389,7 +392,10 @@ def _find_widget_edge():
         f"محدِّداتُ حافّة مربّع البحث في {M.IDENTITY_CSS} ليست مربّعَي البحث في سمتَي محراب: ناقص "
         f"{sorted(want - set(got))}، زائد {sorted(set(got) - want)} — سمةُ طرفٍ ثالثٍ لا تُمَسّ [THM-01k]")
     edge = {"border": "1px solid var(--vscode-widget-border, var(--vscode-contrastBorder, var(--vscode-editorWidget-border)))"}
-    for part, props in got.items():
+    line = {"background-color": "var(--vscode-editorWidget-resizeBorder, transparent)"}
+    for part in sorted(sash):
+        assert got[part] == line, f"«{part}» = {got[part]} لا {line} — مقبضُ العرض بلا خطٍّ ساكنًا إلّا بلونٍ كتبه المستخدم [THM-01l]"
+    for part, props in ((p, got[p]) for p in sorted(want - sash)):
         assert props == edge, f"«{part}» = {props} لا {edge} — ما كتبه المستخدمُ في widget.border ثمّ contrastBorder أوّلًا، وسُمكُ المنبع كما هو [THM-01k]"
     top = {p.strip() for s, _p in _css_rules(_read(os.path.join(ROOT, M.IDENTITY_CSS))) for p in s.split(",")}
     assert want <= top, f"حافّةُ مربّع البحث تحت شرطِ @: {sorted(want - top)} — لا تُرسَم إلّا أحيانًا [THM-01k]"

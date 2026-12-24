@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """فحوصُ مولِّد سمات محراب `extensions/mihrab-themes/gen_themes.py` وما يكتبه في themes/: مقروئيّةُ التبويبات في سمتَي
 الزجاج، وشريطُ العنوان بلون القشرة، وإطارُ خانة الاختيار في السمات الأربع [RTL-9]، وطبقاتُ التحديد والبحث [THM-01]،
-وشريطا السطر [THM-01c]، وألوانُ محرّر الفروق [THM-01h]، والخيارُ المفعَّل ومقبضُ التمرير [THM-01k]،
+وشريطا السطر [THM-01c]، وألوانُ محرّر الفروق [THM-01h]، والخيارُ المفعَّل ومقبضُ التمرير [THM-01k]، ومقبضُ عرض مربّع البحث [THM-01l]،
 وتباينُ كلّ رمزٍ وتمايزُ اللوحة واشتقاقُ القشرة منها [L0-8ب]، والسماتُ مولَّدةٌ لا مكتوبةٌ بيد وكلُّ لغةٍ تُلوَّن [TH-01].
 
 منقولةٌ كما هي [TST-04]: الأوّلان من css_layer.py، وإطارُ الخانة من checkbox_border.py، والطبقاتُ من editor_layers.py،
@@ -823,13 +823,15 @@ SLIDER = ("scrollbarSlider.background", "scrollbarSlider.hoverBackground", "scro
 # (الحدّ، المقيس) على المحرّر، لكلّ حالة. والسقفُ: مقبضٌ أشدُّ منه ينافس الكودَ بجواره.
 SLIDER_FLOORS = {"dark": ((1.50, 1.58), (2.05, 2.12), (2.55, 2.63)), "light": ((1.45, 1.53), (1.95, 2.03), (2.40, 2.49))}
 SLIDER_CAP = 3.5
+# ‏[THM-01l] مقبضُ عرض مربّع البحث في الطرفيّة بلا لونٍ ساكنًا. ونظيرُه في مربّع المحرّر لا يُكتب: يلوّن مقابضَ المتصفّح المدمج أيضًا.
+FIND_SASH, SHARED_SASH = "simpleFindWidget.sashBorder", "editorWidget.resizeBorder"
 SLIDER_STEP = 1.15       # بين حالةٍ والتي تليها
 SLIDER_ALPHA_MAX = 0x80  # فوقها يحجب المقبضُ علاماتِ المسطرة تحته
 SLIDER_MARKS = {"editorOverviewRuler.findMatchForeground": {"dark": 2.40, "light": 1.88},
                 "editorOverviewRuler.wordHighlightForeground": {"dark": 1.90, "light": 1.82}}
 
 
-@check("سمتا محراب: الخيارُ المفعَّل بلون التركيز، وحافّةُ مربّع البحث تُرى، ومقبضُ التمرير يُرى وتُرى العلاماتُ تحته [THM-01k]",
+@check("سمتا محراب: الخيارُ المفعَّل بلون التركيز، وحافّةُ مربّع البحث تُرى، ومقبضُ التمرير يُرى وتُرى العلاماتُ تحته [THM-01k]، ومقبضُ عرضه بلا خطٍّ ساكنًا [THM-01l]",
        subject="extensions/mihrab-themes/gen_themes.py", reads=["extensions/mihrab-themes/themes"])
 def _option_and_slider():
     fix = "في WB_DARK/WB_LIGHT في extensions/mihrab-themes/gen_themes.py"
@@ -843,6 +845,10 @@ def _option_and_slider():
             errs.append(f"[{name}] ‏widget.border مكتوب — يحيط لوحاتٍ كثيرةً غيرَ مربّع البحث؛ حافّتُه في {M.IDENTITY_CSS} (القسم 36)، فاحذفه {fix}")
         if c[OPTION_BORDER].upper() != c["focusBorder"].upper():
             errs.append(f"[{name}] ‏{OPTION_BORDER} = {c[OPTION_BORDER]} ليس focusBorder ({c['focusBorder']}) — إطارٌ بلونٍ وتعبئةٌ بآخر؛ {fix}")
+        if _rgba(c.get(FIND_SASH, "#454545"))[1] != 0:
+            errs.append(f"[{name}] ‏{FIND_SASH} = {c.get(FIND_SASH)} ليس شفّافًا تمامًا — خطٌّ يلاصق حافّةَ مربّع البحث في الطرفيّة فتبدو أسمكَ [THM-01l]؛ {fix}")
+        if SHARED_SASH in c:
+            errs.append(f"[{name}] ‏{SHARED_SASH} مكتوب — يلوّن مقابضَ المتصفّح المدمج أيضًا؛ مقبضُ مربّع المحرّر في {M.IDENTITY_CSS} (القسم 36) [THM-01l]، فاحذفه {fix}")
         for under, floors in OPTION_ON.items():
             r = _contrast(c[OPTION_BORDER][:7], c[under])
             if r < floors[name]:
