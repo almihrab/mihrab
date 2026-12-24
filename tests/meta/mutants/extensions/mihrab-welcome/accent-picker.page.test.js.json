@@ -1158,5 +1158,115 @@
     "why": "[THM-01c-3] الإطارُ الذي كتبه المستخدمُ لا يُقال، فلا يعرف أنّه لا يمنع الشريطين.",
     "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
     "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
+  },
+  {
+    "id": "thm01i-bidi-broken",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "  .sFind, .sSel { padding: 3px 0; }",
+    "new": "  .sFind, .sSel { padding: 3px 0; display: inline-block; }",
+    "expect": "قاعدةٌ تقطع السطرَ العربيّ",
+    "why": "[THM-01i] الجزءُ الملوَّنُ كتلةٌ فتنقلب كلماتُ التعليق.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
+  },
+  {
+    "id": "thm01i-file-ignored",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "      if (m.sample && typeof m.sample === 'object') { samples = m.sample; paintSample(); }\n",
+    "new": "",
+    "expect": "تغيّرُ الملفّ لا يغيّر المثال",
+    "why": "[THM-01i] حذفُ المستخدم مفتاحَه لا يصل المثال.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
+  },
+  {
+    "id": "thm01i-no-selection",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "<span class=\"sSel\">نصّ محدّد</span>",
+    "new": "نصّ محدّد",
+    "expect": "المثالُ بلا .sSel",
+    "why": "[THM-01i] المثالُ بلا نصٍّ محدّد، والتحديدُ من غرضه.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
+  },
+  {
+    "id": "thm01i-on-accent",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "$('sampleBox').hidden = target !== 'editor' || !c;",
+    "new": "$('sampleBox').hidden = !c;",
+    "expect": "ظاهرٌ على لون التطبيق",
+    "why": "[THM-01i] المثالُ يظهر على لون التطبيق.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
+  },
+  {
+    "id": "thm01i-other-side",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "const c = samples && samples[edTheme];",
+    "new": "const c = samples && samples.dark;",
+    "expect": "لا يتبع السمةَ المختارة",
+    "why": "[THM-01i] المثالُ للداكنة أيًّا اختيرت.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
+  },
+  {
+    "id": "thm01i-read-aloud",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "class=\"sample\" role=\"img\">",
+    "new": "class=\"sample\">",
+    "expect": "صورةٌ لقارئ الشاشة",
+    "why": "[THM-01i] قارئُ الشاشة يقرأ نصَّ المثال كأنّه محتوى.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
+  },
+  {
+    "id": "thm01i-reply-ignored",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "    if (m.sample) { samples = m.sample; paintSample(); }\n",
+    "new": "",
+    "expect": "الردُّ لا يغيّر المثال",
+    "why": "[THM-01i] المثالُ لا يتبع السحب.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
+  },
+  {
+    "id": "thm01i-swapped-backs",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "background: var(--s-find); } .sSel { background: var(--s-selection); }",
+    "new": "background: var(--s-selection); } .sSel { background: var(--s-find); }",
+    "expect": "لونُ الجزء .sFind",
+    "why": "[THM-01i] التحديدُ بلون البحث والبحثُ بلون التحديد.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
+  },
+  {
+    "id": "thm01i-theme-off-hidden",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "$('sampleBox').hidden = target !== 'editor' || !c;",
+    "new": "$('sampleBox').hidden = target !== 'editor' || !c || ED0.themeOff;",
+    "expect": "وسمةُ الواجهة لغير محراب",
+    "why": "[THM-01i] المثالُ يختفي والسمةُ المفتوحةُ لغير محراب، ولا شيءَ غيرُه يُري الكودَ على اللون.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
+  },
+  {
+    "id": "thm01i-unpainted",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "color: var(--s-findText); background",
+    "new": "color: var(--s-text); background",
+    "expect": "هي ما ترسمه الورقة",
+    "why": "[THM-01i] لونُ نصّ النتيجة لا يُرسَم.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
+  },
+  {
+    "id": "thm01i-wraps",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "overflow: hidden; white-space: pre; font",
+    "new": "overflow: hidden; white-space: pre-wrap; font",
+    "expect": "سطرُ المثال ينكسر",
+    "why": "[THM-01i] سطرُ المثال ينكسر في النافذة الضيّقة فيتغيّر ارتفاعُه.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
   }
 ]

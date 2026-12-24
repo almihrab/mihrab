@@ -2043,3 +2043,52 @@ test("[WEB-25] ذاكرةُ النصوع محدودة: الأقدمُ يُطرَ
   // والقيمُ بعد الطرد صحيحةٌ كما قبله.
   assert.strictEqual(A.luminance(hex(0)), luminanceFresh(hex(0)));
 });
+
+test("[THM-01i] ألوانُ مثال الكود بأدوارها هي ما في ملفّ السمة", () => {
+  for (const [name, t] of Object.entries(A.THEMES)) {
+    const th = JSON.parse(fs.readFileSync(path.join(ROOT, "extensions", "mihrab-themes", "themes", `mihrab-${name}-color-theme.json`), "utf8"));
+    // آخرُ قاعدةٍ بالنطاق نفسِه تغلب، كما في VS Code.
+    const token = (scope) => th.tokenColors.filter((r) => [].concat(r.scope).includes(scope) && r.settings.foreground).at(-1).settings.foreground;
+    assert.deepStrictEqual(t.sample, { text: th.colors["editor.foreground"], keyword: token("keyword.control"), fn: token("entity.name.function"),
+      string: token("string"), comment: token("comment") }, name);
+    // بقيّةُ النتائج بألوان الكود ما دامت السمةُ لا تضع هذا المفتاح — وعليه لونُ كلمة البحث في المثال.
+    assert.ok(!("editor.findMatchForeground" in th.colors), `${name}: السمةُ تلوّن نصَّ بقيّة النتائج`);
+  }
+});
+
+test("[THM-01i] مثالُ الكود يعرض ما سيُرسَم: كتلةُ السمة ثمّ أعلى الملفّ ثمّ السمة", () => {
+  const D = "[محراب الداكنة]", T = A.THEMES.dark, SEL = "editor.selectionBackground", FIND = "editor.findMatchHighlightBackground";
+  const at = (cc, ed = "", owned = {}) => A.sampleOf(cc, owned, ed, "dark");
+  const theme = at({});
+  assert.deepStrictEqual(theme, { ...T.sample, findText: "#A8CC85", editor: "#0F1C24", selection: "#45947159", find: "#E3BE6826" }, "لونُ السمة");
+  const c = A.fitEditor("#3A7BD5", T), L = A.layersFor(c, T);
+  const custom = at({}, "#3A7BD5");
+  assert.deepStrictEqual([custom.editor, custom.selection, custom.find], [c, L[SEL], L[FIND]], "محرّرٌ مخصَّصٌ بطبقاته");
+  // ما كتبناه نحن للمحرّر السابق لا يبقى في المثال.
+  const old = { [D]: { ...A.editorCustomizations("#101A2C", T) } };
+  assert.strictEqual(at(old, "#3A7BD5", old).editor, c, "بقي محرّرُنا السابق");
+  assert.deepStrictEqual(at(old, "", old), theme, "الإرجاعُ إلى السمة لم يصل المثال");
+  // ومن الحالة المحفوظة وحدها: خلفيّةٌ بلا بقيّة البصمة لا يعرفها الدمجُ من الملفّ.
+  const bg = { [D]: { "editor.background": "#101A2C" } };
+  assert.strictEqual(at(bg, "#3A7BD5", bg).editor, c, "محرّرُنا السابق حُسب للمستخدم");
+  // ممنوع: محرّرُ المستخدم يبقى وإن اختار غيرَه، في الكتلة وأعلى الملفّ — والكتلةُ تغلب.
+  assert.strictEqual(at({ [D]: { "editor.background": "#223344" } }, "#3A7BD5").editor, "#223344");
+  assert.strictEqual(at({ "editor.background": "#223344" }, "#3A7BD5").editor, "#223344");
+  assert.strictEqual(at({ "editor.background": "#223344", [D]: { "editor.background": "#445566" } }).editor, "#445566", "أعلى الملفّ غلب الكتلة");
+  const fg = at({ [D]: { "editor.foreground": "#FFFFFF" } }, "#3A7BD5");
+  assert.deepStrictEqual([fg.editor, fg.text], ["#0F1C24", "#FFFFFF"], "نصُّ المستخدم يمنع المحرّر");
+  // ما كتبه من التحديد بلونه، والبحثُ يتبع.
+  const mine = at({ [SEL]: "#F008" }, "#3A7BD5");
+  assert.deepStrictEqual([mine.selection, mine.find], ["#F008", L[FIND]]);
+  // كلمةُ البحث من بقيّة النتائج: مفتاحُها ‏findMatchForeground، والآخرُ للحاليّة وحدها فلا يصل المثال.
+  assert.strictEqual(at({ [D]: { "editor.findMatchForeground": "#010203" } }).findText, "#010203");
+  assert.strictEqual(at({ [D]: { "editor.findMatchHighlightForeground": "#010203" } }).findText, T.sample.string, "حبرُ النتيجة الحاليّة على بقيّة النتائج");
+  // ما ليس كودًا: لونُ السمة، ولا يصل الصفحةَ نصٌّ آخر.
+  for (const bad of ["default", "red", "#12", "#12345", "#1234567", "url(x)", "#FFFFFF;x", 5, null]) {
+    assert.strictEqual(at({ [D]: { [SEL]: bad } }).selection, "#45947159", String(bad));
+  }
+  // والكتلةُ تغلب وإن لم تكن قيمتُها كودًا: أعلى الملفّ لا يُرسَم.
+  assert.strictEqual(at({ [SEL]: "#FF000040", [D]: { [SEL]: "default" } }).selection, "#45947159", "أعلى الملفّ مكانَ كتلةٍ تغلبه");
+  assert.strictEqual(A.sampleOf({ [D]: { [SEL]: "#FF000040" } }, {}, "", "light").selection, "#0F7C6E40", "كتلةُ سمةٍ في الأخرى");
+  assert.deepStrictEqual(at({ [D]: "تالف" }), theme);
+});

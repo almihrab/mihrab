@@ -93,6 +93,8 @@ const THEMES = {
     bands: ["#0A0B1098", "#687AB124"],
     // ‏[THM-01c-4] النتيجةُ الحاليّة: لونُها المُصمَت (‏editor.findMatchBackground) وإطارُها (‏editor.findMatchBorder) — يُقاس عليهما الشريطان.
     findMatch: ["#6B5420", "#E3BE68"],
+    // ‏[THM-01i] ألوانُ مثال الكود في الأداة بأدوارها (‏sampleOf): كما تُرسَم في السمة، والاختبارُ يطابقها بملفّها.
+    sample: { text: "#D4DEDF", keyword: "#E3BE68", fn: "#7FD1C1", string: "#A8CC85", comment: "#738991" },
   },
   light: {
     label: "محراب الفاتحة",
@@ -112,6 +114,7 @@ const THEMES = {
     layers: ["#0F7C6E1F", "#0F7C6E1F", "#0F7C6E1F", "#0F7C6E1F", "#0F7C6E40", "#0F7C6E26", "#C79A3E59"],
     bands: ["#98B2CD30", "#FDFF0020"],
     findMatch: ["#E3BE68", "#8A5A0E"],
+    sample: { text: "#33474C", keyword: "#8A5A0E", fn: "#0E776A", string: "#4C6B22", comment: "#626B75" },
   },
 };
 
@@ -1295,6 +1298,27 @@ function editorBlocker(current, owned, t) {
 }
 
 /**
+ * ‏[THM-01i] ألوانُ مثال الكود في الأداة لسمة ‏`t` ومحرّرٍ اختير لها ‏`editorHex` (‏"" لونُ السمة): **ما سيُرسَم فعلًا** بعد الدمج —
+ * ما في كتلة السمة (لنا أو للمستخدم)، وإلّا فأعلى الملفّ، وإلّا فلونُ السمة. فالممنوعُ يُرى بلون المستخدم، والتحديدُ الذي كتبه بلونه.
+ * والنتيجةُ هنا من بقيّة النتائج لا الحاليّة: كلمتُها بلون الكود (نصٌّ مقتبس)، أو بما كتبه المستخدمُ في ‏`editor.findMatchForeground`
+ * — والمفتاحان معكوسان في VS Code عن وصفهما (‏gen_themes.py). وأوّلُ قيمةٍ نصّيّةٍ تغلب كما في VS Code؛ فإن لم تكن كودًا سداسيًّا
+ * عُرض لونُ السمة تقريبًا: ‏VS Code يرسم لـ‏`"default"` لونَه الأصليَّ هو، وللتالف أحمر. وألوانُ الكود من السمة: لا يُقرأ ‏`editor.tokenColorCustomizations`.
+ */
+function sampleOf(current, owned, editorHex, t) {
+  const theme = THEMES[t], block = `[${theme.label}]`;
+  const { result } = mergeCustomizations(current, owned, { [block]: editorCustomizations(editorHex, theme) });
+  const b = result[block] && typeof result[block] === "object" ? result[block] : {};
+  const color = (k, own) => {
+    const v = [b[k], result[k]].find((x) => typeof x === "string");
+    return SAMPLE_HEX.test(v) ? v : own;
+  };
+  const layer = (k) => color(k, theme.layers[LAYER_KEYS.indexOf(k)]);
+  return { ...theme.sample, text: color("editor.foreground", theme.sample.text), findText: color("editor.findMatchForeground", theme.sample.string),
+    editor: color("editor.background", theme.editor), selection: layer("editor.selectionBackground"), find: layer("editor.findMatchHighlightBackground") };
+}
+const SAMPLE_HEX = /^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i; // ما يقبله VS Code
+
+/**
  * ‏[THM-01b] ما كتبه المستخدمُ بنفسه من توابع المحرّر في سمة ‏`t` (في كتلتها أو أعلى الملفّ) فلا يتبع لونَه — يُقال في الأداة:
  * ‏`{ sel, find, bands, borders, keys }` — كلُّ ما كتبه من مجموعة التحديد ومن مجموعة البحث ومن خلفيّتَي الشريطين (قائمةٌ فارغةٌ
  * إن لم يكتب منها شيئًا، فالمجموعةُ تتبع)، وما كتبه من إطارَي الشريطين (لا يمنعانهما)، وما كتبه من التوابع الأخرى. لا شيءَ حين يمنع المحرّرَ كلَّه شيءٌ (‏editorBlocker): لأنّ للمنع جملتَه في الأداة (‏edBlocked).
@@ -1502,6 +1526,7 @@ async function pickCustom(vscode, previousId, ctx = {}, target = "accent") {
   const ccNow = (wbConf.inspect("colorCustomizations") || {}).globalValue || {};
   const savedOwned = ctx.state ? ctx.state.get(OWNED_STATE_KEY) : undefined;
   const ownedNow = savedOwned === undefined ? recoverOwned(ccNow, previousHex, readLook(vscode)) : savedOwned;
+  const samples = (cc, ow, ed) => ({ dark: sampleOf(cc, ow, ed.dark, "dark"), light: sampleOf(cc, ow, ed.light, "light") });
   // ‏[AC-09] ما يمنع لونَ التطبيق وما يمنع لونَ المحرّر، من الملفّ والملكيّة الآن: للّون المعروض في الأداة، ويُعاد حين
   // يتغيّر الملفّ (حذفُ المستخدم مفتاحَه يُخفي السطر بلا إعادة اختيار — مراجعةُ التجربة).
   const blocked = (c) => {
@@ -1513,6 +1538,7 @@ async function pickCustom(vscode, previousId, ctx = {}, target = "accent") {
     const desired = desiredBlocks(c && c.id ? c.id : CUSTOM_ID, c && c.hex ? c.hex : "", lk);
     const acc = accentReport(cc, ow, desired);
     return { accent: acc.keys, accentLeft: acc.left, editor: { dark: editorBlocker(cc, ow, "dark"), light: editorBlocker(cc, ow, "light") },
+      sample: samples(cc, ow, (c && c.editor) || edStart),
       editorLeft: { dark: editorLeft(cc, ow, "dark"), light: editorLeft(cc, ow, "light") } };
   };
   const b0 = blocked(start.preset ? { id: start.preset } : { hex: start.hex });
@@ -1525,6 +1551,7 @@ async function pickCustom(vscode, previousId, ctx = {}, target = "accent") {
     fit: editorFits(edStart),
     blocked: { dark: editorBlocker(ccNow, ownedNow, "dark"), light: editorBlocker(ccNow, ownedNow, "light") },
     left: { dark: editorLeft(ccNow, ownedNow, "dark"), light: editorLeft(ccNow, ownedNow, "light") },
+    sample: b0.sample,
     themeOff: ![THEMES.dark.label, THEMES.light.label].includes(theme),
   };
   if (target === "editor") start.target = "editor";
@@ -1724,6 +1751,7 @@ module.exports = {
   editorFor,
   editorBlocker,
   editorLeft,
+  sampleOf,
   layersFor,
   LAYER_KEYS,
   LAYER_GROUPS,

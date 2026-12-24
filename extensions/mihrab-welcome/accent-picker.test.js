@@ -84,6 +84,8 @@ const LOOK = { frosted: true, opacity: 80, glow: 100 };
 const UNSET = { frosted: null, opacity: null, glow: null };
 // ‏[9b] ولونُ المحرّر في الحالة نفسِها يختبره اختبارُه.
 const noEditor = (p) => { const { editor, ...rest } = p || {}; return rest; };
+// ‏[THM-01i] ومثالُ الكود في كلّ ردّ: اختبارُه في آخر الملفّ.
+const noSample = ({ sample, ...rest }) => rest;
 const withLook = (m) => (m && ["preview", "preset", "accept"].includes(m.type) && !("look" in m) ? { ...m, look: LOOK } : m);
 const tick = () => new Promise((r) => setTimeout(r, 40));
 // ‏[T414] إغلاقُ اللوحة يبدأ الإلغاءَ ولا يُتمّه: كتاباتُه في الطابور، والأداةُ «مفتوحةٌ» حتّى تنتهي. فيُنتظَر وعدُها لا مهلةٌ
@@ -140,7 +142,7 @@ test("[AC-02] المعاينةُ حيّةٌ والإلغاءُ يعيد اللو
   assert.equal(h.settings[ACCENT], "custom");
   assert.equal(h.settings[CUSTOM], "#C04080");
   const fit = panel.posted.at(-1);
-  assert.deepStrictEqual(fit, { type: "fit", hex: "#C04080", look: LOOK, fit: FIT_C04080, glow: { dark: 100, light: 100 }, edFit: NO_ED });
+  assert.deepStrictEqual(noSample(fit), { type: "fit", hex: "#C04080", look: LOOK, fit: FIT_C04080, glow: { dark: 100, light: 100 }, edFit: NO_ED });
   await panel.send({ type: "cancel" });
   assert.equal(await done, false);
   assert.equal(h.settings[ACCENT], "lapis");
@@ -193,7 +195,7 @@ test("[AC-02] اللونُ الجاهزُ يختار اللونَ نفسَه ب�
   await panel.send({ type: "preset", id: "lapis" });
   assert.equal(h.settings[ACCENT], "lapis");
   assert.ok(!(CUSTOM in h.settings), "اللونُ الجاهزُ لا يكتب لونًا مخصَّصًا");
-  assert.deepStrictEqual(panel.posted.at(-1), { type: "fit", id: "lapis", look: LOOK, fit: { dark: "#5B95E5", light: "#3770B8" }, glow: { dark: 100, light: 100 }, edFit: NO_ED });
+  assert.deepStrictEqual(noSample(panel.posted.at(-1)), { type: "fit", id: "lapis", look: LOOK, fit: { dark: "#5B95E5", light: "#3770B8" }, glow: { dark: 100, light: 100 }, edFit: NO_ED });
   // كودُ اللازورديّ الداكن لونًا مخصَّصًا يُقرَّب في الفاتحة إلى غير قيمتها المقيسة — وهذا ما يتجنّبه المعرّف.
   assert.notStrictEqual(A.resolveAccent("custom", "#5B95E5").light, "#3770B8");
   await panel.send({ type: "accept", id: "lapis" });
@@ -218,7 +220,7 @@ test("[AC-02] رسائلُ الصفحة لا تُصدَّق: كودٌ تالفٌ
   await h.opened();
   const panel = h.panel();
   await panel.send({ type: "preview", hex: "red; x" });
-  assert.deepStrictEqual(panel.posted.at(-1), { type: "fit", hex: "red; x", look: LOOK, fit: null, glow: null, edFit: NO_ED });
+  assert.deepStrictEqual(noSample(panel.posted.at(-1)), { type: "fit", hex: "red; x", look: LOOK, fit: null, glow: null, edFit: NO_ED });
   await panel.send({ type: "preset", id: "__proto__" });
   await panel.send({ type: "preset", id: 7 });
   await panel.send({ type: "accept", hex: 42 });
@@ -468,7 +470,7 @@ test("[AC-03/04] المظهرُ يُعايَن مع اللون ويُلغى مع
   // ما تغيّر وحدَه يُكتب، والمظهرُ قبل اللون (واللونُ الجاهزُ يُكتب معرّفُه كما كان).
   assert.deepStrictEqual(h.writes, [["modernUIFrostedGlassOpacity", 50], ["glowStrength", 70], ["accentColor", "lapis"]], "ما لم يتغيّر كُتب");
   // التوهّجُ المرسومُ في كلّ سمةٍ يعود مع القياس: ‏70 في الداكنة (دون حدّها ‏74)، و‏64 في الفاتحة.
-  assert.deepStrictEqual(panel.posted.at(-1), { type: "fit", id: "lapis", look: { frosted: true, opacity: 50, glow: 70 },
+  assert.deepStrictEqual(noSample(panel.posted.at(-1)), { type: "fit", id: "lapis", look: { frosted: true, opacity: 50, glow: 70 },
     fit: LAPIS_FIT, glow: { dark: 70, light: 64 }, edFit: NO_ED });
   await panel.send({ type: "preset", id: "lapis", look: { frosted: false, opacity: 50, glow: 70 } });
   assert.strictEqual(h.settings[FROSTED], false);
@@ -845,4 +847,31 @@ test("[AC-10] الأداة: ما تُرك للسمة يُرسَل في البد�
   const kf = k.panel().posted.filter((m) => m.type === "fit").at(-1);
   assert.deepStrictEqual(kf.accBlocked, ["mihrab.glassGlow"], "ما يمنعه حُسب بمظهر الصفحة لا الفعليّ");
   k.panel().dispose(); await closed();
+});
+
+test("[THM-01i] مثالُ الكود: من أوّل الأداة، ومع كلّ ردّ، وحين يتغيّر الملفّ — بما سيُرسَم لكلّ سمة", async () => {
+  const h = fakeHost({ [ACCENT]: "lapis", [ED_D]: "#101A2C", "workbench.colorTheme": "محراب الداكنة",
+    "workbench.colorCustomizations": { "[محراب الفاتحة]": { "editor.selectionBackground": "#FF000040" } } });
+  void A.pickCustom(h.vscode, undefined, { state: fakeState() }, "editor");
+  await h.opened();
+  const s0 = startFull(h.panel().webview.html).editor.sample;
+  assert.ok(s0, "فُتحت الأداةُ بلا مثال");
+  assert.strictEqual(s0.dark.editor, A.fitEditor("#101A2C", A.THEMES.dark), "البدايةُ بلا محرّر المستخدم");
+  assert.deepStrictEqual([s0.light.editor, s0.light.selection], [A.THEMES.light.editor, "#FF000040"], "البدايةُ بلا ما كتبه المستخدم");
+  // المعاينةُ لم تُكتب بعدُ حين يُحسَب الردّ: المثالُ من الرسالة لا من الإعدادات.
+  await h.panel().send({ type: "preset", id: "lapis", editor: { dark: "#202838", light: "#EAF0FF" } });
+  const fit = h.panel().posted.filter((m) => m.type === "fit").at(-1);
+  assert.deepStrictEqual([fit.sample.dark.editor, fit.sample.light.editor], [fit.edFit.dark, fit.edFit.light], "المثالُ لا يتبع المعاينة");
+  assert.notStrictEqual(fit.sample.dark.editor, s0.dark.editor);
+  // حذفُ المستخدم مفتاحَه والأداةُ مفتوحة.
+  const cc = JSON.parse(JSON.stringify(h.settings["workbench.colorCustomizations"] || {}));
+  if (cc["[محراب الفاتحة]"]) delete cc["[محراب الفاتحة]"]["editor.selectionBackground"];
+  h.settings["workbench.colorCustomizations"] = cc;
+  P.refreshOpenPicker();
+  const b = h.panel().posted.at(-1);
+  assert.strictEqual(b.type, "blocked");
+  assert.ok(b.sample, "تغيّرُ الملفّ بلا مثال");
+  assert.strictEqual(b.sample.light.selection, A.layersFor(fit.edFit.light, A.THEMES.light)["editor.selectionBackground"], "تغيّرُ الملفّ لم يصل المثال");
+  assert.strictEqual(b.sample.dark.editor, fit.edFit.dark, "تغيّرُ الملفّ أرجع محرّرَ البداية");
+  h.panel().dispose(); await closed();
 });

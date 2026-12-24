@@ -400,6 +400,26 @@
     "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
   },
   {
+    "id": "thm01i-settings-not-message",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "samples(cc, ow, (c && c.editor) || edStart),",
+    "new": "samples(cc, ow, edStart),",
+    "expect": "المثالُ لا يتبع المعاينة",
+    "why": "[THM-01i] المثالُ من لون البداية لا من المعاينة.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
+  },
+  {
+    "id": "thm01i-start-dropped",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "    sample: b0.sample,\n",
+    "new": "",
+    "expect": "فُتحت الأداةُ بلا مثال",
+    "why": "[THM-01i] الأداةُ تُفتح بلا مثال.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
+  },
+  {
     "id": "ac10-blocked-msg-left",
     "file": "extensions/mihrab-welcome/accent-picker.js",
     "old": " accentLeft: b.accentLeft || [], editor: b.editor, editorLeft: b.editorLeft });",
@@ -676,6 +696,16 @@
     "new": "  const panel",
     "expect": "openPicker نفسُه لا يفتح ثانيةً",
     "why": "[القسم 6أ — أداةُ الالتقاط] أداتان مفتوحتان: الثانيةُ تحسب معاينةَ الأولى «سابقًا».",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
+  },
+  {
+    "id": "thm01i-blocked-dropped",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "{ type: \"blocked\", ...(b.sample ? { sample: b.sample } : {}),",
+    "new": "{ type: \"blocked\",",
+    "expect": "تغيّرُ الملفّ بلا مثال",
+    "why": "[THM-01i] تغيّرُ الملفّ لا يحمل المثال.",
     "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
     "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
   },

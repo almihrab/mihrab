@@ -14,7 +14,7 @@ const PRESETS = A.ACCENTS.map((a) => ({ id: a.id, label: a.label, dark: a.dark, 
 
 class FakeElement {
   constructor(id, tag = "div") {
-    this.id = id; this.tagName = tag; this.style = {}; this.attrs = {}; this.on = {}; this.value = ""; this.textContent = "";
+    this.id = id; this.tagName = tag; this.style = { setProperty(k, v) { this[k] = v; } }; this.attrs = {}; this.on = {}; this.value = ""; this.textContent = "";
     // كما في الصفحة: مخفيّةٌ حتّى يُظهرها النصّ.
     this.hidden = ["drop", "lookReset", "windowLink"].includes(id); this.disabled = false; this.className = ""; this.dataset = {}; this.tabIndex = 0;
     const cls = new Set();
@@ -938,4 +938,60 @@ test("[AC-10] الصفحة: ما تُرك للسمة يُسمّى، والتوه
   assert.strictEqual(p.$("accInfo").textContent, a1("badge.background") + " "
     + P.COPY.accLeftMany.replace("{keys}", "\u200ebadge.foreground\u200e، \u200ebadge.hover\u200e"), "تغيّرُ المتروك وحده لم يُعِد الرسم");
   assert.strictEqual(p.$("accInfo").hidden, false, "السطرُ أُخفي");
+});
+
+test("[THM-01i] الصفحة: مثالُ الكود للسمة المختارة على المحرّر وحده، ويتبع الردَّ والملفَّ، ويبقى مع كودٍ تالف", () => {
+  const S = (n) => ({ dark: { editor: "#00000" + n, selection: "#1111111" + n, text: "#AAAAAA" }, light: { editor: "#FFFFF" + n, selection: "#2222222" + n, text: "#BBBBBB" } });
+  const vars = (p) => ["editor", "selection", "text"].map((k) => p.$("sample").style["--s-" + k]);
+  const p = page({ hex: "#5B95E5", preset: "lapis", editor: ED0({ sample: S(1) }) });
+  assert.strictEqual(p.$("sampleBox").hidden, true, "المثالُ ظاهرٌ على لون التطبيق");
+  p.$("tgtEditor").click();
+  assert.strictEqual(p.$("sampleBox").hidden, false);
+  assert.deepStrictEqual(vars(p), ["#000001", "#11111111", "#AAAAAA"]);
+  assert.strictEqual(p.$("sampleLabel").textContent, "مثالُ كودٍ في الداكنة");
+  assert.match(p.$("sample").getAttribute("aria-label"), /^مثالُ كودٍ في الداكنة: /);
+  p.$("edLight").click();
+  assert.deepStrictEqual(vars(p), ["#FFFFF1", "#22222221", "#BBBBBB"], "المثالُ لا يتبع السمةَ المختارة");
+  assert.strictEqual(p.$("sampleLabel").textContent, "مثالُ كودٍ في الفاتحة");
+  assert.match(p.$("sample").getAttribute("aria-label"), /^مثالُ كودٍ في الفاتحة: /);
+  p.reply({ type: "fit", id: "lapis", fit: { dark: lapis.dark, light: lapis.light }, edFit: { dark: "", light: "" }, sample: S(2) });
+  assert.strictEqual(vars(p)[0], "#FFFFF2", "الردُّ لا يغيّر المثال");
+  p.reply({ type: "blocked", accent: [], accentLeft: [], editor: { dark: "", light: "" }, editorLeft: {}, sample: S(3) });
+  assert.strictEqual(vars(p)[0], "#FFFFF3", "تغيّرُ الملفّ لا يغيّر المثال");
+  p.$("hex").value = "#12"; p.$("hex").fire("input");
+  assert.deepStrictEqual([p.$("sampleBox").hidden, vars(p)[0]], [false, "#FFFFF3"], "كودٌ تالفٌ أخفى المثال");
+  p.$("tgtAccent").click();
+  assert.strictEqual(p.$("sampleBox").hidden, true, "بقي المثالُ على لون التطبيق");
+  // والسمةُ المفتوحةُ لغير محراب يبقى: لا شيءَ غيرُه يُري الكودَ على اللون.
+  const off = page({ hex: "#5B95E5", preset: "lapis", target: "editor", editor: ED0({ themeOff: true, sample: S(1) }) });
+  assert.strictEqual(off.$("sampleBox").hidden, false, "اختفى المثالُ وسمةُ الواجهة لغير محراب");
+});
+
+test("[THM-01i] الصفحة: ألوانُ المثال التي يعطيها الامتدادُ هي ما ترسمه الورقة، ونصُّه صورةٌ لقارئ الشاشة", () => {
+  const html = P.buildPickerHtml({ hex: "#31A796", preset: null }, PRESETS);
+  const used = [...new Set([...html.matchAll(/var\(--s-([a-zA-Z]+)\)/g)].map((m) => m[1]))].sort();
+  assert.deepStrictEqual(used, Object.keys(A.sampleOf({}, {}, "", "dark")).sort());
+  assert.match(html, /<div id="sample" class="sample" role="img">/);
+  // العربيُّ متّصلٌ حول الجزء الملوَّن: لا كتلةَ ولا عزلَ يقلب ترتيبَ كلمات التعليق.
+  const css = /<style[^>]*>([\s\S]*)<\/style>/.exec(html)[1].replace(/\/\*[\s\S]*?\*\//g, "");
+  const rules = [...css.matchAll(/([^{}]*)\{([^}]*)\}/g)].map((m) => [m[1].trim(), m[2]]);
+  for (const [sel, body] of rules.filter(([s]) => /\.(?:sample|s[A-Z][a-z]+)\b/.test(s))) {
+    assert.doesNotMatch(body, /display|float|position|isolate|bidi/, "قاعدةٌ تقطع السطرَ العربيّ: " + sel);
+  }
+  const code = /<div id="sample"[^>]*>(.*)<\/div>\n/.exec(html)[1];
+  assert.doesNotMatch(code, /<bd[io]|dir=/, "عزلٌ داخل المثال يقلب كلماتِه");
+  // كلُّ جزءٍ بلونه هو: ‏[لونُ النصّ، الخلفيّة].
+  const paint = (cls, prop) => rules.filter(([s]) => s.split(",").some((x) => x.trim() === "." + cls))
+    .map(([, b]) => (new RegExp("(?:^|;)\\s*" + prop + ":\\s*var\\(--s-([a-zA-Z]+)\\)").exec(b) || [])[1]).filter(Boolean).at(-1) || "";
+  for (const [cls, ink, back] of [["sample", "text", "editor"], ["sKeyword", "keyword", ""], ["sFn", "fn", ""], ["sString", "string", ""],
+    ["sComment", "comment", ""], ["sFind", "findText", "find"], ["sSel", "", "selection"]]) {
+    assert.deepStrictEqual([paint(cls, "color"), paint(cls, "background")], [ink, back], "لونُ الجزء ." + cls);
+    if (cls !== "sample") assert.match(code, new RegExp(`class="${cls}"`), "المثالُ بلا ." + cls);
+  }
+  assert.match(code, /class="sString">"<span class="sFind">/, "نتيجةُ البحث خارج النصّ المقتبس");
+  assert.match(code, /class="sComment">[^<]*<span class="sSel">/, "التحديدُ خارج التعليق");
+  // سطرا المثال لا ينكسران، فارتفاعُه ثابت.
+  assert.match(rules.find(([s]) => s === ".sample")[1], /white-space: pre;/, "سطرُ المثال ينكسر فيتغيّر ارتفاعُه");
+  // قبل صفّي اللونين: ما يطول ويقصر تحته، فلا يتحرّك أثناء السحب.
+  assert.ok(html.indexOf('id="sampleBox"') < html.indexOf('id="darkRow"') && html.indexOf('id="resultLabel"') < html.indexOf('id="sampleBox"'));
 });

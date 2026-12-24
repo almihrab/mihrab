@@ -2460,6 +2460,96 @@
     "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
   },
   {
+    "id": "thm01i-current-ink",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "color(\"editor.findMatchForeground\", theme",
+    "new": "color(\"editor.findMatchHighlightForeground\", theme",
+    "expect": "كتلةُ السمة ثمّ أعلى الملفّ",
+    "why": "[THM-01i] كلمةُ البحث بحبر النتيجة الحاليّة على خلفيّة البقيّة: حالٌ لا يرسمها المحرّر.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "thm01i-find-as-selection",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "find: layer(\"editor.findMatchHighlightBackground\") };",
+    "new": "find: layer(\"editor.selectionBackground\") };",
+    "expect": "لونُ السمة",
+    "why": "[THM-01i] نتيجةُ البحث بلون التحديد.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "thm01i-five-digits",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "^#([0-9a-f]{3,4}|",
+    "new": "^#([0-9a-f]{3,5}|",
+    "expect": "#12345",
+    "why": "[THM-01i] خمسةُ أرقامٍ تُقبل لونًا ولا يقبلها VS Code.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "thm01i-raw-value",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "return SAMPLE_HEX.test(v) ? v : own;",
+    "new": "return v || own;",
+    "expect": "كتلةُ السمة ثمّ أعلى الملفّ",
+    "why": "[THM-01i] قيمةٌ ليست لونًا تصل الصفحة.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "thm01i-role-drift",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "keyword: \"#8A5A0E\", fn:",
+    "new": "keyword: \"#8A5A0F\", fn:",
+    "expect": "هي ما في ملفّ السمة",
+    "why": "[THM-01i] لونُ دورٍ في المثال ينجرف عن ملفّ السمة.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "thm01i-skip-to-top",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "find((x) => typeof x === \"string\");\n    return SAMPLE",
+    "new": "find((x) => typeof x === \"string\" && SAMPLE_HEX.test(x));\n    return SAMPLE",
+    "expect": "أعلى الملفّ مكانَ كتلةٍ تغلبه",
+    "why": "[THM-01i] قيمةُ الكتلة غيرُ السداسيّة تُتخطّى إلى أعلى الملفّ، وVS Code يُبقيها غالبة.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "thm01i-top-first",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "[b[k], result[k]].find",
+    "new": "[result[k], b[k]].find",
+    "expect": "أعلى الملفّ غلب الكتلة",
+    "why": "[THM-01i] أعلى الملفّ يغلب كتلةَ السمة، وVS Code يعكس.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "thm01i-top-ignored",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "[b[k], result[k]].find",
+    "new": "[b[k]].find",
+    "expect": "كتلةُ السمة ثمّ أعلى الملفّ",
+    "why": "[THM-01i] ما كتبه المستخدمُ أعلى الملفّ لا يُرى في المثال.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "thm01i-unowned",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "mergeCustomizations(current, owned, { [block]: editorCustomizations(editorHex, theme) })",
+    "new": "mergeCustomizations(current, {}, { [block]: editorCustomizations(editorHex, theme) })",
+    "expect": "محرّرُنا السابق حُسب للمستخدم",
+    "why": "[THM-01i] ما كتبته الأداةُ يُحسب للمستخدم فيثبت المثال.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
     "id": "thm01-not-accent-stale-exception",
     "file": "extensions/mihrab-welcome/accent-color.test.js",
     "old": "  \"terminal.selectionBackground\": \"تحديدُ الطرفيّة هو تحديدُ المحرّر نفسُه [THM-01]\",",

@@ -22,7 +22,8 @@
  *
  * ‏**[9b] ولونُ المحرّر فيها**: مفتاحٌ أعلاها «التطبيق | المحرّر»، وفي المحرّر «الداكنة | الفاتحة» — الأدواتُ نفسُها تضبط لونَ
  * محرّر السمة المختارة، و«لونُ السمة» يُفرغه. والحالُ الواحدةُ تحمله أيضًا (‏`editor: { dark, light }`، منذ أوّل تغييرٍ فيه
- * لا قبله): يُعايَن ويُعتمَد ويُلغى مع اللون والمظهر.
+ * لا قبله): يُعايَن ويُعتمَد ويُلغى مع اللون والمظهر. وتحت «سيظهر هكذا» مثالُ كودٍ للسمة المختارة ‏[THM-01i]: ألوانُه من
+ * الامتداد بما سيُرسَم فعلًا (‏sampleOf)، لا من الواجهة.
  *
  * الوحدةُ لا تعرف الإعدادات: الحسابُ والكتابةُ في accent-color.js، وهنا الواجهةُ والرسائلُ فقط.
  * ولا تستورد شيئًا من العقدة، فتعمل في مضيف المتصفّح كما على المكتب.
@@ -87,11 +88,14 @@ const COPY = {
   hintEditor: "لكلّ سمةٍ لونُ محرّرها: اختر السمة، ثمّ اسحب في المربّع والشريط أو التقط لونًا من الشاشة أو اكتب كودَه.",
   hintEditorNoDropper: "لكلّ سمةٍ لونُ محرّرها: اختر السمة، ثمّ اسحب في المربّع والشريط أو اكتب كودَه.",
   // يُضاف إلى التلميح مع سِمتَي محراب وحدهما: في غيرهما لا يتلوّن شيء (مراجعةُ التجربة).
-  hintEditorLive: "تتلوّن السمةُ الحاليّةُ وأنت تختار، والأخرى تراها تحت «سيظهر هكذا».",
+  hintEditorLive: "تتلوّن السمةُ الحاليّةُ وأنت تختار، وتحت «سيظهر هكذا» مثالُ كودٍ للسمة التي تضبط لونَها.",
   edTheme: "لأيّ سمة",
   resetFor: "أرجِع محرّرَ {theme} إلى لونِ السمة",
   notApplied: "لا يُطبَّق",
   themeColor: "لونُ السمة",
+  // ‏[THM-01i] مثالُ الكود: عنوانُه، ووصفُه لقارئ الشاشة (نصُّ المثال نفسُه لا يُقرأ).
+  sample: "مثالُ كودٍ في {theme}",
+  sampleAria: "مثالُ كودٍ في {theme}: كلمةٌ مفتاحيّةٌ ونصٌّ عربيٌّ وتعليق، وفيه نتيجةُ بحثٍ ونصٌّ محدّد.",
   fromLegacy: "(من الإعداد القديم)",
   edExact: "يظهر كما اخترتَه.",
   edAdjusted: "عُدِّل اللونُ {where} كي تبقى ألوانُ الكود فوقه مقروءة.",
@@ -166,9 +170,10 @@ const START_LOOK = Object.freeze({ frosted: true, opacity: 80, glow: 100 });
 /**
  * ‏`start`: ‏`{ hex, preset, look? }` — اللونُ الذي تبدأ منه الأداة، و‏`preset` معرّفُ لونٍ جاهزٍ إن كان هو، و‏`look`
  * ‏`{ frosted, opacity, glow }` المظهرُ الحاليّ. ‏`presets`: ‏`[{ id, label, dark, light }]`. ‏`model`: مدى المظهر (‏LOOK_MODEL).
- * ‏[9b] ‏`start.target`: ‏`"editor"` تبدأ على لون المحرّر. ‏`start.editor`: ‏`{ dark, light, from, themeEditor, fit, blocked, left, themeOff }` —
+ * ‏[9b] ‏`start.target`: ‏`"editor"` تبدأ على لون المحرّر. ‏`start.editor`: ‏`{ dark, light, from, themeEditor, fit, blocked, left, themeOff, sample }` —
  * لونُ كلّ سمةٍ الآن (‏"" لونُ السمة)، ومن أين جاء (‏`"legacy"`: من الإعداد القديم)، ومحرّرُ السمة، وما يُرسَم منه، وما يمنعه،
- * وما كتبه المستخدمُ من التوابع لكلّ سمة (‏`left`: ‏`{ sel, find, keys }` من ‏editorLeft)، وهل السمةُ الحاليّةُ لغير محراب.
+ * وما كتبه المستخدمُ من التوابع لكلّ سمة (‏`left`: ‏`{ sel, find, keys }` من ‏editorLeft)، وهل السمةُ الحاليّةُ لغير محراب،
+ * وألوانُ مثال الكود لكلّ سمة (‏`sample` من ‏sampleOf) ‏[THM-01i].
  */
 function buildPickerHtml(start, presets, model = LOOK_MODEL) {
   const nonce = randomNonce();
@@ -225,6 +230,17 @@ function buildPickerHtml(start, presets, model = LOOK_MODEL) {
   .chip { display: flex; gap: 6px; align-items: center; white-space: nowrap; }
   .chip .dot { width: 16px; height: 16px; border-radius: 4px; box-shadow: inset 0 0 0 1px #8886; }
   .chip.current { font-weight: 600; }
+  /* ‏[THM-01i] مثالُ كودٍ بألوان السمة المختارة لا بألوان الواجهة: سطران بلا التفافٍ فلا يتغيّر ارتفاعُه، ومن اليسار كما يعرضه
+     المحرّر. والتباينُ العالي لا يمحو ألوانَه: هو عيّنة. */
+  .sample { direction: ltr; margin: 0 0 10px; padding: 6px 10px; border: 1px solid var(--vscode-contrastBorder, #8886); border-radius: 6px;
+            overflow: hidden; white-space: pre; font-family: var(--vscode-editor-font-family); font-size: 13px; line-height: 24px;
+            forced-color-adjust: none; color: var(--s-text); background: var(--s-editor); }
+  .sample div { height: 24px; }
+  .sKeyword { color: var(--s-keyword); } .sFn { color: var(--s-fn); } .sString { color: var(--s-string); }
+  .sComment { color: var(--s-comment); font-style: italic; }
+  /* الملوَّنُ داخل السطر لا كتلة: كتلةٌ (‏inline-block) تقطع العربيَّ فتنقلب كلماتُ التعليق حولها (رُئي في التطبيق). */
+  .sFind, .sSel { padding: 3px 0; }
+  .sFind { color: var(--s-findText); background: var(--s-find); } .sSel { background: var(--s-selection); }
   .code { direction: ltr; unicode-bidi: isolate; font-family: var(--vscode-editor-font-family); }
   .note { min-height: 1.3em; margin: 6px 0 0; color: var(--vscode-descriptionForeground); }
   .note.bad { color: var(--vscode-errorForeground); }
@@ -290,6 +306,10 @@ function buildPickerHtml(start, presets, model = LOOK_MODEL) {
     </div>
     <div>
       <div id="resultLabel" class="label">${esc(COPY.result)}</div>
+      <div id="sampleBox" hidden>
+        <div id="sampleLabel" class="label"></div>
+        <div id="sample" class="sample" role="img"><div><span class="sKeyword">return</span> <span class="sFn">total</span>(<span class="sString">"<span class="sFind">نتيجة بحث</span>"</span>)</div><div class="sComment"># تعليق وفيه <span class="sSel">نصّ محدّد</span></div></div>
+      </div>
       <div class="result" role="group" aria-labelledby="resultLabel" aria-describedby="accInfo">
         <div id="darkRow" class="chip"><span id="darkChip" class="dot"></span><span>${esc(COPY.dark)}</span> <span id="darkHex" class="code"></span> <span id="darkTag"></span> <span id="darkNow"></span></div>
         <div id="lightRow" class="chip"><span id="lightChip" class="dot"></span><span>${esc(COPY.light)}</span> <span id="lightHex" class="code"></span> <span id="lightTag"></span> <span id="lightNow"></span></div>
@@ -585,6 +605,17 @@ function buildPickerHtml(start, presets, model = LOOK_MODEL) {
     const where = named ? COPY.inTheme.replace('{theme}', t === 'dark' ? COPY.themeDark : COPY.themeLight) : '';
     return out.map((x, i) => x.replace('{where}', i ? '' : where)).join(' ');
   }
+  // ‏[THM-01i] مثالُ الكود للسمة المختارة بما سيُرسَم فيها، من الامتداد (البداية، والردّ، وتغيّرُ الملفّ) — والكودُ التالفُ يُبقي آخرَ مثال.
+  let samples = ED0.sample || null;
+  function paintSample() {
+    const c = samples && samples[edTheme];
+    $('sampleBox').hidden = target !== 'editor' || !c;
+    if (!c) return;
+    const name = edTheme === 'dark' ? COPY.themeDark : COPY.themeLight;
+    $('sampleLabel').textContent = COPY.sample.replace('{theme}', name);
+    $('sample').setAttribute('aria-label', COPY.sampleAria.replace('{theme}', name));
+    for (const k of Object.keys(c)) $('sample').style.setProperty('--s-' + k, c[k]);
+  }
   function say(t) { if ($('note').textContent !== t) $('note').textContent = t; }
   function showFit(m) {
     if (target === 'editor') return showEditorFit(m);
@@ -620,6 +651,7 @@ function buildPickerHtml(start, presets, model = LOOK_MODEL) {
       if (m.editorLeft && typeof m.editorLeft === 'object') ED0.left = m.editorLeft;
       // كلُّ معاينةٍ تكتب الملفَّ فتعود بما لم يتغيّر: لا يُعاد الرسم (والملاحظةُ الحيّة) إلّا إن تغيّر (مراجعةُ الشيفرة).
       if (JSON.stringify([accBlocked, accLeft]) !== acc0 || JSON.stringify([ED0.blocked, ED0.left || {}]) !== ed0) renderTarget();
+      if (m.sample && typeof m.sample === 'object') { samples = m.sample; paintSample(); }
       return;
     }
     if (!m || m.type !== 'fit' || invalid) return;
@@ -632,6 +664,7 @@ function buildPickerHtml(start, presets, model = LOOK_MODEL) {
     lastFit = m;
     accBlocked = Array.isArray(m.accBlocked) ? m.accBlocked : [];
     accLeft = Array.isArray(m.accLeft) ? m.accLeft : [];
+    if (m.sample) { samples = m.sample; paintSample(); }
     paintAccInfo();
     $('accept').disabled = !fitOk;
     showFit(m);
@@ -771,6 +804,7 @@ function buildPickerHtml(start, presets, model = LOOK_MODEL) {
     $('edInfo').textContent = info.join(' ');
     $('edInfo').hidden = !onEd || !info.length;
     paintAccInfo();
+    paintSample();
     if (lastFit || onEd) showFit(lastFit);
     else clearRows(); // على التطبيق قبل أوّل ردّ: لا تبقى صفوفُ المحرّر (مراجعةُ الشيفرة)
     paintNow();
@@ -926,7 +960,7 @@ function openPicker(vscode, { start, presets, model, fit, fitPreset, checkLook, 
           const accBlocked = bl.accent, accLeft = bl.accentLeft || [];
           const acc = { ...(accBlocked.length ? { accBlocked } : {}), ...(accLeft.length ? { accLeft } : {}) };
           void panel.webview.postMessage({ type: "fit", ...(c.id ? { id: c.id } : { hex: c.hex }), look: c.look, fit: c.fit, glow,
-            ...(c.editor ? { editor: c.editor } : {}), ...edFit, ...acc });
+            ...(c.editor ? { editor: c.editor } : {}), ...(bl.sample ? { sample: bl.sample } : {}), ...edFit, ...acc });
           if (c.fit && m.apply !== false) {
             try { await onPreview(picked(c)); } catch (e) { if (!warned) { warned = true; fail(e); } }
           }
@@ -947,7 +981,8 @@ function openPicker(vscode, { start, presets, model, fit, fitPreset, checkLook, 
   const refresh = () => {
     if (done || !blocked) return;
     const b = blocked(shown);
-    void panel.webview.postMessage({ type: "blocked", accent: b.accent, accentLeft: b.accentLeft || [], editor: b.editor, editorLeft: b.editorLeft });
+    void panel.webview.postMessage({ type: "blocked", ...(b.sample ? { sample: b.sample } : {}),
+      accent: b.accent, accentLeft: b.accentLeft || [], editor: b.editor, editorLeft: b.editorLeft });
   };
   open = { panel, promise, refresh };
   return promise;
