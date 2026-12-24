@@ -8,7 +8,8 @@
 فحُذفت الوحدتان (كلتاهما تحرس gen_themes.py، والمرآةُ باسم الملفّ المحروس)، وصارت سلسلتا توثيقهما تعليقًا فوق قسمَيهما،
 وسقط من الطبقات تعريفا `EXT` و`NON_TEXT` المكرَّران بقيمتيهما. وفي آخر الملفّ فحصان من نقطة الدخول،
 ‏`_theme_contrast` و`_themes_are_generated_and_color_every_language`، ومعهما ثوابتُهما (العتبتان،
-وأنواعُ التباين العالي، والفئاتُ الدلاليّة) و`_lab` و`_delta_e`، منقولةً كما هي أيضًا. يكتشفها L0 (‏`_discover`) بلا سطرِ استيراد.
+وأنواعُ التباين العالي، والفئاتُ الدلاليّة) و`_lab` و`_delta_e`، منقولةً كما هي أيضًا، إلّا شرطَي قواعد التلوين [TH-01]،
+فقد صارا في `_token_rule_errors` بشهودٍ مزروعة. يكتشفها L0 (‏`_discover`) بلا سطرِ استيراد.
 تشغيلُها وحدَها: ‏`python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes` (ثانية)،
 و`--where extensions/mihrab-themes/gen_themes.py` يسردها.
 """
@@ -1043,6 +1044,20 @@ def _hc_brackets():
 
 
 # ── السماتُ مولَّدةٌ وكلُّ لغةٍ تُلوَّن [TH-01] (من نقطة الدخول)
+# نطاقاتٌ عامّة: وجودُها هو الفرقُ بين سمةٍ للغةٍ واحدةٍ وسمةٍ لمحرِّر.
+_NEEDED_SCOPES = ("markup.heading", "entity.name.tag", "keyword.control", "variable", "entity.name.function")
+
+
+def _token_rule_errors(rules, ours):
+    """أخطاءُ قواعد التلوين في سمةٍ واحدة: نطاقٌ عامٌّ بلا لون، أو قواعدُ محراب ليست آخرَها فيغلبها الأساسُ صامتًا."""
+    blob = json.dumps([r.get("scope") for r in rules], ensure_ascii=False)
+    missing = [n for n in _NEEDED_SCOPES if n not in blob]
+    errs = ["نطاقاتٌ غيرُ ملوَّنةٍ ⇒ لغاتٌ كاملةٌ بلا لون: " + " · ".join(missing)] if missing else []
+    if not ours or rules[-len(ours):] != ours:
+        errs.append("آخرُ القواعد ليست قواعدَ محراب — الأساسُ يغلب قواعدَنا")
+    return errs
+
+
 @check("سماتُ محراب مولَّدةٌ لا مكتوبةٌ بيد · وكلُّ لغةٍ تُلوَّن [TH-01]",
        subject="extensions/mihrab-themes/gen_themes.py", reads=["extensions/mihrab-themes/themes/mihrab-dark-color-theme.json", "extensions/mihrab-themes/themes/mihrab-hc-dark-color-theme.json", "extensions/mihrab-themes/themes/mihrab-hc-light-color-theme.json", "extensions/mihrab-themes/themes/mihrab-light-color-theme.json", "extensions/mihrab-themes/tokens/base-dark.json", "extensions/mihrab-themes/tokens/base-hc-dark.json", "extensions/mihrab-themes/tokens/base-hc-light.json", "extensions/mihrab-themes/tokens/base-light.json"])
 def _themes_are_generated_and_color_every_language():
@@ -1055,29 +1070,33 @@ def _themes_are_generated_and_color_every_language():
     """
     gen_dir = os.path.join(ROOT, "extensions", "mihrab-themes")
     sys.path.insert(0, gen_dir)
-    import gen_themes as G  # noqa: E402  (لا أثرَ جانبيًّا: التنفيذُ تحت __main__)
+    try:
+        import gen_themes as G  # noqa: E402  (لا أثرَ جانبيًّا: التنفيذُ تحت __main__)
+    finally:
+        sys.path.remove(gen_dir)
 
     try:
         G.main(check=True)
     except SystemExit as e:
         raise AssertionError(str(e))
 
-    # نطاقاتٌ عامّة: وجودُها هو الفرقُ بين سمةٍ للغةٍ واحدةٍ وسمةٍ لمحرِّر.
-    NEEDED = ("markup.heading", "entity.name.tag", "keyword.control",
-              "variable", "entity.name.function")
+    # ‏شهودٌ مزروعة: فحصُ الانجراف أعلاه يسبق الشرطين على الملفّات الحقيقيّة، فلا يُرى أنّهما يعملان إلّا هنا.
+    mine = [{"scope": "comment"}]
+    whole = [{"scope": list(_NEEDED_SCOPES)}] + mine
+    assert _token_rule_errors(whole, mine) == [], "‏`_token_rule_errors` يرفض قواعدَ سليمة [TH-01]"
+    for n in _NEEDED_SCOPES:
+        cut = [{"scope": [x for x in _NEEDED_SCOPES if x != n]}] + mine
+        assert any(n in e for e in _token_rule_errors(cut, mine)), f"‏`_token_rule_errors` يقبل سمةً بلا «{n}» [TH-01]"
+    # ‏والشاهدُ الثاني على المقارنة نفسها: ‏`rules[-0:]` هي القواعدُ كلُّها، فلا تساوي قائمةً فارغة.
+    for label, rules, ours in (("قواعدُ محراب أوّلُها", mine + whole[:1], mine), ("بلا قواعدَ لمحراب", whole, [])):
+        assert any("آخرُ القواعد" in e for e in _token_rule_errors(rules, ours)), f"‏`_token_rule_errors` يقبل سمةً {label} [TH-01]"
+
     seen = 0
     for fn, _name, _tt, pal, _wb, _variant in G.THEME_SET:
-        rules = json.load(open(os.path.join(gen_dir, "themes", fn),
-                               encoding="utf-8"))["tokenColors"]
+        with open(os.path.join(gen_dir, "themes", fn), encoding="utf-8") as fh:
+            rules = json.load(fh)["tokenColors"]
         seen += 1
-        blob = json.dumps([r.get("scope") for r in rules], ensure_ascii=False)
-        missing = [n for n in NEEDED if n not in blob]
-        assert not missing, (
-            "‏" + fn + ": نطاقاتٌ غيرُ ملوَّنةٍ ⇒ لغاتٌ كاملةٌ بلا لون: "
-            + " · ".join(missing) + " [TH-01]")
-        # وقواعدُ محرابٍ **آخرًا** وإلّا غلبها الأساس، والغلبةُ صامتة. تُقارَن بما يُخرجه
-        # المولِّدُ نفسُه لا بقائمةٍ مكتوبةٍ هنا تنجرف.
-        ours = G.mihrab_token_colors(pal)
-        assert ours and rules[-len(ours):] == ours, (
-            "‏" + fn + ": آخرُ القواعد ليست قواعدَ محراب — الأساسُ يغلب قواعدَنا [TH-01].")
+        # ‏قواعدُ محرابٍ تُقارَن بما يُخرجه المولِّدُ نفسُه لا بقائمةٍ مكتوبةٍ هنا تنجرف.
+        errs = _token_rule_errors(rules, G.mihrab_token_colors(pal))
+        assert not errs, "‏" + fn + ": " + " ؛ ".join(errs) + " [TH-01]"
     assert seen == 4, "‏" + str(seen) + " سمةً فُحصت لا أربعًا — الجردُ ناقص."

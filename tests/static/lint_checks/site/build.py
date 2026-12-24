@@ -2,17 +2,38 @@
 """‏`site/build.py`، مولِّدُ موقع التوثيق: يُبنى فعلًا في الفحص، لا يُكتفى بقراءة أسماء ملفّاته [SITE-01]، ومخرَجُه خالٍ من
 سكربتٍ داخليٍّ تحجبه سياسةُ الجذر [WEB-10].
 
-الفحصان يبنيان الموقعَ في مجلّدٍ مؤقّت (‏`MIHRAB_SITE_OUT`) ويمشيان مخرَجَه، فلا يعلنان ما يقرؤه المولِّد
+الفحصان يقرآن بناءً واحدًا للموقع في مجلّدٍ مؤقّت (‏`_site_build`، ‏`MIHRAB_SITE_OUT`)، فلا يعلنان ما يقرؤه المولِّد
 من `site/` في `reads`.
 
 منقولان من نقطة الدخول [TST-04]، ويقرأ الثاني `src` سمةً بحدِّها وبقيمة، لا `data-src` ولا `src=""`. يكتشفهما L0 (‏`_discover`) بلا سطرِ استيراد.
-تشغيلُهما وحدَهما: ‏`python tests/static/lint_patchers.py --module site.build` (ثانيتان، يبني الموقعَ مرّتين)،
+تشغيلُهما وحدَهما: ‏`python tests/static/lint_patchers.py --module site.build` (ثانية، يبني الموقعَ مرّة)،
 و`--where site/build.py` يسردهما.
 """
+import functools
 import os
+import subprocess
 import sys
+import tempfile
 
 from lint_checks._framework import ROOT, _read, check
+
+
+@functools.lru_cache(maxsize=None)
+def _site_build(root):
+    """⇒ (رمزُ الخروج، ما طبعه، {مسارُ كلّ صفحة ‎.html‎: نصُّها}) لبناءٍ واحدٍ يقرؤه الفحصان: المولِّدُ والمصدرُ لا
+    يتغيّران بينهما، فالبناءُ الثاني يعيد الأوّلَ نفسَه."""
+    with tempfile.TemporaryDirectory() as out:
+        env = dict(os.environ, MIHRAB_SITE_OUT=out, PYTHONIOENCODING="utf-8")
+        r = subprocess.run([sys.executable, "-B", os.path.join(root, "site", "build.py")], cwd=root, env=env,
+                           capture_output=True, text=True, encoding="utf-8", errors="replace")
+        pages = {}
+        for base, dirs, files in os.walk(out):
+            dirs[:] = [d for d in dirs if d not in (".git", "dl")]
+            for fn in files:
+                if fn.endswith(".html"):
+                    p = os.path.join(base, fn)
+                    pages[os.path.relpath(p, out).replace(os.sep, "/")] = _read(p)
+    return r.returncode, r.stdout + r.stderr, pages
 
 
 # ── مولِّدُ الموقع ومخرَجُه [SITE-01 · WEB-10] (من نقطة الدخول)
@@ -32,15 +53,9 @@ def _site_actually_builds():
     build = os.path.join(ROOT, "site", "build.py")
     if not os.path.isfile(build):
         return
-    import subprocess
-    import tempfile
-    with tempfile.TemporaryDirectory() as out:
-        env = dict(os.environ, MIHRAB_SITE_OUT=out, PYTHONIOENCODING="utf-8")
-        r = subprocess.run([sys.executable, "-B", build], cwd=ROOT, env=env,
-                           capture_output=True, text=True, errors="replace")
-    assert r.returncode == 0, (
-        "‏site/build.py يخرج بـ" + str(r.returncode) + " — الموقعُ لا يُبنى:\n       "
-        + (r.stdout + r.stderr).strip().splitlines()[-1][:200])
+    rc, log, _pages = _site_build(ROOT)
+    assert rc == 0, (
+        "‏site/build.py يخرج بـ" + str(rc) + " — الموقعُ لا يُبنى:\n       " + (log.strip().splitlines() or [""])[-1][:200])
 
 
 @check("لا سكربتَ داخليًّا في مخرَج الموقع [WEB-10]",
@@ -57,43 +72,29 @@ def _site_output_has_no_inline_script():
     وهو آليّةُ «جُزُر البيانات» في المولِّد.
     """
     import re as _re
-    import subprocess
-    import tempfile
 
     # ‏`site/public/` متجاهَلٌ في git، فهو غائبٌ في CI دائمًا. والتخطّي عند غيابه
     # جعل الفحصَ يقيس صفرًا في المكان الوحيد الذي يحرس فيه — وشاهدُ التفعيل
-    # أحمرَ `main` على ذلك منذ 2026-09-21. فيُبنى المخرَجُ هنا كما في [SITE-01].
+    # أحمرَ `main` على ذلك منذ 2026-09-21. فيُقرأ المخرَجُ من بناءٍ يجريه الفحصُ نفسُه (‏`_site_build`، مشتركًا مع [SITE-01]).
     # ‏ويُبنى دائمًا لا حين يغيب: `site/public/` الباقي على جهاز المطوّر قد يكون أقدمَ من
     # المصدر، فيُقاس ما لم يعد يُنشَر.
-    tmp = tempfile.TemporaryDirectory()
-    out = tmp.name
-    env = dict(os.environ, MIHRAB_SITE_OUT=out, PYTHONIOENCODING="utf-8")
-    r = subprocess.run([sys.executable, "-B", os.path.join(ROOT, "site", "build.py")],
-                       cwd=ROOT, env=env, capture_output=True, text=True,
-                       errors="replace")
-    assert r.returncode == 0, (
-        "‏site/build.py يخرج بـ" + str(r.returncode) + " — لا مخرَجَ يُفحَص [WEB-10]")
+    rc, _log, pages = _site_build(ROOT)
+    assert rc == 0, (
+        "‏site/build.py يخرج بـ" + str(rc) + " — لا مخرَجَ يُفحَص [WEB-10]")
 
     OPEN = _re.compile(r"<script\b([^>]*)>", _re.IGNORECASE)
     # السمةُ بحدِّها وبقيمة: ‏`data-src` ليست `src`، و`src=""` لا تجلب شيئًا — وكلاهما سكربتٌ داخليّ.
     SRC = _re.compile(r"""(?:^|\s)src\s*=\s*(?:"\s*[^"\s]|'\s*[^'\s]|[^"'\s>])""", _re.IGNORECASE)
     ISLAND = _re.compile(r"""(?:^|\s)type\s*=\s*["']application/json""", _re.IGNORECASE)
     bad, seen = [], 0
-    for base, dirs, files in os.walk(out):
-        dirs[:] = [d for d in dirs if d not in (".git", "dl")]
-        for fn in sorted(files):
-            if not fn.endswith(".html"):
+    for rel, text in sorted(pages.items()):
+        for m in OPEN.finditer(text):
+            attrs = m.group(1)
+            seen += 1
+            if SRC.search(attrs) or ISLAND.search(attrs):
                 continue
-            rel = os.path.relpath(os.path.join(base, fn), out).replace(os.sep, "/")
-            text = _read(os.path.join(base, fn))
-            for m in OPEN.finditer(text):
-                attrs = m.group(1)
-                seen += 1
-                if SRC.search(attrs) or ISLAND.search(attrs):
-                    continue
-                line = text[:m.start()].count("\n") + 1
-                bad.append(f"{rel}:{line}")
-    tmp.cleanup()
+            line = text[:m.start()].count("\n") + 1
+            bad.append(f"{rel}:{line}")
     assert seen >= 5, (
         f"لم يُرَ إلّا {seen} وسمَ `script` في المخرَج — إمّا لم يُبنَ الموقعُ أو كُسِر "
         "النمط. لا يُترَك أخضرَ فارغًا [WEB-10]")

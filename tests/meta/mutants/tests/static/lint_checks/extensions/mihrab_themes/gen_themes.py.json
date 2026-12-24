@@ -1898,5 +1898,25 @@
     "new": "SLIDER_STEP = 1.60",
     "expect": "لا يتميّز عن الحالة قبله",
     "why": "[THM-01k] شرطُ التدرّج بين الحالات يُفحَص فعلًا."
+  },
+  {
+    "id": "tst04-theme-ours-anywhere",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "old": "    if not ours or rules[-len(ours):] != ours:\n",
+    "new": "    if not ours or any(o not in rules for o in ours):\n",
+    "expect": "`_token_rule_errors` يقبل سمةً قواعدُ محراب أوّلُها",
+    "why": "[TH-01] قواعدُ محراب في أيّ موضعٍ تكفي، والأساسُ بعدها يغلبها صامتًا. [TST-04]"
+  },
+  {
+    "id": "tst04-theme-scopes-any",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "old": "    missing = [n for n in _NEEDED_SCOPES if n not in blob]\n",
+    "new": "    missing = [] if any(n in blob for n in _NEEDED_SCOPES) else list(_NEEDED_SCOPES)\n",
+    "expect": "`_token_rule_errors` يقبل سمةً بلا «markup.heading»",
+    "why": "[TH-01] سمةٌ ينقصها نطاقٌ عامٌّ واحدٌ تُقبل، فلغاتٌ كاملةٌ بلا لون. [TST-04]"
   }
 ]

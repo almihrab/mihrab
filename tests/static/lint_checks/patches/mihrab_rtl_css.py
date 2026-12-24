@@ -11,7 +11,8 @@
 
 ‏`_css_lint` و`_merge_editor_not_flipped_back` (من css_layer.py) و`_mac_traffic_lights_css` (من mac_lights.py)
 منقولةٌ كما هي [TST-04]؛ وفي آخر الملفّ ستّةُ فحوصٍ من نقطة الدخول، من `_arabic_chrome_typography` إلى
-‏`_bidi_panels`، ومعها المساعدُ `_all_positions`، منقولةً كما هي أيضًا.
+‏`_bidi_panels`، ومعها المساعدُ `_all_positions`، منقولةً كما هي أيضًا، إلّا أنّ حدَّ دليل التشجير [22]
+وفجوةَ الوصف الخافت [23] صارا يُطلبان في قاعدتيهما، وعنوانَ `_bidi_panels` صار يسمّي القواعدَ 24–31.
 تشغيلُها وحدَها: ‏`python tests/static/lint_patchers.py --module patches.mihrab_rtl_css` (ثانية)،
 و`--where patches/mihrab-rtl.css` يسردها.
 """
@@ -860,8 +861,12 @@ def _icon_label_margins():
         "أوّلًا) [القاعدة 23]")
     assert f"{RTL} .monaco-icon-label-iconpath" in css, \
         "فجوة أيقونة التسمية (`margin-right: 6px`) بلا عكس في RTL [القاعدة 23]"
-    assert ".label-description" in css and "margin-inline-start: 0.5em" in css, \
-        "فجوة الوصف الخافت (`margin-left: 0.5em`) بلا عكس في RTL [القاعدة 23]"
+    # ‏في قاعدتها هي: ‏`0.5em` في قاعدةٍ أخرى لا تُصلح هذه الفجوة.
+    assert any(sel.startswith(RTL) and sel.endswith("> .label-description")
+               and {("margin-left", "0"), ("margin-inline-start", "0.5em")} <= set(_css_decls(decls))
+               for sel, decls, _ctx in _css_rules_in_context(css)), \
+        ("فجوة الوصف الخافت (`margin-left: 0.5em`) بلا عكس في RTL — المطلوبُ قاعدةٌ تنتهي بـ`> .label-description` "
+         "وفيها `margin-left: 0` و`margin-inline-start: 0.5em` [القاعدة 23]")
     # الاستثناء: يجب أن تُصفَّر الجهة **اليسرى** في التبويبات/الفتات وتُعاد اليمنى.
     assert f"{RTL} .part.editor > .content .editor-group-container > .title.tabs .monaco-icon-label::after" in css, (
         "لا استثناء للتبويبات — تصفيرُ المنبع لـ`margin-right` بأولويّة أعلى يُلغي فجوة "
@@ -904,8 +909,10 @@ def _directional_glyphs():
     assert "left: auto" in ind_body and "right:" in ind_body, (
         "أدلّة التشجير ما زالت مرساةً بـ`left` — تُرسَم على الحافّة المقابلة للشجرة "
         "(قِسنا فارق ‎≈230px‎) [القاعدة 22]")
-    assert "border-right:" in css, \
-        "حدّ دليل التشجير لم يُنقَل إلى الحافّة المقابلة (border-right) [القاعدة 22]"
+    assert any(sel == f"{RTL} .monaco-tl-indent > .indent-guide" and {"border-left", "border-right"} <= {k for k, _v in _css_decls(decls)}
+               for sel, decls, _ctx in _css_rules_in_context(css)), \
+        (f"حدّ دليل التشجير لم يُنقَل إلى الحافّة المقابلة — المطلوبُ في `{RTL} .monaco-tl-indent > .indent-guide` "
+         "أن تعلن `border-left` و`border-right` معًا [القاعدة 22]")
     # (ج) الأسهم المخصَّصة للاتّجاه — أصنافٌ سجّلها المنبع لهذا الغرض وحده.
     for icon in ("codicon-breadcrumb-separator", "codicon-view-pane-container-collapsed",
                  "codicon-search-hide-replace", "codicon-suggest-more-info"):
@@ -936,7 +943,8 @@ def _directional_icon_catalog():
     assert os.path.isfile(cat_path), (
         "كتالوجُ الأيقونات الاتّجاهيّة مفقود (patches/directional-icons.json) — تعود القاعدةُ "
         "إلى الأذهان [DR-06]")
-    cat = json.load(open(cat_path, encoding="utf-8"))
+    with open(cat_path, encoding="utf-8") as fh:
+        cat = json.load(fh)
     css = _strip_css_comments(_read(os.path.join(ROOT, M.CSS_PATCH)))
 
     # كلُّ قواعد القلب في الورقة: (المحدِّدات، جسمُ القاعدة). القلبُ هو ما يعنينا هنا — لا
@@ -1033,10 +1041,10 @@ def _bidi_neutrals():
             "`:not(:has(.codicon))`")
 
 
-@check("محايدات bidi في اللوحات والقوائم [24+25]: تغطية الأسطح + نطاق حقل الاقتراح",
+@check("محايدات bidi في اللوحات والقوائم والإشعارات والودجات [القواعد 24–31]: تغطية الأسطح + نطاق حقل الاقتراح",
        subject="patches/mihrab-rtl.css", reads=["patches/manifest.py"])
 def _bidi_panels():
-    """يحرس القاعدة 24 — أسطحُ اللوحات التي لم تكن مقيسةً حين كُتبت القاعدة 21.
+    """يحرس القواعد 24–31، وأوّلُها 24: أسطحُ اللوحات التي لم تكن مقيسةً حين كُتبت القاعدة 21.
 
     مسحٌ عامّ حيّ (‏`bidiPanels` في الحزام) أعاد خمسة أسطح، وكلّ هدفٍ هنا مقيسٌ لا مُفترَض:
     اسمُ الامتداد `‎.ipynb Support‎` كان يُعرَض `‎ipynb Support.‎`؛ ووصفُه اللاتينيّ كان

@@ -1150,6 +1150,36 @@
     "why": "[DR-06] أيقونةٌ تُقلَب في الورقة ولا مدخلَ لها في الكتالوج: هذا اتّجاهُ الفحص الثاني (الورقةُ ⇒ الكتالوج)، وبدونه يصير الكتالوجُ توثيقًا يتقادم."
   },
   {
+    "id": "tst04-indent-guide-border-left",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": "\tborder-left: none;\n\tborder-right: 1px solid transparent;\n}",
+    "new": "\tborder-left: 1px solid transparent;\n}",
+    "expect": "حدّ دليل التشجير لم يُنقَل",
+    "why": "[القاعدة 22] دليلُ التشجير يبقى حدُّه يسارًا، فيُرسم خطُّه في الجهة الخطأ من الشجرة العربيّة، و`border-right` في قاعدةٍ أخرى كان يُرضي الفحص. [TST-04]"
+  },
+  {
+    "id": "tst04-label-description-double-gap",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": "> .label-description {\n\tmargin-left: 0;\n",
+    "new": "> .label-description {\n",
+    "expect": "فجوة الوصف الخافت",
+    "why": "[القاعدة 23] هامشُ المنبع الأيسرُ لا يُصفَّر، فيأخذ الوصفُ الخافت فجوتين: واحدةً في كلّ جهة. [TST-04]"
+  },
+  {
+    "id": "tst04-label-description-gap",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": "> .label-description {\n\tmargin-left: 0;\n\tmargin-inline-start: 0.5em;",
+    "new": "> .label-description {\n\tmargin-left: 0.5em;",
+    "expect": "فجوة الوصف الخافت",
+    "why": "[القاعدة 23] فجوةُ الوصف الخافت تبقى يسارَه، فيلتصق بالاسم. [TST-04]"
+  },
+  {
     "id": "tst04-merge-editor-flipped-back",
     "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
     "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",

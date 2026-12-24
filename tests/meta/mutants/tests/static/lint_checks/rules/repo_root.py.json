@@ -6,7 +6,7 @@
     "file": "tests/apply/check_anchors.py",
     "old": "sys.path.insert(0, os.path.join(ROOT, \"build\", \"lib\"))",
     "new": "sys.path.insert(0, os.path.dirname(HERE))",
-    "expect": "[TST-02]",
+    "expect": "(ينكسر بصمتٍ حين يُنقل الملفّ): tests/apply/check_anchors.py:",
     "why": "[TST-02] الصعودُ بـ`dirname(HERE)` لا بالجذر: بعد نقل الفحص مجلّدًا يصير المضافُ إلى المسار مجلّدًا آخر، فيفشل استيرادُ محمِّل المانيفست."
   },
   {
@@ -26,7 +26,7 @@
     "file": "tests/brand/check_brand.py",
     "old": "HERE = os.path.dirname(os.path.abspath(__file__))\n",
     "new": "HERE = os.path.dirname(os.path.abspath(__file__))\nUP = os.path.dirname(\n    os.path.dirname(os.path.abspath(__file__)))\n",
-    "expect": "[TST-02]",
+    "expect": "(ينكسر بصمتٍ حين يُنقل الملفّ): tests/brand/check_brand.py:",
     "why": "[TST-02] صعودٌ ملفوفٌ على سطرين كما يلفّه black فوق ‎88‎ حرفًا: لا سطرَ منهما فيه `dirname(…dirname(`، فلا يمسكه إلّا ضمُّ الجملة ما دامت أقواسُها مفتوحة (مراجعةُ الجولة الثانية)."
   },
   {
@@ -36,7 +36,7 @@
     "file": "tests/brand/check_brand.py",
     "old": "HERE = os.path.dirname(os.path.abspath(__file__))\n",
     "new": "HERE = os.path.dirname(os.path.abspath(__file__))\nUP = os.path.normpath(os.path.join(HERE, os.path.pardir))\n",
-    "expect": "[TST-02]",
+    "expect": "(ينكسر بصمتٍ حين يُنقل الملفّ): tests/brand/check_brand.py:",
     "why": "[TST-02] ‏`os.path.pardir` هو `os.pardir` نفسُه باسمٍ آخر، وكان النمطُ يعرف الثاني وحده (مراجعةُ الجولة الثالثة)."
   },
   {
@@ -66,7 +66,7 @@
     "file": "tests/meta/dump_norm.test.mjs",
     "old": "import { GUARD_TIMEOUT_DEFAULT_S, dumpText, failureText, makeNorm, parseTimeout } from \"./dump_norm.mjs\";",
     "new": "import { GUARD_TIMEOUT_DEFAULT_S, dumpText, failureText, makeNorm, parseTimeout } from \"../meta/dump_norm.mjs\";",
-    "expect": "[TST-02]",
+    "expect": "(ينكسر بصمتٍ حين يُنقل الملفّ): tests/meta/dump_norm.test.mjs:",
     "why": "[TST-02] استيرادُ ESM من مجلّدٍ شقيق (‏`from \"../…\"`): أرجحُ ما ينكسر حين تنفصل الموضوعاتُ في طبقات، ولا `HERE` فيه ولا `ROOT` (مراجعةُ الجولة الأولى)."
   },
   {
@@ -76,7 +76,7 @@
     "file": "tests/runtime/debug_panes.live.mjs",
     "old": "const HERE = dirname(fileURLToPath(import.meta.url));",
     "new": "const HERE = dirname(fileURLToPath(import.meta.url));\nvoid 0; // the ` char\nconst DX = join(HERE, \"../dx\");",
-    "expect": "[TST-02]",
+    "expect": "(ينكسر بصمتٍ حين يُنقل الملفّ): tests/runtime/debug_panes.live.mjs:",
     "why": "[TST-02] علامةُ قالبٍ وحيدةٌ في تعليقٍ ذيليّ فوق صعود: كانت تفتح «قالبًا» يُخفي ما بعدها (مراجعةُ الجولة الرابعة)."
   },
   {
@@ -96,7 +96,7 @@
     "file": "tests/runtime/debug_panes.live.mjs",
     "old": "const HERE = dirname(fileURLToPath(import.meta.url));",
     "new": "const HERE = dirname(fileURLToPath(import.meta.url));\nconst SELF = dirname(fileURLToPath(import.meta.url));\nconst DX = join(SELF, \"../dx\");",
-    "expect": "[TST-02]",
+    "expect": "(ينكسر بصمتٍ حين يُنقل الملفّ): tests/runtime/debug_panes.live.mjs:",
     "why": "[TST-02] مجلّدُ الملفّ باسمٍ غيرِ HERE ثمّ صعودٌ منه في سطرٍ آخر: لا `HERE` ولا `import.meta` في سطر الصعود، فلا يمسكه إلّا تتبّعُ الأسماء المُسنَدة من موضع الملفّ (مراجعةُ الجولة الثانية)."
   },
   {
@@ -106,7 +106,7 @@
     "file": "tests/runtime/debug_panes.live.mjs",
     "old": "join(ROOT, \"tests\", \"dx\", \"arabic_ink.measured.json\")",
     "new": "new URL(\"../dx/arabic_ink.measured.json\", import.meta.url)",
-    "expect": "[TST-02]",
+    "expect": "(ينكسر بصمتٍ حين يُنقل الملفّ): tests/runtime/debug_panes.live.mjs:",
     "why": "[TST-02] قراءةُ مجلّدٍ شقيقٍ بـ`new URL(\"../…\")`: لا `ROOT` فيها فيفوتها فحصُ الإسناد وحده، وتنكسر حين ينفصل `runtime/` و`dx/` في طبقتين."
   },
   {
@@ -116,7 +116,7 @@
     "file": "tests/runtime/launch.mjs",
     "old": "const ROOT = (() => { for (let d = HERE; ; d = dirname(d)) { if (statSync(join(d, \"upstream.json\"), { throwIfNoEntry: false })?.isFile()) return d; if (d === dirname(d)) throw new Error(`upstream.json غير موجود فوق ${HERE}`); } })();",
     "new": "const ROOT = resolve(HERE, \"..\", \"..\");",
-    "expect": "[TST-02]",
+    "expect": "(ينكسر بصمتٍ حين يُنقل الملفّ): tests/runtime/launch.mjs:",
     "why": "[TST-02] الجذرُ بعدّ `..` من موضع الملفّ، كما كان: يُحسَب صحيحًا اليوم، وحين يُنقل `runtime/` مستوًى أعمق يشير بصمتٍ إلى `tests/` فلا يجد المُطلِقُ `.upstream`."
   },
   {
@@ -166,7 +166,7 @@
     "file": "tests/static/test_curl_shim.sh",
     "old": "ROOT=\"$(cd \"$(dirname \"${BASH_SOURCE[0]}\")\" && pwd)\"",
     "new": "ROOT=\"$(cd \"$(dirname \"${BASH_SOURCE[0]}\")/../..\" && pwd)\"",
-    "expect": "[TST-02]",
+    "expect": "(ينكسر بصمتٍ حين يُنقل الملفّ): tests/static/test_curl_shim.sh:",
     "why": "[TST-02] صعودُ الصدفة بـ`/../..`: الحلقةُ بعده تجد `upstream.json` فورًا فيبقى أخضر اليوم، لكنّ العدَّ عاد."
   },
   {
@@ -176,7 +176,7 @@
     "file": "tests/static/test_curl_shim.sh",
     "old": "cp \"$ROOT/build/lib/curl_shim.sh\"",
     "new": "R=\"$(dirname \"$(dirname \"$ROOT\")\")\"; cp \"$ROOT/build/lib/curl_shim.sh\"",
-    "expect": "[TST-02]",
+    "expect": "(ينكسر بصمتٍ حين يُنقل الملفّ): tests/static/test_curl_shim.sh:",
     "why": "[TST-02] صعودُ صدفةٍ بلا كلمةِ موضع (لا BASH_SOURCE ولا HERE): لا يمسكه إلّا نمطٌ خاصٌّ بالصدفة، فلو انكسر فرعُ `.sh` لبقي كلُّ طافرٍ آخرَ ميّتًا."
   },
   {
@@ -186,7 +186,7 @@
     "file": "tests/static/test_sh_blocks.py",
     "old": "sys.exit(1 if bad else 0)",
     "new": "_X = os.path.join(HERE, \"..\", \"..\")\nsys.exit(1 if bad else 0)",
-    "expect": "[TST-02]",
+    "expect": "(ينكسر بصمتٍ حين يُنقل الملفّ): tests/static/test_sh_blocks.py:",
     "why": "[TST-02] صعودٌ في آخر ملفٍّ فيه اقتباسٌ مُهرَّب (‏`\"'\\\"\"`): كان تتبُّعُ النصوص يظنّ ما بعده داخلَ docstring فيُخفيه عن كلّ فحص، فبقي أخضر (مراجعةُ الجولة الرابعة)."
   },
   {

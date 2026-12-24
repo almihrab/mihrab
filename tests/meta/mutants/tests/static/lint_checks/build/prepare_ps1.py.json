@@ -128,5 +128,25 @@
     "new": "Invoke-NetRetry { git ls-remote --exit-code --tags $repo $tag } \"git ls-remote $tag\"",
     "expect": "prepare.ps1 يفحص صيغةَ التثبيت بعد نداء الشبكة لا قبله",
     "why": "[PIN-01] نداءُ شبكةٍ قبل فحص صيغة التثبيت: تثبيتٌ فاسدٌ يكلّف محاولاتٍ قبل أن يُرفض."
+  },
+  {
+    "id": "tst04-ps1-clone-not-seen",
+    "guardFile": "tests/static/lint_checks/build/prepare_ps1.py",
+    "guard": "python tests/static/lint_patchers.py --module build.prepare_ps1",
+    "file": "build/prepare.ps1",
+    "old": "        git clone --depth 1 --branch $tag $repo $Work",
+    "new": "        & git clone --depth 1 --branch $tag $repo $Work",
+    "expect": "لا يُرى فيه أمرُ استنساخِ المنبع",
+    "why": "[PIN-01] صيغةٌ لا يعرفها النمطُ: يُقال أيُّ أمرٍ غاب وأين يُحدَّث النمط، لا خطأٌ بلا رسالة. [TST-04]"
+  },
+  {
+    "id": "tst04-ps1-second-clone-after-pin",
+    "guardFile": "tests/static/lint_checks/build/prepare_ps1.py",
+    "guard": "python tests/static/lint_patchers.py --module build.prepare_ps1",
+    "file": "build/prepare.ps1",
+    "old": "Assert-PinnedCommit $Work $tag $commit",
+    "new": "Assert-PinnedCommit $Work $tag $commit\ngit clone --branch $tag --depth 1 $repo $Work",
+    "expect": "قبل الاستنساخ أو المزامنة",
+    "why": "[PIN-01] استنساخٌ ثانٍ بعد فحص الإيداع يترك شجرةً لم تُفحَص، والأوّلُ قبله يُرضي بحثًا عن أوّل ظهور. [TST-04]"
   }
 ]

@@ -8,7 +8,7 @@
 ‏`.upstream` حاضر: الاختلافُ يُرى فيُرفع رقمُنا وبصمتُنا معه، لا انحرافٌ صامت. والمساواةُ تامّة: إن احتجنا يومًا
 أن نسبق VSCodium أو نتأخّر عنها عمدًا، فذاك قرارٌ يغيّر هذا الفحصَ نفسَه، ويُكتب سببُه فيه.
 
-وفحصُ PKG-01 في آخر الملفّ منقولٌ من نقطة الدخول كما هو [TST-04]. يكتشفها L0 (‏`_discover`) بلا سطرِ استيراد.
+وفحصُ PKG-01 في آخر الملفّ منقولٌ من نقطة الدخول [TST-04]، وصار يطلب أن تجمع الحلقةُ الناقص، وحُذف منه شرطٌ على نصّ رسالةٍ تغني عنه أضلاعُ الحلقة. يكتشفها L0 (‏`_discover`) بلا سطرِ استيراد.
 تشغيلُها وحدَها: ‏`python tests/static/lint_patchers.py --module build.package_assets_sh` (ثانية)،
 و`--where build/package_assets.sh` يسردها.
 """
@@ -93,7 +93,7 @@ def _every_advertised_platform_is_actually_built():
     # **لا أنّ الفرعَ يُنفَّذ**. فمن لفَّ الفرعَ بشرطٍ كاذبٍ أو أفرغ جسمَه يمرّ
     # خضراءَ عليه (جُرِّب: مرّت). وتنفيذُ Bash ساكنًا ليس متاحًا، فالطبقةُ التي
     # تمسك ذلك هي **وقتُ التشغيل**: `package_assets.sh` يتحقّق في نهايته أنّ كلَّ
-    # أصلٍ طُلِب قد وُلِد له ملفٌّ فعلًا، ويسقط بخطأٍ يسمّي المنصّةَ إن لم يُولَد.
+    # أصلٍ طُلِب قد وُلِد له ملفٌّ فعلًا، ويخرج بـ1 إن لم يُولَد.
     # حارسان في طبقتين، وادّعاءُ كلٍّ منهما بقدره — **وهذا الحارسُ يشترط بقاءَ
     # أخيه**: إفراغُ تلك الحلقة في السكربت كان يمرّ خضراءَ هنا، فتنهار الطبقةُ
     # الثانيةُ بلا أثرٍ بينما يُحيل هذا التعليقُ إليها.
@@ -103,7 +103,8 @@ def _every_advertised_platform_is_actually_built():
     # ‏و`exit 1` مقيَّدٌ بكتلة `_missing`: في السكربت `exit 1` كثيرةٌ غيرُها، فشرطُه على الملفّ كلِّه يصدق دائمًا.
     _born = _re.search(r'^if \[\[ -n "\$_missing" \]\]; then\n(.*?)^fi$', pkg, _re.M | _re.S)
     for _need, _has in (('for a in $ASSETS', 'for a in $ASSETS' in pkg),
-                        ('compgen -G "$DIST/$STEM-$a."*', 'compgen -G "$DIST/$STEM-$a."*' in pkg),
+                        ('compgen -G "$DIST/$STEM-$a."*` ومعه في سطره `|| _missing="$_missing $a"',
+                         'compgen -G "$DIST/$STEM-$a."* >/dev/null || _missing="$_missing $a"' in pkg),
                         ("exit 1` في كتلة `_missing", bool(_born and _re.search(r'^\s*exit 1\s*$', _born.group(1), _re.M)))):
         assert _has, (
             "فحصُ «كلُّ أصلٍ طُلِب قد وُلِد» ناقصٌ في `build/package_assets.sh`: "
@@ -115,10 +116,6 @@ def _every_advertised_platform_is_actually_built():
     assert "codesign --verify" in pkg, (
         "‏`codesign --verify` زال من `build/package_assets.sh` — فتوقيعٌ فاشلٌ "
         "يمرّ صامتًا، وحزمةُ ماك تُشحَن غيرَ قابلةٍ للإقلاع على Apple Silicon [PKG-01]")
-    assert "طُلِبَ تغليفُها ولم يُولَد لها ملفّ" in pkg, (
-        "فحصُ «كلُّ أصلٍ طُلِب قد وُلِد» زال من `build/package_assets.sh` — وهو "
-        "الطبقةُ الوحيدةُ التي تمسك فرعًا مكتوبًا لا يُنفَّذ. وبدونه يخرج المُغلِّفُ "
-        "بـ0 و`dist/` فارغة، ويرفع `upload-artifact` لا شيء، والسيرُ أخضر [PKG-01]")
     def _covered(pid):
         cands = {pid}
         for arch in ("x64", "arm64"):

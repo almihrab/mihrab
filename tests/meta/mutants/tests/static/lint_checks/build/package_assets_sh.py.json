@@ -73,6 +73,16 @@
     "why": "[PKG-01] كتلةُ الأصول الناقصة تطبع ولا تخرج: المُغلِّفُ يخرج بـ0 و`dist/` ناقصة، والسيرُ أخضر."
   },
   {
+    "id": "tst04-pkg01-born-loop-not-collected",
+    "guardFile": "tests/static/lint_checks/build/package_assets_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.package_assets_sh",
+    "file": "build/package_assets.sh",
+    "old": "  compgen -G \"$DIST/$STEM-$a.\"* >/dev/null || _missing=\"$_missing $a\"",
+    "new": "  compgen -G \"$DIST/$STEM-$a.\"* >/dev/null || true",
+    "expect": "ومعه في سطره `|| _missing=",
+    "why": "[PKG-01] الحلقةُ تمسح dist/ ولا تجمع الناقص، فتبقى `_missing` فارغةً وتمرّ دائمًا. [TST-04]"
+  },
+  {
     "id": "tst04-pkg01-born-loop-scan-dropped",
     "guardFile": "tests/static/lint_checks/build/package_assets_sh.py",
     "guard": "python tests/static/lint_patchers.py --module build.package_assets_sh",

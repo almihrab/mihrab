@@ -2,8 +2,8 @@
 """فحوصُ جداول الهويّة `assets/branding/manifest.py`: كلُّ أصلٍ يعلنه جدولٌ موجودٌ وسليمُ البنية، وصورُ المُثبِّت
 تطابق قائمتَي code.iss، وكلُّ ملفٍّ في assets/branding يحرسه جدول [L0-7].
 
-منقولةٌ من نقطة الدخول كما هي [TST-04]، ومعها جزءا الاختبار الذاتيّ اللذان يختبران مساعداتِ الصور (‏`_images.py`)
-ومساعدَ الاكتمال، فحصَين باسمَيهما. يكتشفها L0 (‏`_discover`) بلا سطرِ استيراد.
+منقولةٌ من نقطة الدخول [TST-04]، ومعها جزءا الاختبار الذاتيّ اللذان يختبران مساعداتِ الصور (‏`_images.py`)
+ومساعدَ الاكتمال، فحصَين باسمَيهما، وصار كلُّ أصلٍ فاسدٍ في فحص الصور يُطلب رفضُه بسببه هو. يكتشفها L0 (‏`_discover`) بلا سطرِ استيراد.
 تشغيلُها وحدَها: ‏`python tests/static/lint_patchers.py --module assets.branding.manifest` (ثانية)،
 و`--where assets/branding/manifest.py` يسردها.
 """
@@ -143,22 +143,30 @@ def _image_helpers_selftest():
     import struct
     import tempfile
 
-    def bites(fn, data, suffix):
+    def refusal(fn, data, suffix):
+        """⇒ سببُ الرفض، أو None إن قُبل الملفّ."""
         fd, p = tempfile.mkstemp(suffix=suffix)
         try:
             with os.fdopen(fd, "wb") as f:
                 f.write(data)
             try:
                 fn(p)
-            except (AssertionError, ValueError, struct.error, IndexError):
-                return True
-            return False
+            except (AssertionError, ValueError, struct.error, IndexError) as e:
+                return str(e) or type(e).__name__
+            return None
         finally:
             os.remove(p)
 
+    def unmet(got, why):
+        """وصفُ ما جرى حين لم يُرفض الملفُّ بالسبب المنتظَر."""
+        if got is None:
+            return "قبله"
+        return (f"رفضه بـ: {got} — والمنتظَرُ سببٌ فيه «{why}»؛ وإن تغيّر نصُّ السبب عمدًا فحدِّثه في "
+                "tests/static/lint_checks/assets/branding/manifest.py")
+
     with open(os.path.join(ROOT, "assets", "branding", "windows", "mihrab.ico"), "rb") as f:
         ico = f.read()
-    assert not bites(_check_ico, ico, ".ico"), "_check_ico يرفض الأصلَ السليم نفسَه"
+    assert refusal(_check_ico, ico, ".ico") is None, "_check_ico يرفض الأصلَ السليم نفسَه"
     n = struct.unpack("<H", ico[4:6])[0]
     ents = {(ico[6 + 16 * i] or 256): i for i in range(n)}
     off16 = struct.unpack("<I", ico[6 + 16 * ents[16] + 12:6 + 16 * ents[16] + 16])[0]
@@ -166,29 +174,33 @@ def _image_helpers_selftest():
     def at(data, pos, new):
         return data[:pos] + new + data[pos + len(new):]
     bad = {
-        "مبتور": ico[:-100],
-        "planes=0": at(ico, 6 + 4, b"\x00\x00"),
-        "قناعٌ معكوس": at(ico, off16 + 40 + 16 * 16 * 4, bytes([ico[off16 + 40 + 16 * 16 * 4] ^ 0xFF])),
-        "BMP بعمق 24": at(ico, off16 + 14, struct.pack("<H", 24)),
-        "إطارٌ ناقص": at(ico, 4, struct.pack("<H", n - 1)),
+        "مبتور": (ico[:-100], "خارج حدود الملفّ"),
+        "planes=0": (at(ico, 6 + 4, b"\x00\x00"), "planes=0"),
+        "قناعٌ معكوس": (at(ico, off16 + 40 + 16 * 16 * 4, bytes([ico[off16 + 40 + 16 * 16 * 4] ^ 0xFF])), "قناعُ AND"),
+        "BMP بعمق 24": (at(ico, off16 + 14, struct.pack("<H", 24)), "ليس BMP بعمق 32"),
+        "إطارٌ ناقص": (at(ico, 4, struct.pack("<H", n - 1)), "إطارات ["),
     }
-    for label, data in bad.items():
-        assert bites(_check_ico, data, ".ico"), f"_check_ico لا يعضّ على ICO {label}"
-    assert bites(_png_size, b"GIF89a" + b"\x00" * 30, ".png"), "_png_size يقبل ما ليس PNG"
+    # ‏وبسببِه لا بأيّ خطأ: ملفٌّ مبتورٌ يرفضه شرطٌ آخرُ صدفةً لا يُثبت شرطَ الحدود.
+    for label, (data, why) in bad.items():
+        got = refusal(_check_ico, data, ".ico")
+        assert got and why in got, f"_check_ico لا يعضّ على ICO {label}: {unmet(got, why)}"
+    got = refusal(_png_size, b"GIF89a" + b"\x00" * 30, ".png")
+    assert got and "ليست PNG" in got, f"_png_size يقبل ما ليس PNG: {unmet(got, 'ليست PNG')}"
     xpm = _read(os.path.join(ROOT, "assets", "branding", "linux", "mihrab.xpm"))
-    assert not bites(_check_xpm, xpm.encode("utf-8"), ".xpm"), "_check_xpm يرفض الأصلَ السليم نفسَه"
+    assert refusal(_check_xpm, xpm.encode("utf-8"), ".xpm") is None, "_check_xpm يرفض الأصلَ السليم نفسَه"
     rows = re.findall(r'"[^"]*"', xpm)
     w, h, nc, cpp = map(int, rows[0].strip('"').split())
     pix0, col0, col1 = rows[1 + nc], rows[1], rows[2]
     xbad = {
-        "صفٌّ ناقص": xpm.replace(pix0 + ",", "", 1),
-        "صفٌّ قصير": xpm.replace(pix0, pix0[:-1 - cpp] + '"', 1),
-        "رمزٌ مكرّر": xpm.replace(col1, col1[0] + col0[1:1 + cpp] + col1[1 + cpp:], 1),
-        "رمزٌ مجهول": xpm.replace(pix0, '"' + "\x7f" * cpp + pix0[1 + cpp:], 1),
+        "صفٌّ ناقص": (xpm.replace(pix0 + ",", "", 1), "صفًّا والترويسة تقول"),
+        "صفٌّ قصير": (xpm.replace(pix0, pix0[:-1 - cpp] + '"', 1), "بطول"),
+        "رمزٌ مكرّر": (xpm.replace(col1, col1[0] + col0[1:1 + cpp] + col1[1 + cpp:], 1), "مكرّرة"),
+        "رمزٌ مجهول": (xpm.replace(pix0, '"' + "\x7f" * cpp + pix0[1 + cpp:], 1), "رمزٌ مجهول"),
     }
-    for label, text in xbad.items():
+    for label, (text, why) in xbad.items():
         assert text != xpm, f"اختبارُ XPM «{label}» لم يغيّر شيئًا"
-        assert bites(_check_xpm, text.encode("utf-8"), ".xpm"), f"_check_xpm لا يعضّ على XPM {label}"
+        got = refusal(_check_xpm, text.encode("utf-8"), ".xpm")
+        assert got and why in got, f"_check_xpm لا يعضّ على XPM {label}: {unmet(got, why)}"
 
 
 @check("مساعدُ الاكتمال يعضّ على ملفٍّ شاردٍ وعلى حذف مدخلٍ من كلّ جدول (اختبارٌ ذاتيّ)",

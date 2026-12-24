@@ -1,0 +1,13 @@
+[
+  {
+    "id": "undo01-exec-bit-lost",
+    "guardFile": "tests/static/lint_checks/build/patch_undo_telemetry.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_undo_telemetry",
+    "file": "build/patch_undo_telemetry.py",
+    "old": "    shutil.copymode(path, tmp)\n",
+    "new": "",
+    "expect": "أذوناتُ undo_telemetry.sh صارت",
+    "why": "[UNDO-01] السكربتُ المرقَّعُ يفقد بتَّ التنفيذ، فيسقط `prepare_vscode.sh` بـPermission denied على لينكس وماك. ويندوز لا يرى البتّ. [TST-04]",
+    "platform": "linux"
+  }
+]

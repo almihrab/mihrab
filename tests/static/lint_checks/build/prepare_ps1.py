@@ -2,7 +2,7 @@
 """فحوصُ ‏`build/prepare.ps1`، محضِّرِ شجرة VSCodium على ويندوز: يرفض شجرةً على غير الإيداع المثبَّت وتثبيتًا ليس
 إيداعًا كاملًا [PIN-01]، ويعيد الاستنساخَ بعد فشلٍ عابر ويرمي بعد الأخير [NET-01].
 
-منقولةٌ من نقطة الدخول كما هي [TST-04]، ومعها مُشغِّلاها. والإيداعان المزيَّفان في المساعد _pin.py.
+منقولةٌ من نقطة الدخول [TST-04]، ومعها مُشغِّلاها، وصار فحصُ الإيداع يُقاس بعد آخرِ استنساخٍ ومزامنة لا أوّلِهما. والإيداعان المزيَّفان في المساعد _pin.py.
 تحتاج PowerShell: بدونها تتخطّى محلّيًّا بإعلان، وفي CI غيابُها أحمر. يكتشفها L0 (‏`_discover`) بلا سطرِ استيراد.
 تشغيلُها وحدَها: ‏`python tests/static/lint_patchers.py --module build.prepare_ps1` (ثوانٍ)،
 و`--where build/prepare.ps1` يسردها.
@@ -71,7 +71,13 @@ def _prepare_ps1_pinned_commit():
         "prepare.ps1 لا ينادي `Assert-PinnedCommit $Work $tag $commit` مرّةً واحدة — يُقاس غيرُ شجرة المنبع [PIN-01]")
     i_fmt, i_pin = src.index(fmt_call[0]), src.index(pin_call[0])
     first_net = src.index("Invoke-NetRetry {")
-    sync = [src.index(x) for x in ("git -C $Work checkout -f $tag", "git clone --depth 1")]
+    # ‏آخرُ كلٍّ منهما لا أوّلُه، وبأيّ ترتيبٍ للوسائط: استنساخٌ ثانٍ بعد الفحص يترك شجرةً لم تُفحَص.
+    sync = []
+    for what, pat in (("استنساخِ المنبع", r"^\s*git clone\b.*\$Work\b"), ("مزامنةِ الشجرة على الوسم", r"^\s*git -C \$Work checkout\b.*\$tag\b")):
+        at = [m.start() for m in re.finditer(pat, src, re.M)]
+        assert at, (f"prepare.ps1 لا يُرى فيه أمرُ {what} — فلا يُعرف أنّ فحصَ الإيداع بعده؛ وإن تغيّرت صيغتُه عمدًا "
+                    "فحدِّث النمطَ في tests/static/lint_checks/build/prepare_ps1.py [PIN-01]")
+        sync.append(at[-1])
     assert i_fmt < first_net, "prepare.ps1 يفحص صيغةَ التثبيت بعد نداء الشبكة لا قبله [PIN-01]"
     assert i_pin > max(sync), "prepare.ps1 يفحص إيداعَ الشجرة قبل الاستنساخ أو المزامنة — يرى الشجرةَ القديمة [PIN-01]"
     assert '"+refs/tags/${tag}:refs/tags/${tag}"' in src, (
