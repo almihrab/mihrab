@@ -10,6 +10,26 @@
     "why": "[ENC-01] سكربتُ بناءٍ يطبع العربيّةَ بترميز الطرفيّة: على ويندوز يسقط بـUnicodeEncodeError — كما سقط help_data.py في #51. والاستدعاءُ معلَّقًا في تعليقٍ لا يكفي: يُقرأ استدعاءً في الشيفرة."
   },
   {
+    "id": "enc01-apply-cp1252",
+    "guardFile": "tests/static/lint_checks/rules/scripts_print_utf8.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.scripts_print_utf8",
+    "file": "patches/apply.py",
+    "old": "        _s.reconfigure(encoding=\"utf-8\")",
+    "new": "        pass",
+    "expect": "ولا يحوّل خرجَه إلى UTF-8",
+    "why": "[ENC-01] ‏`patches/apply.py` يطبع العربيّةَ بترميز الطرفيّة، ونمطُ مجلّده آخرُ أنماط القاعدة: لو سقط منها لما رآه أحد."
+  },
+  {
+    "id": "enc01-l1-check-cp1252",
+    "guardFile": "tests/static/lint_checks/rules/scripts_print_utf8.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.scripts_print_utf8",
+    "file": "tests/apply/check_anchors.py",
+    "old": "        _s.reconfigure(encoding=\"utf-8\")",
+    "new": "        pass",
+    "expect": "ولا يحوّل خرجَه إلى UTF-8",
+    "why": "[ENC-01] ‏`tests/apply/check_anchors.py` يطبع العربيّةَ بترميز الطرفيّة، ونمطُ مجلّده آخرُ أنماط القاعدة: لو سقط منها لما رآه أحد."
+  },
+  {
     "id": "enc01-bundle-check-cp1252",
     "guardFile": "tests/static/lint_checks/rules/scripts_print_utf8.py",
     "guard": "python tests/static/lint_patchers.py --module rules.scripts_print_utf8",

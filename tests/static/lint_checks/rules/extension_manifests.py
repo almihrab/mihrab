@@ -8,6 +8,7 @@
 
 نُقل من `_json_valid` في lint_checks/product.py، وفحصُ المُعرِّفات من نقطة الدخول [TST-04]: شرطٌ على كلّ ملفٍّ يطابق
 النمط، فهو قاعدة. يكتشفه L0 (‏`_discover`) بلا سطرِ استيراد.
+تشغيلُهما وحدَهما: ‏`python tests/static/lint_patchers.py --module rules.extension_manifests` (ثانية).
 """
 import glob
 import json
@@ -21,7 +22,7 @@ PATTERN = "extensions/*/package.json"
 @check("حزمُ الامتدادات (extensions/*/package.json) صالحةٌ JSON", pattern=PATTERN)
 def _extension_manifests_json():
     paths = sorted(glob.glob(os.path.join(ROOT, *PATTERN.split("/"))))
-    assert len(paths) > 1, (f"‏{PATTERN} يطابق أقلَّ من ملفّين — نُقلت الامتدادات؟ حدِّث PATTERN في هذا الملفّ، "
+    assert len(paths) > 1, (f"‏{PATTERN} يطابق أقلَّ من ملفّين — نُقلت الامتدادات؟ حدِّث PATTERN في tests/static/lint_checks/rules/extension_manifests.py، "
                             "وإلّا عمِيَ الفحص")
     bad = []
     for path in paths:

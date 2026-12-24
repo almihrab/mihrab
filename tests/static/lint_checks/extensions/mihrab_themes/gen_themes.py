@@ -934,7 +934,7 @@ def _delta_e(c1, c2):
     return sum((a - b) ** 2 for a, b in zip(_lab(c1), _lab(c2))) ** 0.5
 
 
-@check("سمتا محراب: تباين AA لكلّ رمز + تمايز اللوحة (ΔE) + اشتقاق القشرة من اللوحة",
+@check("سماتُ محراب: تباين AA لكلّ رمز (وAAA لعاليتَي التباين) + تمايز اللوحة (ΔE) + اشتقاق القشرة من اللوحة",
        subject="extensions/mihrab-themes/gen_themes.py", reads=["extensions/mihrab-themes/package.json", "extensions/mihrab-themes/themes/mihrab-dark-color-theme.json", "extensions/mihrab-themes/themes/mihrab-hc-dark-color-theme.json", "extensions/mihrab-themes/themes/mihrab-hc-light-color-theme.json", "extensions/mihrab-themes/themes/mihrab-light-color-theme.json"])
 def _theme_contrast():
     ext = os.path.join(ROOT, "extensions", "mihrab-themes")
@@ -960,7 +960,7 @@ def _theme_contrast():
         for rule in td["tokenColors"]:
             fg = rule.get("settings", {}).get("foreground")
             if fg:
-                _assert_aa(fg, f"نطاق نحويّ «{rule.get('name')}»")
+                _assert_aa(fg, f"نطاق نحويّ «{rule.get('name') or rule.get('scope')}»")
         for kind, val in td.get("semanticTokenColors", {}).items():
             fg = val.get("foreground") if isinstance(val, dict) else val
             if fg:

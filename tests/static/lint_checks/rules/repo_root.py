@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
-"""جذرُ المستودع في ملفّات الطقم (‏`tests/**/*`): كلُّ ملفٍّ يحسبه بالبحث عن `upstream.json` لا بعدّ
+"""جذرُ المستودع في ملفّات الطقم: كلُّ ملفٍّ يحسبه بالبحث عن `upstream.json` لا بعدّ
 المستويات، وكلُّ صعودٍ مسموحٍ معلَنٌ في `CLIMB_ALLOWED` بسببٍ مكتوب [TST-02].
 
-يقرأ `.py` و`.mjs` و`.js` و`.cjs` و`.sh` وحدها، ويتخطّى اللقطة `tests/apply/snapshot/`. والنمطُ أوسع لأنّ
-التصريحَ نمطٌ واحد، فـ`--where tests/README.md` يسرده ولا يقرؤه (مؤجَّل: أن يقبل `pattern=` أنماطًا عدّة [TST-04]).
+يقرأ `.py` و`.mjs` و`.js` و`.cjs` و`.sh` وحدها، بأنماطه الثلاثة (‏`*.*js` يغطّي `.js` و`.mjs` و`.cjs`)،
+ويتخطّى اللقطة `tests/apply/snapshot/`.
 
 منقولٌ من نقطة الدخول، ومعه `CLIMB_ALLOWED`، ويعرّف `HERE` بنفسه ليسأل git عن جذر الشجرة، ورسالتاه
 تسمّيان ملفَّ القائمة الجديد [TST-04]. يكتشفه L0 (‏`_discover`) بلا سطرِ استيراد.
@@ -17,7 +17,7 @@ import sys
 
 from lint_checks._framework import ROOT, _read, check
 
-PATTERN = "tests/**/*"
+PATTERNS = ("tests/**/*.py", "tests/**/*.*js", "tests/**/*.sh")
 # ‏مجلّدُ هذا الملفّ: منه يسأل الفحصُ git عن جذر شجرة العمل.
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -71,7 +71,7 @@ CLIMB_ALLOWED = {
 
 
 @check("جذرُ المستودع بالبحث عن upstream.json لا بعدّ المستويات [TST-02]",
-       pattern=PATTERN)
+       pattern=PATTERNS)
 def _tests_root_by_search():
     """لا ملفَّ تحت `tests/` يبلغ جذرَ المستودع أو مجلّدًا شقيقًا بعدّ `..`.
 

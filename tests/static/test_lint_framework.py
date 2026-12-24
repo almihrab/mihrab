@@ -904,6 +904,8 @@ def main():
         err_short = [where_fx(n, other=other)[2] for n in ("lint_patchers", "lint-patchers.py", "static/lint_patchers.py")]
         err_tail = where_fx("patchers.py")[2]
         err_inside = where_fx("tests/static/lint_checks/_framework.py")[2]
+        err_dir, err_abbr, err_bare = (where_fx(n)[2] for n in ("tests/static/lint_checks", "lint_checks/_framework.py", "lint_checks"))
+        err_none = where_fx("lint_checks/zz_nothing.txt")[2]
         # ‏مساعدٌ (‏`_`) تحت tests/static/ خارج lint_checks/ ليس منه: يفرّق الجزءَ الثالث من المسار.
         err_outside = [where_fx(n)[2] for n in ("tests/static/run.sh", "tests/static/patchers/_lib.py",
                                                 "tests/static/lint_checks/build/x.py")]
@@ -920,6 +922,10 @@ def main():
                   framework_line in err_inside and "  python tests/static/test_lint_framework.py" in err_inside
                   and "  python tests/static/lint_patchers.py" in err_inside and "نقطةُ الدخول،" not in err_inside
                   and not any(framework_line in e for e in err_outside)))
+    cases.append(("‏`--where` بمجلّد lint_checks/ كلِّه، وبمسارٍ يبدأ به بلا ‏tests/static/، يدلّ على فحوص الإطار كذلك",
+                  framework_line in err_dir and framework_line in err_abbr and framework_line in err_bare))
+    cases.append(("‏`--where` بمسارٍ مختصرٍ غائبٍ تحت lint_checks/ يقول إنّه داخلها، لا إنّ «lint_checks» غيرُ موجود",
+                  "لا موضعَ يُقترح" in err_none and "«lint_checks» غيرُ موجود" not in err_none))
     sup = "build/sup.json"
     cases.append(("‏`--where` باسمِ ملفٍّ وحده، بامتداده أو بدونه، يجد ما صرّح بمسارٍ آخرُه هو، ويطبع المسارَ الذي قابله",
                   where_fx("sup.json")[1] == [row("فحصُ الملحق", "موضوع", sup), row("فحصُ المرجع أوّلًا", "مرجع", sup)]
@@ -954,6 +960,17 @@ def main():
                   == ["tests/static/lint_patchers.py:1  [نمط]  فحصُ كلّ md"]
                   and where_fx("site/content/", {"فحصُ كلّ md": (None, (), "**/*.md")})[1]
                   == ["tests/static/lint_patchers.py:1  [نمط]  فحصُ كلّ md"]))
+    two = {"فحصُ نمطين": (None, (), ("build/*.py", "zzfx/**/*.md"))}
+    at_two = "tests/static/lint_patchers.py:1  "
+    cases.append(("‏`--where` يجد القاعدةَ بأيٍّ من أنماطها، ويطبع النمطَ الذي قابله لا أوّلَها",
+                  where_fx("build/x_other.py", two)[1] == [at_two + "[نمط]  فحصُ نمطين"]
+                  and where_fx("zzfx/a/b/c.md", two)[1] == [at_two + "[نمط]  فحصُ نمطين"]
+                  and where_fx("zzfx", two)[1] == [at_two + "[نمط: zzfx/**/*.md]  فحصُ نمطين"]))
+    diff37 = "patches/core/037-window-hover.patch"
+    numbered = {"فحصُ رقعة": (diff37, (), None)}
+    cases.append(("‏`--where` برقم الرقعة وحده يجد فحصَها، وبجزءٍ من الرقم لا",
+                  where_fx("037", numbered)[1] == [f"{at_two}[موضوع: {diff37}]  فحصُ رقعة"]
+                  and where_fx("03", numbered)[1] == [] and where_fx("37", numbered)[1] == []))
     _r, _l, err_wf = where_fx(".github/workflows/ci.yml")
     cases.append(("‏`--where` بملفٍّ يطابقه نمطٌ ولا فحصَ موضوعُه: يدلّ على فحص النمط قبل اقتراح ملفٍّ جديدٍ باسمه",
                   "أضِفه إلى فحص [نمط] أعلاه" in err_wf
@@ -991,6 +1008,11 @@ def main():
     finally:
         lp._checks[:] = saved
     cases.append(("تصريحٌ بنمطٍ وحده، بلا موضوعٍ ولا مراجع، يُحفَظ عند التسجيل", stored == (None, (), "a/*.md")))
+    with mock.patch.dict(_framework._DECLARED, {"فحصُ نمطين": (None, (), ("a/*.md", "b/*.md"))}, clear=True), \
+            mock.patch.dict(_framework._REGISTERED_AT, {"فحصُ نمطين": ("lint_checks.rules.fx_two", 1)}, clear=True):
+        cases.append(("قاعدةٌ بأنماطٍ عدّة: سطرُ ‎❌‎ يطبعها كلَّها، والوحدةُ تُسرد بأوّلها",
+                      lp._declared_lines("فحصُ نمطين") == ["a/*.md  ·  b/*.md  (النمط)"]
+                      and lp._module_subject("rules.fx_two") == "a/*.md"))
     rc_nohome, _l, err_nohome = where("zz_nothing.py")
     rc_bs, _l, err_bs = where("zz\\nothing")
     cases.append(("‏`--where` بمسارٍ (‏`.py` أو بشرطةٍ عكسيّة) لا موضعَ له يقول لماذا",
@@ -1047,7 +1069,8 @@ def main():
                     ".github/workflows/ci.yml", "site/index.html", "tests/static/lint_checks/_framework.py",
                     "docs/اقتراحات المصدر/README.md", "dup/a-b/x", "dup/a_b/x", "build/patch-y.v2.py",
                     "build/class.py", "class/x.txt", "build/media/x.png", ".gitignore", "build/7z.sh",
-                    "build/twin.json", "build/twin-json", "site/_meta.json", "build/lib/__init__.py"):
+                    "build/twin.json", "build/twin-json", "site/_meta.json", "build/lib/__init__.py",
+                    "build/filetypes/x.icns"):
             os.makedirs(os.path.join(t, *rel.split("/")[:-1]), exist_ok=True)
             open(os.path.join(t, *rel.split("/")), "w").close()
         home = {p: lp._where_home(p, t) for p in (
@@ -1057,7 +1080,7 @@ def main():
             "tests/static/lint-checks/_framework.py", "docs/اقتراحات المصدر/README.md", "dup/a_b",
             "build/nope.py", "./build/patch_x.py", "build/class.py", "build/patch-y.v2.py",
             "class/x.txt", "build/media/x.png", "build/" + "." * 2 + "/build/patch_x.py", ".gitignore",
-            "build/7z.sh", "build/twin.json", "site/_meta.json", "build/lib/__init__.py")}
+            "build/7z.sh", "build/twin.json", "site/_meta.json", "build/lib/__init__.py", "build/filetypes/x.icns")}
         home_abs = lp._where_home(os.path.join(t, "build", "patch_x.py"), t)
         home_out = lp._where_home(os.path.join(os.path.dirname(t), "x.py"), t)
         home_up = lp._where_home("build/" + "." * 2 + "/" + "." * 2 + "/x.py", t)
@@ -1086,6 +1109,8 @@ def main():
             ("ويصعد ثمّ يعود فيبقى في المستودع", "build/" + "." * 2 + "/build/patch_x.py",
              (L + "build/patch_x.py", None)),
             ("مجلّدٌ اسمُه كلمةٌ محجوزة لا يُعكَس", "class/x.txt",
+             (L + "<الميزة>.py", None)),
+            ("مجلّدُ أيقونات الأنواع (‏filetypes) لا يُعكَس", "build/filetypes/x.icns",
              (L + "<الميزة>.py", None)),
             ("مجلّدُ بياناتٍ تحت build/ يسكن الأعلى", "build/media/x.png",
              (L + "<الميزة>.py", None)),
@@ -1132,7 +1157,7 @@ def main():
         good = (probs("build/a.py", ["build/lib", "site/content/x.md"]) == []
                 and probs(pattern="build/*.py", reads=["site/content"]) == []
                 and probs(pattern="build/**/*.py") == [] and probs(pattern="build/?.py") == []
-                and probs(pattern="build/**") == [])
+                and probs(pattern="build/**") == [] and probs(pattern=("build/*.py", "build/**/*.py")) == [])
         for what, kw, needle in (
                 ("موضوعٌ ونمطٌ معًا", dict(subject="build/a.py", pattern="build/*.py"), ("معًا",)),
                 ("مراجعُ بلا موضوعٍ ولا نمط", dict(reads=["build/a.py"]), ("بلا موضوعٍ ولا نمط",)),
@@ -1155,6 +1180,7 @@ def main():
                 ("نمطٌ لا يطابق ملفًّا", dict(pattern="build/*.txt"), ("لا يطابق ملفًّا",)),
                 ("نمطٌ مجلّدُه بحالة أحرفٍ أخرى", dict(pattern="docs/*.md"), ("مجلّدُه «docs» موجودٌ باسم «Docs»",)),
                 ("نمطٌ مجلّدُه غائب", dict(pattern="zz/*.md"), ("مجلّدُه «zz» غيرُ موجود",)),
+                ("ثاني الأنماط مجلّدُه غائب", dict(pattern=("build/*.py", "zz/*.md")), ("مجلّدُه «zz» غيرُ موجود",)),
                 ("حرفُ بدلٍ في مرجع", dict(subject="build/a.py", reads=["build/*.py"]), ("فيه حرفُ بدل",)),
                 ("مسارٌ غائب", dict(subject="build/zz.py"), ("غيرُ موجودٍ في المستودع",)),
                 ("حالةُ أحرفٍ أخرى (لينكس يميّزها)", dict(subject="docs/y.md"),
@@ -1227,11 +1253,12 @@ def main():
                 "fx.old.fx_c": ("fx.c",)}
     fake_short = ["fx.a", "fx.b", "fx.c", "fx.x.fx_tail", "fx.y.fx_c"]
     with mock.patch.object(lp, "OLD_MODULES", fake_old):
-        om = {t: lp._old_module(t, fake_short) for t in ("zz_gone", "fx.deep.zz_moved", "zz_moved", "fx_tail", "zz_fw",
+        om = {t: lp._old_module(t, fake_short) for t in ("zz_gone", "fx.deep.zz_moved", "zz_moved", "deep.zz_moved", "fx_tail", "zz_fw",
                                                          "fx_c", "nothing")}
     one = {"patches.zz_gone": ("patches.manifest",)}
     with mock.patch.object(lp, "OLD_MODULES", one):
         om_one = lp._old_module("zz_gone", ["patches.manifest"])
+        om_seed = lp._old_module("zz_gone", ["patches.manifest"], " --shuffle 5")
     with mock.patch.dict(lp.OLD_MODULES, {"patches.manifest": ("patches.apply",)}):
         exact_first = lp._module_of("patches.manifest")
     cases.append(("الاسمُ القديم يسرد وحداتِه الجديدة، بالاسم كاملًا أو بآخر جزءٍ منه، ويقول الاسمَ الكاملَ إن اختلف",
@@ -1239,6 +1266,33 @@ def main():
                   and "شغّل إحداها بـ--module" in om["zz_gone"]
                   and om["zz_moved"] is not None and "«zz_moved» اسمٌ قديم لوحدة فحوص (fx.deep.zz_moved)،" in om["zz_moved"]
                   and om["fx.deep.zz_moved"] is not None and "(fx.deep.zz_moved)" not in om["fx.deep.zz_moved"]))
+    cases.append(("الاسمُ القديمُ بجزأين من آخره يُعرف كما يُعرف بآخر جزءٍ منه",
+                  om["deep.zz_moved"] is not None and "(fx.deep.zz_moved)" in om["deep.zz_moved"]))
+    cases.append(("أمرُ الوحدة الواحدة يحمل بذرةَ ‏`--shuffle` التي طُلبت، ولا يحملها إن لم تُطلب",
+                  om_seed is not None and om_seed.rstrip().endswith("--module patches.manifest --shuffle 5")
+                  and "--shuffle" not in om_one))
+    # ‏وحدةٌ ومجلّدٌ بالاسم نفسِه، ومجلّدٌ متداخلٌ بآخر جزءٍ من مساره [TST-04].
+    amb = {"لبس ١": ("lint_checks.fx_top.fx_amb", 1), "لبس ٢": ("lint_checks.fx_amb.fx_in", 1),
+           "لبس ٣": ("lint_checks.fx_top.fx_nest.fx_leaf", 1)}
+    with mock.patch.object(lp, "_checks", [(n, None) for n in amb]), mock.patch.dict(_framework._REGISTERED_AT, amb, clear=True):
+        amb_mod, amb_why = lp._module_of("fx_amb")
+        amb_seed = lp._module_of("fx_amb", shuffle=" --shuffle 7")[1]
+        nest_mod, nest_why = lp._module_of("fx_nest")
+    cases.append(("‏`--module`: اسمُ وحدةٍ ومجلّدٍ معًا لا يُشغَّل: يعطي أمرَ الوحدة ببذرته ويسرد وحداتِ المجلّد",
+                  amb_mod is None and "ملتبس" in amb_why and "--module fx_top.fx_amb\n" in amb_why
+                  and "\n  fx_amb.fx_in" in amb_why and "--module fx_top.fx_amb --shuffle 7\n" in amb_seed))
+    cases.append(("‏`--module`: مجلّدٌ متداخلٌ بآخر جزءٍ من مساره يسرد ما تحته",
+                  nest_mod is None and "مجلّدُ وحدات" in nest_why and "\n  fx_top.fx_nest.fx_leaf" in nest_why))
+    err_run, err_free = io.StringIO(), io.StringIO()
+    with mock.patch.dict(lp.OLD_MODULES, {"zz_gone": ("patches.manifest",)}), contextlib.redirect_stderr(err_run), \
+            contextlib.redirect_stdout(io.StringIO()):
+        rc_run = lp._run(["--module", "zz_gone", "--shuffle", "9"])
+        with contextlib.redirect_stderr(err_free):
+            lp._run(["--module", "zz_gone", "--shuffle"])
+    cases.append(("‏`--module <قديم> --shuffle 9` من سطر الأوامر: الأمرُ المقترحُ يحمل البذرة",
+                  rc_run != 0 and "--module patches.manifest --shuffle 9" in err_run.getvalue()))
+    cases.append(("‏`--module <قديم> --shuffle` بلا بذرة: الأمرُ المقترحُ بلا بذرةٍ لم يكتبها المستخدم",
+                  "--module patches.manifest --shuffle\n" in err_free.getvalue()))
     cases.append(("الاسمُ القديمُ كاملًا يُرفض ولو طابق ذيلَ وحدةٍ اليوم، ويسردها معه",
                   om["fx_tail"] is not None and "وآخرُ جزءٍ من وحدةٍ اليوم يطابقه أيضًا (‏fx.x.fx_tail)" in om["fx_tail"]))
     cases.append(("آخرُ جزءٍ من اسمٍ قديمٍ هو آخرُ جزءٍ من وحدةٍ اليوم يُترك للذيل، وما لا يُعرف لا يُمسّ",
@@ -1309,7 +1363,10 @@ def main():
     cases.append(("موضوعٌ أو نمطٌ ليس نصًّا، أو نصٌّ فارغ، يحمرّ عند التسجيل لا يسقط بصمت",
                   raises(lambda: _framework.check("فحصُ موضوعٍ قائمة", subject=["build/a.py"]), "مسارٌ واحدٌ نصّيّ")
                   and raises(lambda: _framework.check("فحصُ موضوعٍ فارغ", subject=""), "مسارٌ واحدٌ نصّيّ")
-                  and raises(lambda: _framework.check("فحصُ نمطٍ فارغ", pattern=""), "مسارٌ واحدٌ نصّيّ")))
+                  and raises(lambda: _framework.check("فحصُ نمطٍ فارغ", pattern=""), "نمطٌ واحدٌ نصّيّ")))
+    cases.append(("أنماطٌ فارغةٌ، أو فيها ما ليس نصًّا أو نصٌّ فارغ، تحمرّ عند التسجيل",
+                  all(raises(lambda v=v: _framework.check("فحصُ أنماطٍ فاسدة", pattern=v), "أو أنماطٌ نصّيّة")
+                      for v in ((), ("a/*.md", ""), ("a/*.md", None)))))
     g1, g2, gq, gt = (lp._glob_re(x) for x in ("build/*.py", "build/**/*.py", "a?b", "build/**"))
     cases.append(("نمطُ ‏`pattern=`: ‏`*` و‏`?` لا يعبران `/`، و‏`**/` صفرُ مجلّداتٍ أو أكثر، و‏`**` في آخره ما تحته كلُّه",
                   g1.fullmatch("build/a.py") and not g1.fullmatch("build/lib/c.py")

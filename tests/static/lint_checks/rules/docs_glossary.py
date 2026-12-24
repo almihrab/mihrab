@@ -3,6 +3,7 @@
 
 نُقل من lint_checks/langpack.py [TST-04]: شرطٌ على كلّ صفحةٍ يطابقها النمط لا على ملفٍّ واحد، فهو قاعدة.
 يكتشفه L0 (‏`_discover`) بلا سطرِ استيراد.
+تشغيلُه وحدَه: ‏`python tests/static/lint_patchers.py --module rules.docs_glossary` (ثانية).
 """
 import ast
 import glob
@@ -26,7 +27,7 @@ def _docs_glossary_respected():
     """
     gpath = os.path.join(ROOT, "site", "data", "glossary.json")
     pages = sorted(glob.glob(os.path.join(ROOT, *PATTERN.split("/"))))
-    assert len(pages) > 1, (f"‏{PATTERN} يطابق أقلَّ من ملفّين — نُقلت صفحاتُ الموقع؟ حدِّث PATTERN في هذا الملفّ، "
+    assert len(pages) > 1, (f"‏{PATTERN} يطابق أقلَّ من ملفّين — نُقلت صفحاتُ الموقع؟ حدِّث PATTERN في tests/static/lint_checks/rules/docs_glossary.py، "
                             "وإلّا عمِيَ الفحص")
     assert os.path.isfile(gpath), ("site/data/glossary.json: المسرَدُ مفقود — مصدرُ المصطلحات، وبلا مسردٍ لا يُقاس شيء؛ "
                                   "أعِده (git checkout)")

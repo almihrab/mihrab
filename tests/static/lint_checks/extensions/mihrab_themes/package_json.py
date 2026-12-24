@@ -12,8 +12,8 @@ import os
 from lint_checks._framework import ROOT, check
 
 
-# ───────────── L0-8: سمتا محراب ─────────────
-@check("سمتا محراب: JSON صالح، مُسهَمتان وافتراضيّة",
+# ───────────── L0-8: سماتُ محراب ─────────────
+@check("سماتُ محراب: JSON صالح، ومُسهَمة، وإحداها الافتراضيّة",
        subject="extensions/mihrab-themes/package.json", reads=["extensions/mihrab-themes/themes/mihrab-dark-color-theme.json", "extensions/mihrab-themes/themes/mihrab-hc-dark-color-theme.json", "extensions/mihrab-themes/themes/mihrab-hc-light-color-theme.json", "extensions/mihrab-themes/themes/mihrab-light-color-theme.json"])
 def _themes():
     ext = os.path.join(ROOT, "extensions", "mihrab-themes")
@@ -22,7 +22,7 @@ def _themes():
     pkg = json.load(open(os.path.join(ext, "package.json"), encoding="utf-8"))
     contrib = pkg.get("contributes", {})
     themes = contrib.get("themes", [])
-    assert len(themes) >= 2, f"متوقّع سمتان (داكنة/فاتحة)، وُجد {len(themes)}"
+    assert len(themes) >= 2, f"متوقّع سمتان فأكثر (داكنة وفاتحة على الأقلّ)، وُجد {len(themes)}"
     # الافتراضيّة يجب أن تساوي أحد الـlabels فعلًا (خطأ مطبعيّ ⇒ VS Code يسقط للأساس صامتًا).
     default = contrib.get("configurationDefaults", {}).get("workbench.colorTheme")
     labels = {t.get("label") for t in themes}

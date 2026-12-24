@@ -4,6 +4,7 @@
 
 منقولٌ من نقطة الدخول [TST-04]، ويمشي PATTERN: شرطٌ على كلّ ملفٍّ يطابق النمط، فهو قاعدة.
 يكتشفه L0 (‏`_discover`) بلا سطرِ استيراد.
+تشغيلُه وحدَه: ‏`python tests/static/lint_patchers.py --module rules.core_patch_ui_strings` (ثانية).
 """
 import glob
 import os

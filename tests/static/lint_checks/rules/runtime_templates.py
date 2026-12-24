@@ -4,6 +4,7 @@
 
 نُقل من lint_checks/syntax.py [TST-04] — وكان يمرّ على ثلاثة ملفّاتٍ مسرودةٍ باليد، فمِجَسٌّ جديدٌ يخرج عنه بلا
 كلمة؛ والآن على كلِّ ملفٍّ يطابق النمط. يكتشفه L0 (‏`_discover`) بلا سطرِ استيراد.
+تشغيلُهما وحدَهما: ‏`python tests/static/lint_patchers.py --module rules.runtime_templates` (ثانيتان).
 """
 import glob
 import os
@@ -21,7 +22,7 @@ CLOSE = re.compile(r"`\s*[),;]")
 
 def _files():
     paths = sorted(glob.glob(os.path.join(ROOT, *PATTERN.split("/"))))
-    assert len(paths) > 1, (f"‏{PATTERN} يطابق أقلَّ من ملفّين — نُقلت المِجَسّات؟ حدِّث PATTERN في هذا الملفّ، "
+    assert len(paths) > 1, (f"‏{PATTERN} يطابق أقلَّ من ملفّين — نُقلت المِجَسّات؟ حدِّث PATTERN في tests/static/lint_checks/rules/runtime_templates.py، "
                             "وإلّا عمِيَ الفحص")
     return paths
 

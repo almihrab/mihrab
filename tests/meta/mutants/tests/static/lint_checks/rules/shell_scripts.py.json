@@ -28,5 +28,15 @@
     "new": "VALID=$(python - \"$HERE/site/data/site.json\" <<'PY'",
     "expect": "نداءُ `python` مجرَّدًا",
     "why": "الصنفُ الذي كسر بناءَ لينكس مرّتين في ساعة. `python` غائبٌ عن أوبونتو 24.04، وعلى توزيعاتٍ أقدمَ هو بايثون 2 فيفشل بخطأِ صياغةٍ في ملفٍّ سليم."
+  },
+  {
+    "id": "tst04-bare-python-in-tests",
+    "guardFile": "tests/static/lint_checks/rules/shell_scripts.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.shell_scripts",
+    "file": "tests/run.sh",
+    "old": "\"$PY\" \"$HERE/apply/check_anchors.py\" || rc=1",
+    "new": "python \"$HERE/apply/check_anchors.py\" || rc=1",
+    "expect": "نداءُ `python` مجرَّدًا",
+    "why": "[PY-01] منفِّذُ الاختبارات ينادي `python` مجرَّدًا، ونمطُ `tests/` ثاني نمطَي الفحص: لو سقط منه لما رآه أحد."
   }
 ]

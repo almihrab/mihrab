@@ -317,6 +317,14 @@ def _url_tokens_rendered():
         + " — يُشحَن `@@…@@` نصًّا. صيِّره وسجِّله في `_URL_RENDERED` (‏tests/static/lint_checks/urls_json.py)، أو اقرأ القيمةَ "
         "من urls.py. وإن كان رمزًا منبعيًّا يقصده الملفّ (‏`@@VERSIONFOLDER@@` مثلًا) فأعفِه باسمه في "
         "`_UPSTREAM_PLACEHOLDERS` (‏tests/static/lint_checks/urls_json.py) [URL-02]")
+    stale = []
+    for rel, toks in _UPSTREAM_PLACEHOLDERS.items():
+        path = os.path.join(ROOT, *rel.split("/"))
+        text = _read(path) if os.path.isfile(path) else ""
+        stale += [f"{rel} ({t})" for t in sorted(toks) if t not in text]
+    assert not stale, (
+        "إعفاءٌ في `_UPSTREAM_PLACEHOLDERS` (‏tests/static/lint_checks/urls_json.py) لرمزٍ ليس في ملفّه: " + " · ".join(stale)
+        + " — احذفه، وإلّا مرّ الرمزُ إن عاد إلى الملفّ لغير ما أُعفي له [URL-02]")
     for rel, sites in _URL_RENDERED.items():
         assert found.get(rel), (
             rel + " مسجَّلٌ في `_URL_RENDERED` (‏tests/static/lint_checks/urls_json.py) ولا رمزَ فيه — سجلٌّ يبلى يُعفي ما لا يعرفه [URL-02]")

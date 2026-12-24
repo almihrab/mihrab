@@ -1,10 +1,9 @@
 # -*- coding: utf-8 -*-
 """بايثون يطبع نصًّا غيرَ ASCII يحوّل خرجَه إلى UTF-8، فلا يسقط على ويندوز بـUnicodeEncodeError [ENC-01].
 
-الفحصُ يمشي `build/**/*.py` و`tests/bundle/**/*.py` و`patches/*.py` و`tests/apply/*.py`، والنمطُ يسمّي أوّلَها لأنّ
-التصريحَ نمطٌ واحد، فـ`--where patches/apply.py` لا يسرده وإن مشاه (مؤجَّل: أن يقبل `pattern=` أنماطًا عدّة [TST-04]).
+الفحصُ يمشي `build/**/*.py` و`tests/bundle/**/*.py` و`patches/*.py` و`tests/apply/*.py`، وهي أنماطُه `PATTERNS`.
 
-منقولٌ من نقطة الدخول كما هو [TST-04]. يكتشفه L0 (‏`_discover`) بلا سطرِ استيراد.
+منقولٌ من نقطة الدخول [TST-04]، ويمشي أنماطَه المعلَنة نفسَها. يكتشفه L0 (‏`_discover`) بلا سطرِ استيراد.
 تشغيلُه وحدَه: ‏`python tests/static/lint_patchers.py --module rules.scripts_print_utf8` (ثانية).
 """
 import glob
@@ -12,12 +11,12 @@ import os
 
 from lint_checks._framework import ROOT, _read, check
 
-PATTERN = "build/**/*.py"
+PATTERNS = ("build/**/*.py", "tests/bundle/**/*.py", "patches/*.py", "tests/apply/*.py")
 
 
 # ── خرجُ UTF-8 [ENC-01] (من نقطة الدخول)
 @check("سكربتاتُ البناء تطبع العربيّةَ بـUTF-8 لا بترميز الطرفيّة [ENC-01]",
-       pattern=PATTERN)
+       pattern=PATTERNS)
 def _scripts_print_utf8():
     """كلُّ بايثون في `build/` و`tests/bundle/` و`patches/` و`tests/apply/` يطبع نصًّا غيرَ ASCII يحوّل خرجَه إلى UTF-8.
 
@@ -35,10 +34,7 @@ def _scripts_print_utf8():
                    and any(k.arg == "encoding" and isinstance(k.value, _ast.Constant)
                            and str(k.value.value).lower().replace("-", "") == "utf8" for k in n.keywords)
                    for n in _ast.walk(tree))
-    files = sorted(glob.glob(os.path.join(ROOT, "build", "**", "*.py"), recursive=True)
-                   + glob.glob(os.path.join(ROOT, "tests", "bundle", "**", "*.py"), recursive=True)
-                   + glob.glob(os.path.join(ROOT, "patches", "*.py"))
-                   + glob.glob(os.path.join(ROOT, "tests", "apply", "*.py")))
+    files = sorted(f for p in PATTERNS for f in glob.glob(os.path.join(ROOT, *p.split("/")), recursive=True))
     assert files, "لا بايثون في build/ ولا tests/bundle/ — الفحصُ يقيس الهواء [ENC-01]"
     bad = []
     for f in files:

@@ -32,10 +32,15 @@ _REGISTERED_AT = {}
 _DECLARED = {}
 
 
+def _patterns_of(pattern):
+    """‏`pattern=` كما كُتب ⇒ أنماطُه: نمطٌ واحدٌ نصٌّ، وأنماطٌ عدّةٌ قائمة، وغيابُه لا شيء."""
+    return tuple(pattern) if isinstance(pattern, (list, tuple)) else (pattern,) if pattern is not None else ()
+
+
 def check(name, *, subject=None, reads=(), pattern=None):
     """يسجّل الفحص. ‏`subject`: الملفُّ الذي يحكم عليه الفحص، وهو ما تطلب رسالةُ فشله تعديلَه؛ ‏`reads`: قائمةُ ما
     يقرؤه مرجعًا (ملفّاتٌ أو مجلّدات)؛ ‏`pattern`: نمطُ ملفّاتٍ (‏`*` و`?`، و`**` جزءًا كاملًا) يطبّق الفحصُ
-    على كلٍّ منها الشرطَ نفسَه، بدل الموضوع. والمساراتُ من جذر المستودع بشرطةٍ مائلة. وفي وحدات `lint_checks/`
+    على كلٍّ منها الشرطَ نفسَه، بدل الموضوع؛ أو ‏`(نمط، نمط)` لما يمشي أكثرَ من موضع. والمساراتُ من جذر المستودع بشرطةٍ مائلة. وفي وحدات `lint_checks/`
     التصريحُ لازم: ‏`subject=` خارج `rules/`، و`pattern=` في `rules/` وحدَها (‏`_checks_declared` في lint_patchers.py؛
     ونقطةُ الدخول خارجُ هذا: فحوصُ الإطار فيها بلا مرآة)."""
     # ‏اسمٌ مكرَّر = تحميلٌ ثانٍ لـlint_patchers.py في العمليّة نفسها: وحداتُ الفحوص لا تُنفَّذ مرّتين
@@ -45,8 +50,10 @@ def check(name, *, subject=None, reads=(), pattern=None):
     # به `--where`، ونصٌّ فارغٌ يُسقط التصريحَ بصمت.
     assert isinstance(reads, (list, tuple)) and all(isinstance(r, str) and r for r in reads), (
         f"«{name}»: ‏reads قائمةُ مساراتٍ نصّيّة — ‏reads=[\"…\"] لا {reads!r} [TST-04]")
-    for what, v in (("subject", subject), ("pattern", pattern)):
-        assert v is None or isinstance(v, str) and v, f"«{name}»: ‏{what} مسارٌ واحدٌ نصّيّ أو لا شيء — لا {v!r} [TST-04]"
+    assert subject is None or isinstance(subject, str) and subject, (
+        f"«{name}»: ‏subject مسارٌ واحدٌ نصّيّ أو لا شيء — لا {subject!r} [TST-04]")
+    assert pattern is None or _patterns_of(pattern) and all(isinstance(p, str) and p for p in _patterns_of(pattern)), (
+        f"«{name}»: ‏pattern نمطٌ واحدٌ نصّيّ، أو أنماطٌ نصّيّة ‏(\"…\", \"…\")، أو لا شيء — لا {pattern!r} [TST-04]")
     caller = sys._getframe(1)
     at = (caller.f_globals.get("__name__"), caller.f_lineno)
 

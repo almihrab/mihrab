@@ -1,24 +1,25 @@
 # -*- coding: utf-8 -*-
-"""سكربتاتُ الصدفة في `build/`: لا نداءَ `python` مجرَّدًا، فالمفسِّرُ يُحلّ بـ`resolve_py_bin` من `build/lib/pybin.sh` [PY-01]؛
+"""سكربتاتُ الصدفة في `build/` و`tests/`: لا نداءَ `python` مجرَّدًا، فالمفسِّرُ يُحلّ بـ`resolve_py_bin` من `build/lib/pybin.sh` [PY-01]؛
 وفهرسُ أرشيفٍ لا يُمرَّر في أنبوبٍ إلى قارئٍ يخرج مبكِّرًا (‏`grep -q` و`head`)، فيُقتَل الكاتبُ ويُقرأ الحكمُ معكوسًا [PIPE-01].
 
-فحصُ [PY-01] يمشي `tests/**/*.sh` أيضًا، والنمطُ يسمّي `build/` وحدَها لأنّ التصريحَ نمطٌ واحد، فـ`--where tests/run.sh`
-لا يسرده وإن مشاه (مؤجَّل: أن يقبل `pattern=` أنماطًا عدّة [TST-04]).
+فحصُ [PY-01] يمشي `tests/**/*.sh` أيضًا، فيعلن النمطين ويمشيهما (‏`PY01_PATTERNS`).
 
-منقولان من نقطة الدخول [TST-04]، وحُذف من فحص [PY-01] استيرادُ glob غيرُ المستعمل. يكتشفهما L0 (‏`_discover`) بلا سطرِ استيراد.
+منقولان من نقطة الدخول [TST-04]، يكتشفهما L0 (‏`_discover`) بلا سطرِ استيراد.
 تشغيلُهما وحدَهما: ‏`python tests/static/lint_patchers.py --module rules.shell_scripts` (ثانية).
 """
+import glob
 import os
 import re
 
 from lint_checks._framework import BUILD, ROOT, _read, check
 
 PATTERN = "build/**/*.sh"
+PY01_PATTERNS = (PATTERN, "tests/**/*.sh")
 
 
 # ── مفسِّرُ بايثون وأنابيبُ الأرشيف [PY-01 · PIPE-01] (من نقطة الدخول)
 @check("لا نداءَ `python` مجرَّدًا في أيّ سكربت [PY-01]",
-       pattern=PATTERN, reads=["build/lib/pybin.sh", "build/build.sh"])
+       pattern=PY01_PATTERNS, reads=["build/lib/pybin.sh", "build/build.sh"])
 def _no_bare_python_invocation():
     """الصنفُ الذي كسر بناءَ لينكس **مرّتين في ساعة**، وبقي بعدهما في خمسة ملفّات.
 
@@ -32,14 +33,10 @@ def _no_bare_python_invocation():
     `$PY_BIN`. ويُستثنى شكلان: التعريفُ داخل `pybin.sh` نفسِه، ومسارُ ارتدادٍ محروسٌ
     بـ`command -v python` قبله مباشرةً.
     """
-    roots = [os.path.join(ROOT, "build"), os.path.join(ROOT, "tests")]
-    scripts = []
-    for r in roots:
-        for base, dirs, names in os.walk(r):
-            # ‏`.toolchain` سلسلةُ أدواتٍ مُنزَّلة لا سكربتاتُنا (كما يستثنيها [PIPE-01]): سطرُ
-            # ‏`python` مجرَّدٌ فيها كان سيُحمِّر وظيفةَ البناء وحدها، حيث تُنزَّل.
-            dirs[:] = [d for d in dirs if d not in (".git", "__pycache__", "node_modules", ".toolchain")]
-            scripts += [os.path.join(base, n) for n in sorted(names) if n.endswith(".sh")]
+    # ‏`**` في glob لا يدخل مجلّدًا يبدأ بنقطة، فلا يبلغ `.toolchain`: سلسلةُ أدواتٍ مُنزَّلة لا سكربتاتُنا (كما
+    # يستثنيها [PIPE-01])، وسطرُ `python` مجرَّدٌ فيها كان سيُحمِّر وظيفةَ البناء وحدها، حيث تُنزَّل.
+    scripts = sorted(f for p in PY01_PATTERNS for f in glob.glob(os.path.join(ROOT, *p.split("/")), recursive=True)
+                     if "node_modules" not in f.replace(os.sep, "/").split("/"))
     assert scripts, "لا سكربتاتٍ تُقاس — الحارسُ يقيس الهواء"
 
     # الأمرُ `python` في موضع الفعل: بداية سطر، أو بعد `|` أو `&&` أو `$(` أو `;`.

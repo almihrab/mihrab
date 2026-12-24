@@ -320,6 +320,26 @@
     "why": "[URL-01] نمطُ النطاق بلا حدٍّ بعد `.dev` يلتقط ما ليس لنا (‏`mihrab.devx`)، فيحمرّ الحارسُ على نطاقاتٍ ليست لنا."
   },
   {
+    "id": "tst04-url-placeholder-file-gone",
+    "guardFile": "tests/static/lint_checks/urls_json.py",
+    "guard": "python tests/static/lint_patchers.py --module urls_json",
+    "file": "tests/static/lint_checks/urls_json.py",
+    "old": "    \"assets/branding/README.md\": frozenset({\"@@VERSIONFOLDER@@\"}),        # يصفه للمساهم\n",
+    "new": "    \"assets/branding/README.md\": frozenset({\"@@VERSIONFOLDER@@\"}),        # يصفه للمساهم\n    \"zz/none.xml\": frozenset({\"@@VERSIONFOLDER@@\"}),\n",
+    "expect": "لرمزٍ ليس في ملفّه",
+    "why": "إعفاءٌ لملفٍّ حُذف يبقى بلا إنذار. [TST-04]"
+  },
+  {
+    "id": "tst04-url-placeholder-stale",
+    "guardFile": "tests/static/lint_checks/urls_json.py",
+    "guard": "python tests/static/lint_patchers.py --module urls_json",
+    "file": "tests/static/lint_checks/urls_json.py",
+    "old": "    \"assets/branding/README.md\": frozenset({\"@@VERSIONFOLDER@@\"}),        # يصفه للمساهم\n",
+    "new": "    \"assets/branding/README.md\": frozenset({\"@@VERSIONFOLDER@@\"}),        # يصفه للمساهم\n    \"README.md\": frozenset({\"@@VERSIONFOLDER@@\"}),\n",
+    "expect": "لرمزٍ ليس في ملفّه",
+    "why": "إعفاءُ رمزٍ من ملفٍّ لا يحمله يبقى ويُخفي رمزًا يُضاف إليه. [TST-04]"
+  },
+  {
     "id": "url-frozen-slack",
     "guardFile": "tests/static/lint_checks/urls_json.py",
     "guard": "python tests/static/lint_patchers.py --module urls_json",

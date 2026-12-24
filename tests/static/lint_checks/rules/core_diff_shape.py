@@ -10,6 +10,7 @@
 
 نُقل من lint_checks/patch_shape.py، وفحصُ رؤوس الأجزاء من نقطة الدخول [TST-04]؛ يكتشفه L0 (‏`_discover`) بلا سطرِ
 استيراد.
+تشغيلُهما وحدَهما: ‏`python tests/static/lint_patchers.py --module rules.core_diff_shape` (ثانية).
 """
 import glob
 import os
@@ -24,7 +25,7 @@ PATTERN = "patches/core/*.patch"
        reads=["patches/manifest.py"])
 def _core_diffs_shape():
     diffs = sorted(glob.glob(os.path.join(ROOT, *PATTERN.split("/"))))
-    assert len(diffs) > 1, (f"‏{PATTERN} يطابق أقلَّ من ملفّين — نُقلت رُقَعُ المنبع؟ حدِّث PATTERN في هذا الملفّ، "
+    assert len(diffs) > 1, (f"‏{PATTERN} يطابق أقلَّ من ملفّين — نُقلت رُقَعُ المنبع؟ حدِّث PATTERN في tests/static/lint_checks/rules/core_diff_shape.py، "
                             "وإلّا عمِيَ الفحص")
     for path in diffs:
         diff = os.path.relpath(path, ROOT).replace(os.sep, "/")

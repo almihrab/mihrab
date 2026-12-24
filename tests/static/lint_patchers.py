@@ -43,7 +43,7 @@ sys.path.insert(0, HERE)
 # ‏إطارُ الفحص المشترك في وحدته [TST-04]. الأسماءُ هنا نسخٌ منه: يبدّلها اختبارٌ بـ`patched(...)` لا بإسناد.
 from lint_checks import _framework  # noqa: E402,F401
 from lint_checks._framework import (  # noqa: E402
-    REQUIRE_UPSTREAM, ROOT, _checks, _lint_spaces, _read, _top_names,
+    REQUIRE_UPSTREAM, ROOT, _checks, _lint_spaces, _patterns_of, _read, _top_names,
     _upstream_skips, check)
 # ‏و`patched` في `_framework` لتستعمله وحداتُ الموضوع أيضًا؛ تُعيد نقطةُ الدخول تصديرَه للاختبارات (‏`lp.patched`).
 from lint_checks._framework import patched  # noqa: E402,F401
@@ -704,7 +704,7 @@ def _declaration_problems(declared, root):
             bad(f"مراجعُ بلا موضوعٍ ولا نمط — أضِف subject= (الملفّ الذي يُصلَح)؛ أو pattern= إن كان الفحصُ قاعدةً "
                 f"في tests/static/lint_checks/{RULES}/")
         for role, p in [("الموضوع", subject)] * bool(subject) + [("المرجع", r) for r in reads] + \
-                [("النمط", pattern)] * bool(pattern):
+                [("النمط", x) for x in _patterns_of(pattern)]:
             why = _shape(p)
             if why:
                 bad(f"{role} «{p}» {why}")
@@ -889,7 +889,7 @@ def _declared_lines(name):
         return []
     subject, reads, pattern = d
     return ([f"{subject}  (الموضوع)"] if subject else []) + \
-        ([f"{'  ·  '.join(reads)}  (المراجع)"] if reads else []) + ([f"{pattern}  (النمط)"] if pattern else [])
+        ([f"{'  ·  '.join(reads)}  (المراجع)"] if reads else []) + ([f"{'  ·  '.join(_patterns_of(pattern))}  (النمط)"] if pattern else [])
 
 
 def _fail_lines(name, e):
@@ -917,7 +917,7 @@ def _where_key(text):
 
 
 # ‏مجلّداتُ بياناتٍ لا تُعكَس: فحصُ ما فيها يسكن مجلّدَ الوحدة التي تحملها، باسم الميزة.
-DATA_DIRS = ("translations", "icons", "themes", "tokens", "media")
+DATA_DIRS = ("translations", "icons", "themes", "tokens", "media", "filetypes")
 
 
 def _where_home(path, root=None):
@@ -1015,13 +1015,16 @@ def _where_path(needle, root=None):
             s = os.path.relpath(os.path.abspath(s), root).replace(os.sep, "/")
     while s.startswith("./"):
         s = s[2:]
+    # ‏`lint_checks/…`، أو `lint_checks` وحده، كما تكتبه الوثائقُ والرسائلُ اختصارًا: تحت `tests/static/`.
+    if s.split("/")[0] == "lint_checks" and not os.path.exists(os.path.join(root, "lint_checks")):
+        s = "tests/static/" + s
     return s
 
 
 def _declared_hits(needle, root=None):
     """⇒ [(الدور، الموضع، الاسم، المسارُ المصرَّحُ به الذي قابله)] لفحوصٍ صرّحت بمسارٍ يقابل `needle`: هو نفسُه، أو
     مجلّدٌ فوقه، أو ملفٌّ تحته. واسمٌ وحده (بلا `/`) يقابل جزءًا كاملًا من المسار المصرَّح به، وآخرَه بامتداده أو
-    بدونه (‏`mihrab-themes`، `package.json`، `gen_icons`)، ومن النمط مجلّدًا في جزئه الثابت أو ملفًّا موجودًا
+    بدونه (‏`mihrab-themes`، `package.json`، `gen_icons`)، ورقمُ الرقعة أوّلَ اسمها (‏`037`)، ومن النمط مجلّدًا في جزئه الثابت أو ملفًّا موجودًا
     يطابقه؛ ومن مراجع الفحص يُطبَع واحد: ما قابله الاسمُ جزءًا كاملًا مقدَّمٌ على ما قابله جذرَ اسمِ ملفّ
     (‏`build` ⇒ `build/lib/urls.py` لا `site/build.py`).
     ولكلّ فحصٍ دورٌ واحد، أوّلُ ما يصدق: «موضوع» إن قابل موضوعُه، ثمّ «نمط» إن طابق نمطُه (أو وقع المسارُ فوق
@@ -1042,8 +1045,9 @@ def _declared_hits(needle, root=None):
         return found[pattern]
 
     def last(p):
+        # ‏ورقمٌ وحده رقعةٌ برقمها: ‏`--where 037` ⇒ ‏`patches/core/037-….patch`.
         tail = p.rsplit("/", 1)[-1]
-        return tail == key or tail.split(".")[0] == key
+        return tail == key or tail.split(".")[0] == key or key.isdigit() and tail.startswith(key + "_")
 
     def related(path, stem=True):
         p = _where_key(path)
@@ -1067,7 +1071,8 @@ def _declared_hits(needle, root=None):
         if not d:
             continue
         subject, reads, pattern = d
-        hit = (("موضوع", subject) if subject and related(subject) else ("نمط", pattern) if pattern and matches(pattern)
+        globbed = next((p for p in _patterns_of(pattern) if matches(p)), None)
+        hit = (("موضوع", subject) if subject and related(subject) else ("نمط", globbed) if globbed
                else next((("مرجع", r) for r in sorted(reads, key=lambda r: not related(r, False)) if related(r)),
                          None))
         if hit:
@@ -1103,7 +1108,8 @@ def _where(needle="", root=None):
     k = key.strip("/")
     entry = bool(k) and ("/" + _where_key(ENTRY)).endswith("/" + k.removesuffix(".py") + ".py")
     parts = k.split("/")
-    inside = parts[:3] == ["tests", "static", "lint_checks"] and any(p.startswith("_") for p in parts[3:])
+    inside = parts[:3] == ["tests", "static", "lint_checks"] and (
+        len(parts) == 3 or any(p.startswith("_") for p in parts[3:]))   # ‏والمجلّدُ كلُّه: فيه الإطار
     if entry:
         framework = sum(1 for n, _ in _checks if _framework._REGISTERED_AT[n][0] == __name__)
         print(f"{ENTRY} نقطةُ الدخول، وفيها فحوصُ الإطار (‎{framework}‎) وتبقى فيها: تحرس lint_checks/ نفسَها "
@@ -1119,7 +1125,7 @@ def _where(needle="", root=None):
         # ‏فحصٌ قائمٌ قد يذكر الملفَّ باسمه وحده (‏`patches/manifest.py` ⇐ `manifest.py`) ولم يصرّح به بعد: يُعرَض قبل
         # الاقتراح، فلا يُنشأ ملفٌّ ثانٍ لمجالٍ له فحص. ولا يُعرَض حين يُرفَض المسار (فارغ، خارج المستودع، داخل
         # lint_checks/): لا يُؤمَر المطوّرُ بأمرين.
-        home, why, real = _where_home(needle, root)
+        home, why, real = _where_home(_where_path(needle, root), root)
         printed = {n for _a, n in hits}
         stem = _where_key(needle).rstrip("/").rsplit("/", 1)[-1].split(".")[0]
         near = [(at, n) for n, at in ((n, _check_at(n)) for n, _ in _checks)
@@ -1217,17 +1223,18 @@ def _module_subject(module):
         if mod == "lint_checks." + module:
             subject, _reads, pattern = _framework._DECLARED.get(name, (None, (), None))
             if subject or pattern:
-                seen[subject or pattern] += 1
+                seen[subject or _patterns_of(pattern)[0]] += 1
     return seen.most_common(1)[0][0] if seen else None
 
 
-def _old_module(t, short):
+def _old_module(t, short, shuffle=""):
     """اسمٌ منقَّطٌ (بلا `lint_checks.`) ⇒ سببُ رفضه اسمًا قديمًا، أو None. يطابق الاسمَ القديمَ كاملًا، أو آخرَ جزءٍ منه
     (‏`release_notice`) إن لم يكن آخرَ جزءٍ من وحدةٍ اليوم (‏`main_i18n_json` يصل إلى وحدته الجديدة بالذيل كما كان).
     والاسمُ القديمُ كاملًا يُرفض ولو طابق ذيلَ وحدةٍ اليوم (‏`manifest`)، وتُسرَد معه: لا يشغّل `--module` غيرَ ما قُصد.
     وكلُّ وحدةٍ تُسرد بما تحرسه، فيُعرف من نظرةٍ أيُّها يحمل الفحصَ المطلوب؛ ووحدةٌ واحدةٌ تُعطى أمرَها كاملًا."""
     same = [m for m in short if m.rsplit(".", 1)[-1] == t]
-    old = [k for k in OLD_MODULES if t == k or (t == k.rsplit(".", 1)[-1] and not same)]
+    # ‏وذيلٌ بجزأين فأكثر (‏`mihrab_themes.editor_layers`) لا يلتبس بآخر جزءٍ من وحدةٍ اليوم.
+    old = [k for k in OLD_MODULES if t == k or k.endswith("." + t) and ("." in t or not same)]
     if len(old) != 1:
         return None   # ‏اسمان قديمان بآخر جزءٍ واحد يرفضهما `_old_module_problems`
     k = old[0]
@@ -1242,23 +1249,23 @@ def _old_module(t, short):
         lines = [m.ljust(width) + (f"  ({sub})" if (sub := _module_subject(m)) else "") for m in run]
         lines += [f"{m} (إطارٌ أو مساعد، لا يسجّل فحوصًا)" for m in helpers]
         why = f"«{t}» اسمٌ قديم لوحدة فحوص{full}، نُقلت فحوصُها في TST-04 إلى:\n  " + "\n  ".join(lines)
-        why += (f"\nشغّلها:\n  python tests/static/lint_patchers.py --module {run[0]}" if len(run) == 1
+        why += (f"\nشغّلها:\n  python tests/static/lint_patchers.py --module {run[0]}{shuffle}" if len(run) == 1
                 else "\nشغّل إحداها بـ--module <اسمِها>، أو اعثر على فحصٍ بعينه بـ--where <اسمِه أو ملفِّه>")
     if same:
         why += "\nوآخرُ جزءٍ من وحدةٍ اليوم يطابقه أيضًا (‏" + "، ".join(same) + ")؛ لتشغيلها اكتب اسمَها كاملًا"
     return why
 
 
-def _module_of(text, root=None):
+def _module_of(text, root=None, shuffle=""):
     """‏`--module <نصّ>` ⇒ (‏`lint_checks.<وحدة>`، None) أو (None، السبب). يقبل الاسمَ المنقَّط تحت lint_checks
     (‏`patches.manifest`، `build.patch_floating_gap`)، ومسارَ ملفّه كما يطبعه ❌ و`--where` (بسطره، وبشرطةٍ عكسيّة، ومطلقًا
     تحت الجذر، وبـ`./`)، والشرطةُ القصيرةُ سفليّةٌ كما في المرآة (‏`extensions/mihrab-icons/icon_theme.py`)، وآخرَ
-    جزءٍ وحده إن قابل وحدةً واحدة (‏`icon_theme`؛ ووحداتٍ عدّة ⇒ تُسرَد ليُكتب اسمُها كاملًا). والوحدةُ ما سجّل
+    جزءٍ وحده إن قابل وحدةً واحدة (‏`icon_theme`؛ ووحداتٍ عدّة، أو وحدةً ومجلّدًا كـ`build` ⇒ تُسرَد ليُكتب اسمُها كاملًا). والوحدةُ ما سجّل
     فحصًا: مجلّدُ وحداتٍ يُسرَد ما تحته، وما لا يسجّل فحصًا (المساعداتُ، ومنها الإطارُ `_framework`) وفحوصُ
     نقطة الدخول لا `--module` لها، ووحدةُ موضوعٍ لم تسجّل فحصًا، ومجلّدٌ لا وحدةَ تحته سجّلت، وملفٌّ لا يكتشفه
     L0، يُقال لكلٍّ ما به. واسمُ وحدةٍ نُقلت فحوصُها (‏`OLD_MODULES`) يُرفض بقائمة الوحدات التي ذهبت إليها، ولو
     طابق ذيلَ وحدةٍ اليوم (‏`manifest`). والاسمُ بحالة أحرفه كما في الشجرة، على ويندوز أيضًا.
-    ‏`root` جذرُ المستودع (للاختبار)."""
+    ‏`shuffle` ما يُلحق بالأمر المقترح (‏` --shuffle 3`). و`root` جذرُ المستودع (للاختبار)."""
     root = root or ROOT
     if not text.strip():
         # ‏‎--module "$MOD"‎ بمتغيّرٍ فارغ: كأنّه بلا وحدة.
@@ -1277,14 +1284,19 @@ def _module_of(text, root=None):
         return "lint_checks." + t, None
     if t == "lint_patchers":
         return None, "فحوصُ نقطة الدخول تُشغَّل بلا --module (أو بـ--where لتجد أحدَها)"
-    if (why := _old_module(t, short)):
+    if (why := _old_module(t, short, shuffle)):
         return None, why
     tail = [m for m in short if m.rsplit(".", 1)[-1] == t]
+    # ‏مجلّدٌ بالاسم نفسِه، في أيّ عمق (‏`build`، و`workflows` في `github/workflows/`).
+    under = [m for m in short if f".{t}." in "." + m]
+    if len(tail) == 1 and under:
+        return None, (f"«{text.strip()}» ملتبس: وحدةٌ بهذا الاسم، ومجلّدُ وحداتٍ أيضًا. للوحدة:\n"
+                      f"  python tests/static/lint_patchers.py --module {tail[0]}"
+                      + shuffle + "\nووحداتُ المجلّد التي سجّلت فحوصًا:\n  " + "\n  ".join(under))
     if len(tail) == 1:
         return "lint_checks." + tail[0], None
     if len(tail) > 1:
         return None, f"«{text.strip()}» آخرُ جزءٍ من وحداتٍ عدّة — اكتب اسمَها كاملًا:\n  " + "\n  ".join(tail)
-    under = [m for m in short if m.startswith(t + ".")]
     if under:
         return None, f"«{text.strip()}» مجلّدُ وحدات، لا وحدة — وحداتُه التي سجّلت فحوصًا:\n  " + "\n  ".join(under)
     full = "lint_checks." + t
@@ -1616,7 +1628,10 @@ def _run(argv):
         print(f"{arg}\n{_HELP_LINE}", file=sys.stderr)
         return 2
     if what == "module":
-        mod, why = _module_of(arg[0])
+        # ‏البذرةُ في الأمر المقترح إن كتبها المستخدم؛ وبذرةٌ اختارها ‏`--shuffle` وحده لم يُشغَّل بها شيءٌ بعد.
+        typed = re.search(r"--shuffle\W+\d", " ".join(argv))
+        shuffle = "" if arg[1] is None else f" --shuffle {arg[1]}" if typed else " --shuffle"
+        mod, why = _module_of(arg[0], shuffle=shuffle)
         if mod is None:
             # ‏صيغةُ الأمر صحيحة والوحدةُ وحدها خطأ: السببُ والقائمةُ يكفيان، بلا الاستعمال كلِّه يدفعهما عن الشاشة.
             print(f"{why}\n{_HELP_LINE}", file=sys.stderr)

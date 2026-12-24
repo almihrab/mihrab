@@ -3,7 +3,7 @@
 فيبقى بايثون 3.12 في كلّ وظيفة [CI-03]؛ وكلُّ خطوةٍ تشغّل L0 تشغّله مخلوطًا ببذرةٍ جديدة [TST-04].
 
 فحصُ الخلط ومساعدُه منقولان من نقطة الدخول [TST-04]، إلّا أنّه صار يمشي نمطَ القاعدة
-(‏`*.yml`، وكلُّ ملفّات سير العمل منه) بدل `.github/workflows/*`. ويكتشف L0 (‏`_discover`) فحصَي الوحدة بلا سطرِ استيراد.
+(‏`*.yml` و`*.yaml`) بدل `.github/workflows/*`. ويكتشف L0 (‏`_discover`) فحصَي الوحدة بلا سطرِ استيراد.
 تشغيلُهما وحدَهما: ‏`python tests/static/lint_patchers.py --module rules.ci_workflows` (ثانية).
 """
 import os
@@ -12,7 +12,7 @@ import re
 from lint_checks._framework import ROOT, _read, check
 from lint_checks._patterns import _pattern_files
 
-PATTERN = ".github/workflows/*.yml"
+PATTERN = ".github/workflows/*.y*ml"   # ‏‎.yml‎ و‎.yaml‎: يقرأ GitHub الاثنين
 
 
 # ── ذاكرةُ الأدوات تبقى بعد setup-* [CI-03] (من نقطة الدخول)

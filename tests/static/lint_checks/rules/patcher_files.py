@@ -6,6 +6,7 @@
 نُقل من lint_checks/patch_shape.py [TST-04] — وكان يمرّ على مرقِّعات الجذر في المانيفست وحدها؛ والآن على كلّ
 مرقِّعٍ يطابق النمط ويعرّف `FILES` (مرقِّعُ الجذر يجب أن يعرّفه). وفحصُ «مِرساةٌ لا تبتلع نهايةَ السطر» [CRLF-02]
 منقولٌ من نقطة الدخول كما هو. يكتشفهما L0 (‏`_discover`) بلا سطرِ استيراد.
+تشغيلُهما وحدَهما: ‏`python tests/static/lint_patchers.py --module rules.patcher_files` (ثانية).
 """
 import ast
 import glob
@@ -33,7 +34,7 @@ def _defines(path, attr):
        reads=["patches/manifest.py"])
 def _editor_files_shape():
     paths = sorted(glob.glob(os.path.join(ROOT, *PATTERN.split("/"))))
-    assert len(paths) > 1, (f"‏{PATTERN} يطابق أقلَّ من ملفّين — نُقلت المرقِّعات؟ حدِّث PATTERN في هذا الملفّ، "
+    assert len(paths) > 1, (f"‏{PATTERN} يطابق أقلَّ من ملفّين — نُقلت المرقِّعات؟ حدِّث PATTERN في tests/static/lint_checks/rules/patcher_files.py، "
                             "وإلّا عمِيَ الفحص")
     root_patchers = {n for n, m, _t in M.PATCHERS if m == "root"}
     assert root_patchers, "patches/manifest.py: لا مرقِّعَ جذرٍ في PATCHERS — أعِد صفًّا واحدًا على الأقلّ بوضع root (مثلًا git checkout patches/manifest.py)، وإلّا عمِيَ الفحص"

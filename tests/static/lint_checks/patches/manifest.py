@@ -132,7 +132,7 @@ def _every_patcher_registered():
     on_disk = sorted(os.path.basename(p) for p in
                      glob.glob(os.path.join(ROOT, "build", "patch_*.py")) +
                      glob.glob(os.path.join(ROOT, "build", "bake_*.py")))
-    assert on_disk, "لا مرقِّعاتٍ في build/ — مسارٌ خاطئٌ في الحارس نفسِه"
+    assert on_disk, "لا مرقِّعاتٍ في build/ — مسارٌ خاطئٌ في الحارس نفسِه (tests/static/lint_checks/patches/manifest.py) [PM-01]"
     src = {p for p, _m, _t in M.PATCHERS}
     build = set(M.BUILD_PATCHERS)
     both = src & build
@@ -143,7 +143,7 @@ def _every_patcher_registered():
     assert not missing, (
         "مرقِّعاتٌ على القرص خارجَ المانيفست: " + "، ".join(missing) +
         " — ومرقِّعٌ غيرُ مسجَّلٍ لا يدخل L1: لا مرساةَ تُفحَص ولا نهاياتُ سطرٍ تُجرَّب، "
-        "ولا شيءَ يقول ذلك. سجّله في PATCHERS (له مصدرُ منبعٍ نظيف) أو في "
+        "ولا شيءَ يقول ذلك. سجّله في patches/manifest.py: في PATCHERS (له مصدرُ منبعٍ نظيف) أو في "
         "BUILD_PATCHERS (يعمل على ناتج بناءٍ أو سكربتِ VSCodium) [PM-01]")
     ghost = [p for p in sorted(src | build) if p not in on_disk]
     assert not ghost, (
