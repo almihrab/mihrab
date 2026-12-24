@@ -12,7 +12,10 @@
 ومعه كاشفُ `_patch_assignments` على صيغ الإسناد كلّها وعلى أيّ اسمٍ للوحدة، وأنّ تحميلًا ثانيًا
 لنقطة الدخول في العمليّة نفسها يحمرّ بدلَ أن يشغّل فحوصَها مرّتين. وشجرةُ `lint_checks/` مرآةُ المستودع
 بأيّ عمق (‏`_lint_tree` على شجرةٍ ومستودعٍ مؤقّتين)، وأسلوبُ الاستيراد (‏`_import_problems`)، واكتشافُ
-الوحدات (‏`_discover`)، وموضعُ الفحص في سطر ‎❌‎ وفي `--where`.
+الوحدات (‏`_discover`)، وموضعُ الفحص في سطر ‎❌‎ وفي `--where` (على مستودعٍ مؤقّت).
+
+و`--jobs` بعمليّاتٍ حقيقيّةٍ ومزيَّفة: عمليّةٌ تموت قبل أن تستلم فحصَها، وموتُ الأب، وCtrl+C. ومعها عقدُ
+التشغيل المتوازي داخل الفحص الواحد (‏`_in_parallel`) [TST-06].
 
     python tests/static/test_lint_framework.py
 """
@@ -174,6 +177,47 @@ def jobs_runs(runs):
         finally:
             for p in procs:
                 p.kill()
+
+
+class DeadConn:
+    """طرفُ أنبوبٍ ماتت العمليّةُ التي على طرفه الآخر: الإرسالُ إليه والاستقبالُ منه يرميان ما أُعطي."""
+
+    def __init__(self, err, heard=None):
+        self.err, self.heard = err, heard or err
+
+    def send(self, _x):
+        raise self.err
+
+    def recv(self):
+        raise self.heard
+
+    def close(self):
+        pass
+
+
+def dead_before_give(heard):
+    """‏`_execute_jobs` بعمليّةٍ ماتت قبل الإرسال إليها، والاستقبالُ منها يرمي `heard` (يختلف بالمنصّة) ⇒ (عددُ الفاشل،
+    أيُسمّى كلٌّ بسببه؟). مزيَّفةٌ: التوقيتُ الحقيقيّ لا يُضمَن."""
+    ctx = mock.Mock()
+    ctx.Pipe.side_effect = lambda: (DeadConn(BrokenPipeError(), heard), DeadConn(EOFError()))
+    out, names = io.StringIO(), [n for n, _ in lp._checks[:2]]
+    with mock.patch.object(lp.multiprocessing, "get_context", return_value=ctx), \
+            mock.patch.object(lp.connection, "wait", side_effect=list), contextlib.redirect_stdout(out):
+        try:
+            failed = lp._execute_jobs([(n, None) for n in names], 1)[0]
+        except (EOFError, OSError) as e:
+            return type(e).__name__, False
+    text = out.getvalue()
+    return failed, (0 <= text.find(names[0]) < text.find("ماتت عمليّتُه") < text.find(names[1]) < text.find("لم يُشغَّل"))
+
+
+def worker_escapes(err):
+    """أيخرج من العمليّة العاملة ما رماه الأنبوب؟ خروجُه أثرُ مكدّسٍ يُطبع لكلّ عمليّةٍ فوق ما يقرؤه المطوّر."""
+    try:
+        lp._worker(DeadConn(err))
+    except BaseException:  # noqa: BLE001  (‏KeyboardInterrupt ليس Exception)
+        return True
+    return False
 
 
 class Cases(list):
@@ -1763,6 +1807,12 @@ def main():
     cases.append(("‏`--jobs 2`: الصامتةُ بترتيب الفحوص لا بترتيب انتهاء العمليّات",
                   0 < ordered.rfind("       صامت ١\n") < ordered.rfind("       صامت ٢\n")))
 
+    got = [dead_before_give(e) for e in (EOFError(), BrokenPipeError())]
+    cases.append(("‏`--jobs`: عمليّةٌ ماتت قبل أن تستلم فحصَها يفشل بها فحصُها باسمه، وما بعده لم يُشغَّل باسمه"
+                  + ("" if got == [(2, True)] * 2 else f" — رأى: {got}"), got == [(2, True)] * 2))
+    loud = [type(e).__name__ for e in (EOFError(), KeyboardInterrupt(), BrokenPipeError()) if worker_escapes(e)]
+    cases.append(("العمليّةُ العاملة في `--jobs` تنتهي بصمتٍ عند موت الأب وCtrl+C" + (f" — خرج منها: {loud}" if loud else ""),
+                  not loud))
     try:
         why = _in_parallel_contract() or ""
     except (AssertionError, RuntimeError) as e:

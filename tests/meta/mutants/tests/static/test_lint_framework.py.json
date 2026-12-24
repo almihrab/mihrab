@@ -1780,6 +1780,16 @@
     "why": "`--jobs 0` يُقبَل فيشغّل متتاليًا بصمت. [TST-04]"
   },
   {
+    "id": "tst04-jobs-dead-before-give",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "        with contextlib.suppress(OSError):   # ‏ماتت قبل",
+    "new": "        with contextlib.suppress(KeyError):   # ‏ماتت قبل",
+    "expect": "ماتت قبل أن تستلم فحصَها",
+    "why": "عمليّةٌ ماتت في استيرادها تُسقط `--jobs` كلَّه بخطأ أنبوب، بلا اسم فحصٍ ولا خلاصة. [TST-04]"
+  },
+  {
     "id": "tst04-jobs-death-green",
     "guardFile": "tests/static/test_lint_framework.py",
     "guard": "python tests/static/test_lint_framework.py",
@@ -1860,6 +1870,26 @@
     "why": "كلُّ ردٍّ يعيد ما طبعته الفحوصُ قبله. [TST-04]"
   },
   {
+    "id": "tst04-jobs-recv-broken-pipe",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "                except (EOFError, OSError):",
+    "new": "                except EOFError:",
+    "expect": "('BrokenPipeError', False)]",
+    "why": "موتُ عمليّةٍ يُقرأ أنبوبًا مكسورًا (ويندوز) فيُسقط `--jobs` كلَّه، بلا اسم فحصٍ ولا خلاصة. [TST-04]"
+  },
+  {
+    "id": "tst04-jobs-recv-eof",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "                except (EOFError, OSError):",
+    "new": "                except OSError:",
+    "expect": "رأى: [('EOFError', False)",
+    "why": "موتُ عمليّةٍ يُقرأ نهايةَ أنبوبٍ فيُسقط `--jobs` كلَّه، بلا اسم فحصٍ ولا خلاصة. [TST-04]"
+  },
+  {
     "id": "tst04-jobs-run-drops-count",
     "guardFile": "tests/static/test_lint_framework.py",
     "guard": "python tests/static/test_lint_framework.py",
@@ -1898,6 +1928,26 @@
     "new": "        for name in todo:\n",
     "expect": "❌ ‏`--jobs 2`: ماتت العمليّاتُ",
     "why": "ماتت العمليّاتُ فلم تُشغَّل فحوصٌ، وتُعَدّ ناجحة. [TST-04]"
+  },
+  {
+    "id": "tst04-jobs-worker-loud-eof",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "suppress(KeyboardInterrupt, EOFError, BrokenPipeError)",
+    "new": "suppress(KeyboardInterrupt, BrokenPipeError)",
+    "expect": "خرج منها: ['EOFError']",
+    "why": "موتُ الأب يطبع أثرَ مكدّسٍ من كلّ عمليّة، فيغرق السببُ الحقيقيّ في ضجيجٍ لا يخصّه. [TST-04]"
+  },
+  {
+    "id": "tst04-jobs-worker-loud-interrupt",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_patchers.py",
+    "old": "suppress(KeyboardInterrupt, EOFError, BrokenPipeError)",
+    "new": "suppress(EOFError, BrokenPipeError)",
+    "expect": "خرج منها: ['KeyboardInterrupt']",
+    "why": "Ctrl+C يطبع أثرَ مكدّسٍ من كلّ عمليّةٍ عاملة، فيغرق السببُ الحقيقيّ في ضجيجٍ لا يخصّه. [TST-04]"
   },
   {
     "id": "tst04-main-fail-no-location",

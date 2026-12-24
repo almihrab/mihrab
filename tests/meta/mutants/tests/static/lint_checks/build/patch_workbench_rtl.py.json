@@ -10,6 +10,16 @@
     "guard": "python tests/static/lint_patchers.py --module build.patch_workbench_rtl"
   },
   {
+    "id": "sessions-identity-not-idempotent",
+    "file": "build/patch_sessions_identity.py",
+    "old": "    if MARK in text:\n",
+    "new": "    if False:\n",
+    "expect": "وقع 2 مرّةً لا مرّةً واحدة",
+    "why": "[VA-05] تشغيلٌ ثانٍ على شجرةٍ مرقَّعة (مزامنةُ التطوير) يكرّر الاستيراد.",
+    "guardFile": "tests/static/lint_checks/build/patch_workbench_rtl.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_workbench_rtl"
+  },
+  {
     "id": "sessions-identity-path-wrong",
     "file": "build/patch_sessions_identity.py",
     "old": "IMPORT = \"\\nimport '../../workbench/browser/media/mihrab-identity.css'; /* mihrab-identity */\"\n",

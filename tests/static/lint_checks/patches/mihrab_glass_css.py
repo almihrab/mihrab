@@ -5,7 +5,7 @@
 
 منقولٌ من css_layer.py وcard.py كما هو [TST-04]، إلّا أنّ دورةَ النافذة الشفّافة لم تعد تنادي حارسَ مقروئيّة التبويبات:
 لا يقرأ شيئًا ممّا تبدّله الدورة، ويعمل فحصًا في gen_themes.py. ومساعداتُ الورقة تُختبر على ورقةٍ مزروعة في آخر الملفّ.
-يكتشفه L0 (‏`_discover`) بلا سطرِ استيراد.
+يكتشفها L0 (‏`_discover`) بلا سطرِ استيراد.
 تشغيلُها وحدَها: ‏`python tests/static/lint_patchers.py --module patches.mihrab_glass_css` (ثوانٍ)،
 و`--where patches/mihrab-glass.css` يسردها.
 """

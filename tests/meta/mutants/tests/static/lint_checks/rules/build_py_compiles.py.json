@@ -10,6 +10,16 @@
     "why": "[L0-1] ملفُّ بايثون في build/ بخطأٍ نحويّ: يُسقط البناءَ في منتصفه؛ والرسالةُ تسمّي الملفّ."
   },
   {
+    "id": "l01-patcher-not-compiling",
+    "guardFile": "tests/static/lint_checks/rules/build_py_compiles.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.build_py_compiles",
+    "file": "build/patch_menu_tokens.py",
+    "old": "def main() -> int:\n",
+    "new": "def main() -> int\n",
+    "expect": "build/patch_menu_tokens.py: SyntaxError",
+    "why": "[TST-04 · L0-1] مرقِّعٌ في build/ لا يُصرَّف. يحمرّ معه ما يشغّل هذا المرقِّع بعينه، أمّا فحصُ التصريف فيقيس كلَّ ملفٍّ في build/ ولو لم يشغّله فحصٌ آخر."
+  },
+  {
     "id": "tst04-build-py-compiles-pattern-blind",
     "guardFile": "tests/static/lint_checks/rules/build_py_compiles.py",
     "guard": "python tests/static/lint_patchers.py --module rules.build_py_compiles",

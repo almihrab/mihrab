@@ -108,5 +108,15 @@
     "new": "def _aquarium_shipped_off():\n",
     "expect": "لا شاهدَ L2 لسمك الحوض",
     "why": "[BR-10] مِجَسُّ L2 لسمك الحوض يسقط من check_injected.py، فلا يقيس أحدٌ الحزمةَ المبنيّة بعد الترقيع."
+  },
+  {
+    "id": "contrast-helper-reaches-aquarium",
+    "guardFile": "tests/static/lint_checks/build/patch_aquarium_fish.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_aquarium_fish",
+    "file": "tests/static/lint_checks/_contrast.py",
+    "old": "    return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4\n",
+    "new": "    return c\n",
+    "expect": "دون ‎3:1‎ [BR-10]",
+    "why": "كـcontrast-no-linearization، والمنتظَرُ رسالةُ فحص «الحوض» في نقطة الدخول: كان يقيس بتعريفٍ ثانٍ لـ`_contrast` يحجب المساعد فيخضرّ تحت هذه الطفرة، فيُثبت هنا أنّه يقرأ المساعد [BR-10 · TST-04]."
   }
 ]

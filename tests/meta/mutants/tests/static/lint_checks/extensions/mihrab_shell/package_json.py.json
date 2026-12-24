@@ -570,6 +570,16 @@
     "why": "المجسُّ الحيُّ يعود يعدّ ألف نثرًا فيُحمِّر سطرَ كودٍ سليمًا [DR-02 · TY-02]."
   },
   {
+    "id": "upstream-round-is-bankers",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_shell/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_shell.package_json",
+    "file": "tests/static/lint_checks/_metrics.py",
+    "old": "return int(x + 0.5)",
+    "new": "return round(x)",
+    "expect": "لا يقرّب النصفَ",
+    "why": "‏`round` في بايثون تقرّب النصفَ إلى الزوجيّ (‎28.5→28‎) والمنبعُ إلى أعلى (‎29‎): فيحكم الحارسُ على بكسلٍ لا يرسمه المحرّر [TY-02]."
+  },
+  {
     "id": "chat-progress-l0-disallow-ignored",
     "file": "tests/static/lint_checks/extensions/mihrab_shell/package_json.py",
     "old": "        if re.search(r\"\\bdisallowConfigurationDefault:\\s*true\", block.group(1)):\n",

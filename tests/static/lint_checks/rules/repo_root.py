@@ -6,7 +6,7 @@
 ويتخطّى اللقطة `tests/apply/snapshot/`.
 
 منقولٌ من نقطة الدخول، ومعه `CLIMB_ALLOWED`، ويعرّف `HERE` بنفسه ليسأل git عن جذر الشجرة، ورسالتاه
-تسمّيان ملفَّ القائمة الجديد [TST-04]. يكتشفه L0 (‏`_discover`) بلا سطرِ استيراد.
+تسمّيان ملفَّ القائمة الجديد، و`_git_top` يأخذ مُشغِّلَه وسيطًا ليُختبر بـgit مزيَّف [TST-04]. يكتشفه L0 (‏`_discover`) بلا سطرِ استيراد.
 تشغيلُه وحدَه: ‏`python tests/static/lint_patchers.py --module rules.repo_root` (نحو ربع دقيقة).
 """
 import inspect
@@ -70,6 +70,21 @@ CLIMB_ALLOWED = {
 }
 
 
+def _git_top(run=subprocess.run):
+    """⇒ (جذرُ شجرة العمل، None)، أو (None، السبب) حين لا شجرةَ تُطابَق: لا git على المسار، أو خارجه (نسخةٌ مؤقّتة).
+    وأيُّ رفضٍ آخر (‏dubious ownership) يحمرّ لا يُتخطّى. و`run` لاختبارٍ يزيّف git."""
+    env = dict(os.environ, LC_ALL="C", LANGUAGE="C")
+    try:
+        r = run(["git", "-C", HERE, "rev-parse", "--show-toplevel"], capture_output=True, text=True, env=env)
+    except FileNotFoundError:
+        return None, "لا git على المسار"
+    if r.returncode == 0:
+        return r.stdout.strip(), None
+    assert "not a git repository" in r.stderr, (
+        "git rev-parse رفض: %s — لم يُطابَق الجذرُ بشجرة العمل [TST-02]" % r.stderr.strip())
+    return None, "خارج git"
+
+
 @check("جذرُ المستودع بالبحث عن upstream.json لا بعدّ المستويات [TST-02]",
        pattern=PATTERNS)
 def _tests_root_by_search():
@@ -105,26 +120,36 @@ def _tests_root_by_search():
     # ‏البحثُ يتجاوز شجرةً بلا علامةٍ إلى النسخة فوقها، فيُفحَص أنّ جذرَ git ليس **تحت** الجذر المحسوب.
     # والعكسُ سليم: مستودعُنا مجلّدٌ داخل مستودعٍ أكبر (‏subtree) جذرُ git فيه **فوق** جذرنا. ولا يحمي
     # هذا إلّا تشغيلاتِ L0؛ السكربتُ المُشغَّل وحده لا يُفحَص.
-    env = dict(os.environ, LC_ALL="C", LANGUAGE="C")
-    try:
-        top = subprocess.run(["git", "-C", HERE, "rev-parse", "--show-toplevel"],
-                             capture_output=True, text=True, env=env)
-    except FileNotFoundError:
-        top = None
-        print("       ⏭️  لا git على المسار: لم يُطابَق الجذرُ بشجرة العمل [TST-02]")
-    if top is not None and top.returncode != 0:
-        # خارجَ git (نسخةٌ مؤقّتة) لا شجرةَ تُطابَق. وأيُّ رفضٍ آخر (‏dubious ownership) يحمرّ لا يُتخطّى.
-        assert "not a git repository" in top.stderr, (
-            "git rev-parse رفض: %s — لم يُطابَق الجذرُ بشجرة العمل [TST-02]" % top.stderr.strip())
-        print("       ⏭️  خارج git: لم يُطابَق الجذرُ بشجرة العمل [TST-02]")
-    elif top is not None:
-        t = os.path.normcase(os.path.realpath(top.stdout.strip()))
+    top, why = _git_top()
+    if top is None:
+        print(f"       ⏭️  {why}: لم يُطابَق الجذرُ بشجرة العمل [TST-02]")
+    else:
+        t = os.path.normcase(os.path.realpath(top))
         r = os.path.normcase(os.path.realpath(ROOT))
         # ‏قرصان مختلفان (‏subst، أو نقلٌ عبر junction): لا يكون أحدُهما تحت الآخر، و`commonpath` يرمي.
         below = (t != r and os.path.splitdrive(t)[0] == os.path.splitdrive(r)[0]
                  and os.path.commonpath([t, r]) == r)
         assert not below, ("الجذرُ بالبحث %s ليس جذرَ git %s بل فوقه — شجرةُ عملٍ بلا upstream.json تختبر "
-                           "النسخةَ فوقها [TST-02]" % (ROOT, top.stdout.strip()))
+                           "النسخةَ فوقها [TST-02]" % (ROOT, top))
+    # ‏git مزيَّف: رفضٌ لسببٍ آخر يحمرّ بنصّه، و«خارج git» وغيابُه عن المسار وحدَهما يُتخطّيان.
+    def asked(text=None):
+        def run(*_a, **_k):
+            if text is None:
+                raise FileNotFoundError("git")
+            return subprocess.CompletedProcess([], 128, "", text)
+        try:
+            return _git_top(run)
+        except (AssertionError, OSError) as e:
+            return f"{type(e).__name__}: {e}"
+    me = "‏`_git_top` (‏tests/static/lint_checks/rules/repo_root.py)"
+    got = asked("fatal: not a git repository (or any of the parent directories): .git\n")
+    assert got == (None, "خارج git"), (
+        f"{me} لا يتخطّى «not a git repository» بـ«خارج git»: {got} — فيحمرّ الفحصُ في كلّ نسخةٍ مؤقّتة [TST-02]")
+    got = asked()
+    assert got == (None, "لا git على المسار"), (
+        f"{me} لا يتخطّى غيابَ git عن المسار: {got} — فيحمرّ الفحصُ على جهازٍ بلا git [TST-02]")
+    got = asked("fatal: detected dubious ownership in repository at '/x'\n")
+    assert "dubious ownership" in str(got), f"{me} يتخطّى رفضَ git لسببٍ غير «not a git repository»: {got} [TST-02]"
 
     # ‏أصولُ الموضع: أسماءٌ تحمل مجلّدَ الملفّ أو مسارَه. وكلُّ اسمٍ يُسنَد منها في الملفّ نفسِه
     # (‏`const D = dirname(fileURLToPath(import.meta.url))`، `P = Path(__file__).parent`) يصير أصلًا

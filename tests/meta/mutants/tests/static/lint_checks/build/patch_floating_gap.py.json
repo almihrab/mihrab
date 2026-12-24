@@ -1,5 +1,45 @@
 [
   {
+    "id": "gap-activitybar-no-fire",
+    "guardFile": "tests/static/lint_checks/build/patch_floating_gap.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_floating_gap",
+    "file": "build/patch_floating_gap.py",
+    "old": "\"\\t\\t\\t\\tthis._onDidChange.fire(undefined);\\n\"",
+    "new": "\"\"",
+    "expect": "activitybarPart.ts: أُضيف",
+    "why": "[القسم 2ب — الفجوةُ تتبع السمة] شريطُ الأنشطة لا يُبلغ الشبكةَ حين تتبدّل الفجوة: عرضُه الثابت يبقى بالقيمة القديمة بعد تبديل السمة."
+  },
+  {
+    "id": "gap-activitybar-unguarded",
+    "guardFile": "tests/static/lint_checks/build/patch_floating_gap.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_floating_gap",
+    "file": "build/patch_floating_gap.py",
+    "old": "\"\\t\\t\\tif (this.layoutService.isFloatingPanelsEnabled()) {\\n\"",
+    "new": "\"\\t\\t\\t{\\n\"",
+    "expect": "activitybarPart.ts: أُضيف",
+    "why": "[القسم 2ب — الفجوةُ تتبع السمة] شريطُ الأنشطة يُبلغ الشبكةَ حتّى والواجهةُ الحديثةُ مطفأة — إعادةُ تخطيطٍ بلا داعٍ، وخلافُ حارس layout.ts (مراجعةُ الشيفرة)."
+  },
+  {
+    "id": "gap-css-mihrab-block-4",
+    "guardFile": "tests/static/lint_checks/build/patch_floating_gap.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_floating_gap",
+    "file": "build/patch_floating_gap.py",
+    "old": "\"\\t--modern-ui-floating-card-margin: \" + G + \"px;\\n\"",
+    "new": "\"\\t--modern-ui-floating-card-margin: 4px;\\n\"",
+    "expect": "floatingPanels.css: أُضيف",
+    "why": "[القسم 2ب — الفجوةُ تتبع السمة] كتلةُ سمتَي محراب ترسم ‎4px‎ والشيفرةُ تُنقص ‎10‎: محتوًى أضيقُ من بطاقته بستّة بكسلات."
+  },
+  {
+    "id": "gap-design-not-10",
+    "guardFile": "tests/static/lint_checks/build/patch_floating_gap.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_floating_gap",
+    "file": "build/patch_floating_gap.py",
+    "old": "GAP_PX = 10\n",
+    "new": "GAP_PX = 12\n",
+    "expect": "والتصميمُ 10px",
+    "why": "[القسم 2 — فجوةُ البطاقات] رقمٌ خاطئٌ في المواضع الثلاثة معًا يبقيها متزامنةً فلا يراه حارسُ تزامن: مرّ أخضرَ في L0 وL1 (مراجعةُ الاختبارات M03). فالحارسُ يقابل التصميمَ المكتوبَ عنده لا ما يقرؤه من المُرقِّع."
+  },
+  {
     "id": "gap-hc-themes-included",
     "guardFile": "tests/static/lint_checks/build/patch_floating_gap.py",
     "guard": "python tests/static/lint_patchers.py --module build.patch_floating_gap",
@@ -8,6 +48,16 @@
     "new": "GLASS_THEME_FILES = (\"mihrab-dark-color-theme.json\", \"mihrab-light-color-theme.json\", \"mihrab-hc-dark-color-theme.json\")",
     "expect": "لا أصنافُ سمتَي الزجاج",
     "why": "[القسم 2ب — الفجوةُ تتبع السمة] سمةُ التباين العالي تأخذ فجوةَ الزجاج — الزجاجُ مطفأٌ فيها والحدودُ الواضحةُ أنسبُ لها (أمسكه L0 في أوّل تشغيل)."
+  },
+  {
+    "id": "gap-layout-no-relayout",
+    "guardFile": "tests/static/lint_checks/build/patch_floating_gap.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_floating_gap",
+    "file": "build/patch_floating_gap.py",
+    "old": "\"\\t\\t\\t\\t\\t\\t\\tthis.workbenchGrid.layout(this._mainContainerDimension.width, this._mainContainerDimension.height, 1, 1);\\n\"",
+    "new": "\"\"",
+    "expect": "layout.ts: أُضيف",
+    "why": "[القسم 2ب — الفجوةُ تتبع السمة] بلا التخطيط المُزاح ببكسل: الشبكةُ تتخطّى البطاقاتِ التي لم يتغيّر حجمُها ولا موضعُها فتبقى بهوامش السمة السابقة (قِيس على بناءٍ حقيقيّ: الشريطُ الجانبيّ الثانويّ أضيقُ من بطاقته ‎6px‎). والإزاحةُ لا التصغير: التصغيرُ ببكسلٍ يوزّعه الـsplitview فيبقى محتوى بطاقتين أضيقَ ببكسل."
   },
   {
     "id": "gap-non-ascii-comment",

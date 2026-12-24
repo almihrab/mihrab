@@ -179,12 +179,14 @@ def _prepare_sh_check_mode():
     # ‏تُشغَّل الكتلةُ ولا يُطابَق نصُّها: شرطٌ معكوسٌ أو `[ … ]` بدل `[[ … ]]` صياغةٌ أخرى للحكم نفسِه.
     b = _read(os.path.join(BUILD, "build.sh"))
     blk = next((x for x in re.findall(r"^if .*?^fi$", b, re.M | re.S) if "build/prepare.sh" in x), None)
-    assert blk, "build.sh بلا كتلة SKIP_SOURCE التي تنادي prepare.sh [PIN-01]"
+    assert blk, ("build.sh بلا كتلة SKIP_SOURCE التي تنادي prepare.sh [PIN-01]؛ وإن نُقل النداءُ عمدًا إلى غير كتلة `if … fi` "
+                 "فحدِّث الاستخراجَ في tests/static/lint_checks/build/prepare_sh.py")
     rc, calls = _prepare_block_run(blk, skip=True, tree=True)
-    rc_bad, _calls = _prepare_block_run(blk, skip=True, tree=True, fail=True)
+    rc_bad, calls_bad = _prepare_block_run(blk, skip=True, tree=True, fail=True)
     assert rc == 0 and calls == ["prepare.sh --check"] and rc_bad != 0, (
-        "build.sh يتخطّى prepare.sh مع SKIP_SOURCE=yes ولا ينادي prepare.sh --check أو يبتلع فشلَه — شجرةٌ على غير "
-        "الإيداع المثبَّت تُبنى [PIN-01]")
+        "build.sh يتخطّى prepare.sh مع SKIP_SOURCE=yes ولا ينادي prepare.sh --check أو يبتلع فشلَه: نداءاتُه %s (خروج %d)، "
+        "ومع فشل prepare.sh نداءاتُه %s (خروج %d)، والمطلوب --check وحدَه وأن يُسقط فشلُه البناء — وإلّا بُنيت شجرةٌ على غير "
+        "الإيداع المثبَّت [PIN-01]" % (calls, rc, calls_bad, rc_bad))
     rc, calls = _prepare_block_run(blk, skip=False, tree=True)
     assert rc == 0 and calls == ["prepare.sh"], (
         "build.sh بلا SKIP_SOURCE ⇒ نداءاتُه %s (خروج %d)، والمطلوب prepare.sh كاملًا [PIN-01]" % (calls, rc))

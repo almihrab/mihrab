@@ -1,5 +1,15 @@
 [
   {
+    "id": "card-all-themes",
+    "guardFile": "tests/static/lint_checks/build/patch_activitybar_card.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_activitybar_card",
+    "file": "build/patch_activitybar_card.py",
+    "old": "\"\\t\\t&& (layoutService.isModernUICompact() || !isMihrabFloatingGap(layoutService)) // \"",
+    "new": "\"\\t\\t&& layoutService.isModernUICompact() // \"",
+    "expect": "layoutService.ts: أُضيف",
+    "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] الالتصاقُ في المضغوطة وحدها: البطاقةُ في كلّ السمات (الرقعةُ الأصليّة) — خلافُ قرار المالك (سمتا محراب وحدهما)."
+  },
+  {
     "id": "card-applies-without-gap",
     "guardFile": "tests/static/lint_checks/build/patch_activitybar_card.py",
     "guard": "python tests/static/lint_patchers.py --module build.patch_activitybar_card",
@@ -8,6 +18,26 @@
     "new": "        if False:\n",
     "expect": "طبّق بلا رقعة الفجوة",
     "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] رقعةُ البطاقة تُطبَّق بلا رقعة الفجوة فتستدعي دالّةً غائبة — لا تُصرَّف الشيفرة، ولا يقول البناءُ لماذا."
+  },
+  {
+    "id": "card-css-not-theme-scoped",
+    "guardFile": "tests/static/lint_checks/build/patch_activitybar_card.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_activitybar_card",
+    "file": "build/patch_activitybar_card.py",
+    "old": "    joined = \":is(.modern-ui-compact, :not(:is(\" + mihrab + \")))\"",
+    "new": "    joined = \".modern-ui-compact\"",
+    "expect": "floatingPanels.css: أُضيف",
+    "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] الورقةُ تفصل الشريطين في كلّ سمة والشيفرةُ لا تحجز الفجوةَ إلّا مع محراب: محتوًى يزيح عن بطاقته."
+  },
+  {
+    "id": "card-rail-gap-unscoped",
+    "guardFile": "tests/static/lint_checks/build/patch_activitybar_card.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_activitybar_card",
+    "file": "build/patch_activitybar_card.py",
+    "old": "\"\\t\\t\\t&& (!this.layoutService.isVisible(Parts.SIDEBAR_PART) || isMihrabFloatingGap(this.layoutService)); // \"",
+    "new": "\"\\t\\t\\t&& !this.layoutService.isVisible(Parts.SIDEBAR_PART); // \"",
+    "expect": "activitybarPart.ts: أُضيف",
+    "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] شريطُ الأنشطة الأيمن لا يحجز فجوتَه مع سمة محراب والشريطُ الجانبيّ ظاهر: الورقةُ ترسمها والشيفرةُ لا."
   },
   {
     "id": "tst04-activitybar-compact-joined-dropped",

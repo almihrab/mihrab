@@ -208,5 +208,15 @@
     "new": "            for t in _GITHUB_LINK_THEMES[:1]]\n",
     "expect": "المرقِّعُ لا يقرأ لونَ الروابط من سمتَي محراب",
     "why": "[BR-08] مساعدُ الفحص يقرأ لونَ روابط السمة الداكنة وحدها، فلا يُقاس تباينُ رابط السمة الفاتحة ولا قراءةُ المرقِّع لها."
+  },
+  {
+    "id": "contrast-helper-reaches-gh-links",
+    "guardFile": "tests/static/lint_checks/build/patch_github_auth_halo.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_github_auth_halo",
+    "file": "tests/static/lint_checks/_contrast.py",
+    "old": "    return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4\n",
+    "new": "    return c\n",
+    "expect": "دون ‎4.5:1‎ [WCAG 1.4.3]",
+    "why": "كـcontrast-no-linearization، والمنتظَرُ رسالةُ فحص روابط صفحة GitHub: كان صاحبَ التعريف الثاني لـ`_contrast` فيخضرّ تحت هذه الطفرة، فيُثبت هنا أنّه يقرأ المساعد [BR-08 · TST-04]."
   }
 ]

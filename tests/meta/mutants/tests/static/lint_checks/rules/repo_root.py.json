@@ -150,6 +150,36 @@
     "why": "[TST-02] ماسحٌ يقرأ مجلّدًا خاطئًا (كما بعد نقلٍ ناقص) لا يجد صعودًا فيبدو أخضر: شاهدُ التفعيل يحمّره."
   },
   {
+    "id": "tst04-git-missing-red",
+    "guardFile": "tests/static/lint_checks/rules/repo_root.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.repo_root",
+    "file": "tests/static/lint_checks/rules/repo_root.py",
+    "old": "    except FileNotFoundError:\n        return None",
+    "new": "    except PermissionError:\n        return None",
+    "expect": "لا يتخطّى غيابَ git عن المسار",
+    "why": "جهازٌ بلا git على المسار يحمرّ فيه الفحصُ بدل أن يُتخطّى. [TST-04]"
+  },
+  {
+    "id": "tst04-git-outside-red",
+    "guardFile": "tests/static/lint_checks/rules/repo_root.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.repo_root",
+    "file": "tests/static/lint_checks/rules/repo_root.py",
+    "old": "    assert \"not a git repository\" in r.stderr, (",
+    "new": "    assert \"not a git repository\" not in r.stderr, (",
+    "expect": "لا يتخطّى «not a git repository»",
+    "why": "نسخةٌ خارج git تحمرّ بدل أن تُتخطّى. [TST-04]"
+  },
+  {
+    "id": "tst04-git-refusal-skipped",
+    "guardFile": "tests/static/lint_checks/rules/repo_root.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.repo_root",
+    "file": "tests/static/lint_checks/rules/repo_root.py",
+    "old": "    assert \"not a git repository\" in r.stderr, (",
+    "new": "    assert r.stderr, (",
+    "expect": "لسببٍ غير «not a git repository»: (None, 'خارج git')",
+    "why": "[TST-02] رفضُ git لملكيّة المجلّد يُعدّ «خارج git»، فلا يُطابَق الجذرُ بشجرة العمل والفحصُ أخضر. [TST-04]"
+  },
+  {
     "id": "tst04-repo-root-own-lines-scanned",
     "guardFile": "tests/static/lint_checks/rules/repo_root.py",
     "guard": "python tests/static/lint_patchers.py --module rules.repo_root",

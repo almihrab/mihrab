@@ -1720,6 +1720,16 @@
     "why": "[THM-01d] مفتاحٌ بخطأٍ إملائيّ كان سيُقاس على لا شيء."
   },
   {
+    "id": "contrast-ratio-inverted",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "tests/static/lint_checks/_contrast.py",
+    "old": "    return (a + 0.05) / (b + 0.05)\n",
+    "new": "    return (b + 0.05) / (a + 0.05)\n",
+    "expect": "< 4.5:1",
+    "why": "[TST-04 · _contrast] نسبةُ التباين مقلوبة (الأغمق على الأفتح): كلُّ لونٍ يسقط تحت AA — يُثبت أنّ فحوص التباين تقرأ المساعدَ المنقول. (النصُّ المنتظَر في رسائلَ عدّة: الطفرةُ في المساعد نفسِه، فأيُّ مستهلكٍ يحمرّ يكفي.)"
+  },
+  {
     "id": "thm01c-band-alone-any",
     "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
     "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
