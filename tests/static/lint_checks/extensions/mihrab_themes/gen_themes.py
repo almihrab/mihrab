@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """فحوصُ مولِّد سمات محراب `extensions/mihrab-themes/gen_themes.py` وما يكتبه في themes/: مقروئيّةُ التبويبات في سمتَي
 الزجاج، وشريطُ العنوان بلون القشرة، وإطارُ خانة الاختيار في السمات الأربع [RTL-9]، وطبقاتُ التحديد والبحث [THM-01]،
-وشريطا السطر [THM-01c]، وألوانُ محرّر الفروق [THM-01h]، والخيارُ المفعَّل ومقبضُ التمرير [THM-01k]، ومقبضُ عرض مربّع البحث [THM-01l]،
+وشريطا السطر [THM-01c]، وألوانُ محرّر الفروق [THM-01h]، والخيارُ المفعَّل ومقبضُ التمرير [THM-01k]، ومقبضُ عرض مربّع البحث [THM-01l]، ونتيجةُ بحث الطرفيّة الحاليّة [THM-01m]،
 وتباينُ كلّ رمزٍ وتمايزُ اللوحة واشتقاقُ القشرة منها [L0-8ب]، والسماتُ مولَّدةٌ لا مكتوبةٌ بيد وكلُّ لغةٍ تُلوَّن [TH-01].
 
 منقولةٌ كما هي [TST-04]: الأوّلان من css_layer.py، وإطارُ الخانة من checkbox_border.py، والطبقاتُ من editor_layers.py،
@@ -348,7 +348,7 @@ TRANSLUCENT = (SELECTION, INACTIVE, *OCCURRENCES, OTHER_MATCHES,
                "minimap.findMatchHighlight", "editorOverviewRuler.findMatchForeground",
                "minimap.selectionOccurrenceHighlight", "editorOverviewRuler.selectionHighlightForeground",
                "editorOverviewRuler.wordHighlightForeground", "editorOverviewRuler.wordHighlightStrongForeground",
-               "terminal.selectionBackground", "terminal.findMatchBackground",
+               "terminal.selectionBackground",
                "terminal.findMatchHighlightBackground", RANGE, FIND_SCOPE)
 # علاماتُ الخريطة المصغّرة والمسطرة: ‎≥3:1‎ مع المحرّر، وعلامةُ البحث أقوى من علامات التكرارات.
 FIND_MARKS = ("minimap.findMatchHighlight", "editorOverviewRuler.findMatchForeground")
@@ -372,9 +372,12 @@ BRACKET_GLYPH_MIN = {"dark": (5.94, 5.33, 3.55), "light": (3.40, 3.07, 2.42)}
 # الأزواج مفعّلٌ في mihrab-shell — ولا يقع أيٌّ منهما اليوم؛ ومكانُهما ‏T281.
 BRACKET_PAIRS = 3
 REQUIRED = (*TRANSLUCENT, "editor.findMatchBackground", "editor.findMatchBorder", "editor.findMatchHighlightForeground",
-            "editor.wordHighlightStrongBorder", BRACKET_FILL, BRACKET_BORDER, "terminal.findMatchBorder")
+            "editor.wordHighlightStrongBorder", BRACKET_FILL, BRACKET_BORDER, "terminal.findMatchBackground", "terminal.findMatchBorder")
 # أدنى فرقٍ لبقيّة النتائج في الطرفيّة عن خلفيّتها (المقيس: 1.36 · 1.31).
 TERMINAL_OTHER = {"dark": 1.30, "light": 1.28}
+# ‏[THM-01m] النتيجةُ الحاليّةُ في الطرفيّة مُصمَتةٌ كما تُرسم. (نصُّ الطرفيّة فوقها **قبل** تصحيح ‏minimumContrastRatio، لونُها عن
+# الخلفيّة، لونُها عن بقيّة النتائج). المقيس: ‎4.16 · 3.04 · 2.23‎ في الداكنة، و‎3.78 · 2.27 · 1.74‎ في الفاتحة.
+TERMINAL_CURRENT = {"dark": (4.00, 3.00, 2.10), "light": (3.70, 2.20, 1.65)}
 
 
 def _rgba(h):
@@ -560,19 +563,24 @@ def _editor_layers():
             f"[{name}] علامةُ البحث ‏{weakest_find} ({marks[weakest_find]:.2f}:1) أخفى من علامة التكرارات ‏{strongest_occ} "
             f"({marks[strongest_occ]:.2f}:1) — ما يُبحث عنه يضيع بين التكرارات")
 
-        # الطرفيّة: لا يُضبط فيها لونُ نصّ النتيجة، فنتيجتُها شفّافةٌ ونصُّها يُقرأ فوقها؛ وتحديدُها تحديدُ المحرّر.
+        # الطرفيّة: لا يُضبط فيها لونُ نصّ النتيجة، ونتيجتُها الحاليّةُ تُرسم مُصمَتة؛ وتحديدُها تحديدُ المحرّر.
         assert c["terminal.selectionBackground"] == c[SELECTION], (
             f"[{name}] تحديدُ الطرفيّة {c['terminal.selectionBackground']} غيرُ تحديد المحرّر {c[SELECTION]}")
-        t_cur, t_other = _over(c["terminal.findMatchBackground"], term_bg), _over(c["terminal.findMatchHighlightBackground"], term_bg)
+        t_cur, t_other = c["terminal.findMatchBackground"], _over(c["terminal.findMatchHighlightBackground"], term_bg)
+        assert _rgba(t_cur)[1] == 1, (f"[{name}] ‏terminal.findMatchBackground = {t_cur} بشفافيّةٍ لا تُرسم: ‏xterm يسقطها، "
+                                      "فالحسابُ عليها يكذب — اكتبه ‏#RRGGBB كما يُرى [THM-01m]")
+        text_min, bg_min, other_min = TERMINAL_CURRENT[name]
         r = _contrast(c.get("terminal.foreground", c["editor.foreground"]), t_cur)
-        assert r >= AA_MIN, f"[{name}] نصُّ الطرفيّة فوق نتيجة البحث: {r:.2f}:1 < {AA_MIN}"
+        assert r >= text_min, f"[{name}] نصُّ الطرفيّة فوق نتيجة البحث الحاليّة بلا تصحيح: {r:.2f}:1 < {text_min} [THM-01m]"
         r = _contrast(t_other, term_bg)
         assert r >= TERMINAL_OTHER[name], (f"[{name}] بقيّةُ نتائج الطرفيّة {c['terminal.findMatchHighlightBackground']} "
                                            f"لا تكاد تُرى: {r:.2f}:1 < {TERMINAL_OTHER[name]}")
-        assert _contrast(t_cur, term_bg) > r, (
-            f"[{name}] نتيجةُ الطرفيّة الحاليّة {c['terminal.findMatchBackground']} أخفى من البقيّة — انقلب ترتيبُهما")
+        r = _contrast(t_cur, term_bg)
+        assert r >= bg_min, f"[{name}] نتيجةُ الطرفيّة الحاليّة {t_cur} خافتةٌ على خلفيّتها: {r:.2f}:1 < {bg_min} [THM-01m]"
+        assert _contrast(t_cur, term_bg) > _contrast(t_other, term_bg), (
+            f"[{name}] نتيجةُ الطرفيّة الحاليّة {t_cur} أخفى من البقيّة — انقلب ترتيبُهما [THM-01m]")
         r = _contrast(t_cur, t_other)
-        assert r >= CURRENT_APART, f"[{name}] نتيجةُ الطرفيّة الحاليّة لا تتميّز عن البقيّة: {r:.2f}:1 < {CURRENT_APART}"
+        assert r >= other_min, f"[{name}] نتيجةُ الطرفيّة الحاليّة {t_cur} لا تتميّز عن البقيّة: {r:.2f}:1 < {other_min} [THM-01m]"
 
 
 # ── ‏[THM-01c-2] شريطا السطر بلونَي سمتَينا: شروطُ تمييزهما (اعتمدها المالك 2026-12-20 و21، في خطّة THM-01c)، والكودُ فوقهما

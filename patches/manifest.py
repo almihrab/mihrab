@@ -917,13 +917,23 @@ UPSTREAM_CONTRACTS += [
     ("src/vs/editor/contrib/find/browser/findWidget.ts",
      "collector.addRule(`.monaco-editor .currentFindMatchInline { color: ${findMatchHighlightForeground}; }`);",
      "نتائجُ البحث: editor.findMatchHighlightForeground يلوّن الحاليّة"),
-    # الطرفيّةُ ترث التحديدَ وألوانَ البحث من المحرّر: فنكتبها صراحةً (النتيجةُ المُصمَتة تُخفي نصَّ الطرفيّة).
+    # الطرفيّةُ ترث التحديدَ وألوانَ البحث من المحرّر: فنكتبها صراحةً (لا يُضبط فيها لونُ نصّ النتيجة).
     ("src/vs/workbench/contrib/terminal/common/terminalColorRegistry.ts",
      "registerColor('terminal.selectionBackground', editorSelectionBackground,",
      "الطرفيّة: تحديدُها يرث تحديدَ المحرّر"),
     ("src/vs/workbench/contrib/terminal/common/terminalColorRegistry.ts",
      "registerColor('terminal.findMatchBackground', {\n\tdark: editorFindMatch,",
      "الطرفيّة: نتيجةُ بحثها ترث نتيجةَ المحرّر"),
+    # ‏[THM-01m] النتيجةُ الحاليّة تُسلَّم إلى xterm بلا مزجٍ بالخلفيّة، وهو يسقط الشفافيّة: تُرسم مُصمَتة. ونصُّها يصحَّح افتراضًا.
+    ("src/vs/workbench/contrib/terminal/browser/xterm/xtermTerminal.ts",
+     "activeMatchBackground: findMatchBackground?.toString(),",
+     "الطرفيّة: نتيجةُ البحث الحاليّة تُسلَّم بلا مزج فتُرسم مُصمَتة [THM-01m]"),
+    ("src/vs/workbench/contrib/terminal/browser/xterm/xtermTerminal.ts",
+     "matchBackground: terminalBackground ? findMatchHighlightBackground?.blend(terminalBackground).toString() : undefined,",
+     "الطرفيّة: بقيّةُ النتائج يمزجها المنبعُ بخلفيّتها [THM-01m]"),
+    ("src/vs/workbench/contrib/terminal/common/terminalConfiguration.ts",
+     "- 21: White on black or black on white.\"),\n\t\ttype: 'number',\n\t\tdefault: 4.5,\n\t\ttags: ['accessibility']",
+     "الطرفيّة: تباينُ النصّ يُصحَّح إلى 4.5 افتراضًا [THM-01m]"),
     # ولونُ نصّ التحديد بلا افتراضٍ في الداكنة والفاتحة: لو صار له لونٌ لغلب ألوانَ الكود التي يقيسها الحارسُ فوق التحديد.
     ("src/vs/platform/theme/common/colors/editorColors.ts",
      "registerColor('editor.selectionForeground',\n\t{ light: null, dark: null,",

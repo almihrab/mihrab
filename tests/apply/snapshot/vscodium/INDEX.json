@@ -259,6 +259,7 @@
   "src/vs/workbench/contrib/terminal/browser/terminalInstance.ts",
   "src/vs/workbench/contrib/terminal/browser/terminalMenus.ts",
   "src/vs/workbench/contrib/terminal/browser/xterm/decorationStyles.ts",
+  "src/vs/workbench/contrib/terminal/browser/xterm/xtermTerminal.ts",
   "src/vs/workbench/contrib/terminal/common/terminalColorRegistry.ts",
   "src/vs/workbench/contrib/terminal/common/terminalConfiguration.ts",
   "src/vs/workbench/contrib/terminalContrib/inlineHint/browser/terminal.initialHint.contribution.ts",

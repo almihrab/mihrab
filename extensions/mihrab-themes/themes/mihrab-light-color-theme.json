@@ -105,7 +105,7 @@
     "editorOverviewRuler.wordHighlightForeground": "#0F7C6ECC",
     "editorOverviewRuler.wordHighlightStrongForeground": "#0F7C6ECC",
     "terminal.selectionBackground": "#0F7C6E40",
-    "terminal.findMatchBackground": "#C79A3E8C",
+    "terminal.findMatchBackground": "#C79A3E",
     "terminal.findMatchBorder": "#8A5A0E",
     "terminal.findMatchHighlightBackground": "#C79A3E59",
     "editor.rangeHighlightBackground": "#FDFF0020",

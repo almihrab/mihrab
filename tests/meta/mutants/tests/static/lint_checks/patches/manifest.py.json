@@ -140,6 +140,16 @@
     "why": "[L0-2] رقعةُ منبعٍ في patches/core/ بلا صفّ: لا يطبّقها أحد، والمنتجُ يُشحن بلا الإصلاح ولا يفشل شيء."
   },
   {
+    "id": "thm01m-contract-gone",
+    "guardFile": "tests/static/lint_checks/patches/manifest.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.manifest",
+    "file": "patches/manifest.py",
+    "old": "فتُرسم مُصمَتة [THM-01m]\"",
+    "new": "فتُرسم مُصمَتة\"",
+    "expect": "لا عقدَ [THM-01m]",
+    "why": "[THM-01m] عقدُ تسليم اللون بلا مزجٍ يسقط بصمت، وعليه يقوم القياس."
+  },
+  {
     "id": "tst04-apply-step-duplicated",
     "guardFile": "tests/static/lint_checks/patches/manifest.py",
     "guard": "python tests/static/lint_patchers.py --module patches.manifest",

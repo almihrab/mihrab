@@ -239,8 +239,11 @@ WB_LIGHT.update(MODERN_LIGHT)
 #   • ‏editor.selectionForeground لا يعمل إلّا في سمات التباين العالي — فالكودُ يبقى بألوانه فوق التحديد.
 #   • مفتاحا نصّ البحث معكوسان عن وصفهما: ‏editor.findMatchHighlightForeground يلوّن النتيجةَ **الحاليّة**
 #     (‏.currentFindMatchInline)، و‏editor.findMatchForeground البقيّة — فلا نضع الثاني، وتبقى البقيّةُ بألوان الكود.
-#   • الطرفيّةُ ترث التحديدَ وألوانَ البحث من المحرّر — فتُكتب لها صراحةً: لا يُضبط فيها لونُ نصّ النتيجة، فالنتيجةُ
-#     المُصمَتة تُخفي نصَّها، ولمسةٌ شفّافةٌ مكانها (وألوانُ ‏ANSI يحرسها ‏terminal.minimumContrastRatio).
+#   • الطرفيّةُ ترث التحديدَ وألوانَ البحث من المحرّر — فتُكتب لها صراحةً: لا يُضبط فيها لونُ نصّ النتيجة. والنتيجةُ
+#     الحاليّةُ تُرسم مُصمَتةً مهما كانت شفافيّتُها (‏xterm يسقطها، بخلاف البقيّة التي يمزجها المنبعُ بالخلفيّة)، فتُكتب مُصمَتةً
+#     ويُقاس النصُّ عليها كذلك ‏[THM-01m]. ونصُّها يرفعه ‏terminal.integrated.minimumContrastRatio (افتراضُه ‎4.5‎)، ولمن
+#     أطفأه يبقى النصُّ العاديُّ مقروءًا بلا تصحيح (لا ألوانُ ‏ANSI: الأحمرُ والأزرقُ والبنفسجيُّ والرماديُّ تكاد تغيب فوق الداكنة).
+#     ووصفُ المنبع للمفتاح يطلب لونًا غيرَ مُصمَت، ولا أثرَ لذلك في الرسم.
 # التحديدُ شفّافٌ لا مُصمَت: يبقى ظاهرًا فوق السطر الحاليّ وفوق لون المحرّر الذي يختاره المستخدم من الأداة.
 # والداكنُ ‏#45947159 هو ‏#22463F القديمُ نفسُه فوق المحرّر. ولمسةُ بقيّة النتائج تُورَث أيضًا في تمييز المطابقات في
 # القوائم ونتائج البحث في الملفّات — وهذا مقصود. وما يرث التحديدَ يصير شفّافًا معه: خلفيّةُ الطيّ وفقاعةُ طلب المحادثة
@@ -269,7 +272,7 @@ EDITOR_LAYERS_DARK = {
     "editorOverviewRuler.wordHighlightForeground": "#31A796CC",
     "editorOverviewRuler.wordHighlightStrongForeground": "#31A796CC",
     "terminal.selectionBackground": "#45947159",
-    "terminal.findMatchBackground": "#E3BE6866",
+    "terminal.findMatchBackground": "#7D6326",
     "terminal.findMatchBorder": DARK["kw"],
     "terminal.findMatchHighlightBackground": "#E3BE6826",
     # ‏[THM-01c-2] شريطا السطر (لونُ المنبع كان ‏#FFFFFF0B، لا يكاد يتميّز عن السطر الحاليّ): شريطُ السطر الذي يُنتقل إليه
@@ -297,7 +300,7 @@ EDITOR_LAYERS_LIGHT = {
     "editorOverviewRuler.wordHighlightForeground": "#0F7C6ECC",
     "editorOverviewRuler.wordHighlightStrongForeground": "#0F7C6ECC",
     "terminal.selectionBackground": "#0F7C6E40",
-    "terminal.findMatchBackground": "#C79A3E8C",
+    "terminal.findMatchBackground": "#C79A3E",
     "terminal.findMatchBorder": LIGHT["kw"],
     "terminal.findMatchHighlightBackground": "#C79A3E59",
     # ‏[THM-01c-2] شريطُ السطر زبديٌّ شاحبٌ من درجة المنبع (‏#FDFF0033 ليمونيٌّ غريبٌ عن اللوحة) بكثافةٍ أقلّ: يُفتّح الورقَ

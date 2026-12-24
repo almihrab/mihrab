@@ -2,7 +2,7 @@
 """فحوصُ مانيفست الرُقَع `patches/manifest.py`: خطّةُ التطبيق (‏`APPLY_STEPS`) سليمة — ملفّاتُها موجودة ولا
 تكرار، وكلُّ متطلَّبٍ يسبق تابعَه، والمشتقّاتُ منها، ولكلّ رقعةِ منبعٍ وجهةُ اقتراح [L3-03 · L1-01]؛ وكلُّ مرقِّعٍ
 فيه موجودٌ على القرص؛ وكلُّ رقعةٍ في patches/core/ خطوةٌ في الخطّة ومذكورةٌ في patches/README.md؛ وكلُّ مرقِّعٍ على
-القرص (‏`build/patch_*.py` و`build/bake_*.py`) مسجَّلٌ فيه مرّةً واحدة [PM-01].
+القرص (‏`build/patch_*.py` و`build/bake_*.py`) مسجَّلٌ فيه مرّةً واحدة [PM-01]؛ وعقودُ لون نتيجة بحث الطرفيّة فيه [THM-01m].
 
 منقولةٌ كما هي [TST-04]: الأوّلُ من apply_plan.py، والثاني من manifest.py (اليوم docs/upstream_report.py)، والثالثُ
 من patch_shape.py (وحُذفت تلك الوحدة، إذ لم يبقَ فيها فحص)، والرابعُ من نقطة الدخول. والرابعُ يمشي
@@ -148,3 +148,13 @@ def _every_patcher_registered():
     ghost = [p for p in sorted(src | build) if p not in on_disk]
     assert not ghost, (
         "مسجَّلٌ ولا وجودَ له على القرص: " + "، ".join(ghost) + " [PM-01]")
+
+
+# ── ‏[THM-01m] عقودُ لون نتيجة البحث الحاليّة في الطرفيّة: عليها يقوم قياسُه في lint_checks/extensions/mihrab_themes/gen_themes.py
+@check("بحثُ الطرفيّة: عقودُ المنبع على أنّ النتيجة الحاليّة مُصمَتةٌ والبقيّةَ ممزوجةٌ والنصَّ يُصحَّح [THM-01m]",
+       subject="patches/manifest.py", reads=[])
+def _terminal_match_contracts():
+    pinned = [needle for _rel, needle, why in M.UPSTREAM_CONTRACTS if "[THM-01m]" in why]
+    missing = [part for part in ("activeMatchBackground: findMatchBackground?.toString()", "findMatchHighlightBackground?.blend(terminalBackground)",
+                                 "default: 4.5,") if not any(part in n for n in pinned)]
+    assert not missing, f"لا عقدَ [THM-01m] في UPSTREAM_CONTRACTS على {' · '.join(missing)} — عليه يقوم قياسُ نتيجة الطرفيّة"

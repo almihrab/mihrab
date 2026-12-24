@@ -164,20 +164,10 @@
     "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
     "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
     "file": "extensions/mihrab-themes/themes/mihrab-dark-color-theme.json",
-    "old": "\"terminal.findMatchBackground\": \"#E3BE6866\"",
-    "new": "\"terminal.findMatchBackground\": \"#E3BE6801\"",
-    "expect": "نتيجةُ الطرفيّة الحاليّة #E3BE6801 أخفى من البقيّة",
-    "why": "[THM-01] نتيجةُ الطرفيّة الحاليّة أخفى من البقيّة: انقلب الترتيب."
-  },
-  {
-    "id": "thm01-dark-terminal-find-opaque",
-    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
-    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
-    "file": "extensions/mihrab-themes/themes/mihrab-dark-color-theme.json",
-    "old": "\"terminal.findMatchBackground\": \"#E3BE6866\"",
-    "new": "\"terminal.findMatchBackground\": \"#E3BE68\"",
-    "expect": "terminal.findMatchBackground = #E3BE68 مُصمَت",
-    "why": "[THM-01] نتيجةُ البحث في الطرفيّة مُصمَتة تُخفي نصَّها."
+    "old": "\"terminal.findMatchBackground\": \"#7D6326\"",
+    "new": "\"terminal.findMatchBackground\": \"#4A3B18\"",
+    "expect": "نتيجةُ الطرفيّة الحاليّة #4A3B18 خافتةٌ",
+    "why": "[THM-01m] نتيجةُ الطرفيّة الحاليّة تكاد تغيب في الخلفيّة."
   },
   {
     "id": "thm01-dark-terminal-other-invisible",
@@ -570,6 +560,36 @@
     "why": "[THM-01l] إخفاءُ مقبض المحرّر من السمة يُخفي مقابضَ المتصفّح المدمج معه."
   },
   {
+    "id": "thm01m-dark-terminal-find-translucent",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-dark-color-theme.json",
+    "old": "\"terminal.findMatchBackground\": \"#7D6326\"",
+    "new": "\"terminal.findMatchBackground\": \"#7D632666\"",
+    "expect": "بشفافيّةٍ لا تُرسم",
+    "why": "[THM-01m] شفافيّةٌ يسقطها xterm: الحسابُ يقول لونًا والشاشةُ آخر."
+  },
+  {
+    "id": "thm01m-dark-terminal-gold-back",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-dark-color-theme.json",
+    "old": "\"terminal.findMatchBackground\": \"#7D6326\"",
+    "new": "\"terminal.findMatchBackground\": \"#E3BE68\"",
+    "expect": "نصُّ الطرفيّة فوق نتيجة البحث الحاليّة بلا تصحيح: 1.29",
+    "why": "[THM-01m] الذهبيُّ الساطعُ يعود: لا يُقرأ النصُّ لمن أطفأ تصحيحَ التباين."
+  },
+  {
+    "id": "thm01m-dark-terminal-others-louder",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-dark-color-theme.json",
+    "old": "\"terminal.findMatchHighlightBackground\": \"#E3BE6826\"",
+    "new": "\"terminal.findMatchHighlightBackground\": \"#E3BE68F0\"",
+    "expect": "أخفى من البقيّة — انقلب ترتيبُهما",
+    "why": "[THM-01m] بقيّةُ النتائج أسطعُ من الحاليّة: انقلب الترتيب."
+  },
+  {
     "id": "tst04-l08b-palette-collapsed",
     "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
     "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
@@ -764,10 +784,10 @@
     "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
     "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
     "file": "extensions/mihrab-themes/themes/mihrab-light-color-theme.json",
-    "old": "\"terminal.findMatchBackground\": \"#C79A3E8C\"",
-    "new": "\"terminal.findMatchBackground\": \"#1F2A2EE0\"",
-    "expect": "نصُّ الطرفيّة فوق نتيجة البحث",
-    "why": "[THM-01] نتيجةُ البحث في الطرفيّة داكنةٌ تحت نصٍّ داكن."
+    "old": "\"terminal.findMatchBackground\": \"#C79A3E\"",
+    "new": "\"terminal.findMatchBackground\": \"#8A5A0E\"",
+    "expect": "نصُّ الطرفيّة فوق نتيجة البحث الحاليّة",
+    "why": "[THM-01m] نتيجةُ البحث في الطرفيّة داكنةٌ تحت نصٍّ داكن."
   },
   {
     "id": "thm01c2-band-aa-cross",
@@ -1028,6 +1048,16 @@
     "new": "",
     "expect": "simpleFindWidget.sashBorder = None ليس شفّافًا",
     "why": "[THM-01l] المفتاحُ يسقط من الفاتحة فيعود رماديُّ المنبع صامتًا."
+  },
+  {
+    "id": "thm01m-light-terminal-near-others",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-light-color-theme.json",
+    "old": "\"terminal.findMatchHighlightBackground\": \"#C79A3E59\"",
+    "new": "\"terminal.findMatchHighlightBackground\": \"#C79A3EA0\"",
+    "expect": "لا تتميّز عن البقيّة: 1.38",
+    "why": "[THM-01m] بقيّةُ نتائج الفاتحة تقترب من الحاليّة فلا تتميّز."
   },
   {
     "id": "tst04-l08b-semantic-kind-dropped",
