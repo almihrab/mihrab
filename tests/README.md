@@ -240,14 +240,15 @@ tests/meta/mutants/extensions/mihrab-welcome/accent-color.test.js.json
   ولا مفتاحَ مجهولًا في مُصاب: اسمٌ مكتوبٌ خطأً كان يُتجاهَل بصمت.
 - **مُصابٌ لا يُقاس إلّا على لينكس** [T196] (صلاحيّاتُ ملفّات الأرشيف، بتُّ setuid، ‏dash، طرفيّةُ pty): ‏`"platform": "linux"`.
   يُتخطّى على غيرها «لم يُزرَع (مُعلَن)» لا ❌ ولا أخضرَ كاذب، ولا يُغطّي حارسَه: حارسٌ كلُّ مُصاباته لينكسيّةٌ
-  يُطلب له مُصابٌ يُقاس على ويندوز. ويقيسه CI في كلّ دفعة: خطوةُ «مُصاباتُ لينكس» في وظيفة `quick` من
-  `build-matrix.yml` تشغّل ‏`node tests/meta/mutation.mjs --platform-only` (مُصاباتُ منصّة العدّاء وحدَها، ‏~٢٥ ث).
+  يُطلب له مُصابٌ يُقاس على ويندوز. ويقيسه CI في كلّ دفعة: وظيفةُ «اختبارُ الحرّاس على لينكس (مُصابات)» (‏`linux-mutants`) من
+  `build-matrix.yml` تشغّل ‏`node tests/meta/mutation.mjs --platform-only` (مُصاباتُ منصّة العدّاء وحدَها)، ولا ينتظرها البناء.
   وقبل الدفع يُقاس محلّيًّا في حاوية
   ‏`node:22` (‏sh فيها dash وtar من GNU، وبعضُ المُصابات لا يُقاس إلّا بـdash)، بمستخدمٍ غيرِ root (بتُّ setuid)،
   وبلغة العدّاء C.UTF-8، على نسخةٍ من الشجرة مستودعًا git (البصمةُ بين المُصابات من `git status`). من جذر
   المستودع، و‎MSYS_NO_PATHCONV=1‎ لأنّ Git Bash على ويندوز يحوّل مسارَي ‎-v‎ فلا تُرى ‎/src‎:
 
   ```bash
+  python build/fetch_docs_media.py   # مرّةً: test_linux_tar.py يبني صفحةَ التنزيل، وبلا الفيديو يحمرّ على الشجرة السليمة
   MSYS_NO_PATHCONV=1 docker run --rm -v "$PWD:/src:ro" -e LANG=C.UTF-8 node:22 sh -c '
     useradd -m t && ln -s /usr/bin/python3 /usr/local/bin/python
     cp -r /src /w && rm -rf /w/.git && cd /w && git init -q && git add -A \

@@ -148,13 +148,6 @@ jobs:
       - name: أداةُ الحاجز في أرشيف لينكس
         run: python tests/static/test_tar_sandbox_fix.py
 
-      # ‏[T196] مُصاباتُ ‎"platform": "linux"‎ (صلاحيّاتُ أعضاء الأرشيف، بتُّ setuid، ‏dash، طرفيّةُ pty) لا تُزرع على ويندوز:
-      # تُقاس هنا وحدَها، على dash وGNU tar وبمستخدمٍ غيرِ root كما العدّاء. والبقيّةُ يقيسها التشغيلُ المحلّيّ.
-      - name: مُصاباتُ لينكس
-        env:
-          PYTHONUTF8: "1"
-        run: node tests/meta/mutation.mjs --platform-only
-
       # ‏[UPD-06] أداةُ تبديل الملفّات في التحديث: نسخةُ VSCodium المثبَّتةُ لـx64 وarm64، ببصمتها، قبل مهمّة gulp.
       - name: ‏inno_updater لمعماريّتَي ويندوز
         run: python tests/static/test_inno_updater.py
@@ -234,6 +227,28 @@ jobs:
           [[ "$out" == "linux/x64 out=VSCode-linux-x64" ]] \
             || { echo "❌ كُشف على عدّاء لينكس: $out"; exit 1; }
           echo "✅ $out"
+
+  # ── مُصاباتُ لينكس ──
+  # ‏[T196] مُصاباتُ ‎"platform": "linux"‎ (صلاحيّاتُ أعضاء الأرشيف، بتُّ setuid، ‏dash، طرفيّةُ pty) لا تُزرع على ويندوز:
+  # تُقاس هنا وحدَها، على dash وGNU tar وبمستخدمٍ غيرِ root كما العدّاء. والبقيّةُ يقيسها التشغيلُ المحلّيّ.
+  # ولا ينتظرها `build` [T361]: دقائقُها تزيد مع كلّ مُصاب، وهي تقيس الحرّاسَ لا المبنيّ.
+  linux-mutants:
+    name: اختبارُ الحرّاس على لينكس (مُصابات)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5
+        with: { python-version: '3.12' }
+
+      # ‏test_linux_tar.py يبني صفحةَ التنزيل، والبناءُ يطلب فيديو التوثيق ببصمته [MEDIA-01].
+      - name: جلبُ فيديو التوثيق
+        run: python build/fetch_docs_media.py
+
+      - name: مُصاباتُ لينكس
+        env:
+          PYTHONUTF8: "1"
+        run: node tests/meta/mutation.mjs --platform-only
 
   # ── البوّابةُ الرخيصةُ على ويندوز ──
   # ‏#51 سقط مرّتين في بناءَي ويندوز وحدهما بعد ساعةٍ من البناء: ترميزُ الأنبوب cp1252، ومسارٌ أو

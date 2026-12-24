@@ -654,7 +654,8 @@ if (PLATFORM_ONLY) {
   const left = spec.mutants.length - selected.length;
   console.log(rc === 0
     ? `\n╚══ ✅ ${selected.length - unplanted} مُصابًا لـ${process.platform} شوهد يحمرّ${unplanted ? `، و${unplanted} لم يُزرَع (مُعلَن)` : ""} — ولم يُقَس هنا ${left}: يقيسها التشغيلُ بلا --platform-only ══╝`
-    : "\n╚══ ❌ حارسٌ لا يفشل، أو تغطيةٌ ناقصة ══╝");
+    : `\n  لإعادته على غير ${process.platform}: وصفةُ docker في tests/README.md («مُصابٌ لا يُقاس إلّا على لينكس»)، ولمُصابٍ واحد ‎--only <id>‎ مكانَ ‎--platform-only‎`
+      + "\n╚══ ❌ حارسٌ لا يفشل، أو تغطيةٌ ناقصة ══╝");
   process.exit(rc);
 }
 if (rc === 0 && unplanted) {

@@ -1,5 +1,85 @@
 [
   {
+    "id": "t361-build-waits",
+    "guardFile": "tests/static/lint_checks/github/workflows/build_matrix_yml.py",
+    "guard": "python tests/static/lint_patchers.py --module github.workflows.build_matrix_yml",
+    "file": ".github/workflows/build-matrix.yml",
+    "old": "  build:\n    needs: quick\n",
+    "new": "  build:\n    needs: [quick, linux-mutants]\n",
+    "expect": "`build` ينتظر `linux-mutants`",
+    "why": "[T361] البناءُ ينتظر المُصابات: كلُّ طلبٍ يتأخّر بزمنها."
+  },
+  {
+    "id": "t361-build-waits-list",
+    "guardFile": "tests/static/lint_checks/github/workflows/build_matrix_yml.py",
+    "guard": "python tests/static/lint_patchers.py --module github.workflows.build_matrix_yml",
+    "file": ".github/workflows/build-matrix.yml",
+    "old": "  build:\n    needs: quick\n",
+    "new": "  build:\n    needs:\n    - quick\n    # والمُصابات\n    - linux-mutants\n",
+    "expect": "`build` ينتظر `linux-mutants`",
+    "why": "[T361] قائمةٌ بأربع مسافاتٍ بينها تعليق: صيغةٌ صحيحةٌ لا يراها تعبيرٌ يطلب ستًّا."
+  },
+  {
+    "id": "t361-job-gone",
+    "guardFile": "tests/static/lint_checks/github/workflows/build_matrix_yml.py",
+    "guard": "python tests/static/lint_patchers.py --module github.workflows.build_matrix_yml",
+    "file": ".github/workflows/build-matrix.yml",
+    "old": "  linux-mutants:\n",
+    "new": "  linux-mutants-old:\n",
+    "expect": "لا وظيفةَ `linux-mutants`",
+    "why": "[T361] الوظيفةُ بغير اسمها: الحارسُ يسكت بدل أن يقول إنّها غابت."
+  },
+  {
+    "id": "t361-may-not-fail",
+    "guardFile": "tests/static/lint_checks/github/workflows/build_matrix_yml.py",
+    "guard": "python tests/static/lint_patchers.py --module github.workflows.build_matrix_yml",
+    "file": ".github/workflows/build-matrix.yml",
+    "old": "    timeout-minutes: 20\n",
+    "new": "    timeout-minutes: 20\n    continue-on-error: true\n",
+    "expect": "مشروطةٌ أو لا تُفشِل",
+    "why": "[T361] مُصابٌ ناجٍ على لينكس لا يُحمِّر السير."
+  },
+  {
+    "id": "t361-not-linux",
+    "guardFile": "tests/static/lint_checks/github/workflows/build_matrix_yml.py",
+    "guard": "python tests/static/lint_patchers.py --module github.workflows.build_matrix_yml",
+    "file": ".github/workflows/build-matrix.yml",
+    "old": "    name: اختبارُ الحرّاس على لينكس (مُصابات)\n    runs-on: ubuntu-latest\n",
+    "new": "    name: اختبارُ الحرّاس على لينكس (مُصابات)\n    runs-on: windows-latest\n",
+    "expect": "ليست على أوبنتو",
+    "why": "[T361] على ويندوز لا تُزرع مُصاباتُ لينكس."
+  },
+  {
+    "id": "t361-not-platform-only",
+    "guardFile": "tests/static/lint_checks/github/workflows/build_matrix_yml.py",
+    "guard": "python tests/static/lint_patchers.py --module github.workflows.build_matrix_yml",
+    "file": ".github/workflows/build-matrix.yml",
+    "old": "        run: node tests/meta/mutation.mjs --platform-only\n",
+    "new": "        run: node tests/meta/mutation.mjs --platform-only --dry-run\n",
+    "expect": "لا تشغّل المُصابات كما يجب",
+    "why": "[T361] يطبع المعرّفاتِ ولا يزرع شيئًا، والسيرُ أخضر."
+  },
+  {
+    "id": "t361-quick-waits",
+    "guardFile": "tests/static/lint_checks/github/workflows/build_matrix_yml.py",
+    "guard": "python tests/static/lint_patchers.py --module github.workflows.build_matrix_yml",
+    "file": ".github/workflows/build-matrix.yml",
+    "old": "    name: فحصٌ نحويّ وبنيويّ\n",
+    "new": "    name: فحصٌ نحويّ وبنيويّ\n    needs: linux-mutants\n",
+    "expect": "`quick` ينتظر `linux-mutants`",
+    "why": "[T361] البناءُ ينتظر quick، فانتظارُها هي يعيد التأخيرَ كلَّه."
+  },
+  {
+    "id": "t361-step-conditional",
+    "guardFile": "tests/static/lint_checks/github/workflows/build_matrix_yml.py",
+    "guard": "python tests/static/lint_patchers.py --module github.workflows.build_matrix_yml",
+    "file": ".github/workflows/build-matrix.yml",
+    "old": "      - name: مُصاباتُ لينكس\n",
+    "new": "      - if: github.event_name == 'push'\n        name: مُصاباتُ لينكس\n",
+    "expect": "مشروطةٌ أو لا تُفشِل",
+    "why": "[T361] الخطوةُ لا تُشغَّل على الطلبات، والوظيفةُ خضراء."
+  },
+  {
     "id": "up01-before-build",
     "guardFile": "tests/static/lint_checks/github/workflows/build_matrix_yml.py",
     "guard": "python tests/static/lint_patchers.py --module github.workflows.build_matrix_yml",
