@@ -130,7 +130,7 @@ MODULES = {EXT: _A + "manageTrustedExtensionsForAccountAction", MCP: _A + "manag
 label = "موثوقٌ افتراضيًّا في " + B.NAME
 AR = {
     "trustedExtensions": label, "trustedMcpServers": label, "trustedExtension": label,
-    "trustedExtensionTooltip": "هذا الامتداد " + label + "،\nوله وصولٌ دائم إلى هذا الحساب",
+    "trustedExtensionTooltip": "هذه الإضافة موثوقةٌ افتراضيًّا في " + B.NAME + "،\nولها وصولٌ دائم إلى هذا الحساب",
     "trustedMcpServerTooltip": "خادم MCP هذا " + label + "،\nوله وصولٌ دائم إلى هذا الحساب",
 }
 for rel, keys in KEYS.items():

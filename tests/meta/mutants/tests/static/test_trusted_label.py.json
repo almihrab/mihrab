@@ -14,10 +14,10 @@
     "guardFile": "tests/static/test_trusted_label.py",
     "guard": "python tests/static/test_trusted_label.py",
     "file": "build/mihrab_brand.py",
-    "old": "     \"هذا الامتداد \" + TRUSTED_LABEL + \"،\\\\1وله وصولٌ دائم إلى هذا الحساب\"),",
-    "new": "     \"هذا الامتداد \" + TRUSTED_LABEL + \"،\\\\1ولديه وصولٌ دائم إلى هذا الحساب\"),",
+    "old": "     \"هذه الإضافة موثوقةٌ افتراضيًّا في \" + NAME + \"،\\\\1ولها وصولٌ دائم إلى هذا الحساب\"),",
+    "new": "     \"هذه الإضافة موثوقةٌ افتراضيًّا في \" + NAME + \"،\\\\1ولديها وصولٌ دائم إلى هذا الحساب\"),",
     "expect": "trustedExtensionTooltip",
-    "why": "[T51] نصُّ المالك يتغيّر بلا قرار: «ولديه» بدل «وله»."
+    "why": "[T51] نصُّ المالك يتغيّر بلا قرار: «ولديها» بدل «ولها»."
   },
   {
     "id": "t51-chat-separator-missed",

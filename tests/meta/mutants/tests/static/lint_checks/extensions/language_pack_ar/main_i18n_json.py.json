@@ -21,6 +21,16 @@
     "why": "[BR-12] الاسمُ بحروفٍ عربيّة، وفي ملحقٍ لا في الحزمة."
   },
   {
+    "id": "t245-supplement-file-word",
+    "guardFile": "tests/static/lint_checks/extensions/language_pack_ar/main_i18n_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.language_pack_ar.main_i18n_json",
+    "file": "build/mihrab_ar_supplement.json",
+    "old": "\"أداة لتثبيت الإضافات\"",
+    "new": "\"أداة لتثبيت الامتدادات\"",
+    "expect": "«امتداد» لغير امتداد الملفّ",
+    "why": "[BR-15 · T245] ملفُّ الترجمة التكميليّ يكتب «الامتداد» لما يُثبَّت من السوق، كما كان قبل القرار."
+  },
+  {
     "id": "br12-ms-ext-translation",
     "guardFile": "tests/static/lint_checks/extensions/language_pack_ar/main_i18n_json.py",
     "guard": "python tests/static/lint_patchers.py --module extensions.language_pack_ar.main_i18n_json",
@@ -31,11 +41,21 @@
     "why": "[BR-12] ترجمةُ امتدادٍ لا تُفحص: الفحصُ يقرأ main.i18n.json وحده."
   },
   {
+    "id": "t245-builtin-dotted-name",
+    "guardFile": "tests/static/lint_checks/extensions/language_pack_ar/main_i18n_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.language_pack_ar.main_i18n_json",
+    "file": "extensions/language-pack-ar/translations/extensions/vscode.log.i18n.json",
+    "old": "يوفر تلوين الصيغة النحوية للملفات ذات الامتداد ‎.log.",
+    "new": "يوفر تلوين الصيغة النحوية للملفات ذات الامتداد package.json",
+    "expect": "«امتداد» لغير امتداد الملفّ",
+    "why": "[BR-15 · T245] اسمُ ملفٍّ فيه نقطةٌ ليس لاحقةً، فلا يُجيز «الامتداد» لإضافةٍ من السوق."
+  },
+  {
     "id": "br12-experiments-one",
     "guardFile": "tests/static/lint_checks/extensions/language_pack_ar/main_i18n_json.py",
     "guard": "python tests/static/lint_patchers.py --module extensions.language_pack_ar.main_i18n_json",
     "file": "extensions/language-pack-ar/translations/main.i18n.json",
-    "old": "\"workbench.enableExperiments\": \"يسمح بجلب التجارب من خدمة عبر الإنترنت. لا خدمة تجارب في محراب نفسه، فلا يُجلب شيء؛ وقد يقرأ هذا الإعداد امتدادٌ تثبّته.\"\n    },\n    \"vs/workbench/services/authentication",
+    "old": "\"workbench.enableExperiments\": \"يسمح بجلب التجارب من خدمة عبر الإنترنت. لا خدمة تجارب في محراب نفسه، فلا يُجلب شيء؛ وقد تقرأ هذا الإعداد إضافةٌ تثبّتها.\"\n    },\n    \"vs/workbench/services/authentication",
     "new": "\"workbench.enableExperiments\": \"جلب الميزات التجريبية للتشغيل من خدمة عبر الإنترنت.\"\n    },\n    \"vs/workbench/services/authentication",
     "expect": "لا يقول «لا خدمة تجارب في محراب»",
     "why": "[BR-12] نسختا المفتاح لا تتّفقان: إحدى الوحدتين لم تُصلَح."
@@ -45,7 +65,7 @@
     "guardFile": "tests/static/lint_checks/extensions/language_pack_ar/main_i18n_json.py",
     "guard": "python tests/static/lint_patchers.py --module extensions.language_pack_ar.main_i18n_json",
     "file": "extensions/language-pack-ar/translations/main.i18n.json",
-    "old": "يتحكم في سلوك التحديث التلقائي للإضافات. تُجلب التحديثات من سوق الامتدادات (Open VSX) عبر الإنترنت.",
+    "old": "يتحكم في سلوك التحديث التلقائي للإضافات. تُجلب التحديثات من سوق الإضافات (Open VSX) عبر الإنترنت.",
     "new": "يتحكم في سلوك التحديث التلقائي للإضافات. تُجلب التحديثات عبر الإنترنت.",
     "expect": "لا يقول «(Open VSX)»",
     "why": "[BR-12] الوصفُ لا يسمّي مصدرَه: لا يعرف المستخدمُ إلى أين يتّصل."
@@ -101,6 +121,36 @@
     "why": "[BR-12] نصفُ الحقيقة: التغذيةُ من الموقع والمثبِّتُ من GitHub."
   },
   {
+    "id": "t245-pack-file-ext-as-extension",
+    "guardFile": "tests/static/lint_checks/extensions/language_pack_ar/main_i18n_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.language_pack_ar.main_i18n_json",
+    "file": "extensions/language-pack-ar/translations/main.i18n.json",
+    "old": "\"اسم امتداد المورد\"",
+    "new": "\"اسم إضافة المورد\"",
+    "expect": "امتدادُ الملفّ بغير كلمته",
+    "why": "[BR-15 · T245] الخلطُ في الاتّجاه الآخر: امتدادُ الملفّ يصير «إضافة»."
+  },
+  {
+    "id": "t245-pack-old-word",
+    "guardFile": "tests/static/lint_checks/extensions/language_pack_ar/main_i18n_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.language_pack_ar.main_i18n_json",
+    "file": "extensions/language-pack-ar/translations/main.i18n.json",
+    "old": "\"عرض تفاصيل الإضافة\"",
+    "new": "\"عرض تفاصيل الملحق\"",
+    "expect": "«ملحق» لغير plugin",
+    "why": "[BR-15 · T245] ترجمةٌ من المنبع تعود بكلمة plugin في إدارة حسابات الإضافات."
+  },
+  {
+    "id": "t245-pack-plugin-as-extension",
+    "guardFile": "tests/static/lint_checks/extensions/language_pack_ar/main_i18n_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.language_pack_ar.main_i18n_json",
+    "file": "extensions/language-pack-ar/translations/main.i18n.json",
+    "old": "\"createPluginTitle\": \"إنشاء ملحق\"",
+    "new": "\"createPluginTitle\": \"إنشاء إضافة\"",
+    "expect": "plugin بغير كلمته",
+    "why": "[BR-15 · T245] plugin يعود «إضافة»، فيختلط بما يُثبَّت من السوق: الخلطُ الذي جاء القرارُ ليمنعه."
+  },
+  {
     "id": "br12-gallery-changed",
     "guardFile": "tests/static/lint_checks/extensions/language_pack_ar/main_i18n_json.py",
     "guard": "python tests/static/lint_patchers.py --module extensions.language_pack_ar.main_i18n_json",
@@ -149,6 +199,16 @@
     "new": "\"updateUrl\": null",
     "expect": "ليس تغذيةَ الموقع",
     "why": "[BR-12] لا محدِّثَ في ويندوز والحزمةُ تقول يُسأل موقعُ محراب."
+  },
+  {
+    "id": "t245-rule-blind-file-word",
+    "guardFile": "tests/static/lint_checks/extensions/language_pack_ar/main_i18n_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.language_pack_ar.main_i18n_json",
+    "file": "tests/static/lint_checks/extensions/language_pack_ar/main_i18n_json.py",
+    "old": "if file_word and not file_ext:",
+    "new": "if file_word and not file_ext and plugin:",
+    "expect": "الحكمُ على «تثبيت الامتدادات»",
+    "why": "[BR-15 · T245] قاعدةٌ لا ترى الكلمةَ تمرّ خضراء على كلّ شيء، فتُختبر نفسُها أوّلًا."
   },
   {
     "id": "br12-urls-notes-moved",

@@ -17,6 +17,7 @@
 import json
 import os
 import pathlib
+import re
 import sys
 
 for _s in (sys.stdout, sys.stderr):
@@ -235,9 +236,9 @@ with tempfile.TemporaryDirectory() as _d:
 # 11) «موثوق من Microsoft» ⇐ «موثوقٌ افتراضيًّا في محراب» [BR-15 · T51 · D3]. الجملُ كاملةً بنصّ المالك.
 print("── المصطلح: «موثوق من Microsoft» ⇐ «موثوقٌ افتراضيًّا في محراب» ──")
 same("الفاصل", "موثوق من Microsoft", f"موثوقٌ افتراضيًّا في {NAME}")
-same("تلميحُ الامتداد، بفاصل السطر كما جاء (CRLF)",
-     "هذا الملحق موثوق من Microsoft ولديه\r\nحق الوصول دائماً إلى هذا الحساب",
-     f"هذا الامتداد موثوقٌ افتراضيًّا في {NAME}،\r\nوله وصولٌ دائم إلى هذا الحساب")
+same("تلميحُ الإضافة، بفاصل السطر كما جاء (CRLF)",
+     "هذه الإضافة موثوقة من Microsoft ولديها\r\nحق الوصول دائماً إلى هذا الحساب",
+     f"هذه الإضافة موثوقةٌ افتراضيًّا في {NAME}،\r\nولها وصولٌ دائم إلى هذا الحساب")
 same("تلميحُ خادم MCP، بفاصل السطر كما جاء (LF)",
      "خادم MCP هذا موثوق من Microsoft ولديه\nحق الوصول دائماً إلى هذا الحساب",
      f"خادم MCP هذا موثوقٌ افتراضيًّا في {NAME}،\nوله وصولٌ دائم إلى هذا الحساب")
@@ -321,9 +322,10 @@ with tempfile.TemporaryDirectory() as _d:
         json.dump(B.rebrand_tree(_lp)[0], f, ensure_ascii=False)
     _l2, _ = B.scan_shipped(_d)
     check("الحزمةُ الحقيقيّة بعد التطبيع: البوّابةُ الأخيرة نظيفة", not _l2, str(_l2[:3]))
-_trusted = sum(1 for _v in B._values(_lp) if "موثوق من Microsoft" in _v)
+_isms = re.compile("موثوقة? من Microsoft")
+_trusted = sum(1 for _v in B._values(_lp) if _isms.search(_v))
 check("حزمةُ اللغة: عباراتُ «موثوق من Microsoft» الخمسُ كلُّها تتوحّد (شاهد)", _trusted == 5
-      and not any("Microsoft" in B.rebrand(_v)[0] for _v in B._values(_lp) if "موثوق من Microsoft" in _v), str(_trusted))
+      and not any("Microsoft" in B.rebrand(_v)[0] for _v in B._values(_lp) if _isms.search(_v)), str(_trusted))
 # مصادرُنا: كلُّ ملفٍّ متتبَّعٍ لا قائمةٌ يدويّة — نقلُ ملفٍّ أو مصدرٌ عربيٌّ جديد (صفحةٌ، مرقِّعٌ يحقن نصًّا،
 # رسالةُ مثبِّت) لا يُسقط الفحصَ صامتًا. المستثنى: حزمةُ اللغة (فحصُها أعلاه بعد التطبيع)، والاختبارات
 # (تكتب الكلمة عمدًا حالاتٍ)، وجدولُ الصيغ نفسُه، ومرقِّعُ «Trusted by Microsoft» (القديمُ مرساتُه) [T51].

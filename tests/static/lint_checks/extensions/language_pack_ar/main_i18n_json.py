@@ -8,6 +8,9 @@ Marketplace» تُرجم «تصفح سوق Microsoft» وليس في الإنج�
 يكون صادقًا، والفحصُ يقيس النصَّ وما يدّعيه معًا: كلُّ وصفٍ يسمّي مصدرَه الحقيقيّ، والمصدرُ نفسُه ما زال كذلك في
 هويّة المنتج.
 
+ومعه [BR-15 · T245]: ثلاثُ كلماتٍ لا تختلط في كلّ ما يُخبز — ما يُثبَّت من السوق «إضافة»، وامتدادُ الملفّ «امتداد»،
+و‏plugin «ملحق» (قرار المالك في الأوليين).
+
 سكنت `language_pack_ar/translations/` حتى TST-04 6و-1: ‏`translations/` مجلّدُ بياناتٍ لا يُعكَس، ففحصُه في المجلّد
 الأعلى. تشغيلُها وحدَها: ‏`python tests/static/lint_patchers.py --module extensions.language_pack_ar.main_i18n_json` (ثانية)،
 و`--where main.i18n.json` يسردها.
@@ -105,3 +108,114 @@ def _langpack_names_real_sources():
         if p:
             assert "tasConfig" not in json.loads(_read(p)), (
                 f"‏.upstream/{rel} يعرّف tasConfig، والدمجُ يُبقيه — والحزمةُ تقول لا خدمةَ تجارب [BR-12]")
+
+
+# ── ثلاثُ كلماتٍ لا تختلط [BR-15 · T245] ──
+# الحكمُ بمعنى الرسالة لا بإملاء الكلمة: «الملحق» بلا تشكيلٍ عمدًا، لأنّ البحثَ يقارن الحروفَ كما هي ولا أحدَ يكتب
+# الحركات. والحزمةُ مفاتيحُها لا تقول الإنجليزيّة، فالجداولُ الثلاثةُ «وحدة/مفتاح» كتبها من قرأها؛ والجديدُ يُضاف كذلك.
+_MARKS = re.compile("[\u064b-\u0652]")
+# رابطا السياسة فيهما مرساةُ صفحةٍ في الموقع لا نصٌّ يُقرأ.
+_ANCHOR = "#الامتدادات-المسموحة"
+# معناها امتدادُ الملفّ.
+_FILE_EXT = frozenset((
+    "abstractFileDialogService/noExt", "contextkeys/resourceExtname", "fileIconThemeSchema/schema.file",
+    "fileIconThemeSchema/schema.fileExtensions", "files.contribution/sortOrder.type",
+    "iconExtensionPoint/invalid.icons.default.fontPath.extension", "languageService/file extensions",
+    "languageService/vscode.extension.contributes.languages.extensions", "search.contribution/searchSortOrder.type",
+    "terminalSuggestConfiguration/runOnEnter.exactMatchIgnoreExtension",
+    "terminalSuggestConfiguration/terminalWindowsExecutableSuggestionSetting",
+    "workbench.contribution/workbench.editor.label.extname", "workbench.contribution/workbench.editor.label.filename",
+    "workbench.contribution/workbench.editor.label.nthextname",
+))
+# معناها plugin ومفتاحُها لا يذكره.
+_PLUGIN = frozenset((
+    "agentPluginRepositoryService/cloneFailed", "agentPluginRepositoryService/preparingMarketplace",
+    "agentPluginRepositoryService/pullFailed", "chatPluginActions/noMarketplaces",
+    "chatPluginActions/selectMarketplace", "createPluginAction/selectResources", "createPluginAction/showAll",
+    "pluginInstallService/cloneFailed", "pluginInstallService/cloneFailedDetail",
+    "pluginInstallService/cloningSource", "pluginInstallService/invalidSource",
+    "pluginInstallService/trustMarketplace", "pluginInstallService/trustMarketplaceDetail",
+    "pluginInstallService/updateAllSuccess", "pluginListWidget/browseToAdd",
+    "pluginListWidget/disabledGroupDescription", "pluginListWidget/emptyMarketplace",
+    "pluginListWidget/enabledGroupDescription", "pluginListWidget/installFromSource",
+    "pluginListWidget/installFromSourceTooltip", "pluginListWidget/noMarketplaceResults",
+    "pluginListWidget/searchMarketplacePlaceholder", "pluginSources/cloneFailed",
+    "pluginSources/terminalCommandFailed", "pluginUrlHandler/confirmAddMarketplace",
+    "pluginUrlHandler/confirmAddMarketplaceDetail", "promptFileAttributes/claude.lsp", "promptValidator/claude.lsp",
+))
+# مفتاحُها يذكر plugin ونصُّها لا يذكره (اسمُ حقلٍ، أو نقطةُ المساهمة `chatPlugins` في إضافة).
+_PLUGIN_SILENT = frozenset((
+    "agentPluginServiceImpl/chatPluginsPath", "agentPluginServiceImpl/chatPluginsWhen",
+    "agentPluginServiceImpl/extension.plugin.invalid.path", "agentPluginServiceImpl/extension.plugin.invalid.when",
+    "agentPluginServiceImpl/extension.plugin.missing.path", "chatPluginActions/pluginSourcePlaceholder",
+    "createPluginAction/pluginExists", "createPluginAction/pluginNameInvalid",
+    "pluginListWidget/pluginGroupAriaLabel", "pluginListWidget/searchPluginsPlaceholder",
+    "pluginSources/confirmPluginInstallDetail", "pluginSources/packagePluginNotFound",
+))
+# الإنجليزيّةُ تعني امتدادَ ملفّ: تسمّيه، أو تذكر لاحقةً (‎`.js`‎ و‎.ipynb‎).
+_EN_FILE_EXT = re.compile(r"file extension|ExtName\}|`\.\w+`|\.ipynb")
+# plugin كلمةً في الجملة، لا جزءًا من معرّف إعدادٍ بين شولتين (‏`#js/ts.tsserver.pluginPaths#`).
+_EN_PLUGIN = re.compile(r"\bplug-?ins?\b", re.I)
+# لاحقةُ ملفٍّ قائمةٌ بذاتها: ‎.log‎ نعم، وpackage.json وgit.enabled وgithub.com لا.
+_AR_SUFFIX = re.compile(r"(?<![\w.])\.[a-z0-9]{1,6}(?!\.?\w)")
+
+
+def _term_problems(ar, file_ext=False, plugin=False, silent=False):
+    """ما يخالف القاعدةَ في نصٍّ واحد. `file_ext` و`plugin`: معنى الرسالة امتدادُ ملفّ، أو تذكر plugin؛ و`silent`: مفتاحُها
+    يذكر plugin ونصُّها لا يذكره."""
+    bare = _MARKS.sub("", ar.replace(_ANCHOR, ""))
+    file_word, plug_word, bad = "امتداد" in bare, "ملحق" in bare, []
+    if file_word and not file_ext:
+        bad.append("«امتداد» لغير امتداد الملفّ (ما يُثبَّت من السوق «إضافة»)")
+    if file_ext and not file_word:
+        bad.append("امتدادُ الملفّ بغير كلمته «امتداد»")
+    if plug_word and not plugin:
+        bad.append("«ملحق» لغير plugin (ما يُثبَّت من السوق «إضافة»)")
+    if plugin and not silent and not plug_word:
+        bad.append("plugin بغير كلمته «ملحق»")
+    return bad
+
+
+@check("ثلاثُ كلماتٍ لا تختلط في الواجهة: «الإضافة» من السوق، و«الامتداد» للملفّ، و«الملحق» لـplugin [BR-15 · T245]",
+       subject=_PACK, reads=_SCANNED)
+def _extension_terms():
+    # الحكمُ نفسُه يُختبر أوّلًا: قاعدةٌ لا ترى الخطأ تمرّ خضراء على كلّ شيء.
+    for ar, kw, n in (("تثبيت الامتدادات", {}, 1), ("امتداداتُ الملفّات", {"file_ext": True}, 0),
+                      ("اسمُ الملفّ وإضافتُه", {"file_ext": True}, 1), ("إدارة الملحقات", {}, 1),
+                      ("إدارة المُلحَقات", {}, 1), ("تثبيت ملحق", {"plugin": True}, 0),
+                      ("تثبيت إضافة", {"plugin": True}, 1), ("المسار", {"plugin": True, "silent": True}, 0),
+                      ("إدارة الإضافات", {}, 0), ("راجع policies/" + _ANCHOR, {}, 0)):
+        got = _term_problems(ar, **kw)
+        assert len(got) == n, f"الحكمُ على «{ar}» ({kw}): {got}"
+    for text, want in (("للملفّات ذات الامتداد \u200e.log.", True), ("عدّل package.json", False),
+                       ("فعّله عبر `git.enabled`", False), ("من github.com", False)):
+        assert bool(_AR_SUFFIX.search(text)) == want, f"لاحقةُ الملفّ في «{text}»: المنتظَر {want}"
+
+    bad, used, seen = [], set(), {"ext": 0, "plugin": 0}
+
+    def judge(where, ar, file_ext, plugin, silent=False):
+        seen["ext"] += file_ext
+        seen["plugin"] += plugin and not silent
+        bad.extend(f"{where}: {p}: «{ar[:70]}»" for p in _term_problems(ar, file_ext, plugin, silent))
+
+    for mod, keys in _json(_PACK)["contents"].items():
+        for k, v in keys.items():
+            mk = f"{mod.rsplit('/', 1)[-1]}/{k}"
+            used.add(mk)
+            for ar in _strings(v):
+                judge(f"{_PACK} {mk}", ar, mk in _FILE_EXT, "plugin" in k.lower() or mk in _PLUGIN, mk in _PLUGIN_SILENT)
+    # الملحقان مفتاحُهما النصُّ الإنجليزيّ، فهو الذي يقول المعنى.
+    for rel in _SCANNED[1:]:
+        for en, ar in _json(rel).items():
+            if isinstance(ar, str) and not en.startswith("//"):
+                judge(rel, ar, bool(_EN_FILE_EXT.search(en)) and "امتداد" in _MARKS.sub("", ar), bool(_EN_PLUGIN.search(en)))
+    # ترجماتُ الإضافات المدمجة: مفاتيحُها لا تقول شيئًا، فـ«امتداد» فيها لا يُقبل إلّا ومعه لاحقةُ ملفٍّ مكتوبة (‎.log).
+    root = os.path.join(ROOT, _SCANNED[0], "extensions")
+    for name in sorted(os.listdir(root)):
+        for ar in _strings(_json(f"{_SCANNED[0]}/extensions/{name}")):
+            judge(name, ar, "امتداد" in _MARKS.sub("", ar) and bool(_AR_SUFFIX.search(ar)), False)
+
+    assert not bad, f"{len(bad)} نصًّا يخلط بين الإضافة والامتداد والملحق:\n       " + "\n       ".join(bad[:12])
+    assert seen["ext"] >= 20 and seen["plugin"] >= 100, f"الفحصُ لم يرَ ما يحكم عليه: {seen}"
+    stale = (_FILE_EXT | _PLUGIN | _PLUGIN_SILENT) - used
+    assert not stale, f"مفاتيحُ في جداول هذا الفحص غابت من الحزمة، فاحذفها منها: {sorted(stale)}"
