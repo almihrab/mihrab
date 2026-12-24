@@ -1,0 +1,82 @@
+[
+  {
+    "id": "thm01j-clear-ring",
+    "file": "extensions/mihrab-themes/themes/mihrab-hc-dark-color-theme.json",
+    "old": "\"focusBorder\": \"#FFD479\"",
+    "new": "\"focusBorder\": \"#FFD47900\"",
+    "expect": "غائبٌ أو شفّاف",
+    "why": "[THM-01j] إطارٌ شفّافٌ في التباين العالي.",
+    "guardFile": "tests/static/lint_checks/patches/core/generated_focus_outline.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.generated_focus_outline"
+  },
+  {
+    "id": "thm01j-faint-ring",
+    "file": "extensions/mihrab-themes/themes/mihrab-light-color-theme.json",
+    "old": "\"focusBorder\": \"#0F7C6E\"",
+    "new": "\"focusBorder\": \"#9CCFC6\"",
+    "expect": "إطارُ التركيز #9CCFC6",
+    "why": "[THM-01j] إطارٌ باهتٌ على الحقل في الفاتحة.",
+    "guardFile": "tests/static/lint_checks/patches/core/generated_focus_outline.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.generated_focus_outline"
+  },
+  {
+    "id": "thm01j-browser-ring",
+    "file": "patches/core/044-generated-focus-outline.patch",
+    "old": "+    outline: 1px solid var(--vscode-focusBorder);",
+    "new": "+    outline: 1px solid -webkit-focus-ring-color;",
+    "expect": "ليست التبديلين",
+    "why": "[THM-01j] إطارُ الحقل بلون المتصفّح كما كان.",
+    "guardFile": "tests/static/lint_checks/patches/core/generated_focus_outline.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.generated_focus_outline"
+  },
+  {
+    "id": "thm01j-list-colorless",
+    "file": "patches/core/044-generated-focus-outline.patch",
+    "old": "0.076923) solid var(--vscode-focusBorder);",
+    "new": "0.076923) solid;",
+    "expect": "ليست التبديلين",
+    "why": "[THM-01j] إطارُ القائمة الفارغة بلون النصّ.",
+    "guardFile": "tests/static/lint_checks/patches/core/generated_focus_outline.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.generated_focus_outline"
+  },
+  {
+    "id": "thm01j-not-applied",
+    "file": "patches/manifest.py",
+    "old": "    (\"diff\", \"patches/core/044-generated-focus-outline.patch\", None),\n",
+    "new": "",
+    "expect": "ليست في APPLY_STEPS",
+    "why": "[THM-01j] الرقعةُ خارج خطّة البناء.",
+    "guardFile": "tests/static/lint_checks/patches/core/generated_focus_outline.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.generated_focus_outline"
+  },
+  {
+    "id": "thm01j-sheet-hides-field",
+    "file": "patches/mihrab-rtl.css",
+    "old": ".monaco-workbench[dir=\"rtl\"] .monaco-editor .find-widget .monaco-findInput .monaco-inputbox > .ibwrapper > .input {",
+    "new": ".monaco-workbench[dir=\"rtl\"] .monaco-editor .find-widget .monaco-inputbox { outline: none !important; }\n.monaco-workbench[dir=\"rtl\"] .monaco-editor .find-widget .monaco-findInput .monaco-inputbox > .ibwrapper > .input {",
+    "expect": "قاعدةٌ في أوراقنا تمسّ إطارَ التركيز",
+    "why": "[THM-01j] ورقتُنا تمحو إطارَ الحقل بمحدِّدٍ لا يذكر حالَ التركيز.",
+    "guardFile": "tests/static/lint_checks/patches/core/generated_focus_outline.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.generated_focus_outline"
+  },
+  {
+    "id": "thm01j-sheet-hides-list",
+    "file": "patches/mihrab-rtl.css",
+    "old": ".monaco-workbench[dir=\"rtl\"] .monaco-editor .find-widget .monaco-findInput .monaco-inputbox > .ibwrapper > .input {",
+    "new": ".monaco-workbench .part.sidebar .monaco-list:focus:before { outline-color: transparent; }\n.monaco-workbench[dir=\"rtl\"] .monaco-editor .find-widget .monaco-findInput .monaco-inputbox > .ibwrapper > .input {",
+    "expect": "قاعدةٌ في أوراقنا تمسّ إطارَ التركيز",
+    "why": "[THM-01j] ورقتُنا تمحو إطارَ القائمة الفارغة.",
+    "guardFile": "tests/static/lint_checks/patches/core/generated_focus_outline.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.generated_focus_outline"
+  },
+  {
+    "id": "thm01j-sheet-overrides",
+    "file": "patches/mihrab-rtl.css",
+    "old": ".monaco-workbench[dir=\"rtl\"] .monaco-editor .find-widget .monaco-findInput .monaco-inputbox > .ibwrapper > .input {",
+    "new": ".monaco-workbench[dir=\"rtl\"] .monaco-editor .find-widget .monaco-inputbox.synthetic-focus { outline-color: red; }\n.monaco-workbench[dir=\"rtl\"] .monaco-editor .find-widget .monaco-findInput .monaco-inputbox > .ibwrapper > .input {",
+    "expect": "قاعدةٌ في أوراقنا تمسّ إطارَ التركيز",
+    "why": "[THM-01j] ورقتُنا تُحمَّل بعد المنبع فتمحو اللون.",
+    "guardFile": "tests/static/lint_checks/patches/core/generated_focus_outline.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.generated_focus_outline"
+  }
+]

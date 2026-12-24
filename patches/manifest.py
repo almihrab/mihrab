@@ -141,6 +141,11 @@ APPLY_STEPS = [
     # ‏043 ⇐ المقترح م-٦٥ [QI-01]: مربّعُ البحث يفتح تحت الفأرة التي نقرت مركزَ الأوامر، وصندوقُ الإدخال ذو السجلّ يجعل عبارتَه الإرشاديّة
     # تلميحًا عند الفأرة: فبعد مهلة التلميح تظهر العبارةُ الظاهرةُ أصلًا مرّةً ثانيةً فوق أوّل خيار. التلميحُ الفارغ لا يُرسَم.
     ("diff", "patches/core/043-quick-input-placeholder-hover.patch", None),
+    # ‏044 ⇐ المقترح م-٩٣ [THM-01j]: حقلُ البحث والاستبدال في المحرّر بإطارٍ برتقاليٍّ عند التركيز في كلّ سمة، على شيفرةٍ **كتبتها رُقَعُ
+    # VSCodium** ‏(00-ui-custom-font). مولّدُ أحجام الخطّ ينسخ التصريحاتِ ذاتَ المقاسات: نسخ ‏`outline` المختصر وترك ‏`outline-color` بعده،
+    # ومحدِّدُه أقوى فيمحو اللون. وفي الرقعة نفسِها قاعدةٌ ثانيةٌ فقدت لونَها،
+    # لا يكتبها المولّد: إطارُ القائمة الفارغة في الشريطين الجانبيّين (التباينُ العالي وحده). فاللونُ ‏focusBorder في المختصر.
+    ("diff", "patches/core/044-generated-focus-outline.patch", None),
     # ‏046 ⇐ المقترح م-٧٣ [T349]: الأسطرُ اللاصقة أعلى الطرفيّة لا تتجاوز 40% من أسطرها. ففي طرفيّةٍ من سطرين يصير حدُّها صفرًا، ومع
     # ذلك كان يُرسَم سطرٌ مقطوعٌ بـ«…» فوق آخر سطرٍ من الناتج (قِيس على هاتف). فإن كان الحدُّ صفرًا لا يُرسَم منها شيء.
     ("diff", "patches/core/046-terminal-sticky-scroll-short.patch", None),
@@ -447,6 +452,7 @@ DIFF_PROPOSED_TO = {
     "patches/core/041-content-widget-exact-rtl.patch": PROPOSED_MICROSOFT,
     "patches/core/042-terminal-hint-width.patch": PROPOSED_MICROSOFT,
     "patches/core/043-quick-input-placeholder-hover.patch": PROPOSED_MICROSOFT,
+    "patches/core/044-generated-focus-outline.patch": PROPOSED_VSCODIUM,
     "patches/core/046-terminal-sticky-scroll-short.patch": PROPOSED_MICROSOFT,
     "patches/core/047-rtl-mouse-target-distance.patch": PROPOSED_MICROSOFT,
     "patches/core/048-web-shipped-language-pack.patch": PROPOSED_MICROSOFT,
@@ -1117,6 +1123,15 @@ UPSTREAM_CONTRACTS += [
     ("src/vs/workbench/browser/codeeditor.ts",
      "private createRangeHighlightDecoration(isWholeLine: boolean = true): ModelDecorationOptions {\n\t\treturn (isWholeLine ? RangeHighlightDecorations._WHOLE_LINE_RANGE_HIGHLIGHT : RangeHighlightDecorations._RANGE_HIGHLIGHT);",
      "شريطا السطر: highlightRange كاملُ السطر ما لم يمرّر مستدعٍ isWholeLine — وعليه يقوم استثناءُ RANGE_NOT_WHOLE الوحيد"),
+]
+# ── إطارُ التركيز [THM-01j] (رقعةُ 044): اللونُ الذي تعيده الرقعةُ هو لونُ القاعدتين الأصليّتين. لو اختار المنبعُ غيرَه لخالفته نسخةُ VSCodium.
+UPSTREAM_CONTRACTS += [
+    ("src/vs/editor/contrib/find/browser/findWidget.css",
+     ".monaco-editor .find-widget .monaco-inputbox.synthetic-focus {\n\toutline: 1px solid -webkit-focus-ring-color;\n\toutline-offset: -1px;\n\toutline-color: var(--vscode-focusBorder);",
+     "إطارُ حقل البحث عند التركيز بلون focusBorder في القاعدة الأصليّة [THM-01j]"),
+    ("src/vs/workbench/browser/media/style.css",
+     "outline: 1px solid; /* we still need to handle the empty tree or no focus item case */\n\toutline-width: 1px;\n\toutline-style: solid;\n\toutline-offset: -1px;\n\toutline-color: var(--vscode-focusBorder);",
+     "إطارُ القائمة الفارغة عند التركيز بلون focusBorder في القاعدة الأصليّة [THM-01j]"),
 ]
 # ── تنزيلُ أنواع TypeScript مطفأٌ افتراضًا [DEF-01]: ‏`typescript.disableAutomaticTypeAcquisition` = true و
 # ‏`js/ts.tsserver.automaticTypeAcquisition.enabled` = false في extensions/mihrab-shell/package.json. لا مرقِّعَ يمسّه:

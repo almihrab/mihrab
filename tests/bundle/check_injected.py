@@ -393,6 +393,11 @@ BUNDLE_MARKERS = [
     # رقعةُ 043 [QI-01]: مربّعُ البحث يفرّغ تلميحَ عبارته. ‏`inputBox` و`setTooltip` عامّان لا يغيّرهما المصغِّر، والمنبعُ لا يكتب
     # `setTooltip('')` في أيّ موضع.
     ("مربّعُ البحث بلا تلميحٍ يكرّر عبارتَه (043) [QI-01]", JS, '.inputBox.setTooltip("")', 1),
+    # رقعةُ 044 [THM-01j]: إطارُ التركيز بلون السمة في القاعدتين اللتين أضافتهما رقعةُ VSCodium ‏`00-ui-custom-font`. والشاهدُ يبدأ من آخر المحدِّد.
+    ("إطارُ حقل البحث في المحرّر بلون التركيز (044) [THM-01j]", CSS,
+     ".monaco-workbench .part .monaco-editor .find-widget .monaco-inputbox.synthetic-focus{outline:1px solid var(--vscode-focusBorder);", 1),
+    ("إطارُ القائمة الفارغة في الشريطين بلون التركيز (044) [THM-01j]", CSS,
+     ".monaco-workbench .part.auxiliarybar .monaco-list:not(.element-focused):not(:active):focus:before{outline:calc(var(--vscode-workbench-sidebar-font-size) * .076923) solid var(--vscode-focusBorder);", 1),
     # رقعةُ 046 [T349]: إن كان حدُّ الأسطر اللاصقة أقلَّ من واحدٍ تُخفى. والمنبعُ لا يكتب `<1` قبل هذا الخروج المبكّر (عُدَّت 0 في حزمةٍ
     # بلا الرقعة).
     ("التمريرُ اللاصق لا يُرسَم في طرفيّةٍ من سطرين (046) [T349]", JS, "<1){this._setVisible(!1);return}", 1),

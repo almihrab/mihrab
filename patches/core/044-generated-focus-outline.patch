@@ -1,0 +1,26 @@
+diff --git a/src/vs/editor/contrib/find/browser/findWidget.css b/src/vs/editor/contrib/find/browser/findWidget.css
+index 3d893ba..13a01fd 100644
+--- a/src/vs/editor/contrib/find/browser/findWidget.css
++++ b/src/vs/editor/contrib/find/browser/findWidget.css
+@@ -307,7 +307,7 @@
+     margin: calc(var(--vscode-workbench-font-size) * 0)
+ }
+ .monaco-workbench .part .monaco-editor .find-widget .monaco-inputbox.synthetic-focus {
+-    outline: 1px solid -webkit-focus-ring-color;
++    outline: 1px solid var(--vscode-focusBorder);
+     outline-offset: calc(var(--vscode-workbench-font-size) * -0.076923)
+ }
+ .monaco-workbench .part .monaco-editor .find-widget .monaco-findInput .input {
+diff --git a/src/vs/workbench/browser/media/style.css b/src/vs/workbench/browser/media/style.css
+index 18246cd..518be6e 100644
+--- a/src/vs/workbench/browser/media/style.css
++++ b/src/vs/workbench/browser/media/style.css
+@@ -393,7 +393,7 @@ body {
+     outline-offset: calc(var(--vscode-workbench-sidebar-font-size) * 0.153846)
+ }
+ .monaco-workbench .part.sidebar .monaco-list:not(.element-focused):not(:active):focus:before, .monaco-workbench .part.auxiliarybar .monaco-list:not(.element-focused):not(:active):focus:before {
+-    outline: calc(var(--vscode-workbench-sidebar-font-size) * 0.076923) solid;
++    outline: calc(var(--vscode-workbench-sidebar-font-size) * 0.076923) solid var(--vscode-focusBorder);
+     outline-width: calc(var(--vscode-workbench-sidebar-font-size) * 0.076923);
+     outline-offset: calc(var(--vscode-workbench-sidebar-font-size) * -0.076923)
+ }
