@@ -29,6 +29,8 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 import types
 from unittest import mock
 
@@ -52,7 +54,46 @@ _framework, product = sys.modules["lint_checks._framework"], sys.modules["lint_c
 ANCHORS = os.path.join(lp.ROOT, "tests", "meta", "mutant_anchors.py")
 SPEC_PY = os.path.join(lp.ROOT, "tests", "meta", "mutants_spec.py")
 MIGRATE_PY = os.path.join(lp.ROOT, "tests", "meta", "migrate_mutants.py")
+_in_parallel, _l0_jobs = (getattr(sys.modules["lint_checks._parallel"], n) for n in ("_in_parallel", "_l0_jobs"))
 SPEC_MJS = os.path.join(lp.ROOT, "tests", "meta", "mutants_spec.mjs")
+
+
+def _in_parallel_contract():
+    """عقدُ `lint_checks/_parallel.py` [TST-06]: هنا لا في L0، فتُقاس طفراتُه بهذا الاختبار وحده."""
+    # الأبطأُ أوّلًا: لو جُمعت النتائجُ بترتيب الانتهاء لانقلبت.
+    calls = [lambda i=i: (time.sleep(0.05 * (3 - i)), i, threading.get_ident())[1:] for i in range(4)]
+    for jobs, threads in (("4", True), ("1", False)):
+        with mock.patch.dict(os.environ, {"MIHRAB_L0_JOBS": jobs}):
+            out = _in_parallel(calls)
+        assert [i for i, _t in out] == [0, 1, 2, 3], f"MIHRAB_L0_JOBS={jobs}: النتائجُ بغير ترتيب النداءات: {out}"
+        on_main = {t for _i, t in out} == {threading.get_ident()}
+        assert on_main != threads, f"MIHRAB_L0_JOBS={jobs}: {'لم يُوزَّع على خيوط' if threads else 'لم يبقَ متتاليًا'}"
+    # ‏وتجري **معًا** لا على خيطٍ عاملٍ واحدٍ بعد الآخر: أربعةٌ ينتظرون حاجزًا لا يُعبَر إلّا بهم جميعًا.
+    gate = threading.Barrier(4, timeout=10)
+    with mock.patch.dict(os.environ, {"MIHRAB_L0_JOBS": "4"}):
+        try:
+            _in_parallel([gate.wait] * 4)
+        except threading.BrokenBarrierError:
+            raise AssertionError("MIHRAB_L0_JOBS=4: النداءاتُ لم تجرِ معًا — التوازي معطَّلٌ بصمت")
+
+    def boom():
+        raise AssertionError("خطأُ الخيط")
+    for jobs in ("4", "1"):  # من خيطٍ عاملٍ عبر result()، ومن المسار المتتالي
+        with mock.patch.dict(os.environ, {"MIHRAB_L0_JOBS": jobs}):
+            try:
+                _in_parallel([lambda: 1, boom])
+                raise RuntimeError(f"MIHRAB_L0_JOBS={jobs}: _in_parallel ابتلع استثناءَ خيط")
+            except AssertionError as e:
+                assert "خطأُ الخيط" in str(e), f"MIHRAB_L0_JOBS={jobs}: _in_parallel غيّر استثناءَ الخيط: {e}"
+    for bad in ("0", "x", "-2", "²"):
+        with mock.patch.dict(os.environ, {"MIHRAB_L0_JOBS": bad}):
+            try:
+                _l0_jobs()
+                raise RuntimeError(f"MIHRAB_L0_JOBS={bad!r} قُبل")
+            except AssertionError as e:
+                assert "يُنتظَر عددٌ موجب" in str(e), e
+    with mock.patch.dict(os.environ, {"MIHRAB_L0_JOBS": ""}):
+        assert 1 <= _l0_jobs() <= 4, "الافتراضُ خارج 1..4"
 
 
 # ‏فحوصٌ مصطنعةٌ في ملفٍّ يُشغَّل بـ`--jobs`: كلُّ عمليّةٍ تستورده من جديد (‏spawn) فتراها كلُّها. ‏`لقاء` فحصان ينتظر كلٌّ
@@ -999,6 +1040,38 @@ def main():
     cases.append(("‏`--where` باسمٍ وحده يطبع من المراجع ما قابله مجلّدًا قبل ما قابله اسمَ ملفّ",
                   where_fx("build", {"فحصُ القارئ": ("x/a.py", ("site/build.py", "build/lib/u.py"), None)})[1]
                   == ["tests/static/lint_patchers.py:1  [مرجع: build/lib/u.py]  فحصُ القارئ"]))
+    # ‏مسارٌ لا فحصَ له، وفحوصٌ قريبةٌ تذكر اسمَ ملفّه: كلُّها مزروعةٌ في المستودع المؤقّت، فلا تتغيّر الحالاتُ حين يصير
+    # ‏للملفّ الحقيقيّ فحص. وستّةٌ خارج مجلّد المسار مسجَّلةٌ قبل اثنين فيه، فلا يضعهما أوّلًا إلّا الفرز.
+    for rel in ("build/lib/urls.py", "extensions/mihrab-icons/icons/ab.svg", "extensions/mihrab-welcome/media/a.js"):
+        os.makedirs(os.path.join(fx_root, *rel.split("/")[:-1]), exist_ok=True)
+        open(os.path.join(fx_root, *rel.split("/")), "w").close()
+    far = {f"فحصُ العناوين ab {i}": "lint_checks.urls_json" for i in range(1, 7)}
+    by_dir = {f"فحصُ صدفة العناوين {i}": "lint_checks.build.lib.urls_sh" for i in (1, 2)}
+    planted = {**far, **by_dir}
+
+    def where_near(needle):
+        return where_fx(needle, dict.fromkeys(planted), planted)
+    rc_new, _l, err_new = where_near("Extensions/mihrab-welcome/media")
+    rc_near, _l, err_near = where_near("build/lib/urls.py")
+    cases.append(("‏`--where` بمسارٍ لا فحصَ له يعرض أوّلًا فحوصًا تذكر اسمَ ملفّه",
+                  rc_near == 1 and "فحوصٌ قريبةٌ تذكر «urls»" in err_near
+                  and "tests/static/lint_checks/urls_json.py:" in err_near
+                  and err_near.index("فحوصٌ قريبة") < err_near.index("يسكن")))
+    shown = [x for x in err_near.splitlines() if x.startswith("  tests/static/") and ".py:" in x]
+    cases.append(("‏`--where`: الفحوصُ القريبة خمسةٌ وحدها، وما يذكر مجلّدَ المسار أوّلًا، والباقي بعددِه",
+                  len(shown) == lp.NEAR_SHOWN == 5 and "و\u200e3\u200e غيرُها: --where urls" in err_near
+                  and [("build/lib/urls_sh.py:" in x) for x in shown] == [True, True, False, False, False]))
+    # ‏مرفوضٌ (داخل lint_checks/) واسمُه «urls»، وقد أثبتت الحالةُ قبله أنّ لهذا الاسم فحوصًا قريبة. وباسمٍ لا يذكره فحصٌ
+    # ‏لا تُطبع فحوصٌ قريبةٌ أصلًا، فتمرّ الحالةُ ولو حُذف فرعُ الرفض. و«ab» في أسماء الستّة، وأقصرُ من الحدّ.
+    _r, _l, err_in = where_near("tests/static/lint_checks/zz/urls.py")
+    _r, _l, err_short = where_near("extensions/mihrab-icons/icons/ab.svg")
+    cases.append(("‏`--where`: لا فحوصَ قريبةً لمسارٍ مرفوض، ولا لاسمٍ أقصرَ من ثلاثة أحرف، ولا موضعَ يُقترح للمرفوض",
+                  "فحوصٌ قريبة" not in err_in and "لا موضعَ يُقترح" in err_in and "يسكن" not in err_in
+                  and "فحوصٌ قريبة" not in err_short and "يسكن" in err_short))
+    cases.append(("‏`--where` بمسارٍ لا فحصَ له يدلّ على موضع الفحص الجديد، بلا سطرِ استيراد",
+                  rc_new == 1 and "tests/static/lint_checks/extensions/mihrab_welcome/<الميزة>.py" in err_new
+                  and "فحصٌ جديدٌ للمسار extensions/mihrab-welcome/media يسكن (ضع الاسمَ مكان <الميزة>):" in err_new
+                  and "ويكتشفه L0 وحدَه بلا سطرِ استيراد" in err_new and "import lint_checks" not in err_new))
     fx_tmp.cleanup()
     stored, saved = None, list(lp._checks)
     try:
@@ -1025,45 +1098,13 @@ def main():
                   lp._where_key("LINT-Checks") == "lint_checks" and lp._where_key("a/.b") == "a/b"
                   and lp._where_key("وحـدات\u200f\u200e") == "وحدات"
                   and lp._where_key(".github\\workflows/" + "." * 2) == "github/workflows/" + "." * 2))
-    def where_bare(needle, checks=None):
-        """‏`--where` كأنّ فحصًا لم يصرّح بشيء: ما يبقى حين لا يطابق المسارَ تصريح. و`checks` ترتيبٌ آخرُ للفحوص."""
-        with mock.patch.dict(_framework._DECLARED, clear=True), \
-                mock.patch.object(lp, "_checks", lp._checks if checks is None else checks):
+    def where_bare(needle):
+        """‏`--where` كأنّ فحصًا لم يصرّح بشيء: ما يبقى حين لا يطابق المسارَ تصريح."""
+        with mock.patch.dict(_framework._DECLARED, clear=True):
             return where(needle)
     rc_mirror, lines_mirror, _e = where_bare("extensions/mihrab-icons")
     cases.append(("‏`--where` بمسارٍ فيه شرطةٌ قصيرة (‏`mihrab-icons`) يجد فحوصَ مجلّد المرآة (‏mihrab_icons) بلا تصريح",
                   rc_mirror == 0 and lines_mirror and all("extensions/mihrab_icons/" in x for x in lines_mirror)))
-    # ‏`where_bare` لا `where`: كلُّ مجلّدٍ يُختار مثالًا يصرّح به فحصٌ يومًا (‏mihrab-themes/tokens في TST-04 5ج، ثمّ هذا في T346).
-    rc_new, _l, err_new = where_bare("Extensions/mihrab-welcome/media")
-    # ‏ملفٌّ في المستودع لا فحصَ موضوعُه، ولو قرأه غيرُه (‏patches/manifest.py صار له فحصٌ في مرآته في TST-04 6ب-2،
-    # و‏assets/branding/manifest.py في 5هـ-1 فصار مسارُ وحدته يحويه). وشرطُ «مجلّدُ المسار أوّلًا» يقوم على فحصٍ
-    # ‏في build/lib يذكر «urls» (‏urls_sh.py) وفحوصٍ خارجه تذكره (‏urls_json.py). وكان المسارُ extensions/mihrab-welcome/extension.js
-    # ‏حتّى صارت فحوصُ mihrab_welcome التي تذكر «extension» خمسةً [TST-04] فملأت القائمةَ كلَّها؛ فإن تغيّر هذا
-    # ‏فاختر مسارًا آخرَ لا فحصَ له ويذكر مجلّدَه فحصٌ قريب.
-    rc_near, _l, err_near = where_bare("build/lib/urls.py")
-    cases.append(("‏`--where` بمسارٍ لا فحصَ له يعرض أوّلًا فحوصًا تذكر اسمَ ملفّه",
-                  rc_near == 1 and "فحوصٌ قريبةٌ تذكر «urls»" in err_near
-                  and "tests/static/lint_checks/urls_json.py:" in err_near
-                  and err_near.index("فحوصٌ قريبة") < err_near.index("يسكن")))
-    # ‏ترتيبُ التسجيل قد يضع فحصَ المجلّد أوّلًا مصادفةً فلا يُثبت الفرز: هنا فحوصُ المجلّد آخرًا، فلا يضعها أوّلًا إلّا الفرز.
-    def in_dir(text):
-        return all(d in lp._where_key(text) for d in ("build", "lib"))
-    _r, _l, err_last = where_bare("build/lib/urls.py", sorted(lp._checks, key=lambda c: in_dir(f"{lp._check_at(c[0])} {c[0]}")))
-    shown = [x for x in err_last.splitlines() if x.startswith("  tests/static/") and ".py:" in x]
-    cases.append(("‏`--where`: الفحوصُ القريبة خمسةٌ وحدها، وما يذكر مجلّدَ المسار أوّلًا، والباقي بعددِه",
-                  len(shown) == lp.NEAR_SHOWN and "غيرُها: --where urls" in err_last
-                  and in_dir(shown[0]) and not in_dir(shown[-1])))
-    # ‏مرفوضٌ (داخل lint_checks/) واسمُه «urls»، وقد أثبتت الحالةُ قبله أنّ لهذا الاسم فحوصًا قريبة. وباسمٍ لا يذكره فحصٌ
-    # ‏لا تُطبع فحوصٌ قريبةٌ أصلًا، فتمرّ الحالةُ ولو حُذف فرعُ الرفض.
-    _r, _l, err_in = where_bare("tests/static/lint_checks/zz/urls.py")
-    _r, _l, err_short = where_bare("extensions/mihrab-icons/icons/ab.svg")
-    cases.append(("‏`--where`: لا فحوصَ قريبةً لمسارٍ مرفوض، ولا لاسمٍ أقصرَ من ثلاثة أحرف، ولا موضعَ يُقترح للمرفوض",
-                  "فحوصٌ قريبة" not in err_in and "لا موضعَ يُقترح" in err_in and "يسكن" not in err_in
-                  and "فحوصٌ قريبة" not in err_short and "يسكن" in err_short))
-    cases.append(("‏`--where` بمسارٍ لا فحصَ له يدلّ على موضع الفحص الجديد، بلا سطرِ استيراد",
-                  rc_new == 1 and "tests/static/lint_checks/extensions/mihrab_welcome/<الميزة>.py" in err_new
-                  and "فحصٌ جديدٌ للمسار extensions/mihrab-welcome/media يسكن (ضع الاسمَ مكان <الميزة>):" in err_new
-                  and "ويكتشفه L0 وحدَه بلا سطرِ استيراد" in err_new and "import lint_checks" not in err_new))
     with tempfile.TemporaryDirectory() as t:
         for rel in ("build/patch_x.py", "build/build.sh", "build/lib/urls.py", "extensions/mihrab-icons/icons/x.svg",
                     ".github/workflows/ci.yml", "site/index.html", "tests/static/lint_checks/_framework.py",
@@ -1721,6 +1762,13 @@ def main():
                   and "❌ 2 من العمليّات ماتت قبل أن تردّ خلاصتَها" in late.split("─── 2/2 نجحت ───")[-1]))
     cases.append(("‏`--jobs 2`: الصامتةُ بترتيب الفحوص لا بترتيب انتهاء العمليّات",
                   0 < ordered.rfind("       صامت ١\n") < ordered.rfind("       صامت ٢\n")))
+
+    try:
+        why = _in_parallel_contract() or ""
+    except (AssertionError, RuntimeError) as e:
+        why = f" — {e}"
+    cases.append((f"تشغيلاتُ bash المتوازية تعود بترتيب نداءاتها كلِّها، واستثناؤها يصعد، و‏MIHRAB_L0_JOBS يُقرأ أو يحمرّ [TST-06]{why}",
+                  not why))
 
     name = lp._checks[0][0]
     cases.append(("فحصٌ باسمٍ مسجَّلٍ يحمرّ ولو بكائنِ نصٍّ آخر",

@@ -3,8 +3,9 @@
 وتباينُها وتباينُ النوافذ المنبثقة والبطاقات فوق السمتين وفوق النافذة الشفّافة، وحلقةُ البطاقة وسياقُ التكديس
 وترتيبُ رسم الطبقات، وحبّتا شريطَي العنوان والحالة، وزجاجُ شريط الأنشطة والصفوف ولوحة الأوامر والإشعارات.
 
-منقولٌ من css_layer.py وcard.py كما هو [TST-04]، ويستورد حارسَ مقروئيّة التبويبات من مرآة موضوعه
-extensions/mihrab_themes/gen_themes.py؛ يكتشفه L0 (‏`_discover`) بلا سطرِ استيراد.
+منقولٌ من css_layer.py وcard.py كما هو [TST-04]، إلّا أنّ دورةَ النافذة الشفّافة لم تعد تنادي حارسَ مقروئيّة التبويبات:
+لا يقرأ شيئًا ممّا تبدّله الدورة، ويعمل فحصًا في gen_themes.py. ومساعداتُ الورقة تُختبر على ورقةٍ مزروعة في آخر الملفّ.
+يكتشفه L0 (‏`_discover`) بلا سطرِ استيراد.
 تشغيلُها وحدَها: ‏`python tests/static/lint_patchers.py --module patches.mihrab_glass_css` (ثوانٍ)،
 و`--where patches/mihrab-glass.css` يسردها.
 """
@@ -18,9 +19,8 @@ from lint_checks._css import (
     BACKDROP_QUERY, _SHAPE_GATE, _SHAPE_TAILS, _css_decls, _css_rules_any_depth, _css_rules_in_context,
     _glass_backdrop_split, _glass_body, _glass_theme_classes, _has_class, _is_shape_rule, _split_selector_list,
     _strip_css_comments, _strip_not)
-from lint_checks._glass import _GLASS_GATE, _INACTIVE_BUTTON_HOVER_TC, _MENU_FG_DEFAULT, _glass_values
+from lint_checks._glass import _GLASS_GATE, _INACTIVE_BUTTON_HOVER_TC, _MENU_FG_DEFAULT, _glass_values, _glow_inactive
 from lint_checks._framework import M, ROOT, _read, check, patched
-from lint_checks.extensions.mihrab_themes.gen_themes import _glass_tabs_readable
 
 
 def _backdrop_patch_texts():
@@ -1023,7 +1023,7 @@ def _glass_window_backdrop():
             v = {**base, "tint": tint, "teal": base["teal"] * k, "bottom": base["bottom"] * k,
                  "teal_inactive": base["teal_inactive"] * k, "bottom_inactive": base["bottom_inactive"] * k}
             with patched(_glass_values=lambda: v):
-                for fn_, kw in ((_glass_contrast, {}), (_glass_tabs_readable, {}),
+                for fn_, kw in ((_glass_contrast, {}),
                                 (_glass_menu_contrast, {"floor": floors["القوائم"][0]}),
                                 (_glass_popup_contrast, {"floor": floors["لوحة الأوامر"][0]})):
                     try:
@@ -1485,3 +1485,18 @@ def _glass_activity_popups():
     where = [flat(sel)[-60:] for sel, d in _css_rules_any_depth(body)
              if "--modern-ui-glass-notifications-background" in d and re.search(r"notification", sel)]
     assert not where, f"متغيّرُ زجاج الإشعارات معرَّفٌ على العنصر حيث يصفّر المنبعُ لونَه — شفّافٌ كلُّه: {where}"
+
+
+@check("مساعداتُ ورقة الزجاج على ورقةٍ مزروعة: الصنفُ لا بادئتُه، والنفيُ ليس شرطًا، وتوهّجا النافذة غير النشطة (اختبارٌ ذاتيّ)",
+       subject="patches/mihrab-glass.css")
+def _glass_helpers_selftest():
+    """لا شيءَ في الورقة اليوم يفرّق هذه الحالات، فلا يُرى أنّ المساعدات تفرّقها إلّا هنا."""
+    assert _has_class(".a.gate > .b", "gate") and _has_class(".gate:hover", "gate"), "‏`_has_class` لا يرى الصنفَ نفسَه"
+    for longer in (".gate-x", ".gate_x", ".gates"):
+        assert not _has_class(longer, "gate"), f"‏`_has_class` يقبل «{longer}» صنفًا «gate» — بادئةٌ لا الصنفُ نفسُه"
+    got = _strip_not(".x:not(.gate:is(.a, .b)).y")
+    assert got == ".x.y", f"‏`_strip_not` لا يحذف النفيَ بما فيه: «{got}» — صنفٌ منفيٌّ يُقرأ شرطًا"
+    sheet = ".w:has(.part.titlebar.inactive) { --mihrab-glow-teal: 7%; --mihrab-glow-bottom: 3%; }"
+    got = _glow_inactive(sheet)
+    assert got == {"teal_inactive": 0.07, "bottom_inactive": 0.03}, (
+        f"‏`_glow_inactive` يقرأ من ورقةٍ مزروعة (‎7%‎ و‎3%‎) غيرَ ما فيها: {got}")

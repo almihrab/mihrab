@@ -2,7 +2,8 @@
 """فحوصُ ‏`build/prepare.sh`، محضِّرِ شجرة VSCodium على لينكس وmacOS: يعيد الاستنساخَ والجلبَ بعد فشلٍ عابر [NET-01]،
 ويرفض شجرةً على غير الإيداع المثبَّت وتثبيتًا ليس إيداعًا كاملًا، و`--check` يفحص الشجرةَ بلا شبكة [PIN-01].
 
-منقولةٌ من نقطة الدخول كما هي [TST-04]، ومعها مُشغِّلُها `_net_prepare_run`. والإيداعان المزيَّفان في المساعد _pin.py،
+منقولةٌ من نقطة الدخول [TST-04]، ومعها مُشغِّلُها `_net_prepare_run`، وصارت كتلةُ `SKIP_SOURCE` من build.sh تُشغَّل
+ولا يُطابَق نصُّها. والإيداعان المزيَّفان في المساعد _pin.py،
 تستورده هذه الوحدةُ ومرآةُ prepare.ps1. يكتشفها L0 (‏`_discover`) بلا سطرِ استيراد.
 تشغيلُها وحدَها: ‏`python tests/static/lint_patchers.py --module build.prepare_sh` (ثوانٍ)،
 و`--where build/prepare.sh` يسردها.
@@ -136,6 +137,28 @@ def _prepare_sh_pinned_commit():
                                     "فشلٌ قبل الشبكة — التحليلُ الاحتياطيّ لا يقتصر على كتلة الكائن [PIN-01]" % (rc, calls))
 
 
+def _prepare_block_run(block, skip, tree, fail=False):
+    """⇒ (رمزُ الخروج، نداءاتُ prepare.sh بوسائطها) لكتلةٍ من build.sh تحت `set -euo pipefail`، و`bash` فيها دالّةٌ
+    تطبع ما نودي به (وتفشل مع `fail`)، والشجرةُ موجودةٌ أو غائبة."""
+    import subprocess
+    import tempfile as _tf
+    bash = _bash()
+    assert bash, "لا bash لتشغيل كتلة SKIP_SOURCE من build.sh [PIN-01]"
+    with _tf.TemporaryDirectory() as d:
+        if tree:
+            os.makedirs(os.path.join(d, "up", ".git"))
+        sp = os.path.join(d, "s.sh")
+        with open(sp, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write("set -euo pipefail\nROOT=/r\nUP=\"$1/up\"\nlog() { :; }\n"
+                     'bash() { echo "CALL ${*#/r/build/}"; return %d; }\n' % (1 if fail else 0) + block + "\n")
+        env = {k: v for k, v in os.environ.items() if k != "SKIP_SOURCE"}
+        if skip:
+            env["SKIP_SOURCE"] = "yes"
+        r = subprocess.run([bash, sp.replace("\\", "/"), d.replace("\\", "/")], env=env, capture_output=True, text=True,
+                           encoding="utf-8", errors="replace", timeout=60)
+    return r.returncode, re.findall(r"^CALL (.*?)\s*$", r.stdout, re.M)
+
+
 @check("prepare.sh --check يفحص الشجرةَ الموجودة بلا شبكة، وbuild.sh يناديه حين يتخطّى التحضير [PIN-01]",
        subject="build/prepare.sh", reads=["build/build.sh"])
 def _prepare_sh_check_mode():
@@ -153,11 +176,18 @@ def _prepare_sh_check_mode():
         rc, calls, _ = _net_prepare_run(0, existing=True, args=bad)
         assert rc == 2 and calls == 0, ("prepare.sh %s ⇒ خروجٌ %d بعد %d نداء، والمطلوب 2 بلا شبكة — وسيطٌ خاطئٌ "
                                         "يمضي إلى تحضيرٍ كامل [PIN-01]" % (bad, rc, calls))
+    # ‏تُشغَّل الكتلةُ ولا يُطابَق نصُّها: شرطٌ معكوسٌ أو `[ … ]` بدل `[[ … ]]` صياغةٌ أخرى للحكم نفسِه.
     b = _read(os.path.join(BUILD, "build.sh"))
-    m = re.search(r'^if \[\[ "\$\{SKIP_SOURCE:-no\}" != "yes".*?^fi$', b, re.M | re.S)
-    assert m, "build.sh بلا كتلة SKIP_SOURCE التي تنادي prepare.sh [PIN-01]"
-    blk = m.group(0)
-    assert "\nelse\n" in blk and re.search(r'^\s*bash "\$ROOT/build/prepare\.sh" --check\s*$',
-                                           blk.split("\nelse\n", 1)[1], re.M), (
-        "build.sh يتخطّى prepare.sh مع SKIP_SOURCE=yes ولا ينادي prepare.sh --check — شجرةٌ على غير "
+    blk = next((x for x in re.findall(r"^if .*?^fi$", b, re.M | re.S) if "build/prepare.sh" in x), None)
+    assert blk, "build.sh بلا كتلة SKIP_SOURCE التي تنادي prepare.sh [PIN-01]"
+    rc, calls = _prepare_block_run(blk, skip=True, tree=True)
+    rc_bad, _calls = _prepare_block_run(blk, skip=True, tree=True, fail=True)
+    assert rc == 0 and calls == ["prepare.sh --check"] and rc_bad != 0, (
+        "build.sh يتخطّى prepare.sh مع SKIP_SOURCE=yes ولا ينادي prepare.sh --check أو يبتلع فشلَه — شجرةٌ على غير "
         "الإيداع المثبَّت تُبنى [PIN-01]")
+    rc, calls = _prepare_block_run(blk, skip=False, tree=True)
+    assert rc == 0 and calls == ["prepare.sh"], (
+        "build.sh بلا SKIP_SOURCE ⇒ نداءاتُه %s (خروج %d)، والمطلوب prepare.sh كاملًا [PIN-01]" % (calls, rc))
+    rc, calls = _prepare_block_run(blk, skip=True, tree=False)
+    assert rc == 0 and calls == ["prepare.sh"], (
+        "build.sh مع SKIP_SOURCE=yes بلا شجرة ⇒ نداءاتُه %s (خروج %d)، والمطلوب prepare.sh كاملًا [PIN-01]" % (calls, rc))

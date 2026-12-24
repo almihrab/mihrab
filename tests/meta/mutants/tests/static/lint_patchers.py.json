@@ -340,76 +340,6 @@
     "why": "‏`round` في بايثون تقرّب النصفَ إلى الزوجيّ (‎28.5→28‎) والمنبعُ إلى أعلى (‎29‎): فيحكم الحارسُ على بكسلٍ لا يرسمه المحرّر [TY-02]."
   },
   {
-    "id": "tst06-jobs-one-ignored",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "tests/static/lint_checks/_parallel.py",
-    "old": "    if jobs == 1:\n        out = [c() for c in calls]",
-    "new": "    if False:\n        out = [c() for c in calls]",
-    "expect": "لم يبقَ متتاليًا",
-    "why": "[TST-06] ‏`MIHRAB_L0_JOBS=1` لا يعيد التشغيلَ متتاليًا، فلا يُشخَّص به فحصٌ متقلّب."
-  },
-  {
-    "id": "tst06-jobs-zero-accepted",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "tests/static/lint_checks/_parallel.py",
-    "old": "assert v.isdecimal() and int(v) >= 1,",
-    "new": "assert v.isdecimal(),",
-    "expect": "'0' قُبل",
-    "why": "[TST-06] ‏`MIHRAB_L0_JOBS=0` يُقبل فيرمي ThreadPoolExecutor خطأً لا يقول السبب."
-  },
-  {
-    "id": "tst06-never-threads",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "tests/static/lint_checks/_parallel.py",
-    "old": "    if jobs == 1:\n        out = [c() for c in calls]",
-    "new": "    if True:\n        out = [c() for c in calls]",
-    "expect": "لم يُوزَّع على خيوط",
-    "why": "[TST-06] التوازي يُعطَّل بصمت فيعود الفحصُ إلى ~100 ث على ويندوز."
-  },
-  {
-    "id": "tst06-parallel-completion-order",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "tests/static/lint_checks/_parallel.py",
-    "old": "out = [f.result() for f in [ex.submit(c) for c in calls]]",
-    "new": "out = [f.result() for f in concurrent.futures.as_completed([ex.submit(c) for c in calls])]",
-    "expect": "بغير ترتيب النداءات",
-    "why": "[TST-06] نتائجُ بترتيب الانتهاء تُنسَب إلى غير طفراتها، فيُحكم على طفرةٍ بخطأ أخرى."
-  },
-  {
-    "id": "tst06-parallel-drops-call",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "tests/static/lint_checks/_parallel.py",
-    "old": "[ex.submit(c) for c in calls]]",
-    "new": "[ex.submit(c) for c in calls[1:]]]",
-    "expect": "سقطت حالة",
-    "why": "[TST-06] نداءٌ يسقط في التوزيع فلا تُقاس طفرتُه، والفحصُ أخضر."
-  },
-  {
-    "id": "tst06-single-worker",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "tests/static/lint_checks/_parallel.py",
-    "old": "ThreadPoolExecutor(max_workers=jobs)",
-    "new": "ThreadPoolExecutor(max_workers=1)",
-    "expect": "لم تجرِ معًا",
-    "why": "[TST-06] عاملٌ واحدٌ يُبقي الترتيبَ وخيطًا غيرَ الرئيسيّ، فيعود الفحصُ إلى ~100 ث بصمت."
-  },
-  {
-    "id": "tst06-submit-then-wait",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "tests/static/lint_checks/_parallel.py",
-    "old": "out = [f.result() for f in [ex.submit(c) for c in calls]]",
-    "new": "out = [ex.submit(c).result() for c in calls]",
-    "expect": "لم تجرِ معًا",
-    "why": "[TST-06] «تبسيطٌ» ينتظر كلَّ نداءٍ قبل إرسال التالي: متتاليٌ على خيطٍ عامل، والترتيبُ سليم."
-  },
-  {
     "id": "sh-owner-dropped",
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py",
@@ -544,10 +474,10 @@
     "guardFile": "tests/static/lint_patchers.py",
     "guard": "python tests/static/lint_patchers.py",
     "file": "tests/static/lint_patchers.py",
-    "old": "from lint_checks._parallel import _in_parallel, _l0_jobs  # noqa: E402\n",
-    "new": "from lint_checks._parallel import _in_parallel, _l0_jobs  # noqa: E402\n\n\ndef _l0_jobs():\n    return 1\n",
-    "expect": "tests/static/lint_patchers.py: يستورد من lint_checks ثمّ يُعرِّف ثانيةً: _l0_jobs",
-    "why": "تعريفٌ ثانٍ لاسمٍ مستورَدٍ من مساعد يحجبه عن كلِّ دالّةٍ في نقطة الدخول: فحصُ التوازي فيها يقيس عددَ خيوطٍ غيرَ الذي يقرؤه L0 بلا كلمة. وقع فعلًا (‏`_contrast` في فحص روابط GitHub قبل نقله إلى مرآته) حتّى رفض `patched` نسختين [TST-04]."
+    "old": "from lint_checks._mutants import _mutants_spec  # noqa: E402\n",
+    "new": "from lint_checks._mutants import _mutants_spec  # noqa: E402\n\n\ndef _mutants_spec():\n    return None\n",
+    "expect": "tests/static/lint_patchers.py: يستورد من lint_checks ثمّ يُعرِّف ثانيةً: _mutants_spec",
+    "why": "تعريفٌ ثانٍ لاسمٍ مستورَدٍ من مساعد يحجبه عن كلِّ دالّةٍ في نقطة الدخول: فحوصُ سجلّ الطفرات فيها تقرأ محمِّلًا غيرَ الذي يقرؤه L0 بلا كلمة. وقع فعلًا (‏`_contrast` في فحص روابط GitHub قبل نقله إلى مرآته) حتّى رفض `patched` نسختين [TST-04]."
   },
   {
     "id": "tst04-mirror-tree-not-walked",

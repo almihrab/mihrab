@@ -2030,6 +2030,36 @@
     "why": "[TST-04 · _css] ‏_is_shape_rule لا يعرف قواعدَ الشكل القائمة بلا زجاج، فتُعدّ تسرّبًا خارج البوّابة. (النصُّ المنتظَر في رسائلَ عدّة: الطفرةُ في المساعد نفسِه، فأيُّ مستهلكٍ يحمرّ يكفي.)"
   },
   {
+    "id": "tst04-has-class-prefix",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "tests/static/lint_checks/_css.py",
+    "old": "re.escape(cls) + r\"(?![\\w-])\", selector)",
+    "new": "re.escape(cls), selector)",
+    "expect": "بادئةٌ لا الصنفُ نفسُه",
+    "why": "صنفٌ يبدأ باسم البوّابة (‏`.modern-ui-frosted-glass-x`) يُعَدّ البوّابةَ نفسَها، فتمرّ قاعدةٌ خارجها. [TST-04]"
+  },
+  {
+    "id": "tst04-strip-not-keeps",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "tests/static/lint_checks/_css.py",
+    "old": "        if selector.startswith(\":not(\", i):",
+    "new": "        if selector.startswith(\":never(\", i):",
+    "expect": "صنفٌ منفيٌّ يُقرأ شرطًا",
+    "why": "‏`:not(.gate)` يُقرأ «داخل البوّابة»، وهو خارجها. [TST-04]"
+  },
+  {
+    "id": "tst04-glow-bottom-from-teal",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "tests/static/lint_checks/_glass.py",
+    "old": "\"bottom_inactive\": pct(\"--mihrab-glow-bottom\")}",
+    "new": "\"bottom_inactive\": pct(\"--mihrab-glow-teal\")}",
+    "expect": "يقرأ من ورقةٍ مزروعة",
+    "why": "التوهّجُ السفليُّ للنافذة غير النشطة يُقرأ من متغيّر الأزرق، فيُقاس تباينٌ لا يُرسَم. [TST-04]"
+  },
+  {
     "id": "tst04-inactive-tc-gate-loosened",
     "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
     "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",

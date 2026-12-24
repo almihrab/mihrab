@@ -850,6 +850,16 @@
     "why": "[L0-7] المساعدُ لا يقارن وجهاتِ resources/linux/rpm بجدولها، فيُحقَن ما لا يقيسه L2."
   },
   {
+    "id": "tst04-linux-tree-one-side",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "old": "    if got != set(tree):\n        return [_diff_msg(\"BRANDING_LINUX_TREE ≠",
+    "new": "    if got - set(tree) and not tree:\n        return [_diff_msg(\"BRANDING_LINUX_TREE ≠",
+    "expect": "_linux_tree_errors لا يعضّ على «مصدرٌ آخر»",
+    "why": "جدولُ rpm بمصدرٍ غير المحقون يمرّ ما دام غيرَ فارغ، فيقيس L2 ملفًّا لا يُشحن. [TST-04]"
+  },
+  {
     "id": "tst04-readers-both",
     "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
     "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
@@ -916,8 +926,18 @@
     "file": "tests/static/lint_checks/build/patch_bundle_extensions.py",
     "old": "    both = sorted(set(assets) & set(tree))",
     "new": "    both = []",
-    "expect": "_win32_partition_errors لا يعضّ على صفٍّ في الجدولين",
+    "expect": "_win32_partition_errors لا يسمّي الصفَّ الذي في الجدولين",
     "why": "[L0-7] المساعدُ لا يرى صفًّا في جدولَي win32 معًا، فلا يُعرف أيُقاس في التطبيق أم في الشجرة."
+  },
+  {
+    "id": "tst04-win32-partition-unnamed",
+    "guardFile": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_bundle_extensions",
+    "file": "tests/static/lint_checks/build/patch_bundle_extensions.py",
+    "old": "    both = sorted(set(assets) & set(tree))\n",
+    "new": "    both = sorted(set(assets) & set(tree))[1:] or ([\"?\"] if set(assets) & set(tree) else [])\n",
+    "expect": "_win32_partition_errors لا يسمّي الصفَّ",
+    "why": "الخطأُ يُقال ولا يُسمّى الصفُّ المكرَّر، وكان الشاهدُ يكتفي بأيّ خطأ. [TST-04]"
   },
   {
     "id": "tst06-selftest-drops-case",

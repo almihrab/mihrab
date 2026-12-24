@@ -1095,8 +1095,10 @@ def _branding_helpers_selftest():
 
     # ‏resources/linux/rpm: الجدولُ يمرّ، وجدولٌ فارغٌ أو بمصدرٍ آخر يُحمِّر.
     assert not _linux_tree_errors(B.BRANDING_STAGE, B.BRANDING_INJECT, B.BRANDING_LINUX_TREE), "_linux_tree_errors يرفض الجدول"
-    for label, tbl in (("جدولٌ فارغ", []), ("مصدرٌ آخر", [("assets/branding/linux/mihrab.svg", "rpm/code.xpm")])):
-        assert _linux_tree_errors(B.BRANDING_STAGE, B.BRANDING_INJECT, tbl), f"_linux_tree_errors لا يعضّ على «{label}»"
+    for label, tbl, frag in (("جدولٌ فارغ", [], "يُحقَن ولا صفَّ له في BRANDING_LINUX_TREE"),
+                             ("مصدرٌ آخر", [("assets/branding/linux/mihrab.svg", "rpm/code.xpm")], "في BRANDING_LINUX_TREE ولا يُحقَن")):
+        e = _linux_tree_errors(B.BRANDING_STAGE, B.BRANDING_INJECT, tbl)
+        assert any(frag in x for x in e), f"_linux_tree_errors لا يعضّ على «{label}» ({e[:2]})"
 
     # ‏extensions/: الجدولُ يمرّ؛ وجدولٌ ناقص، أو بمصدرٍ آخر، أو وجهةُ حقنٍ بلا بادئةٍ معروفة تُحمِّر.
     assert not _auth_tree_errors(B.BRANDING_STAGE, B.BRANDING_INJECT, B.BRANDING_AUTH_ASSETS), "_auth_tree_errors يرفض الجدول"
@@ -1123,15 +1125,16 @@ def _branding_helpers_selftest():
 
     # تقسيمُ resources/win32: الجدولان المنفصلان يمرّان، وصفٌّ فيهما معًا يُحمِّر.
     assert not _win32_partition_errors(B.BRANDING_ASSETS, B.BRANDING_WIN32_TREE), "_win32_partition_errors يرفض الجدولين"
-    assert _win32_partition_errors(B.BRANDING_ASSETS, list(B.BRANDING_WIN32_TREE) + [B.BRANDING_ASSETS[0]]), \
-        "_win32_partition_errors لا يعضّ على صفٍّ في الجدولين"
+    e = _win32_partition_errors(B.BRANDING_ASSETS, list(B.BRANDING_WIN32_TREE) + [B.BRANDING_ASSETS[0]])
+    assert len(e) == 1 and str([B.BRANDING_ASSETS[0]]) in e[0], f"_win32_partition_errors لا يسمّي الصفَّ الذي في الجدولين ({e[:2]})"
 
     # قالبُ الوحدة: المطابقُ يمرّ، وكلُّ افتراقٍ (القالب، أو INJECT بعد التعريف) يُحمِّر.
     tpl0 = _inject_template(body)
     assert not _inject_module_errors(tpl0, tpl0.replace("{MARK}", "M1"), "M1", body), "_inject_module_errors يرفض المطابق"
     for label, args in (("قالبٌ آخر", (tpl0 + "x", tpl0.replace("{MARK}", "M1"), "M1", body)),
                         ("INJECT مُعدَّل", (tpl0, tpl0.replace("{MARK}", "M1").replace("cp -f", ": cp -f", 1), "M1", body))):
-        assert _inject_module_errors(*args), f"_inject_module_errors لا يعضّ على «{label}»"
+        e = _inject_module_errors(*args)
+        assert any("بعد تعريفه" in x for x in e), f"_inject_module_errors لا يعضّ على «{label}» ({e[:2]})"
 
     # الاتّساق: الجداولُ السليمة تمرّ، وكلُّ فسادٍ يُحمِّر بخطئه المقصود.
     args = _branding_tables_args()

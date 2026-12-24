@@ -40,6 +40,26 @@
     "why": "[PIN-01] الكتلةُ تُزال فيُحضَّر المنبعُ دائمًا: SKIP_SOURCE=yes يُنسى، ولا يبقى حكمٌ على شجرةٍ موجودة."
   },
   {
+    "id": "tst04-skip-source-always-check",
+    "guardFile": "tests/static/lint_checks/build/prepare_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.prepare_sh",
+    "file": "build/build.sh",
+    "old": "  log \"تحضير المنبع عبر prepare.sh\"\n  bash \"$ROOT/build/prepare.sh\"\n",
+    "new": "  log \"تحضير المنبع عبر prepare.sh\"\n  bash \"$ROOT/build/prepare.sh\" --check\n",
+    "expect": "build.sh بلا SKIP_SOURCE ⇒",
+    "why": "[PIN-01] بناءٌ نظيفٌ يفحص الشجرةَ ولا يستنسخها. [TST-04]"
+  },
+  {
+    "id": "tst04-skip-source-ignores-tree",
+    "guardFile": "tests/static/lint_checks/build/prepare_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.prepare_sh",
+    "file": "build/build.sh",
+    "old": "if [[ \"${SKIP_SOURCE:-no}\" != \"yes\" || ! -d \"$UP/.git\" ]]; then",
+    "new": "if [[ \"${SKIP_SOURCE:-no}\" != \"yes\" ]]; then",
+    "expect": "مع SKIP_SOURCE=yes بلا شجرة",
+    "why": "[PIN-01] ‏SKIP_SOURCE=yes بلا شجرةٍ يفحص ما لا يوجد بدل أن يحضّره. [TST-04]"
+  },
+  {
     "id": "net-prepare-clone-once",
     "guardFile": "tests/static/lint_checks/build/prepare_sh.py",
     "guard": "python tests/static/lint_patchers.py --module build.prepare_sh",

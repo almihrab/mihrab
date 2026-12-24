@@ -620,6 +620,76 @@
     "why": "بعد نقل `patched` إلى الإطار لا يرى نقطةَ الدخول إلّا بتسجيلها: بلاه يبدّل في الحزمة وحدها، وفحوصُ نقطة الدخول تقيس الجذرَ الحقيقيّ [TST-04]."
   },
   {
+    "id": "tst06-jobs-one-ignored",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_checks/_parallel.py",
+    "old": "    if jobs == 1:\n        out = [c() for c in calls]",
+    "new": "    if False:\n        out = [c() for c in calls]",
+    "expect": "لم يبقَ متتاليًا",
+    "why": "[TST-06] ‏`MIHRAB_L0_JOBS=1` لا يعيد التشغيلَ متتاليًا، فلا يُشخَّص به فحصٌ متقلّب."
+  },
+  {
+    "id": "tst06-jobs-zero-accepted",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_checks/_parallel.py",
+    "old": "assert v.isdecimal() and int(v) >= 1,",
+    "new": "assert v.isdecimal(),",
+    "expect": "'0' قُبل",
+    "why": "[TST-06] ‏`MIHRAB_L0_JOBS=0` يُقبل فيرمي ThreadPoolExecutor خطأً لا يقول السبب."
+  },
+  {
+    "id": "tst06-never-threads",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_checks/_parallel.py",
+    "old": "    if jobs == 1:\n        out = [c() for c in calls]",
+    "new": "    if True:\n        out = [c() for c in calls]",
+    "expect": "لم يُوزَّع على خيوط",
+    "why": "[TST-06] التوازي يُعطَّل بصمت فيعود الفحصُ إلى ~100 ث على ويندوز."
+  },
+  {
+    "id": "tst06-parallel-completion-order",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_checks/_parallel.py",
+    "old": "out = [f.result() for f in [ex.submit(c) for c in calls]]",
+    "new": "out = [f.result() for f in concurrent.futures.as_completed([ex.submit(c) for c in calls])]",
+    "expect": "بغير ترتيب النداءات",
+    "why": "[TST-06] نتائجُ بترتيب الانتهاء تُنسَب إلى غير طفراتها، فيُحكم على طفرةٍ بخطأ أخرى."
+  },
+  {
+    "id": "tst06-parallel-drops-call",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_checks/_parallel.py",
+    "old": "[ex.submit(c) for c in calls]]",
+    "new": "[ex.submit(c) for c in calls[1:]]]",
+    "expect": "سقطت حالة",
+    "why": "[TST-06] نداءٌ يسقط في التوزيع فلا تُقاس طفرتُه، والفحصُ أخضر."
+  },
+  {
+    "id": "tst06-single-worker",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_checks/_parallel.py",
+    "old": "ThreadPoolExecutor(max_workers=jobs)",
+    "new": "ThreadPoolExecutor(max_workers=1)",
+    "expect": "لم تجرِ معًا",
+    "why": "[TST-06] عاملٌ واحدٌ يُبقي الترتيبَ وخيطًا غيرَ الرئيسيّ، فيعود الفحصُ إلى ~100 ث بصمت."
+  },
+  {
+    "id": "tst06-submit-then-wait",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/static/lint_checks/_parallel.py",
+    "old": "out = [f.result() for f in [ex.submit(c) for c in calls]]",
+    "new": "out = [ex.submit(c).result() for c in calls]",
+    "expect": "لم تجرِ معًا",
+    "why": "[TST-06] «تبسيطٌ» ينتظر كلَّ نداءٍ قبل إرسال التالي: متتاليٌ على خيطٍ عامل، والترتيبُ سليم."
+  },
+  {
     "id": "tst04-decl-case-blind",
     "guardFile": "tests/static/test_lint_framework.py",
     "guard": "python tests/static/test_lint_framework.py",

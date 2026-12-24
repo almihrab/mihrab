@@ -4,7 +4,7 @@
 
 هذا الملفّ منفِّذُ L0 [TST-04]: يكتشف وحداتِ الفحوص تحت lint_checks/ (‏`_discover`) ويشغّلها، ومعه `--where`
 و`--module` و`--shuffle`. وكلُّ فحصٍ يسكن مرآةَ ما يحرسه تحت lint_checks/، إلّا فحوصَ الإطار هنا: أسلاكُ
-lint_checks، وصحّةُ التصريحات، ووجوبُ التصريح، والأسماءُ القديمة، وحارسُ `--module`، وعقدُ التوازي.
+lint_checks، وصحّةُ التصريحات، ووجوبُ التصريح، والأسماءُ القديمة، وحارسُ `--module`.
 وتبقى هنا لأنّها تحرس lint_checks/ ومنفِّذَها نفسَيهما: لا مرآةَ لها، فالحارسُ يرفض فحصًا موضوعُه داخل
 lint_checks/، وهي تقرأ سجلَّ نقطة الدخول وآلةَ `--where` و`--module` التي فيها. فحصٌ جديدٌ للإطار يُضاف هنا،
 ويقول ذلك `--where tests/static/lint_patchers.py`، ويعدّ فحوصَ الإطار.
@@ -117,47 +117,6 @@ def _sh_loops(lines):
     return out
 
 
-@check("تشغيلاتُ bash المتوازية تعود بترتيب نداءاتها كلِّها، واستثناؤها يصعد، و‏MIHRAB_L0_JOBS يُقرأ أو يحمرّ [TST-06]")
-def _in_parallel_contract():
-    import threading
-    import time
-    from unittest import mock
-    # الأبطأُ أوّلًا: لو جُمعت النتائجُ بترتيب الانتهاء لانقلبت.
-    calls = [lambda i=i: (time.sleep(0.05 * (3 - i)), i, threading.get_ident())[1:] for i in range(4)]
-    for jobs, threads in (("4", True), ("1", False)):
-        with mock.patch.dict(os.environ, {"MIHRAB_L0_JOBS": jobs}):
-            out = _in_parallel(calls)
-        assert [i for i, _t in out] == [0, 1, 2, 3], f"MIHRAB_L0_JOBS={jobs}: النتائجُ بغير ترتيب النداءات: {out}"
-        on_main = {t for _i, t in out} == {threading.get_ident()}
-        assert on_main != threads, f"MIHRAB_L0_JOBS={jobs}: {'لم يُوزَّع على خيوط' if threads else 'لم يبقَ متتاليًا'}"
-    # ‏وتجري **معًا** لا على خيطٍ عاملٍ واحدٍ بعد الآخر: أربعةٌ ينتظرون حاجزًا لا يُعبَر إلّا بهم جميعًا.
-    gate = threading.Barrier(4, timeout=10)
-    with mock.patch.dict(os.environ, {"MIHRAB_L0_JOBS": "4"}):
-        try:
-            _in_parallel([gate.wait] * 4)
-        except threading.BrokenBarrierError:
-            raise AssertionError("MIHRAB_L0_JOBS=4: النداءاتُ لم تجرِ معًا — التوازي معطَّلٌ بصمت")
-
-    def boom():
-        raise AssertionError("خطأُ الخيط")
-    for jobs in ("4", "1"):  # من خيطٍ عاملٍ عبر result()، ومن المسار المتتالي
-        with mock.patch.dict(os.environ, {"MIHRAB_L0_JOBS": jobs}):
-            try:
-                _in_parallel([lambda: 1, boom])
-                raise RuntimeError(f"MIHRAB_L0_JOBS={jobs}: _in_parallel ابتلع استثناءَ خيط")
-            except AssertionError as e:
-                assert "خطأُ الخيط" in str(e), f"MIHRAB_L0_JOBS={jobs}: _in_parallel غيّر استثناءَ الخيط: {e}"
-    for bad in ("0", "x", "-2", "²"):
-        with mock.patch.dict(os.environ, {"MIHRAB_L0_JOBS": bad}):
-            try:
-                _l0_jobs()
-                raise RuntimeError(f"MIHRAB_L0_JOBS={bad!r} قُبل")
-            except AssertionError as e:
-                assert "يُنتظَر عددٌ موجب" in str(e), e
-    with mock.patch.dict(os.environ, {"MIHRAB_L0_JOBS": ""}):
-        assert 1 <= _l0_jobs() <= 4, "الافتراضُ خارج 1..4"
-
-
 # `assert`. صفرٌ ⇒ الفحصُ لم يُصدِر حكمًا واحدًا على هذه الشجرة.
 #
 # ‏**ولا يُحتسَب `raise AssertionError` شاهدًا** عمدًا: الفحصُ السالب («لا قاعدةَ تفعل
@@ -172,9 +131,6 @@ def _in_parallel_contract():
 ASSERT_FREE_WAIVERS = {
     # "اسمُ الفحص": "لماذا يصحّ أن يقيس صفرًا على شجرةٍ سليمة",
 }
-
-
-from lint_checks._parallel import _in_parallel, _l0_jobs  # noqa: E402
 
 
 # ‏[APPLY-01] رُقَعُ النواة تُطبَّق عاديًّا قبل --3way: يقيسه المنفِّذ سلوكًا في lint_checks/patches/apply.py (‏_core_patches_apply_plain_first).
