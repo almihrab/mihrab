@@ -439,6 +439,36 @@
     "why": "[TAR-01] T196: بلغة C يطبع tar الاسمَ العربيّ رموزًا ثُمانيّة فيُسمّى بغير اسمه."
   },
   {
+    "id": "t154-css-block",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "site/assets/mihrab-docs.css",
+    "old": ".cmd-line { display: inline-block;",
+    "new": ".cmd-line { display: block;",
+    "expect": "‏[T154] و.cmd-line",
+    "why": "[T154] صندوقٌ كتليّ مع ‎\\n‎ بعده: سطرٌ فارغٌ مرئيّ بين أسطر الأمر."
+  },
+  {
+    "id": "t154-css-indent-sign",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "site/assets/mihrab-docs.css",
+    "old": "text-indent: -4ch; }",
+    "new": "text-indent: 4ch; }",
+    "expect": "‏[T154] و.cmd-line",
+    "why": "[T154] إزاحةٌ موجبة: أوّلُ السطر أعمقُ من ملتفّه، عكسُ المطلوب."
+  },
+  {
+    "id": "t154-css-no-hang",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "site/assets/mihrab-docs.css",
+    "old": "padding-inline-start: 4ch; text-indent: -4ch; }",
+    "new": "}",
+    "expect": "‏[T154] و.cmd-line",
+    "why": "[T154] الصناديقُ بلا إزاحةٍ معلّقة: الالتفافُ يبدأ أوّلَ السطر كما كان."
+  },
+  {
     "id": "tar01-js-no-note",
     "guardFile": "tests/static/test_linux_tar.py",
     "guard": "python tests/static/test_linux_tar.py",
@@ -489,6 +519,56 @@
     "why": "[TAR-01] الدلالةُ تشير إلى ما لا وجود له: من نزّل الأرشيفَ لا يصل إلى الخطوة."
   },
   {
+    "id": "t154-easy-not-paragraph",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "site/sitegen/pages.py",
+    "old": "'ولا تحتاجان شيئًا ممّا يلي.</p>'",
+    "new": "'ولا تحتاجان شيئًا ممّا يلي.'",
+    "expect": "‏[T154] «الأسهل» فقرةٌ",
+    "why": "[T154] «الأسهل» نصٌّ عارٍ قبل ‎<p>‎: تلتصق به فقرةُ الأرشيف بلا فاصل."
+  },
+  {
+    "id": "t154-no-line-span",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "site/sitegen/pages.py",
+    "old": "    return \"\\n\".join('<span class=\"cmd-line\">%s</span>' % html.escape(line) for line in lines)",
+    "new": "    return html.escape(\"\\n\".join(lines))",
+    "expect": "‏[T154] كلُّ سطرٍ من الأمرين",
+    "why": "[T154] الأمرُ بلا صناديق أسطر: على الهاتف يبدأ باقي السطر الملتفّ أوّلَ السطر كأنّه أمرٌ جديد."
+  },
+  {
+    "id": "t154-no-silent-note",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "site/sitegen/pages.py",
+    "old": "'يعمل صامتًا ثوانيَ وهو يفكّ الأرشيف، ثمّ يعود سطرُ الكتابة: هكذا تعرف أنّه انتهى.</li>'",
+    "new": "'</li>'",
+    "expect": "‏[T154] الخطواتُ مرقّمة",
+    "why": "[T154] لا يقال للقارئ إنّ الأمر يعمل صامتًا: يظنّه علِق ويغلق الطرفيّة في منتصف الفكّ."
+  },
+  {
+    "id": "t154-span-newline-inside",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "site/sitegen/pages.py",
+    "old": "'<span class=\"cmd-line\">%s</span>' % html.escape(line) for line",
+    "new": "'<span class=\"cmd-line\">%s\\n</span>' % html.escape(line) for line",
+    "expect": "‏[T154] كلُّ سطرٍ من الأمرين",
+    "why": "[T154] ‎\\n‎ داخل الصندوق: النسخُ يأخذ سطرًا فارغًا بين كلّ سطرين."
+  },
+  {
+    "id": "t154-steps-merged",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "site/sitegen/pages.py",
+    "old": "'اسمَ الأرشيف بدلَ اسم المثال.</li>'\n          '<li>تأكّد أنّه",
+    "new": "'اسمَ الأرشيف بدلَ اسم المثال. '\n          'تأكّد أنّه",
+    "expect": "‏[T154] الخطواتُ مرقّمة",
+    "why": "[T154] خطوتان في بندٍ واحد: يعود النصُّ كتلةً يضيع فيها القارئ."
+  },
+  {
     "id": "tar01-page-cd-home",
     "guardFile": "tests/static/test_linux_tar.py",
     "guard": "python tests/static/test_linux_tar.py",
@@ -523,8 +603,8 @@
     "guardFile": "tests/static/test_linux_tar.py",
     "guard": "python tests/static/test_linux_tar.py",
     "file": "site/sitegen/pages.py",
-    "old": "'<br><br>أمّا الأرشيفُ <code>tar.gz</code> فلا يفتح على <b>أوبنتو 24.04</b> وما بعده إن '",
-    "new": "'<br><br>لا حاجز. الأرشيفُ <code>tar.gz</code> فلا يفتح على وما بعده إن '",
+    "old": "'<p>أمّا الأرشيفُ <code>tar.gz</code> فلا يفتح على <b>أوبنتو 24.04</b> وما بعده إن '",
+    "new": "'<p>لا حاجز. الأرشيفُ <code>tar.gz</code> فلا يفتح على وما بعده إن '",
     "expect": "ويسمّي أوبنتو 24.04",
     "why": "[TAR-01] الصفُّ يعود يقول «لا حاجز» ولا يسمّي النظامَ الذي لا يفتح عليه محراب."
   },
