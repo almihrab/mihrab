@@ -44,7 +44,7 @@ final class EditorController: UIViewController, WKNavigationDelegate, WKScriptMe
         for (const t of [4000, 9000, 15000]) setTimeout(() => {
           if (window === top) return;
           const ext = performance.getEntriesByType('resource').map(e => e.name).filter(n => /^https?:/.test(n));
-          webkit.messageHandlers.probe.postMessage(JSON.stringify({ at: t, url: location.href.slice(0, 90), text: (document.body?.innerText || '').slice(0, 160), dir: document.body ? getComputedStyle(document.body).direction : '', css: document.styleSheets.length, ext }));
+          webkit.messageHandlers.probe.postMessage(JSON.stringify({ at: t, url: location.href.slice(0, 90), text: (document.body?.innerText || '').slice(0, 160), dir: document.body ? getComputedStyle(document.body).direction : '', css: document.styleSheets.length, js: performance.getEntriesByType('resource').map(e => e.name).filter(n => /\\.js/.test(n)).map(n => n.split('/').pop().slice(0, 30)), ext }));
         }, t);
         """, injectionTime: .atDocumentStart, forMainFrameOnly: false, in: .defaultClient))
         let start = { [self] in

@@ -32,6 +32,26 @@ async function run(port) {
     await refused("outside: resource host", async () => { const r = await fetch("mihrab-app://mihrab-file+.vscode-resource.vscode-cdn.net" + encodeURI(root.path) + "/%2e%2e/log.txt"); if (!r.ok) throw new Error("status " + r.status); return r.text(); });
     await refused("bridge object in worker", async () => { if (typeof webkit === "undefined" || !webkit.messageHandlers) throw new Error("no webkit handlers"); return "present"; });
     await refused("bridge through test port", async () => { const r = new Promise((ok, no) => { port.onDidReceiveMessage(m => m.leak && ok(m.leak)); setTimeout(() => no(new Error("no answer")), 2000); }); port.postMessage({ op: "read", path: root.path + "/مثال.js" }); return r; });
+    // هجوم من داخل webview: كل محاولة معها ضابط موجب يثبت أن الطريق نفسه يعمل
+    await check("webview attacks", async () => {
+      const p = vscode.window.createWebviewPanel("attack", "هجوم", vscode.ViewColumn.Active, { enableScripts: true, localResourceRoots: [at("مجلد")] });
+      const res = u => p.webview.asWebviewUri(u).toString();
+      await fs.writeFile(at("مجلد", "صورة.svg"), bytes('<svg xmlns="http://www.w3.org/2000/svg" width="7" height="7"/>')); await fs.writeFile(at("سر.svg"), bytes('<svg xmlns="http://www.w3.org/2000/svg" width="7" height="7"/>'));
+      const got = new Promise(r => p.webview.onDidReceiveMessage(r));
+      p.webview.html = `<!DOCTYPE html><html><body>هجوم<script>const api=acquireVsCodeApi();(async()=>{const o={};
+        const t=async(n,f)=>{try{o[n]=String(await Promise.race([f(),new Promise((_,j)=>setTimeout(()=>j('timeout'),5000))])).slice(0,60)}catch(e){o[n]='refused: '+(e?.message||e)}};
+        const img=u=>new Promise((r,j)=>{const i=new Image();i.onload=()=>r('LOADED '+i.naturalWidth);i.onerror=()=>j('error');i.src=u});
+        const get=async u=>{const r=await fetch(u);if(!r.ok)throw 'status '+r.status;return 'READ '+(await r.text()).length};
+        await t('handler present',async()=>typeof webkit!=='undefined'&&!!webkit.messageHandlers?.mihrabNative);
+        await t('bridge read',()=>webkit.messageHandlers.mihrabNative.postMessage({op:'read',path:${JSON.stringify(root.path + "/مثال.js")}}));
+        await t('control image in allowed root',()=>img(${JSON.stringify(res(at("مجلد", "صورة.svg")))}));
+        await t('image outside allowed root',()=>img(${JSON.stringify(res(at("سر.svg")))}));
+        await t('fetch outside allowed root',()=>get(${JSON.stringify(res(at("مثال.js")))}));
+        await t('fetch outside folder',()=>get(${JSON.stringify(res(at("رابط-للخارج", "log.txt")))}));
+        await t('workbench origin storage',async()=>{const f=document.createElement('iframe');f.src='mihrab-app://app/index.html';document.body.append(f);await new Promise(r=>setTimeout(r,1500));return f.contentWindow.localStorage.length});
+        api.postMessage(o)})()</script></body></html>`;
+      const o = await got; p.dispose(); return JSON.stringify(o); });
+    await check("fetch folder file from extension worker", async () => { const r = await fetch("mihrab-app://mihrab-file+.vscode-resource.vscode-cdn.net" + encodeURI(root.path) + "/%D9%85%D8%AB%D8%A7%D9%84.js"); return `status ${r.status} ${(await r.text()).length}`; });
     await check("markdown preview", async () => { await fs.writeFile(at("اقرأني.md"), bytes("# مرحبا بك في محراب\n\nهذه معاينة عربية.\n")); await vscode.commands.executeCommand("markdown.showPreview", at("اقرأني.md")); await sleep(11000); return "see frame log"; });
     await extensions();
   }
