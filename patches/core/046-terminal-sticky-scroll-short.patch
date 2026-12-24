@@ -1,0 +1,20 @@
+diff --git a/src/vs/workbench/contrib/terminalContrib/stickyScroll/browser/terminalStickyScrollOverlay.ts b/src/vs/workbench/contrib/terminalContrib/stickyScroll/browser/terminalStickyScrollOverlay.ts
+index 3cb0d6fe..e723a015 100644
+--- a/src/vs/workbench/contrib/terminalContrib/stickyScroll/browser/terminalStickyScrollOverlay.ts
++++ b/src/vs/workbench/contrib/terminalContrib/stickyScroll/browser/terminalStickyScrollOverlay.ts
+@@ -296,6 +296,15 @@ export class TerminalStickyScrollOverlay extends Disposable {
+ 		const isPartialCommand = !isFullTerminalCommand(command);
+ 		const rowOffset = !isPartialCommand && command.endMarker ? Math.max(buffer.viewportY - command.endMarker.line + 1, 0) : 0;
+ 		const maxLineCount = Math.min(this._rawMaxLineCount, Math.floor(xterm.rows * Constants.StickyScrollPercentageCap));
++
++		// A terminal of one or two rows has no room for a sticky line: the cap rounds down to
++		// zero. The overlay cannot have zero rows though, so it was still drawn as a single
++		// truncated line, which in a two row terminal covers the last line of output.
++		if (maxLineCount < 1) {
++			this._setVisible(false);
++			return;
++		}
++
+ 		const stickyScrollLineCount = Math.min(promptRowCount + commandRowCount - 1, maxLineCount) - rowOffset;
+ 		const isTruncated = stickyScrollLineCount < promptRowCount + commandRowCount - 1;
+ 

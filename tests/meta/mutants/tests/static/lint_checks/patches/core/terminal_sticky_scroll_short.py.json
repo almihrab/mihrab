@@ -1,0 +1,22 @@
+[
+  {
+    "id": "t349-patch-never-hidden",
+    "guardFile": "tests/static/lint_checks/patches/core/terminal_sticky_scroll_short.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.terminal_sticky_scroll_short",
+    "file": "patches/core/046-terminal-sticky-scroll-short.patch",
+    "old": "if (maxLineCount < 1) {",
+    "new": "if (maxLineCount < 0) {",
+    "expect": "التمريرُ اللاصق يُخفى في طرفيّةٍ أسطرُها []",
+    "why": "[T349] شرطٌ لا يتحقّق: يعود السطرُ اللاصق فوق ناتج طرفيّةٍ من سطرين."
+  },
+  {
+    "id": "t349-patch-wrong-variable",
+    "guardFile": "tests/static/lint_checks/patches/core/terminal_sticky_scroll_short.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.terminal_sticky_scroll_short",
+    "file": "patches/core/046-terminal-sticky-scroll-short.patch",
+    "old": "if (maxLineCount < 1) {",
+    "new": "if (xterm.rows < 1) {",
+    "expect": "لا تُخفي التمريرَ اللاصق بشرطٍ على maxLineCount وحده",
+    "why": "[T349] شرطٌ على عدد الأسطر لا على الحدّ: لا يتحقّق، ومِجَسُّ L2 لا يرى اسمَ المتغيّر."
+  }
+]

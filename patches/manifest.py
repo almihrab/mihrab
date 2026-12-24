@@ -141,6 +141,9 @@ APPLY_STEPS = [
     # ‏043 ⇐ المقترح م-٦٥ [QI-01]: مربّعُ البحث يفتح تحت الفأرة التي نقرت مركزَ الأوامر، وصندوقُ الإدخال ذو السجلّ يجعل عبارتَه الإرشاديّة
     # تلميحًا عند الفأرة: فبعد مهلة التلميح تظهر العبارةُ الظاهرةُ أصلًا مرّةً ثانيةً فوق أوّل خيار. التلميحُ الفارغ لا يُرسَم.
     ("diff", "patches/core/043-quick-input-placeholder-hover.patch", None),
+    # ‏046 ⇐ المقترح م-٧٣ [T349]: الأسطرُ اللاصقة أعلى الطرفيّة لا تتجاوز 40% من أسطرها. ففي طرفيّةٍ من سطرين يصير حدُّها صفرًا، ومع
+    # ذلك كان يُرسَم سطرٌ مقطوعٌ بـ«…» فوق آخر سطرٍ من الناتج (قِيس على هاتف). فإن كان الحدُّ صفرًا لا يُرسَم منها شيء.
+    ("diff", "patches/core/046-terminal-sticky-scroll-short.patch", None),
     # ‏047 ⇐ المقترح م-٧٤ [RTL-18]: لا تلميحَ عند الفأرة فوق كلمات السطر اليمينيّ. المسافةُ من الفأرة إلى النصّ كانت تُحسب من اليسار مهما كان
     # اتّجاهُ السطر: فالكلمةُ في سطرٍ قصير «فراغٌ بعيد»، وقربَ الحافّة اليسرى تلميحٌ زائد. دالّةٌ واحدةٌ للاتّجاهين مكانَ ثلاث نسخ، وبدايةُ السطر من عرض
     # المحتوى المتمرّر (‏`scrollWidth`) لا من عرض المحرّر: يختلفان حين يطول سطرٌ عنه.
@@ -428,6 +431,7 @@ DIFF_PROPOSED_TO = {
     "patches/core/041-content-widget-exact-rtl.patch": PROPOSED_MICROSOFT,
     "patches/core/042-terminal-hint-width.patch": PROPOSED_MICROSOFT,
     "patches/core/043-quick-input-placeholder-hover.patch": PROPOSED_MICROSOFT,
+    "patches/core/046-terminal-sticky-scroll-short.patch": PROPOSED_MICROSOFT,
     "patches/core/047-rtl-mouse-target-distance.patch": PROPOSED_MICROSOFT,
     "patches/core/048-web-shipped-language-pack.patch": PROPOSED_MICROSOFT,
     "patches/core/049-default-configuration-copy.patch": PROPOSED_MICROSOFT,
