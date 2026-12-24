@@ -16,15 +16,16 @@
 //     الحاليّة) عنصران بعرض السطر بعد التحديد وقبل الزخارف العاديّة كلّها، بهذا الترتيب وبلا z-index، وبلونهما في سمتَينا
 //     ‏[THM-01c-2] (ولونُ المنبع ‏`upstream` في ‏tests/static/editor_layer_stacks.json لو غابا منها) — تحت ألف نتيجةٍ وفوقها (حيث تفقد
 //     بقيّةُ النتائج zIndex)، وهو ما رتّبه عليه حارسُ L0.
-//   • ‏[THM-01b] ومع لون محرّرٍ مخصَّص (أسودُ في الداكنة وأبيضُ في الفاتحة): الطبقاتُ بالشفافيّة التي تكتبها أداةُ الألوان
-//     له (‏accent-color.js ‏editorCustomizations) — وشاهدُها امتدادُ الترحيب في الحزمة لا ملفُّ السمة. ‏[THM-01c-3] والشريطان
-//     كذلك: تكتبهما الأداةُ له، ومنطقةُ البحث على الأسود بيضاءُ خفيفة (لونٌ بديلٌ أفتح).
+//   • ‏[THM-01b] ومع لون محرّرٍ مخصَّص (أزرقُ داكنٌ في الداكنة، وأبيضُ ثمّ أصفرُ في الفاتحة): الطبقاتُ بالشفافيّة التي تكتبها أداةُ الألوان
+//     له (‏accent-color.js ‏editorCustomizations) — وشاهدُها أداةُ الألوان في الحزمة مع ملفّ السمة. ‏[THM-01c-3] والشريطان
+//     كذلك: تكتبهما الأداةُ له، وشريطُ السطر على الأصفر بلونٍ بديل: أبيضُ أكثفُ من لون السمة ‏[THM-01c-5].
 // لا حكمَ بالبكسل: اللقطاتُ للعين وحدها (تُحفَظ ويُقال مسارُها). ولا طرفيّةَ ولا مقارنةَ هنا — ألوانُهما يقيسها L0، وشفافيّاتُ
 // المحرّر المخصَّص يقيسها اختبارُ الوحدة (‏accent-color.test.js).
 //
 // ## الشاهدُ الموجبُ أوّلًا
-// إن لم يكن متغيّرُ ‏--vscode-editor-selectionBackground قيمةَ السمة في المصدر فالحزمةُ أقدمُ منه: فجوةٌ معلَنة لا فشل،
-// ولا يُقرأ ما بعدها.
+// ‏[THM-01c-5] قبل أوّل نافذةٍ يُقارَن ما في الحزمة بالمصدر في الألوان المقيسة: ملفُّ السمة، ومع محرّرٍ مخصَّص ما تكتبه أداةُ
+// الألوان التي فيها لهذا المحرّر. فإن اختلفا فالحزمةُ من مصدرٍ آخر: فجوةٌ معلَنة تقول ما اختلف، ولا تُفتح نافذةٌ لهذا القياس. وإن اتّفقا ولم يصل لونُ المحرّر
+// والتحديد إلى المحرّر ففشل، ولا يُقرأ ما بعده.
 //
 // الاستعمال: node tests/runtime/editor_layers.live.mjs [--keep] [--port N] [--exe D:/…/Mihrab.exe]
 // خرج 0 = القياسُ تمّ (نجاحًا أو بفجوةٍ **معلَنة**) · 1 = تأكيدٌ فشل · 2 = خطأ تشغيليّ.
@@ -75,38 +76,55 @@ const BANDS_UPSTREAM = JSON.parse(readFileSync(join(ROOT, "tests", "static", "ed
 const BAND_SCOPE = "editor.findRangeHighlightBackground", BAND_RANGE = "editor.rangeHighlightBackground";
 const SHOTS = join(tmpdir(), "mihrab-thm01-shots");
 // ‏[THM-01b] ما يكتبه لونُ المحرّر المخصَّص يُحسب بالوحدة نفسِها (فيُثبت القياسُ أنّ ما تكتبه الأداةُ يصل المحرّرَ ويُرسَم، لا
-// أنّ الشفافيّةَ صائبة — ذلك لاختبار الوحدة). محرّرٌ أسودُ في الداكنة: الطبقاتُ الثلاث المقيسةُ تبعد عن السمة أكثرَ من تسامح
-// المقارنة (‎±0.01‎). وفي الفاتحة لا محرّرَ يُبعدها كلَّها (قِيس على الشبكة): الأبيضُ يُبعد بقيّةَ النتائج وحدها (‎9‎ بايتات)، ويُقال
-// في السجلّ أيُّ الفحوص يميّز قيمتَنا عن السمة.
+// أنّ الشفافيّةَ صائبة — ذلك لاختبار الوحدة). في الداكنة ‎#000033‎: الطبقاتُ الخمس المقيسةُ تبعد عليه عن
+// السمة أكثرَ من تسامح المقارنة (‎±0.01‎) — وعلى الأسود لا يبعد شريطُ السطر. وفي الفاتحة لا محرّرَ يُبعدها كلَّها (قِيس على
+// الشبكة): الأبيضُ يُبعد بقيّةَ النتائج (‎9‎ بايتات)، ونطاقَ البحث بالكاد (‎3‎ بايتات: لا يُشترط)، ولونُ شريط السطر عليه لونُ السمة
+// نفسُه. ‏[THM-01c-5] فالأصفرُ معه: تكتب الأداةُ شريطَ السطر عليه بلونٍ بديل وتخفّف نطاقَ البحث.
+// و‏`tells` ما اختير المحرّرُ ليميّزه عن السمة: إن لم يعد يميّزه توقّف المجسُّ قبل أوّل نافذةٍ بخطأٍ تشغيليّ، لا بنجاحٍ لا يقيس شيئًا.
 const ACCENT = createRequire(import.meta.url)(join(ROOT, "extensions", "mihrab-welcome", "accent-color.js"));
-const CUSTOM = { dark: "#000000", light: "#FFFFFF" };
+const LAYERS = ["editor.selectionBackground", "editor.inactiveSelectionBackground", "editor.findMatchHighlightBackground"];
+const CUSTOM = [
+  { side: "dark", editor: "#000033", tag: "dark-custom", tells: [...LAYERS, BAND_SCOPE, BAND_RANGE] },
+  { side: "light", editor: "#FFFFFF", tag: "light-custom", tells: ["editor.findMatchHighlightBackground"] },
+  { side: "light", editor: "#FFFF00", tag: "light-yellow", tells: [BAND_SCOPE, BAND_RANGE] },
+];
+// كلُّ ما يُقارَن هنا بما يُرسَم: فرقُ الحزمة عن المصدر في غيرها لا يُسقط القياس. (من يقيس مفتاحًا جديدًا يضيفه.)
+const MEASURED = ["editor.background", "editor.foreground", ...LAYERS, "editor.findMatchBackground", "editor.findMatchBorder",
+  "editor.findMatchHighlightForeground", BAND_SCOPE, BAND_RANGE];
 mkdirSync(SHOTS, { recursive: true });
 
-/**
- * هل سمةُ الحزمة هي سمةُ المصدر؟ يفرّق «الحزمةُ أقدمُ من المصدر» (فجوة) عن «السمةُ لم تُطبَّق في حزمةٍ تحملها» (فشل).
- * المقارنةُ بالمحتوى لا بالنصّ: البناءُ يصغّر JSON الامتدادات. ‏null إن لم يوجد الملفّ في الحزمة.
- */
-function bundleMatches(theme) {
-  const f = join(dirname(EXE), "resources", "app", "extensions", "mihrab-themes", "themes", theme.file);
-  if (!existsSync(f)) return null;
-  // مرتَّبةً بالمفتاح وبحروفٍ كبيرة: لا يتعلّق الحكمُ بترتيب المصغِّر ولا بحالة حروف الهكس.
-  const norm = (o) => JSON.stringify(Object.keys(o).sort().map((k) => [k, String(o[k]).toUpperCase()]));
-  try { return norm(JSON.parse(readFileSync(f, "utf8")).colors) === norm(theme.colors); }
-  catch { return null; }
+/** ما اختلف من الألوان المقيسة: ‏«مفتاح: الحزمة ↔ المصدر»، أو نصٌّ فارغ. القيمُ لا النصّ: البناءُ يصغّر JSON، وحالةُ حروف الهكس لا تعني. */
+function colorDiff(bundle, source) {
+  const v = (o, k) => (o[k] ? String(o[k]).toUpperCase() : "غائب");
+  return MEASURED.filter((k) => v(bundle, k) !== v(source, k)).map((k) => `${k}: ${v(bundle, k)} ↔ ${v(source, k)}`).join(" · ");
 }
 
 /**
- * ‏[THM-01b] ومع محرّرٍ مخصَّص: هل امتدادُ الترحيب في الحزمة يكتب الطبقات؟ ‏true يحملها، ‏false أقدمُ منها، ‏null لا امتدادَ فيها.
+ * لِمَ لا يُقاس المصدرُ على هذه الحزمة؟ نصُّ الفجوة، أو ‏null إن كان ما فيها ما في المصدر. يفرّق «الحزمةُ من مصدرٍ آخر» (فجوة)
+ * عن «لم يُطبَّق ما تحمله» (فشل). ‏[THM-01c-5] ومع محرّرٍ مخصَّص يُسأل ‏accent-color.js الذي فيها عمّا يكتبه له: بالمُخرَج لا بنصٍّ
+ * في الملفّ، فحزمةٌ تكتب الشريطين بقواعدَ أقدمَ فجوة.
  */
-function welcomeMatches() {
-  const f = join(dirname(EXE), "resources", "app", "extensions", "mihrab-welcome", "accent-color.js");
-  if (!existsSync(f)) return null;
-  // نصّان يبقيان بعد التصغير (اسما مفتاحين لا اسما دالّتين — مراجعةُ الشيفرة): لا يكتبهما امتدادُ الترحيب قبل الطبقات، ولا قبل
-  // الشريطين ‏[THM-01c-3] (إطارُ منطقة البحث في ‏BAND_BORDERS) — فحزمةٌ أقدمُ فجوةٌ لا فشل (مراجعةُ الاختبارات).
+function bundleGap(theme, side, custom, wrote) {
+  const ext = join(dirname(EXE), "resources", "app", "extensions");
+  const themeFile = join(ext, "mihrab-themes", "themes", theme.file);
+  if (!existsSync(themeFile)) return "لا سمةَ محرابٍ في الحزمة تُقارَن";
+  let shippedTheme;
+  try { shippedTheme = JSON.parse(readFileSync(themeFile, "utf8")).colors; }
+  catch (e) { throw new Operational(`سمةُ الحزمة لا تُقرأ (‏${theme.file}): ${e.message}`); }
+  const td = colorDiff(shippedTheme, theme.colors);
+  if (td) return `الحزمةُ من مصدرٍ آخر، سمتُها تخالف المصدر (الحزمة ↔ المصدر): ${td}`;
+  if (!custom) return null;
+  const tool = join(ext, "mihrab-welcome", "accent-color.js");
+  if (!existsSync(tool)) return "لا أداةَ ألوانٍ في الحزمة (‏accent-color.js)";
+  let theirs;
   try {
-    const src = readFileSync(f, "utf8");
-    return ['"editor.wordHighlightStrongBackground"', '"editor.findRangeHighlightBorder"'].every((s) => src.includes(s));
-  } catch { return null; }
+    const m = createRequire(import.meta.url)(tool);
+    // أقدمُ من الطبقات: لا دالّةَ أو لا سمتين بهذا الشكل.
+    if (typeof m.editorCustomizations !== "function" || !m.THEMES?.[side]) return "الحزمةُ من مصدرٍ أقدم: أداةُ الألوان فيها لا تكتب الطبقات";
+    theirs = m.editorCustomizations(custom, m.THEMES[side]);
+  } catch (e) { throw new Operational(`أداةُ الألوان في الحزمة لا تعمل (‏accent-color.js): ${e.message}`); }
+  const d = colorDiff(theirs, wrote);
+  return d ? `الحزمةُ من مصدرٍ آخر، تكتب أداتُها لهذا المحرّر غيرَ ما يكتبه المصدر (الحزمة ↔ المصدر): ${d}` : null;
 }
 
 /** يُنهي شجرةَ العمليّة كلَّها وينتظر خروجَها: بقيّةٌ منها كانت ستُمسك المنفذَ فيتّصل التشغيلُ التالي بنافذتها [TST-09]. */
@@ -270,15 +288,23 @@ async function shot(cdp, name) {
   } catch (e) { log(`تعذّرت اللقطة: ${e.message}`); }
 }
 
-async function measure(theme, tag, custom = "") {
+/** ما تكتبه الأداةُ من المصدر لهذا المحرّر، والطبقاتُ المقيسةُ التي تبعد قيمتُها فيه عن السمة: غيرُها لا يميّز القياسُ فيه بينهما. */
+function planCustom({ side, editor, tells: must }) {
+  const theme = THEMES[side === "dark" ? 0 : 1];
+  const wrote = ACCENT.editorCustomizations(editor, ACCENT.THEMES[side]);
+  const themed = (k) => theme.colors[k] || BANDS_UPSTREAM[k]?.[side];
+  const tells = [...LAYERS, BAND_SCOPE, BAND_RANGE].filter((k) => wrote[k] && !same(wrote[k], themed(k)));
+  const mute = must.filter((k) => !tells.includes(k));
+  if (mute.length) throw new Operational(`محرّر ${editor} (‏${side}): ما تكتبه الأداةُ صار كلون السمة أو غاب، فلا يميّزه القياس: `
+    + `${mute.map((k) => `${k} ${wrote[k] || "غائب"} ↔ ${themed(k)}`).join(" · ")}. تغيّرت السمةُ أو الأداة: راجع التغييرَ أوّلًا، فإن كان مقصودًا فاختر محرّرًا آخر في CUSTOM`);
+  return { theme, wrote, tells };
+}
+
+async function measure({ theme, tag, custom = "", wrote = {}, tells = [], why }) {
   const side = theme.file.includes("dark") ? "dark" : "light";
-  const wrote = custom ? ACCENT.editorCustomizations(custom, ACCENT.THEMES[side]) : {};
   const name = custom ? `${theme.label} · محرّر ${custom}` : theme.label;
-  // الطبقاتُ المقيسةُ هنا التي تبعد قيمتُنا فيها عن السمة: بلا واحدةٍ منها لا يميّز القياسُ ما كتبته الأداةُ عن السمة.
-  const tells = ["editor.selectionBackground", "editor.inactiveSelectionBackground", "editor.findMatchHighlightBackground"]
-    .filter((k) => wrote[k] && !same(wrote[k], theme.colors[k]));
-  if (custom && !tells.length) throw new Operational(`[${name}] لا طبقةَ مقيسةً تبعد عن السمة — اختر محرّرًا آخر`);
   if (custom) log(`[${name}] يميّز قيمتَنا عن السمة: ${tells.join(" · ")}`);
+  if (why) { gap(`[${name}] شاهدُ الحزمة`, `${why}؛ ولا يُقاس عليها`); return; }
   const c = { ...theme.colors, ...wrote };
   const tmp = mkdtempSync(join(tmpdir(), "mihrab-thm01-"));
   const userData = join(tmp, "user-data"), ws = join(tmp, "مساحة");
@@ -322,12 +348,8 @@ async function measure(theme, tag, custom = "") {
 
     if (!same(r0.vars.bg, c["editor.background"]) || !same(r0.vars.sel, c["editor.selectionBackground"])) {
       const seen = `المحرّر ${r0.vars.bg} والتحديد ${r0.vars.sel}، والمصدر ${c["editor.background"]} و${c["editor.selectionBackground"]}`;
-      const m = custom ? welcomeMatches() : bundleMatches(theme);
-      // ومع محرّرٍ مخصَّص: الشاهدُ امتدادُ الترحيب في الحزمة (يحمل الطبقات أو لا) لا ملفُّ السمة.
-      const what = custom ? ["امتدادُ الترحيب في الحزمة يحمل الطبقات ولم تُطبَّق", "امتدادُ الترحيب في الحزمة أقدمُ من الطبقات", "لا امتدادَ ترحيبٍ في الحزمة"]
-        : ["سمةُ الحزمة هي سمةُ المصدر ولم تُطبَّق", "سمةُ الحزمة غيرُ سمة المصدر: الحزمةُ أقدمُ منه", "لا سمةَ في الحزمة تُقارَن"];
-      if (m === true) ok(false, `[${name}] شاهدُ السمة`, `${seen} — ${what[0]}`);
-      else gap(`[${name}] شاهدُ السمة`, `${seen} — ${m === false ? what[1] : what[2]}؛ ولا يُقرأ ما بعده`);
+      // ثبت قبل الإطلاق أنّ الحزمةَ تحمل ما في المصدر.
+      ok(false, `[${name}] شاهدُ السمة`, `${seen} — الحزمةُ تحمل هذه الألوان ولم تُطبَّق`);
       return;
     }
     ok(true, `[${name}] شاهدُ السمة: المحرّرُ والتحديدُ ${custom ? "بما كتبته الأداة" : "بقيم المصدر"}`);
@@ -435,13 +457,14 @@ async function measure(theme, tag, custom = "") {
 
 (async () => {
   log(`الحزمة: ${EXE}`);
-  await measure(THEMES[0], "dark");
-  await measure(THEMES[1], "light");
-  // ‏[THM-01b] لونُ محرّرٍ مخصَّص: الطبقاتُ بالشفافيّة التي كتبتها الأداةُ له.
-  await measure(THEMES[0], "dark-custom", CUSTOM.dark);
-  await measure(THEMES[1], "light-custom", CUSTOM.light);
+  // سمتا المصدر، ثمّ ‏[THM-01b] لونُ محرّرٍ مخصَّص: الطبقاتُ بالشفافيّة التي تكتبها الأداةُ له. وتُحسب الخطّةُ وفجواتُها كلُّها قبل
+  // أوّل نافذة: خطأٌ تشغيليٌّ متأخّرٌ كان سيحجب فشلًا سُجّل قبله.
+  const runs = [{ theme: THEMES[0], tag: "dark", side: "dark" }, { theme: THEMES[1], tag: "light", side: "light" },
+    ...CUSTOM.map((x) => ({ tag: x.tag, side: x.side, custom: x.editor, ...planCustom(x) }))]
+    .map((x) => ({ ...x, why: bundleGap(x.theme, x.side, x.custom, x.wrote) }));
+  for (const x of runs) await measure(x);
   console.log(`\n${passed} نجح · ${gaps} فجوة معلَنة · ${failed} فشل`);
-  // لا قياسَ أصلًا ليس نجاحًا: أربعةُ قياساتٍ (سمتان، ومحرّرٌ مخصَّصٌ في كلٍّ) كلُّها فجواتٌ تخرج بـ2.
+  // لا قياسَ أصلًا ليس نجاحًا: خمسةُ قياساتٍ (سمتان، وثلاثةُ محرّراتٍ مخصَّصة) كلُّها فجواتٌ تخرج بـ2.
   process.exit(failed ? 1 : passed === 0 ? 2 : 0);
 })().catch(e => {
   console.error(`❌ خطأٌ تشغيليّ: ${e instanceof Operational ? e.message : e.stack || e.message}`);
