@@ -5,7 +5,7 @@
 الفحصان يبنيان الموقعَ في مجلّدٍ مؤقّت (‏`MIHRAB_SITE_OUT`) ويمشيان مخرَجَه، فلا يعلنان ما يقرؤه المولِّد
 من `site/` في `reads`.
 
-منقولان من نقطة الدخول كما هما [TST-04]. يكتشفهما L0 (‏`_discover`) بلا سطرِ استيراد.
+منقولان من نقطة الدخول [TST-04]، ويقرأ الثاني `src` سمةً بحدِّها وبقيمة، لا `data-src` ولا `src=""`. يكتشفهما L0 (‏`_discover`) بلا سطرِ استيراد.
 تشغيلُهما وحدَهما: ‏`python tests/static/lint_patchers.py --module site.build` (ثانيتان، يبني الموقعَ مرّتين)،
 و`--where site/build.py` يسردهما.
 """
@@ -75,6 +75,9 @@ def _site_output_has_no_inline_script():
         "‏site/build.py يخرج بـ" + str(r.returncode) + " — لا مخرَجَ يُفحَص [WEB-10]")
 
     OPEN = _re.compile(r"<script\b([^>]*)>", _re.IGNORECASE)
+    # السمةُ بحدِّها وبقيمة: ‏`data-src` ليست `src`، و`src=""` لا تجلب شيئًا — وكلاهما سكربتٌ داخليّ.
+    SRC = _re.compile(r"""(?:^|\s)src\s*=\s*(?:"\s*[^"\s]|'\s*[^'\s]|[^"'\s>])""", _re.IGNORECASE)
+    ISLAND = _re.compile(r"""(?:^|\s)type\s*=\s*["']application/json""", _re.IGNORECASE)
     bad, seen = [], 0
     for base, dirs, files in os.walk(out):
         dirs[:] = [d for d in dirs if d not in (".git", "dl")]
@@ -86,9 +89,7 @@ def _site_output_has_no_inline_script():
             for m in OPEN.finditer(text):
                 attrs = m.group(1)
                 seen += 1
-                if "src=" in attrs:
-                    continue
-                if _re.search(r'type\s*=\s*["\']application/json', attrs, _re.IGNORECASE):
+                if SRC.search(attrs) or ISLAND.search(attrs):
                     continue
                 line = text[:m.start()].count("\n") + 1
                 bad.append(f"{rel}:{line}")

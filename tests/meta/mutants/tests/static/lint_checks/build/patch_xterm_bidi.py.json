@@ -20,6 +20,66 @@
     "why": "[DR-08] مرقِّعُ xterm يقبل مِرساةً وقعت مرّتين، فتُرقَّع في غير موضعها أو مرّتين."
   },
   {
+    "id": "tst04-xterm-anchor-missing-accepted",
+    "guardFile": "tests/static/lint_checks/build/patch_xterm_bidi.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_xterm_bidi",
+    "file": "build/patch_xterm_bidi.py",
+    "old": "        if n != 1:",
+    "new": "        if n > 1:",
+    "expect": "غائبة» (خرج بـ0)",
+    "why": "[DR-08] مرقِّعُ xterm يقبل حزمةً بلا مِرساة، فيقول «رُقّعت» ونصفُ الحساب على حاله."
+  },
+  {
+    "id": "tst04-xterm-anchor-unlisted",
+    "guardFile": "tests/static/lint_checks/build/patch_xterm_bidi.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_xterm_bidi",
+    "file": "build/patch_xterm_bidi.py",
+    "old": "(\"رسمُ العلامة\", MARK_STYLE_OLD, MARK_STYLE_NEW))",
+    "new": ")",
+    "expect": "البديلُ الغائب: ['MARK_STYLE_NEW']",
+    "why": "[DR-08] مِرساةٌ تسقط من قائمة الترقيع وثابتاها باقيان: يقول المرقِّعُ «رُقّعت» وموضعُها على حاله."
+  },
+  {
+    "id": "tst04-xterm-anchor-without-new",
+    "guardFile": "tests/static/lint_checks/build/patch_xterm_bidi.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_xterm_bidi",
+    "file": "build/patch_xterm_bidi.py",
+    "old": "MARK_STYLE_OLD = (",
+    "new": "TAIL_OLD = \"x\"\nMARK_STYLE_OLD = (",
+    "expect": "TAIL_OLD بلا TAIL_NEW",
+    "why": "[DR-08] ثابتُ مِرساةٍ يُضاف بلا بديله: لا موضعَ يُرقَّع له، فتسمّيه الرسالةُ بدل خطأ سمةٍ لا يدلّ على السبب."
+  },
+  {
+    "id": "tst04-xterm-no-package-json-refused",
+    "guardFile": "tests/static/lint_checks/build/patch_xterm_bidi.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_xterm_bidi",
+    "file": "build/patch_xterm_bidi.py",
+    "old": "        version = SUPPORTED_VERSION + \" (غيرُ معلَن)\"\n",
+    "new": "        fail(\"لا package.json\")\n",
+    "expect": "بلا package.json",
+    "why": "[DR-08] مرقِّعُ xterm يرفض شجرةَ الويب الثابتة لأنّها تُشحَن بلا package.json، فيقف بناؤها."
+  },
+  {
+    "id": "tst04-xterm-repatch",
+    "guardFile": "tests/static/lint_checks/build/patch_xterm_bidi.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_xterm_bidi",
+    "file": "build/patch_xterm_bidi.py",
+    "old": "    if MARK in src:",
+    "new": "    if False:",
+    "expect": "يرفض حزمةً رقّعها سلفًا",
+    "why": "[DR-08] مرقِّعُ xterm لا يتخطّى حزمةً رقّعها، فيفشل بناءٌ ثانٍ على الشجرة نفسِها."
+  },
+  {
+    "id": "tst04-xterm-version-prefix",
+    "guardFile": "tests/static/lint_checks/build/patch_xterm_bidi.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_xterm_bidi",
+    "file": "build/patch_xterm_bidi.py",
+    "old": "        if version != SUPPORTED_VERSION:",
+    "new": "        if version != SUPPORTED_VERSION and not version.startswith(SUPPORTED_VERSION):",
+    "expect": "إصدارٌ لم يُقَس",
+    "why": "[DR-08] مرقِّعُ xterm يقبل إصدارًا يبدأ بالإصدار المقيس، فيرقّع نصًّا مصغَّرًا لم يُقرأ."
+  },
+  {
     "id": "tst04-xterm-version-unpinned",
     "guardFile": "tests/static/lint_checks/build/patch_xterm_bidi.py",
     "guard": "python tests/static/lint_patchers.py --module build.patch_xterm_bidi",
@@ -28,6 +88,16 @@
     "new": "        if False:",
     "expect": "التثبيتُ معلَنٌ ولا يُطبَّق",
     "why": "[DR-08] مرقِّعُ xterm لا يقارن الإصدارَ المثبَّت، فيرقّع نصًّا مصغَّرًا من نسخةٍ أخرى تبدّلت أسماؤه."
+  },
+  {
+    "id": "tst04-xterm-writes-before-refusing",
+    "guardFile": "tests/static/lint_checks/build/patch_xterm_bidi.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_xterm_bidi",
+    "file": "build/patch_xterm_bidi.py",
+    "old": "        n = src.count(anchor)\n",
+    "new": "        io.open(lib, \"w\", encoding=\"utf-8\", newline=\"\").write(HELPER + src)\n        n = src.count(anchor)\n",
+    "expect": "كتب فيها قبل الخروج",
+    "why": "[DR-08] مرقِّعُ xterm يكتب قبل أن يعدّ المراسي، فتبقى حزمةٌ نصفُ مرقَّعةٍ بعد رفضها ويتخطّاها التشغيلُ التالي."
   },
   {
     "id": "plan-xterm-row-dropped",
@@ -48,5 +118,15 @@
     "new": "\tdirection: ltr;\n}\n.monaco-workbench[dir=\"rtl\"] .xterm-rows > div {",
     "expect": "عادت تفرض",
     "why": "إعادةُ فرض اليساريّة على الطرفيّة هي الحالةُ التي كانت قائمةً قبل [DR-08] — لا حالةٌ مخترَعة. وتُقاس هنا لأنّ سقوطَها لا يرمي خطأً ولا يكسر بناءً."
+  },
+  {
+    "id": "tst04-xterm-row-plaintext-lost",
+    "guardFile": "tests/static/lint_checks/build/patch_xterm_bidi.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_xterm_bidi",
+    "file": "patches/mihrab-rtl.css",
+    "old": ".xterm-rows > div {\n\tunicode-bidi: plaintext;",
+    "new": ".xterm-rows > div {\n\tunicode-bidi: normal;",
+    "expect": "ناقصٌ من الورقة: unicode-bidi: plaintext للصفّ",
+    "why": "[DR-08] صفوفُ الطرفيّة تفقد `unicode-bidi: plaintext` وقواعدُ أخرى في الورقة تحملها، فلا يُرسى السطرُ العربيّ يمينًا والرقعةُ تقلب حسابَه."
   }
 ]

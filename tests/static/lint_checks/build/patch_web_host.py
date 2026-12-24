@@ -32,9 +32,7 @@ def _branding_web_icons():
     assert srcs, "build/patch_web_host.py: لا أيقونات في MANIFEST"
     assert {n for n, _s in B.BRANDING_WEB_ICONS} == {"favicon.ico"} | srcs, \
         f"BRANDING_WEB_ICONS {sorted(n for n, _s in B.BRANDING_WEB_ICONS)} ≠ favicon.ico + أيقونات manifest {sorted(srcs)}"
-    code = "\n".join(ln for ln in body.splitlines() if not ln.lstrip().startswith("#"))
-    assert re.search(r"(?m)^\s+for name, src in ICONS:\s*$", code), \
-        "build/patch_web_host.py: حلقةُ النسخ لا تمرّ على ICONS كلِّه (`for name, src in ICONS:`)"
+    # ومرورُ حلقتَي الكتابة والفحص على ICONS كلِّه يُقاس بتشغيلهما على شجرةٍ وهميّة في `_web_server_identity`.
     for name, src in B.BRANDING_WEB_ICONS:
         p = os.path.join(ROOT, src)
         assert os.path.isfile(p), f"أيقونةُ الويب {name}: مصدرُها {src} مفقود"

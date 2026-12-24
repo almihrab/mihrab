@@ -3,7 +3,7 @@
 `releaseNotesBaseUrl` من الهويّة، والقاعدةُ `notes` تحت الموقع في urls.json، والمولِّدُ يبنيها، والمصدرُ في `release-notes/`
 بالاسم الذي يطلبه المحرِّر، وللإصدار المثبَّت ملاحظاتُه. اسمُ الوحدة اسمُ الميزة لا رقمُها (انظر `__init__.py`).
 
-منقولٌ من نقطة الدخول كما هو [TST-04]. يكتشفه L0 (‏`_discover`) بلا سطرِ استيراد.
+منقولٌ من نقطة الدخول [TST-04]، ويُطلب كلُّ سطرٍ مضافٍ في ملفّه من الرقعة بلا تعليقات، بدل عدِّ الاسم. يكتشفه L0 (‏`_discover`) بلا سطرِ استيراد.
 تشغيلُه وحدَه: ‏`python tests/static/lint_patchers.py --module patches.core.release_notes_source` (ثانية)، و`--where patches/core/036-release-notes-source.patch` يسرده.
 """
 import os
@@ -47,12 +47,26 @@ def _release_notes_contract_holds():
     # تسميتُه فيها وحدَها لمرّ كلُّ شيء: الحارسُ أخضر، والرقعةُ تُطبَّق نظيفةً، والبناءُ
     # ينجح — ويقرأ المستخدِمُ ملاحظاتِ إصدارِ Visual Studio Code كما كان.
     patch = _read(os.path.join(ROOT, "patches", "core", "036-release-notes-source.patch"))
-    assert patch.count("releaseNotesBaseUrl") >= 2, (
-        "رقعةُ ‎036‎ لا تذكر `releaseNotesBaseUrl` في موضعَيه (حقلُ الهويّة وقراءتُه في المحرِّر) — "
-        "المفتاحُ مكتوبٌ في الهويّة ولا أحدَ يقرؤه")
-    assert "mainWindow" in patch or "ownerDocument" in patch, (
-        "رقعةُ ‎036‎ لا تقرأ اتّجاهَ القشرة — مستندُ الـwebview مستقلٌّ ولا يرث `dir`، "
-        "فالوثيقةُ العربيّةُ تُصيَّر يساريّة")
+    # الأسطرُ المضافةُ وحدَها، ملفًّا ملفًّا وبلا تعليقات: الاسمُ في تعليقٍ أو سطرِ استيرادٍ لا يقرأ شيئًا.
+    added = {}
+    for part in _re.split(r"(?m)^diff --git ", patch)[1:]:
+        added[part.split(" b/", 1)[1].split("\n", 1)[0]] = "\n".join(
+            ln[1:].strip() for ln in part.splitlines()
+            if ln.startswith("+") and not ln.startswith("+++") and not ln[1:].lstrip().startswith(("//", "*", "/*")))
+    _ts, _ed = "src/vs/base/common/product.ts", "src/vs/workbench/contrib/update/browser/releaseNotesEditor.ts"
+    for rel, line, why in (
+            (_ts, "readonly releaseNotesBaseUrl?: string;", "المفتاحُ مكتوبٌ في الهويّة ولا حقلَ له في المنبع"),
+            (_ed, "const baseUrl = this._productService.releaseNotesBaseUrl ??",
+             "النصُّ يُجلب من المنبع لا من موقع محراب"),
+            (_ed, "return URI.parse(this._productService.releaseNotesBaseUrl ??",
+             "الصورُ والروابطُ النسبيّةُ في الملاحظات تُطلب من خادم المنبع"),
+            (_ed, "const shell = this._currentReleaseNotes?.webview.container.ownerDocument.documentElement",
+             "لا يُقرأ اتّجاهُ القشرة، ومستندُ الـwebview مستقلٌّ لا يرث `dir`"),
+            (_ed, "const direction = shell.dir === 'rtl' ? 'rtl' : 'ltr';", "اتّجاهُ القشرة لا يبلغ الوثيقة"),
+            (_ed, '<html dir="${direction}"', "الوثيقةُ العربيّةُ تُصيَّر يساريّة")):
+        assert line in added.get(rel, ""), (
+            f"رقعةُ ‎036‎ لا تضيف `{line}` في {rel} — {why}؛ وإن أُعيدت صياغتُه عمدًا فحدِّث النصَّ في "
+            "tests/static/lint_checks/patches/core/release_notes_source.py")
 
     site_root = _urls_mod().load()["site"]
     assert base == site_root + "notes", (

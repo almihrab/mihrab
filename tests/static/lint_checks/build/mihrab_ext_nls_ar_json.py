@@ -2,9 +2,10 @@
 """‏`build/mihrab_ext_nls_ar.json`: تكميليُّ بيانات الامتدادات العربيّ JSON صالحٌ بلا مفاتيحَ مكرّرة، قيمُه نصوصٌ عربيّة
 تكافئ الإنجليزيّةَ في الحوامل والبنية وحرفِ الاختصار، والحقنُ (‏`build/patch_extension_nls.py`) يشير إليه.
 
-منقولٌ من نقطة الدخول كما هو [TST-04]. يكتشفه L0 (‏`_discover`) بلا سطرِ استيراد.
+منقولٌ من نقطة الدخول [TST-04]، ووصلُ الحقن يُقرأ من شجرة الصياغة: الاسمُ نصٌّ في الشيفرة لا ذكرٌ في وثيقة. يكتشفه L0 (‏`_discover`) بلا سطرِ استيراد.
 تشغيلُه وحدَه: ‏`python tests/static/lint_patchers.py --module build.mihrab_ext_nls_ar_json` (ثانية)، و`--where build/mihrab_ext_nls_ar.json` يسرده.
 """
+import ast
 import json
 import os
 
@@ -53,6 +54,8 @@ def _ext_nls_supplement():
         # تكافؤ حرف اختصار && (mnemonic) كما في حارس النواة _ar_supplement.
         assert {c.lower() for c in mnem.findall(en)} == {c.lower() for c in mnem.findall(ar)}, \
             f"اختلّ حرف اختصار && بين الإنجليزيّة والعربيّة: {en!r}"
-    # الحقن يجب أن يشير إلى اسم الملفّ التكميليّ (وإلّا فالوصل مقطوع).
-    inj_src = _read(os.path.join(BUILD, "patch_extension_nls.py"))
-    assert "mihrab_ext_nls_ar.json" in inj_src, "patch_extension_nls.py لا يشير إلى الملفّ التكميليّ"
+    # الحقن يجب أن يسمّي الملفّ التكميليّ (وإلّا فالوصل مقطوع) — نصًّا قائمًا بذاته في الشيفرة، لا ذكرًا في وثيقةٍ أو تعليق.
+    inj = ast.parse(_read(os.path.join(BUILD, "patch_extension_nls.py")))
+    assert any(isinstance(n, ast.Constant) and n.value == "mihrab_ext_nls_ar.json" for n in ast.walk(inj)), (
+        "build/patch_extension_nls.py لا يشير إلى الملفّ التكميليّ `mihrab_ext_nls_ar.json` في شيفرته — فتبقى أوصافُ "
+        "الإضافات بلا ترجمتنا التكميليّة؛ وإن أُعيدت صياغتُه عمدًا فحدِّث الفحصَ في tests/static/lint_checks/build/mihrab_ext_nls_ar_json.py")

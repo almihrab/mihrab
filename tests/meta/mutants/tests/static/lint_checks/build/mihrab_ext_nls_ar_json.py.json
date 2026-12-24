@@ -28,5 +28,15 @@
     "new": "المقتطف المستعمل عند إضافة صوت إلى Markdown. يمكن لهذا المقتطف استعمال المتغيّرات التالية:\\n- `src` —",
     "expect": "اختلال حوامل",
     "why": "[TST-04] الترجمةُ تُسقط حاملَ ${src} من وصف مقتطف الصوت، فيرى المستخدمُ اسمَ متغيّرٍ لا يعمل."
+  },
+  {
+    "id": "tst04-ext-supp-unread",
+    "guardFile": "tests/static/lint_checks/build/mihrab_ext_nls_ar_json.py",
+    "guard": "python tests/static/lint_patchers.py --module build.mihrab_ext_nls_ar_json",
+    "file": "build/patch_extension_nls.py",
+    "old": "os.path.dirname(os.path.abspath(__file__)), \"mihrab_ext_nls_ar.json\")",
+    "new": "os.path.dirname(os.path.abspath(__file__)), \"mihrab_ext_nls.json\")",
+    "expect": "لا يشير إلى الملفّ التكميليّ",
+    "why": "[TST-04] الحقنُ يفتح ملفًّا آخر ووثيقتُه ما زالت تسمّي التكميليّ: تسقط ترجماتُه كلُّها."
   }
 ]

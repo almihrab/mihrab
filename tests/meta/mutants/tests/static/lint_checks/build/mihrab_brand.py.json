@@ -1,5 +1,15 @@
 [
   {
+    "id": "tst04-brand-bake-imported-unused",
+    "guardFile": "tests/static/lint_checks/build/mihrab_brand.py",
+    "guard": "python tests/static/lint_patchers.py --module build.mihrab_brand",
+    "file": "build/bake_nls_arabic.py",
+    "old": "out, nb = brand.rebrand(ar if ar else default_messages[idx])",
+    "new": "out, nb = (ar if ar else default_messages[idx]), 0",
+    "expect": "build/bake_nls_arabic.py يستورد التطبيع ولا يستدعي منه: rebrand",
+    "why": "[TST-04] الخَبزُ يستورد وحدةَ التطبيع ولا يستدعيها، واسمُ العدّاد `rebranded` باقٍ في نصّه: يتسرّب اسمُ التوزيعة الأمّ."
+  },
+  {
     "id": "tst04-brand-bake-unwired",
     "guardFile": "tests/static/lint_checks/build/mihrab_brand.py",
     "guard": "python tests/static/lint_patchers.py --module build.mihrab_brand",
@@ -28,6 +38,46 @@
     "new": "\"$ROOT/build/patch_extension_nls.py\" \"$APP_DIR\" || {",
     "expect": "لا يستدعي بوّابةَ تعريب بيانات الامتدادات",
     "why": "[TST-04] build.sh لا يستدعي بوّابةَ الحكم على المشحون، فيُشحَن تعريبٌ ناقصٌ بلا صوت."
+  },
+  {
+    "id": "tst04-brand-inject-original-raw",
+    "guardFile": "tests/static/lint_checks/build/mihrab_brand.py",
+    "guard": "python tests/static/lint_patchers.py --module build.mihrab_brand",
+    "file": "build/patch_extension_nls.py",
+    "old": "en = brand.rebrand(_en_value(pk.get(key)) or \"\")[0]",
+    "new": "en = _en_value(pk.get(key)) or \"\"",
+    "expect": "build/patch_extension_nls.py يستورد التطبيع ولا يستدعي منه: rebrand في keep_command_originals",
+    "why": "[TST-04] الاسمُ الإنجليزيُّ لأوامر الامتدادات يُكتب بلا تطبيع، فيظهر اسمُ التوزيعة الأمّ في لوحة الأوامر."
+  },
+  {
+    "id": "tst04-brand-inject-renamed",
+    "guardFile": "tests/static/lint_checks/build/mihrab_brand.py",
+    "guard": "python tests/static/lint_patchers.py --module build.mihrab_brand",
+    "file": "build/patch_extension_nls.py",
+    "old": "def keep_command_originals(manifest, pk, ar_map):",
+    "new": "def keep_originals(manifest, pk, ar_map):",
+    "expect": "build/patch_extension_nls.py بلا الدالّة keep_command_originals التي يُطلب فيها نداءُ التطبيع",
+    "why": "[TST-04] دالّةٌ أُعيدت تسميتُها ونداءُ التطبيع باقٍ فيها: الرسالةُ تقول إنّ الاسم تغيّر، لا إنّ التطبيع حُذف."
+  },
+  {
+    "id": "tst04-brand-inject-tree-raw",
+    "guardFile": "tests/static/lint_checks/build/mihrab_brand.py",
+    "guard": "python tests/static/lint_patchers.py --module build.mihrab_brand",
+    "file": "build/patch_extension_nls.py",
+    "old": "contents, nb = brand.rebrand_tree(contents)",
+    "new": "contents, nb = contents, 0",
+    "expect": "build/patch_extension_nls.py يستورد التطبيع ولا يستدعي منه: rebrand_tree",
+    "why": "[TST-04] الحقنُ لا يطبّع شجرةَ الرسائل المصاحبة، وتطبيعُ القيم المفردة باقٍ."
+  },
+  {
+    "id": "tst04-brand-inject-value-raw",
+    "guardFile": "tests/static/lint_checks/build/mihrab_brand.py",
+    "guard": "python tests/static/lint_patchers.py --module build.mihrab_brand",
+    "file": "build/patch_extension_nls.py",
+    "old": "value, nb = brand.rebrand(value)",
+    "new": "value, nb = value, 0",
+    "expect": "build/patch_extension_nls.py يستورد التطبيع ولا يستدعي منه: rebrand في _build_map",
+    "why": "[TST-04] الحقنُ لا يطبّع قيمَ بيانات الامتدادات، ونداءُ `rebrand` باقٍ في دالّةٍ أخرى وفي وثيقته."
   },
   {
     "id": "tst04-brand-inject-writes-elsewhere",

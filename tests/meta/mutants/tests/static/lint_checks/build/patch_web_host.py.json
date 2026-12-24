@@ -30,6 +30,16 @@
     "why": "[BR-07] هويّةُ الخادم تُكتب ولا تُفحَص قبل التحزيم: نسخٌ ساقطٌ يُشحَن صامتًا."
   },
   {
+    "id": "tst04-web-check-loop-cut",
+    "guardFile": "tests/static/lint_checks/build/patch_web_host.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_web_host",
+    "file": "build/patch_web_host.py",
+    "old": "    for name, src in ICONS:\n        p = os.path.join(dest, name)",
+    "new": "    for name, src in ICONS[:2]:\n        p = os.path.join(dest, name)",
+    "expect": "شجرةٌ فارغة",
+    "why": "[BR-07] حلقةُ الفحص لا تبلغ آخرَ أيقونة، فتُشحَن أيقونةُ المنبع والبوّابةُ خضراء."
+  },
+  {
     "id": "tst04-web-icons-table-drift",
     "guardFile": "tests/static/lint_checks/build/patch_web_host.py",
     "guard": "python tests/static/lint_patchers.py --module build.patch_web_host",
@@ -48,6 +58,16 @@
     "new": "{\"src\": \"code-1024.png\", \"type\"",
     "expect": "≠ favicon.ico + أيقونات manifest",
     "why": "[BR-07] البيانُ يذكر أيقونةً لا ينسخها أحد، فيبقى مكانَها ما في المنبع."
+  },
+  {
+    "id": "tst04-web-write-loop-cut",
+    "guardFile": "tests/static/lint_checks/build/patch_web_host.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_web_host",
+    "file": "build/patch_web_host.py",
+    "old": "    for name, src in ICONS:\n        if not os.path.isfile(src):",
+    "new": "    for name, src in ICONS[:2]:\n        if not os.path.isfile(src):",
+    "expect": "الشجرةُ بعد apply_reh مرفوضة",
+    "why": "[BR-07] حلقةُ الكتابة تُسقط آخرَ أيقونة، فتبقى أيقونةُ المنبع في شجرة الويب."
   },
   {
     "id": "web-icon-prefix-only",

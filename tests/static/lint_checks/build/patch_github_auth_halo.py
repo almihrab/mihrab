@@ -3,10 +3,11 @@
 (لونِ خطّ شعار الصفحة) ويضيف تقليلَ الحركة، ولونُ الروابط من سمتَي محراب بتباينٍ ‎4.5:1‎ على خلفيّتَي الصفحة، وتشغيلُه
 الثاني لا يغيّر شيئًا.
 
-منقولٌ من نقطة الدخول كما هو [TST-04]. يكتشفه L0 (‏`_discover`) بلا سطرِ استيراد.
+منقولٌ من نقطة الدخول [TST-04]، وزيد فيه تشغيلُ links() على سمتين لونُ روابطهما غيرُ صالحٍ وغائب. يكتشفه L0 (‏`_discover`) بلا سطرِ استيراد.
 تشغيلُه وحدَه: ‏`python tests/static/lint_patchers.py --module build.patch_github_auth_halo` (ثوانٍ)،
 و`--where build/patch_github_auth_halo.py` يسرده.
 """
+import json
 import os
 import re
 import subprocess
@@ -124,6 +125,22 @@ def _github_halo_wired():
     assert not err and got == ["#123456", "#654321"], (
         f"{_GITHUB_HALO_PATCHER} لا يقرأ لونَ الروابط من links() بترتيبه (الداكن ثمّ الفاتح): {got} ({err})")
     assert bad, f"{_GITHUB_HALO_PATCHER} يقبل لونَ روابطٍ ليس ‎#RRGGBB‎ بدل أن يفشل"
+    # و‏links() نفسُها لا بديلُها: سمةٌ لونُ روابطها ليس ‎#RRGGBB‎ أو غائبٌ تعطي None، فيفشل المرقِّع.
+    saved = mod.ROOT
+    with tempfile.TemporaryDirectory() as d:
+        for rel, colors in zip(mod.THEMES, ({"textLink.foreground": "teal"}, {})):
+            p = os.path.join(d, *rel.split("/"))
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            with open(p, "w", encoding="utf-8") as f:
+                json.dump({"colors": colors}, f)
+        try:
+            mod.ROOT = d
+            got = mod.links()
+        finally:
+            mod.ROOT = saved
+    assert got == (None, None), (
+        f"links() في {_GITHUB_HALO_PATCHER} تعيد {got} لسمتين لونُ روابطهما «teal» وغائب، لا (None, None) — "
+        "فيُكتب في صفحة دخول GitHub لونُ روابطَ غيرُ صالحٍ بدل أن يفشل المرقِّع [BR-08]")
     inj = _read(os.path.join(ROOT, "tests", "bundle", "check_injected.py"))
     assert re.search(r"^@check\(.*\)\ndef _github_auth_halo_shipped\(\):", inj, re.M), \
         "لا شاهدَ L2 لهالة صفحة GitHub في tests/bundle/check_injected.py [BR-08]"

@@ -543,6 +543,16 @@
     "why": "[VER-01] بلا git يُختم الرقمُ من ساعة الآن، فيفترق بناءان من الشجرة نفسها."
   },
   {
+    "id": "tst04-web-build-line-renamed",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/build.sh",
+    "old": "  if ( cd \"$UP/vscode\" && node --max-old-space-size=8192 \\\n         node_modules/gulp/bin/gulp.js vscode-web-min ); then",
+    "new": "  # gulp.js vscode-web-min\n  if ( cd \"$UP/vscode\" && node --max-old-space-size=8192 \\\n         node_modules/gulp/bin/gulp.js vscode-web ); then",
+    "expect": "بلا سطر بناء الشجرة الثابتة",
+    "why": "[WEB-02] نداءُ gulp يتغيّر هدفُه والاسمُ القديمُ باقٍ في تعليق، فلا تُبنى الشجرةُ المصغَّرة التي تُنشَر، ولا يُقاس أنّ الطابعَ بعد بنائها."
+  },
+  {
     "id": "tst04-web-identity-not-reforced",
     "guardFile": "tests/static/lint_checks/build/build_sh.py",
     "guard": "python tests/static/lint_patchers.py --module build.build_sh",
@@ -561,6 +571,36 @@
     "new": "",
     "expect": "assert_identity غيرُ مُستدعاةٍ لـ\"$WEB_DIR\"",
     "why": "[WEB-02] شجرةُ الويب تُشحَن بلا بوّابة الهويّة، فهويّةٌ سقطت لا يوقفها البناء."
+  },
+  {
+    "id": "tst04-web-stamp-before-build",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/build.sh",
+    "old": "  if ( cd \"$UP/vscode\" && node --max-old-space-size=8192 \\\n         node_modules/gulp/bin/gulp.js vscode-web-min ); then\n    # **طابعُ طزاجةٍ يربط الشجرةَ بهذا البناء.** بدونه لا شيءَ يميّز شجرةً\n    # أُنتجت الآن من شجرةٍ نجت من بناءٍ قديم: كلتاهما مجلّدٌ موجود، فتُعرَّب\n    # وتُحزَم وتُنشَر — وهو العطبُ الأصليُّ نفسُه («ما يُنشَر يُبنى خارج المستودع»)\n    # بحرفيّته. ويُقرأ الطابعُ في (ط-0د2) فيرفض شجرةً ليست من هذه الجولة.\n    date -u +%Y-%m-%dT%H:%M:%SZ > \"$UP/vscode-web/.mihrab-built-at\"\n",
+    "new": "  date -u +%Y-%m-%dT%H:%M:%SZ > \"$UP/vscode-web/.mihrab-built-at\"\n  if ( cd \"$UP/vscode\" && node --max-old-space-size=8192 \\\n         node_modules/gulp/bin/gulp.js vscode-web-min ); then\n    # **طابعُ طزاجةٍ يربط الشجرةَ بهذا البناء.** بدونه لا شيءَ يميّز شجرةً\n    # أُنتجت الآن من شجرةٍ نجت من بناءٍ قديم: كلتاهما مجلّدٌ موجود، فتُعرَّب\n    # وتُحزَم وتُنشَر — وهو العطبُ الأصليُّ نفسُه («ما يُنشَر يُبنى خارج المستودع»)\n    # بحرفيّته. ويُقرأ الطابعُ في (ط-0د2) فيرفض شجرةً ليست من هذه الجولة.\n",
+    "expect": "ليس بعد بناء الشجرة الثابتة",
+    "why": "[WEB-02] الطابعُ يُكتب قبل البناء، فيشهد على شجرةٍ لم تُبنَ بعد."
+  },
+  {
+    "id": "tst04-web-stamp-unread",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/build.sh",
+    "old": "\"$_BUILD_WEB\" == \"yes\" && ! -f \"$_STATIC_DIR/.mihrab-built-at\" ]]",
+    "new": "\"$_BUILD_WEB\" == \"yes\" && ! -d \"$_STATIC_DIR\" ]]",
+    "expect": "لا يرفض شجرةً ثابتةً بلا طابعِ طزاجة",
+    "why": "[WEB-02] الطابعُ يُكتب ولا يُفحَص، فبقيّةُ بناءٍ سابقٍ تُنشَر كأنّها جديدة."
+  },
+  {
+    "id": "tst04-web-stamp-unwritten",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/build.sh",
+    "old": "    date -u +%Y-%m-%dT%H:%M:%SZ > \"$UP/vscode-web/.mihrab-built-at\"\n",
+    "new": "",
+    "expect": "لا يكتب طابعَ الطزاجة",
+    "why": "[WEB-02] سطرُ كتابة الطابع يسقط والاسمُ باقٍ في سطر فحصه: كلُّ بناءٍ يرفض شجرتَه."
   },
   {
     "id": "tunnel-base-literal",

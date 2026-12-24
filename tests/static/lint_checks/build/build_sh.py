@@ -9,7 +9,8 @@
 النفق مطفأٌ ما دامت القناةُ مُجمَّدة [BR-07]؛ وسلسلةُ خادم النفق بين build.sh وpublish_server.sh عنوانٌ واحدٌ وقالبٌ واحد [BR-05].
 
 منقولةٌ كما هي [TST-04]: الأوّلُ من manifest.py، والثاني من apply_plan.py، والبقيّةُ من نقطة الدخول إلّا فحصَ
-[LIC-02] فقد كُتب هنا، ومعها مُشغِّلُ كتلة الإصدار `_ver_block_run` وثوابتُه (والاختبارُ الذاتيّ جزءُ
+[LIC-02] فقد كُتب هنا، وإلّا طابعَ الطزاجة في [WEB-02] فصار يُطلب سطرُ كتابته بعد البناء وسطرُ فحصه بعده.
+ومعها مُشغِّلُ كتلة الإصدار `_ver_block_run` وثوابتُه (والاختبارُ الذاتيّ جزءُ
 التجهيز من اختبار الهويّة الذاتيّ). وشكلُ الكتلة في المساعد `_brand_stage.py`،
 ومسحُ ملفّات السياسة الذي يقرؤه فحصُ [BR-05] في `_policy.py`.
 يكتشفها L0 (‏`_discover`) بلا سطرِ استيراد.
@@ -598,8 +599,17 @@ def _web_patchers_wired_for_both_trees():
         "رايةُ MIHRAB_BUILD_WEB تُطابَق حرفيًّا — `=1` أو `=true` يتخطّى بناءَ الشجرة "
         "المنشورة صامتًا. تُقرأ بـcase، والقيمةُ المجهولةُ تُرفَض لا تُهمَل.")
     # وطابعُ الطزاجة: شجرةٌ نجت من بناءٍ قديمٍ تُعرَّب وتُحزَم وتُنشَر بلا أن يعرف أحد.
-    assert ".mihrab-built-at" in sh, \
-        "لا طابعَ طزاجةٍ للشجرة الثابتة — بقيّةُ بناءٍ سابقٍ تُنشَر كأنّها جديدة"
+    # ولكلٍّ من كتابته وقراءته سطرُه: الاسمُ يرد في رسالة الرفض أيضًا، فوجودُه وحدَه لا يقول إنّ الطابعَ يُكتب.
+    code = "\n".join("" if ln.lstrip().startswith("#") else ln for ln in sh.splitlines())
+    built = code.find("gulp.js vscode-web-min")
+    wrote = re.search(r'(?m)^\s*date -u \S+ > "\$UP/vscode-web/\.mihrab-built-at"$', code)
+    gate = re.search(r'(?m)^\s*if .*! -f "\$_STATIC_DIR/\.mihrab-built-at" \]\]; then$', code)
+    _upd = "؛ وإن أُعيدت صياغةُ السطر عمدًا فحدِّث النمطَ في tests/static/lint_checks/build/build_sh.py [WEB-02]"
+    assert built >= 0, "‏build.sh بلا سطر بناء الشجرة الثابتة (`gulp.js vscode-web-min`) — لا يُقاس أنّ طابعَ الطزاجة بعده" + _upd
+    assert wrote, "‏build.sh لا يكتب طابعَ الطزاجة `.mihrab-built-at` في الشجرة الثابتة — فيرفضها البناءُ نفسُه بعدئذٍ" + _upd
+    assert gate, "‏build.sh لا يرفض شجرةً ثابتةً بلا طابعِ طزاجة — بقيّةُ بناءٍ سابقٍ تُنشَر كأنّها جديدة" + _upd
+    assert built < wrote.start() < gate.start(), \
+        "طابعُ الطزاجة في build.sh ليس بعد بناء الشجرة الثابتة وقبل فحصه — يشهد على شجرةٍ لم تُبنَ" + _upd
     # ورايةٌ تُصنَع ولا تُرفَع هي العلّةُ نفسُها: `[WEB-03]` يتخطّى نفسَه بلا هذا.
     wf = os.path.join(ROOT, ".github", "workflows", "build-matrix.yml")
     assert os.path.isfile(wf), "‏build-matrix.yml مفقود — لا يُقاس أنّ CI يرفع MIHRAB_REQUIRE_STATIC [WEB-02]"

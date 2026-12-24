@@ -1,5 +1,65 @@
 [
   {
+    "id": "tst04-release-notes-base-uri-upstream",
+    "guardFile": "tests/static/lint_checks/patches/core/release_notes_source.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.release_notes_source",
+    "file": "patches/core/036-release-notes-source.patch",
+    "old": "+\t\treturn URI.parse(this._productService.releaseNotesBaseUrl ?? 'https://code.visualstudio.com/raw');",
+    "new": "+\t\treturn URI.parse('https://code.visualstudio.com/raw');",
+    "expect": "الصورُ والروابطُ النسبيّةُ",
+    "why": "[RN-01] الروابطُ النسبيّةُ في الملاحظات تُحَلّ على خادم المنبع، فيبلغه عنوانُ كلّ قارئ."
+  },
+  {
+    "id": "tst04-release-notes-direction-fixed",
+    "guardFile": "tests/static/lint_checks/patches/core/release_notes_source.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.release_notes_source",
+    "file": "patches/core/036-release-notes-source.patch",
+    "old": "+\t\tconst direction = shell.dir === 'rtl' ? 'rtl' : 'ltr';",
+    "new": "+\t\tconst direction = 'ltr';",
+    "expect": "اتّجاهُ القشرة لا يبلغ الوثيقة",
+    "why": "[RN-01] الاتّجاهُ ثابتٌ يساريّ والقشرةُ يمينيّة، فتُصيَّر الملاحظاتُ العربيّةُ يساريّة."
+  },
+  {
+    "id": "tst04-release-notes-fetch-upstream",
+    "guardFile": "tests/static/lint_checks/patches/core/release_notes_source.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.release_notes_source",
+    "file": "patches/core/036-release-notes-source.patch",
+    "old": "+\t\tconst baseUrl = this._productService.releaseNotesBaseUrl ?? 'https://code.visualstudio.com/raw';",
+    "new": "+\t\tconst baseUrl = 'https://code.visualstudio.com/raw';",
+    "expect": "النصُّ يُجلب من المنبع",
+    "why": "[RN-01] المحرِّرُ يجلب ملاحظاتِ Visual Studio Code والمفتاحُ مذكورٌ في مواضعَ أخرى من الرقعة."
+  },
+  {
+    "id": "tst04-release-notes-field-dropped",
+    "guardFile": "tests/static/lint_checks/patches/core/release_notes_source.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.release_notes_source",
+    "file": "patches/core/036-release-notes-source.patch",
+    "old": "+\treadonly releaseNotesBaseUrl?: string;",
+    "new": "+\treadonly releaseNotesBase?: string;",
+    "expect": "ولا حقلَ له في المنبع",
+    "why": "[RN-01] حقلُ الهويّة يُسمّى بغير مفتاحه، فلا يُقرأ `releaseNotesBaseUrl` من product.json."
+  },
+  {
+    "id": "tst04-release-notes-html-dir-dropped",
+    "guardFile": "tests/static/lint_checks/patches/core/release_notes_source.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.release_notes_source",
+    "file": "patches/core/036-release-notes-source.patch",
+    "old": "+\t\t<html dir=\"${direction}\" lang=",
+    "new": "+\t\t<html lang=",
+    "expect": "تُصيَّر يساريّة",
+    "why": "[RN-01] الاتّجاهُ محسوبٌ ولا يُكتب على وسم الوثيقة، فتُصيَّر الملاحظاتُ العربيّةُ يساريّة."
+  },
+  {
+    "id": "tst04-release-notes-shell-unread",
+    "guardFile": "tests/static/lint_checks/patches/core/release_notes_source.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.release_notes_source",
+    "file": "patches/core/036-release-notes-source.patch",
+    "old": "+\t\tconst shell = this._currentReleaseNotes?.webview.container.ownerDocument.documentElement\n",
+    "new": "+\t\tconst shell = undefined\n",
+    "expect": "لا يُقرأ اتّجاهُ القشرة",
+    "why": "[RN-01] اتّجاهُ القشرة لا يُقرأ من نافذة الملاحظات وسطرُ استيراد mainWindow باقٍ، فقد تُصيَّر الوثيقةُ باتّجاه نافذةٍ أخرى."
+  },
+  {
     "id": "tst04-release-notes-no-heading",
     "guardFile": "tests/static/lint_checks/patches/core/release_notes_source.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.release_notes_source",

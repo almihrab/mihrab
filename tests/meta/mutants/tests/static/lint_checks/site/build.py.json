@@ -20,6 +20,26 @@
     "why": "[WEB-10] الموقعُ لا يُبنى، فلا مخرَجَ يُمشى: يحمرّ الفحصُ بدل أن يخضرّ على مجلّدٍ فارغ."
   },
   {
+    "id": "tst04-site-inline-data-src",
+    "guardFile": "tests/static/lint_checks/site/build.py",
+    "guard": "python tests/static/lint_patchers.py --module site.build",
+    "file": "site/sitegen/templates.py",
+    "old": "    scripts = ['<script src=\"%s/assets/docs.js\" defer></script>' % base]\n",
+    "new": "    scripts = ['<script data-src=\"%s/assets/docs.js\" defer></script>' % base]\n",
+    "expect": "سكربتٌ داخليٌّ في مخرَج الموقع",
+    "why": "[WEB-10] ‏`data-src` ليست `src`: الوسمُ داخليٌّ تحجبه سياسةُ الجذر ولا يُجلب شيء."
+  },
+  {
+    "id": "tst04-site-inline-empty-src",
+    "guardFile": "tests/static/lint_checks/site/build.py",
+    "guard": "python tests/static/lint_patchers.py --module site.build",
+    "file": "site/sitegen/templates.py",
+    "old": "    scripts = ['<script src=\"%s/assets/docs.js\" defer></script>' % base]\n",
+    "new": "    scripts = ['<script src=\"\" defer></script>']\n",
+    "expect": "سكربتٌ داخليٌّ في مخرَج الموقع",
+    "why": "[WEB-10] ‏`src` فارغةٌ لا تجلب شيئًا، والصفحةُ تُصيَّر 200 بلا سكربتها."
+  },
+  {
     "id": "tst04-site-inline-script",
     "guardFile": "tests/static/lint_checks/site/build.py",
     "guard": "python tests/static/lint_patchers.py --module site.build",

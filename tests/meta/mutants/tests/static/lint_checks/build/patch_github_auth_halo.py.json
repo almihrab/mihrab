@@ -160,6 +160,16 @@
     "why": "[BR-08] لونُ هالةٍ فاسدٌ في جدول الهويّة يُستبدل بلونٍ احتياطيٍّ صامت بدل أن يُفشل الترقيع، فلا يرى أحدٌ أنّ الجدول خاطئ."
   },
   {
+    "id": "tst04-gh-links-any-value",
+    "guardFile": "tests/static/lint_checks/build/patch_github_auth_halo.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_github_auth_halo",
+    "file": "build/patch_github_auth_halo.py",
+    "old": "out.append(value if re.fullmatch(r\"#[0-9A-Fa-f]{6}\", value or \"\") else None)",
+    "new": "out.append(value)",
+    "expect": "لسمتين لونُ روابطهما",
+    "why": "[BR-08] links() تقبل أيَّ قيمةٍ من السمة، فلونٌ ليس ‎#RRGGBB‎ يبلغ ورقةَ الصفحة."
+  },
+  {
     "id": "gh-halo-link-theme-low-contrast",
     "guardFile": "tests/static/lint_checks/build/patch_github_auth_halo.py",
     "guard": "python tests/static/lint_patchers.py --module build.patch_github_auth_halo",
