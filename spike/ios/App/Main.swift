@@ -63,7 +63,7 @@ final class EditorController: UIViewController, WKNavigationDelegate, WKScriptMe
         }
         if stage == "store" { start(); return }
         // بلا شبكة: كل http وhttps وws محجوب في كل الإطارات
-        let block = #"[{"trigger":{"url-filter":"^(https?|wss?)://"},"action":{"type":"block"}}]"#
+        let block = #"[{"trigger":{"url-filter":"^https?://"},"action":{"type":"block"}},{"trigger":{"url-filter":"^wss?://"},"action":{"type":"block"}}]"#
         WKContentRuleListStore.default().compileContentRuleList(forIdentifier: "offline", encodedContentRuleList: block) { list, error in
             guard let list else { Log.line("FATAL no offline rules \(String(describing: error))"); return }
             c.userContentController.add(list); Log.line("offline rules on"); start()

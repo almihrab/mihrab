@@ -7,7 +7,7 @@ box() { xcrun simctl get_app_container "$D" $ID data; }
 start() { xcrun simctl launch --terminate-running-process "$D" $ID -stage "$1" >/dev/null; }
 wait_for() { for _ in $(seq 1 "$2"); do grep -q "$1" "$(box)/Documents/log.txt" 2>/dev/null && return 0; sleep 1; done; echo "TIMEOUT $1"; return 1; }
 shot() { xcrun simctl io "$D" screenshot "$OUT/$1.png" >/dev/null 2>&1; }
-for i in 1 2 3 4 5; do start cold$i; wait_for "\[cold$i\].*WORKBENCH" 60; sleep 2; [ $i = 1 ] && shot cold; done
+for i in 1 2 3 4 5; do start cold$i; wait_for "\[cold$i\].*WORKBENCH" 60 || { [ $i = 1 ] && { shot cold; cp "$(box)/Documents/log.txt" "$OUT/"; cat "$OUT/log.txt"; exit 1; }; }; sleep 2; [ $i = 1 ] && shot cold; done
 for s in set get; do start $s; wait_for "\[$s\] .*DONE" 60; done
 start idle; wait_for "\[idle\] .*DONE" 90; shot idle
 start files; wait_for "\[files\] .*start" 20; ln -sfn "$(box)/Documents" "$(box)/Documents/مشروع/رابط-للخارج"

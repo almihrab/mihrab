@@ -32,6 +32,7 @@ new MutationObserver((_, o) => { const e = document.querySelector('.monaco-workb
   [/async open\(\) \{ return false; \}/, "async open(w) { if (w?.folderUri?.scheme !== 'mihrab-file') return false; setTimeout(() => location.reload(), 100); return true; }"],
   [/label: '\$\(globe\) محراب في المتصفّح'/, "label: '$(device-mobile) محراب على آيفون'"],
   [/\n\s+capabilityNotice\(\);/, ""]]);
-edit("product.web.js", [[/"itemUrl": "https:\/\/open-vsx\.org\/vscode\/item",/, `$&\n    "resourceUrlTemplate": "https://open-vsx.org/vscode/unpkg/{publisher}/{name}/{version}/{path}",`]]);
-for (const e of ["mihrab-ios", "mihrab-spike-test"]) fs.cpSync(path.join(import.meta.dirname, "web", e), path.join(tree, "extensions", e), { recursive: true });
+edit("product.web.js", [[/"itemUrl": "https:\/\/open-vsx\.org\/vscode\/item",/, `$&\n    "resourceUrlTemplate": "https://open-vsx.org/vscode/unpkg/{publisher}/{name}/{version}/{path}",`],
+  [/"quality": "stable",/, `$&\n  "extensionEnabledApiProposals": { "mihrab.mihrab-ios": ["ipc"], "mihrab.mihrab-spike-test": ["ipc"] },`]]);
+for (const e of ["mihrab-ios", "mihrab-spike-test"]) fs.cpSync(path.join(import.meta.dirname, "web", e), path.join(tree, "extensions", e), { recursive: true }), fs.writeFileSync(path.join(tree, "extensions", e, "package.nls.json"), "{}");
 for (const f of ["out/vs/sessions"]) fs.rmSync(path.join(tree, f), { recursive: true, force: true });
