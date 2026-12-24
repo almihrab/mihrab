@@ -2705,7 +2705,7 @@
     "guard": "python tests/static/test_lint_framework.py",
     "file": "tests/static/lint_patchers.py",
     "old": "        elif not rule and not subject:\n",
-    "new": "        elif not rule and not subject and not _reads:\n",
+    "new": "        elif not rule and not subject and _reads:\n            continue\n        elif not rule and not subject:\n",
     "expect": "❌ الموضعُ يحمرّ: وحدةٌ بمراجعَ بلا موضوع",
     "why": "[TST-04] مراجعُ بلا موضوع تُعَدّ تصريحًا: يعرف القارئُ ما يُقرأ ولا يعرف ما يُصلَح."
   },
@@ -2725,7 +2725,7 @@
     "guard": "python tests/static/test_lint_framework.py",
     "file": "tests/static/lint_patchers.py",
     "old": "        elif not rule and not subject:\n",
-    "new": "        elif not rule and not subject and _reads:\n",
+    "new": "        elif not rule and not subject and not _reads:\n            continue\n        elif not rule and not subject:\n",
     "expect": "❌ الموضعُ يحمرّ: وحدةٌ بلا تصريح",
     "why": "[TST-04] فحصٌ في وحدةٍ بلا تصريحٍ يمرّ: لا يجده `--where` ولا يقول فشلُه أيَّ ملفٍّ يُفتح."
   },
@@ -3566,7 +3566,7 @@
     "file": "tests/static/lint_patchers.py",
     "old": "            note = f\" (ضع الاسمَ مكان {ph.group(0)})\" if ph else \"\"",
     "new": "            note = \"\"",
-    "expect": "❌ ‏`--where` بملفٍّ يطابقه نمطٌ ولا فحصَ موضوعُه",
+    "expect": "❌ ‏`--where` بمسارٍ لا فحصَ له يدلّ على موضع الفحص الجديد",
     "why": "مسارٌ فيه `<الميزة>` يبدو جاهزًا للنسخ، فيُنشأ ملفٌّ باسم `<الميزة>.py` لا يُكتشف. [TST-04]"
   },
   {
