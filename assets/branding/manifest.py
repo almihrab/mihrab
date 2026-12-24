@@ -118,29 +118,75 @@ BRANDING_AGENTS_EDITOR_TEXTS = [
 ]
 
 # ونصوصُها الباقية التي تسمّي «VS Code» تعني المنتجَ نفسَه («لا تُحرَّر في VS Code»، «VS Code pet»…)، فتطبيعُ الاسم
-# إلى «محراب» صادقٌ فيها، وأغلبُها بلا ترجمةٍ عربيّة بعد (فجوةُ ترجمة، لا هويّة) [BR-09]. ‏(وحدة، مفتاح). يقرؤه L2:
+# إلى «محراب» صادقٌ فيها. وكانت بلا ترجمة فتُعرض خليطًا («محراب Customizations»)؛ وعربيّتُها في
+# build/mihrab_ar_supplement.json بمفتاح النصّ الإنجليزيّ [BR-09]. ‏(وحدة، مفتاح، أوّلُ الإنجليزيّة). يقرؤه L0 وL2:
 # كلُّ نصٍّ مشحونٍ من ‎vs/sessions/‎ إنجليزيّتُه تسمّي «VS Code» إمّا في الجدول أعلاه أو هنا، فنصٌّ جديدٌ من المنبع
-# يُحمِّر حتّى يُقرَّر: أيعني المحرّرَ أم المنتج.
+# يُحمِّر حتّى يُقرَّر: أيعني المحرّرَ أم المنتج. وكلُّ ما هنا يُشحن عربيًّا.
 BRANDING_AGENTS_PRODUCT_TEXTS = [
-    ("vs/sessions/common/sessionApplication", "application.vscode"),
-    ("vs/sessions/contrib/accountMenu/browser/chatPetAchievementBadges", "sessionsChatPetBadgeHatSelected"),
-    ("vs/sessions/contrib/automations/browser/providerAutomationService", "automationStopUnavailable"),
-    ("vs/sessions/contrib/chat/browser/chat.contribution", "chat.agentSessions.backgroundType.codicons.detail"),
-    ("vs/sessions/contrib/chat/browser/newChatWidget", "petAction"),
-    ("vs/sessions/contrib/chat/browser/sessionsChatAccessibilityHelp", "sessionsChat.remoteConnections"),
-    ("vs/sessions/contrib/chat/browser/sessionsChatAccessibilityHelp", "sessionsChat.sessionCreationFilters"),
-    ("vs/sessions/contrib/chat/browser/sessionsChatAccessibilityHelp", "sessionsChat.sessionFilters"),
-    ("vs/sessions/contrib/chat/browser/sessionsChatAccessibilityHelp", "sessionsChat.vscodePet"),
-    ("vs/sessions/contrib/chat/browser/slashCommands", "slashCommand.vscodePet"),
-    ("vs/sessions/contrib/providers/agentHost/browser/agentHostAutomationStore", "agentHostAutomation.customSchedule"),
-    ("vs/sessions/contrib/providers/agentHost/browser/agentHostAutomationStore", "agentHostAutomation.syncedCustomizationDescription"),
-    ("vs/sessions/contrib/providers/agentHost/browser/agentHostAutomationStore", "agentHostAutomation.syncedCustomizations"),
-    ("vs/sessions/contrib/providers/copilotChatSessions/browser/cloudAutomationStore", "cloudAutomations.customSchedule"),
-    ("vs/sessions/contrib/providers/copilotChatSessions/browser/cloudAutomationStore", "cloudAutomations.unsupportedEdit"),
-    ("vs/sessions/contrib/providers/remoteAgentHost/browser/remoteAgentHost.contribution", "chat.remoteAgentHosts"),
-    ("vs/sessions/contrib/providers/remoteAgentHost/electron-browser/devContainerAgentHostConnector.contribution", "devContainerAgentHost.unsupportedHost"),
-    ("vs/sessions/contrib/sessions/browser/views/automationsAccessibility", "automationsCustomView.help.cloudHistory"),
-    ("vs/sessions/contrib/sessions/browser/views/automationsView", "automationRunStopUnavailable"),
+    ("vs/sessions/common/sessionApplication", "application.vscode",
+     "VS Code"),
+    ("vs/sessions/contrib/accountMenu/browser/chatPetAchievementBadges", "sessionsChatPetBadgeHatSelected",
+     "VS Code pet is now wearing {0}"),
+    ("vs/sessions/contrib/automations/browser/providerAutomationService", "automationStopUnavailable",
+     "This automation run cannot be stopped from VS Code."),
+    ("vs/sessions/contrib/chat/browser/chat.contribution", "chat.agentSessions.backgroundType.codicons.detail",
+     "Use a theme-aware pattern of built-in VS Code icons."),
+    ("vs/sessions/contrib/chat/browser/newChatWidget", "petAction",
+     "Pet (/vscode-pet)"),
+    ("vs/sessions/contrib/chat/browser/sessionsChatAccessibilityHelp", "sessionsChat.remoteConnections",
+     "On desktop, the title bar offers Allow Remote Connections."),
+    ("vs/sessions/contrib/chat/browser/sessionsChatAccessibilityHelp", "sessionsChat.sessionCreationFilters",
+     "Created In lists the applications that created sessions,"),
+    ("vs/sessions/contrib/chat/browser/sessionsChatAccessibilityHelp", "sessionsChat.sessionFilters",
+     "The Environment, Created In, and Harness submenus filter"),
+    ("vs/sessions/contrib/chat/browser/sessionsChatAccessibilityHelp", "sessionsChat.vscodePet",
+     "Use the checked Pet item in the new-session view context"),
+    ("vs/sessions/contrib/chat/browser/slashCommands", "slashCommand.vscodePet",
+     "Toggle an interactive VS Code pet (Experimental)"),
+    ("vs/sessions/contrib/providers/agentHost/browser/agentHostAutomationStore", "agentHostAutomation.customSchedule",
+     "This automation uses a schedule that cannot be edited in VS"),
+    ("vs/sessions/contrib/providers/agentHost/browser/agentHostAutomationStore", "agentHostAutomation.syncedCustomizationDescription",
+     "Customizations synced from VS Code."),
+    ("vs/sessions/contrib/providers/agentHost/browser/agentHostAutomationStore", "agentHostAutomation.syncedCustomizations",
+     "VS Code Customizations"),
+    ("vs/sessions/contrib/providers/copilotChatSessions/browser/cloudAutomationStore", "cloudAutomations.customSchedule",
+     "This automation uses triggers that cannot be edited in VS"),
+    ("vs/sessions/contrib/providers/copilotChatSessions/browser/cloudAutomationStore", "cloudAutomations.unsupportedEdit",
+     "This automation uses triggers that cannot be edited in VS"),
+    ("vs/sessions/contrib/providers/remoteAgentHost/browser/remoteAgentHost.contribution", "chat.remoteAgentHosts",
+     "A list of WebSocket remote agent host addresses to connect"),
+    ("vs/sessions/contrib/providers/remoteAgentHost/electron-browser/devContainerAgentHostConnector.contribution", "devContainerAgentHost.unsupportedHost",
+     "This remote Agent Host does not support Dev Container"),
+    ("vs/sessions/contrib/sessions/browser/views/automationsAccessibility", "automationsCustomView.help.cloudHistory",
+     "Cloud history shows the repository, status, and last"),
+    ("vs/sessions/contrib/sessions/browser/views/automationsView", "automationRunStopUnavailable",
+     "This automation run cannot be stopped from VS Code."),
+]
+# عربيّةٌ بلا الملفّ التكميليّ: الأوّلُ الاسمُ وحدَه فيكفيه تطبيعُه، والثاني ترجمته حزمةُ اللغة (وترجمتُها تسقط الجملةَ
+# التي تسمّي المنتج).
+BRANDING_AGENTS_PRODUCT_NO_SUPPLEMENT = {"application.vscode", "chat.remoteAgentHosts"}
+# وأربعةٌ منها مساعداتُ وصولٍ تسمّي أزرارَ النافذة وقوائمَها. وأكثرُ تلك الأسماء إنجليزيٌّ بعدُ، فتُذكر بين «» كما تُعرض
+# على الشاشة حرفًا بحرف: من يسمع «أُنشئت في» لا يجد إلّا «Created In». فإن تُرجم اسمٌ منها أو تغيّر احمرّ L0 وL2 حتّى
+# يتبعه الشرح. ‏(مفتاحُ الشرح، وحدةُ الاسم، مفتاحُه، إنجليزيّتُه).
+BRANDING_AGENTS_HELP_LABELS = [
+    ("sessionsChat.remoteConnections", "vs/sessions/contrib/tunnelHost/electron-browser/tunnelHost.contribution", "toggleSharing", "Allow Remote Connections"),
+    ("sessionsChat.sessionCreationFilters", "vs/sessions/contrib/sessions/browser/views/sessionsViewActions", "createdIn", "Created In"),
+    ("sessionsChat.sessionCreationFilters", "vs/sessions/contrib/sessions/browser/views/sessionsListFilters", "environment.local", "This Computer"),
+    ("sessionsChat.sessionCreationFilters", "vs/sessions/contrib/sessions/browser/views/sessionsListFilters", "environment.cloud", "Cloud"),
+    ("sessionsChat.sessionFilters", "vs/sessions/contrib/sessions/browser/views/sessionsView", "environment", "Environment"),
+    ("sessionsChat.sessionFilters", "vs/sessions/contrib/sessions/browser/views/sessionsViewActions", "createdIn", "Created In"),
+    ("sessionsChat.sessionFilters", "vs/sessions/contrib/sessions/browser/views/sessionsViewActions", "harness", "Harness"),
+    ("sessionsChat.sessionFilters", "vs/sessions/contrib/sessions/browser/views/sessionsListFilters", "environment.local", "This Computer"),
+    ("sessionsChat.sessionFilters", "vs/sessions/contrib/sessions/browser/views/sessionsListFilters", "environment.cloud", "Cloud"),
+    ("sessionsChat.sessionFilters", "vs/sessions/contrib/sessions/browser/views/sessionsView", "resetFilters", "Reset Filters"),
+    ("sessionsChat.sessionFilters", "vs/sessions/contrib/sessions/browser/views/sessionsView", "showDone", "Show Done"),
+    ("sessionsChat.sessionFilters", "vs/sessions/contrib/sessions/browser/views/sessionsView", "showArchived", "Show Archived"),
+    ("sessionsChat.sessionFilters", "vs/sessions/contrib/sessions/browser/views/sessionsViewActions", "toggleCompactSessionsView", "Compact View"),
+    ("sessionsChat.sessionFilters", "vs/sessions/contrib/sessions/browser/views/sessionsViewActions", "collapseAllGroups", "Collapse All Groups"),
+    ("automationsCustomView.help.cloudHistory", "vs/sessions/contrib/sessions/browser/views/automationsView", "openAutomationOnGitHub", "Open on GitHub"),
+    ("automationsCustomView.help.cloudHistory", "vs/sessions/contrib/sessions/browser/views/automationsView", "stopAutomationRunSessionAction", "Stop"),
+    ("automationsCustomView.help.cloudHistory", "vs/sessions/contrib/sessions/browser/views/automationsView", "refreshAutomations", "Refresh"),
+    ("automationsCustomView.help.cloudHistory", "vs/platform/chat/common/sessionArchiveActions", "chatSession.markAsDone", "Mark as Done"),
 ]
 
 # مؤشّرُ «يعمل…» في المحادثة وإعداداتُه [NLS-02]: نصوصٌ أحدثُ من حزمة اللغة، فكانت تُعرض إنجليزيّةً — وما يذكر علامةَ

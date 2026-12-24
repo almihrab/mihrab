@@ -102,7 +102,7 @@
   {
     "id": "br09-l2-product-ignored",
     "file": "tests/bundle/check_injected.py",
-    "old": "    product = set(B.BRANDING_AGENTS_PRODUCT_TEXTS)\n",
+    "old": "    product = {(m, k) for m, k, _en in B.BRANDING_AGENTS_PRODUCT_TEXTS}\n",
     "new": "    product = set()\n",
     "expect": "يرفض حالةَ «ومعها نصٌّ يعني المنتجَ مقرَّر»",
     "why": "[BR-09] L2 لا يقرأ قائمةَ ما يعني المنتج: يحمرّ كلُّ بناءٍ سليمٍ بنصوصٍ قُرِّر أنّها تعني محرابًا.",
@@ -118,6 +118,66 @@
     "why": "[BR-09] L2 يشترط وحدتَي الصوت وهما ليستا في الحزمة المكتبيّة: يحمرّ كلُّ بناءٍ سليم.",
     "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
     "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected"
+  },
+  {
+    "id": "br09-product-l2-english-blind",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "                              or _PROGRESS_ENGLISH.search(re.sub(r\"«[^»]*»\", \"\", v))):",
+    "new": "                              or False):",
+    "expect": "يقبل حالةَ «جملةٌ إنجليزيّةٌ في نصٍّ عربيّ»",
+    "why": "[BR-09] L2 لا يرى جملةً إنجليزيّةً باقيةً في نصٍّ عربيّ."
+  },
+  {
+    "id": "br09-product-l2-label-missing-unchecked",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "            errs.append(f\"‏{key}: اسمٌ يذكره {help_key} غائبٌ من الحزمة\")",
+    "new": "            continue",
+    "expect": "يقبل حالةَ «اسمُ زرٍّ غائب»",
+    "why": "[BR-09] زرٌّ يُحذف من المنبع والشرحُ يذكره."
+  },
+  {
+    "id": "br09-product-l2-label-unchecked",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "        elif f\"«{label}»\" not in (rows.get(help_key) or \"\"):",
+    "new": "        elif False:",
+    "expect": "يقبل حالةَ «اسمُ زرٍّ لا يذكره الشرح»",
+    "why": "[BR-09] الشرحُ يفقد اسمَ زرٍّ يصفه المنبع، والفحصُ لا يراه."
+  },
+  {
+    "id": "br09-product-l2-label-unlisted",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "        if extra:\n            errs.append(f\"‏{help_key}: يذكر",
+    "new": "        if False:\n            errs.append(f\"‏{help_key}: يذكر",
+    "expect": "يقبل حالةَ «اسمٌ بين «» بلا صفٍّ في الجدول»",
+    "why": "[BR-09] شرحٌ يذكر زرًّا لا صفَّ له في الجدول: يتغيّر اسمُه على الشاشة ولا يحمرّ شيء."
+  },
+  {
+    "id": "br09-product-l2-missing-unchecked",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "for k, v in rows.items() if v is None]",
+    "new": "for k, v in rows.items() if False]",
+    "expect": "يقبل حالةَ «مفتاحٌ غائب»",
+    "why": "[BR-09] مفتاحٌ يغيب من الحزمة فلا يُقاس نصُّه."
+  },
+  {
+    "id": "br09-product-l2-mix-blind",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "re.sub(r\"محراب\", \"\", v) if len(v) > 5 else v",
+    "new": "v",
+    "expect": "يقبل حالةَ «خليطٌ من تطبيع الاسم»",
+    "why": "[BR-09] اسمُ المنتج وحدَه يُعدّ عربيّةً فيمرّ «محراب Customizations»."
   },
   {
     "id": "gh-halo-l2-links-unchecked",

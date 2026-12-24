@@ -10,6 +10,27 @@
     "guard": "python tests/static/lint_patchers.py --module build.mihrab_ar_supplement_json"
   },
   {
+    "id": "br09-product-head-drift",
+    "guardFile": "tests/static/lint_checks/build/mihrab_ar_supplement_json.py",
+    "guard": "python tests/static/lint_patchers.py --module build.mihrab_ar_supplement_json",
+    "file": "assets/branding/manifest.py",
+    "old": "\"Pet (/vscode-pet)\"",
+    "new": "\"Pet (/mihrab-pet)\"",
+    "expect": "0 نصًّا في الملفّ التكميليّ يبدأ بـ",
+    "why": "[BR-09] أوّلُ النصّ في الجدول لا يقابله مدخلٌ في الملفّ التكميليّ، فلا يُعرف ما يُخبَز."
+  },
+  {
+    "id": "br09-product-label-drift",
+    "guardFile": "tests/static/lint_checks/build/mihrab_ar_supplement_json.py",
+    "guard": "python tests/static/lint_patchers.py --require-upstream --module build.mihrab_ar_supplement_json",
+    "file": "assets/branding/manifest.py",
+    "old": "\"createdIn\", \"Created In\"),\n    (\"sessionsChat.sessionCreationFilters\", \"vs/sessions/contrib/sessions/browser/views/sessionsListFilters\", \"environment.local\"",
+    "new": "\"createdIn\", \"Created By\"),\n    (\"sessionsChat.sessionCreationFilters\", \"vs/sessions/contrib/sessions/browser/views/sessionsListFilters\", \"environment.local\"",
+    "expect": "تغيّر نصُّ المنبع",
+    "why": "[BR-09] اسمُ الزرّ تغيّر في المنبع والجدولُ على القديم.",
+    "requires": ".upstream/vscode/src/vs/sessions"
+  },
+  {
     "id": "br09-product-name",
     "file": "assets/branding/manifest.py",
     "old": "_EDITOR = (\"العودة إلى المحرّر\",",
@@ -18,6 +39,16 @@
     "why": "[BR-09] اسمُ المنتج بدل «المحرّر»: «العودة إلى محراب» من داخل محراب نفسِه.",
     "guardFile": "tests/static/lint_checks/build/mihrab_ar_supplement_json.py",
     "guard": "python tests/static/lint_patchers.py --module build.mihrab_ar_supplement_json"
+  },
+  {
+    "id": "br09-product-row-dropped",
+    "guardFile": "tests/static/lint_checks/build/mihrab_ar_supplement_json.py",
+    "guard": "python tests/static/lint_patchers.py --module build.mihrab_ar_supplement_json",
+    "file": "assets/branding/manifest.py",
+    "old": "    (\"vs/sessions/contrib/chat/browser/newChatWidget\", \"petAction\",\n     \"Pet (/vscode-pet)\"),\n",
+    "new": "",
+    "expect": "يقيس أقلَّ ممّا صُنع له",
+    "why": "[BR-09] نصٌّ يسقط من الجدول فلا يُقاس."
   },
   {
     "id": "br09-row-dropped",
@@ -59,6 +90,36 @@
     "new": "\"mihrab_ar_supplement_v2.json\")",
     "expect": "لا يشير إلى الملفّ التكميليّ",
     "why": "[TST-04] الخَبزُ يقرأ ملفًّا تكميليًّا باسمٍ آخر، فتسقط ترجماتُ محراب كلُّها وتبقى نصوصُها إنجليزيّة."
+  },
+  {
+    "id": "br09-product-english-back",
+    "guardFile": "tests/static/lint_checks/build/mihrab_ar_supplement_json.py",
+    "guard": "python tests/static/lint_patchers.py --module build.mihrab_ar_supplement_json",
+    "file": "build/mihrab_ar_supplement.json",
+    "old": "\"تخصيصات محراب\"",
+    "new": "\"محراب Customizations\"",
+    "expect": "إنجليزيّةٌ باقية",
+    "why": "[BR-09] عنوانُ التخصيصات يعود خليطًا."
+  },
+  {
+    "id": "br09-product-entry-missing",
+    "guardFile": "tests/static/lint_checks/build/mihrab_ar_supplement_json.py",
+    "guard": "python tests/static/lint_patchers.py --module build.mihrab_ar_supplement_json",
+    "file": "build/mihrab_ar_supplement.json",
+    "old": "\"Customizations synced from VS Code.\"",
+    "new": "\"Customizations synced from VS Code\"",
+    "expect": "agentHostAutomation.syncedCustomizationDescription",
+    "why": "[BR-09] المدخلُ لا يطابق نصَّ المنبع فلا يبلغه الخَبز."
+  },
+  {
+    "id": "br09-product-label-translated",
+    "guardFile": "tests/static/lint_checks/build/mihrab_ar_supplement_json.py",
+    "guard": "python tests/static/lint_patchers.py --module build.mihrab_ar_supplement_json",
+    "file": "build/mihrab_ar_supplement.json",
+    "old": "تسرد «Created In» التطبيقات",
+    "new": "تسرد «أُنشئت في» التطبيقات",
+    "expect": "لا يذكر «Created In»",
+    "why": "[BR-09] الشرحُ يسمّي قائمةً باسمٍ لا يُعرض على الشاشة."
   },
   {
     "id": "br09-supplement-return-missing",
@@ -159,6 +220,16 @@
     "why": "[BR-09] وحدةٌ واحدة من الحزمة على «VS Code»: تُخبَز «فتح في محراب»، وترجمتا المفتاح تختلفان فيسقط ارتدادُه عن «Open in Editor».",
     "guardFile": "tests/static/lint_checks/build/mihrab_ar_supplement_json.py",
     "guard": "python tests/static/lint_patchers.py --module build.mihrab_ar_supplement_json"
+  },
+  {
+    "id": "br09-product-key-fallback",
+    "guardFile": "tests/static/lint_checks/build/mihrab_ar_supplement_json.py",
+    "guard": "python tests/static/lint_patchers.py --module build.mihrab_ar_supplement_json",
+    "file": "extensions/language-pack-ar/translations/main.i18n.json",
+    "old": "\"chat.remoteAgentHosts\": ",
+    "new": "\"petAction\": \"إجراءٌ آخر\", \"chat.remoteAgentHosts\": ",
+    "expect": "تُخبَز من غير الملفّ التكميليّ",
+    "why": "[BR-09] مفتاحٌ عامٌّ بالاسم نفسِه في وحدةٍ أخرى من الحزمة يفوز على ترجمتنا، فتُشحن عربيّةٌ لا صلةَ لها."
   },
   {
     "id": "nls02-shell-default",

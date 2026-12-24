@@ -46,7 +46,7 @@ def _l2_agents_editor_texts_selftest():
     voice = [r for r in rows if not r[0].startswith("vs/sessions/")]
     assert sessions and voice, "الجدولُ بلا صفوف الوكلاء أو بلا صفوف الصوت — الحالاتُ أدناه لا تقيس شيئًا"
     other = ("vs/workbench/contrib/files/browser/files.contribution", "mihrab.probe", "Open", "فتح")
-    pm, pk = B.BRANDING_AGENTS_PRODUCT_TEXTS[0]
+    pm, pk, _pe = B.BRANDING_AGENTS_PRODUCT_TEXTS[0]
     product = (pm, pk, "Customizations synced from VS Code.", "Customizations synced from محراب.")
     fresh = ("vs/sessions/contrib/mihrab/browser/probe", "mihrab.switchToVSCode", "Switch to VS Code", "Switch to محراب")
     lower = ("vs/sessions/contrib/mihrab/browser/probe", "mihrab.slash", "Toggle (/vscode-probe)", "Toggle (/vscode-probe)")
@@ -94,6 +94,60 @@ def _l2_agents_editor_texts_selftest():
         )
         for label, want, rows_, extra, english in cases:
             assert ok(rows_, extra, english) == want, f"مِجَسُّ L2 لنصوص نافذة الوكلاء {'يرفض' if want else 'يقبل'} حالةَ «{label}»"
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+@check("مِجَسُّ L2 لنصوص الوكلاء التي تعني المنتج يعضّ على حزمٍ وهميّة (سليمة · إنجليزيّةٌ باقية · خليط · اسمُ زرٍّ تُرجم · "
+       "مفتاحٌ غائب · خريطةٌ لا تطابق) [BR-09]",
+       subject="tests/bundle/check_injected.py",
+       reads=["assets/branding/manifest.py"])
+def _l2_agents_product_texts_selftest():
+    import io
+    import shutil
+    import tempfile
+    inj = _read(os.path.join(ROOT, "tests", "bundle", "check_injected.py"))
+    assert re.search(r"^@check\(.*\)\ndef _agents_product_texts_shipped\(\):", inj, re.M), \
+        "لا شاهدَ L2 لنصوص الوكلاء التي تعني المنتج في check_injected.py [BR-09]"
+    L2 = _progress_l2()
+    shown = {}
+    for help_key, _m, _k, label in B.BRANDING_AGENTS_HELP_LABELS:
+        shown.setdefault(help_key, []).append(f"«{label}»")
+    texts = [(m, k, "نصٌّ عربيّ " + " ".join(shown.get(k, []))) for m, k, _en in B.BRANDING_AGENTS_PRODUCT_TEXTS]
+    labels = sorted({(m, k, label) for _h, m, k, label in B.BRANDING_AGENTS_HELP_LABELS})
+    first = texts[0]
+    tmp = tempfile.mkdtemp(prefix="mihrab-br09-product-")
+    try:
+        L2.APP = tmp
+        out = os.path.join(tmp, "out")
+        os.makedirs(out)
+
+        def ok(rows, extra=0):
+            _progress_write_out(out, rows, extra)
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    L2._agents_product_texts_shipped()
+                return True
+            except AssertionError:
+                return False
+        silent = [(m, k, t.replace(f"«{labels[0][2]}»", "")) for m, k, t in texts]
+        renamed = [(m, k, "أُنشئت في" if k == "createdIn" else t) for m, k, t in labels]
+        cases = (
+            ("سليمة", True, texts + labels, 0),
+            ("الاسمُ وحدَه", True, [first[:2] + ("محراب",)] + texts[1:] + labels, 0),
+            ("إنجليزيّةٌ باقية", False, [first[:2] + ("Customizations",)] + texts[1:] + labels, 0),
+            ("خليطٌ من تطبيع الاسم", False, [first[:2] + ("محراب Customizations",)] + texts[1:] + labels, 0),
+            ("جملةٌ إنجليزيّةٌ في نصٍّ عربيّ", False, [first[:2] + ("نصٌّ عربيّ cannot be edited",)] + texts[1:] + labels, 0),
+            ("اسمُ زرٍّ تُرجم ولم يتبعه الشرح", False, texts + renamed, 0),
+            ("اسمُ زرٍّ غائب", False, silent + labels[1:], 0),
+            ("اسمُ زرٍّ لا يذكره الشرح", False, silent + labels, 0),
+            ("اسمٌ بين «» بلا صفٍّ في الجدول", False,
+             [(m, k, t + " «زرٌّ آخر»" if k in shown else t) for m, k, t in texts] + labels, 0),
+            ("مفتاحٌ غائب", False, texts[1:] + labels, 0),
+            ("خريطةٌ لا تطابق المصفوفة", False, texts + labels, 1),
+        )
+        for label, want, rows, extra in cases:
+            assert ok(rows, extra) == want, f"مِجَسُّ L2 لنصوص الوكلاء التي تعني المنتج {'يرفض' if want else 'يقبل'} حالةَ «{label}»"
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 

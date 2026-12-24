@@ -1390,7 +1390,7 @@ def _agents_editor_texts_shipped():
     en = json.loads(_readtext(en_path))
     assert len(en) == len(msgs), f"nls.messages.en.json فيه {len(en)} رسالةً والمخبوزةُ {len(msgs)}"
     want = {(mod, key): ar for mod, key, _en, ar in B.BRANDING_AGENTS_EDITOR_TEXTS}
-    product = set(B.BRANDING_AGENTS_PRODUCT_TEXTS)
+    product = {(m, k) for m, k, _en in B.BRANDING_AGENTS_PRODUCT_TEXTS}
     got, unknown, i = {}, [], 0
     for mod, ks in keys:
         for key in ks:
@@ -1414,6 +1414,39 @@ def _agents_editor_texts_shipped():
 # جملةٌ إنجليزيّةٌ باقية: كلمتان لاتينيّتان صغيرتان متتاليتان (‏«This is taking»). أسماءُ الإعدادات والمفاتيح
 # (‏chat.agent.collapseCompletedResponses) والمصطلحاتُ المفردة (‏Tab، MCP) و«(VS Code)» لا تطابقه.
 _PROGRESS_ENGLISH = re.compile(r"(?<![\w.])[a-z]{2,}\s+[a-z]{2,}(?![\w.])")
+
+
+@check("نصوصُ نافذة الوكلاء التي تعني المنتج في الحزمة عربيّةٌ كلُّها، وأسماءُ الأزرار فيها كما تُعرض [BR-09]")
+def _agents_product_texts_shipped():
+    out = os.path.join(APP, "out")
+    keys = json.loads(_readtext(os.path.join(out, "nls.keys.json")))
+    msgs = json.loads(_readtext(os.path.join(out, "nls.messages.json")))
+    flat = [(m, k) for m, ks in keys for k in ks]
+    assert len(flat) == len(msgs), "nls.keys.json لا يصف nls.messages.json — لا يُقاس بخريطةٍ لا تطابق"
+    got = dict(zip(flat, msgs))
+    rows = {k: got.get((m, k)) for m, k, _en in B.BRANDING_AGENTS_PRODUCT_TEXTS}
+    errs = [f"‏{k}: غائبٌ من nls.keys.json المشحون — تغيّرت وحدتُه فلا يُقاس" for k, v in rows.items() if v is None]
+    for k, v in rows.items():
+        # أسماءُ الأزرار بين «» قد تكون إنجليزيّة كما تُعرض: لا تُعدّ جملةً باقية.
+        if v is not None and (not re.search(r"[؀-ۿ]", re.sub(r"محراب", "", v) if len(v) > 5 else v)
+                              or _PROGRESS_ENGLISH.search(re.sub(r"«[^»]*»", "", v))):
+            errs.append(f"‏{k}: إنجليزيّةٌ باقية «{v[:70]}»")
+    for help_key, mod, key, _en in B.BRANDING_AGENTS_HELP_LABELS:
+        label = got.get((mod, key))
+        if label is None:
+            errs.append(f"‏{key}: اسمٌ يذكره {help_key} غائبٌ من الحزمة")
+        elif f"«{label}»" not in (rows.get(help_key) or ""):
+            errs.append(f"‏{help_key}: لا يذكر «{label}» كما يُعرض (‏{key})")
+    # والعكس: اسمٌ بين «» لا صفَّ له في الجدول لا يحرسه شيءٌ إن تغيّر على الشاشة.
+    for help_key in sorted({h for h, _m, _k, _en in B.BRANDING_AGENTS_HELP_LABELS}):
+        shown = {got.get((m, k)) for h, m, k, _en in B.BRANDING_AGENTS_HELP_LABELS if h == help_key}
+        extra = sorted(set(re.findall(r"«([^»]*)»", rows.get(help_key) or "")) - shown)
+        if extra:
+            errs.append(f"‏{help_key}: يذكر {extra} ولا صفَّ له في BRANDING_AGENTS_HELP_LABELS")
+    assert not errs, "نصوصُ نافذة الوكلاء التي تعني المنتج [BR-09]:\n    " + "\n    ".join(errs)
+    print(f"  ↳ nls.messages.json: {len(rows)} نصًّا يسمّي محرابًا عربيّةً، و{len(B.BRANDING_AGENTS_HELP_LABELS)} اسمَ زرٍّ كما يُعرض")
+
+
 # علامةُ VS Code منسوبةً إلى محراب: «the محراب mark» (تطبيعُ الاسم على الإنجليزيّة) أو «شعار محراب» في ترجمةٍ تنسى «(VS Code)».
 _PROGRESS_FALSE_MARK = re.compile(r"محراب (?:mark|icon|logo)|(?:شعار|علامة|أيقونة|رمز|شارة)\S*\s+محراب")
 

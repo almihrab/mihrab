@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""‏`build/mihrab_ar_supplement.json`: ما يُخبَز منه عربيٌّ صادق — نصوصُ نافذة الوكلاء التي تعني المحرّر [BR-09]،
+"""‏`build/mihrab_ar_supplement.json`: ما يُخبَز منه عربيٌّ صادق — نصوصُ نافذة الوكلاء التي تعني المحرّر والتي تعني المنتج [BR-09]،
 ونصوصُ مؤشّر «يعمل…» وإعداداتُه [NLS-02]. يُشغَّل الخَبزُ نفسُه على شجرةٍ صغيرةٍ ويُقاس ما خبزه. ويقيس الفحصُ الثالث
 (‏`_ar_supplement`) الملفَّ كلَّه: JSON صالح، وقيمٌ نصّيّةٌ بلا محارفَ خفيّة، تكافئ الإنجليزيّةَ في الحوامل والبنية وحرفِ
 الاختصار، والخَبزُ (‏`build/bake_nls_arabic.py`) يشير إليه. ونصوصُنا العربيّة لا تأمر بأمرٍ ليس أمرَنا [BR-06].
@@ -77,6 +77,67 @@ def _agents_editor_texts_baked():
            if got != ar]
     assert not bad, ("نصوصُ نافذة الوكلاء لا تُخبَز «المحرّر» [BR-09] (العربيّةُ في build/mihrab_ar_supplement.json، "
                      "و`openInVSCode` في حزمة اللغة بكلّ وحداتها):\n    " + "\n    ".join(bad))
+
+
+@check("نصوصُ نافذة الوكلاء التي تعني المنتج تُخبَز عربيّةً، وأسماءُ الأزرار فيها كما تُعرض [BR-09]",
+       subject="build/mihrab_ar_supplement.json",
+       reads=["build/bake_nls_arabic.py", "extensions/language-pack-ar/translations/main.i18n.json", "assets/branding/manifest.py", "tests/bundle/check_injected.py"])
+def _agents_product_texts_baked():
+    """كانت بلا ترجمة، فيُخرج تطبيعُ الاسم خليطًا: «محراب Customizations» و«cannot be edited in محراب». يُشغَّل الخَبزُ
+    نفسُه على شجرةٍ صغيرةٍ فيها النصوصُ وأسماءُ الأزرار التي تذكرها، ويُقاس بمِجَسّ L2. والعربيّةُ تقول ما في محراب: قائمةُ
+    اختيار طريقة الاتّصال لا يرسمها المنبعُ حين يكون `quality` ‏`stable`، وهو ما يُشحن، فلا يصفها الشرح."""
+    import contextlib
+    import io
+    import shutil
+    import subprocess
+    import tempfile
+    from lint_checks._framework import B, _upstream
+    table = list(B.BRANDING_AGENTS_PRODUCT_TEXTS)
+    assert len(table) >= 19, f"جدولُ BRANDING_AGENTS_PRODUCT_TEXTS فيه {len(table)} صفًّا — يقيس أقلَّ ممّا صُنع له [BR-09]"
+    supp = json.load(open(os.path.join(BUILD, "mihrab_ar_supplement.json"), encoding="utf-8"))
+    rows, errs = [], []
+    for mod, key, head in table:
+        # النصُّ كاملًا إن كان قصيرًا، وإلّا أوّلُه؛ وما لا يحتاج الملفَّ التكميليّ بأوّله.
+        hits = [en for en in supp if en == head] or [en for en in supp if en.startswith(head)]
+        if key in B.BRANDING_AGENTS_PRODUCT_NO_SUPPLEMENT:
+            hits = [head]
+        if len(hits) != 1:
+            errs.append(f"‏{key}: {len(hits)} نصًّا في الملفّ التكميليّ يبدأ بـ«{head}» لا نصٌّ واحد")
+            continue
+        rows.append((mod, key, hits[0], key not in B.BRANDING_AGENTS_PRODUCT_NO_SUPPLEMENT))
+    labels = sorted({(m, k, en, True) for _h, m, k, en in B.BRANDING_AGENTS_HELP_LABELS})
+    for mod, key, en, whole in rows + labels:
+        p = _upstream(f"vscode/src/{mod}.ts", f"نصُّ {key} في المنبع [BR-09]")
+        pat = r"localize2?\(\s*'" + re.escape(key) + r"',\s*\"" + re.escape(en.replace('"', '\\"')) + ("\"" if whole else "")
+        if p is not None and not re.search(pat, _read(p)):
+            errs.append(f"‏{mod.rsplit('/', 1)[-1]}.ts: لا ‎localize('{key}', …)‎ بنصّ الجدول — تغيّر نصُّ المنبع")
+    assert not errs, "نصوصُ نافذة الوكلاء التي تعني المنتج [BR-09]:\n    " + "\n    ".join(errs)
+    tmp = tempfile.mkdtemp(prefix="mihrab-br09p-")
+    try:
+        out = os.path.join(tmp, "out")
+        tr = os.path.join(tmp, "extensions", "language-pack-ar", "translations")
+        os.makedirs(out)
+        os.makedirs(tr)
+        shutil.copyfile(os.path.join(ROOT, "extensions", "language-pack-ar", "translations", "main.i18n.json"),
+                        os.path.join(tr, "main.i18n.json"))
+        _progress_write_out(out, [r[:3] for r in rows + labels])
+        r = subprocess.run([sys.executable, "-B", os.path.join(BUILD, "bake_nls_arabic.py"), tmp],
+                           capture_output=True, text=True, encoding="utf-8", errors="replace")
+        assert r.returncode == 0, f"bake_nls_arabic.py فشل على الشجرة الصغيرة: {(r.stderr or r.stdout).strip()[-300:]}"
+        L2 = _progress_l2()
+        L2.APP = tmp
+        with contextlib.redirect_stdout(io.StringIO()):
+            L2._agents_product_texts_shipped()
+        # والمخبوزُ هو عربيّةُ الملفّ التكميليّ نفسُها: مفتاحٌ عامٌّ («petAction») يدخل الحزمةَ لوحدةٍ أخرى يفوز بارتداد
+        # المفتاح، فتُشحن عربيّةٌ لا صلةَ لها، ومِجَسُّ L2 لا يرى إلّا أنّها عربيّة.
+        with open(os.path.join(out, "nls.keys.json"), encoding="utf-8") as f:
+            flat = [(m, k) for m, ks in json.load(f) for k in ks]
+        with open(os.path.join(out, "nls.messages.json"), encoding="utf-8") as f:
+            baked = dict(zip(flat, json.load(f)))
+        other = [f"‏{key}: «{baked[(mod, key)][:60]}»" for mod, key, en, whole in rows if whole and baked[(mod, key)] != supp[en]]
+        assert not other, "نصوصٌ تُخبَز من غير الملفّ التكميليّ (ارتدادُ مفتاحٍ في حزمة اللغة؟) [BR-09]:\n    " + "\n    ".join(other)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
 
 
 @check("مؤشّرُ «يعمل…» وإعداداتُه تُخبَز عربيّةً صادقة: لا إنجليزيّة، ولا «محراب mark»، والافتراضُ باسمه وقيمتِه [NLS-02]",
