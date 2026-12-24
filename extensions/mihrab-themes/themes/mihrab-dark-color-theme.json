@@ -105,7 +105,17 @@
     "terminal.findMatchBorder": "#E3BE68",
     "terminal.findMatchHighlightBackground": "#E3BE6826",
     "editor.rangeHighlightBackground": "#687AB124",
-    "editor.findRangeHighlightBackground": "#0A0B1098"
+    "editor.findRangeHighlightBackground": "#0A0B1098",
+    "diffEditor.insertedLineBackground": "#004FD933",
+    "diffEditor.insertedTextBackground": "#1A6BFF24",
+    "diffEditor.removedLineBackground": "#A8430033",
+    "diffEditor.removedTextBackground": "#D9560024",
+    "diffEditorOverview.insertedForeground": "#6FB2D8CC",
+    "diffEditorOverview.removedForeground": "#E2926ACC",
+    "testing.coveredGutterBackground": "#1A6BFF30",
+    "testing.uncoveredGutterBackground": "#D9560040",
+    "testing.coveredMinimapBackground": "#1A6BFF40",
+    "testing.uncoveredMinimapBackground": "#D9560060"
   },
   "tokenColors": [
     {

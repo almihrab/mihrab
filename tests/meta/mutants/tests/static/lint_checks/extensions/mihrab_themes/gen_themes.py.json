@@ -234,8 +234,8 @@
     "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
     "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
     "file": "extensions/mihrab-themes/themes/mihrab-dark-color-theme.json",
-    "old": "\"editor.findRangeHighlightBackground\": \"#0A0B1098\"\n",
-    "new": "\"editor.findRangeHighlightBackgroundX\": \"#0A0B1098\"\n",
+    "old": "    \"editor.findRangeHighlightBackground\": \"#0A0B1098\",\n",
+    "new": "",
     "expect": "مفاتيحُ غائبة: editor.findRangeHighlightBackground",
     "why": "[THM-01c-2] مفتاحُ الشريط يسقط من السمة فيعود لونُ المنبع صامتًا: المفتاحان في ‏REQUIRED."
   },
@@ -408,6 +408,106 @@
     "new": "\"editorBracketMatch.foreground\": \"#FFFFFF\", \"editorBracketMatch.border\": \"#31A796\"",
     "expect": "editorBracketMatch.foreground يلوّن حرفَي القوس",
     "why": "[THM-01f] السمةُ تكتب لونَ حرف القوس المطابَق: يغلب ألوانَ الأزواج بـ!important، فيقيس الحارسُ ما لا يُرسَم."
+  },
+  {
+    "id": "thm01h-alike-cvd",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-dark-color-theme.json",
+    "old": "\"diffEditor.removedLineBackground\": \"#A8430033\"",
+    "new": "\"diffEditor.removedLineBackground\": \"#7A208033\"",
+    "expect": "لمن لا يميّز الأحمرَ من الأخضر",
+    "why": "[THM-01h] لونان يتمايزان للنظر العاديّ ويتقاربان لمن لا يميّز الأحمر من الأخضر."
+  },
+  {
+    "id": "thm01h-coverage-cvd",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-dark-color-theme.json",
+    "old": "\"testing.uncoveredMinimapBackground\": \"#D9560060\"",
+    "new": "\"testing.uncoveredMinimapBackground\": \"#7A208060\"",
+    "expect": "علامةُ المغطّى تقارب نظيرتَها",
+    "why": "[THM-01h] علامتا التغطية تتقاربان لمن لا يميّز الأحمر من الأخضر."
+  },
+  {
+    "id": "thm01h-coverage-gutter-faint",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-dark-color-theme.json",
+    "old": "\"testing.uncoveredGutterBackground\": \"#D9560040\"",
+    "new": "\"testing.uncoveredGutterBackground\": \"#D9560026\"",
+    "expect": "علامةُ غير المغطّى في الهامش",
+    "why": "[THM-01h] علامةُ الهامش تبهت كما لو اشتُقّت."
+  },
+  {
+    "id": "thm01h-coverage-missing",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-dark-color-theme.json",
+    "old": "\"testing.uncoveredGutterBackground\"",
+    "new": "\"testing.uncoveredGutersBackground\"",
+    "expect": "غائبٌ من السمة",
+    "why": "[THM-01h] مفتاحُ تغطيةٍ يسقط فتعود العلامةُ مشتقّةً باهتة."
+  },
+  {
+    "id": "thm01h-line-faint",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-dark-color-theme.json",
+    "old": "\"diffEditor.insertedLineBackground\": \"#004FD933\"",
+    "new": "\"diffEditor.insertedLineBackground\": \"#004FD90A\"",
+    "expect": "سطرُ المضاف لا يتميّز عن المحرّر",
+    "why": "[THM-01h] سطرٌ مضافٌ لا يكاد يُرى."
+  },
+  {
+    "id": "thm01h-missing",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-dark-color-theme.json",
+    "old": "\"diffEditor.removedLineBackground\"",
+    "new": "\"diffEditor.removedLinesBackground\"",
+    "expect": "غائبٌ من السمة",
+    "why": "[THM-01h] مفتاحٌ يسقط فيعود لونُ المنبع صامتًا."
+  },
+  {
+    "id": "thm01h-opaque",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-dark-color-theme.json",
+    "old": "\"diffEditor.insertedLineBackground\": \"#004FD933\"",
+    "new": "\"diffEditor.insertedLineBackground\": \"#12263B\"",
+    "expect": "مُصمَت",
+    "why": "[THM-01h] لونٌ مُصمَتٌ يُخفي التحديدَ تحته."
+  },
+  {
+    "id": "thm01h-selection-hidden",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-dark-color-theme.json",
+    "old": "\"diffEditor.removedLineBackground\": \"#A8430033\"",
+    "new": "\"diffEditor.removedLineBackground\": \"#A8430070\"",
+    "expect": "التحديدُ يختفي تحت المحذوف",
+    "why": "[THM-01h] لونُ الفروق فوق التحديد يطمسه."
+  },
+  {
+    "id": "thm01h-sides-swapped",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-dark-color-theme.json",
+    "old": "\"diffEditor.insertedLineBackground\": \"#004FD933\",\n    \"diffEditor.insertedTextBackground\": \"#1A6BFF24\",\n    \"diffEditor.removedLineBackground\": \"#A8430033\",\n    \"diffEditor.removedTextBackground\": \"#D9560024\"",
+    "new": "\"diffEditor.insertedLineBackground\": \"#A8430033\",\n    \"diffEditor.insertedTextBackground\": \"#D9560024\",\n    \"diffEditor.removedLineBackground\": \"#004FD933\",\n    \"diffEditor.removedTextBackground\": \"#1A6BFF24\"",
+    "expect": "ليس أزرقَ من",
+    "why": "[THM-01h] المضافُ برتقاليٌّ والمحذوفُ أزرق: يُقرأ الحذفُ إضافة."
+  },
+  {
+    "id": "thm01h-upstream-green",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-dark-color-theme.json",
+    "old": "\"diffEditor.insertedTextBackground\": \"#1A6BFF24\"",
+    "new": "\"diffEditor.insertedTextBackground\": \"#9CCC2C33\"",
+    "expect": "الكودُ فوق المضاف لا يُقرأ",
+    "why": "[THM-01h] نصُّ المضاف بأخضر المنبع في الداكنة: التعليقُ عليه لا يُقرأ."
   },
   {
     "id": "tst04-l08b-palette-collapsed",
@@ -718,6 +818,96 @@
     "new": "\"editorBracketHighlight.foreground2\": \"#5FAF5F\", \"editorBracketMatch.border\": \"#0F7C6E\"",
     "expect": "حرفُ القوس المطابَق #5FAF5F",
     "why": "[THM-01f] لونُ زوجٍ أضعفُ تكتبه السمة: حرفُ القوس دون حدّه، ويُقرأ لونُ السمة قبل افتراض المنبع."
+  },
+  {
+    "id": "thm01h-coverage-minimap-faint",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-light-color-theme.json",
+    "old": "\"testing.coveredMinimapBackground\": \"#40A0F550\"",
+    "new": "\"testing.coveredMinimapBackground\": \"#40A0F519\"",
+    "expect": "علامةُ المغطّى في الخريطة المصغّرة",
+    "why": "[THM-01h] علامةُ الخريطة تبهت كما لو اشتُقّت."
+  },
+  {
+    "id": "thm01h-coverage-number",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-light-color-theme.json",
+    "old": "\"testing.uncoveredGutterBackground\": \"#F5850A60\"",
+    "new": "\"testing.uncoveredGutterBackground\": \"#F5850AB0\"",
+    "expect": "رقمُ السطر فوق علامة غير المغطّى",
+    "why": "[THM-01h] علامةٌ كثيفةٌ تطمس رقمَ السطر فوقها."
+  },
+  {
+    "id": "thm01h-gutter-set",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-light-color-theme.json",
+    "old": "\"diffEditor.insertedTextBackground\": ",
+    "new": "\"diffEditorGutter.insertedLineBackground\": \"#4DB2FF33\",\n    \"diffEditor.insertedTextBackground\": ",
+    "expect": "ولا يُكتب",
+    "why": "[THM-01h] لونُ الهامش يُكتب فيُنزل أرقامَ الأسطر."
+  },
+  {
+    "id": "thm01h-ruler-faint",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-light-color-theme.json",
+    "old": "\"diffEditorOverview.removedForeground\": \"#A6431ACC\"",
+    "new": "\"diffEditorOverview.removedForeground\": \"#A6431A66\"",
+    "expect": "علامةُ المحذوف في المسطرة",
+    "why": "[THM-01h] علامةُ المسطرة تبهت."
+  },
+  {
+    "id": "thm01h-ruler-same",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-light-color-theme.json",
+    "old": "\"diffEditorOverview.removedForeground\": \"#A6431ACC\"",
+    "new": "\"diffEditorOverview.removedForeground\": \"#255F87CC\"",
+    "expect": "ليس أزرقَ من",
+    "why": "[THM-01h] علامتا المسطرة بلونٍ واحد."
+  },
+  {
+    "id": "thm01h-ruler-swapped",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-light-color-theme.json",
+    "old": "\"diffEditorOverview.insertedForeground\": \"#255F87CC\",\n    \"diffEditorOverview.removedForeground\": \"#A6431ACC\"",
+    "new": "\"diffEditorOverview.insertedForeground\": \"#A6431ACC\",\n    \"diffEditorOverview.removedForeground\": \"#255F87CC\"",
+    "expect": "ليس أزرقَ من",
+    "why": "[THM-01h] علامتا المسطرة متبادلتان والسطورُ صحيحة."
+  },
+  {
+    "id": "thm01h-selection-hue",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-light-color-theme.json",
+    "old": "\"diffEditor.insertedLineBackground\": \"#4DB2FF33\"",
+    "new": "\"diffEditor.insertedLineBackground\": \"#30B8A033\"",
+    "expect": "يقارب لونَ التحديد",
+    "why": "[THM-01h] سطرٌ مضافٌ فيروزيٌّ يُظنّ محدَّدًا."
+  },
+  {
+    "id": "thm01h-text-faint",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-light-color-theme.json",
+    "old": "\"diffEditor.removedTextBackground\": \"#F5850A29\"",
+    "new": "\"diffEditor.removedTextBackground\": \"#F5850A08\"",
+    "expect": "نصُّ المحذوف لا يتميّز عن سطره",
+    "why": "[THM-01h] الكلمةُ المتغيّرةُ لا تُعرف داخل سطرها."
+  },
+  {
+    "id": "thm01h-upstream-red-light",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-light-color-theme.json",
+    "old": "\"diffEditor.removedTextBackground\": \"#F5850A29\"",
+    "new": "\"diffEditor.removedTextBackground\": \"#FF000033\"",
+    "expect": "الكودُ فوق المحذوف لا يُقرأ",
+    "why": "[THM-01h] نصُّ المحذوف بأحمر المنبع في الفاتحة: التعليقُ عليه لا يُقرأ."
   },
   {
     "id": "tst04-l08b-semantic-kind-dropped",
@@ -1308,5 +1498,85 @@
     "new": "upstream = {**{k: v[name] for k, v in data[\"upstream\"].items()}, **c}",
     "expect": "قاعدةُ النزول لا ترى لونَ المنبع",
     "why": "[THM-01c-2] ألوانُ السمة تغلب لونَي المنبع في الدمج فتصمت القاعدتان: شاهدُ لون المنبع."
+  },
+  {
+    "id": "thm01h-current-line-blind",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "old": "    grounds = {\"\": (ed, lh),",
+    "new": "    grounds = {\"\": (ed,),",
+    "expect": "فالقياسُ نفسُه تغيّر",
+    "why": "[THM-01h] الفروقُ فوق السطر الحاليّ لا تُقاس."
+  },
+  {
+    "id": "thm01h-find-blind",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "old": "\"+find\": ((OTHER_MATCHES,),)",
+    "new": "\"+find\": ((),)",
+    "expect": "فالقياسُ نفسُه تغيّر",
+    "why": "[THM-01h] بقيّةُ نتائج البحث فوق الفروق لا تُقاس."
+  },
+  {
+    "id": "thm01h-inactive-only",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "old": "\"+sel\": (paint(ed, SELECTION), paint(ed, INACTIVE))}",
+    "new": "\"+sel\": (paint(ed, INACTIVE),)}",
+    "expect": "فالقياسُ نفسُه تغيّر",
+    "why": "[THM-01h] التحديدُ النشطُ لا يُقاس، وهو الأضعف كودًا."
+  },
+  {
+    "id": "thm01h-one-blindness",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "old": "for a, b in pairs for k in CVD)",
+    "new": "for a, b in pairs for k in (\"deutan\",))",
+    "expect": "فالقياسُ نفسُه تغيّر",
+    "why": "[THM-01h] محاكاةُ protanopia لا تُقاس، وهي الأضعفُ في السمتين."
+  },
+  {
+    "id": "thm01h-order-one",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "old": "        orders = ((line, text), (text, line))",
+    "new": "        orders = ((line, text),)",
+    "expect": "فالقياسُ نفسُه تغيّر",
+    "why": "[THM-01h] السطرُ المضافُ كلُّه (نصٌّ تحت سطره) لا يُقاس، وعليه أضعفُ ظهورٍ للتحديد في الفاتحة."
+  },
+  {
+    "id": "thm01h-removed-blind",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "old": "    for what, (line, text, _) in DIFF.items():\n        orders",
+    "new": "    for what, (line, text, _) in list(DIFF.items())[:1]:\n        orders",
+    "expect": "فالقياسُ نفسُه تغيّر",
+    "why": "[THM-01h] المحذوفُ لا يُقاس."
+  },
+  {
+    "id": "thm01h-selection-painted-over",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "old": "out[\"keep\"][what] = min((_contrast(paint(sel, *o), paint(ed, *o)) - 1)",
+    "new": "out[\"keep\"][what] = min((_contrast(sel, ed) - 1)",
+    "expect": "فالقياسُ نفسُه تغيّر",
+    "why": "[THM-01h] التحديدُ يُقاس كأنّه فوق الفروق لا تحتها."
+  },
+  {
+    "id": "thm01h-word-blind",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "old": "\"+word\": tuple((k,) for k in OCCURRENCES[1:])",
+    "new": "\"+word\": ((),)",
+    "expect": "فالقياسُ نفسُه تغيّر",
+    "why": "[THM-01h] تظليلُ الكلمة فوق الفروق لا يُقاس."
   }
 ]

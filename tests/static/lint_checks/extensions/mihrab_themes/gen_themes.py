@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """فحوصُ مولِّد سمات محراب `extensions/mihrab-themes/gen_themes.py` وما يكتبه في themes/: مقروئيّةُ التبويبات في سمتَي
 الزجاج، وشريطُ العنوان بلون القشرة، وإطارُ خانة الاختيار في السمات الأربع [RTL-9]، وطبقاتُ التحديد والبحث [THM-01]،
+وشريطا السطر [THM-01c]، وألوانُ محرّر الفروق [THM-01h]،
 وتباينُ كلّ رمزٍ وتمايزُ اللوحة واشتقاقُ القشرة منها [L0-8ب]، والسماتُ مولَّدةٌ لا مكتوبةٌ بيد وكلُّ لغةٍ تُلوَّن [TH-01].
 
 منقولةٌ كما هي [TST-04]: الأوّلان من css_layer.py، وإطارُ الخانة من checkbox_border.py، والطبقاتُ من editor_layers.py،
@@ -665,6 +666,151 @@ def _line_bands():
     # لا تأخذ من خرج الفحص إلّا ما يليه أعمقَ منه (‏failureText في tests/meta/dump_norm.mjs)، والسطورُ التالية لا تُزاح.
     errs = blind + errs  # الشاهدُ أوّلًا: لا يقصّه الحدُّ عن آخر القائمة
     assert not errs, " · ".join(errs[:20] + ([f"… و{len(errs) - 20} غيرُها"] if len(errs) > 20 else []))
+
+
+# ── ‏[THM-01h] محرّرُ الفروق: ألوانُه زخارفُ تُرسَم فوق التحديد لا تحته، فتُضعف الكودَ والتحديدَ معًا. وترتيبُها من المنبع (عقودٌ
+# في L1): كاملُ السطر أوّلًا، ثمّ العاديّ، وداخلَ كلٍّ باسم الصنف. فالتغييرُ داخل السطر: لونُ السطر ثمّ لونُ النصّ؛ والسطرُ المضافُ
+# أو المحذوفُ كلُّه: لونُ النصّ كاملَ السطر (‏char-insert) ثمّ لونُ السطر (‏line-insert). ويُقاس الترتيبان ويُؤخذ الأضعف. وفوقهما
+# تظليلُ الكلمة وبقيّةُ نتائج البحث. وسماتُ التباين العالي بلا خلفيّة: إطاراتٌ من المنبع.
+DIFF = {"المضاف": ("diffEditor.insertedLineBackground", "diffEditor.insertedTextBackground", "diffEditorOverview.insertedForeground"),
+        "المحذوف": ("diffEditor.removedLineBackground", "diffEditor.removedTextBackground", "diffEditorOverview.removedForeground")}
+# لا تُكتب: لونُ الهامش يُنزل أرقامَ الأسطر (ولا يتلوّن بلا مفتاحه: البديلُ في style.css بفاصلتين فيبطل، وعقدٌ في L1
+# يثبته)، ومفتاحُ الإطار يؤطّر السطرَ والكلمةَ معًا.
+DIFF_UNSET = ("diffEditorGutter.insertedLineBackground", "diffEditorGutter.removedLineBackground",
+              "diffEditor.insertedTextBorder", "diffEditor.removedTextBorder")
+# علاماتُ تغطية الاختبارات: المنبعُ يشتقّها من لونَي النصّ فتبهت معهما، فتُكتب. وفي الهامش رقمُ السطر فوقها.
+COVERAGE = {"المغطّى": ("testing.coveredGutterBackground", "testing.coveredMinimapBackground"),
+            "غير المغطّى": ("testing.uncoveredGutterBackground", "testing.uncoveredMinimapBackground")}
+# ‏(الحدّ، المقيس) لكلّ سمة، والمقيسُ أضعفُ المضاف والمحذوف (أو المغطّى وغيره). ويُطابَق المقيسُ بالقياس كما في
+# التراكبات: قياسٌ يفقد ترتيبًا أو أرضيّةً أو محاكاةً يرتفع فلا يكسر حدًّا، ويحمرّ هنا.
+DIFF_FLOORS = {
+    "code": {"dark": (3.15, 3.21), "light": (3.35, 3.42)},
+    "code+sel": {"dark": (2.35, 2.42), "light": (2.85, 2.9)},
+    "code+word": {"dark": (2.65, 2.72), "light": (2.9, 2.99)},
+    "code+sel+word": {"dark": (2.05, 2.11), "light": (2.5, 2.57)},
+    "code+find": {"dark": (2.25, 2.34), "light": (2.75, 2.84)},
+    "code+sel+find": {"dark": (1.8, 1.86), "light": (2.45, 2.54)},
+    "line": {"dark": (13.0, 14.98), "light": (11.0, 12.77)},
+    "text": {"dark": (10.0, 11.28), "light": (8.0, 9.04)},
+    "keep": {"dark": (0.6, 0.64), "light": (0.6, 0.65)},
+    "apart": {"dark": (28.0, 30.56), "light": (25.0, 27.07)},
+    "apart-cvd": {"dark": (25.0, 28.51), "light": (22.0, 24.03)},
+    "sel-hue": {"dark": (20.0, 22.77), "light": (11.0, 12.18)},
+    "cov-gutter": {"dark": (18.0, 19.49), "light": (16.0, 17.14)},
+    "cov-minimap": {"dark": (24.0, 25.77), "light": (20.0, 21.48)},
+    "cov-number": {"dark": (2.4, 2.47), "light": (2.3, 2.36)},
+    "cov-cvd": {"dark": (32.0, 35.5), "light": (36.0, 39.63)},
+}
+DIFF_WHAT = {
+    "code": "الكودُ فوق {} لا يُقرأ",
+    "code+sel": "الكودُ المحدَّدُ فوق {} لا يُقرأ",
+    "code+word": "الكودُ فوق {} وعليه تظليلُ الكلمة لا يُقرأ",
+    "code+sel+word": "الكودُ المحدَّدُ فوق {} وعليه تظليلُ الكلمة لا يُقرأ",
+    "code+find": "الكودُ فوق {} وهو من بقيّة نتائج البحث لا يُقرأ",
+    "code+sel+find": "الكودُ المحدَّدُ فوق {} وهو من بقيّة نتائج البحث لا يُقرأ",
+    "line": "سطرُ {} لا يتميّز عن المحرّر (ΔE)",
+    "text": "نصُّ {} لا يتميّز عن سطره (ΔE)",
+    "keep": "التحديدُ يختفي تحت {} (ظهورُه نسبةً إليه بلا فروق)",
+    "apart": "{} يقارب نظيرَه (ΔE)",
+    "apart-cvd": "{} يقارب نظيرَه لمن لا يميّز الأحمرَ من الأخضر (ΔE)",
+    "sel-hue": "{} يقارب لونَ التحديد فيُظنّ محدَّدًا (ΔE)",
+    "cov-gutter": "علامةُ {} في الهامش لا تتميّز عنه (ΔE)",
+    "cov-minimap": "علامةُ {} في الخريطة المصغّرة لا تتميّز عنها (ΔE)",
+    "cov-number": "رقمُ السطر فوق علامة {} لا يُقرأ",
+    "cov-cvd": "علامةُ {} تقارب نظيرتَها لمن لا يميّز الأحمرَ من الأخضر (ΔE)",
+}
+# بقيّةُ الشروط تأخذ أضعفَ الجهتين فلا تعرف أيُّهما أيّ: تبديلُ اللونين يقرأ المستخدمُ معه الحذفَ إضافة. فالمضافُ (والمغطّى) أزرقُ من
+# نظيره في كلّ موضع: قناةُ الأزرق ناقصَ الأحمر بعد الدمج فوق المحرّر، بهذا الفارق على الأقلّ.
+DIFF_BLUER_MIN = 40
+# ‏protanopia وdeuteranopia في ‏RGB الخطّيّ (Machado وآخرون 2009، الشدّةُ كاملة).
+CVD = {"protan": ((0.152286, 1.052583, -0.204868), (0.114503, 0.786281, 0.099216), (-0.003882, -0.048116, 1.051998)),
+       "deutan": ((0.367322, 0.860646, -0.227968), (0.280085, 0.672501, 0.047413), (-0.011820, 0.042940, 0.968881))}
+
+
+def _as_seen(color, kind):
+    """اللونُ كما يراه من لا يميّز الأحمرَ من الأخضر، ‏#RRGGBB."""
+    rgb = [_srgb_to_lin(x) for x in _parse_hex(color)]
+    out = []
+    for row in CVD[kind]:
+        v = min(1.0, max(0.0, sum(m * x for m, x in zip(row, rgb))))
+        out.append(round(255 * (12.92 * v if v <= 0.0031308 else 1.055 * v ** (1 / 2.4) - 0.055)))
+    return "#" + "".join(f"{x:02X}" for x in out)
+
+
+def _blueness(color):
+    r, _, b = _parse_hex(color)
+    return b - r
+
+
+def _diff_measures(c, code):
+    """‏{شرط: {الجهة: قيمة}} لسمةٍ ألوانُها ‏`c`: نسبُ تباينٍ لشروط ‏code* و‏cov-number، ونسبةٌ لـkeep، و‏ΔE76 للبقيّة."""
+    ed, lh = c["editor.background"], c["editor.lineHighlightBackground"]
+
+    def paint(ground, *keys):
+        for k in keys:
+            ground = _over(c[k], ground)
+        return ground
+    out = {k: {} for k in DIFF_FLOORS}
+    grounds = {"": (ed, lh), "+sel": (paint(ed, SELECTION), paint(ed, INACTIVE))}
+    tops = {"": ((),), "+word": tuple((k,) for k in OCCURRENCES[1:]), "+find": ((OTHER_MATCHES,),)}
+    sel = paint(ed, SELECTION)
+    for what, (line, text, _) in DIFF.items():
+        orders = ((line, text), (text, line))
+        for g, bases in grounds.items():
+            for t, over in tops.items():
+                out["code" + g + t][what] = min(_weakest(code, paint(b, *o, *top))[0]
+                                                for b in bases for o in orders for top in over)
+        out["line"][what] = min(_delta_e(paint(b, line), b) for b in (ed, lh))
+        out["text"][what] = _delta_e(paint(ed, line, text), paint(ed, line))
+        out["keep"][what] = min((_contrast(paint(sel, *o), paint(ed, *o)) - 1) / (_contrast(sel, ed) - 1) for o in orders)
+        out["sel-hue"][what] = min(_delta_e(paint(ed, *o), sel) for o in ((line,), (line, text), (text, line)))
+    (l1, t1, _), (l2, t2, _) = DIFF.values()
+    pairs = [(paint(ed, l1), paint(ed, l2)), (paint(ed, l1, t1), paint(ed, l2, t2)), (paint(ed, t1, l1), paint(ed, t2, l2))]
+    out["apart"]["المضاف"] = min(_delta_e(a, b) for a, b in pairs)
+    out["apart-cvd"]["المضاف"] = min(_delta_e(_as_seen(a, k), _as_seen(b, k)) for a, b in pairs for k in CVD)
+    marks = {what: [paint(ed, k) for k in keys] for what, keys in COVERAGE.items()}
+    for what, (gutter, minimap) in marks.items():
+        out["cov-gutter"][what] = _delta_e(gutter, ed)
+        out["cov-minimap"][what] = _delta_e(minimap, ed)
+        out["cov-number"][what] = _contrast(c["editorLineNumber.foreground"], gutter)
+    out["cov-cvd"]["المغطّى"] = min(_delta_e(_as_seen(a, k), _as_seen(b, k)) for a, b in zip(*marks.values()) for k in CVD)
+    return out
+
+
+@check("سمتا محراب: المضافُ والمحذوفُ في محرّر الفروق يتميّزان، والكودُ والتحديدُ فوقهما يُقرآن [THM-01h]",
+       subject="extensions/mihrab-themes/gen_themes.py", reads=["extensions/mihrab-themes/themes"])
+def _diff_editor():
+    fix = "في DIFF_* في extensions/mihrab-themes/gen_themes.py"
+    errs = []
+    for name, rel in THEMES.items():
+        td = json.load(open(os.path.join(ROOT, *EXT.split("/"), *rel.split("/")), encoding="utf-8"))
+        c, ed = td["colors"], td["colors"]["editor.background"]
+        used = [k for keys in (*DIFF.values(), *COVERAGE.values()) for k in keys]
+        miss = [k for k in used if k not in c]
+        assert not miss, (f"[{name}] غائبٌ من السمة: {', '.join(miss)} — يعود صامتًا إلى ما في "
+                          f"المنبع (أخضرُ وأحمرُ للفروق، وعلامةُ تغطيةٍ باهتةٌ مشتقّة)؛ أعِده {fix}")
+        errs += [f"[{name}] ‏{k} مكتوب، ولا يُكتب: لونُ الهامش يُنزل أرقامَ الأسطر، والإطارُ يؤطّر السطرَ والكلمةَ معًا — احذفه {fix}"
+                 for k in DIFF_UNSET if k in c]
+        errs += [f"[{name}] ‏{k} = {c[k]} مُصمَت — يُخفي ما تحته — اجعله ‏#RRGGBBAA {fix}" for k in used
+                 if len(c[k].lstrip("#")) != 8 or c[k].upper().endswith("FF")]
+        for cond, by in _diff_measures(c, _code_colors(td)).items():
+            floor, measured = DIFF_FLOORS[cond][name]
+            errs += [f"[{name}] {DIFF_WHAT[cond].format(what)}: {v:.2f} < {floor} — {fix}" for what, v in by.items() if v < floor]
+            low = min(by.values())
+            if low >= floor and abs(low - measured) > MEASURED_TOLERANCE:
+                errs.append(f"[{name}] ‏{cond}: المقيسُ الآن {low:.2f} والمكتوبُ في DIFF_FLOORS {measured} — إن غيّرتَ لونًا فحدِّثه "
+                            "(والحدَّ معه إن ارتفع)، وإلّا فالقياسُ نفسُه تغيّر")
+        for what, (_, _, mark) in DIFF.items():
+            r = _contrast(_over(c[mark], ed), ed)
+            if r < NON_TEXT:
+                errs.append(f"[{name}] علامةُ {what} في المسطرة {c[mark]} لا تُرى: {r:.2f}:1 < {NON_TEXT} — {fix}")
+        for sides in (DIFF, COVERAGE):
+            for blue, orange in zip(*sides.values()):
+                gap = _blueness(_over(c[blue], ed)) - _blueness(_over(c[orange], ed))
+                if gap < DIFF_BLUER_MIN:
+                    errs.append(f"[{name}] ‏{blue} ليس أزرقَ من {orange} (الفارق {gap} < {DIFF_BLUER_MIN}): المضافُ أزرقُ والمحذوفُ "
+                                f"برتقاليّ في كلّ موضع، وإلّا قُرئ الحذفُ إضافة — {fix}")
+    assert not errs, " · ".join(errs[:20])
 
 
 # ── تباينُ السمات الأربع وتمايزُ لوحتها، أرقامٌ لا ذوق [L0-8ب] (من نقطة الدخول)

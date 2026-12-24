@@ -292,8 +292,42 @@ EDITOR_LAYERS_LIGHT = {
     "editor.rangeHighlightBackground": "#FDFF0020",
     "editor.findRangeHighlightBackground": "#98B2CD30",
 }
-WB_DARK.update(EDITOR_LAYERS_DARK)
-WB_LIGHT.update(EDITOR_LAYERS_LIGHT)
+# ── [THM-01h] ألوانُ محرّر الفروق ──
+# لماذا: كانت السمتان لا تعرّفان منها شيئًا، فجاءت من المنبع أخضرَ وأحمرَ يُرسَمان **فوق** التحديد. والسطرُ المضافُ كلُّه أو
+# المحذوفُ كلُّه يأخذ طبقتَي السطر والنصّ معًا على عرضه: أضعفُ كودٍ فوقهما (والسطرُ الحاليُّ تحتهما) كان ‎1.96‎ في الداكنة
+# و‎2.39‎ في الفاتحة، ومع التحديد ‎1.49‎ و‎1.95‎. وأزرقُ للمضاف وبرتقاليٌّ للمحذوف (قرارُ المالك 2026-12-24): يتمايزان لمن لا يميّز الأحمرَ من
+# الأخضر، ولا يختلط أيُّهما بالتحديد الفيروزيّ. درجاتٌ مشبعةٌ بشفافيّةٍ قليلة: تُرى ولا تطمس الكود. شروطُها في حارس L0.
+#   • علامتا المسطرة تُكتبان: المشتقُّ من هذه الألوان الخفيفة يبهت فيها.
+#   • ولا لونَ للهامش (يُنزل أرقامَ الأسطر)، ولا إطار (المفتاحُ نفسُه يؤطّر السطرَ والكلمةَ معًا).
+#   • وعلاماتُ تغطية الاختبارات في الهامش والخريطة المصغّرة تُكتب: المنبعُ يشتقّها من لونَي النصّ (‏0.6 و1.5 من شفافيّتهما)
+#     فكانت تبهت إلى نصفها. وهي في الهامش أخفُّ منها في الخريطة: تحت رقم السطر.
+# ويرثهما غيرُ ذلك ممّا يشتقّه المنبعُ منهما، ومنه خلفيّةُ الكود المغطّى واقتراحاتُ التعديل في السطر والمحادثةُ داخل المحرّر.
+DIFF_DARK = {
+    "diffEditor.insertedLineBackground": "#004FD933",
+    "diffEditor.insertedTextBackground": "#1A6BFF24",
+    "diffEditor.removedLineBackground": "#A8430033",
+    "diffEditor.removedTextBackground": "#D9560024",
+    "diffEditorOverview.insertedForeground": "#6FB2D8CC",
+    "diffEditorOverview.removedForeground": "#E2926ACC",
+    "testing.coveredGutterBackground": "#1A6BFF30",
+    "testing.uncoveredGutterBackground": "#D9560040",
+    "testing.coveredMinimapBackground": "#1A6BFF40",
+    "testing.uncoveredMinimapBackground": "#D9560060",
+}
+DIFF_LIGHT = {
+    "diffEditor.insertedLineBackground": "#4DB2FF33",
+    "diffEditor.insertedTextBackground": "#40A0F529",
+    "diffEditor.removedLineBackground": "#FFA02E3D",
+    "diffEditor.removedTextBackground": "#F5850A29",
+    "diffEditorOverview.insertedForeground": "#255F87CC",
+    "diffEditorOverview.removedForeground": "#A6431ACC",
+    "testing.coveredGutterBackground": "#40A0F540",
+    "testing.uncoveredGutterBackground": "#F5850A60",
+    "testing.coveredMinimapBackground": "#40A0F550",
+    "testing.uncoveredMinimapBackground": "#F5850A70",
+}
+WB_DARK.update({**EDITOR_LAYERS_DARK, **DIFF_DARK})
+WB_LIGHT.update({**EDITOR_LAYERS_LIGHT, **DIFF_LIGHT})
 
 
 # قشرتا التباين العالي. المبدأ المميِّز عن السمتين العاديّتين: **حدودٌ لا تدرّجات** —
