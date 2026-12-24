@@ -1,0 +1,26 @@
+#!/bin/bash
+# يشغل مراحل T376 على المحاكي ويجمع السجل واللقطات.
+set -u; cd "$(dirname "$0")"; OUT=$PWD/out; mkdir -p "$OUT"; ID=dev.mihrab.spike; D=$1
+APP=$(find build/dd/Build/Products -name MihrabSpike.app -maxdepth 3 | head -1)
+xcrun simctl install "$D" "$APP"
+box() { xcrun simctl get_app_container "$D" $ID data; }
+start() { xcrun simctl launch --terminate-running-process "$D" $ID -stage "$1" >/dev/null; }
+wait_for() { for _ in $(seq 1 "$2"); do grep -q "$1" "$(box)/Documents/log.txt" 2>/dev/null && return 0; sleep 1; done; echo "TIMEOUT $1"; return 1; }
+shot() { xcrun simctl io "$D" screenshot "$OUT/$1.png" >/dev/null 2>&1; }
+for i in 1 2 3 4 5; do start cold$i; wait_for "\[cold$i\].*WORKBENCH" 60; sleep 2; [ $i = 1 ] && shot cold; done
+for s in set get; do start $s; wait_for "\[$s\] .*DONE" 60; done
+start idle; wait_for "\[idle\] .*DONE" 90; shot idle
+start files; wait_for "\[files\] .*start" 20; ln -sfn "$(box)/Documents" "$(box)/Documents/مشروع/رابط-للخارج"
+wait_for "\[files\] .*DONE" 110; shot files
+P="$(box)/Documents/مشروع"; { echo "## container folder"; ls -la "$P" "$P/مجلد"; cat "$P/مثال.js"; } > "$OUT/disk-files.txt" 2>&1
+# مجلد خارج حاوية التطبيق، في تخزين تطبيق الملفات
+DATA=$HOME/Library/Developer/CoreSimulator/Devices/$D/data; EXT=""
+for g in "$DATA"/Containers/Shared/AppGroup/*; do
+  [ "$(plutil -extract MCMMetadataIdentifier raw "$g/.com.apple.mobile_container_manager.metadata.plist" 2>/dev/null)" = group.com.apple.FileProvider.LocalStorage ] && EXT="$g/File Provider Storage/مشروع-خارجي"; done
+echo "external: $EXT"; mkdir -p "$EXT" && echo "كتبه الحاسوب" > "$EXT/من-الحاسوب.txt"; ln -sfn "$(box)/Documents" "$EXT/رابط-للخارج"
+xcodebuild test-without-building -project MihrabSpike.xcodeproj -scheme MihrabSpike -destination "id=$D" -derivedDataPath build/dd -resultBundlePath "$OUT/ui.xcresult" > "$OUT/ui.log" 2>&1; echo "ui exit $?"
+xcrun xcresulttool export attachments --path "$OUT/ui.xcresult" --output-path "$OUT/ui" >/dev/null 2>&1
+{ echo "## external folder"; ls -la "$EXT" "$EXT/مجلد"; cat "$EXT/مثال.js"; } > "$OUT/disk-picker.txt" 2>&1
+start again; wait_for "\[again\] .*DONE" 60; shot again
+start store; wait_for "\[store\] .*DONE" 60; shot store
+cp "$(box)/Documents/log.txt" "$OUT/log.txt"; grep -E "PASS|FAIL|WORKBENCH|DONE|start iOS|picked|FATAL|died" "$OUT/log.txt"; cat "$OUT"/disk-*.txt; tail -15 "$OUT/ui.log"; exit 0

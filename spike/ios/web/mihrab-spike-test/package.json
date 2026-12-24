@@ -1,0 +1,2 @@
+{ "name": "mihrab-spike-test", "publisher": "mihrab", "displayName": "اختبار التجربة", "version": "0.1.0", "engines": { "vscode": "^1.90.0" }, "browser": "./extension.js",
+  "enabledApiProposals": ["ipc"], "activationEvents": ["onStartupFinished"], "capabilities": { "virtualWorkspaces": true, "untrustedWorkspaces": { "supported": true } } }

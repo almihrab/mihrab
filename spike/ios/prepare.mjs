@@ -1,0 +1,37 @@
+// يجهز شجرة الويب المنشورة لتعمل من عنوان mihrab-app. كل تبديل يجب أن يقع مرة واحدة، وإلا توقف.
+import fs from "node:fs"; import path from "node:path";
+const [tree, bootSource] = process.argv.slice(2), S = "mihrab-app";
+const edit = (file, list) => { const p = path.join(tree, file); let s = fs.readFileSync(p, "utf8");
+  for (const [re, to] of list) { const n = [...s.matchAll(new RegExp(re.source, "g"))].length; if (n !== 1) throw new Error(`${file}: ${re} found ${n}`); s = s.replace(re, to); }
+  fs.writeFileSync(p, s); console.log("ok", file, list.length); };
+const resource = [[/scheme:\w+\.https,(authority:`\$\{\w+\.scheme\}\+)/, `scheme:"${S}",$1`], [/`'self' https:\/\/\*\.\$\{/, `\`'self' ${S}://*.\${`]];
+edit("out/vs/workbench/workbench.web.main.internal.js", [...resource,
+  [/(\w+)\.scheme!==(\w+)\.http&&\1\.scheme!==\2\.https&&\1\.scheme!==\2\.data/, `$1.scheme!=="${S}"&&$&`],
+  [/(this\._register\(this\._fileService\.registerProvider\()(\w+)\.http,(\w+)\)\)/, `$1"${S}",$3)),$&`],
+  [/this\._options\.disableServiceWorker&&\(/, "!0&&("]]);
+edit("out/vs/workbench/api/worker/extensionHostWorkerMain.js", resource);
+fs.copyFileSync(bootSource, path.join(tree, "boot.js"));
+edit("boot.js", [
+  [/const product = globalThis\._MIHRAB_PRODUCT;/, `$&
+const native = m => globalThis.webkit.messageHandlers.mihrabNative.postMessage(m);
+const info = await native({ op: 'info' });
+const say = t => native({ op: 'log', text: String(t).slice(0, 600) });
+say('origin ' + window.origin + ' secure=' + isSecureContext + ' idb=' + !!globalThis.indexedDB);
+for (const k of ['error', 'warn', 'info', 'log']) { const old = console[k].bind(console); console[k] = (...a) => { old(...a); const t = a.map(x => x?.stack || (typeof x === 'object' ? JSON.stringify(x) : x)).join(' '); if (k === 'error' || /responsive|same-origin iframe/i.test(t)) say('console.' + k + ' ' + t); }; }
+addEventListener('error', e => say('error ' + e.message + ' ' + (e.filename || ''))); addEventListener('unhandledrejection', e => say('rejection ' + (e.reason?.stack || e.reason)));
+const filesPort = new MessageChannel(), testPort = new MessageChannel();
+const FILE_OPS = ['stat', 'list', 'read', 'write', 'mkdir', 'delete', 'rename', 'pick'];
+filesPort.port1.onmessage = async ({ data: { id, op, ...a } }) => { if (!FILE_OPS.includes(op)) return; try { filesPort.port1.postMessage({ id, ok: true, value: await native({ ...a, op }) }); } catch (e) { filesPort.port1.postMessage({ id, ok: false, value: e?.message || String(e) }); } };
+testPort.port1.onmessage = ({ data }) => { if (data.op === 'log') say(data.text); if (data.op === 'stage') testPort.port1.postMessage({ stage: info.stage }); };
+const builtin = n => ({ scheme: '${S}', authority: 'app', path: '/extensions/' + n });
+new MutationObserver((_, o) => { const e = document.querySelector('.monaco-workbench .part.editor'); if (e?.offsetWidth) { o.disconnect(); requestAnimationFrame(() => say('WORKBENCH ' + Math.round(Date.now() - info.launched) + ' ms dir=' + getComputedStyle(document.querySelector('.monaco-workbench')).direction)); } }).observe(document, { childList: true, subtree: true });`],
+  [/webviewEndpoint: '[^']*'/, `messagePorts: new Map([['mihrab.mihrab-ios', filesPort.port2], ['mihrab.mihrab-spike-test', testPort.port2]]),
+    additionalBuiltinExtensions: [builtin('mihrab-ios'), builtin('mihrab-spike-test')],
+    webviewEndpoint: '${S}://{{uuid}}.webview/out/vs/workbench/contrib/webview/browser/pre/'`],
+  [/workspace: undefined,/, "workspace: info.folder ? { folderUri: { scheme: 'mihrab-file', authority: '', path: '/' + info.folder } } : undefined,"],
+  [/async open\(\) \{ return false; \}/, "async open(w) { if (w?.folderUri?.scheme !== 'mihrab-file') return false; setTimeout(() => location.reload(), 100); return true; }"],
+  [/label: '\$\(globe\) محراب في المتصفّح'/, "label: '$(device-mobile) محراب على آيفون'"],
+  [/\n\s+capabilityNotice\(\);/, ""]]);
+edit("product.web.js", [[/"itemUrl": "https:\/\/open-vsx\.org\/vscode\/item",/, `$&\n    "resourceUrlTemplate": "https://open-vsx.org/vscode/unpkg/{publisher}/{name}/{version}/{path}",`]]);
+for (const e of ["mihrab-ios", "mihrab-spike-test"]) fs.cpSync(path.join(import.meta.dirname, "web", e), path.join(tree, "extensions", e), { recursive: true });
+for (const f of ["out/vs/sessions"]) fs.rmSync(path.join(tree, f), { recursive: true, force: true });

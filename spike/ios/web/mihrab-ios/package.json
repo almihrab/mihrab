@@ -1,0 +1,4 @@
+{ "name": "mihrab-ios", "publisher": "mihrab", "displayName": "ملفات آيفون", "version": "0.1.0", "engines": { "vscode": "^1.90.0" }, "browser": "./extension.js",
+  "enabledApiProposals": ["ipc"], "activationEvents": ["onFileSystem:mihrab-file"], "capabilities": { "virtualWorkspaces": true, "untrustedWorkspaces": { "supported": true } },
+  "contributes": { "commands": [{ "command": "mihrab.ios.openFolder", "title": "فتح مجلد من الهاتف...", "category": "ملف" }],
+    "resourceLabelFormatters": [{ "scheme": "mihrab-file", "formatting": { "label": "${path}", "separator": "/" } }] } }
