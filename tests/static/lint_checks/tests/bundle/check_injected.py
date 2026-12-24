@@ -1212,3 +1212,71 @@ def _l2_hc_system_theme_selftest():
     finally:
         L2._bundle_pair = real
         _sh.rmtree(tmp, ignore_errors=True)
+
+
+@check("مِجَسُّ L2 لشرط عرض الطرفيّة يعضّ على حزمٍ وهميّة (مرقَّعة · الشرطُ القديم · بلا شرط · بلا الخادم المتّصل · سطحُ المكتب مقلوب · وصفان · لا حزمة)، في كلٍّ من الحزم الخمس وحدها [T343]",
+       subject="tests/bundle/check_injected.py")
+def _l2_terminal_view_condition_selftest():
+    import contextlib
+    import importlib.util
+    import io
+    import shutil as _sh
+    import tempfile
+    spec = importlib.util.spec_from_file_location(
+        "_mihrab_check_injected_t343", os.path.join(ROOT, "tests", "bundle", "check_injected.py"))
+    L2 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(L2)
+    # المقطعُ كما في workbench.js من بناء الخادم 1.143.17878 (منسوخٌ منه)، وفيه الشرطُ القديم.
+    old = ('canToggleVisibility:!0,canMoveView:!0,ctorDescriptor:new pi(mrt),windowEnablement:3,when:D.or(kt.processSupported,kt.webExtensionContributedProfile),openCommandActionDescriptor:{id:"workbench.action.terminal.toggleTerminal"')
+    was = "D.or(kt.processSupported,kt.webExtensionContributedProfile)"
+    assert old.count(was) == 1
+    good = old.replace(was, "D.or(cu.negate(),SC,kt.webExtensionContributedProfile)")
+    tmp = tempfile.mkdtemp()
+    try:
+        web, static = os.path.join(tmp, "web"), os.path.join(tmp, "static")
+        L2.JS, L2._AUX_SESSIONS_JS = os.path.join(tmp, "workbench.js"), os.path.join(tmp, "sessions.js")
+        bundles = {
+            "المنضدة": L2.JS,
+            "نافذة الوكلاء": L2._AUX_SESSIONS_JS,
+            "خادم الويب": os.path.join(web, "out", "vs", "code", "browser", "workbench", "workbench.js"),
+            "منضدة الشجرة الثابتة": os.path.join(static, "out", "vs", "workbench", "workbench.web.main.internal.js"),
+            "وكلاء الشجرة الثابتة": os.path.join(static, "out", "vs", "sessions", "sessions.web.main.internal.js"),
+        }
+
+        def put(path, text):
+            if text is None:
+                os.remove(path)
+                return
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "w", encoding="utf-8", newline="") as f:
+                f.write("x();" + text + "y();")
+
+        def ok(trees=True):
+            L2._web_dir, L2._static_dir = (lambda: web if trees else None), (lambda: static if trees else None)
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    L2._terminal_view_condition_shipped()
+                return True
+            except AssertionError:
+                return False
+        cases = (
+            ("مرقَّعة", True, good),
+            ("الشرطُ القديم", False, old),
+            ("بلا شرط", False, old.replace("when:" + was + ",", "")),
+            ("بلا الخادم المتّصل", False, good.replace("cu.negate(),SC,", "cu.negate(),")),
+            ("سطحُ المكتب مقلوب", False, good.replace("cu.negate()", "cu")),
+            ("وصفان", False, good + good),
+            ("لا حزمة", False, None),
+        )
+        for path in bundles.values():
+            put(path, good)
+        for where, path in bundles.items():
+            for label, want, text in cases:
+                put(path, text)
+                assert ok() == want, f"مِجَسُّ L2 لشرط عرض الطرفيّة {'يرفض' if want else 'يقبل'} حالةَ «{label}» في {where}"
+                put(path, good)
+        for where in ("خادم الويب", "منضدة الشجرة الثابتة", "وكلاء الشجرة الثابتة"):
+            os.remove(bundles[where])
+        assert ok(trees=False), "مِجَسُّ L2 لشرط عرض الطرفيّة يسقط بلا شجرتَي الويب، وغيابُهما يقيسه غيرُه"
+    finally:
+        _sh.rmtree(tmp, ignore_errors=True)
