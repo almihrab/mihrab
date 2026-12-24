@@ -170,6 +170,17 @@
     "why": "[T238] قالبٌ لم يُستبدل يُشحن كما هو."
   },
   {
+    "id": "tar01-readme-mode",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "build/package_assets.sh",
+    "platform": "linux",
+    "old": "  chmod 644 \"$out\"\n",
+    "new": "  chmod 600 \"$out\"\n",
+    "expect": "و«اقرأني.txt» ‏644",
+    "why": "[T238] «اقرأني.txt» في ‎/opt‎ لا يقرؤه إلّا المدير."
+  },
+  {
     "id": "tar01-readme-name-unchecked",
     "guardFile": "tests/static/test_linux_tar.py",
     "guard": "python tests/static/test_linux_tar.py",

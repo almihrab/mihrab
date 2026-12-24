@@ -170,6 +170,17 @@
     "why": "[TAR-01] T239: بمسافةٍ بعد النقطتين لا يُعرف المفتاح."
   },
   {
+    "id": "tar01-check-dash-eq",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "platform": "linux",
+    "old": "[ \"$_mihrab_v\" = \"$2\" ]; }",
+    "new": "[ \"$_mihrab_v\" == \"$2\" ]; }",
+    "expect": "ومساعدٌ بحسابك 755 ⇐ apparmor",
+    "why": "[TAR-01] T196: ‏‎==‎ يقبله bash ويرفضه dash، فلا يقف الفحصُ حيث sh هو dash."
+  },
+  {
     "id": "tar01-check-empty-ok",
     "guardFile": "tests/static/test_tar_sandbox_check.py",
     "guard": "python tests/static/test_tar_sandbox_check.py",
@@ -578,6 +589,17 @@
     "new": "| --list-extensions",
     "expect": "‎--version‎ (",
     "why": "[TAR-01] ‏`mihrab --version` في سكربتٍ يخرج بـ1 ولا كروميومَ فيه."
+  },
+  {
+    "id": "tar01-notify-in-terminal",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "platform": "linux",
+    "old": "\t[ -t 2 ] && return 0\n",
+    "new": "",
+    "expect": "‏stderr طرفيّة (‏pty) ⇐ الرسالةُ أمامه، ولا إشعار",
+    "why": "[T238] إشعارٌ لمن يرى الرسالةَ في طرفيّته. و‏pty على لينكس وحده."
   },
   {
     "id": "tar01-notify-no-display",
