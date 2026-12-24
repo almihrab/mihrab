@@ -1002,9 +1002,10 @@ def main():
                   lp._where_key("LINT-Checks") == "lint_checks" and lp._where_key("a/.b") == "a/b"
                   and lp._where_key("وحـدات\u200f\u200e") == "وحدات"
                   and lp._where_key(".github\\workflows/" + "." * 2) == "github/workflows/" + "." * 2))
-    def where_bare(needle):
-        """‏`--where` كأنّ فحصًا لم يصرّح بشيء: ما يبقى حين لا يطابق المسارَ تصريح."""
-        with mock.patch.dict(_framework._DECLARED, clear=True):
+    def where_bare(needle, checks=None):
+        """‏`--where` كأنّ فحصًا لم يصرّح بشيء: ما يبقى حين لا يطابق المسارَ تصريح. و`checks` ترتيبٌ آخرُ للفحوص."""
+        with mock.patch.dict(_framework._DECLARED, clear=True), \
+                mock.patch.object(lp, "_checks", lp._checks if checks is None else checks):
             return where(needle)
     rc_mirror, lines_mirror, _e = where_bare("extensions/mihrab-icons")
     cases.append(("‏`--where` بمسارٍ فيه شرطةٌ قصيرة (‏`mihrab-icons`) يجد فحوصَ مجلّد المرآة (‏mihrab_icons) بلا تصريح",
@@ -1021,15 +1022,20 @@ def main():
                   rc_near == 1 and "فحوصٌ قريبةٌ تذكر «urls»" in err_near
                   and "tests/static/lint_checks/urls_json.py:" in err_near
                   and err_near.index("فحوصٌ قريبة") < err_near.index("يسكن")))
-    shown = [x for x in err_near.splitlines() if x.startswith("  tests/static/") and ".py:" in x]
+    # ‏ترتيبُ التسجيل قد يضع فحصَ المجلّد أوّلًا مصادفةً فلا يُثبت الفرز: هنا فحوصُ المجلّد آخرًا، فلا يضعها أوّلًا إلّا الفرز.
+    def in_dir(text):
+        return all(d in lp._where_key(text) for d in ("build", "lib"))
+    _r, _l, err_last = where_bare("build/lib/urls.py", sorted(lp._checks, key=lambda c: in_dir(f"{lp._check_at(c[0])} {c[0]}")))
+    shown = [x for x in err_last.splitlines() if x.startswith("  tests/static/") and ".py:" in x]
     cases.append(("‏`--where`: الفحوصُ القريبة خمسةٌ وحدها، وما يذكر مجلّدَ المسار أوّلًا، والباقي بعددِه",
-                  len(shown) == lp.NEAR_SHOWN and "غيرُها: --where urls" in err_near
-                  and "build/lib" in lp._where_key(shown[0])
-                  and "build/lib" not in lp._where_key(shown[-1])))
-    _r, _l, err_in = where_bare("tests/static/lint_checks/_framework.py")
+                  len(shown) == lp.NEAR_SHOWN and "غيرُها: --where urls" in err_last
+                  and in_dir(shown[0]) and not in_dir(shown[-1])))
+    # ‏مرفوضٌ (داخل lint_checks/) واسمُه «urls»، وقد أثبتت الحالةُ قبله أنّ لهذا الاسم فحوصًا قريبة. وباسمٍ لا يذكره فحصٌ
+    # ‏لا تُطبع فحوصٌ قريبةٌ أصلًا، فتمرّ الحالةُ ولو حُذف فرعُ الرفض.
+    _r, _l, err_in = where_bare("tests/static/lint_checks/zz/urls.py")
     _r, _l, err_short = where_bare("extensions/mihrab-icons/icons/ab.svg")
-    cases.append(("‏`--where`: لا فحوصَ قريبةً لمسارٍ مرفوض، ولا لاسمٍ أقصرَ من ثلاثة أحرف",
-                  "فحوصٌ قريبة" not in err_in and "لا موضعَ يُقترح" in err_in
+    cases.append(("‏`--where`: لا فحوصَ قريبةً لمسارٍ مرفوض، ولا لاسمٍ أقصرَ من ثلاثة أحرف، ولا موضعَ يُقترح للمرفوض",
+                  "فحوصٌ قريبة" not in err_in and "لا موضعَ يُقترح" in err_in and "يسكن" not in err_in
                   and "فحوصٌ قريبة" not in err_short and "يسكن" in err_short))
     cases.append(("‏`--where` بمسارٍ لا فحصَ له يدلّ على موضع الفحص الجديد، بلا سطرِ استيراد",
                   rc_new == 1 and "tests/static/lint_checks/extensions/mihrab_welcome/<الميزة>.py" in err_new
