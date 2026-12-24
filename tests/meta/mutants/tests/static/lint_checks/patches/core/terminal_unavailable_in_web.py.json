@@ -1,0 +1,22 @@
+[
+  {
+    "id": "t343-patch-process-supported",
+    "guardFile": "tests/static/lint_checks/patches/core/terminal_unavailable_in_web.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.terminal_unavailable_in_web",
+    "file": "patches/core/034-terminal-unavailable-in-web.patch",
+    "old": "when: ContextKeyExpr.or(IsWebContext.negate(), RemoteNameContext, ",
+    "new": "when: ContextKeyExpr.or(TerminalContextKeys.processSupported, ",
+    "expect": "شرطُ عرض الطرفيّة في الرقعة",
+    "why": "[T343] الشرطُ القديم يعود في الرقعة: لا تعود الطرفيّةُ بعد إعادة التحميل، ولا يُكشف قبل بناءٍ كامل."
+  },
+  {
+    "id": "t343-patch-swapped-keys",
+    "guardFile": "tests/static/lint_checks/patches/core/terminal_unavailable_in_web.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.terminal_unavailable_in_web",
+    "file": "patches/core/034-terminal-unavailable-in-web.patch",
+    "old": "when: ContextKeyExpr.or(IsWebContext.negate(), RemoteNameContext, ",
+    "new": "when: ContextKeyExpr.or(RemoteNameContext.negate(), IsWebContext, ",
+    "expect": "شرطُ عرض الطرفيّة في الرقعة",
+    "why": "[T343] مفتاحان متبادلان: تظهر الطرفيّةُ في متصفّحٍ بلا خادم، ومِجَسُّ L2 يقيس شكلَ الشرط لا اسمَ المفتاح فلا يراه."
+  }
+]

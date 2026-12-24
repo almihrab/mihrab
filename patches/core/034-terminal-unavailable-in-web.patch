@@ -1,31 +1,37 @@
 diff --git a/src/vs/workbench/contrib/terminal/browser/terminal.contribution.ts b/src/vs/workbench/contrib/terminal/browser/terminal.contribution.ts
-index 4a994f9f..02240dd5 100644
+index 4a994f9f..287cebd9 100644
 --- a/src/vs/workbench/contrib/terminal/browser/terminal.contribution.ts
 +++ b/src/vs/workbench/contrib/terminal/browser/terminal.contribution.ts
-@@ -22,6 +22,8 @@ import { EditorExtensions, IEditorFactoryRegistry } from '../../../common/editor
+@@ -22,6 +22,10 @@ import { EditorExtensions, IEditorFactoryRegistry } from '../../../common/editor
  import { IViewContainersRegistry, IViewsRegistry, Extensions as ViewContainerExtensions, ViewContainerLocation, WindowEnablement } from '../../../common/views.js';
  import { ITerminalProfileService, TERMINAL_VIEW_ID, TerminalCommandId } from '../common/terminal.js';
  import { TerminalEditingService } from './terminalEditingService.js';
 +import { ContextKeyExpr } from '../../../../platform/contextkey/common/contextkey.js';
++import { IsWebContext } from '../../../../platform/contextkey/common/contextkeys.js';
++import { RemoteNameContext } from '../../../common/contextkeys.js';
 +import { TerminalContextKeys } from '../common/terminalContextKey.js';
  import { registerColors } from '../common/terminalColorRegistry.js';
  import { registerTerminalConfiguration } from '../common/terminalConfiguration.js';
  import { terminalStrings } from '../common/terminalStrings.js';
-@@ -121,6 +123,17 @@ Registry.as<IViewsRegistry>(ViewContainerExtensions.ViewsRegistry).registerViews
+@@ -121,6 +125,21 @@ Registry.as<IViewsRegistry>(ViewContainerExtensions.ViewsRegistry).registerViews
  	canMoveView: true,
  	ctorDescriptor: new SyncDescriptor(TerminalViewPane),
  	windowEnablement: WindowEnablement.Both,
 +	// The view is registered unconditionally, but there is nothing behind it when no process
-+	// can be launched: in a web workbench with no remote connection `processSupported` is
-+	// false and every terminal action is already `precondition`-gated off. The view itself
-+	// was not, so the panel tab, its Ctrl+Backquote open command and the View-menu entry that
-+	// `openCommandActionDescriptor` derives from this descriptor all stayed reachable and
-+	// opened a pane that can never produce a terminal. Gating the descriptor removes all
-+	// three at once, and `hideIfEmpty` on the container then hides the panel tab as well.
-+	// `webExtensionContributedProfile` is part of the condition because a web extension may
-+	// contribute a profile that makes terminals possible again without a remote — the same
-+	// pair the terminal's own actions use.
-+	when: ContextKeyExpr.or(TerminalContextKeys.processSupported, TerminalContextKeys.webExtensionContributedProfile),
++	// can be launched: in a web workbench with no remote connection every terminal action is
++	// already `precondition`-gated off. The view itself was not, so the panel tab, its
++	// Ctrl+Backquote open command and the View-menu entry that `openCommandActionDescriptor`
++	// derives from this descriptor all stayed reachable and opened a pane that can never
++	// produce a terminal. Gating the descriptor removes all three at once, and `hideIfEmpty`
++	// on the container then hides the panel tab as well.
++	// The condition spells out what `processSupported` means instead of using that key, because
++	// `TerminalService` sets it from its own constructor. When a visible terminal panel is
++	// restored, that made the view appear inside the constructor, and the pane asked for the
++	// service still being constructed: "Maximum call stack size exceeded", and no terminal.
++	// `isWeb` and `remoteName` are both set before the layout is restored.
++	// `webExtensionContributedProfile` is set later, but not from that constructor. A web
++	// extension may contribute a profile that makes terminals possible again without a remote.
++	when: ContextKeyExpr.or(IsWebContext.negate(), RemoteNameContext, TerminalContextKeys.webExtensionContributedProfile),
  	openCommandActionDescriptor: {
  		id: TerminalCommandId.Toggle,
  		mnemonicTitle: nls.localize({ key: 'miToggleIntegratedTerminal', comment: ['&& denotes a mnemonic'] }, "&&Terminal"),

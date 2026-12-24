@@ -2761,6 +2761,33 @@ def _crash_reason_shipped():
     assert not errs, "رسالةُ انهيار الصفحة [T169]:\n    " + "\n    ".join(errs)
 
 
+def terminal_view_condition(js):
+    """‏[T343] شرطُ ظهور عرض الطرفيّة في الحزمة: صيغتُه المصغَّرة، أو ‏None إن لم يُوجد وصفٌ واحدٌ بشرط."""
+    found = re.findall(r'canToggleVisibility:!0,canMoveView:!0,ctorDescriptor:[^{}]{1,60},windowEnablement:\d,'
+                       r'(?:when:([^{}]{1,200}),)?openCommandActionDescriptor:\{id:"workbench\.action\.terminal\.toggleTerminal"', js)
+    return found[0] if len(found) == 1 and found[0] else None
+
+
+def _terminal_view_bundles():
+    """كلُّ حزمةٍ مشحونةٍ فيها وصفُ عرض الطرفيّة: المنضدةُ ونافذةُ الوكلاء، وخادمُ الويب والشجرةُ الثابتة إن بُنيا (غيابُهما يقيسه ‏[WEB-01] و[WEB-03])."""
+    web, static = _web_dir(), _static_dir()
+    return ([JS, _AUX_SESSIONS_JS]
+            + ([os.path.join(web, "out", "vs", "code", "browser", "workbench", "workbench.js")] if web else [])
+            + ([os.path.join(static, "out", "vs", "workbench", "workbench.web.main.internal.js"),
+                os.path.join(static, "out", "vs", "sessions", "sessions.web.main.internal.js")] if static else []))
+
+
+@check("شرطُ عرض الطرفيّة لا يقرأ مفتاحًا تضبطه خدمتُها وهي تُنشأ (034)، في كلّ حزمةٍ مشحونة [T343]")
+def _terminal_view_condition_shipped():
+    for path in _terminal_view_bundles():
+        assert os.path.isfile(path), f"لا شيفرةَ مجمَّعة: {path}"
+        cond, name = terminal_view_condition(_readtext(path)), os.path.basename(path)
+        assert cond, f"المتوقَّع في {name} وصفٌ واحدٌ لعرض الطرفيّة وله شرط، ولم يُوجد — هل سقطت 034، أو تكرّر الوصف، أو تغيّر شكلُه؟"
+        # ‏processSupported تضبطه TerminalService في مُنشئها: يظهر العرضُ وهي لم تكتمل فيطلبها، فتدور حتّى يفيض المكدّس.
+        assert re.fullmatch(r'[\w$]+\.or\([\w$]+\.negate\(\),[\w$]+,[\w$]+\.webExtensionContributedProfile\)', cond), (
+            f"شرطُ عرض الطرفيّة في {name} ليس «سطحُ مكتبٍ، أو خادمٌ متّصل، أو ملفُّ طرفيّةٍ من إضافة»: {cond}")
+
+
 # ‏[T171] فرعُ ‏auto في ‏updateSystemColorTheme كما يُخرجه المصغِّر (‏mainImpl.js في 1.143.18245): الثوابتُ مدمَجةٌ سلاسل
 # (‏`case"vs-dark":`)، والمتغيّرُ قبل ‏`.nativeTheme` يتغيّر كلَّ بناء. وقد يدمج المصغِّرُ حالتين بجسمٍ واحد (‏`case"a":case"b":`)، فتُقرأ كذلك.
 _HC_AUTO = re.compile(r'case"auto":switch\(this\.getPreferredBaseTheme\(\)\?\?this\.getStoredBaseTheme\(\)\)\{(.*?)\}break;')
