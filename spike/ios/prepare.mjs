@@ -19,6 +19,7 @@ const say = t => native({ op: 'log', text: String(t).slice(0, 600) });
 say('origin ' + window.origin + ' secure=' + isSecureContext + ' idb=' + !!globalThis.indexedDB);
 for (const k of ['error', 'warn', 'info', 'log']) { const old = console[k].bind(console); console[k] = (...a) => { old(...a); const t = a.map(x => x?.stack || (typeof x === 'object' ? JSON.stringify(x) : x)).join(' '); if (k === 'error' || /responsive|same-origin iframe/i.test(t)) say('console.' + k + ' ' + t); }; }
 addEventListener('error', e => say('error ' + e.message + ' ' + (e.filename || ''))); addEventListener('unhandledrejection', e => say('rejection ' + (e.reason?.stack || e.reason)));
+if (info.stage === 'store') { const t = setInterval(() => { const b = document.querySelector('.monaco-dialog-box .monaco-button'); if (b && /الوثوق/.test(b.textContent)) { clearInterval(t); say('trust dialog: ' + b.textContent); b.click(); } }, 500); }
 const filesPort = new MessageChannel(), testPort = new MessageChannel();
 const FILE_OPS = ['stat', 'list', 'read', 'write', 'mkdir', 'delete', 'rename', 'pick'];
 filesPort.port1.onmessage = async ({ data: { id, op, ...a } }) => { if (!FILE_OPS.includes(op)) return; try { filesPort.port1.postMessage({ id, ok: true, value: await native({ ...a, op }) }); } catch (e) { filesPort.port1.postMessage({ id, ok: false, value: e?.message || String(e) }); } };
@@ -28,7 +29,8 @@ new MutationObserver((_, o) => { const e = document.querySelector('.monaco-workb
   [/webviewEndpoint: '[^']*'/, `messagePorts: new Map([['mihrab.mihrab-ios', filesPort.port2], ['mihrab.mihrab-spike-test', testPort.port2]]),
     additionalBuiltinExtensions: [builtin('mihrab-ios'), builtin('mihrab-spike-test')],
     webviewEndpoint: '${S}://{{uuid}}.webview/out/vs/workbench/contrib/webview/browser/pre/'`],
-  [/workspace: undefined,/, "workspace: info.folder ? { folderUri: { scheme: 'mihrab-file', authority: '', path: '/' + info.folder } } : undefined,"],
+  [/workspace: undefined,/, "workspace: info.folder ? { folderUri: URI.from({ scheme: 'mihrab-file', path: '/' + info.folder }) } : undefined,"],
+  [/const \{ create \} = await import/, 'const { create, URI } = await import'],
   [/async open\(\) \{ return false; \}/, "async open(w) { if (w?.folderUri?.scheme !== 'mihrab-file') return false; setTimeout(() => location.reload(), 100); return true; }"],
   [/label: '\$\(globe\) محراب في المتصفّح'/, "label: '$(device-mobile) محراب على آيفون'"],
   [/\n\s+capabilityNotice\(\);/, ""]]);

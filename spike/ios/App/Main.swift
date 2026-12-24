@@ -94,6 +94,7 @@ final class BundleSchemeHandler: NSObject, WKURLSchemeHandler {
             let data = file.flatMap { try? Data(contentsOf: $0, options: .mappedIfSafe) }
             DispatchQueue.main.async { [self] in
                 guard live.remove(id) != nil else { return }
+                if url.host() == "app", ["index.html", "boot.js", "workbench.web.main.internal.js"].contains(url.lastPathComponent) { Log.line("served \(url.lastPathComponent)") }
                 if data == nil { Log.line("404 \(url.absoluteString.prefix(200))") }
                 let type = Self.types[url.pathExtension.lowercased()] ?? "application/octet-stream"
                 let head = ["Content-Type": type.hasPrefix("text") || type.hasSuffix("json") ? type + "; charset=utf-8" : type,

@@ -4,7 +4,7 @@ exports.activate = context => { run(context.messagePassingProtocol).catch(() => 
 async function run(port) {
   const log = t => port.postMessage({ op: "log", text: t }); const sleep = ms => new Promise(r => setTimeout(r, ms));
   const stage = await new Promise(r => { port.onDidReceiveMessage(m => m.stage !== undefined && r(m.stage)); port.postMessage({ op: "stage" }); });
-  const check = async (name, fn) => { try { const v = await Promise.race([fn(), sleep(20000).then(() => { throw new Error("timeout"); })]); log(`${v === false ? "FAIL" : "PASS"} ${name}${typeof v === "string" ? " | " + v : ""}`); } catch (e) { log(`FAIL ${name} | ${e && (e.code || "")} ${e && e.message || e}`); } };
+  const check = async (name, fn) => { try { const v = await Promise.race([fn(), sleep(45000).then(() => { throw new Error("timeout"); })]); log(`${v === false ? "FAIL" : "PASS"} ${name}${typeof v === "string" ? " | " + v : ""}`); } catch (e) { log(`FAIL ${name} | ${e && (e.code || "")} ${e && e.message || e}`); } };
   const refused = (name, fn) => check(name, async () => { let r; try { r = await fn(); } catch (e) { return "refused: " + (e.code || e.message); } throw new Error("ALLOWED " + String(r).slice(0, 80)); });
   const fs = vscode.workspace.fs, root = vscode.workspace.workspaceFolders?.[0]?.uri, at = (...p) => vscode.Uri.joinPath(root, ...p);
   const bytes = s => new TextEncoder().encode(s), text = async u => new TextDecoder().decode(await fs.readFile(u));

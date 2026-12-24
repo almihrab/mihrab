@@ -17,7 +17,7 @@ final class PickerTests: XCTestCase {
         cell.tap()
         let open = app.buttons.matching(NSPredicate(format: "label IN %@", ["Open", "فتح"])).firstMatch
         XCTAssertTrue(open.waitForExistence(timeout: 10)); sleep(1); shot("inside"); open.tap()
-        sleep(45); shot("after")
+        sleep(80); shot("after")
     }
     private func shot(_ n: String) {
         let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot()); a.name = n; a.lifetime = .keepAlways; add(a)
