@@ -554,6 +554,8 @@ function customizationsFor(accent, theme) {
   const sel = selectionOf(accent, theme);
   return {
     "focusBorder": accent,
+    // ‏[THM-01k] إطارُ الخيار المفعَّل في حقول البحث وغيرها: المنبعُ يشتقّ تعبئتَه من ‏focusBorder، وإطارُه أزرقُ ثابت.
+    "inputOption.activeBorder": accent,
     "button.background": accent,
     "button.hoverBackground": hoverOf(accent, theme),
     "button.foreground": ink,

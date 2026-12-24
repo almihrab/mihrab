@@ -6,6 +6,7 @@
 وقوسُ محراب مكانَ رمز VS Code في الورقة نفسِها [BR-07]: في خطّ الأيقونات وتبويب المحرّر (القسم 35، الحرفُ مُفرَغ
 والقوسُ بمسار الأصل وحجمِ الحرف ولونِ موضعه، وكلُّ معرّفٍ يرسم حرفَ VS Code له قاعدة)، وفي خانة مؤشّر «يعمل…» (القسم
 34). مسارُ القوس من `assets/branding/sessions/mihrab-sessions-icon.svg`.
+وحافّةُ مربّعَي البحث في سمتَي محراب (القسم 36) [THM-01k].
 
 منقولٌ من css_layer.py كما هو، وفحصا القوس من نقطة الدخول [TST-04]؛ يكتشفه L0 (‏`_discover`) بلا سطرِ استيراد.
 تشغيلُه وحدَه: ‏`python tests/static/lint_patchers.py --module patches.mihrab_identity_css` (ثوانٍ)،
@@ -13,8 +14,8 @@
 """
 import os
 
-from lint_checks._css import (IDENTITY_CLASSES, _css_decls, _css_rules_in_context, _split_selector_list,
-                              _strip_css_comments)
+from lint_checks._css import (IDENTITY_CLASSES, _css_decls, _css_rules_in_context, _glass_theme_classes,
+                              _split_selector_list, _strip_css_comments)
 from lint_checks._framework import M, ROOT, _read, check
 
 
@@ -26,7 +27,7 @@ def _identity_css_lint():
     الفصلُ بلا حارسٍ يصير بابًا خلفيًّا: قاعدةُ اتّجاهٍ تُكتَب هنا فتنجو من قصر `[dir="rtl"]`
     المفروضِ على الورقة الأخرى — أي أنّ التنظيمَ نفسَه يصير ثغرة. فالشرطان:
 
-      ‏(١) **كلُّ محدّدٍ يستهدف صنفًا نملكه.** فلا قاعدةَ عالميّةٌ تمسّ عنصرًا منبعيًّا. وهذا
+      ‏(١) **كلُّ محدّدٍ يستهدف صنفًا نملكه أو منبعيًّا معلَنًا (‏`IDENTITY_UPSTREAM_TARGETS`).** وهذا
           هو ما يُبرّر غيابَ `[dir="rtl"]` أصلًا: لا سطحَ للتسرّب.
       ‏(٢) **لا خاصّيّةَ اتّجاهيّةً واحدة.** `direction`/`text-align`/`float`/`clear`، والحوافُّ
           والحشواتُ والإزاحاتُ **الفيزيائيّةُ الجانبيّة** (`left`/`right`). أمّا `margin: 0 auto`
@@ -117,7 +118,8 @@ def _identity_css_lint():
               "border-left:", "border-right:", "left:", "right:", "inset:", "inset-inline",
               "margin-inline", "padding-inline")
     for d in decls:
-        flat = "".join(d.split()).lower()
+        # ‏`border:` (الأضلاعُ الأربعة) لا اتّجاهَ فيها، وفي آخرها «order:» حرفًا.
+        flat = "".join(d.split()).lower().replace("border:", "")
         for prop in BANNED:
             assert prop not in flat, (
                 f"خاصّيّةٌ اتّجاهيّةٌ «{prop.rstrip(':')}» في {M.IDENTITY_CSS} — "
@@ -368,3 +370,26 @@ def _chat_arch_css():
         assert any(frag in x for x in e), f"_chat_arch_errors لا يعضّ على «{label}» ({e[:2]})"
     calm = "@keyframes mihrab-unrelated {\n\tfrom { opacity: 0; }\n\tto { opacity: 1; }\n}\n" + css
     assert not _chat_arch_errors(calm, arch), "_chat_arch_errors يُحمِّر على ‏@keyframes بريئةٍ في قسمٍ آخر"
+
+
+# ── حافّةُ مربّع البحث في سمتَي محراب [THM-01k]
+@check("ورقةُ الهويّة: حافّةُ مربّعَي البحث في سمتَي محراب وحدَهما، وبلون widget.border إن كتبه المستخدم [THM-01k]",
+       subject="patches/mihrab-identity.css", reads=["extensions/mihrab-themes/package.json", "patches/manifest.py"])
+def _find_widget_edge():
+    # محدِّدُ المربّع المشترك (0,2,1): فوق قاعدة المنبع العامّة، ودون إلغاء المتصفّح المدمج للحافّة (0,3,0) أيًّا كان الترتيب.
+    want = {sel for t in _glass_theme_classes().values()
+            for sel in (f".monaco-workbench.{t} .monaco-editor .find-widget", f".monaco-workbench:where(.{t}) div.simple-find-part")}
+    got = {}
+    for sel, props in _css_rules(_read(os.path.join(ROOT, M.IDENTITY_CSS)), nested=True):
+        for part in (p.strip() for p in sel.split(",")):
+            if ".find-widget" in part or ".simple-find-part" in part:
+                assert part not in got, f"محدِّدٌ مكرَّر «{part}» في {M.IDENTITY_CSS} — الأخيرُ يغلب صامتًا [THM-01k]"
+                got[part] = props
+    assert set(got) == want, (
+        f"محدِّداتُ حافّة مربّع البحث في {M.IDENTITY_CSS} ليست مربّعَي البحث في سمتَي محراب: ناقص "
+        f"{sorted(want - set(got))}، زائد {sorted(set(got) - want)} — سمةُ طرفٍ ثالثٍ لا تُمَسّ [THM-01k]")
+    edge = {"border": "1px solid var(--vscode-widget-border, var(--vscode-contrastBorder, var(--vscode-editorWidget-border)))"}
+    for part, props in got.items():
+        assert props == edge, f"«{part}» = {props} لا {edge} — ما كتبه المستخدمُ في widget.border ثمّ contrastBorder أوّلًا، وسُمكُ المنبع كما هو [THM-01k]"
+    top = {p.strip() for s, _p in _css_rules(_read(os.path.join(ROOT, M.IDENTITY_CSS))) for p in s.split(",")}
+    assert want <= top, f"حافّةُ مربّع البحث تحت شرطِ @: {sorted(want - top)} — لا تُرسَم إلّا أحيانًا [THM-01k]"

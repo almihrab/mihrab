@@ -2550,6 +2550,16 @@
     "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
   },
   {
+    "id": "thm01k-accent-skips",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "    \"inputOption.activeBorder\": accent,\n",
+    "new": "",
+    "expect": "لا يكتب إطارَ الخيار المفعَّل",
+    "why": "[THM-01k] لونُ التطبيق لا يبلغ إطارَ الخيار: يبقى فيروزيًّا وتعبئتُه بلونٍ آخر."
+  },
+  {
     "id": "thm01-not-accent-stale-exception",
     "file": "extensions/mihrab-welcome/accent-color.test.js",
     "old": "  \"terminal.selectionBackground\": \"تحديدُ الطرفيّة هو تحديدُ المحرّر نفسُه [THM-01]\",",

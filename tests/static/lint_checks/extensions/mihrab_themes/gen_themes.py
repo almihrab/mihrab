@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """فحوصُ مولِّد سمات محراب `extensions/mihrab-themes/gen_themes.py` وما يكتبه في themes/: مقروئيّةُ التبويبات في سمتَي
 الزجاج، وشريطُ العنوان بلون القشرة، وإطارُ خانة الاختيار في السمات الأربع [RTL-9]، وطبقاتُ التحديد والبحث [THM-01]،
-وشريطا السطر [THM-01c]، وألوانُ محرّر الفروق [THM-01h]،
+وشريطا السطر [THM-01c]، وألوانُ محرّر الفروق [THM-01h]، والخيارُ المفعَّل ومقبضُ التمرير [THM-01k]،
 وتباينُ كلّ رمزٍ وتمايزُ اللوحة واشتقاقُ القشرة منها [L0-8ب]، والسماتُ مولَّدةٌ لا مكتوبةٌ بيد وكلُّ لغةٍ تُلوَّن [TH-01].
 
 منقولةٌ كما هي [TST-04]: الأوّلان من css_layer.py، وإطارُ الخانة من checkbox_border.py، والطبقاتُ من editor_layers.py،
@@ -810,6 +810,66 @@ def _diff_editor():
                 if gap < DIFF_BLUER_MIN:
                     errs.append(f"[{name}] ‏{blue} ليس أزرقَ من {orange} (الفارق {gap} < {DIFF_BLUER_MIN}): المضافُ أزرقُ والمحذوفُ "
                                 f"برتقاليّ في كلّ موضع، وإلّا قُرئ الحذفُ إضافة — {fix}")
+    assert not errs, " · ".join(errs[:20])
+
+
+# ── الخيارُ المفعَّل ومقبضُ التمرير [THM-01k]
+OPTION_BORDER = "inputOption.activeBorder"
+OPTION_ON = {"editorWidget.background": {"dark": 5.20, "light": 4.10}, "input.background": {"dark": 5.20, "light": 4.65}}
+# حافّةُ مربّع البحث (القسم 36 في ورقة الهويّة) على خلفيّته (المقيس: 1.63 · 1.37). وافتراضُ المنبع خُمسُ لون النصّ، بعقدٍ في L1.
+WIDGET_EDGE, WIDGET_EDGE_ALPHA = "editorWidget.border", "33"
+WIDGET_EDGE_MIN = {"dark": 1.50, "light": 1.30}
+SLIDER = ("scrollbarSlider.background", "scrollbarSlider.hoverBackground", "scrollbarSlider.activeBackground")
+# (الحدّ، المقيس) على المحرّر، لكلّ حالة. والسقفُ: مقبضٌ أشدُّ منه ينافس الكودَ بجواره.
+SLIDER_FLOORS = {"dark": ((1.50, 1.58), (2.05, 2.12), (2.55, 2.63)), "light": ((1.45, 1.53), (1.95, 2.03), (2.40, 2.49))}
+SLIDER_CAP = 3.5
+SLIDER_STEP = 1.15       # بين حالةٍ والتي تليها
+SLIDER_ALPHA_MAX = 0x80  # فوقها يحجب المقبضُ علاماتِ المسطرة تحته
+SLIDER_MARKS = {"editorOverviewRuler.findMatchForeground": {"dark": 2.40, "light": 1.88},
+                "editorOverviewRuler.wordHighlightForeground": {"dark": 1.90, "light": 1.82}}
+
+
+@check("سمتا محراب: الخيارُ المفعَّل بلون التركيز، وحافّةُ مربّع البحث تُرى، ومقبضُ التمرير يُرى وتُرى العلاماتُ تحته [THM-01k]",
+       subject="extensions/mihrab-themes/gen_themes.py", reads=["extensions/mihrab-themes/themes"])
+def _option_and_slider():
+    fix = "في WB_DARK/WB_LIGHT في extensions/mihrab-themes/gen_themes.py"
+    errs = []
+    for name, rel in THEMES.items():
+        c = json.load(open(os.path.join(ROOT, *EXT.split("/"), *rel.split("/")), encoding="utf-8"))["colors"]
+        ed = c["editor.background"]
+        miss = [k for k in (OPTION_BORDER, *SLIDER) if k not in c]
+        assert not miss, f"[{name}] غائبٌ من السمة: {', '.join(miss)} — يعود صامتًا إلى أزرق المنبع ورماديِّه؛ أعِده {fix}"
+        if "widget.border" in c:
+            errs.append(f"[{name}] ‏widget.border مكتوب — يحيط لوحاتٍ كثيرةً غيرَ مربّع البحث؛ حافّتُه في {M.IDENTITY_CSS} (القسم 36)، فاحذفه {fix}")
+        if c[OPTION_BORDER].upper() != c["focusBorder"].upper():
+            errs.append(f"[{name}] ‏{OPTION_BORDER} = {c[OPTION_BORDER]} ليس focusBorder ({c['focusBorder']}) — إطارٌ بلونٍ وتعبئةٌ بآخر؛ {fix}")
+        for under, floors in OPTION_ON.items():
+            r = _contrast(c[OPTION_BORDER][:7], c[under])
+            if r < floors[name]:
+                errs.append(f"[{name}] إطارُ الخيار المفعَّل على {under}: {r:.2f} < {floors[name]} — {fix}")
+        edge = c.get(WIDGET_EDGE) or c.get("editorWidget.foreground", c["foreground"])[:7] + WIDGET_EDGE_ALPHA
+        r = _contrast(_over(edge, c["editorWidget.background"]), c["editorWidget.background"])
+        if r < WIDGET_EDGE_MIN[name]:
+            errs.append(f"[{name}] حافّةُ مربّع البحث لا تُرى على خلفيّته: {r:.2f} < {WIDGET_EDGE_MIN[name]} — {fix}")
+        drawn = []
+        for key, (floor, measured) in zip(SLIDER, SLIDER_FLOORS[name]):
+            alpha = round(_rgba(c[key])[1] * 255)
+            if alpha > SLIDER_ALPHA_MAX:
+                errs.append(f"[{name}] ‏{key} = {c[key]} أكثفُ من ‎50%‎ — يحجب علاماتِ المسطرة تحته؛ {fix}")
+            on = _over(c[key], ed)
+            r = _contrast(on, ed)
+            drawn.append(r)
+            if not floor <= r <= SLIDER_CAP:
+                errs.append(f"[{name}] ‏{key} على المحرّر: {r:.2f} خارج {floor}–{SLIDER_CAP} — {fix}")
+            elif abs(r - measured) > MEASURED_TOLERANCE:
+                errs.append(f"[{name}] ‏{key}: المقيسُ الآن {r:.2f} والمكتوبُ في SLIDER_FLOORS {measured} — إن غيّرتَ لونًا فحدِّثه")
+            for mark, floors in SLIDER_MARKS.items():
+                m = _contrast(_over(c[key], _over(c[mark], ed)), on)
+                if m < floors[name]:
+                    errs.append(f"[{name}] ‏{mark} تحت {key}: {m:.2f} < {floors[name]} — علامةٌ تضيع تحت المقبض؛ {fix}")
+        for a, b, key in zip(drawn, drawn[1:], SLIDER[1:]):
+            if b / a < SLIDER_STEP:
+                errs.append(f"[{name}] ‏{key} لا يتميّز عن الحالة قبله: {b / a:.2f} < {SLIDER_STEP} — {fix}")
     assert not errs, " · ".join(errs[:20])
 
 

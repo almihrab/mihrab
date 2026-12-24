@@ -489,7 +489,8 @@ GLASS_THEME_FILES = ("mihrab-dark-color-theme.json", "mihrab-light-color-theme.j
 # صنفٌ رابعٌ يُضاف إلى الحارس ولا يُضاف إلى المِجَسّ يمرّ بلا شاهدٍ على وصوله.
 IDENTITY_CLASSES = ("mihrab-welcome-mark", "mihrab-welcome-pattern", "mihrab-welcome-lede")
 
-# أصنافٌ **منبعيّة** تستهدفها ورقةُ الهويّة لتضع علامةَ محراب مكانَ علامة VS Code — استثناءٌ معلَنٌ ضيّق من قاعدة
+# أصنافٌ **منبعيّة** تستهدفها ورقةُ الهويّة لتضع علامةَ محراب مكانَ علامة VS Code، أو حافّةَ مربّع البحث
+# في سمتَي محراب [THM-01k] — استثناءٌ معلَنٌ ضيّق من قاعدة
 # «أصنافُنا وحدَها» [VA-05]: كلُّ صنفٍ هنا مثبَّتٌ بعقدٍ في UPSTREAM_CONTRACTS (فلا تصير القاعدةُ خاملةً إن أعاد
 # المنبعُ تسميتَه)، ولقاعدته شاهدٌ فريدٌ لا يعرفه المنبع يبحث عنه L2 في الحزمة (فالصنفُ نفسُه موجودٌ في CSS المنبع
 # ولا يشهد على وصول ورقتنا). (الصنف، شاهدُ L2، ما يضعه)
@@ -505,6 +506,9 @@ IDENTITY_UPSTREAM_TARGETS = (
     # ورمزُ التبويب ومنتقيات المحرّرات: الصنفُ codicon-<المعرّف> مع predefined-file-icon بلا codicon (‏getIconClasses.ts).
     ("predefined-file-icon", ".predefined-file-icon.codicon-vscode:",
      "قوسُ محراب في تبويب ملاحظات الإصدار ومنتقيات المحرّرات [BR-07]"),
+    # مربّعا البحث (المحرّرُ والطرفيّة): حافّةٌ في سمتَي محراب وحدَهما. الشاهدُ ذيلُ صنف السمة مع الصنف: لا يعرفه المنبع.
+    ("find-widget", "-color-theme-json .monaco-editor .find-widget", "حافّةُ مربّع البحث في المحرّر [THM-01k]"),
+    ("simple-find-part", "-color-theme-json) div.simple-find-part", "حافّةُ مربّع البحث في الطرفيّة وصفحات الويب والمحادثة [THM-01k]"),
 )
 
 # ملفّاتُ **مرجعٍ** لا ترقيع: لا نمسّها، لكنّ فحوصًا تشتقّ منها توقّعاتِها بدل كتابتها
@@ -1132,6 +1136,42 @@ UPSTREAM_CONTRACTS += [
     ("src/vs/workbench/browser/media/style.css",
      "outline: 1px solid; /* we still need to handle the empty tree or no focus item case */\n\toutline-width: 1px;\n\toutline-style: solid;\n\toutline-offset: -1px;\n\toutline-color: var(--vscode-focusBorder);",
      "إطارُ القائمة الفارغة عند التركيز بلون focusBorder في القاعدة الأصليّة [THM-01j]"),
+]
+# ── حافّةُ مربّع البحث والخيارُ المفعَّل ومقبضُ التمرير [THM-01k]: قاعدةُ ورقة الهويّة تكمّل حافّةَ المنبع (بلون widget.border إن كُتب،
+# ثمّ contrastBorder، وإلّا editorWidget.border)، وألوانُ السمتين
+# مكتوبةٌ لما يقرؤه المنبعُ هنا. لو صار إطارُ الخيار مشتقًّا من focusBorder لزال سببُ كتابته في السمة وأداةِ اللون.
+UPSTREAM_CONTRACTS += [
+    ("src/vs/editor/contrib/find/browser/findWidget.css",
+     "\tborder: 1px solid var(--vscode-widget-border);\n\tborder-radius: var(--vscode-cornerRadius-large);\n\tbackground-color: var(--vscode-editorWidget-background);\n}\n\n.monaco-reduce-motion .monaco-editor .find-widget {",
+     "حافّةُ مربّع البحث في المحرّر بلون widget.border الذي بلا افتراض [THM-01k]"),
+    ("src/vs/workbench/contrib/codeEditor/browser/find/simpleFindWidget.css",
+     ".monaco-workbench .simple-find-part {\n\tvisibility: hidden;", "صنفُ مربّع البحث في الطرفيّة [THM-01k]"),
+    ("src/vs/workbench/contrib/codeEditor/browser/find/simpleFindWidget.css",
+     "\tborder: 1px solid var(--vscode-widget-border);\n\tborder-bottom-left-radius: 4px;",
+     "حافّةُ مربّع البحث في الطرفيّة بلون widget.border [THM-01k]"),
+    ("src/vs/workbench/contrib/codeEditor/browser/find/simpleFindWidget.ts",
+     "this._innerDomNode = document.createElement('div');\n\t\tthis._innerDomNode.classList.add('simple-find-part');",
+     "مربّعُ البحث المشتركُ عنصرُ div كما في محدِّد القسم 36 [THM-01k]"),
+    ("src/vs/workbench/contrib/browserView/electron-browser/media/browser.css",
+     "\t\t.simple-find-part {\n\t\t\tborder-radius: 0;\n\t\t\tborder: none;",
+     "المتصفّحُ المدمج يلغي حافّةَ مربّع البحث عمدًا، وقاعدتُنا دونه قوّةً [THM-01k]"),
+    ("src/vs/editor/contrib/find/browser/findWidget.ts",
+     "const hcBorder = theme.getColor(contrastBorder);\n\tif (hcBorder) {\n\t\tcollector.addRule(`.monaco-editor .find-widget { border: 1px solid ${hcBorder}; }`);",
+     "المنبعُ يرسم حافّةَ مربّع البحث بلون contrastBorder إن كُتب، وقاعدتُنا تُبقيه [THM-01k]"),
+    ("src/vs/platform/theme/common/colors/editorColors.ts",
+     "registerColor('editorWidget.border',\n\t{ dark: transparent(editorWidgetForeground, 0.2), light: transparent(editorWidgetForeground, 0.2),",
+     "لونُ حافّة مربّع البحث: خُمسُ لون نصّ اللوحة، والسمتان لا تكتبانه [THM-01k]"),
+    ("src/vs/platform/theme/common/colors/editorColors.ts",
+     "registerColor('editorWidget.foreground',\n\tforeground,", "لونُ نصّ اللوحة هو foreground، ومنه تُقاس الحافّة [THM-01k]"),
+    ("src/vs/platform/theme/common/colors/inputColors.ts",
+     "registerColor('inputOption.activeBorder',\n\t{ dark: '#007ACC', light: '#007ACC',",
+     "إطارُ الخيار المفعَّل أزرقُ ثابتٌ في المنبع لا مشتقٌّ من focusBorder [THM-01k]"),
+    ("src/vs/platform/theme/common/colors/inputColors.ts",
+     "registerColor('inputOption.activeBackground',\n\t{ dark: transparent(focusBorder, 0.4), light: transparent(focusBorder, 0.2),",
+     "تعبئةُ الخيار المفعَّل تتبع focusBorder فلا تُكتب [THM-01k]"),
+    ("src/vs/base/browser/ui/scrollbar/media/scrollbars.css",
+     ".monaco-scrollable-element > .scrollbar > .slider.active {\n\tbackground: var(--vscode-scrollbarSlider-activeBackground);",
+     "لونُ المقبض لحظةَ السحب من scrollbarSlider.activeBackground [THM-01k]"),
 ]
 # ── تنزيلُ أنواع TypeScript مطفأٌ افتراضًا [DEF-01]: ‏`typescript.disableAutomaticTypeAcquisition` = true و
 # ‏`js/ts.tsserver.automaticTypeAcquisition.enabled` = false في extensions/mihrab-shell/package.json. لا مرقِّعَ يمسّه:

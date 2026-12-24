@@ -89,6 +89,8 @@ WB_DARK = {
     "panelTitle.activeForeground": "#D4DEDF", "terminal.background": "#0F1C24",
     "terminal.foreground": "#D4DEDF", "input.background": "#152530",
     "input.foreground": "#D4DEDF", "input.border": "#2A424E", "dropdown.background": "#152530",
+    # ‏[THM-01k] إطارُ الخيار المفعَّل (مطابقةُ الحالة ونحوُها): افتراضُ المنبع أزرقُ VS Code ‏#007ACC في السمتين. أمّا تعبئتُه فتتبع focusBorder من نفسِها، فلا تُكتب.
+    "inputOption.activeBorder": "#31A796",
     # خانةُ الاختيار: الافتراضُ إطارُ القائمة، وهو هنا لونُ خلفيّتها فتغيب الخانة (سؤالُ الثقة) — ‎≥3:1‎ على الحوار والقائمة [RTL-9].
     "checkbox.border": "#5E7A86",
     "list.activeSelectionBackground": "#204640", "list.activeSelectionForeground": "#EDE6D6",
@@ -98,7 +100,10 @@ WB_DARK = {
     "button.hoverBackground": "#3BB9A8", "badge.background": "#31A796",
     "badge.foreground": "#062420", "progressBar.background": DARK["kw"],
     "textLink.foreground": DARK["cls"], "textLink.activeForeground": "#96C9E6",
-    "scrollbarSlider.background": "#2A424E80", "scrollbarSlider.hoverBackground": "#3A5560AA",
+    # ‏[THM-01k] المقبضُ أوضحُ ممّا كان (تباينُه مع المحرّر كان ‎1.25‎ هنا و‎1.31‎ في الفاتحة)، والحالاتُ الثلاثُ تتدرّج منه (وكانت لحظةُ السحب بافتراض المنبع).
+    # وشفافيّتُها كلِّها ‎50%‎: علاماتُ البحث والتكرار في المسطرة تُرى من تحته. وهي أساسُ مقبض الخريطة المصغّرة (نصفُها في المنبع).
+    "scrollbarSlider.background": "#46626E80", "scrollbarSlider.hoverBackground": "#6B889480",
+    "scrollbarSlider.activeBackground": "#8DA3AC80",
     "editorWidget.background": "#152530", "editorSuggestWidget.background": "#152530",
     "editorSuggestWidget.selectedBackground": "#204640", "editorHoverWidget.background": "#152530",
     "peekViewEditor.background": "#12212B",
@@ -130,6 +135,7 @@ WB_LIGHT = {
     "panelTitle.activeForeground": "#33474C", "terminal.background": "#F5F0E4",
     "terminal.foreground": "#33474C", "input.background": "#FBF7EC",
     "input.foreground": "#33474C", "input.border": "#D4C9B0", "dropdown.background": "#FBF7EC",
+    "inputOption.activeBorder": "#0F7C6E",
     # خانةُ الاختيار: الافتراضُ إطارُ القائمة، وهو هنا لونُ خلفيّتها فتغيب الخانة (سؤالُ الثقة) — ‎≥3:1‎ على الحوار والقائمة [RTL-9].
     "checkbox.border": "#857659",
     "list.activeSelectionBackground": "#D3E1D8", "list.activeSelectionForeground": "#243B36",
@@ -140,7 +146,9 @@ WB_LIGHT = {
     "button.hoverBackground": "#12897A", "badge.background": "#0F7C6E",
     "badge.foreground": "#EAF6F2", "progressBar.background": LIGHT["kw"],
     "textLink.foreground": LIGHT["cls"], "textLink.activeForeground": "#2E7BAB",
-    "scrollbarSlider.background": "#C3B79C80", "scrollbarSlider.hoverBackground": "#B3A992AA",
+    # المقبضُ كما في الداكنة [THM-01k].
+    "scrollbarSlider.background": "#A3977E80", "scrollbarSlider.hoverBackground": "#6E655280",
+    "scrollbarSlider.activeBackground": "#4A433680",
     "editorWidget.background": "#EFE8D8", "editorSuggestWidget.background": "#F1EBDD",
     "editorSuggestWidget.selectedBackground": "#D9E5DC", "editorHoverWidget.background": "#F1EBDD",
     "peekViewEditor.background": "#EFE8D8",

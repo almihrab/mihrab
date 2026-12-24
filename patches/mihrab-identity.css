@@ -8,8 +8,9 @@
  *  كدَينِ اتّجاهٍ كلَّها، فيَعُدّ الهويّةَ دَينًا — ويبالغ في رقمٍ يُتّخَذ به قرار.
  *
  *  ## وحدُّ هذه الورقة صريح
- *  كلُّ محدّدٍ هنا **يستهدف صنفًا نملكه** (‏`.mihrab-welcome-*` تحقنه `patch_welcome_rtl.py`)
- *  فلا تسرُّبَ إلى عنصرٍ منبعيٍّ عامّ. و**لا خاصّيّةَ اتّجاهيّةً** فيها البتّة — لا
+ *  كلُّ محدّدٍ هنا **يستهدف صنفًا نملكه** (‏`.mihrab-welcome-*` تحقنه `patch_welcome_rtl.py`)،
+ *  أو صنفًا منبعيًّا معلَنًا في `IDENTITY_UPSTREAM_TARGETS` ومثبَّتًا بعقد L1 (الأقسام ‎34–36‎).
+ *  فلا قاعدةَ على عنصرٍ منبعيٍّ لم يُعلَن. و**لا خاصّيّةَ اتّجاهيّةً** فيها البتّة — لا
  *  ‏`direction` ولا `text-align` ولا `float` ولا `left/right` ولا حشوةً أو هامشًا فيزيائيًّا
  *  جانبيًّا. حارسُ L0 `_identity_css_lint` يفرض الحدَّين معًا، فلا تنزلق قاعدةُ اتّجاهٍ إلى
  *  هنا هربًا من قصرِ `[dir="rtl"]` الذي تفرضه الورقةُ الأخرى على كلّ قاعدةٍ بلا استثناء.
@@ -188,4 +189,21 @@
 	forced-color-adjust: preserve-parent-color;
 	-webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'%3E%3Cpath fill-rule='evenodd' d='M14 88 L14 52 A68 68 0 0 1 48 8 A68 68 0 0 1 82 52 L82 88 Z M30 88 L30 58 A40 40 0 0 1 48 30 A40 40 0 0 1 66 58 L66 88 Z M45 60 L51 60 L51 86 L45 86 Z'/%3E%3C/svg%3E") center / 13px no-repeat;
 	mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'%3E%3Cpath fill-rule='evenodd' d='M14 88 L14 52 A68 68 0 0 1 48 8 A68 68 0 0 1 82 52 L82 88 Z M30 88 L30 58 A40 40 0 0 1 48 30 A40 40 0 0 1 66 58 L66 88 Z M45 60 L51 60 L51 86 L45 86 Z'/%3E%3C/svg%3E") center / 13px no-repeat;
+}
+
+/* ── 36. حافّةُ مربّع البحث في سمتَي محراب ‏[THM-01k] ──
+   المنبعُ يرسم حافّةَ مربّع البحث في المحرّر وفي الطرفيّة بلون ‏widget.border، ولا افتراضَ له في الداكن والفاتح: فلا
+   حافّةَ، والمربّعُ في الفاتحة بلونٍ يقارب المحرّر. وكتابةُ ‏widget.border في السمتين تحيط به لوحاتٍ كثيرةً غيرَه، فالقاعدةُ
+   هنا وحدَها: ما كتبه المستخدمُ في ‏widget.border ثمّ في ‏contrastBorder (والمنبعُ يرسم به حافّةَ مربّع المحرّر)، وإلّا
+   حافّةُ لوحات المحرّر ‏editorWidget.border. وفي سمتَينا لا غير: سمةُ
+   طرفٍ ثالثٍ اختارت ألّا ترسم حافّة. والصنفان منبعيّان (‏IDENTITY_UPSTREAM_TARGETS)، وصنفا السمتين يشتقّهما المنبعُ كما
+   في ورقة الزجاج. محدِّدٌ لكلّ سمةٍ لأنّ حارسَ الورقة يقرأ كلَّ محدِّدٍ وحدَه.
+   ومربّعُ الطرفيّة مشتركٌ مع صفحات الويب والمحادثة. والمتصفّحُ المدمج يستعمله ويلغي حافّتَه عمدًا بثلاثة أصناف (‏browser.css)،
+   فالصنفُ في ‏:where ومعه اسمُ العنصر: قوّةُ المحدِّد (0,2,1) فوق قاعدة المنبع العامّة (0,2,0) ودون إلغاء المتصفّح (0,3,0)،
+   أيًّا كان ترتيبُ الأوراق. ── */
+.monaco-workbench.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json .monaco-editor .find-widget,
+.monaco-workbench.mihrab-mihrab-themes-themes-mihrab-light-color-theme-json .monaco-editor .find-widget,
+.monaco-workbench:where(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json) div.simple-find-part,
+.monaco-workbench:where(.mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) div.simple-find-part {
+	border: 1px solid var(--vscode-widget-border, var(--vscode-contrastBorder, var(--vscode-editorWidget-border)));
 }

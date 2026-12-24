@@ -53,6 +53,36 @@ test("[AC-01] جدولُ السمتين في الوحدة يطابق ملفّا�
   }
 });
 
+test("[THM-01k] إطارُ الخيار المفعَّل يتبع لونَ التطبيق ويُرى به على الحقل والمربّع والشريط الجانبيّ", () => {
+  const lum = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255)
+    .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((n, v, i) => n + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  assert.strictEqual(A.ACCENTS.length, 7);
+  for (const [name, file] of [["dark", "mihrab-dark-color-theme.json"], ["light", "mihrab-light-color-theme.json"]]) {
+    const c = themeColors(file);
+    for (const a of A.ACCENTS) {
+      const got = A.customizationsFor(a[name], A.THEMES[name])["inputOption.activeBorder"];
+      assert.strictEqual(got, a[name], `${name}: ${a.id} لا يكتب إطارَ الخيار المفعَّل — يبقى فيروزيًّا وتعبئتُه بلون التطبيق`);
+      for (const k of ["input.background", "editorWidget.background", "sideBar.background"]) {
+        const r = contrast(got, c[k]);
+        assert.ok(r >= 3, `${name}: ${a.id} على ${k} ‎${r.toFixed(2)}‎ < 3`);
+      }
+    }
+  }
+});
+
+test("[THM-01k] من كتب إطارَ الخيار المفعَّل بيده يبقى له، ويُقال إنّه يمنع لونَ التطبيق عنه وحدَه", () => {
+  const D = "[محراب الداكنة]", K = "inputOption.activeBorder";
+  const want = A.desiredBlocks("lapis", "");
+  const inBlock = A.mergeCustomizations({ [D]: { [K]: "#FF8800" } }, {}, want).result[D];
+  assert.strictEqual(inBlock[K], "#FF8800");
+  assert.strictEqual(inBlock.focusBorder, "#5B95E5", "وما سواه يُكتب");
+  const top = A.mergeCustomizations({ [K]: "#FF8800" }, {}, want).result;
+  assert.strictEqual(top[K], "#FF8800");
+  assert.ok(!(K in top[D]), "كُتب لونُنا في كتلة السمة فوق ما كتبه المستخدمُ أعلى الملفّ");
+  assert.deepStrictEqual(A.accentReport({ [K]: "#FF8800" }, {}, want), { keys: [K], left: [] });
+});
+
 test("[AC-01] نسبُ الزجاج في الوحدة هي نسبُ ورقة الزجاج", () => {
   const css = fs.readFileSync(path.join(ROOT, "patches", "mihrab-glass.css"), "utf8");
   const pct = (v) => Number(new RegExp(v + "\\s*:\\s*(\\d+(?:\\.\\d+)?)%").exec(css)[1]) / 100;

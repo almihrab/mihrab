@@ -510,6 +510,46 @@
     "why": "[THM-01h] نصُّ المضاف بأخضر المنبع في الداكنة: التعليقُ عليه لا يُقرأ."
   },
   {
+    "id": "thm01k-border-blue",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-dark-color-theme.json",
+    "old": "\"inputOption.activeBorder\": \"#31A796\"",
+    "new": "\"inputOption.activeBorder\": \"#007ACC\"",
+    "expect": "ليس focusBorder",
+    "why": "[THM-01k] إطارُ الخيار المفعَّل يعود إلى أزرق VS Code وتعبئتُه فيروزيّة."
+  },
+  {
+    "id": "thm01k-slider-faint",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-dark-color-theme.json",
+    "old": "\"scrollbarSlider.background\": \"#46626E80\"",
+    "new": "\"scrollbarSlider.background\": \"#2A424E80\"",
+    "expect": "scrollbarSlider.background على المحرّر",
+    "why": "[THM-01k] المقبضُ يعود كما كان: يكاد لا يُرى وهو ساكن."
+  },
+  {
+    "id": "thm01k-slider-opaque",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-dark-color-theme.json",
+    "old": "\"scrollbarSlider.hoverBackground\": \"#6B889480\"",
+    "new": "\"scrollbarSlider.hoverBackground\": \"#435862FF\"",
+    "expect": "يحجب علاماتِ المسطرة",
+    "why": "[THM-01k] مقبضٌ مُصمَتٌ يخفي علاماتِ البحث تحته."
+  },
+  {
+    "id": "thm01k-widget-border-in-theme",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-dark-color-theme.json",
+    "old": "\"inputOption.activeBorder\": \"#31A796\",",
+    "new": "\"inputOption.activeBorder\": \"#31A796\",\n    \"widget.border\": \"#2A424E\",",
+    "expect": "widget.border مكتوب",
+    "why": "[THM-01k] حافّةٌ في السمة تحيط لوحاتٍ كثيرةً غيرَ مربّع البحث."
+  },
+  {
     "id": "tst04-l08b-palette-collapsed",
     "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
     "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
@@ -908,6 +948,56 @@
     "new": "\"diffEditor.removedTextBackground\": \"#FF000033\"",
     "expect": "الكودُ فوق المحذوف لا يُقرأ",
     "why": "[THM-01h] نصُّ المحذوف بأحمر المنبع في الفاتحة: التعليقُ عليه لا يُقرأ."
+  },
+  {
+    "id": "thm01k-border-missing",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-light-color-theme.json",
+    "old": "    \"inputOption.activeBorder\": \"#0F7C6E\",\n",
+    "new": "",
+    "expect": "غائبٌ من السمة: inputOption.activeBorder",
+    "why": "[THM-01k] مفتاحٌ يسقط من السمة فيعود افتراضُ المنبع الأزرقُ صامتًا."
+  },
+  {
+    "id": "thm01k-edge-invisible",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-light-color-theme.json",
+    "old": "\"inputOption.activeBorder\": \"#0F7C6E\",",
+    "new": "\"inputOption.activeBorder\": \"#0F7C6E\",\n    \"editorWidget.border\": \"#EFE8D8\",",
+    "expect": "حافّةُ مربّع البحث لا تُرى على خلفيّته",
+    "why": "[THM-01k] حافّةٌ بلون خلفيّة المربّع: القاعدةُ في مكانها ولا يُرى شيء."
+  },
+  {
+    "id": "thm01k-mark-under-slider",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-light-color-theme.json",
+    "old": "\"editorOverviewRuler.findMatchForeground\": \"#8A5A0ECC\"",
+    "new": "\"editorOverviewRuler.findMatchForeground\": \"#A3977ECC\"",
+    "expect": "علامةٌ تضيع تحت المقبض",
+    "why": "[THM-01k] علامةُ البحث بلون المقبض: تختفي تحته."
+  },
+  {
+    "id": "thm01k-slider-heavy",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-light-color-theme.json",
+    "old": "\"scrollbarSlider.activeBackground\": \"#4A433680\"",
+    "new": "\"scrollbarSlider.activeBackground\": \"#00000080\"",
+    "expect": "خارج 2.4",
+    "why": "[THM-01k] مقبضٌ شديدٌ ينافس الكود."
+  },
+  {
+    "id": "thm01k-slider-measured",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-light-color-theme.json",
+    "old": "\"scrollbarSlider.background\": \"#A3977E80\"",
+    "new": "\"scrollbarSlider.background\": \"#A0947B80\"",
+    "expect": "والمكتوبُ في SLIDER_FLOORS",
+    "why": "[THM-01k] لونٌ تغيّر ورقمُه المكتوبُ قديم."
   },
   {
     "id": "tst04-l08b-semantic-kind-dropped",
@@ -1578,5 +1668,25 @@
     "new": "\"+word\": ((),)",
     "expect": "فالقياسُ نفسُه تغيّر",
     "why": "[THM-01h] تظليلُ الكلمة فوق الفروق لا يُقاس."
+  },
+  {
+    "id": "thm01k-border-floor",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "old": "\"input.background\": {\"dark\": 5.20, \"light\": 4.65}",
+    "new": "\"input.background\": {\"dark\": 5.40, \"light\": 4.65}",
+    "expect": "إطارُ الخيار المفعَّل على input.background",
+    "why": "[THM-01k] حدُّ الإطار على الحقل يُقاس فعلًا."
+  },
+  {
+    "id": "thm01k-slider-same-steps",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "old": "SLIDER_STEP = 1.15",
+    "new": "SLIDER_STEP = 1.60",
+    "expect": "لا يتميّز عن الحالة قبله",
+    "why": "[THM-01k] شرطُ التدرّج بين الحالات يُفحَص فعلًا."
   }
 ]

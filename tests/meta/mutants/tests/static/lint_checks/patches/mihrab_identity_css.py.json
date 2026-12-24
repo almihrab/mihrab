@@ -20,6 +20,16 @@
     "guard": "python tests/static/lint_patchers.py --module patches.mihrab_identity_css"
   },
   {
+    "id": "thm01k-contract-gone",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_identity_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_identity_css",
+    "file": "patches/manifest.py",
+    "old": "(\"simple-find-part\", ",
+    "new": "(\"simple-find-widget\", ",
+    "expect": "«simple-find-widget» في IDENTITY_UPSTREAM_TARGETS بلا عقد",
+    "why": "[THM-01k] صنفٌ معلَنٌ لا يعرفه المنبع: قاعدتُه خاملةٌ بلا عقدٍ يثبّته."
+  },
+  {
     "id": "tst04-identity-owned-and-upstream",
     "guardFile": "tests/static/lint_checks/patches/mihrab_identity_css.py",
     "guard": "python tests/static/lint_patchers.py --module patches.mihrab_identity_css",
@@ -108,6 +118,86 @@
     "why": "[VA-05] خاصّيّةٌ اتّجاهيّةٌ داخل ‏@media في ورقة الهويّة: حارسٌ يقرأ المستوى الأعلى وحده يُعفيها، فتنجو قاعدةُ اتّجاهٍ من قصر [dir=rtl] بتغليفها بشرط.",
     "guardFile": "tests/static/lint_checks/patches/mihrab_identity_css.py",
     "guard": "python tests/static/lint_patchers.py --module patches.mihrab_identity_css"
+  },
+  {
+    "id": "thm01k-edge-beats-browser",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_identity_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_identity_css",
+    "file": "patches/mihrab-identity.css",
+    "old": ".monaco-workbench:where(.mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) div.simple-find-part {",
+    "new": ".monaco-workbench.mihrab-mihrab-themes-themes-mihrab-light-color-theme-json .simple-find-part {",
+    "expect": "ليست مربّعَي البحث في سمتَي محراب",
+    "why": "[THM-01k] محدِّدٌ بثلاثة أصنافٍ يعادل إلغاءَ المتصفّح المدمج للحافّة، فيحسم ترتيبُ الأوراق."
+  },
+  {
+    "id": "thm01k-edge-conditional",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_identity_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_identity_css",
+    "file": "patches/mihrab-identity.css",
+    "old": ".monaco-workbench.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json .monaco-editor .find-widget,\n.monaco-workbench.mihrab-mihrab-themes-themes-mihrab-light-color-theme-json .monaco-editor .find-widget,\n.monaco-workbench:where(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json) div.simple-find-part,\n.monaco-workbench:where(.mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) div.simple-find-part {\n\tborder: 1px solid var(--vscode-widget-border, var(--vscode-contrastBorder, var(--vscode-editorWidget-border)));\n}\n",
+    "new": "@media (min-width: 1px) {\n.monaco-workbench.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json .monaco-editor .find-widget,\n.monaco-workbench.mihrab-mihrab-themes-themes-mihrab-light-color-theme-json .monaco-editor .find-widget,\n.monaco-workbench:where(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json) div.simple-find-part,\n.monaco-workbench:where(.mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) div.simple-find-part {\n\tborder: 1px solid var(--vscode-widget-border, var(--vscode-contrastBorder, var(--vscode-editorWidget-border)));\n}\n}\n",
+    "expect": "تحت شرطِ @",
+    "why": "[THM-01k] الحافّةُ تحت شرطٍ لا يتحقّق دائمًا."
+  },
+  {
+    "id": "thm01k-edge-dark-only",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_identity_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_identity_css",
+    "file": "patches/mihrab-identity.css",
+    "old": ".monaco-workbench:where(.mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) div.simple-find-part {",
+    "new": ".monaco-workbench:where(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json) div.simple-find-part {",
+    "expect": "محدِّدٌ مكرَّر",
+    "why": "[THM-01k] الحافّةُ في سمةٍ دون الأخرى."
+  },
+  {
+    "id": "thm01k-edge-drops-contrast",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_identity_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_identity_css",
+    "file": "patches/mihrab-identity.css",
+    "old": "var(--vscode-widget-border, var(--vscode-contrastBorder, var(--vscode-editorWidget-border)))",
+    "new": "var(--vscode-widget-border, var(--vscode-editorWidget-border))",
+    "expect": "ثمّ contrastBorder أوّلًا",
+    "why": "[THM-01k] من كتب contrastBorder في سمة محراب يفقد حافّتَه بلونه."
+  },
+  {
+    "id": "thm01k-edge-every-theme",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_identity_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_identity_css",
+    "file": "patches/mihrab-identity.css",
+    "old": ".monaco-workbench:where(.mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) div.simple-find-part {",
+    "new": ".monaco-workbench div.simple-find-part {",
+    "expect": "سمةُ طرفٍ ثالثٍ لا تُمَسّ",
+    "why": "[THM-01k] الحافّةُ تُفرض على سمات غيرنا."
+  },
+  {
+    "id": "thm01k-edge-ignores-user",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_identity_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_identity_css",
+    "file": "patches/mihrab-identity.css",
+    "old": "var(--vscode-widget-border, var(--vscode-contrastBorder, var(--vscode-editorWidget-border)))",
+    "new": "var(--vscode-editorWidget-border)",
+    "expect": "ما كتبه المستخدمُ في widget.border ثمّ contrastBorder أوّلًا",
+    "why": "[THM-01k] ما كتبه المستخدمُ في widget.border يُهمَل."
+  },
+  {
+    "id": "thm01k-edge-partly-conditional",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_identity_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_identity_css",
+    "file": "patches/mihrab-identity.css",
+    "old": ".monaco-workbench.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json .monaco-editor .find-widget,\n.monaco-workbench.mihrab-mihrab-themes-themes-mihrab-light-color-theme-json .monaco-editor .find-widget,\n.monaco-workbench:where(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json) div.simple-find-part,\n.monaco-workbench:where(.mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) div.simple-find-part {\n\tborder: 1px solid var(--vscode-widget-border, var(--vscode-contrastBorder, var(--vscode-editorWidget-border)));\n}\n",
+    "new": ".monaco-workbench.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json .monaco-editor .find-widget,\n.monaco-workbench.mihrab-mihrab-themes-themes-mihrab-light-color-theme-json .monaco-editor .find-widget {\n\tborder: 1px solid var(--vscode-widget-border, var(--vscode-contrastBorder, var(--vscode-editorWidget-border)));\n}\n@media (min-width: 9999px) {\n.monaco-workbench:where(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json) div.simple-find-part,\n.monaco-workbench:where(.mihrab-mihrab-themes-themes-mihrab-light-color-theme-json) div.simple-find-part {\n\tborder: 1px solid var(--vscode-widget-border, var(--vscode-contrastBorder, var(--vscode-editorWidget-border)));\n}\n}\n",
+    "expect": "تحت شرطِ @",
+    "why": "[THM-01k] مربّعُ الطرفيّة وحدَه تحت شرط: قاعدةُ المحرّر العليا لا تكفي شاهدًا."
+  },
+  {
+    "id": "thm01k-order-banned",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_identity_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_identity_css",
+    "file": "patches/mihrab-identity.css",
+    "old": "\tborder: 1px solid var(--vscode-widget-border,",
+    "new": "\torder: 1;\n\tborder: 1px solid var(--vscode-widget-border,",
+    "expect": "خاصّيّةٌ اتّجاهيّةٌ «order»",
+    "why": "[THM-01k] استثناءُ border: من الحارس لا يُجيز order: نفسَها."
   },
   {
     "id": "tst04-identity-at-rule",
