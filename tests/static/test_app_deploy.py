@@ -252,8 +252,8 @@ WANT = {
     "default-src": {"'none'"},
     "script-src": {"'self'", "'unsafe-eval'"},
     "style-src": {"'self'", "'unsafe-inline'"},
-    "img-src": {"'self'", "data:", "blob:"},
-    "font-src": {"'self'", "data:"},
+    "img-src": {"'self'", "data:", "blob:", "https://open-vsx.org", "https://openvsx.eclipsecontent.org"},   # [WEB-29]
+    "font-src": {"'self'", "data:", "https://open-vsx.org", "https://openvsx.eclipsecontent.org"},   # [WEB-29]
     "media-src": {"'self'", "data:", "blob:"},
     "connect-src": {"'self'", "data:", "blob:", "https://open-vsx.org", "https://openvsx.eclipsecontent.org",
                     "https://raw.githubusercontent.com", _SITE},

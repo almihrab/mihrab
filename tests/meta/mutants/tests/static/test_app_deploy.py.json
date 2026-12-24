@@ -338,5 +338,25 @@
     "why": "[DEP-03] لا شاهدَ للإصدار فلا يُعرف أيُّ إصدارٍ يخدمه المحرِّر.",
     "guardFile": "tests/static/test_app_deploy.py",
     "guard": "python tests/static/test_app_deploy.py"
+  },
+  {
+    "id": "web29-csp-font-no-gallery",
+    "file": "build/lib/app_host.py",
+    "old": "    \"font-src 'self' data: https://open-vsx.org https://openvsx.eclipsecontent.org\",",
+    "new": "    \"font-src 'self' data:\",",
+    "expect": "السياسةُ على `/` توجيهًا توجيهًا",
+    "why": "[WEB-29] font-src بلا Open VSX: سمةُ أيقونات المنتج المثبّتةُ من السوق تبقى مربّعاتٍ فارغة.",
+    "guardFile": "tests/static/test_app_deploy.py",
+    "guard": "python tests/static/test_app_deploy.py"
+  },
+  {
+    "id": "web29-csp-img-no-gallery",
+    "file": "build/lib/app_host.py",
+    "old": "    \"img-src 'self' data: blob: https://open-vsx.org https://openvsx.eclipsecontent.org\",",
+    "new": "    \"img-src 'self' data: blob:\",",
+    "expect": "السياسةُ على `/` توجيهًا توجيهًا",
+    "why": "[WEB-29] img-src بلا Open VSX: المعرضُ وصفحاتُ الإضافات بلا أيقونةٍ واحدة.",
+    "guardFile": "tests/static/test_app_deploy.py",
+    "guard": "python tests/static/test_app_deploy.py"
   }
 ]

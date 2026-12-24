@@ -30,6 +30,9 @@
 تحميل الامتدادات)، و`'unsafe-inline'` في الأنماط كذلك (السماتُ تُبنى وقتَ التشغيل).
 **ولا تُرسَل على `/out/*`:** هناك مستندان (إطارُ مضيف الامتدادات وصفحةُ الـwebview) يحملان
 سياستَيهما المنبعيّتَين، وتقاطُعُ سياستنا معهما يقتل مضيفَ الامتدادات بلا صفحةٍ بيضاء.
+وOpen VSX وتحويلُه (‏eclipsecontent) في `img-src`: أيقوناتُ الإضافات في المعرض وصفحاتِها صورٌ من هناك،
+وبدونهما تُرفَض كلُّها فيظهر المعرضُ بلا أيقونةٍ واحدة [WEB-29]. وهما في `font-src` كذلك: سمةُ أيقونات المنتج
+المثبّتةُ من السوق (‏Fluent Icons مثلًا) تحمّل خطَّها من ملفّات الإضافة هناك، وبدونهما تبقى الأيقوناتُ مربّعاتٍ فارغة [WEB-29].
 وأصلُ `site` في `connect-src`: ملاحظاتُ الإصدار والمانيفستُ هناك (بـCORS)، و`'self'` هنا أصلُ `app`.
 و`frame-src` يقبل أسماءَ نطاق `webview` كلَّها: هناك تُخدَم إطاراتُ الـwebview، كلٌّ باسمٍ يبدأ
 ببصمةٍ لا تُعرَف مسبقًا [WEB-13].
@@ -72,8 +75,10 @@ CSP = "; ".join((
     "default-src 'none'",
     "script-src 'self' 'unsafe-eval'",
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob:",
-    "font-src 'self' data:",
+    # أيقوناتُ الإضافات في المعرض وصفحاتِها من Open VSX، وتُحوَّل إلى eclipsecontent [WEB-29].
+    "img-src 'self' data: blob: https://open-vsx.org https://openvsx.eclipsecontent.org",
+    # خطوطُ سمات الأيقونات (‏product icon theme) تُحمَّل من الإضافة المثبّتة على Open VSX [WEB-29].
+    "font-src 'self' data: https://open-vsx.org https://openvsx.eclipsecontent.org",
     "media-src 'self' data: blob:",
     "connect-src 'self' data: blob: https://open-vsx.org https://openvsx.eclipsecontent.org "
     "https://raw.githubusercontent.com " + _SITE,
