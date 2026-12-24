@@ -98,14 +98,18 @@ patches/
 │  │     patch_welcome_web_entries.py
 │  │     patch_welcome_announcements.py  ← لا طلبَ إعلاناتٍ من الشبكة ولا قسمَ فارغًا [SIGN-04]
 │  ├─ ui/
-│  │     patch_floating_gap.py
-│  │     patch_activitybar_card.py
-│  │     patch_titlebar_card.py
-│  │     patch_window_backdrop.py
-│  │     patch_hc_system_theme.py        ← «زيادة التباين» على ماك تبدّل السمةَ مرّةً واحدة لا مرّتين
-│  │     patch_glass_window_controls.py
-│  │     patch_mac_traffic_lights.py     ← مكانُ إشارات المرور على ماك في جهتها [MAC-01]
-│  │     patch_menu_tokens.py
+│  │  │  patch_floating_gap.py
+│  │  │  patch_activitybar_card.py
+│  │  │  patch_titlebar_card.py
+│  │  │  patch_window_backdrop.py
+│  │  │  patch_hc_system_theme.py        ← «زيادة التباين» على ماك تبدّل السمةَ مرّةً واحدة لا مرّتين
+│  │  │  patch_glass_window_controls.py
+│  │  │  patch_mac_traffic_lights.py     ← مكانُ إشارات المرور على ماك في جهتها [MAC-01]
+│  │  │  patch_menu_tokens.py
+│  │  └─ phone_mode/                     ← وضعُ الهاتف في نسخة المتصفّح وحدَها: صنفٌ ومفتاحُ سياقٍ وافتراضات [T391]
+│  │        patch_phone_mode.py
+│  │        mihrabPhone.ts
+│  │        mihrabPhoneMode.ts
 │  └─ identity/
 │     │  patch_sessions_identity.py      ← ورقةُ الهويّة في نافذة الوكلاء (حزمةٌ مستقلّة)
 │     │  patch_policy_links.py
@@ -265,6 +269,7 @@ git grep -n 'menu.ts' -- patches/manifest.py assets/branding/manifest.py 'build/
 | `043-quick-input-placeholder-hover.patch` | مربّعُ البحث لا يكرّر عبارتَه الإرشاديّة تلميحًا فوق أوّل خيار | **التلميحُ يُنشأ في الشيفرة** (‏`HistoryInputBox.setPlaceHolder` يجعل كلَّ عبارةٍ تلميحًا عند الفأرة)، ولا تبلغ الأنماطُ تلميحًا بعينه دون غيره | المقترح م-٦٥؛ L1 انطباقُ الرقعة، وL2 مجسّ [QI-01] |
 | `047-rtl-mouse-target-distance.patch` | التلميحُ يظهر عند الوقوف بالفأرة على كلمةٍ في سطرٍ يمينيّ، ولا يظهر في الفراغ البعيد بعد السطر | **المسافةُ من الفأرة إلى النصّ تُحسب في `mouseTarget.ts`**، وعليها يُبنى قرارُ التلميح، ولا إعدادَ ولا أنماطَ تبلغها | المقترح م-٧٤؛ L1 انطباقُ الرقعة، وL2 مجسّ، وL3 ‏`hover_rtl.live.mjs` [RTL-18] |
 | `048-web-shipped-language-pack.patch` | ترجماتُ الإضافات المدمجة في محراب المتصفّح من حزمتنا `language-pack-ar` المشحونةِ معه، لا من حزمةِ طرفٍ ثالثٍ يجدها البحثُ في السوق | **الطلبُ يُبنى في الشيفرة** (‏`WebLanguagePacksService` يسأل السوقَ عن `tag:"lp-<اللغة>"` ويأخذ أوّلَ حزمة)، ولا مفتاحَ منتَجٍ يسمّي حزمةً مشحونة. والمفتاحُ الجديد يملؤه `boot.js` بأصل الصفحة | المقترح م-٧٥؛ L1 انطباقُ الرقعة، وL0 على `boot.js` وعلى الحزمة، وL2 على الحزمة الثابتة [WEB-30] |
+| `049-default-configuration-copy.patch` | الملفُّ المفتوح يأخذ الافتراضَ الجديد لإعدادٍ حين يتغيّر أثناء العمل، كحجم الخطّ | **التعديلُ في الشيفرة** (‏`configurations.ts`): يغيّر النموذجَ في مكانه، فتقارن `configurationModels.ts` كائنًا بنفسه، ولا إعدادَ ولا إضافةَ تبلغ ذلك | المقترح م-٧٦؛ L0 يقيس أنّ النسخَ قبل التعديل وأنّ `configurationService.ts` تقرأ النموذجَ بعد التحميل، وL1 انطباقُ الرقعة، وL2 مجسّ [T391] |
 
 `020-nonlatin-word-start.patch` مكتوبةٌ في هذا المستودع مباشرةً (‏٤٧ سطرًا في ملفَّين، أحدهما اختبارُ وحدةٍ
 منبعيّ)، ومقيسةٌ قبلَها وبعدَها في `tests/dx/completion_rank.mjs`. **ولماذا رقعةٌ لا طبقةٌ

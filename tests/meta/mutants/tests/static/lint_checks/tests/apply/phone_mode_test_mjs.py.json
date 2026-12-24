@@ -1,0 +1,12 @@
+[
+  {
+    "id": "t391-ci-step-soft",
+    "guardFile": "tests/static/lint_checks/tests/apply/phone_mode_test_mjs.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.apply.phone_mode_test_mjs",
+    "file": ".github/workflows/ci.yml",
+    "old": "      - name: L1 — وضعُ الهاتف\n",
+    "new": "      - name: L1 — وضعُ الهاتف\n        continue-on-error: true\n",
+    "expect": "ليست أمرًا واحدًا بلا شرط",
+    "why": "[T391] الاختبارُ يفشل والسيرُ أخضر."
+  }
+]

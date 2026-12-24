@@ -149,6 +149,9 @@ APPLY_STEPS = [
     # أي حزمةِ طرفٍ ثالثٍ على Open VSX لا حزمتِنا. ومفتاحُ المنتَج `builtInExtensionsLanguagePackUrlTemplate` يسمّي حزمةً مشحونةً مع
     # بناء الويب، فتُقرأ ترجماتُها منها، ولا يُسأل السوق.
     ("diff", "patches/core/048-web-shipped-language-pack.patch", None),
+    # ‏049 ⇐ المقترح م-٧٦ [T391]: افتراضُ إعدادٍ يتغيّر والمحرّرُ مفتوحٌ لا يبلغه. المنبعُ يعدّل نموذجَ الافتراضات في مكانه، ثمّ يقارن السابقَ
+    # بالحاليّ وهما الكائنُ نفسُه، فلا يرى تغيّرًا. النسخُ قبل التعديل يُبقي السابقَ كما كان. وعليه يعتمد خطُّ وضع الهاتف أدناه.
+    ("diff", "patches/core/049-default-configuration-copy.patch", None),
     ("patcher", "build/patch_welcome_rtl.py",
      "src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.ts"),
     # ‏[SIGN-04] لوحُ الترحيب لا يطلب `announcements-extra.json` (شيفرةُ رقعة VSCodium ‏00-community-add-announcements)،
@@ -210,6 +213,9 @@ APPLY_STEPS = [
     # عناوين لوحة الإعدادات: مشتقّةٌ حسابيًّا من اسم المفتاح وقت التشغيل، فلا مدخلَ لها
     # في NLS ولا يبلغها خبزُ العربيّة. تُعرَّب بإلحاق استدعاءٍ بمخرَج wordifyKey.
     ("patcher", "build/patch_settings_labels.py", "."),
+    # وضعُ الهاتف [PHN-01 · T391]: صنفٌ على حاوية المنضدة ومفتاحُ سياقٍ وافتراضاتٌ للهاتف. في نسخة المتصفّح وحدَها
+    # (‏workbench.web.main.ts)، فلا تأخذه نسخةُ سطح المكتب. يشغّل منطقَه `tests/apply/phone_mode.test.mjs`.
+    ("patcher", "build/patch_phone_mode.py", "."),
     # فجوةُ البطاقات العائمة ‎10px‎ مع سمتَي محراب و‎4px‎ مع غيرهما (تصميمُ الزجاج السائل، القسم 2ب):
     # دالّتا الهامش وكتلةُ CSS بأصناف السمتين، وإعادةُ الرسم عند تبديل السمة، وشاشةُ البدء — سبعةُ
     # ملفّات تُغيَّر معًا أو لا تُغيَّر.
@@ -298,6 +304,7 @@ PATCHER_PREREQUISITES = {
 ROOT_PATCHER_FILES_ATTR = {
     "patch_config_folder.py": "FILES",
     "patch_settings_labels.py": "FILES",
+    "patch_phone_mode.py": "FILES",
     "patch_win_metadata.py": "FILES",
     "patch_filetype_icons.py": "FILES",
     "patch_installer_arabic.py": "FILES",
@@ -399,6 +406,7 @@ DIFF_PROPOSED_TO = {
     "patches/core/043-quick-input-placeholder-hover.patch": PROPOSED_MICROSOFT,
     "patches/core/047-rtl-mouse-target-distance.patch": PROPOSED_MICROSOFT,
     "patches/core/048-web-shipped-language-pack.patch": PROPOSED_MICROSOFT,
+    "patches/core/049-default-configuration-copy.patch": PROPOSED_MICROSOFT,
 }
 
 # طبقة الأنماط (تُفحَص في L0/L2 لا L1):

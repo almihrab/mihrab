@@ -1,0 +1,32 @@
+diff --git a/src/vs/platform/configuration/common/configurationService.ts b/src/vs/platform/configuration/common/configurationService.ts
+index f832d9fd..ffbf6ba5 100644
+--- a/src/vs/platform/configuration/common/configurationService.ts
++++ b/src/vs/platform/configuration/common/configurationService.ts
+@@ -70,9 +70,10 @@ export class ConfigurationService extends Disposable implements IConfigurationSe
+ 	}
+ 
+ 	async initialize(): Promise<void> {
+-		const [defaultModel, policyModel, userModel] = await Promise.all([this.defaultConfiguration.initialize(), this.policyConfiguration.initialize(), this.userConfiguration.loadConfiguration()]);
++		const [, policyModel, userModel] = await Promise.all([this.defaultConfiguration.initialize(), this.policyConfiguration.initialize(), this.userConfiguration.loadConfiguration()]);
+ 		this.configuration = new Configuration(
+-			defaultModel,
++			// Read after loading: a default registered in the meantime is in a new model.
++			this.defaultConfiguration.configurationModel,
+ 			policyModel,
+ 			ConfigurationModel.createEmptyModel(this.logService),
+ 			userModel,
+diff --git a/src/vs/platform/configuration/common/configurations.ts b/src/vs/platform/configuration/common/configurations.ts
+index 29cab285..5d00bc9c 100644
+--- a/src/vs/platform/configuration/common/configurations.ts
++++ b/src/vs/platform/configuration/common/configurations.ts
+@@ -44,6 +44,10 @@ export class DefaultConfiguration extends Disposable {
+ 	}
+ 
+ 	protected onDidUpdateConfiguration(properties: string[], defaultsOverrides?: boolean): void {
++		// Listeners still hold the previous model, and compare it with the new one to find out whether
++		// a value has changed. Update a copy: changing the model in place changes both sides of that
++		// comparison, and open editors keep the old default.
++		this._configurationModel = this._configurationModel.merge();
+ 		this.updateConfigurationModel(properties, this.getConfigurationProperties());
+ 		this._onDidChangeConfiguration.fire({ defaults: this.configurationModel, properties });
+ 	}

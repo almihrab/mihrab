@@ -1,0 +1,137 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""رُقعة نواة محراب: وضعُ الهاتف في المنضدة — الطبقة 3 [PHN-01 · T391].
+
+## الغرض
+
+واجهةُ الهاتف (الخطّة PHN-01) تحتاج جوابًا واحدًا عن سؤالٍ واحد: أهاتفٌ هذا؟ وتقرؤه الأوراقُ صنفًا
+(‏`.mihrab-phone` على حاوية المنضدة)، والقوائمُ مفتاحَ سياق (‏`mihrabPhone`)، والإعداداتُ افتراضاتٍ.
+ومن غير هذا الموضع الواحد يقيس كلُّ جزءٍ عرضَه بنفسه، فتختلف الأجزاءُ بعد التدوير أو مع لوحة المفاتيح.
+
+## لماذا لا تكفي طبقةٌ أدنى
+
+- **لا CSS**: ‏`@media (max-width)` تصيب نافذةَ الحاسوب الضيّقة، وتخطئ الهاتفَ مُدارًا.
+- **لا إضافة**: لا تبلغ حاويةَ المنضدة ولا مفاتيحَ السياق عند الإقلاع، ولا تسحب افتراضًا سجّلته.
+- **لا إعداد**: ‏`configurationDefaults` واحدةٌ لكلّ الأجهزة.
+
+## ما يمسّه
+
+ينسخ ‏`mihrabPhone.ts` (القرار والافتراضات) و`mihrabPhoneMode.ts` (الوصل) من ‏patches/core إلى
+‏`src/vs/workbench/browser`، ويستورد الثاني في ‏`src/vs/workbench/workbench.web.main.ts` وحدَه: فتأخذه
+نسخةُ المتصفّح وخادمُ محراب، ولا تأخذه نسخةُ سطح المكتب ولا نافذةُ الوكلاء.
+
+idempotent عبر الوسم mihrab-phone-mode. كتابة ذرّيّة، وسلامةُ CRLF.
+الاستعمال: python patch_phone_mode.py <جذر مصدر vscode>
+"""
+import os
+import shutil
+import sys
+
+for _s in (sys.stdout, sys.stderr):
+    try:
+        _s.reconfigure(encoding="utf-8")
+    except (AttributeError, ValueError):
+        pass
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+CORE = os.path.join(os.path.dirname(HERE), "patches", "core")
+
+MARK = "mihrab-phone-mode"
+
+NEW_FILES = [
+    ("mihrabPhone.ts", "src/vs/workbench/browser/mihrabPhone.ts"),
+    ("mihrabPhoneMode.ts", "src/vs/workbench/browser/mihrabPhoneMode.ts"),
+]
+
+_ANCHOR = "//#region --- workbench contributions\n"
+
+FILES = [
+    (
+        "src/vs/workbench/workbench.web.main.ts",
+        MARK,
+        [
+            (
+                _ANCHOR,
+                _ANCHOR + "\n// " + MARK + ": وضعُ الهاتف — في المتصفّح وحدَه\nimport './browser/mihrabPhoneMode.js';\n",
+                1,
+            ),
+        ],
+    ),
+]
+
+
+def _read(path):
+    with open(path, "r", encoding="utf-8", newline="") as f:
+        return f.read()
+
+
+def _write_atomic(path, text):
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8", newline="") as f:
+        f.write(text)
+    os.replace(tmp, path)
+
+
+def _apply(root, relpath, mark, edits):
+    """يطبّق تعديلات ملفٍّ واحد. يعيد True نجاحًا (أو تخطّيًا)، False إخفاقًا."""
+    path = os.path.join(root, relpath.replace("/", os.sep))
+    try:
+        text = _read(path)
+    except OSError as e:
+        print(f"⚠️ تعذّر فتح {relpath}: {e}", file=sys.stderr)
+        return False
+
+    if mark in text:
+        print(f"  ⏭️  {relpath} — مُرقَّع مسبقًا.")
+        return True
+
+    nl = "\r\n" if "\r\n" in text else "\n"
+    for old, new, count in edits:
+        old_nl = old.replace("\n", nl)
+        found = text.count(old_nl)
+        if found != count:
+            print(f"⚠️ {relpath}: المرساة وُجدت {found} مرّة والمتوقَّع {count} — "
+                  f"تغيّر المنبع؟\n   المرساة: {old.splitlines()[0][:100]}", file=sys.stderr)
+            return False
+        text = text.replace(old_nl, new.replace("\n", nl), count)
+
+    try:
+        _write_atomic(path, text)
+    except OSError as e:
+        print(f"⚠️ تعذّر كتابة {relpath}: {e}", file=sys.stderr)
+        return False
+    print(f"  ✅ {relpath}")
+    return True
+
+
+def main() -> int:
+    if len(sys.argv) != 2:
+        print("الاستعمال: python patch_phone_mode.py <جذر مصدر vscode>", file=sys.stderr)
+        return 2
+    root = sys.argv[1]
+
+    ok = True
+    for src_name, dest_rel in NEW_FILES:
+        src = os.path.join(CORE, src_name)
+        dest = os.path.join(root, dest_rel.replace("/", os.sep))
+        try:
+            os.makedirs(os.path.dirname(dest), exist_ok=True)
+            shutil.copyfile(src, dest)
+            print(f"  ✅ نُسخ {dest_rel}")
+        except OSError as e:
+            print(f"⚠️ تعذّر نسخ {dest_rel}: {e}", file=sys.stderr)
+            ok = False
+
+    for relpath, mark, edits in FILES:
+        if not _apply(root, relpath, mark, edits):
+            ok = False
+
+    if not ok:
+        print("❌ رقعةُ وضع الهاتف لم تكتمل.", file=sys.stderr)
+        return 1
+    print("✅ وضعُ الهاتف في المنضدة (صنفٌ ومفتاحُ سياقٍ وافتراضات).")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

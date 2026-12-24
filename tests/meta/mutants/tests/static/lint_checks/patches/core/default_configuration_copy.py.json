@@ -1,0 +1,32 @@
+[
+  {
+    "id": "t391-049-same-model",
+    "guardFile": "tests/static/lint_checks/patches/core/default_configuration_copy.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.default_configuration_copy",
+    "file": "patches/core/049-default-configuration-copy.patch",
+    "old": "this._configurationModel = this._configurationModel.merge();",
+    "new": "this._configurationModel = this._configurationModel;",
+    "expect": "ليست نسخًا ثمّ تعديلًا",
+    "why": "[T391] لا نسخَ: السابقُ والحاليُّ كائنٌ واحد، والمحرّرُ المفتوح يبقى على الافتراض القديم."
+  },
+  {
+    "id": "t391-049-service-stale",
+    "guardFile": "tests/static/lint_checks/patches/core/default_configuration_copy.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.default_configuration_copy",
+    "file": "patches/core/049-default-configuration-copy.patch",
+    "old": "+\t\t\tthis.defaultConfiguration.configurationModel,",
+    "new": "+\t\t\tdefaultModel,",
+    "expect": "لا تقرأ الافتراضات بعد التحميل",
+    "why": "[T391] افتراضٌ سُجّل أثناء قراءة ملفّ الإعدادات يضيع."
+  },
+  {
+    "id": "t391-049-not-applied",
+    "guardFile": "tests/static/lint_checks/patches/core/default_configuration_copy.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.default_configuration_copy",
+    "file": "patches/manifest.py",
+    "old": "    (\"diff\", \"patches/core/049-default-configuration-copy.patch\", None),\n",
+    "new": "",
+    "expect": "ليست في APPLY_STEPS",
+    "why": "[T391] الرقعةُ في المستودع ولا يطبّقها البناء."
+  }
+]

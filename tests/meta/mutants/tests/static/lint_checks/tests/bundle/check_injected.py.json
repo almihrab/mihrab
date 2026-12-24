@@ -780,6 +780,46 @@
     "why": "[T343] وصفان لعرض الطرفيّة ويُقاس الأوّلُ وحده، فيمرّ الثاني بشرطٍ معطوب."
   },
   {
+    "id": "t391-l2-any-count",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "assert got == want, f\"وضعُ الهاتف",
+    "new": "assert bool(got) == bool(want), f\"وضعُ الهاتف",
+    "expect": "«مكرَّر»",
+    "why": "[T391] وضعان في حزمةٍ واحدة يتنازعان الافتراضَ نفسَه."
+  },
+  {
+    "id": "t391-l2-desktop-skipped",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "[(p, 0) for p in [JS] + agents]",
+    "new": "[(p, 0) for p in agents]",
+    "expect": "«بلا شجرةِ ويبٍ والوضعُ في سطح المكتب»",
+    "why": "[T391] شيفرةُ الهاتف في سطح المكتب بلا إنذار."
+  },
+  {
+    "id": "t391-l2-no-049",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "assert not want or \"this._configurationModel=",
+    "new": "assert True or \"this._configurationModel=",
+    "expect": "«ويبٌ بلا الرقعة 049»",
+    "why": "[T391] الوضعُ في الحزمة وخطُّه لا يبلغ الملفَّ المفتوح."
+  },
+  {
+    "id": "t391-l2-web-agents-skipped",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "([os.path.join(static, *_WEB_AGENTS)] if static else [])",
+    "new": "[]",
+    "expect": "«في نافذة الوكلاء بالمتصفّح»",
+    "why": "[T391] وضعُ الهاتف في نافذة الوكلاء بالمتصفّح بلا إنذار."
+  },
+  {
     "id": "tst04-l2-linux-icon-prefix-only",
     "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
     "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",

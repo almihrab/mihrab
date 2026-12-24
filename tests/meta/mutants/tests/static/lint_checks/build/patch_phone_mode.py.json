@@ -1,0 +1,32 @@
+[
+  {
+    "id": "t391-patcher-crlf",
+    "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",
+    "file": "build/patch_phone_mode.py",
+    "old": "new.replace(\"\\n\", nl), count)",
+    "new": "new, count)",
+    "expect": "على CRLF ليس كما على LF",
+    "why": "[T391] نهاياتُ أسطرٍ مختلطة في شجرةٍ على ويندوز."
+  },
+  {
+    "id": "t391-patcher-no-import",
+    "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",
+    "file": "build/patch_phone_mode.py",
+    "old": "\\nimport './browser/mihrabPhoneMode.js';\\n",
+    "new": "\\n",
+    "expect": "لا يستورد وضعَ الهاتف",
+    "why": "[T391] الملفّان يُنسخان ولا يستوردهما أحد: لا وضعَ هاتفٍ في الحزمة."
+  },
+  {
+    "id": "t391-patcher-step",
+    "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",
+    "file": "patches/manifest.py",
+    "old": "    (\"patcher\", \"build/patch_phone_mode.py\", \".\"),\n",
+    "new": "",
+    "expect": "ليست خطوةً في APPLY_STEPS",
+    "why": "[T391] المُرقِّعُ في المستودع ولا يشغّله البناء."
+  }
+]
