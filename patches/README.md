@@ -102,6 +102,7 @@ patches/
 │  │     patch_activitybar_card.py
 │  │     patch_titlebar_card.py
 │  │     patch_window_backdrop.py
+│  │     patch_hc_system_theme.py        ← «زيادة التباين» على ماك تبدّل السمةَ مرّةً واحدة لا مرّتين
 │  │     patch_glass_window_controls.py
 │  │     patch_mac_traffic_lights.py     ← مكانُ إشارات المرور على ماك في جهتها [MAC-01]
 │  │     patch_menu_tokens.py

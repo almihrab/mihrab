@@ -217,6 +217,9 @@ APPLY_STEPS = [
     # طبقةُ النظام مصمتةٌ لا تبلغها ورقةُ الزجاج. ‏`getWindowControlsStyle` (تقرؤها العمليّةُ الرئيسيّة أيضًا) وطلبُ
     # إعادة التشغيل يتبع النمطَ الفعليّ.
     ("patcher", "build/patch_glass_window_controls.py", "."),
+    # «زيادة التباين» على ماك تبدّل السمةَ مرّةً واحدة [T171]: في ‏`auto` (افتراضُ patch_window_backdrop أعلاه) تأخذ السمةُ العاليةُ ‏`themeSource`
+    # عائلتِها (الداكنةُ ‏`dark` والفاتحةُ ‏`light`)، فلا يقلبه حفظُها إلى ‏`system` فيأتي حدثٌ ثانٍ بالعالية الأخرى.
+    ("patcher", "build/patch_hc_system_theme.py", "src/vs/platform/theme/electron-main/themeMainServiceImpl.ts"),
     # مكانُ إشارات المرور على ماك [MAC-01]: في الجهة التي يرسمها فيها النظام، وكشفُ لغة النظام العربيّة بـ‏`getTextInfo()`.
     ("patcher", "build/patch_mac_traffic_lights.py", "src/vs/workbench/browser/parts/titlebar/titlebarPart.ts"),
     # لوحةُ الأوامر [T170]: أمرٌ في عنوانه عربيّةٌ يأخذ صنفًا يقرؤه القسمُ 57 في mihrab-rtl.css، فيُرى يمينيًّا وفئتُه اللاتينيّةُ يمينًا.
@@ -1030,6 +1033,17 @@ UPSTREAM_CONTRACTS += [
     ("src/vs/base/browser/ui/iconLabel/iconLabel.ts",
      "\t\t\tif (options.extraClasses) {\n\t\t\t\tlabelClasses.push(...options.extraClasses);",
      "والأصنافُ الإضافيّة على عنصر ‏.monaco-icon-label نفسِه [T170]"),
+]
+# ── «زيادة التباين» على ماك [T171] (‏build/patch_hc_system_theme.py): التبديلُ الثاني يأتي من أنّ حفظَ السمة يعيد حسابَ
+# ‏themeSource، ومن أنّ ماك يقرأ داكنَ التباين العالي من shouldUseDarkColors التابعِ له. فإن تغيّر أحدُهما في المنبع أُعيد النظرُ في الرقعة.
+UPSTREAM_CONTRACTS += [
+    ("src/vs/platform/theme/electron-main/themeMainServiceImpl.ts",
+     "\t\t// Update system theme\n\t\tthis.updateSystemColorTheme();\n\t}",
+     "حفظُ السمة يعيد حسابَ themeSource [T171]"),
+    ("src/vs/platform/theme/electron-main/themeMainServiceImpl.ts",
+     "\t\t\tif (electron.nativeTheme.shouldUseInvertedColorScheme || electron.nativeTheme.shouldUseHighContrastColors) {\n"
+     "\t\t\t\treturn { dark: electron.nativeTheme.shouldUseDarkColors, highContrast: true };",
+     "ماك يقرأ داكنَ التباين العالي من shouldUseDarkColors [T171]"),
 ]
 # ‏يقرؤه L0 (‏_type_acquisition_default) من اللقطة: تعريفُ المفتاحين ونطاقُهما؛ ليس ملفَّ عقد.
 REFERENCE_FILES.append("extensions/typescript-language-features/package.json")
