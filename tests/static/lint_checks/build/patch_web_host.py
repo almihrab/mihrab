@@ -184,3 +184,93 @@ def _web_server_identity():
             W.verify(t)
         assert "manifest.json ≠ MANIFEST في: description" in _err.getvalue(), "مانيفستٌ ثابتٌ قديمٌ يمرّ"
         assert "favicon.ico ≠" in _err.getvalue(), "verify الثابت لا يفحص أيقوناتِ الشجرة"
+
+
+# ── [WEB-28] ملفّاتُ الإضافة في المتصفّح: ‏resourceUrlTemplate مشتقٌّ في هويّة الويب وحدَها
+@check("هويّةُ الويب تحمل extensionsGallery.resourceUrlTemplate مشتقًّا من serviceUrl، والمكتبيُّ بلاه، و‎--verify‎ يرفض غيابَه وعيبَه [WEB-28]",
+       subject="build/patch_web_host.py", reads=["product-overrides/product.json"])
+def _web_gallery_resources():
+    import contextlib
+    import io
+    import tempfile
+    W = _web_host_mod()
+    over = W._read_overrides()
+    # (1) المكتبيُّ بلا المفتاح: يثبّت من ‎.vsix‎ بلاه، ووجودُه هناك يفتح طلباتِ معاينة سمات السوق، ولم تُقَس.
+    assert "resourceUrlTemplate" not in (over.get("extensionsGallery") or {}), \
+        "product-overrides/product.json فيه extensionsGallery.resourceUrlTemplate — مكانُه هويّةُ الويب وحدَها"
+    # (2) هويّةُ الويب تحمله، بالقيمة التي قِيست حيّةً على Open VSX (قائمةُ الملفّات وpackage.json بـCORS *).
+    gal = W._web_product(over)["extensionsGallery"]
+    assert gal.get("resourceUrlTemplate") == "https://open-vsx.org/vscode/unpkg/{publisher}/{name}/{version}/{path}", \
+        f"product.web.js: extensionsGallery.resourceUrlTemplate = {gal.get('resourceUrlTemplate')!r} — " \
+        "المتصفّحُ لا يثبّت إضافةً من السوق بلاه («No extension gallery service configured»)"
+    assert {k: v for k, v in gal.items() if k != "resourceUrlTemplate"} == over["extensionsGallery"], \
+        "هويّةُ الويب غيّرت مفاتيحَ السوق الأخرى — الاشتقاقُ يُضيف ولا يبدّل"
+    # (3) سوقٌ لا يُعرف منه العنوانُ يُسقط الاشتقاقَ برسالة، ولا يُختلَق له عنوان — ولا لما يحوي اللاحقةَ في وسطه.
+    for svc in ("https://example.org/api", "https://x.example/vscode/gallery/extra"):
+        try:
+            W._gallery_resource_template({"serviceUrl": svc})
+        except ValueError as e:
+            assert "WEB-28" in str(e), f"رسالةُ السوق المجهول بلا وسمها: {e}"
+        else:
+            raise AssertionError(f"serviceUrl {svc} لا ينتهي بـ/vscode/gallery ويُشتقّ منه عنوانٌ مختلَق")
+    # (4) ‎--verify‎ يقيسه مستقلًّا: كلُّ عيبٍ يُرفَض برسالته ولو أسقطه الاشتقاقُ من الطرفين.
+    good = dict(over["extensionsGallery"])
+    cases = (
+        ("غياب", dict(good), "resourceUrlTemplate غائب"),
+        ("أصلٌ آخر", dict(good, resourceUrlTemplate="https://evil.example/vscode/unpkg/{publisher}/{name}/{version}/{path}"),
+         "ليس على أصل serviceUrl"),
+        ("بادئةُ الأصل", dict(good, resourceUrlTemplate="https://open-vsx.org.evil.example/vscode/unpkg/{publisher}/{name}/{version}/{path}"),
+         "ليس على أصل serviceUrl"),
+        ("مسارٌ آخر", dict(good, resourceUrlTemplate="https://open-vsx.org/{publisher}/{name}/{version}/{path}"),
+         "ليس على أصل serviceUrl"),
+        ("رمزٌ ناقص", dict(good, resourceUrlTemplate="https://open-vsx.org/vscode/unpkg/{publisher}/{name}/{version}"),
+         "ينقصه {path}"),
+        ("بلا سوق", None, "extensionsGallery بلا serviceUrl"),
+    )
+    with tempfile.TemporaryDirectory() as t:
+        for what, g, needle in cases:
+            prod = dict(W._web_product(over))
+            if g is None:
+                prod.pop("extensionsGallery")
+            else:
+                prod["extensionsGallery"] = g
+            with open(os.path.join(t, W.PRODUCT_JS), "w", encoding="utf-8") as f:
+                f.write(W.PRODUCT_PREFIX + json.dumps(prod, ensure_ascii=False) + ";\n")
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
+                W.verify(t)
+            assert needle in err.getvalue(), f"‎--verify‎ يقبل هويّةَ ويبٍ معيبةً ({what}): لا «{needle}»"
+    # (5) سوقٌ مجهولٌ في product-overrides: ‏apply يسقط برسالةٍ ولا يكتب هويّة، و‎--verify‎ يقولها ولا ينهار.
+    _orig_overrides = W._read_overrides
+    try:
+        W._read_overrides = lambda: dict(over, extensionsGallery=dict(good, serviceUrl="https://example.org/api"))
+        with tempfile.TemporaryDirectory() as t:
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
+                rc = W.apply(t)
+            assert rc != 0 and "WEB-28" in err.getvalue(), \
+                f"apply يقبل سوقًا لا يُعرف منه عنوانُ ملفّات الإضافة (rc={rc}): {err.getvalue()[-200:]}"
+            assert not os.path.exists(os.path.join(t, W.PRODUCT_JS)), "apply كتب product.web.js قبل أن يسقط"
+            with open(os.path.join(t, W.PRODUCT_JS), "w", encoding="utf-8") as f:
+                f.write(W.PRODUCT_PREFIX + json.dumps(dict(over, extensionsGallery=gal), ensure_ascii=False) + ";\n")
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
+                W.verify(t)
+            assert "WEB-28" in err.getvalue(), "‎--verify‎ لا يقول إنّ السوقَ لا يُعرف منه عنوان"
+    finally:
+        W._read_overrides = _orig_overrides
+    # (6) والمنبعُ ما زال يقرأ المفتاحَ ويملأ رموزَه الأربعةَ ويبني منه موضعَ الإضافة: إن تغيّر اسمٌ سكت الإصلاحُ وعاد العطب.
+    for rel, needles in (
+            ("platform/extensionManagement/common/extensionGalleryManifestService.ts",
+             ("extensionsGallery.resourceUrlTemplate", "ExtensionResourceUri")),
+            ("platform/extensionResourceLoader/common/extensionResourceLoader.ts",
+             ("format2(this._extensionGalleryResourceUrlTemplate, {", "\t\t\t\tpublisher,\n", "\t\t\t\tname,\n",
+              "\t\t\t\tversion: ", "path: 'extension'")),
+            ("workbench/services/extensionManagement/browser/webExtensionsScannerService.ts",
+             ("this.extensionResourceLoaderService.getExtensionGalleryResourceURL({",)),
+    ):
+        p = _upstream("vscode/src/vs/" + rel, f"المنبعُ يبني عنوانَ ملفّات الإضافة من resourceUrlTemplate ({rel.split('/')[-1]}) [WEB-28]")
+        if p:
+            src = _read(p).replace("\r\n", "\n")  # نسخةُ عملٍ بـCRLF على ويندوز: الإبرُ بـ\n
+            for n in needles:
+                assert n in src, f"{rel}: لا «{n.strip()}» — المنبعُ غيّر كيف يقرأ resourceUrlTemplate أو يملؤه"

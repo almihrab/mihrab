@@ -74,6 +74,54 @@ WEB_PRODUCT_KEYS = (
     "updateUrl", "serverDownloadUrlTemplate",
 )
 
+# ── [WEB-28] ملفّاتُ الإضافة في المتصفّح ──
+# المكتبيُّ ينزّل حزمةَ ‎.vsix‎ ويفكّها، فلا يحتاج غيرَ `serviceUrl`. والمتصفّحُ لا يفكّ
+# حزمة: يقرأ ملفّاتِ الإضافة واحدًا واحدًا من عنوانٍ يبنيه من `resourceUrlTemplate`،
+# فإن غاب رمى «No extension gallery service configured» قبل أيّ طلبٍ لملفّاتها، فظهر
+# للمستخدم «خطأ أثناء تثبيت الإضافة» — في **كلّ** إضافةٍ من السوق، لا في واحدة.
+# (‏webExtensionsScannerService.toWebExtensionFromGallery ⇐ extensionResourceLoader
+# ‏.getExtensionGalleryResourceURL).
+# والقيمةُ مشتقّةٌ من `serviceUrl` لا مكتوبةٌ ثانيةً: سوقٌ واحدٌ وأصلٌ واحد. ولا تدخل
+# product-overrides: المكتبيُّ لا يحتاجها للتثبيت، لكنّه يقرؤها لمعاينة سمات السوق
+# (‏workbenchThemeService)، فوجودُها هناك يفتح طلباتٍ لم تُقَس. وشجرةُ الخادم
+# (‏serve-web) تأخذ product.json من product-overrides، فلا يصلها هذا الإصلاح بعد [T374].
+# ومعه في المتصفّح: معاينةُ سمات السوق [T375]، وترويساتُ X-Client-* على «موارد السوق». وسلطةُ
+# السوق عند المنبع ما بعد أوّل نقطةٍ في اسم المضيف (‏_getExtensionGalleryAuthority: ‏open-vsx.org ⇐ org)،
+# فالترويساتُ تُلحَق بكلّ مضيفٍ من مقطعين ينتهي بـ.org، لا بـopen-vsx.org وحده؛ وconnect-src يحدّ ما يُطلب
+# أصلًا، وأصلُنا (نطاقُ `app` في urls.json، وسلطتُه ما بعد أوّل نقطةٍ منه) لا يطابقه.
+GALLERY_SERVICE_SUFFIX = "/vscode/gallery"
+GALLERY_RESOURCE_SUFFIX = "/vscode/unpkg/{publisher}/{name}/{version}/{path}"
+
+
+def _gallery_resource_template(gallery):
+    svc = str((gallery or {}).get("serviceUrl") or "")
+    if not svc.endswith(GALLERY_SERVICE_SUFFIX):
+        raise ValueError("extensionsGallery.serviceUrl لا ينتهي بـ" + GALLERY_SERVICE_SUFFIX +
+                         " (" + svc[:90] + ") — لا يُعرف منه عنوانُ ملفّات الإضافة في "
+                         "المتصفّح، فلا يُثبَّت فيه شيء [WEB-28]")
+    return svc[:-len(GALLERY_SERVICE_SUFFIX)] + GALLERY_RESOURCE_SUFFIX
+
+
+def _gallery_resource_errors(gallery):
+    """عيوبُ `resourceUrlTemplate` في هويّة ويبٍ مكتوبة، مقيسةً بلا الاشتقاق نفسِه [WEB-28]."""
+    gallery = gallery if isinstance(gallery, dict) else {}
+    if not gallery.get("serviceUrl"):
+        return [PRODUCT_JS + ".extensionsGallery بلا serviceUrl — لا سوقَ في المتصفّح إطلاقًا [WEB-28]"]
+    res = str(gallery.get("resourceUrlTemplate") or "")
+    if not res:
+        return [PRODUCT_JS + ".extensionsGallery.resourceUrlTemplate غائب — "
+                "المتصفّحُ لا يثبّت إضافةً من السوق [WEB-28]"]
+    origin = "/".join(str(gallery.get("serviceUrl") or "").split("/")[:3])
+    errs = []
+    if not res.startswith(origin + "/vscode/unpkg/"):
+        errs.append(PRODUCT_JS + ".extensionsGallery.resourceUrlTemplate = " + res[:120] +
+                    " — ليس على أصل serviceUrl ومسارِ /vscode/unpkg/ [WEB-28]")
+    missing = [t for t in ("{publisher}", "{name}", "{version}", "{path}") if t not in res]
+    if missing:
+        errs.append(PRODUCT_JS + ".extensionsGallery.resourceUrlTemplate ينقصه " +
+                    " ".join(missing) + " — المنبعُ يملأ الأربعةَ كلَّها [WEB-28]")
+    return errs
+
 # الأيقونات: (اسمُ الهدف في الشجرة, مصدرُه في المستودع)
 # ── [WEB-07] ما لا يُقرأ لا يُشحَن ─────────────────────────────────────────────
 # ‏`out/nls.metadata.json` بياناتُ بناءٍ لا بياناتُ تشغيل: صفرُ إشاراتٍ إليه في
@@ -169,7 +217,12 @@ def _page_bytes(name):
 
 
 def _web_product(over):
-    return {k: over[k] for k in WEB_PRODUCT_KEYS if k in over}
+    prod = {k: over[k] for k in WEB_PRODUCT_KEYS if k in over}
+    if "extensionsGallery" in prod:
+        gallery = dict(prod["extensionsGallery"])
+        gallery["resourceUrlTemplate"] = _gallery_resource_template(gallery)
+        prod["extensionsGallery"] = gallery
+    return prod
 
 
 def _manifest_bytes(manifest):
@@ -266,7 +319,10 @@ def verify_reh(web):
 def apply(web):
     if not os.path.isfile(OVERRIDES):
         return fail("تجاوزاتُ الهويّة مفقودة: " + OVERRIDES)
-    prod = _web_product(_read_overrides())
+    try:
+        prod = _web_product(_read_overrides())
+    except ValueError as e:
+        return fail(str(e))
     body = (PRODUCT_PREFIX + json.dumps(prod, ensure_ascii=False, indent=2) + ";\n")
     _write_atomic(os.path.join(web, PRODUCT_JS), body.encode("utf-8"))
     print("  ✓ " + PRODUCT_JS + " (" + str(len(prod)) + " مفتاحًا ⟵ product-overrides)")
@@ -322,8 +378,12 @@ def verify(web):
             errs.append(PRODUCT_JS + " لا يبدأ بـ" + PRODUCT_PREFIX)
         else:
             got = json.loads(txt[len(PRODUCT_PREFIX):].rstrip().rstrip(";"))
-            want = _web_product(_read_overrides())
-            if got != want:
+            try:
+                want = _web_product(_read_overrides())
+            except ValueError as e:
+                want = None
+                errs.append(str(e))
+            if want is not None and got != want:
                 drift = sorted(set(got) ^ set(want)) or \
                     sorted(k for k in want if got.get(k) != want[k])
                 errs.append("هويّةُ الويب انحرفت عن product-overrides في: " +
@@ -331,6 +391,9 @@ def verify(web):
             for key, expect in (("nameLong", "محراب"), ("defaultLocale", "ar")):
                 if got.get(key) != expect:
                     errs.append(PRODUCT_JS + "." + key + " = " + repr(got.get(key)))
+            # ‏[WEB-28] مقيسٌ مستقلًّا عن `_web_product`: لو سقط الاشتقاقُ من الطرفين
+            # تساويا وسكتت المقارنةُ أعلاه، والمتصفّحُ بلا تثبيتٍ إطلاقًا.
+            errs.extend(_gallery_resource_errors(got.get("extensionsGallery")))
             if got.get("updateUrl") is not None:
                 errs.append("updateUrl ليس null — تحديثٌ يجرّ منبعًا")
             _sdl = str(got.get("serverDownloadUrlTemplate") or "")

@@ -128,5 +128,145 @@
     "new": "    if False:\n",
     "expect": "مانيفستٌ ثابتٌ قديمٌ يمرّ",
     "why": "[BR-07] مانيفستُ الشجرة الثابتة يُطابَق باسمه ولغته واتّجاهه وحدَها: وصفٌ أو أيقوناتٌ قديمةٌ تُنشَر."
+  },
+  {
+    "id": "web28-apply-crashes",
+    "guardFile": "tests/static/lint_checks/build/patch_web_host.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_web_host",
+    "file": "build/patch_web_host.py",
+    "old": "    try:\n        prod = _web_product(_read_overrides())\n    except ValueError as e:\n        return fail(str(e))",
+    "new": "    prod = _web_product(_read_overrides())",
+    "expect": "ValueError",
+    "why": "[WEB-28] ‏apply ينهار بتتبّعٍ على سوقٍ مجهول بدلَ رسالةٍ موسومة."
+  },
+  {
+    "id": "web28-gallery-never-derived",
+    "guardFile": "tests/static/lint_checks/build/patch_web_host.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_web_host",
+    "file": "build/patch_web_host.py",
+    "old": "        gallery[\"resourceUrlTemplate\"] = _gallery_resource_template(gallery)\n",
+    "new": "",
+    "expect": "المتصفّحُ لا يثبّت إضافةً من السوق بلاه",
+    "why": "[WEB-28] هويّةُ الويب بلا resourceUrlTemplate: كلُّ تثبيتٍ من السوق في المتصفّح يرمي «No extension gallery service configured»."
+  },
+  {
+    "id": "web28-gallery-rewrites-keys",
+    "guardFile": "tests/static/lint_checks/build/patch_web_host.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_web_host",
+    "file": "build/patch_web_host.py",
+    "old": "        gallery = dict(prod[\"extensionsGallery\"])",
+    "new": "        gallery = {\"serviceUrl\": prod[\"extensionsGallery\"][\"serviceUrl\"]}",
+    "expect": "الاشتقاقُ يُضيف ولا يبدّل",
+    "why": "[WEB-28] الاشتقاقُ يُسقط controlUrl وlatestUrlTemplate من هويّة الويب: قائمةُ الحظر من Eclipse تغيب."
+  },
+  {
+    "id": "web28-gallery-unknown-service",
+    "guardFile": "tests/static/lint_checks/build/patch_web_host.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_web_host",
+    "file": "build/patch_web_host.py",
+    "old": "    if not svc.endswith(GALLERY_SERVICE_SUFFIX):",
+    "new": "    if False and not svc.endswith(GALLERY_SERVICE_SUFFIX):",
+    "expect": "يُشتقّ منه عنوانٌ مختلَق",
+    "why": "[WEB-28] سوقٌ آخرُ في product-overrides يُشتقّ له عنوانٌ لا يخدمه، فيُنشر بلا تثبيتٍ صامتًا."
+  },
+  {
+    "id": "web28-gallery-wrong-path",
+    "guardFile": "tests/static/lint_checks/build/patch_web_host.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_web_host",
+    "file": "build/patch_web_host.py",
+    "old": "GALLERY_RESOURCE_SUFFIX = \"/vscode/unpkg/",
+    "new": "GALLERY_RESOURCE_SUFFIX = \"/vscode/asset/",
+    "expect": "extensionsGallery.resourceUrlTemplate = 'https://open-vsx.org/vscode/asset/",
+    "why": "[WEB-28] عنوانٌ على مسارٍ غيرِ الذي قِيس حيًّا: الطلبُ يصل Open VSX ولا يجد قائمةَ الملفّات."
+  },
+  {
+    "id": "web28-service-suffix-inside",
+    "guardFile": "tests/static/lint_checks/build/patch_web_host.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_web_host",
+    "file": "build/patch_web_host.py",
+    "old": "    if not svc.endswith(GALLERY_SERVICE_SUFFIX):",
+    "new": "    if GALLERY_SERVICE_SUFFIX not in svc:",
+    "expect": "serviceUrl https://x.example/vscode/gallery/extra",
+    "why": "[WEB-28] اللاحقةُ في وسط serviceUrl تُقبَل: يُقطَع العنوانُ عند غير موضعها فيُختلَق عنوان."
+  },
+  {
+    "id": "web28-verify-absent-silent",
+    "guardFile": "tests/static/lint_checks/build/patch_web_host.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_web_host",
+    "file": "build/patch_web_host.py",
+    "old": "    if not res:",
+    "new": "    if False:",
+    "expect": "‎--verify‎ يقبل هويّةَ ويبٍ معيبةً (غياب)",
+    "why": "[WEB-28] شجرةٌ بلا المفتاح تمرّ في ‎--verify‎ بلا رسالةِ الغياب: لو سقط الاشتقاقُ من الطرفين تساويا وسكتت المقارنة."
+  },
+  {
+    "id": "web28-verify-crashes",
+    "guardFile": "tests/static/lint_checks/build/patch_web_host.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_web_host",
+    "file": "build/patch_web_host.py",
+    "old": "            try:\n                want = _web_product(_read_overrides())\n            except ValueError as e:\n                want = None\n                errs.append(str(e))",
+    "new": "            want = _web_product(_read_overrides())",
+    "expect": "ValueError",
+    "why": "[WEB-28] ‏‎--verify‎ ينهار بتتبّعٍ على سوقٍ مجهول بدلَ أن يقول عيبَه."
+  },
+  {
+    "id": "web28-verify-no-gallery-silent",
+    "guardFile": "tests/static/lint_checks/build/patch_web_host.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_web_host",
+    "file": "build/patch_web_host.py",
+    "old": "    if not gallery.get(\"serviceUrl\"):",
+    "new": "    if False:",
+    "expect": "‎--verify‎ يقبل هويّةَ ويبٍ معيبةً (بلا سوق)",
+    "why": "[WEB-28] هويّةُ ويبٍ بلا سوقٍ إطلاقًا تُبلَّغ بغياب المفتاح لا بغياب السوق: الرسالةُ تدلّ على غير العطب."
+  },
+  {
+    "id": "web28-verify-origin-prefix",
+    "guardFile": "tests/static/lint_checks/build/patch_web_host.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_web_host",
+    "file": "build/patch_web_host.py",
+    "old": "    if not res.startswith(origin + \"/vscode/unpkg/\"):",
+    "new": "    if not res.startswith(origin):",
+    "expect": "‎--verify‎ يقبل هويّةَ ويبٍ معيبةً (بادئةُ الأصل)",
+    "why": "[WEB-28] بادئةُ الأصل وحدَها: ‏open-vsx.org.evil.example يمرّ أصلًا للسوق."
+  },
+  {
+    "id": "web28-verify-origin-silent",
+    "guardFile": "tests/static/lint_checks/build/patch_web_host.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_web_host",
+    "file": "build/patch_web_host.py",
+    "old": "    if not res.startswith(origin + \"/vscode/unpkg/\"):",
+    "new": "    if False:",
+    "expect": "‎--verify‎ يقبل هويّةَ ويبٍ معيبةً (أصلٌ آخر)",
+    "why": "[WEB-28] عنوانُ ملفّات الإضافة على أصلٍ آخر يمرّ: شيفرةٌ تُنفَّذ تُجلب من غير السوق."
+  },
+  {
+    "id": "web28-verify-path-silent",
+    "guardFile": "tests/static/lint_checks/build/patch_web_host.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_web_host",
+    "file": "build/patch_web_host.py",
+    "old": "    if not res.startswith(origin + \"/vscode/unpkg/\"):",
+    "new": "    if not res.startswith(origin + \"/\"):",
+    "expect": "‎--verify‎ يقبل هويّةَ ويبٍ معيبةً (مسارٌ آخر)",
+    "why": "[WEB-28] الأصلُ وحدَه بلا المسار: عنوانٌ على مسارٍ لا يخدم ملفّاتِ الإضافة يمرّ."
+  },
+  {
+    "id": "web28-verify-tokens-silent",
+    "guardFile": "tests/static/lint_checks/build/patch_web_host.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_web_host",
+    "file": "build/patch_web_host.py",
+    "old": "    if missing:",
+    "new": "    if False:",
+    "expect": "‎--verify‎ يقبل هويّةَ ويبٍ معيبةً (رمزٌ ناقص)",
+    "why": "[WEB-28] عنوانٌ ينقصه رمزٌ يمرّ: المنبعُ يملأ الأربعةَ، والناقصُ يطلب ملفًّا واحدًا لكلّ إضافة."
+  },
+  {
+    "id": "web28-desktop-gets-key",
+    "guardFile": "tests/static/lint_checks/build/patch_web_host.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_web_host",
+    "file": "product-overrides/product.json",
+    "old": "    \"serviceUrl\": \"https://open-vsx.org/vscode/gallery\",",
+    "new": "    \"serviceUrl\": \"https://open-vsx.org/vscode/gallery\",\n    \"resourceUrlTemplate\": \"https://open-vsx.org/vscode/unpkg/{publisher}/{name}/{version}/{path}\",",
+    "expect": "مكانُه هويّةُ الويب وحدَها",
+    "why": "[WEB-28] المفتاحُ في المكتبيّ يفتح طلباتِ ترجمةٍ ومواردَ لم تُقَس ولا يذكرها network.json."
   }
 ]
