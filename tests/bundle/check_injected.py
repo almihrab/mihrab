@@ -444,6 +444,16 @@ BUNDLE_MARKERS = [
     ("CSS56: تسميةُ مركز الأوامر بعيدةٌ عن حافّته [RTL-14]", CSS,
      ".monaco-workbench[dir=rtl] .part.titlebar>.titlebar-container>.titlebar-center>.window-title>.command-center"
      " .action-item.command-center-center .action-item.command-center-quick-pick.compact-mode{padding-left:0;padding-right:8px}", 1),
+    # القسم 58 [RTL-17]: شاراتُ الإعداد بعد عنوانه وبفسحته.
+    ("CSS58: عنوانُ الإعداد قبل شاراته [RTL-17]", CSS,
+     ".monaco-workbench[dir=rtl] .settings-editor>.settings-body .settings-tree-container .setting-item-contents .setting-item-cat-label-container"
+     "{float:right}", 1),
+    ("CSS58: فسحةُ عنوان الإعداد عن شاراته [RTL-17]", CSS,
+     ".monaco-workbench[dir=rtl] .settings-editor>.settings-body .settings-tree-container .setting-item-contents .setting-item-label"
+     "{margin-right:0;margin-left:7px}", 1),
+    ("CSS58: فسحةُ «تجريبيّ» عمّا بعدها [RTL-17]", CSS,
+     ".monaco-workbench[dir=rtl] .settings-editor>.settings-body .settings-tree-container .setting-item-contents .setting-item-title"
+     ">.setting-indicators-container .setting-indicator.setting-item-preview{margin-right:0;margin-left:4px}", 1),
     # القسم 59 [THM-01l]: فسحةُ العدّاد والأزرار في مربّع بحث الطرفيّة في جهة البداية.
     ("CSS59: عدّادُ مربّع بحث الطرفيّة بعيدٌ عن الحقل [THM-01l]", CSS,
      ".monaco-workbench[dir=rtl] .simple-find-part .matchesCount{padding-left:0;padding-right:5px}", 1),

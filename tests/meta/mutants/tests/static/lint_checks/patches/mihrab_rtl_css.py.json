@@ -100,6 +100,46 @@
     "why": "[RTL-14] عقدُ المنبع على الحشوة يسقط ويبقى الحارسُ أخضر."
   },
   {
+    "id": "rtl17-contract-float-unpinned",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/manifest.py",
+    "old": "\"عنوانُ الإعداد طافٍ يسارًا [RTL-17]\"",
+    "new": "\"عنوانُ الإعداد طافٍ يسارًا\"",
+    "expect": "setting-item-cat-label-container {",
+    "why": "[RTL-17] عقدُ المنبع يسقط ويبقى الحارسُ أخضر."
+  },
+  {
+    "id": "rtl17-contract-label-unpinned",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/manifest.py",
+    "old": "\"فسحةُ عنوان الإعداد يمينًا [RTL-17]\"",
+    "new": "\"فسحةُ عنوان الإعداد يمينًا\"",
+    "expect": "setting-item-label {",
+    "why": "[RTL-17] عقدُ المنبع يسقط ويبقى الحارسُ أخضر."
+  },
+  {
+    "id": "rtl17-contract-preview-unpinned",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/manifest.py",
+    "old": "\"فسحةُ شارة «تجريبيّ» يمينًا [RTL-17]\"",
+    "new": "\"فسحةُ شارة «تجريبيّ» يمينًا\"",
+    "expect": ".setting-item-preview {",
+    "why": "[RTL-17] عقدُ المنبع يسقط ويبقى الحارسُ أخضر."
+  },
+  {
+    "id": "rtl17-contract-tree-unpinned",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/manifest.py",
+    "old": "\"الفئةُ والعنوانُ في الحاوية الطافية [RTL-17]\"",
+    "new": "\"الفئةُ والعنوانُ في الحاوية الطافية\"",
+    "expect": "settingsTree.ts",
+    "why": "[RTL-17] عقدُ المنبع يسقط ويبقى الحارسُ أخضر."
+  },
+  {
     "id": "rtl6-contract-dropped",
     "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
     "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
@@ -398,6 +438,66 @@
     "new": ".monaco-workbench .part.titlebar > .titlebar-container > .titlebar-center > .window-title > .command-center .action-item.command-center-center .action-item.command-center-quick-pick.compact-mode {",
     "expect": "جزء محدّد غير مقصور على RTL",
     "why": "[RTL-14] القاعدةُ بلا [dir=\"rtl\"] تبلغ القشرةَ اليساريّة أيضًا، فتقلب حشوةَ المنبع حيث هي صحيحة."
+  },
+  {
+    "id": "rtl17-float-left-back",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": ".setting-item-cat-label-container {\n\tfloat: right;",
+    "new": ".setting-item-cat-label-container {\n\tfloat: left;",
+    "expect": "القسم 58 [RTL-17]",
+    "why": "[RTL-17] العنوانُ يطفو يسارًا ثانيةً، فتسبقه شارتُه إلى أوّل السطر."
+  },
+  {
+    "id": "rtl17-label-gap-dropped",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": "\tmargin-right: 0;\n\tmargin-left: 7px;\n",
+    "new": "\tmargin-right: 0;\n",
+    "expect": "القسم 58 [RTL-17]",
+    "why": "[RTL-17] الشارةُ تلصق بآخر عنوان الإعداد."
+  },
+  {
+    "id": "rtl17-label-upstream-margin-kept",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": "\tmargin-right: 0;\n\tmargin-left: 7px;\n",
+    "new": "\tmargin-left: 7px;\n",
+    "expect": "القسم 58 [RTL-17]",
+    "why": "[RTL-17] هامشُ المنبع يبقى بين الفئة والعنوان مع هامشنا."
+  },
+  {
+    "id": "rtl17-preview-gap-dropped",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": ".setting-indicator.setting-item-preview {\n\tmargin-right: 0;\n\tmargin-left: 4px;\n",
+    "new": ".setting-indicator.setting-item-preview {\n\tmargin-right: 0;\n",
+    "expect": "القسم 58 [RTL-17]",
+    "why": "[RTL-17] شارةُ «تجريبيّ» تلصق بما بعدها."
+  },
+  {
+    "id": "rtl17-preview-upstream-margin-kept",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": ".setting-indicator.setting-item-preview {\n\tmargin-right: 0;\n\tmargin-left: 4px;\n",
+    "new": ".setting-indicator.setting-item-preview {\n\tmargin-left: 4px;\n",
+    "expect": "القسم 58 [RTL-17]",
+    "why": "[RTL-17] هامشُ المنبع يبقى بين العنوان والشارة مع هامشنا، فتبعد عنه."
+  },
+  {
+    "id": "rtl17-rule-unscoped",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": ".monaco-workbench[dir=\"rtl\"] .settings-editor > .settings-body .settings-tree-container .setting-item-contents .setting-item-cat-label-container {",
+    "new": ".monaco-workbench .settings-editor > .settings-body .settings-tree-container .setting-item-contents .setting-item-cat-label-container {",
+    "expect": "جزء محدّد غير مقصور على RTL",
+    "why": "[RTL-17] القاعدةُ بلا [dir=\"rtl\"] تقلب القشرةَ اليساريّة حيث المنبعُ صحيح."
   },
   {
     "id": "rtl6-arrow-under-theme-class",
@@ -1038,6 +1138,36 @@
     "new": "            moved = []\n",
     "expect": "الفحصُ لا يرى قاعدةً تصفّر حشوتَها",
     "why": "[RTL-14] الفحصُ لا يرى قاعدةً أخرى تصفّر الحشوة."
+  },
+  {
+    "id": "rtl17-guard-ignores-not",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "old": "            last = re.split(r\"[\\s>+~]+\", re.sub(r\":(?:has|not)\\([^()]*(?:\\([^()]*\\)[^()]*)*\\)\", \"\", s).strip())[-1]\n",
+    "new": "            last = re.split(r\"[\\s>+~]+\", s.strip())[-1]\n",
+    "expect": "تستثنيه بـ:not",
+    "why": "[RTL-17] الفحصُ يعدّ ما استثناه المحدِّدُ هدفًا، فيحمرّ على سليم."
+  },
+  {
+    "id": "rtl17-guard-ignores-padding",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "old": "(?:float|direction|display|all)$|(?:margin|padding)(?:$|-left|-right|-inline)",
+    "new": "(?:float|direction|display|all)$|(?:margin)(?:$|-left|-right|-inline)",
+    "expect": "الفحصُ لا يرى قاعدةً بحشوةٍ جانبيّة",
+    "why": "[RTL-17] حشوةٌ جانبيّةٌ على العنوان أو شارته تغيّر الفسحةَ، والفحصُ لا يراها."
+  },
+  {
+    "id": "rtl17-guard-skips-other-rules",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "old": "            moved = sorted(k for k in d if _SB_SIDE.match(k)) if _SB_TOUCHED.search(last) else []\n",
+    "new": "            moved = []\n",
+    "expect": "الفحصُ لا يرى قاعدةً تعيد الطفوَ يسارًا",
+    "why": "[RTL-17] الفحصُ لا يرى قاعدةً أخرى تنقل العنوان."
   },
   {
     "id": "t297-guard-other-rules-ignored",

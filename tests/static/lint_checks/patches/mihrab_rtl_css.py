@@ -4,7 +4,7 @@
 وأيقوناتُ حقلَي بحث الإضافات والإعدادات وسهمُ قوائم الإعدادات في آخرها لا فوق نصّها [RTL-6]، وقيمُ قوائم الإعدادات
 والشيفرةُ في أوصافها باتّجاه محتواها [RTL-7]، وزرُّ إغلاق الحوار في آخره [RTL-9]،
 وعرضُه على الشاشة الضيّقة [T602]، وعنوانُ بطاقة الجولة يلتفّ [RTL-12]،
-وتسميةُ مركز الأوامر بعيدةٌ عن حافّته [RTL-14]، وشاشةُ الطرفيّة قبل شريط التمرير [RTL-16]، وعدّادُ مربّع بحث الطرفيّة بعيدٌ عن حقله [THM-01l]، ومكدّسُ الخطّ العربيّ للمنصّات الثلاث (القاعدة 20) [AR-03]، والقواعدُ 21
+وتسميةُ مركز الأوامر بعيدةٌ عن حافّته [RTL-14]، وشاراتُ الإعداد بعد عنوانه [RTL-17]، وشاشةُ الطرفيّة قبل شريط التمرير [RTL-16]، وعدّادُ مربّع بحث الطرفيّة بعيدٌ عن حقله [THM-01l]، ومكدّسُ الخطّ العربيّ للمنصّات الثلاث (القاعدة 20) [AR-03]، والقواعدُ 21
 إلى 31 (المحايداتُ في القشرة واللوحات والقوائم والإشعارات والتلميحات وشريط العنوان وودجات المحرّر، والأسهمُ الاتّجاهيّة،
 وحشواتُ تسمية الأيقونة)، وكتالوجُ الأيقونات الاتّجاهيّة ‏`patches/directional-icons.json` بالاتّجاهين [DR-06].
 
@@ -524,6 +524,68 @@ def _find_count_spaced():
     assert not _find_count_errors(calm), "الفحصُ يُحمِّر على قاعدةٍ لا تمسّ الفسحة [THM-01l]"
     missing = _unpinned("[THM-01l]", _FC_UPSTREAM)
     assert not missing, f"لا عقدَ [THM-01l] في UPSTREAM_CONTRACTS على {' · '.join(missing)} — لو نقل المنبعُ الفسحةَ بقيت القاعدةُ تعكس ما لم يعد"
+
+
+# ── [RTL-17] شاراتُ الإعداد بعد عنوانه وبفسحته (القسم 58).
+_SB_BASE = '.monaco-workbench[dir="rtl"] .settings-editor > .settings-body .settings-tree-container .setting-item-contents '
+_SB_WANT = {
+    _SB_BASE + ".setting-item-cat-label-container": {"float": "right"},
+    _SB_BASE + ".setting-item-label": {"margin-right": "0", "margin-left": "7px"},
+    _SB_BASE + ".setting-item-title > .setting-indicators-container .setting-indicator.setting-item-preview":
+        {"margin-right": "0", "margin-left": "4px"},
+}
+_SB_UPSTREAM = [("media/settingsEditor2.css", ".setting-item-cat-label-container {\n\tfloat: left;"),
+                ("media/settingsEditor2.css", ".setting-item-label {\n\tmargin-right: 7px;"),
+                ("media/settingsEditor2.css", ".setting-item-preview {\n\tcolor: var(--vscode-badge-foreground);\n"
+                 "\tbackground: var(--vscode-badge-background);\n\tfont-style: italic;\n\tmargin-right: 4px;"),
+                ("settingsTree.ts", "DOM.append(titleElement, $('.setting-item-cat-label-container'));")]
+_SB_TOUCHED = re.compile(r"\.setting-item-(?:cat-label-container|label|preview)(?![\w-])")
+_SB_SIDE = re.compile(r"(?:float|direction|display|all)$|(?:margin|padding)(?:$|-left|-right|-inline)")
+
+
+def _setting_badge_errors(css, others=()):
+    errs = []
+    for want_sel, want in _SB_WANT.items():
+        got = [d for s, d, ctx in _rules(css) if s == want_sel and not ctx]
+        if got != [want]:
+            errs.append(f"«…{want_sel[len(_SB_BASE):]}» = {got} لا [{want}] (وقاعدةٌ ثانيةٌ بالمحدِّد نفسِه تُعَدّ)")
+    # وفي الورقتين الأخريين أيضًا: تُحمَّلان بعد هذه. والعنصرُ آخرُ المحدِّد بلا ما في ‎:has()‎ و‎:not()‎.
+    for sheet_name, text in ((M.CSS_PATCH, css),) + tuple(others):
+        for s, d, ctx in _rules(text):
+            if sheet_name == M.CSS_PATCH and s in _SB_WANT and not ctx:
+                continue
+            last = re.split(r"[\s>+~]+", re.sub(r":(?:has|not)\([^()]*(?:\([^()]*\)[^()]*)*\)", "", s).strip())[-1]
+            moved = sorted(k for k in d if _SB_SIDE.match(k)) if _SB_TOUCHED.search(last) else []
+            if moved:
+                errs.append(f"{sheet_name}: قاعدةٌ أخرى تنقل العنوانَ أو شاراتِه ({', '.join(moved)}): «{s[-80:]}»")
+    return errs
+
+
+@check("شاراتُ الإعداد بعد عنوانه وبفسحته [RTL-17]",
+       subject="patches/mihrab-rtl.css", reads=["patches/manifest.py", "patches/mihrab-glass.css", "patches/mihrab-identity.css"])
+def _setting_badges_follow_title():
+    css = _read(os.path.join(ROOT, M.CSS_PATCH))
+    others = tuple((n, _read(os.path.join(ROOT, n))) for n in (M.GLASS_CSS, M.IDENTITY_CSS))
+    errs = _setting_badge_errors(css, others)
+    assert not errs, f"{M.CSS_PATCH}، القسم 58 [RTL-17]: " + " · ".join(errs)
+    label, box = _RTL + ".setting-item-label", _RTL + ".setting-item-cat-label-container"
+    for what, extra in (("تعيد الطفوَ يسارًا", box + " { float: left; }"),
+                        ("تعيده داخل @media", f"@media print {{ {_SB_BASE}.setting-item-cat-label-container {{ float: left; }} }}"),
+                        ("بهامشٍ مختصر", label + " { margin: 0; }"),
+                        ("بهامشٍ منطقيّ", label + " { margin-inline-end: 0; }"),
+                        ("بحشوةٍ جانبيّة", label + " { padding-left: 4px; }"),
+                        ("تجعل الحاويةَ flex", box + " { display: flex; }"),
+                        ("على الشارة", _RTL + ".setting-item-preview { margin-left: 0; }"),
+                        ("تمحوها بـall", label + " { all: unset; }")):
+        assert _setting_badge_errors(css + "\n" + extra + "\n", others), f"الفحصُ لا يرى قاعدةً {what} [RTL-17]"
+    glass = ((M.GLASS_CSS, others[0][1] + "\n.monaco-workbench .setting-item-label { margin-left: 0; }\n"),) + others[1:]
+    assert _setting_badge_errors(css, glass), "الفحصُ لا يرى قاعدةً في ورقة الزجاج تنقل العنوان [RTL-17]"
+    for what, extra in (("على ما بداخله", label + " .codicon { margin-left: 2px; }"),
+                        ("تستثنيه بـ:not", _RTL + ".setting-item-title > :not(.setting-item-label) { margin: 0; }"),
+                        ("لا تمسّ الجهة", label + " { font-weight: 600; }")):
+        assert not _setting_badge_errors(css + "\n" + extra + "\n", others), f"الفحصُ يعدّ قاعدةً {what} نقلًا للعنوان [RTL-17]"
+    missing = _unpinned("[RTL-17]", _SB_UPSTREAM)
+    assert not missing, f"لا عقدَ [RTL-17] في UPSTREAM_CONTRACTS على {' · '.join(missing)} — لو غيّر المنبعُ الجهةَ بقيت القاعدةُ بلا معنى"
 
 
 # ‏منقولان من css_layer.py [TST-04]: قصرُ الورقة على RTL، وانعكاسُ محرّر الدمج المقبول.

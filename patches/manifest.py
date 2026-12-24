@@ -1263,6 +1263,22 @@ UPSTREAM_CONTRACTS += [
      "\tmax-width: 90vw;\n\tmax-height: 90vh;",
      "أقصى ارتفاع الحوار من الشاشة وشريطُ العنوان مخفيّ [T629]"),
 ]
+# ── شاراتُ الإعداد بعد عنوانه [RTL-17] (القسم 58): القاعدةُ تعكس طفوًا وهامشين كتبها المنبعُ فيزيائيّةً؛ فلو صارت منطقيّةً أو
+# تغيّرت قيمُها، أو ترك العنوانُ حاويتَه، بقيت تعكس ما لم يعد.
+UPSTREAM_CONTRACTS += [
+    ("src/vs/workbench/contrib/preferences/browser/media/settingsEditor2.css",
+     ".setting-item-contents .setting-item-cat-label-container {\n\tfloat: left;", "عنوانُ الإعداد طافٍ يسارًا [RTL-17]"),
+    ("src/vs/workbench/contrib/preferences/browser/media/settingsEditor2.css",
+     ".setting-item-contents .setting-item-label {\n\tmargin-right: 7px;", "فسحةُ عنوان الإعداد يمينًا [RTL-17]"),
+    ("src/vs/workbench/contrib/preferences/browser/media/settingsEditor2.css",
+     ".setting-indicator.setting-item-preview {\n\tcolor: var(--vscode-badge-foreground);\n\tbackground: var(--vscode-badge-background);\n"
+     "\tfont-style: italic;\n\tmargin-right: 4px;", "فسحةُ شارة «تجريبيّ» يمينًا [RTL-17]"),
+    ("src/vs/workbench/contrib/preferences/browser/settingsTree.ts",
+     "const labelCategoryContainer = DOM.append(titleElement, $('.setting-item-cat-label-container'));\n"
+     "\t\tconst categoryElement = DOM.append(labelCategoryContainer, $('span.setting-item-category'));\n"
+     "\t\tconst labelElementContainer = DOM.append(labelCategoryContainer, $('span.setting-item-label'));",
+     "الفئةُ والعنوانُ في الحاوية الطافية [RTL-17]"),
+]
 # ── شاشةُ الطرفيّة وشريطُ التمرير [RTL-16] (القسم 2): حاويتان يساريّتان لأنّ المنبع يحسب موضعَ الشاشة والعلامات من اليسار؛
 # فلو غيّر الحسابَ أو سمّى الحاويتين بغير اسميهما بقيت القاعدةُ بلا أثرٍ أو بلا معنى.
 UPSTREAM_CONTRACTS += [
