@@ -94,8 +94,8 @@
     "guardFile": "tests/brand/check_brand.py",
     "guard": "python tests/brand/check_brand.py",
     "file": "patches/core/mihrabSettingsLexicon.ts",
-    "old": "'inline chat': 'المحادثة السطريّة',",
-    "new": "'inline chat': 'الدردشة السطريّة',",
+    "old": "'inline chat': 'المحادثة المضمّنة',",
+    "new": "'inline chat': 'الدردشة المضمّنة',",
     "expect": "patches/core/mihrabSettingsLexicon.ts: [",
     "why": "[T52] عنوانُ إعدادٍ يرجع إلى الكلمة الأخرى في معجمٍ نملكه."
   },
