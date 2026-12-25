@@ -118,6 +118,11 @@ def _web_host_page_contract():
     assert vp, "لا <meta viewport> — الصفحةُ تُعرَض بعرضِ سطحِ مكتبٍ على الهاتف"
     assert "user-scalable" not in vp.group(0) and "maximum-scale" not in vp.group(0), \
         "منعُ التكبير في <meta viewport> — مخالفةُ WCAG 1.4.4 (تغييرُ حجم النصّ)"
+    # ‏[T416] والحدُّ الأدنى للتصغير لازم: ‏getClientArea تقرأ `innerWidth`، وكروم أندرويد يصغّر الصفحةَ بعد التدوير لتسع
+    # محتوًى أعرض، فيكبر `innerWidth` معها وتبقى المنضدةُ بعرض الوضع الأفقيّ (قِيس: 411 صار 914).
+    assert re.search(r"\bminimum-scale=1(?:\.0)?\s*[,\"]", vp.group(0)), (
+        "لا `minimum-scale=1.0` في <meta viewport> — تدويرُ هاتف أندرويد ثمّ إعادتُه يترك الواجهةَ مصغَّرةً إلى نصفها [T416]")
+    assert "width=device-width" in vp.group(0), "لا `width=device-width` في <meta viewport> — الواجهةُ بعرضٍ ثابتٍ لا بعرض الهاتف [T416]"
     # ويُقاس **كلُّ ما يورَث إلى الاسم** لا قاعدتُه وحدَها: `letter-spacing` على
     # `#mihrab-boot` أو على `body` يبلغ `.name` بالوراثة، فتنفصل الحروفُ كما لو
     # كُتِبت في قاعدته. والمسافةُ قبل `{` ليست مضمونةً كذلك.

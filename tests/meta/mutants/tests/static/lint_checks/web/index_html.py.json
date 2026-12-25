@@ -120,6 +120,36 @@
     "why": "[WEB-13] البصمةُ في المسار لا في الاسم: النطاقُ مستقلٌّ لكنّ `pre/index.html` يقرأ `location.hostname` فيرفض كلَّ إطار."
   },
   {
+    "id": "t416-web-viewport-min-scale-gone",
+    "guardFile": "tests/static/lint_checks/web/index_html.py",
+    "guard": "python tests/static/lint_patchers.py --module web.index_html",
+    "file": "web/index.html",
+    "old": "initial-scale=1.0, minimum-scale=1.0\">",
+    "new": "initial-scale=1.0\">",
+    "expect": "لا `minimum-scale=1.0`",
+    "why": "[T416] بلا الحدّ الأدنى يبقى هاتفُ أندرويد بعد تدويره وإعادته على واجهةٍ مصغَّرةٍ إلى نصفها."
+  },
+  {
+    "id": "t416-web-viewport-min-scale-low",
+    "guardFile": "tests/static/lint_checks/web/index_html.py",
+    "guard": "python tests/static/lint_patchers.py --module web.index_html",
+    "file": "web/index.html",
+    "old": "initial-scale=1.0, minimum-scale=1.0\">",
+    "new": "initial-scale=1.0, minimum-scale=0.25\">",
+    "expect": "لا `minimum-scale=1.0`",
+    "why": "[T416] حدٌّ أدنى دون الواحد يسمح بالتصغير نفسِه، والمفتاحُ حاضر."
+  },
+  {
+    "id": "t416-web-viewport-width-fixed",
+    "guardFile": "tests/static/lint_checks/web/index_html.py",
+    "guard": "python tests/static/lint_patchers.py --module web.index_html",
+    "file": "web/index.html",
+    "old": "content=\"width=device-width, ",
+    "new": "content=\"width=1024, ",
+    "expect": "لا `width=device-width`",
+    "why": "[T416] الواجهةُ بعرضٍ ثابتٍ على كلّ هاتف."
+  },
+  {
     "id": "tst04-web-body-letter-spacing",
     "guardFile": "tests/static/lint_checks/web/index_html.py",
     "guard": "python tests/static/lint_patchers.py --module web.index_html",
@@ -164,8 +194,8 @@
     "guardFile": "tests/static/lint_checks/web/index_html.py",
     "guard": "python tests/static/lint_patchers.py --module web.index_html",
     "file": "web/index.html",
-    "old": "content=\"width=device-width, initial-scale=1.0\">",
-    "new": "content=\"width=device-width, initial-scale=1.0, maximum-scale=1\">",
+    "old": "initial-scale=1.0, minimum-scale=1.0\">",
+    "new": "initial-scale=1.0, minimum-scale=1.0, maximum-scale=1\">",
     "expect": "منعُ التكبير",
     "why": "[WEB-04] ‏maximum-scale في وسم viewport يمنع التكبير، فلا يكبّر ضعيفُ البصر الواجهةَ على الهاتف (‏WCAG 1.4.4)."
   },

@@ -19,8 +19,10 @@
 <head>
   <meta charset="utf-8">
   <!-- ‏`maximum-scale`/`user-scalable` محذوفان عمدًا: منعُ التكبير مخالفةُ WCAG 1.4.4،
-       وقفزةُ تكبيرِ اللمس التي يمنعانها لا توازي حرمانَ ضعيفِ البصر منه. -->
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+       وقفزةُ تكبيرِ اللمس التي يمنعانها لا توازي حرمانَ ضعيفِ البصر منه.
+       و`minimum-scale` كما في صفحة المنبع [T416]: يمنع تصغيرَ الصفحة دون عرض الشاشة، ولا يمنع التكبير. وبلاه كان تدويرُ هاتف أندرويد
+       ثمّ إعادتُه يترك الواجهةَ بعرض الوضع الأفقيّ مصغَّرةً إلى نصفها، حتّى تُحمَّل الصفحةُ من جديد. -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="محراب">
