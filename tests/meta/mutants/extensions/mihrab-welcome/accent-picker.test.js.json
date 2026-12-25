@@ -250,6 +250,16 @@
     "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
   },
   {
+    "id": "picker-close-writes-late",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "      await restoreEditor(vscode, previousEditor);\n      await clearPending();\n",
+    "new": "      await restoreEditor(vscode, previousEditor);\n      await clearPending();\n      setTimeout(() => vscode.workspace.getConfiguration(SECTION).update(ACCENT_KEY, prevId, true), 1);\n",
+    "expect": "الإغلاقُ بلا تغييرٍ لا يكتب شيئًا",
+    "why": "[T414 — انتظارُ إغلاق الأداة] الإغلاقُ يُطلق كتابةً لا ينتظرها: أداةٌ فُتحت وأُغلقت بلا تغييرٍ تكتب في إعدادات المستخدم.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
+  },
+  {
     "id": "picker-cmd-unregistered",
     "file": "extensions/mihrab-welcome/accent-color.js",
     "old": "    vscode.commands.registerCommand(PICK_CMD, () => pickCustom(vscode, undefined, ctx)),\n",
@@ -666,6 +676,16 @@
     "new": "  const panel",
     "expect": "openPicker نفسُه لا يفتح ثانيةً",
     "why": "[القسم 6أ — أداةُ الالتقاط] أداتان مفتوحتان: الثانيةُ تحسب معاينةَ الأولى «سابقًا».",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
+  },
+  {
+    "id": "picker-test-close-not-awaited",
+    "file": "extensions/mihrab-welcome/accent-picker.test.js",
+    "old": "  if (!pending) return;\n",
+    "new": "  return;\n",
+    "expect": "لم تُفتح الأداة",
+    "why": "[T414 — انتظارُ إغلاق الأداة] الاختباراتُ لا تنتظر إغلاقَ الأداة السابقة: التالي يُعطى القديمةَ فيسقط. وبمهلةٍ ثابتةٍ بدل الانتظار كان السقوطُ متذبذبًا تحت الحِمل.",
     "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
     "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
   }
