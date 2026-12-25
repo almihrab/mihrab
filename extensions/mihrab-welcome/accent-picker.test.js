@@ -13,7 +13,7 @@ const LIVE_PANELS = new Set();
 test.afterEach(async () => {
   for (const p of [...LIVE_PANELS]) p.dispose();
   LIVE_PANELS.clear();
-  await new Promise((r) => setTimeout(r, 0));
+  await closed();
 });
 
 /**
@@ -86,6 +86,18 @@ const UNSET = { frosted: null, opacity: null, glow: null };
 const noEditor = (p) => { const { editor, ...rest } = p || {}; return rest; };
 const withLook = (m) => (m && ["preview", "preset", "accept"].includes(m.type) && !("look" in m) ? { ...m, look: LOOK } : m);
 const tick = () => new Promise((r) => setTimeout(r, 40));
+// ‏[T414] إغلاقُ اللوحة يبدأ الإلغاءَ ولا يُتمّه: كتاباتُه في الطابور، والأداةُ «مفتوحةٌ» حتّى تنتهي. فيُنتظَر وعدُها لا مهلةٌ
+// ثابتة — تحت الحِمل كان الاختبارُ التالي يُعطى الأداةَ القديمة فيسقط بـ«لم تُفتح الأداة». والحدُّ لأداةٍ لا تُغلق أبدًا.
+// وتُنادى بعد ‏dispose(): هي تنتظر الإغلاقَ ولا تبدؤه.
+const CLOSE_LIMIT_MS = 5000;
+async function closed() {
+  const pending = P.revealOpenPicker();
+  if (!pending) return;
+  const error = new Error(`لم تُغلق الأداة خلال ${CLOSE_LIMIT_MS / 1000} ثوانٍ`); // هنا لا في المؤقِّت: الأثرُ يدلّ على المنادي
+  let timer;
+  const late = new Promise((_, no) => { timer = setTimeout(() => no(error), CLOSE_LIMIT_MS); });
+  try { await Promise.race([pending, late]); } finally { clearTimeout(timer); }
+}
 const fakeState = () => { const store = {}; return { store, get: (k) => store[k], update: async (k, v) => { if (v === undefined) delete store[k]; else store[k] = v; } }; };
 const startFull = (html) => JSON.parse(/const START = (\{[^\n]*\});/.exec(html)[1]);
 // اللونُ الذي تبدأ منه — والمظهرُ تختبره اختباراتُه ‏[AC-03/04]، ولونُ المحرّر وهدفُ البدء اختباراتُهما ‏[9b].
@@ -168,7 +180,8 @@ test("[AC-02] فتحُ الأداة وحده لا يكتب إعدادًا — ا
   assert.ok(panel.posted.at(-1).fit, "لا قياسَ يُعاد للمعاينة");
   assert.match(panel.webview.html, /apply = false/);
   panel.dispose();
-  await tick();
+  await closed();
+  await tick(); // كتابةٌ أطلقها الإغلاقُ بلا انتظارٍ لا تُسجَّل إلّا بعد لحظة
   assert.deepStrictEqual(h.writes, [], "الإغلاقُ بلا تغييرٍ لا يكتب شيئًا");
 });
 
@@ -196,7 +209,7 @@ test("[AC-02] في السمة الفاتحة تبدأ الأداةُ بقيمة 
   const presets = JSON.parse(/const PRESETS = (\[[^\n]*\]);/.exec(h.panel().webview.html)[1]);
   assert.deepStrictEqual(presets, A.ACCENTS.map((a) => ({ id: a.id, label: a.label, dark: a.dark, light: a.light })));
   h.panel().dispose();
-  await tick(); // الإلغاءُ يُكمل قبل الاختبار التالي: الأداةُ واحدةٌ مفتوحة
+  await closed(); // الإلغاءُ يُكمل قبل الاختبار التالي: الأداةُ واحدةٌ مفتوحة
 });
 
 test("[AC-02] رسائلُ الصفحة لا تُصدَّق: كودٌ تالفٌ أو لونٌ مجهولٌ لا يُكتب ولا يُعتمَد", async () => {
@@ -220,7 +233,7 @@ test("[AC-02] رسائلُ الصفحة لا تُصدَّق: كودٌ تالفٌ
   await panel.send({ type: "preview", hex: "#C04080" });
   assert.equal(h.settings[ACCENT], "custom", "الأداةُ لا تستجيب بعد رسائلَ تالفة");
   panel.dispose();
-  await tick();
+  await closed();
 });
 
 test("[AC-02] الرسائلُ في طابور: معاينةٌ وإلغاءٌ متلاحقان لا يتركان لونَ المعاينة", async () => {
@@ -277,7 +290,7 @@ test("[AC-02] أداةٌ واحدة: طلبُها وهي مفتوحةٌ يُبر
   await h.opened();
   assert.strictEqual(h.ctl.created, 2);
   h.panel().dispose();
-  await tick();
+  await closed();
 });
 
 test("[AC-02] الكتابةُ الفاشلة تُقال ولا تُجمّد الأداة: الاعتمادُ يُعاد، والإلغاءُ يعمل", async () => {
@@ -314,7 +327,7 @@ test("[AC-02] الكتابةُ الفاشلة تُقال ولا تُجمّد ا�
   assert.ok(!h3.panel().disposed);
   h3.ctl.fail = false;
   h3.panel().dispose();
-  await tick();
+  await closed();
 });
 
 test("[AC-02] المعاينةُ المتقادمة تُهمَل: سحبٌ سريعٌ يُقاس ويُكتب آخرُه وحدَه", async () => {
@@ -328,7 +341,7 @@ test("[AC-02] المعاينةُ المتقادمة تُهمَل: سحبٌ سر�
   assert.deepStrictEqual(h.writes.map(([k]) => k), ["customAccentColor", "accentColor"]);
   assert.strictEqual(h.settings[CUSTOM], "#3A7BD5");
   p.dispose();
-  await tick();
+  await closed();
 });
 
 test("[AC-02] إغلاقُ التبويب أثناء كتابة معاينةٍ يُعيد ما كان — الإغلاقُ في الطابور بعدها", async () => {
@@ -384,7 +397,7 @@ test("[AC-02] البداية: الفاتحةُ عاليةُ التباين فا�
     await h.opened();
     assert.deepStrictEqual(startOf(h.panel().webview.html), want, JSON.stringify(init) + " kind=" + kind);
     h.panel().dispose();
-    await tick();
+    await closed();
   }
 });
 
@@ -397,7 +410,7 @@ test("[AC-02] اللوحة: تحفظ حالَها حين تُخفى، وبلا �
   const fs = require("fs"), path = require("path");
   for (const f of ["accent-picker-light.svg", "accent-picker-dark.svg"]) assert.ok(fs.existsSync(path.join(__dirname, "media", f)), f);
   h.panel().dispose();
-  await tick();
+  await closed();
 });
 
 test("[AC-02] ذاكرةُ التقريب محدودة: سحبٌ طويلٌ لا ينمّيها بلا حدّ", () => {
@@ -420,7 +433,6 @@ test("[AC-02] ‏openPicker نفسُه لا يفتح ثانيةً: طلبٌ وا
   assert.deepStrictEqual(h.panel().posted.at(-1), { type: "target", target: "editor" }, "أمرُ المحرّر لم ينقلها إليه");
   h.panel().dispose();
   assert.strictEqual(await a, false);
-  await tick();
 });
 
 // ── ‏[AC-03/04] المظهرُ في الأداة ──
@@ -442,7 +454,7 @@ test("[AC-03/04] الأداةُ تبدأ بالمظهر المكتوب، ومد�
   assert.match(html, /<input id="clarity" type="range" min="35" max="85" step="1"/);
   assert.match(html, /const MODEL = \{"min":50,"max":100,"offset":135\};/);
   h.panel().dispose();
-  await tick();
+  await closed();
 });
 
 test("[AC-03/04] المظهرُ يُعايَن مع اللون ويُلغى معه: يعود المكتوبُ كما كان، وغيرُ المكتوب يُمحى", async () => {
@@ -558,7 +570,7 @@ test("[AC-03/04] ما يضبطه إعدادُ مساحة العمل يُقفَل
   await h.panel().send({ type: "preset", id: "lapis", look: { frosted: true, opacity: 80, glow: 100 } });
   assert.deepStrictEqual(h.panel().posted.at(-1).glow, { dark: 74, light: 64 });
   h.panel().dispose();
-  await tick();
+  await closed();
 });
 
 test("[AC-03/04] الزجاجُ لا يُرسَم إلّا مع سِمتَي محراب والواجهةِ الحديثة، ورابطُ النافذة على ويندوز وماك يفتح إعدادَها", async () => {
@@ -571,14 +583,14 @@ test("[AC-03/04] الزجاجُ لا يُرسَم إلّا مع سِمتَي م�
   assert.deepStrictEqual(on.commands, [["workbench.action.openSettings", "mihrab.appearance.windowBackdrop"]]);
   assert.strictEqual(on.panel().disposed, false, "الرابطُ أغلق الأداة");
   on.panel().dispose();
-  await tick();
+  await closed();
   for (const extra of [{ "workbench.colorTheme": "Default Dark Modern" }, { "workbench.colorTheme": "محراب الداكنة", "workbench.experimental.modernUI": false }]) {
     const off = fakeHost({ [ACCENT]: "lapis", ...extra });
     void A.pickCustom(off.vscode);
     await off.opened();
     assert.strictEqual(startFull(off.panel().webview.html).glassOff, true, JSON.stringify(extra));
     off.panel().dispose();
-    await tick();
+    await closed();
   }
 });
 
@@ -594,7 +606,7 @@ test("[MAC-02] رابطُ شفافيّة النافذة على ويندوز وم
     } finally {
       Object.defineProperty(process, "platform", real);
       h.panel()?.dispose();
-      await tick();
+      await closed();
     }
   }
 });
@@ -670,7 +682,7 @@ test("[THM-01b] البداية: ما كتبه المستخدمُ من توابع
     "ما كتبه المستخدمُ لم يُقَل حتّى يتغيّر الملفّ");
   assert.deepStrictEqual(startFull(h.panel().webview.html).editor.left.light, { sel: [], find: [], bands: [], borders: [], keys: [] },
     "قيل عن الفاتحة ما كتبه في الداكنة");
-  h.panel().dispose(); await tick();
+  h.panel().dispose(); await closed();
 });
 
 test("[9b] البداية: لونُ كلّ سمةٍ موحَّدًا ومن أين جاء، وما يمنعه، والسمةُ التي لا يظهر فيها", async () => {
@@ -687,7 +699,7 @@ test("[9b] البداية: لونُ كلّ سمةٍ موحَّدًا ومن أي
   assert.deepStrictEqual(e.left, { dark: { sel: [], find: [], bands: [], borders: [], keys: [] }, light: { sel: [], find: [], bands: [], borders: [], keys: [] } }, "[THM-01b] قيلت توابعُ لم يكتبها المستخدم");
   assert.strictEqual(e.themeOff, false);
   assert.ok(!("target" in startFull(h.panel().webview.html)), "تبدأ على المحرّر ولم يُطلب");
-  h.panel().dispose(); await tick();
+  h.panel().dispose(); await closed();
   // خلفيّةٌ أعلى الملفّ تمنع السمتين، وسمةٌ ليست لمحراب (أو عاليةُ التباين) يُقال إنّه لا يظهر فيها.
   const g = fakeHost({ [ACCENT]: "lapis", "workbench.colorTheme": "محراب الداكنة عالية التباين",
     "workbench.colorCustomizations": { "editor.background": "#000000" } });
@@ -698,7 +710,7 @@ test("[9b] البداية: لونُ كلّ سمةٍ موحَّدًا ومن أي
   assert.deepStrictEqual(s.editor.left, { dark: { sel: [], find: [], bands: [], borders: [], keys: [] }, light: { sel: [], find: [], bands: [], borders: [], keys: [] } }, "[THM-01b] قيلت توابعُ محرّرٍ ممنوع");
   assert.strictEqual(s.editor.themeOff, true);
   assert.strictEqual(s.target, "editor", "أمرُ المحرّر لا يبدأ عليه");
-  g.panel().dispose(); await tick();
+  g.panel().dispose(); await closed();
 });
 
 test("[9b] ما يمنعه هو ما يفعله الدمج: مفتاحٌ كتبناه نحن لا يُعَدّ للمستخدم", () => {
@@ -745,7 +757,7 @@ test("[9b] ما قبل الأداة يُحفَظ بلون المحرّر: الم
   void A.pickCustom(h.vscode, undefined, { state });
   await h.opened();
   assert.deepStrictEqual(state.store[A.PICKER_PENDING_KEY].editor, { legacy: "3a7bd5", dark: null, light: "#F4F0E0" }, "لونُ المحرّر لم يُحفَظ قبل الأداة");
-  h.panel().dispose(); await tick();
+  h.panel().dispose(); await closed();
 });
 
 test("[9b] «لونُ السمة» غيرُ المتاح يبدو كذلك: ‏aria-disabled له نمطٌ في الصفحة", () => {
@@ -773,7 +785,7 @@ test("[AC-09] الأداة: ما يمنع لونَ التطبيق في البد�
   P.refreshOpenPicker();
   const b = h.panel().posted.filter((m) => m.type === "blocked").at(-1);
   assert.deepStrictEqual(b && [b.accent, b.editor], [[], { dark: "editor.foreground", light: "editor.foreground" }], "تغيّرُ الملفّ لم يصل الأداة");
-  h.panel().dispose(); await tick();
+  h.panel().dispose(); await closed();
   const n = h.panel().posted.length;
   P.refreshOpenPicker();
   assert.strictEqual(h.panel().posted.length, n, "أُرسل إلى أداةٍ مغلقة");
@@ -803,7 +815,7 @@ test("[AC-09] الأداةُ على لونٍ مخصَّص: ما يمنعه في 
   h.settings[CC] = { focusBorder: "#FF0000" };
   await h.panel().send({ type: "preset", id: "teal", look: { frosted: true, opacity: 80, glow: 50 } });
   assert.deepStrictEqual(lastFit().accBlocked, ["focusBorder"], "ما يمنعه حُسب بالمظهر المكتوب لا المعايَن");
-  h.panel().dispose(); await tick();
+  h.panel().dispose(); await closed();
 });
 
 test("[AC-10] الأداة: ما تُرك للسمة يُرسَل في البداية والمعاينة وتغيّرِ الملفّ، وما يمنعه يُحسب بالمظهر الفعليّ لا المقفَل في الصفحة", async () => {
@@ -823,7 +835,7 @@ test("[AC-10] الأداة: ما تُرك للسمة يُرسَل في البد�
   P.refreshOpenPicker();
   const b = h.panel().posted.filter((m) => m.type === "blocked").at(-1);
   assert.deepStrictEqual([b.accent, b.accentLeft], [["badge.foreground"], ["badge.background"]], "تغيّرُ الملفّ لم يحمل المتروك");
-  h.panel().dispose(); await tick();
+  h.panel().dispose(); await closed();
   // التوهّجُ يُكتب بقوّته الفعليّة (‏50 من مساحة العمل) والصفحةُ ترسل ‏100: ما كتبه المستخدمُ منه يُقال.
   const GLOWK = "mihrab.appearance.glowStrength";
   const k = fakeHost({ [ACCENT]: "lapis", [CC]: { "mihrab.glassGlow": "#FF0000" } }, 2, { workspace: { [GLOWK]: 50 } });
@@ -832,5 +844,5 @@ test("[AC-10] الأداة: ما تُرك للسمة يُرسَل في البد�
   await k.panel().send({ type: "preset", id: "lapis", look: { frosted: true, opacity: 80, glow: 100 } });
   const kf = k.panel().posted.filter((m) => m.type === "fit").at(-1);
   assert.deepStrictEqual(kf.accBlocked, ["mihrab.glassGlow"], "ما يمنعه حُسب بمظهر الصفحة لا الفعليّ");
-  k.panel().dispose(); await tick();
+  k.panel().dispose(); await closed();
 });
