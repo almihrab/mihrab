@@ -74,6 +74,7 @@ NEW_FILES = [
     ("mihrabSelectionStrip.ts", "src/vs/workbench/browser/mihrabSelectionStrip.ts"),
     ("mihrabSelectionStrip.css", "src/vs/workbench/browser/media/mihrabSelectionStrip.css"),
     ("mihrabRun.ts", "src/vs/workbench/contrib/mihrabRun/browser/mihrabRun.ts"),
+    ("mihrabTrace.ts", "src/vs/workbench/contrib/mihrabRun/browser/mihrabTrace.ts"),
     ("mihrabRunner.ts", "src/vs/workbench/contrib/mihrabRun/browser/mihrabRunner.ts"),
     ("mihrabRunView.ts", "src/vs/workbench/contrib/mihrabRun/browser/mihrabRunView.ts"),
     ("mihrabRunView.css", "src/vs/workbench/contrib/mihrabRun/browser/media/mihrabRunView.css"),

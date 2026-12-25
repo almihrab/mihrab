@@ -1,4 +1,4 @@
-/* زرُّ التشغيل على الهاتف وناتجُه [T365]. يستورده mihrabRunView.ts، فلا يبلغ نسخةَ سطح المكتب. */
+/* زرُّ التشغيل على الهاتف وناتجُه [T365]، وبطاقةُ خطئه [T403]. يستورده mihrabRunView.ts، فلا يبلغ نسخةَ سطح المكتب. */
 
 .monaco-workbench > :is(.mihrab-run-button, .mihrab-run-output, .mihrab-run-strip) {
 	position: absolute;
@@ -85,7 +85,7 @@
 	right: 0;
 	display: grid;
 	grid-template-columns: 1fr repeat(4, auto);
-	grid-template-rows: 48px 1fr;
+	grid-template-rows: 48px auto 1fr;
 	direction: rtl;
 	border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent);
 	background: var(--vscode-terminal-background, var(--vscode-panel-background, var(--vscode-editor-background)));
@@ -155,6 +155,77 @@
 	color: var(--vscode-errorForeground);
 }
 
+/* ---- الخطأ: رسالتُه وموضعُه، والبطاقةُ كلُّها زرّ. ---- */
+
+.mihrab-run-output > .card {
+	grid-column: 1 / -1;
+	min-width: 0;
+}
+
+.mihrab-run-output .error {
+	display: grid;
+	grid-template-columns: auto 1fr auto;
+	align-items: center;
+	gap: 4px 8px;
+	box-sizing: border-box;
+	width: calc(100% - 16px);
+	min-height: 64px;
+	margin: 8px;
+	padding: 8px 12px;
+	border: 1px solid color-mix(in srgb, var(--vscode-errorForeground) 45%, transparent);
+	border-radius: 12px;
+	background: color-mix(in srgb, var(--vscode-errorForeground) 10%, transparent);
+	color: inherit;
+	font: inherit;
+	font-size: 13px;
+	text-align: start;
+}
+
+button.error:active {
+	background: color-mix(in srgb, var(--vscode-errorForeground) 22%, transparent);
+}
+
+.mihrab-run-output .error .message {
+	grid-column: 2 / -1;
+	text-align: right; /* واللاتينيُّ بجوار أيقونته وملفّه، لا في الطرف الآخر */
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	line-clamp: 2;
+	overflow: hidden;
+	overflow-wrap: anywhere;
+	font-family: ui-monospace, monospace;
+}
+
+.mihrab-run-output .error .place {
+	grid-column: 2;
+	display: flex;
+	min-width: 0;
+	white-space: nowrap;
+	color: var(--vscode-foreground);
+}
+
+/* يُقصّ الاسمُ الطويلُ، ويبقى السطر. */
+.mihrab-run-output .error .place bdi {
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.mihrab-run-output .error .go {
+	color: var(--vscode-errorForeground);
+	font-weight: 600;
+}
+
+/* في المحرّر: سطرُ الخطأ بعرضه، خفيفًا فتُقرأ شيفرتُه، ورقمُه يُظهره. */
+.monaco-editor .mihrab-run-error-line {
+	background: color-mix(in srgb, var(--vscode-errorForeground) 8%, transparent);
+}
+
+.monaco-editor .margin .line-numbers.mihrab-run-error-number {
+	color: var(--vscode-errorForeground);
+	font-weight: 600;
+}
+
 .mihrab-run-output > .integrated-terminal {
 	grid-column: 1 / -1;
 	direction: ltr;
@@ -200,6 +271,7 @@
 
 .mihrab-run-strip .line {
 	flex: 1;
+	text-align: right; /* بجوار الحالة، ولو كان لاتينيًّا */
 	min-width: 0;
 	overflow: hidden;
 	text-overflow: ellipsis;

@@ -54,7 +54,7 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
     "file": "patches/core/mihrabRunView.ts",
-    "old": "\t\tif (drawn === this.drawn) {\n\t\t\treturn; // لم يتغيّر ما يُعرض: لا يُعاد رسمُ زرٍّ تحت الإصبع\n\t\t}\n",
+    "old": "\t\tif (same) {\n\t\t\treturn; // لم يتغيّر ما يُعرض: لا يُعاد رسمُ زرٍّ تحت الإصبع\n\t\t}\n",
     "new": "",
     "expect": "فتضيع لمسةُ",
     "why": "[T365] زرُّ «أوقف» يُستبدل تحت الإصبع."
@@ -468,5 +468,265 @@
     "new": "false;",
     "expect": "يعرض تكبيرًا",
     "why": "[T365] بالعرض يملأ الناتجُ المكانَ وزرُّ التكبير باقٍ."
+  },
+  {
+    "id": "t403-card-after-stop",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "run.state === 'failed' ? errorIn(",
+    "new": "!running ? errorIn(",
+    "expect": "لمن أوقف برنامجَه",
+    "why": "[T403] من أوقف برنامجَه يُعرض له خطأ."
+  },
+  {
+    "id": "t403-card-no-message",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "\t\tappend(node, $('span.message', { dir: /[a-z]/i.test(message) ? 'ltr' : 'rtl' }, message));\n",
+    "new": "",
+    "expect": "بلا رسالة",
+    "why": "[T403] بطاقةٌ فيها الموضعُ وحدَه."
+  },
+  {
+    "id": "t403-card-no-place",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "\t\t\tappend(node, $('span.place', undefined, $('bdi', undefined, name!), at));\n",
+    "new": "",
+    "expect": "بلا الملفّ",
+    "why": "[T403] لا يُعرف أيُّ سطرٍ أخطأ."
+  },
+  {
+    "id": "t403-card-not-counted",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "\t\t\t\tthis.layout(open); // البطاقةُ",
+    "new": "\t\t\t\t// البطاقةُ",
+    "expect": "آخرَ الناتج حين تظهر",
+    "why": "[T403] آخرُ سطرين من الناتج تحت الشاشة ما دامت البطاقةُ ظاهرة."
+  },
+  {
+    "id": "t403-card-stays",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "\t\tclearNode(this.card);\n",
+    "new": "",
+    "expect": "حين يُعاد التشغيل",
+    "why": "[T403] خطأُ التشغيل السابق فوق الجديد."
+  },
+  {
+    "id": "t403-card-takes-focus",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "this.copying, this.closing, this.card]",
+    "new": "this.copying, this.closing]",
+    "expect": "المؤشّر",
+    "why": "[T403] لمسةُ البطاقة تغلق لوحةَ المفاتيح أو تفتحها."
+  },
+  {
+    "id": "t403-card-unspoken",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "`اذهب إلى الخطأ: ${message}، ${name}${at}`",
+    "new": "`اذهب إلى الخطأ`",
+    "expect": "لا تنطق",
+    "why": "[T403] زرٌّ لا يقول الخطأ."
+  },
+  {
+    "id": "t403-centre-of-half",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "\t\tthis.update(); // المحرّرُ بارتفاعه",
+    "new": "\t\t// المحرّرُ بارتفاعه",
+    "expect": "في ربع المحرّر",
+    "why": "[T403] السطرُ يقف في ربع المحرّر لا وسطه: قِيس 0.24."
+  },
+  {
+    "id": "t403-colour-after-fix",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "\t\tstore.add(model.onDidChangeContent(() => this.marked.clear()));\n",
+    "new": "",
+    "expect": "وقد عُدّل",
+    "why": "[T403] السطرُ المصلَح ملوَّنٌ كأنّه خطأ."
+  },
+  {
+    "id": "t403-colour-after-run",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "\t\tthis.marked.clear();\n\t\tthis.listening",
+    "new": "\t\tthis.listening",
+    "expect": "شُغّل بعده",
+    "why": "[T403] لونُ خطأٍ من تشغيلٍ سابق."
+  },
+  {
+    "id": "t403-colour-forever",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "\t\t\t\tmodel.deltaDecorations(marks, []);\n",
+    "new": "",
+    "expect": "لا يزيل اللون",
+    "why": "[T403] اللونُ يبقى بعد الإصلاح."
+  },
+  {
+    "id": "t403-colours-first-line",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "new Range(at, 1, at, 1)",
+    "new": "new Range(1, 1, 1, 1)",
+    "expect": "غيرَ سطر الخطأ",
+    "why": "[T403] لونٌ على سطرٍ سليم."
+  },
+  {
+    "id": "t403-covers-output",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": " - this.card.offsetHeight",
+    "new": "",
+    "expect": "تغطّي بطاقتُه",
+    "why": "[T403] آخرُ الناتج تحت الشاشة."
+  },
+  {
+    "id": "t403-dead-button",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "append(this.card, path ? $<",
+    "new": "append(this.card, message ? $<",
+    "expect": "لا يفتح شيئًا",
+    "why": "[T403] زرٌّ بلا فعلٍ حين لا يُعرف الملفّ."
+  },
+  {
+    "id": "t403-file-only-dead",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "if (!this.error?.path || !this.origin)",
+    "new": "if (!this.error?.line || !this.origin)",
+    "expect": "عُرف وحدَه",
+    "why": "[T403] بطاقةُ «وحدةٌ غيرُ موجودة» زرٌّ لا يفعل شيئًا."
+  },
+  {
+    "id": "t403-keyboard-opens",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": ", preserveFocus: true",
+    "new": "",
+    "expect": "قبل أن يُقرأ السطر",
+    "why": "[T403] لوحةُ المفاتيح تغطّي نصفَ ما جاء ليقرأه."
+  },
+  {
+    "id": "t403-line-at-edge",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "\t\tcontrol.revealLineInCenter(at);\n",
+    "new": "",
+    "expect": "طرف المحرّر",
+    "why": "[T403] السطرُ بلا ما حوله."
+  },
+  {
+    "id": "t403-no-card",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "if (!this.error) {\n\t\t\treturn;",
+    "new": "if (this.error) {\n\t\t\treturn;",
+    "expect": "بلا بطاقة",
+    "why": "[T403] لا بطاقةَ عند الخطأ."
+  },
+  {
+    "id": "t403-opens-first-line",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "startLineNumber: line, startColumn: column ?? 1",
+    "new": "startLineNumber: 1, startColumn: 1",
+    "expect": "عند غير السطر",
+    "why": "[T403] يُفتح أوّلُ الملفّ."
+  },
+  {
+    "id": "t403-other-file-unsaid",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": ", file: fileName(this.error) }",
+    "new": " }",
+    "expect": "ولا ملفَّه",
+    "why": "[T403] قارئُ الشاشة يقول سطرًا في غير ملفّه."
+  },
+  {
+    "id": "t403-other-scheme",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "this.origin.with({ path })",
+    "new": "URI.file(path)",
+    "expect": "ليس في هذا المشروع",
+    "why": "[T403] ملفٌّ من غير الخادم لا يُفتح."
+  },
+  {
+    "id": "t403-output-stays",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "} = this.error;\n\t\tthis.hide();\n\t\tthis.update();",
+    "new": "} = this.error;\n\t\tthis.update();",
+    "expect": "يغطّي السطرَ",
+    "why": "[T403] الناتجُ فوق ما طُلب."
+  },
+  {
+    "id": "t403-past-the-end",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "Math.min(line, model.getLineCount())",
+    "new": "line",
+    "expect": "ليس في الملفّ",
+    "why": "[T403] ملفٌّ قصُر بعد أن شُغّل."
+  },
+  {
+    "id": "t403-strip-says-trace",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "this.error?.message ?? run.last",
+    "new": "run.last",
+    "expect": "شريطُه المطويُّ",
+    "why": "[T403] الشريطُ المطويُّ يقول «Node.js v24» لا الخطأ."
+  },
+  {
+    "id": "t403-tap-does-nothing",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "\t\tthis._register(addDisposableListener(this.card, EventType.CLICK, () => this.goToError()));\n",
+    "new": "",
+    "expect": "لا تفتح بطاقتُه",
+    "why": "[T403] «اذهب إليه» لا يذهب."
+  },
+  {
+    "id": "t403-title-without-line",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": ", line: this.error?.line, file",
+    "new": " };",
+    "expect": "السطرَ في عنوانه",
+    "why": "[T403] قارئُ الشاشة لا يسمع السطر."
   }
 ]

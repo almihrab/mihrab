@@ -1,0 +1,84 @@
+=== chain.py
+Traceback (most recent call last):
+  File "/app/chain.py", line 2, in <module>
+    1/0
+    ~^~
+ZeroDivisionError: division by zero
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/app/chain.py", line 4, in <module>
+    raise ValueError("سطر\nثان")
+ValueError: سطر
+ثان
+=> 1
+=== ex.py
+=> 3
+=== impbad.py
+Traceback (most recent call last):
+  File "/app/impbad.py", line 1, in <module>
+    import lib.bad
+  File "/app/lib/bad.py", line 3
+    b = 1
+IndentationError: unexpected indent
+=> 1
+=== js.py
+Traceback (most recent call last):
+  File "/app/js.py", line 2, in <module>
+    json.loads("{bad")
+  File "/usr/lib/python3.12/json/__init__.py", line 346, in loads
+    return _default_decoder.decode(s)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/json/decoder.py", line 338, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/json/decoder.py", line 354, in raw_decode
+    obj, end = self.scan_once(s, idx)
+               ^^^^^^^^^^^^^^^^^^^^^^
+json.decoder.JSONDecodeError: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)
+=> 1
+=== key.py
+start
+Traceback (most recent call last):
+  File "/app/key.py", line 5, in <module>
+    f({})
+  File "/app/key.py", line 2, in f
+    return d["name"]
+           ~^^^^^^^^
+KeyError: 'name'
+=> 1
+=== ki.py
+Traceback (most recent call last):
+  File "/app/ki.py", line 1, in <module>
+    raise KeyboardInterrupt
+KeyboardInterrupt
+=> 130
+=== nomod.py
+Traceback (most recent call last):
+  File "/app/nomod.py", line 1, in <module>
+    import nope
+ModuleNotFoundError: No module named 'nope'
+=> 1
+=== rec.py
+Traceback (most recent call last):
+  File "/app/rec.py", line 2, in <module>
+    r()
+  File "/app/rec.py", line 1, in r
+    def r(): r()
+             ^^^
+  File "/app/rec.py", line 1, in r
+    def r(): r()
+             ^^^
+  File "/app/rec.py", line 1, in r
+    def r(): r()
+             ^^^
+  [Previous line repeated 996 more times]
+RecursionError: maximum recursion depth exceeded
+=> 1
+=== syn.py
+  File "/app/syn.py", line 2
+    y = (x +
+        ^
+SyntaxError: '(' was never closed
+=> 1

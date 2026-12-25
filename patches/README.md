@@ -128,6 +128,7 @@ patches/
 │  │        mihrabSelectionStrip.css
 │  │        mihrabRun.ts                 ← تشغيلُ الملفّ: ما يُشغَّل وما يقال عنه [T365]
 │  │        mihrabRunner.ts              ← طرفيّةٌ للبرنامج وحدَه، وإيقافُه وما ولّده
+│  │        mihrabTrace.ts               ← الخطأُ من ناتج البرنامج: رسالتُه وملفُّه وسطرُه [T403]
 │  │        mihrabRunView.ts             ← الزرُّ والناتجُ تحت المحرّر
 │  │        mihrabRunView.css
 │  └─ identity/

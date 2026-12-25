@@ -44,8 +44,8 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_css.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_css",
     "file": "patches/core/mihrabRunView.css",
-    "old": "color-mix(in srgb, var(--vscode-foreground) 90%, transparent)",
-    "new": "var(--vscode-descriptionForeground)",
+    "old": "font-size: 13px;\n\tcolor: color-mix(in srgb, var(--vscode-foreground) 90%, transparent)",
+    "new": "font-size: 13px;\n\tcolor: var(--vscode-descriptionForeground)",
     "expect": "السطورُ الصغيرةُ",
     "why": "[T365] تباينُ المدّة والسطر الأخير دون 4.5."
   },
@@ -118,5 +118,75 @@
     "new": ".mihrab-run-output > .integrated-terminal:not(.settled) {\n\tpointer-events: auto;",
     "expect": "اللمسةُ الثانيةُ",
     "why": "[T365] لمستان على «شغّل» تفتحان لوحةَ المفاتيح."
+  },
+  {
+    "id": "t403-line-class-lost",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_css",
+    "file": "patches/core/mihrabRunView.css",
+    "old": ".monaco-editor .mihrab-run-error-line",
+    "new": ".monaco-editor .mihrab-error-line",
+    "expect": "سطرُ الخطأ بلا لون",
+    "why": "[T403] صنفٌ بلا قاعدة."
+  },
+  {
+    "id": "t403-line-heavy",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_css",
+    "file": "patches/core/mihrabRunView.css",
+    "old": "var(--vscode-errorForeground) 8%",
+    "new": "var(--vscode-errorForeground) 18%",
+    "expect": "يطمس شيفرتَه",
+    "why": "[T403] تباينُ الشيفرة على السطر ينزل إلى 3.2."
+  },
+  {
+    "id": "t403-long-name-hides-line",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_css",
+    "file": "patches/core/mihrabRunView.css",
+    "old": ".mihrab-run-output .error .place bdi {\n\toverflow: hidden;",
+    "new": ".mihrab-run-output .error .place bdi {",
+    "expect": "يخفي السطر",
+    "why": "[T403] اسمٌ طويلٌ يدفع رقمَ السطر خارج البطاقة."
+  },
+  {
+    "id": "t403-message-far",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_css",
+    "file": "patches/core/mihrabRunView.css",
+    "old": "\ttext-align: right; /* واللاتينيُّ بجوار أيقونته وملفّه، لا في الطرف الآخر */\n",
+    "new": "",
+    "expect": "بعيدةٌ عن ملفّها",
+    "why": "[T403] الرسالةُ في طرفٍ وملفُّها في الآخر."
+  },
+  {
+    "id": "t403-number-plain",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_css",
+    "file": "patches/core/mihrabRunView.css",
+    "old": ".mihrab-run-error-number {\n\tcolor: var(--vscode-errorForeground);",
+    "new": ".mihrab-run-error-number {",
+    "expect": "رقمُ سطر الخطأ",
+    "why": "[T403] اللونُ الخفيفُ وحدَه لا يُظهر السطر."
+  },
+  {
+    "id": "t403-place-faint",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_css",
+    "file": "patches/core/mihrabRunView.css",
+    "old": "white-space: nowrap;\n\tcolor: var(--vscode-foreground)",
+    "new": "white-space: nowrap;\n\tcolor: var(--vscode-descriptionForeground)",
+    "expect": "موضعُ الخطأ لا يُقرأ",
+    "why": "[T403] تباينُ اسم الملفّ والسطر دون 4.5."
+  },
+  {
+    "id": "t403-strip-far",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_css",
+    "file": "patches/core/mihrabRunView.css",
+    "old": "\ttext-align: right; /* بجوار الحالة، ولو كان لاتينيًّا */\n",
+    "new": "",
+    "expect": "بعيدٌ عن الحالة",
+    "why": "[T403] النقطةُ معلَّقةٌ لا تصل بين شيئين."
   }
 ]

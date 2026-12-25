@@ -920,6 +920,56 @@
     "why": "[T394] لوحةُ المفاتيح مفتوحةٌ قبل اللمسة، فلا تقيس اللمسةُ شيئًا."
   },
   {
+    "id": "t403-smoke-any-line",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "tests/android/smoke.mjs",
+    "old": " && number?.innerText === '3'",
+    "new": "",
+    "expect": "بطاقةَ الخطأ",
+    "why": "[T403] التجربةُ تنجح ولو لُوّن السطرُ الأوّل."
+  },
+  {
+    "id": "t403-smoke-card-unseen",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "tests/android/smoke.mjs",
+    "old": "السطر 3'`",
+    "new": "السطر 3' || true`",
+    "expect": "بطاقةَ الخطأ",
+    "why": "[T403] التجربةُ تنجح بلا بطاقة."
+  },
+  {
+    "id": "t403-smoke-keyboard",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "tests/android/smoke.mjs",
+    "old": "ok(marked && !shown(),",
+    "new": "ok(marked,",
+    "expect": "بطاقةَ الخطأ",
+    "why": "[T403] لوحةُ المفاتيح تُفتح ولا يُرى."
+  },
+  {
+    "id": "t403-smoke-moving-button",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "tests/android/smoke.mjs",
+    "old": "      for (let was; was !== (was = shown());) await sleep(500);",
+    "new": "     ",
+    "expect": "تحت الإصبع",
+    "why": "[T403] لوحةُ المفاتيح تُغلق متأخّرةً فتقع اللمسةُ على المحرّر ولا يعمل البرنامج: وقع على محاكٍ مثقلٍ 2026-12-27."
+  },
+  {
+    "id": "t403-smoke-no-tap",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "tests/android/smoke.mjs",
+    "old": "    if (card) await touch(\".mihrab-run-output button.error\");\n",
+    "new": "",
+    "expect": "بطاقةَ الخطأ",
+    "why": "[T403] لا تُلمس البطاقة."
+  },
+  {
     "id": "t651-entry-unmeasured",
     "guardFile": "tests/static/test_android_app.py",
     "guard": "python tests/static/test_android_app.py",

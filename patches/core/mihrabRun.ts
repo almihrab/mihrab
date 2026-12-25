@@ -75,6 +75,8 @@ export interface IRunResult {
 	readonly silent?: boolean;
 	/** سطرُ الخطأ إن عُرف. */
 	readonly line?: number;
+	/** وملفُّه، وقد يكون غيرَ الذي شُغّل. */
+	readonly file?: string;
 }
 
 export function duration(ms: number): string {
@@ -90,12 +92,12 @@ export function statusText({ state, exitCode, ms, silent, line }: IRunResult): r
 }
 
 /** وكما ينطقها قارئُ الشاشة. */
-export function spokenStatus({ name, state, exitCode, silent, line }: IRunResult): string {
+export function spokenStatus({ name, state, exitCode, silent, line, file = name }: IRunResult): string {
 	switch (state) {
 		case 'running': return `${name} يعمل`;
 		case 'stopping': return 'يتوقف';
 		case 'ok': return silent ? 'نجح، ولم يطبع شيئًا' : 'نجح';
-		case 'failed': return line === undefined ? `توقف بخطأ، رمز الخروج ${exitCode}` : `توقف بخطأ في السطر ${line}`;
+		case 'failed': return line === undefined ? `توقف بخطأ، رمز الخروج ${exitCode}` : `توقف بخطأ في السطر ${line}${file === name ? '' : ` من ${file}`}`;
 		case 'stopped': return 'أوقفته';
 		case 'lost': return 'انقطع البرنامج حين غاب محراب';
 	}

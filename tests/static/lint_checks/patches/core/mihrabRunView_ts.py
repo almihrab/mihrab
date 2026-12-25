@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""فحصُ `patches/core/mihrabRunView.ts` [PHN-01 · T365]: وصلُ زرّ التشغيل والناتج بالمنضدة، بقراءة نصّه: لا متصفّحَ في L0.
+"""فحصُ `patches/core/mihrabRunView.ts` [PHN-01 · T365 · T403]: وصلُ زرّ التشغيل والناتج وبطاقة الخطأ بالمنضدة، بقراءة نصّه: لا متصفّحَ في L0.
 وما يُشغَّل وما يقال في ‏mihrabRun.ts، يشغّله `tests/apply/phone_run.test.mjs`. والعمليّةُ في `mihrabRunner_ts.py`.
 تشغيلُه وحدَه: ‏`python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts`.
 """
@@ -47,7 +47,7 @@ def _run_view_wiring():
         ("لا يقول إنّه نُسخ", "icon.classList.replace('codicon-copy', 'codicon-check');"),
         ("تفتح اللمسةُ الثانيةُ على الزرّ لوحةَ المفاتيح", "this.settling.value = disposableTimeout(() => this.host.classList.add('settled'), SETTLE);"),
         ("لا يمهل اللمسةَ إلّا أوّلَ مرّة", "this.settling.clear(); this.host.classList.remove('settled');"),
-        ("يعيد رسمَ أزراره مع كلّ سطر، فتضيع لمسةُ «أوقف»", "if (drawn === this.drawn) { return; } this.drawn = drawn;"),
+        ("يعيد رسمَ أزراره مع كلّ سطر، فتضيع لمسةُ «أوقف»", "const drawn = `${run.name} ${run.state} ${this.tall} ${this.whole}`, same = drawn === this.drawn; if (!same) { this.drawn = drawn;"),
         ("لا يُنطق حين تتغيّر حالُه", "if (run.state !== this.told) { this.told = run.state; status(spokenStatus(result)); }"),
         ("يغطّي آخرَ المحرّر", "reservePhoneBar(this.layoutService, OWNER, height < room ? others + height : 0);"),
         ("لا يأخذ مكانَ المحرّر لمن يكتب للبرنامج", "const half = outputHeight(room, container.width, container.height), height = this.tall || this.typing ? room : half;"),
@@ -62,10 +62,36 @@ def _run_view_wiring():
         ("لا يقول لمَ لم يبدأ", "if (run.notStarted) { this.notificationService.error(run.command.missing); this.run = undefined; this.listening.clear(); }"),
         ("لا يغلق لوحةَ المفاتيح حين ينتهي من كُتب له", "else if (!isRunning(run.state) && this.typing) { this.closeKeyboard(); }"),
         ("لا تُفتح لوحةُ المفاتيح لمن طلبها", "private type(): void { this.shell.type(); this.run?.type(); }"),
+        ("يعرض خطأً لمن أوقف برنامجَه أو نجح", "this.error = run.state === 'failed' ? errorIn(run.output, run.command.cwd) : undefined; }"),
+        ("يقول شريطُه المطويُّ آخرَ سطرٍ من الأثر لا الخطأ", "this.line.textContent = this.error?.message ?? run.last;"),
+        ("يعيد رسمَ أزراره مع كلّ سطر، فتضيع لمسةُ «أوقف»", "if (same) { return; } this.drawError();"),
+        ("لا تختفي بطاقةُ خطئه حين يُعاد التشغيل", "private drawError(): void { clearNode(this.card);"),
+        ("لا يقول السطرَ في عنوانه، ولا ملفَّه إن لم يكن الذي شُغّل", "line: this.error?.line, file: fileName(this.error) };"),
+        ("بلا بطاقةٍ حين يخطئ البرنامج", "if (!this.error) { return; } const { message, path, line } = this.error, name = fileName(this.error), at = line === undefined ? '' : `، السطر ${line}`;"),
+        ("لا تنطق بطاقتُه الخطأَ وموضعَه", "{ 'aria-label': `اذهب إلى الخطأ: ${message}، ${name}${at}` }"),
+        ("بطاقتُه بلا رسالة", "append(node, $('span.message', { dir: /[a-z]/i.test(message) ? 'ltr' : 'rtl' }, message));"),
+        ("بطاقتُه بلا الملفّ والسطر", "append(node, $('span.place', undefined, $('bdi', undefined, name!), at));"),
+        ("تأخذ لمسةُ بطاقته المؤشّرَ", "this.copying, this.closing, this.card]"),
+        ("لا تفتح بطاقتُه ملفًّا عُرف وحدَه بلا سطر", "if (!this.error?.path || !this.origin) { return; }"),
+        ("يغطّي السطرَ الذي فتحته بطاقتُه", "const { path, line, column } = this.error; this.hide();"),
+        ("يترك السطرَ في ربع المحرّر: يُطلب وسطُه والناتجُ ما زال يأخذ نصفَه", "this.hide(); this.update(); const selection"),
+        ("تفتح بطاقتُه الملفَّ عند غير السطر", "{ startLineNumber: line, startColumn: column ?? 1 }"),
+        ("يترك السطرَ في طرف المحرّر", "control.revealLineInCenter(at);"),
+        ("يلوّن غيرَ سطر الخطأ، أو لا يلوّنه ولا رقمَه", "{ range: new Range(at, 1, at, 1), options: { description: OWNER, isWholeLine: true, className: 'mihrab-run-error-line', lineNumberClassName: 'mihrab-run-error-number' } }"),
+        ("لا يزيل اللون", "if (!model.isDisposed()) { model.deltaDecorations(marks, []); }"),
+        ("بطاقتُه زرٌّ لا يفتح شيئًا", "append(this.card, path ? $<HTMLButtonElement>('button.error', "),
+        ("تغطّي بطاقتُه آخرَ الناتج حين تظهر", "this.draw(run, running); if (this.card.offsetHeight !== card) { this.layout(open); }"),
+        ("تغطّي بطاقتُه الناتج", "`${height - RUN_TITLE_HEIGHT - this.card.offsetHeight}px`"),
+        ("لا تفتح بطاقتُه الملفّ", "this._register(addDisposableListener(this.card, EventType.CLICK, () => this.goToError()));"),
+        ("تفتح بطاقتُه ملفًّا ليس في هذا المشروع", "resource: this.origin.with({ path })"),
+        ("تفتح بطاقتُه لوحةَ المفاتيح قبل أن يُقرأ السطر", "options: { selection, preserveFocus: true }"),
+        ("يلوّن سطرًا ليس في الملفّ", "const at = Math.min(line, model.getLineCount());"),
+        ("يبقي لونَ السطر وقد عُدّل", "store.add(model.onDidChangeContent(() => this.marked.clear()));"),
+        ("يبقي لونَ خطأٍ شُغّل بعده", "this.origin = file ?? this.origin; this.marked.clear();"),
         ("أوامرُه في لوحة أوامر الحاسوب", "f1: true, precondition: ContextKeyExpr.and(MihrabPhoneContext, precondition)"),
         ("يظهر زرُّه بعد الملفّ بثوانٍ", "registerWorkbenchContribution2(MihrabRunView.ID, MihrabRunView, WorkbenchPhase.BlockRestore);"),
         ("يعيد تخطيطَ الشاشة مع كلّ سطر، أو لا يتبعه سطرُ الشريط", "store.add(run.onDidWrite(() => this.wrote())); this.update(); }"),
-        ("لا يكتب آخرَ سطرٍ في الشريط وحدَه", "if (this.strip.isConnected && !this.writing.value) { this.writing.value = scheduleAtNextAnimationFrame(mainWindow, () => { this.writing.clear(); this.line.textContent = this.run?.last ?? ''; }); }"),
+        ("لا يكتب آخرَ سطرٍ في الشريط وحدَه", "if (this.strip.isConnected && !this.writing.value) { this.writing.value = scheduleAtNextAnimationFrame(mainWindow, () => { this.writing.clear(); this.line.textContent = this.error?.message ?? this.run?.last ?? ''; }); }"),
     ):
         assert needle in flat, f"الناتج {what}"
     for command, does in (("file", "start"), ("stop", "stop"), ("again", "restart"), ("copy", "copy"), ("show", "show")):

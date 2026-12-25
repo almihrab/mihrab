@@ -1,9 +1,10 @@
 /*---------------------------------------------------------------------------------------------
- *  رُقعة نواة محراب — زرُّ التشغيل على الهاتف، والناتجُ تحت المحرّر (الطبقة 3) [PHN-01 · T365].
+ *  رُقعة نواة محراب — زرُّ التشغيل على الهاتف، والناتجُ تحت المحرّر (الطبقة 3) [PHN-01 · T365 · T403].
  *
  *  الناتجُ سطحٌ لنا لا لوحةُ المنبع: عنوانٌ واحدٌ فيه الحالةُ و«أوقف»، وتحته طرفيّةُ البرنامج، ويحجز مكانَه كما يحجزه صفُّ
  *  المفاتيح (‏mihrabPhoneBar.ts). فلا تُخفى ألسنةُ اللوحة ولا أدواتُها، ولا تُصغَّر وصاحبُها يريدها كاملة. ويستورده
- *  ‏workbench.web.main.ts وحدَه (‏build/patch_phone_mode.py). وما يُشغَّل وما يقال في ‏mihrabRun.ts، والعمليّةُ في ‏mihrabRunner.ts.
+ *  ‏workbench.web.main.ts وحدَه (‏build/patch_phone_mode.py). وما يُشغَّل وما يقال في ‏mihrabRun.ts، والعمليّةُ في ‏mihrabRunner.ts،
+ *  والخطأُ من الناتج في ‏mihrabTrace.ts.
  *--------------------------------------------------------------------------------------------*/
 
 import './media/mihrabRunView.css';
@@ -14,13 +15,14 @@ import { disposableTimeout } from '../../../../base/common/async.js';
 import { Codicon } from '../../../../base/common/codicons.js';
 import { onUnexpectedError } from '../../../../base/common/errors.js';
 import { Event } from '../../../../base/common/event.js';
-import { Disposable, DisposableStore, MutableDisposable } from '../../../../base/common/lifecycle.js';
+import { Disposable, DisposableStore, MutableDisposable, toDisposable } from '../../../../base/common/lifecycle.js';
 import { isMobile } from '../../../../base/common/platform.js';
 import { basename } from '../../../../base/common/resources.js';
 import { ThemeIcon } from '../../../../base/common/themables.js';
 import { URI } from '../../../../base/common/uri.js';
 import { isCodeEditor } from '../../../../editor/browser/editorBrowser.js';
 import { ServicesAccessor } from '../../../../editor/browser/editorExtensions.js';
+import { Range } from '../../../../editor/common/core/range.js';
 import { Action2, registerAction2 } from '../../../../platform/actions/common/actions.js';
 import { IClipboardService } from '../../../../platform/clipboard/common/clipboardService.js';
 import { ContextKeyExpr, IContextKeyService, RawContextKey } from '../../../../platform/contextkey/common/contextkey.js';
@@ -38,6 +40,7 @@ import { IEditorService } from '../../../services/editor/common/editorService.js
 import { IWorkbenchLayoutService, Parts } from '../../../services/layout/browser/layoutService.js';
 import { canRun, commandFor, isRunning, outputHeight, RUN_TITLE_HEIGHT, RunState, SETTLE, SettledTap, spokenStatus, statusText } from './mihrabRun.js';
 import { IMihrabRun, IMihrabRunner } from './mihrabRunner.js';
+import { errorIn, fileName, IRunError } from './mihrabTrace.js';
 
 const OWNER = 'mihrabRun';
 
@@ -64,6 +67,8 @@ export class MihrabRunView extends Disposable implements IWorkbenchContribution 
 	private readonly again = this.action(Codicon.debugRerun, 'أعد التشغيل', () => this.restart());
 	private readonly copying = this.action(Codicon.copy, 'انسخ الناتج', () => this.copy());
 	private readonly closing = this.action(Codicon.chevronDown, 'أخفِ الناتج', () => this.hide());
+	/** الخطأُ الذي أوقف البرنامج: رسالتُه وموضعُه، ولمسةٌ إليه. */
+	private readonly card = append(this.output, $('.card'));
 	private readonly host = append(this.output, $('.pane-body.integrated-terminal'));
 	private readonly strip = $<HTMLButtonElement>('button.mihrab-run-strip', { tabIndex: -1 });
 
@@ -73,9 +78,14 @@ export class MihrabRunView extends Disposable implements IWorkbenchContribution 
 	private readonly tap = new SettledTap();
 	private readonly copied = this._register(new MutableDisposable());
 	private readonly settling = this._register(new MutableDisposable());
+	/** السطرُ الملوَّن في الملفّ، حتّى يُعدَّل أو يُشغَّل. */
+	private readonly marked = this._register(new MutableDisposable<DisposableStore>());
 	private back: IBackEntry | undefined;
 
 	private run: IMihrabRun | undefined;
+	private error: IRunError | undefined;
+	/** ملفٌّ ممّا شُغّل: ومنه يُعرف أين يُفتح ملفُّ الخطأ. */
+	private origin: URI | undefined;
 	private open = false;
 	/** كبّره صاحبُه. */
 	private tall = false;
@@ -114,8 +124,9 @@ export class MihrabRunView extends Disposable implements IWorkbenchContribution 
 			this.later();
 		}));
 		this._register(addDisposableListener(this.strip, EventType.CLICK, () => this.show()));
+		this._register(addDisposableListener(this.card, EventType.CLICK, () => this.goToError()));
 		// الأزرارُ لا تأخذ المؤشّرَ ممّا يُكتب فيه، كما في صفّ المفاتيح.
-		for (const node of [this.button, this.strip, this.title, this.write, this.stopping, this.again, this.copying, this.closing]) {
+		for (const node of [this.button, this.strip, this.title, this.write, this.stopping, this.again, this.copying, this.closing, this.card]) {
 			for (const type of [EventType.POINTER_DOWN, EventType.MOUSE_DOWN]) {
 				this._register(addDisposableListener(node, type, e => e.preventDefault()));
 			}
@@ -187,7 +198,11 @@ export class MihrabRunView extends Disposable implements IWorkbenchContribution 
 		this.back?.set(open);
 		this.layout(open);
 		if (run) {
+			const card = this.card.offsetHeight;
 			this.draw(run, running);
+			if (this.card.offsetHeight !== card) {
+				this.layout(open); // البطاقةُ من ارتفاع الطرفيّة، ولا يُعرف ارتفاعُها إلّا وقد رُسمت
+			}
 		}
 		// ظهر الناتجُ تحت إصبعٍ على الزرّ: اللمسةُ الثانيةُ لا تفتح لوحةَ المفاتيح.
 		if (open && !this.host.classList.contains('settled') && !this.settling.value) {
@@ -207,15 +222,19 @@ export class MihrabRunView extends Disposable implements IWorkbenchContribution 
 	}
 
 	private draw(run: IMihrabRun, running: boolean): void {
-		if (this.strip.isConnected) {
-			this.line.textContent = run.last;
+		const drawn = `${run.name} ${run.state} ${this.tall} ${this.whole}`, same = drawn === this.drawn;
+		if (!same) {
+			this.drawn = drawn;
+			this.error = run.state === 'failed' ? errorIn(run.output, run.command.cwd) : undefined;
 		}
-		const drawn = `${run.name} ${run.state} ${this.tall} ${this.whole}`;
-		if (drawn === this.drawn) {
+		if (this.strip.isConnected) {
+			this.line.textContent = this.error?.message ?? run.last;
+		}
+		if (same) {
 			return; // لم يتغيّر ما يُعرض: لا يُعاد رسمُ زرٍّ تحت الإصبع
 		}
-		this.drawn = drawn;
-		const result = { name: run.name, state: run.state, exitCode: run.exitCode, ms: run.ms, silent: !running && !run.output.trim() };
+		this.drawError();
+		const result = { name: run.name, state: run.state, exitCode: run.exitCode, ms: run.ms, silent: !running && !run.output.trim(), line: this.error?.line, file: fileName(this.error) };
 		const [label, detail] = statusText(result), icon = ICONS[run.state];
 		for (const node of [this.title, this.strip]) {
 			clearNode(node);
@@ -243,6 +262,47 @@ export class MihrabRunView extends Disposable implements IWorkbenchContribution 
 		}
 	}
 
+	private drawError(): void {
+		clearNode(this.card);
+		if (!this.error) {
+			return;
+		}
+		const { message, path, line } = this.error, name = fileName(this.error), at = line === undefined ? '' : `، السطر ${line}`;
+		const node = append(this.card, path ? $<HTMLButtonElement>('button.error', { 'aria-label': `اذهب إلى الخطأ: ${message}، ${name}${at}` }) : $('.error'));
+		append(node, $(ThemeIcon.asCSSSelector(Codicon.error) + '.failed'));
+		append(node, $('span.message', { dir: /[a-z]/i.test(message) ? 'ltr' : 'rtl' }, message));
+		if (path) {
+			append(node, $('span.place', undefined, $('bdi', undefined, name!), at));
+			append(node, $('span.go', undefined, 'اذهب إليه'));
+		}
+	}
+
+	/** يفتح ملفَّ الخطأ عند سطره. ولا يأخذ المؤشّرَ، فلا تُفتح لوحةُ المفاتيح: يُقرأ أوّلًا، ثمّ تُلمس مواضعُ الكتابة. */
+	private async goToError(): Promise<void> {
+		if (!this.error?.path || !this.origin) {
+			return;
+		}
+		const { path, line, column } = this.error;
+		this.hide();
+		this.update(); // المحرّرُ بارتفاعه كلِّه قبل أن يُطلب السطرُ في وسطه
+		const selection = line === undefined ? undefined : { startLineNumber: line, startColumn: column ?? 1 };
+		const control = (await this.editorService.openEditor({ resource: this.origin.with({ path }), options: { selection, preserveFocus: true } }))?.getControl();
+		const model = isCodeEditor(control) ? control.getModel() : undefined;
+		if (!isCodeEditor(control) || !model || line === undefined) {
+			return;
+		}
+		const at = Math.min(line, model.getLineCount()); // قصُر بعد أن شُغّل
+		control.revealLineInCenter(at);
+		const marks = model.deltaDecorations([], [{ range: new Range(at, 1, at, 1), options: { description: OWNER, isWholeLine: true, className: 'mihrab-run-error-line', lineNumberClassName: 'mihrab-run-error-number' } }]);
+		const store = this.marked.value = new DisposableStore();
+		store.add(model.onDidChangeContent(() => this.marked.clear()));
+		store.add(toDisposable(() => {
+			if (!model.isDisposed()) {
+				model.deltaDecorations(marks, []);
+			}
+		}));
+	}
+
 	/** نصفُه تحت المحرّر ويقصر له، وكلُّه فوقه فلا يُحجز شيء. */
 	private layout(open: boolean): void {
 		const { mainContainer } = this.layoutService, container = mainContainer.getBoundingClientRect(), others = phoneBarHeight(OWNER);
@@ -261,7 +321,7 @@ export class MihrabRunView extends Disposable implements IWorkbenchContribution 
 		this.whole = this.typing || half >= room;
 		this.output.style.bottom = `${others}px`;
 		this.output.style.height = `${height}px`;
-		this.host.style.height = `${height - RUN_TITLE_HEIGHT}px`;
+		this.host.style.height = `${height - RUN_TITLE_HEIGHT - this.card.offsetHeight}px`;
 		reservePhoneBar(this.layoutService, OWNER, height < room ? others + height : 0);
 		this.run!.show(this.host);
 	}
@@ -374,6 +434,8 @@ export class MihrabRunView extends Disposable implements IWorkbenchContribution 
 			this.notificationService.error('هذه النسخة لا تشغّل هذا النوع من الملفات. تشغّل JavaScript وTypeScript وSh.'); // سُمّي الآن بامتدادٍ لا نعرفه
 			return;
 		}
+		this.origin = file ?? this.origin;
+		this.marked.clear();
 		this.listening.clear(); // السابقُ قبل الجديد: خادمان لا يجتمعان على منفذ
 		this.run = undefined;
 		const run = this.run = await this.runner.start(command);
@@ -407,7 +469,7 @@ export class MihrabRunView extends Disposable implements IWorkbenchContribution 
 		if (this.strip.isConnected && !this.writing.value) {
 			this.writing.value = scheduleAtNextAnimationFrame(mainWindow, () => {
 				this.writing.clear();
-				this.line.textContent = this.run?.last ?? '';
+				this.line.textContent = this.error?.message ?? this.run?.last ?? '';
 			});
 		}
 	}

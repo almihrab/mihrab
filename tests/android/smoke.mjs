@@ -6,7 +6,7 @@
 // ‎--again‎ يفشل إن لم يكن التطبيقُ مثبَّتًا من قبل. ويقيس: بقاءَ المشاريع بعد التحديث، وإقلاعَ المنضدة من اليمين
 // في وضع الهاتف [T391]، وأمرًا في الطرفيّة يشغّل Node وripgrep، ومراقبَ الملفّات، وما يُنشأ خارج المحرّر يظهر في المستكشف،
 // والبحثَ فيه، ولوحةَ المفاتيح وزرَّ الرجوع وخطَّ النظام [T394]، وإيقافَ أمرٍ من صفّ الطرفيّة [T396]، وزرَّ التشغيل والإيقاف [T365]،
-// وأنّ الخادمَ لا يفتح بلا رمز، وأنّ عمليّةً من عمليّاته لم تنهر، وأنّ المحرّرَ يعود حين يُقتل الخادم. خرج 0 = نجح · 1 = تأكيدٌ فشل · 2 = خطأٌ تشغيليّ.
+// وبطاقةَ الخطأ [T403]، وأنّ الخادمَ لا يفتح بلا رمز، وأنّ عمليّةً من عمليّاته لم تنهر، وأنّ المحرّرَ يعود حين يُقتل الخادم. خرج 0 = نجح · 1 = تأكيدٌ فشل · 2 = خطأٌ تشغيليّ.
 import { spawnSync } from "node:child_process";
 import { existsSync, statSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
@@ -58,6 +58,7 @@ const WATCH = String.raw`const w = require(process.env.HOME.replace(/home$/, "mi
 fs.mkdirSync(dir, { recursive: true });
 const o = { backend: "inotify", ignoreGlobs: ["^(?:(?:^|.*\/)\.git\/objects(?:\/.*|$))$", "^(?:.*\/node_modules\/[^/]*\/(?:a|b|c)+)$", "^(?!\.)(?=.)[^/]*?\.tmp$"] }, f = () => {};
 (async () => { for (let i = 0; i < 400; i++) { await w.subscribe(dir, f, o); await w.unsubscribe(dir, f, o); } fs.rmdirSync(dir); console.log("watched 400"); process.exit(); })();`;
+const put = (path, text) => inApp(`echo ${Buffer.from(text).toString("base64")} | base64 -d > ${path}`); // بلا تنصيصٍ يفسده الأمرُ من حوله
 const PROJECTS = "files/home/projects", KEPT = `${PROJECTS}/.smoke-kept`;
 
 (async () => {
@@ -93,7 +94,7 @@ const PROJECTS = "files/home/projects", KEPT = `${PROJECTS}/.smoke-kept`;
     if (page && page.id !== at) await attach(page);
     return page && (await cdp.evaluate(STATE)).bench;
   }, timeout);
-  const word = `smoke${pid}x`, loop = `0-${word}.js`, fresh = `${PROJECTS}/0-${word}`; // مجلّدٌ لا ملفّ: المجلّداتُ أوّلًا، وما تحت الشاشة لا يُرسم
+  const word = `smoke${pid}x`, loop = `0-${word}.js`, broken = `1-${word}.js`, fresh = `${PROJECTS}/0-${word}`; // مجلّدٌ لا ملفّ: المجلّداتُ أوّلًا، وما تحت الشاشة لا يُرسم
   try {
     // السجلُّ يبقى بين التشغيلات، ولكلٍّ سطرُ «──». فإن تغيّر سطرُه فقد سقط الخادمُ نفسُه.
     const log = () => inApp("cat files/server.log").split(/^── /m).pop(), born = log().split("\n")[0];
@@ -173,6 +174,7 @@ const PROJECTS = "files/home/projects", KEPT = `${PROJECTS}/.smoke-kept`;
       await press("keyDown", { key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, text: "\r" });
       await happens("إغلاقُ لوحة الأوامر", async () => !await commands(), 5000);
       await sleep(1500); // ولوحةُ المفاتيح تُغلق معها: من رآها وقتَها مفتوحةً وضغط «رجوع» خرج من التطبيق
+      for (let was; was !== (was = shown());) await sleep(500); // وعلى جهازٍ مثقلٍ يتأخّر ذلك، فيتحرّك الزرُّ من تحت الإصبع
     };
     await openFile(word);
     await until("الملفُّ في المحرّر", () => cdp.evaluate(`[...document.querySelectorAll('.editor-instance .view-line')].some(e => e.innerText.includes('${word}'))`), 20000);
@@ -374,6 +376,20 @@ const PROJECTS = "files/home/projects", KEPT = `${PROJECTS}/.smoke-kept`;
       ok(over, `و«أوقف» ينهي برنامجًا يهمل Ctrl+C ولا يسكت${over ? "" : ` — ${felt}`}`);
     }
 
+    // [T403] خطأٌ في السطر الثالث: بطاقةٌ تقوله، ولمسةٌ عليها تفتح الملفَّ عنده بلا لوحة مفاتيح.
+    put(`${PROJECTS}/${broken}`, 'let a = 1;\n\nmissing(a);\n');
+    await openFile(broken);
+    const other = await happens("زرُّ تشغيل الملفّ الآخر", () => cdp.evaluate(`document.querySelector('.mihrab-run-button')?.ariaLabel === 'شغّل ${broken}'`));
+    if (other) await touch(".mihrab-run-button");
+    const card = other && await happens("بطاقةُ الخطأ", () => cdp.evaluate(`document.querySelector('.mihrab-run-output button.error')?.ariaLabel === 'اذهب إلى الخطأ: missing is not defined، ${broken}، السطر 3'`));
+    ok(card, `برنامجٌ يخطئ تقول بطاقتُه الخطأَ وسطرَه${card ? "" : ` — ${other ? `${felt}، والناتجُ: ${await doing() ?? "مغلق"}` : "زرُّ التشغيل لم يظهر لهذا الملفّ"}`}`);
+    if (card) await touch(".mihrab-run-output button.error");
+    const marked = card && await happens("السطرُ الملوَّن", () => cdp.evaluate(`(() => {
+      const [line, number] = ['line', 'number'].map(part => document.querySelector('.editor-instance .mihrab-run-error-' + part));
+      return !document.querySelector('.mihrab-run-output') && number?.innerText === '3' && !!line && getComputedStyle(line).backgroundColor !== 'rgba(0, 0, 0, 0)';
+    })()`));
+    ok(marked && !shown(), "ولمسةٌ عليها تفتح السطرَ ملوَّنًا بلا لوحة مفاتيح");
+
     const bare = (await fetch(`http://127.0.0.1:${door}/`, { redirect: "manual" })).status;
     ok(bare === 403, `الخادمُ لا يفتح بلا رمز (${bare})`);
     // الخادمُ يعيد تشغيلَ ما ينهار من عمليّاته، فلا يظهر الانهيارُ إلّا في سجلّه.
@@ -427,7 +443,7 @@ const PROJECTS = "files/home/projects", KEPT = `${PROJECTS}/.smoke-kept`;
     const entered = Date.now();
     ok(stays && await happens("الاسمُ الجديد", () => inApp(`ls ${fresh}`).includes(`${word}new`), 60000), `ملفٌّ في أسفل المستكشف تُعاد تسميتُه بلوحة الشاشة (${name}${stays ? `، ${Math.round((Date.now() - entered) / 1000)} ث` : `، لوحةُ المفاتيح والحقل ${seen}`})`);
   } finally {
-    inApp(`rm -f ${KEPT} ${PROJECTS}/${loop}; rm -rf ${fresh} files/home/smoke-${pid}.js.d`);
+    inApp(`rm -f ${KEPT} ${PROJECTS}/${loop} ${PROJECTS}/${broken}; rm -rf ${fresh} files/home/smoke-${pid}.js.d`);
     if (SHOT) writeFileSync(SHOT, adb(["exec-out", "screencap", "-p"], { binary: true, allowFail: true }) ?? "");
     cdp?.close();
     for (const p of [port, door]) adb(["forward", "--remove", `tcp:${p}`], { allowFail: true });

@@ -1,0 +1,132 @@
+[
+  {
+    "id": "t403-android-two-names",
+    "guardFile": "tests/apply/phone_trace.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_trace.test.mjs",
+    "file": "patches/core/mihrabTrace.ts",
+    "old": "output = output.replaceAll('/data/data/', '/data/user/0/');",
+    "new": "",
+    "expect": "أندرويد",
+    "why": "[T403] بطاقةٌ بلا سطرٍ في كلّ خطأ على الهاتف."
+  },
+  {
+    "id": "t403-async-no-name",
+    "guardFile": "tests/apply/phone_trace.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_trace.test.mjs",
+    "file": "patches/core/mihrabTrace.ts",
+    "old": ".*\\(|async )?",
+    "new": ".*\\()?",
+    "expect": "Node",
+    "why": "[T403] دالّةٌ سهميّةٌ بعد await: سطرُ من ناداها."
+  },
+  {
+    "id": "t403-bracketed-message",
+    "guardFile": "tests/apply/phone_trace.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_trace.test.mjs",
+    "file": "patches/core/mihrabTrace.ts",
+    "old": ".exec(said)?.[1] ?? said",
+    "new": "&& said",
+    "expect": "Node",
+    "why": "[T403] رسالةٌ بين قوسين."
+  },
+  {
+    "id": "t403-eval-is-a-file",
+    "guardFile": "tests/apply/phone_trace.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_trace.test.mjs",
+    "file": "patches/core/mihrabTrace.ts",
+    "old": "\\/[^()]*(?:\\([^()]*\\)[^()]*)*)",
+    "new": "\\/.+?)",
+    "expect": "Node",
+    "why": "[T403] ملفٌّ لا وجود له."
+  },
+  {
+    "id": "t403-fetch-no-cause",
+    "guardFile": "tests/apply/phone_trace.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_trace.test.mjs",
+    "file": "patches/core/mihrabTrace.ts",
+    "old": "cause ? `${message}: ${cause}` : message",
+    "new": "message",
+    "expect": "Node",
+    "why": "[T403] «fetch failed» بلا سببها."
+  },
+  {
+    "id": "t403-frame-with-brace",
+    "guardFile": "tests/apply/phone_trace.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_trace.test.mjs",
+    "file": "patches/core/mihrabTrace.ts",
+    "old": "\\)?(?: \\{)?$/.exec(line)",
+    "new": "\\)?$/.exec(line)",
+    "expect": "Node",
+    "why": "[T403] ملفٌّ غيرُ موجود: بطاقةٌ بلا سطر."
+  },
+  {
+    "id": "t403-header-first",
+    "guardFile": "tests/apply/phone_trace.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_trace.test.mjs",
+    "file": "patches/core/mihrabTrace.ts",
+    "old": "(syntax && header) || frame || header ||",
+    "new": "header || frame ||",
+    "expect": "Node",
+    "why": "[T403] سطرٌ في نصٍّ يُقرأ لا في الشيفرة."
+  },
+  {
+    "id": "t403-library-line",
+    "guardFile": "tests/apply/phone_trace.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_trace.test.mjs",
+    "file": "patches/core/mihrabTrace.ts",
+    "old": " && !place.path.slice(root.length).split('/').includes('node_modules')",
+    "new": "",
+    "expect": "المكتبات",
+    "why": "[T403] خطأٌ في مكتبةٍ يفتح ملفَّها."
+  },
+  {
+    "id": "t403-prefix-folder",
+    "guardFile": "tests/apply/phone_trace.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_trace.test.mjs",
+    "file": "patches/core/mihrabTrace.ts",
+    "old": "cwd.replace(/\\/?$/, '/')",
+    "new": "cwd",
+    "expect": "فيمن استورده",
+    "why": "[T403] مجلّدٌ يبدأ اسمُه باسم المشروع."
+  },
+  {
+    "id": "t403-python-first-frame",
+    "guardFile": "tests/apply/phone_trace.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_trace.test.mjs",
+    "file": "patches/core/mihrabTrace.ts",
+    "old": "...frames.findLast(at => !!at)",
+    "new": "...frames.find(at => !!at)",
+    "expect": "Python",
+    "why": "[T403] من نادى الدالّةَ لا من أخطأ."
+  },
+  {
+    "id": "t403-reject-paragraph",
+    "guardFile": "tests/apply/phone_trace.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_trace.test.mjs",
+    "file": "patches/core/mihrabTrace.ts",
+    "old": "/rejected with the reason \"(.*)\"\\.$/.exec(message)?.[1] ?? message",
+    "new": "message",
+    "expect": "Node",
+    "why": "[T403] فقرةٌ من Node مكان السبب."
+  },
+  {
+    "id": "t403-rethrown-json",
+    "guardFile": "tests/apply/phone_trace.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_trace.test.mjs",
+    "file": "patches/core/mihrabTrace.ts",
+    "old": " && !rest.some(line => line.startsWith('    at JSON.parse '))",
+    "new": "",
+    "expect": "Node",
+    "why": "[T403] سطرُ throw لا سطرُ القراءة."
+  },
+  {
+    "id": "t403-syntax-importer",
+    "guardFile": "tests/apply/phone_trace.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_trace.test.mjs",
+    "file": "patches/core/mihrabTrace.ts",
+    "old": "(syntax && header) || frame",
+    "new": "frame",
+    "expect": "فيمن استورده",
+    "why": "[T403] خطأُ الصياغة يُنسب إلى من استورد الملفّ."
+  }
+]

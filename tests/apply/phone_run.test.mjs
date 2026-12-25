@@ -58,6 +58,8 @@ test('كيف انتهى، وما يُكتب وما يُنطق', () => {
 	assert.deepEqual(both({ state: 'ok', exitCode: 0, ms: 82, silent: true }), ['نجح', 'بلا ناتج', 'نجح، ولم يطبع شيئًا']);
 	assert.deepEqual(both({ state: 'failed', exitCode: 3, ms: 82 }), ['توقف بخطأ', 'رمز 3', 'توقف بخطأ، رمز الخروج 3']);
 	assert.deepEqual(both({ state: 'failed', exitCode: 1, ms: 82, line: 14 }), ['توقف بخطأ', '82 م.ث', 'توقف بخطأ في السطر 14']);
+	assert.deepEqual(both({ name: 'main.js', file: 'lib.js', state: 'failed', exitCode: 1, ms: 82, line: 3 }).at(-1), 'توقف بخطأ في السطر 3 من lib.js');
+	assert.deepEqual(both({ name: 'main.js', file: 'main.js', state: 'failed', exitCode: 1, ms: 82, line: 3 }).at(-1), 'توقف بخطأ في السطر 3');
 	assert.deepEqual(both({ state: 'stopped', ms: 9000 }), ['أوقفته', '', 'أوقفته']);
 	assert.deepEqual(both({ state: 'lost' }), ['انقطع', '', 'انقطع البرنامج حين غاب محراب']);
 	assert.deepEqual([82.4, 999, 1449, 59999, 125000].map(duration), ['82 م.ث', '999 م.ث', '1.4 ث', '59.9 ث', '2 د 5 ث']);
@@ -96,7 +98,7 @@ test('لمستان متتاليتان على «شغّل» لا توقفانه، 
 test('الناتجُ نصفُ المحرّر تقريبًا، وكلُّه بالعرض، وعنوانُه في الورقة كما في الشيفرة', () => {
 	assert.equal(outputHeight(730, 411, 914), 336);
 	assert.equal(outputHeight(300, 914, 411), 300);
-	assert.ok(css.includes(`grid-template-rows: ${RUN_TITLE_HEIGHT}px 1fr;`));
+	assert.ok(css.includes(`grid-template-rows: ${RUN_TITLE_HEIGHT}px auto 1fr;`));
 	assert.match(css, /\.action \{\s*min-width: 48px;/, 'زرٌّ أضيقُ من إصبع');
 	for (const file of ['mihrabRunView.css', 'mihrabSelectionStrip.css', 'mihrabKeyRow.css']) {
 		const [, layer] = /z-index: (\d+);/.exec(readFileSync(join(ROOT, 'patches', 'core', file), 'utf8'));

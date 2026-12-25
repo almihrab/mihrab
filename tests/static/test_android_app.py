@@ -291,6 +291,7 @@ report("ok(written && await backCloses()," in smoke and re.search(r"return open 
 report("const answered = question && await happens(" in smoke and "async () => !await asks());" in smoke and "ok(answered && front()," in smoke, "وزرَّ الرجوع ونافذةُ السؤال مفتوحة: يلغيها ولا يخرج")
 report("ok(stays && await happens(" in smoke and "const stays = typing && shown() && await field();" in smoke and "list.height * 0.8" in smoke, "وإعادةَ تسمية ملفٍّ في أسفل المستكشف: تبقى لوحةُ المفاتيح والمؤشّرُ فيه")
 report("!await commands(), 5000);\n      await sleep(1500);" in smoke, "المُجرِّبُ ينتظر لوحةَ المفاتيح بعد فتح الملفّ، فلا يخرج بـ«رجوع» من التطبيق")
+report("for (let was; was !== (was = shown());) await sleep(500);" in smoke, "ثمّ حتّى تستقرّ، فلا يتحرّك زرُّ التشغيل من تحت الإصبع")
 report('android:windowSoftInputMode="stateUnchanged|adjustResize"' in manifest and "ok(same && !shown()," in smoke,
        "من أغلق لوحةَ المفاتيح وخرج يعود وهي مغلقة: بلا stateUnchanged يفتحها النظام")
 report('[true, ".terminal-wrapper.active .xterm-rows"]' in smoke and 'touch(".terminal-wrapper.active .xterm-screen")' in smoke
@@ -302,6 +303,10 @@ report("ok(out && await below() && !shown() && alive()," in smoke and "await bel
        "وأنّ الرجوعَ لا يوقفه، ومن خرج وعاد يجد شريطَه")
 report('const over = open && await happens("الإيقاف", async () => await doing() === "أوقفته" && !alive());' in smoke and "ok(over," in smoke,
        "وأنّ «أوقف» لا يترك منه عمليّة")
+report("const card = other && await happens(" in smoke and "ariaLabel === 'اذهب إلى الخطأ: missing is not defined، ${broken}، السطر 3'`));\n    ok(card," in smoke
+       and 'if (card) await touch(".mihrab-run-output button.error");\n    const marked = card && await happens(' in smoke
+       and "return !document.querySelector('.mihrab-run-output') && number?.innerText === '3' && !!line && getComputedStyle(line).backgroundColor !== 'rgba(0, 0, 0, 0)';" in smoke
+       and "ok(marked && !shown()," in smoke, "المُجرِّبُ يقيس بطاقةَ الخطأ، ولمستَها إلى السطر نفسِه ملوَّنًا، ولوحةُ المفاتيح مغلقة")
 report("await cdp.evaluate(FEEL);\n      adb([\"shell\", \"input\", \"swipe\"," in smoke and "if (hold < 500 && ms >= 500) {" in smoke and "if (again) await touch(selector, hold, root, up, false);" in smoke,
        "ولمسةٌ أطالها الجهازُ تُعاد مرّةً واحدةً ويُقال، وما لم يصل لا يُعاد")
 report("if (s.phone && !kept) ok(!await chat()," in smoke, "المُجرِّبُ يقيس أنّ المحادثةَ مغلقةٌ أوّلَ فتحٍ على الهاتف")
