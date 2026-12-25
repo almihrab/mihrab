@@ -592,6 +592,12 @@ def _npm_online_default():
             f"_npm_default_errors يرفض نطاقَ {sc} الذي يقبله المنبع")
 
 
+# سطوحُ `rtl` في القشرة [DR-02]، قائمتان مغلقتان: مضمونٌ عربيٌّ بطبعه (نثرٌ بأرضيّة التشكيل [TY-02])، ولغاتُ كودٍ كلماتُها
+# المحجوزةُ عربيّةٌ وقِيس انقلابُها في السطر اليساريّ (بأرضيّة الكود)، وكلٌّ منها بمعرِّف الإضافة التي تعرّفها في السوق.
+RTL_CONTENT = ("markdown", "plaintext", "git-commit", "git-rebase", "scminput")
+RTL_CODE = {"alif": "skepr.aliflang"}
+
+
 # ‏منقولةٌ من نقطة الدخول [TST-04]: طباعةُ السطر وحجمُ الخطّ واتّجاهُ المحرّر والطرفيّةُ ومؤشّرُ المحادثة والمظهرُ الزجاجيّ.
 @check("طباعة السطر [TY-02 · DR-05]: سطرُ الكود يتّسع للهمزة وسطرُ النثر للتشكيل، وصفُّ الطرفيّة بوحدتها + قفل مسار GPU",
        subject="extensions/mihrab-shell/package.json", reads=["extensions/mihrab-welcome/import-settings.js", "tests/apply/snapshot/src/vs/editor/common/config/editorOptions.ts", "tests/dx/arabic_ink.measured.json"])
@@ -607,7 +613,7 @@ def _line_height_and_gpu():
 
     **وله أرضيّتان لسطحين** (‏`_two_floors` في ملفّ القياس): الجذرُ للكود، وأرضيّتُه
     العربيّةُ بلا تشكيل (‏`plainInkEm` ‏‎1.867em‎: قمّةُ «أ» وذيلُ «ع»)؛ وكتلُ اللغات التي
-    تمنح `rtl` للنثر، وأرضيّتُها التشكيلُ المركَّب. كان ‎2.8‎ للجذر كلِّه، فصار سطرُ الكود
+    تمنح `rtl` للنثر (لا للكود العربيّ، ‏`RTL_CODE`)، وأرضيّتُها التشكيلُ المركَّب. كان ‎2.8‎ للجذر كلِّه، فصار سطرُ الكود
     ‎42px‎ وعمودُ الأرقام يتّسع معه، لحالةٍ نادرةٍ في الكود.
 
     والحارسُ **ذو حدّين**: أرضيّةٌ تمنع القصّ، وسقفٌ يمنع الاتّجاهَ الآخر. حارسٌ أُحاديٌّ
@@ -675,8 +681,10 @@ def _line_height_and_gpu():
     bounded(lh, MIN_CODE_LINE_HEIGHT, "الجذر (الكود)")
     # **والنثرُ مشتقٌّ لا مسرود**: كلُّ كتلة لغةٍ تمنح `rtl` [DR-02] مضمونُها عربيٌّ بطبعه،
     # فتحمل أرضيّةَ التشكيل المركَّب. كتلةٌ جديدةٌ بـ`rtl` بلا ارتفاعٍ ترث الجذرَ فيُرسِبها هذا.
+    # إلّا لغةَ كودٍ عربيّةَ المفردات (‏`RTL_CODE`): يمينيّةٌ وسطرُها سطرُ كود.
     prose = {k: v for k, v in defaults.items()
-             if k.startswith("[") and isinstance(v, dict) and v.get("editor.textDirection") == "rtl"}
+             if k.startswith("[") and isinstance(v, dict) and v.get("editor.textDirection") == "rtl"
+             and k[1:-1] not in RTL_CODE}
     assert prose, "لا كتلةَ لغةٍ بـ`rtl` — فلا سطحَ نثرٍ يحمل أرضيّةَ التشكيل [TY-02 · DR-02]"
     for lang, block in prose.items():
         bounded(block.get("editor.lineHeight"), MIN_LINE_HEIGHT, f"{lang} (نثر)")
@@ -850,8 +858,9 @@ def _font_size_measured():
         "بصمةُ الوجه المقيس ناقصة — رقمٌ بلا وجهٍ يُنسَب إليه رقمٌ معلَّق [VA-04]")
 
 
-@check("اتّجاه المحرّر [DR-02]: الافتراضُ ltr ⇐ rtl تُمنَح صراحةً للغات المضمون العربيّ",
-       subject="extensions/mihrab-shell/package.json", reads=["patches/core/030-simple-editor-rtl-input.patch"])
+@check("اتّجاه المحرّر [DR-02]: الافتراضُ ltr ⇐ rtl تُمنَح صراحةً للغات المضمون العربيّ وللكود العربيّ المفردات",
+       subject="extensions/mihrab-shell/package.json", reads=["patches/core/030-simple-editor-rtl-input.patch",
+                "tests/runtime/ty02.mjs"])
 def _editor_direction_defaults_to_ltr():
     """يحرس **شكلَ** الإعداد لا محتواه: الافتراضُ يفشل نحو الأمان لا نحو الخطأ.
 
@@ -865,7 +874,7 @@ def _editor_direction_defaults_to_ltr():
     تجربةَ `rtl ⇄ auto` لهذا السبب بالذات.
 
     فالحارسُ اليوم **توكيدٌ لا شرط**: لا `return` مبكرًا إلّا شاهدُ تفعيلٍ موجَب (وجودُ
-    القشرة)، وخمسةُ توكيداتٍ تمسك الشكلَ كلَّه — لا أسماءً في قائمةٍ تطول.
+    القشرة)، وتوكيداتٌ تمسك الشكلَ كلَّه — لا أسماءً في قائمةٍ تطول.
     """
     shell = os.path.join(ROOT, "extensions", "mihrab-shell", "package.json")
     assert os.path.isfile(shell), (
@@ -888,11 +897,16 @@ def _editor_direction_defaults_to_ltr():
         "فتساوي 'rtl' في واجهةٍ عربيّة — وهي أخطرُ من rtl لأنّها تبدو حيادًا [DR-02]")
 
     # (٣) و`rtl` تُمنَح صراحةً — قائمةٌ **مغلقةٌ** لسطوحِ المضمون العربيّ في هذا المشروع.
-    RTL_CONTENT = ("markdown", "plaintext", "git-commit", "git-rebase", "scminput")
-    missing = [lang for lang in RTL_CONTENT
+    #     ومعها لغاتُ الكود العربيّةُ المفردات، بقائمتها المغلقة هي الأخرى.
+    both = sorted(set(RTL_CONTENT) & set(RTL_CODE))
+    assert not both, (
+        "لغةٌ في قائمتَي النثر والكود معًا: " + " · ".join(both) +
+        " — ولكلٍّ أرضيّةُ ارتفاعِ سطر، فتخرج من أرضيّة النثر بلا صوت [DR-02 · TY-02]")
+    granted = (*RTL_CONTENT, *RTL_CODE)
+    missing = [lang for lang in granted
                if (defaults.get(f"[{lang}]") or {}).get("editor.textDirection") != "rtl"]
     assert not missing, (
-        "لغاتُ المضمون العربيّ بلا `rtl` بنطاق لغة: " + " · ".join(missing) +
+        "لغاتٌ من القائمتين بلا `rtl` بنطاق لغة: " + " · ".join(missing) +
         " — قلبُ الافتراض بلا منحٍ صريحٍ يسلب العربيّةَ اتّجاهَها [DR-02]")
 
     # (٤) ولا يعود الاتّجاهُ الجانبيُّ ينمو استثناءاتٍ من جديد: كلُّ كتلةٍ تحمل
@@ -901,12 +915,29 @@ def _editor_direction_defaults_to_ltr():
         k[1:-1] for k, v in defaults.items()
         if k.startswith("[") and k.endswith("]") and isinstance(v, dict)
         and "editor.textDirection" in v
-        and (k[1:-1] not in RTL_CONTENT or v["editor.textDirection"] != "rtl"))
+        and (k[1:-1] not in granted or v["editor.textDirection"] != "rtl"))
     assert not strays, (
         "كتلُ اتّجاهٍ خارج القائمة المغلقة: " + " · ".join(strays) +
         " — القائمةُ لا تطول باسمٍ بعد اسم، وذاك هو العطبُ الذي قُلِب الافتراضُ لأجله [DR-02]")
 
-    # (٥) وكلُّ اسمٍ في القائمة **معرِّفُ لغةٍ مشحونٌ فعلًا** — فالكتلةُ المطبعيّةُ ميّتةٌ
+    # (٤ب) ولغةُ الكود تعرّفها إضافةٌ في السوق لا نشحنها، فلا يُثبَت معرِّفُها من المشحون في (٥):
+    #      سندُها اسمُ الإضافة التي قُرئ منها المعرِّف، مكتوبًا بجانب القيمة. ولو شُحنت لغةٌ منها
+    #      يومًا صار مكانُها (٥).
+    note = str(defaults.get("_comment_text_direction", ""))
+    unsourced = [f"{lang} ({ext})" for lang, ext in RTL_CODE.items()
+                 if not re.fullmatch(r"[\w-]+\.[\w-]+", ext)
+                 or not re.search(rf"(?<![\w.-]){re.escape(ext)}(?![\w-])", note)]
+    assert not unsourced, (
+        "لغةُ كودٍ يمينيّةٌ بلا إضافتها في `_comment_text_direction`: " + " · ".join(unsourced) +
+        " — معرِّفٌ لا يُعرَف مصدرُه كتلةٌ ميّتةٌ لا يكشفها شيء [DR-02]")
+    # والمجسُّ الحيّ لارتفاع السطر يشتقّ النثرَ من `rtl` كذلك، فيستثني لغاتِ الكود نفسَها.
+    probe = re.search(r"const RTL_CODE = new Set\(\[([^\]]*)\]\)",
+                      _read(os.path.join(ROOT, "tests", "runtime", "ty02.mjs")))
+    assert probe and set(re.findall(r'"([^"]+)"', probe[1])) == set(RTL_CODE), (
+        "‏`RTL_CODE` في tests/runtime/ty02.mjs لا يطابق لغاتِ الكود اليمينيّة هنا — "
+        "فيقيس المجسُّ الحيُّ كودًا بأرضيّة النثر أو العكس [DR-02 · TY-02]")
+
+    # (٥) وكلُّ اسمٍ من لغات المضمون **معرِّفُ لغةٍ مشحونٌ فعلًا** — فالكتلةُ المطبعيّةُ ميّتةٌ
     #     بلا أثرٍ ومَن يكتبها يصدّق أنّها تعمل. يُقرأ المشحونُ من امتدادات المنبع،
     #     ويُضاف المضمَّنان في النواة بعد إثباتِ وجودِهما في المصدر لا بالثقة.
     up = os.path.join(ROOT, ".upstream", "vscode")
@@ -947,6 +978,10 @@ def _editor_direction_defaults_to_ltr():
         assert not ghosts, (
             "أسماءٌ في قائمة rtl ليست معرِّفاتِ لغةٍ مشحونة: " + " · ".join(ghosts) +
             " — كتلةٌ ميّتةٌ تُقرأ عاملةً [DR-02]")
+        ours = [lang for lang in RTL_CODE if lang in shipped]
+        assert not ours, (
+            "لغةُ كودٍ يمينيّةٌ صارت مشحونة: " + " · ".join(ours) +
+            " — سندُها المشحونُ لا إضافةُ السوق، فراجِع (٤ب) [DR-02]")
 
     # (٦) والاقترانُ الذي بدونه يصير القلبُ انحدارًا: الصناديقُ البسيطة «ودجاتٌ» تقرأ
     #     الجذرَ مباشرةً، فلولا `overrideIdentifier` لسلبها قلبُ الجذرِ اتّجاهَها —

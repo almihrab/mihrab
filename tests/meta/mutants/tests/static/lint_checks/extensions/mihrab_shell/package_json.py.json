@@ -1,5 +1,15 @@
 [
   {
+    "id": "alif-line-height-below-code",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_shell/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_shell.package_json",
+    "file": "extensions/mihrab-shell/package.json",
+    "old": "\"[alif]\": {\n        \"editor.textDirection\": \"rtl\"",
+    "new": "\"[alif]\": {\n        \"editor.textDirection\": \"rtl\",\n        \"editor.lineHeight\": 1.5",
+    "expect": "في [alif] (كود) ينكسر",
+    "why": "لغةُ كودٍ يمينيّةٌ خرجت من النثر فلا تخرج من أرضيّة الكود: قمّةُ الهمزة تدخل السطرَ فوقها [TY-02]."
+  },
+  {
     "id": "chat-progress-default-draw",
     "file": "extensions/mihrab-shell/package.json",
     "old": "\"chat.experimental.persistentProgress\": \"drawMonochromeNoIcon\",",
@@ -80,6 +90,26 @@
     "why": "[DEF-01] القشرةُ لا تطفئ تنزيلَ الأنواع: npm يتّصل بسجلّه حين يُفتح ملفُّ JavaScript."
   },
   {
+    "id": "editor-direction-alif-loses-rtl",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_shell/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_shell.package_json",
+    "file": "extensions/mihrab-shell/package.json",
+    "old": "\"[alif]\": {\n        \"editor.textDirection\": \"rtl\"",
+    "new": "\"[alif]\": {\n        \"editor.textDirection\": \"ltr\"",
+    "expect": "بنطاق لغة: alif",
+    "why": "ملفُّ ألف يعود يساريًّا فتُرى «دالة مرحبا» «مرحبا دالة»: العطبُ المقيس [DR-02]."
+  },
+  {
+    "id": "editor-direction-alif-unsourced",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_shell/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_shell.package_json",
+    "file": "extensions/mihrab-shell/package.json",
+    "old": "من إضافة skepr.aliflang في السوق",
+    "new": "من إضافةٍ في السوق",
+    "expect": "بلا إضافتها في",
+    "why": "معرِّفُ لغةٍ لا نشحنها لا يُثبَت من المشحون، فبلا اسم إضافته لا يُعرَف أحيٌّ هو أم مطبعيّ [DR-02]."
+  },
+  {
     "id": "editor-direction-exception-list-regrows",
     "guardFile": "tests/static/lint_checks/extensions/mihrab_shell/package_json.py",
     "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_shell.package_json",
@@ -96,7 +126,7 @@
     "file": "extensions/mihrab-shell/package.json",
     "old": "\"[markdown]\": {\n        \"editor.unicodeHighlight.nonBasicASCII\": false,\n        \"editor.textDirection\": \"rtl\"",
     "new": "\"[markdown]\": {\n        \"editor.unicodeHighlight.nonBasicASCII\": false,\n        \"editor.textDirection\": \"ltr\"",
-    "expect": "لغاتُ المضمون العربيّ بلا",
+    "expect": "لغاتٌ من القائمتين بلا",
     "why": "قلبُ الافتراض بلا منحٍ صريحٍ يسلب العربيّةَ اتّجاهَها — وهو الانحدارُ الذي يقابل العطبَ الأصليّ. سقوطُ كتلةٍ واحدةٍ من القائمة المغلقة يجب أن يحمرّ [DR-02]."
   },
   {
@@ -530,6 +560,16 @@
     "why": "[VA-04] أرضيّةُ الوضوح المقيسة فوق الحجم المختار: الفارقُ المميِّز ينزل تحت 1.5px فتلتبس عائلاتُ الرسم."
   },
   {
+    "id": "rtl-code-probe-drift",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_shell/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_shell.package_json",
+    "file": "tests/runtime/ty02.mjs",
+    "old": "const RTL_CODE = new Set([\"alif\"]);",
+    "new": "const RTL_CODE = new Set([]);",
+    "expect": "لا يطابق لغاتِ الكود اليمينيّة",
+    "why": "المجسُّ الحيُّ يعود يعدّ ألف نثرًا فيُحمِّر سطرَ كودٍ سليمًا [DR-02 · TY-02]."
+  },
+  {
     "id": "chat-progress-l0-disallow-ignored",
     "file": "tests/static/lint_checks/extensions/mihrab_shell/package_json.py",
     "old": "        if re.search(r\"\\bdisallowConfigurationDefault:\\s*true\", block.group(1)):\n",
@@ -608,6 +648,26 @@
     "new": "        if False:\n            errs.append(f\"`{key}` صار بنطاق",
     "expect": "_type_acquisition_errors لا يعضّ على «نطاقُ APPLICATION»",
     "why": "[DEF-01] نطاقٌ لا تقبله افتراضاتُ الامتدادات يمرّ: يحذف المنبعُ افتراضَنا بتحذيرٍ في السجلّ وحده."
+  },
+  {
+    "id": "editor-direction-alif-source-bare-word",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_shell/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_shell.package_json",
+    "file": "tests/static/lint_checks/extensions/mihrab_shell/package_json.py",
+    "old": "RTL_CODE = {\"alif\": \"skepr.aliflang\"}",
+    "new": "RTL_CODE = {\"alif\": \"alif\"}",
+    "expect": "بلا إضافتها في",
+    "why": "سندٌ باسم اللغة نفسِها يوجد في التعليق دائمًا فلا يُثبت مصدرًا: المطلوبُ معرِّفُ إضافةٍ كامل [DR-02]."
+  },
+  {
+    "id": "editor-direction-code-in-both-lists",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_shell/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_shell.package_json",
+    "file": "tests/static/lint_checks/extensions/mihrab_shell/package_json.py",
+    "old": "RTL_CODE = {\"alif\": \"skepr.aliflang\"}",
+    "new": "RTL_CODE = {\"alif\": \"skepr.aliflang\", \"markdown\": \"skepr.aliflang\"}",
+    "expect": "في قائمتَي النثر والكود معًا",
+    "why": "لغةُ نثرٍ تُضاف إلى لغات الكود فتخرج من أرضيّة التشكيل المركَّب والحارسُ أخضر [DR-02 · TY-02]."
   },
   {
     "id": "glass-default-l0-direction-unchecked",
