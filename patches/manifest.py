@@ -165,6 +165,10 @@ APPLY_STEPS = [
     # ولا نافذةَ طُلبت. فالمجلّدُ يدخل النافذةَ نفسَها ويُظهره المستكشف، ولا يُحذَّر من إغلاق محرّراتٍ لا تُغلق. وفي سطح المكتب
     # لا يتغيّر شيء، ومع خادمٍ لا يزيد إلّا اختصارُ متصفّح ماك.
     ("diff", "patches/core/050-web-open-folder.patch", None),
+    # ‏051 ⇐ المقترح م-٧٩ [T325]: من يكتب «اتجاه» في لوحة الأوامر لا يجد «تغيير اتّجاه نصّ المحرِّر». المطابقةُ في filters.ts تقارن
+    # الحروفَ والتشكيلَ معًا، والمنبعُ يتجاهل نبراتِ اللاتينيّة وحدَها. فالدالّتان اللتان تبحث بهما اللوحةُ وأوصافُ الإعدادات تقارنان بلا
+    # تشكيل، وتعيدان مواضعَ الإبراز إلى النصّ الأصليّ. يشغّلها `tests/apply/search_diacritics.test.mjs`.
+    ("diff", "patches/core/051-search-arabic-diacritics.patch", None),
     # ‏052 ⇐ المقترح م-٨٠ [T458]: كشفُ توزيعات WSL يشغّل ‎`wsl.exe -l -q`‎ عند كلّ إقلاع، وويندوز 11 يجيبه حين يغيب WSL أو يقدُم بنافذةٍ
     # فوق المحرّر تطلب تثبيتَه أو تحديثَه. فيُسأل قبله ‎`wsl.exe --status`‎، وهو يفشل بلا نافذة.
     ("diff", "patches/core/052-terminal-wsl-prompt.patch", None),
@@ -459,6 +463,7 @@ DIFF_PROPOSED_TO = {
     "patches/core/048-web-shipped-language-pack.patch": PROPOSED_MICROSOFT,
     "patches/core/049-default-configuration-copy.patch": PROPOSED_MICROSOFT,
     "patches/core/050-web-open-folder.patch": PROPOSED_MICROSOFT,
+    "patches/core/051-search-arabic-diacritics.patch": PROPOSED_MICROSOFT,
     "patches/core/052-terminal-wsl-prompt.patch": PROPOSED_MICROSOFT,
     "patches/core/053-remote-socket-bytes.patch": PROPOSED_MICROSOFT,
     "patches/core/054-late-font-measurements.patch": PROPOSED_MICROSOFT,
@@ -534,6 +539,9 @@ REFERENCE_FILES = [
     "src/vs/base/common/strings.ts",
     # ‏أرقامُ الأنظمة (‏OperatingSystem): يقابلها اختبارُ تسمية الاختصار ببديله [RTL-8].
     "src/vs/base/common/platform.ts",
+    # ‏ما تستورده filters.ts ويمسّ العربيّة: يشغّلهما اختبارُ البحث بلا تشكيل كما هما، لا ببديل [T325].
+    "src/vs/base/common/charCode.ts",
+    "src/vs/base/common/normalization.ts",
     # ‏أسماءُ الرموز المشتقّة بالاسم (‏register('dialog-error', 'error')): يقيس منها L0 أنّ لا اسمَ آخرَ يرسم حرفَ VS Code
     # تحت صنفٍ لا قاعدةَ له في القسم 35 من ورقة الهويّة [BR-07].
     "src/vs/base/common/codicons.ts",
@@ -1474,6 +1482,15 @@ UPSTREAM_CONTRACTS += [
     ("src/vs/platform/quickinput/browser/quickInputController.ts",
      "ui.countContainer.style.display = visibilities.count ? '' : 'none';",
      "وإخفاؤها من سمة العنصر، وبه يُعرف متى يُحجز لها مكان [T839]"),
+]
+# ── البحثُ بلا تشكيل [T325] (رقعة 051): الرقعةُ في filters.ts، ولا تبلغ السطحين إلّا إن ظلّا يبحثان بالدالّتين.
+UPSTREAM_CONTRACTS += [
+    ("src/vs/platform/quickinput/browser/commandsQuickAccess.ts",
+     "private static WORD_FILTER = or(matchesBaseContiguousSubString, matchesWords);",
+     "لوحةُ الأوامر تبحث بالدالّتين المرقَّعتين [T325]"),
+    ("src/vs/workbench/contrib/preferences/browser/preferencesSearch.ts",
+     "const descriptionMatches = matchesBaseContiguousSubString(word, searchableLines[lineIndex]);",
+     "أوصافُ الإعدادات تُبحَث بالدالّة المرقَّعة [T325]"),
 ]
 # ‏يقرؤه L0 (‏_type_acquisition_default) من اللقطة: تعريفُ المفتاحين ونطاقُهما؛ ليس ملفَّ عقد.
 REFERENCE_FILES.append("extensions/typescript-language-features/package.json")

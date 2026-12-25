@@ -1,0 +1,92 @@
+[
+  {
+    "id": "t325-diacritic-only-query",
+    "guardFile": "tests/apply/search_diacritics.test.mjs",
+    "guard": "node --no-warnings tests/apply/search_diacritics.test.mjs",
+    "file": "patches/core/051-search-arabic-diacritics.patch",
+    "old": "+\tif (word && !strippedWord) {",
+    "new": "+\tif (false) {",
+    "expect": "سقط منها: matchesBaseContiguousSubString, Arabic diacritics",
+    "why": "[T325] حركةٌ وحدَها تُطابِق كلَّ أمر."
+  },
+  {
+    "id": "t325-empty-query-hidden",
+    "guardFile": "tests/apply/search_diacritics.test.mjs",
+    "guard": "node --no-warnings tests/apply/search_diacritics.test.mjs",
+    "file": "patches/core/051-search-arabic-diacritics.patch",
+    "old": "+\tif (word && !strippedWord) {",
+    "new": "+\tif (!strippedWord) {",
+    "expect": "❌ اللوحة: بلا بحثٍ",
+    "why": "[T325] لوحةٌ تُفتح بلا بحثٍ فتختفي منها الأوامرُ المشكولة."
+  },
+  {
+    "id": "t325-highlight-cuts-mark",
+    "guardFile": "tests/apply/search_diacritics.test.mjs",
+    "guard": "node --no-warnings tests/apply/search_diacritics.test.mjs",
+    "file": "patches/core/051-search-arabic-diacritics.patch",
+    "old": "end: offsets[end] }));",
+    "new": "end: offsets[end - 1] + 1 }));",
+    "expect": "❌ اللوحة: كلمتان متباعدتان",
+    "why": "[T325] الإبرازُ يقف قبل حركة آخر حرف."
+  },
+  {
+    "id": "t325-highlight-not-mapped",
+    "guardFile": "tests/apply/search_diacritics.test.mjs",
+    "guard": "node --no-warnings tests/apply/search_diacritics.test.mjs",
+    "file": "patches/core/051-search-arabic-diacritics.patch",
+    "old": "({ start: offsets[start], end: offsets[end] })",
+    "new": "({ start, end })",
+    "expect": "❌ اللوحة: بلا تشكيلٍ يجد",
+    "why": "[T325] الإبرازُ منزاحٌ بعدد الحركات قبله."
+  },
+  {
+    "id": "t325-query-kept-marked",
+    "guardFile": "tests/apply/search_diacritics.test.mjs",
+    "guard": "node --no-warnings tests/apply/search_diacritics.test.mjs",
+    "file": "patches/core/051-search-arabic-diacritics.patch",
+    "old": "+\tconst matches = filter(strippedWord, value);",
+    "new": "+\tconst matches = filter(word, value);",
+    "expect": "❌ اللوحة: تشكيلٌ غيرُ",
+    "why": "[T325] من يكتب التشكيلَ لا يجد شيئًا."
+  },
+  {
+    "id": "t325-substring-unpatched",
+    "guardFile": "tests/apply/search_diacritics.test.mjs",
+    "guard": "node --no-warnings tests/apply/search_diacritics.test.mjs",
+    "file": "patches/core/051-search-arabic-diacritics.patch",
+    "old": "+\treturn matchesWithoutArabicDiacritics(word, wordToMatchAgainst, _matchesBaseContiguousSubString);",
+    "new": "+\treturn _matchesBaseContiguousSubString(word, wordToMatchAgainst);",
+    "expect": "❌ الأوصاف: «المضمنة»",
+    "why": "[T325] أوصافُ الإعدادات لا تجد المشكول."
+  },
+  {
+    "id": "t325-superscript-alef",
+    "guardFile": "tests/apply/search_diacritics.test.mjs",
+    "guard": "node --no-warnings tests/apply/search_diacritics.test.mjs",
+    "file": "patches/core/051-search-arabic-diacritics.patch",
+    "old": "+const arabicDiacriticsPattern = /[\\u064B-\\u0652\\u0670]/;",
+    "new": "+const arabicDiacriticsPattern = /[\\u064B-\\u0652]/;",
+    "expect": "❌ الأوصاف: الألفُ الخنجريّة",
+    "why": "[T325] الألفُ الخنجريّة تُعدّ حرفًا."
+  },
+  {
+    "id": "t325-words-contiguous-dropped",
+    "guardFile": "tests/apply/search_diacritics.test.mjs",
+    "guard": "node --no-warnings tests/apply/search_diacritics.test.mjs",
+    "file": "patches/core/051-search-arabic-diacritics.patch",
+    "old": "=> _matchesWordsFromAnyWord(word, target, contiguous));",
+    "new": "=> _matchesWordsFromAnyWord(word, target, false));",
+    "expect": "سقط منها: WordFilter",
+    "why": "[T325] المطابقةُ المتجاورةُ تقبل كلمتين متباعدتين في النصّ المشكول."
+  },
+  {
+    "id": "t325-words-unpatched",
+    "guardFile": "tests/apply/search_diacritics.test.mjs",
+    "guard": "node --no-warnings tests/apply/search_diacritics.test.mjs",
+    "file": "patches/core/051-search-arabic-diacritics.patch",
+    "old": "+\treturn matchesWithoutArabicDiacritics(word, target, (word, target) => _matchesWordsFromAnyWord(word, target, contiguous));",
+    "new": "+\treturn _matchesWordsFromAnyWord(word, target, contiguous);",
+    "expect": "❌ اللوحة: كلمتان متباعدتان",
+    "why": "[T325] كلمتان متباعدتان في اللوحة لا تجدان المشكول."
+  }
+]

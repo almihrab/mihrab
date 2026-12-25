@@ -36,13 +36,14 @@ if command -v node >/dev/null 2>&1; then
   node --experimental-strip-types "$HERE/apply/phone_commit.test.mjs" || rc=1
   node --experimental-strip-types "$HERE/apply/phone_suggest.test.mjs" || rc=1
   node --experimental-strip-types "$HERE/apply/phone_mirror.test.mjs" || rc=1
+  node --no-warnings "$HERE/apply/search_diacritics.test.mjs" || rc=1
   if [[ -n "${JAVA_HOME:-}" ]] || command -v javac >/dev/null 2>&1; then
     node --experimental-strip-types "$HERE/apply/phone_export.test.mjs" || rc=1
   else
     echo "  ⏭️  لم يُقَس تصديرُ المشروع [T402]: يلزمه JDK في JAVA_HOME — يُقاس في CI"
   fi
 else
-  echo "❌ node غير متوفّر — لا تُقاس شروطُ المحدِّث [UPD-02a] ولا تسميةُ الاختصار [RTL-8] ولا وضعُ الهاتف [T391] ولا أمرُ اتّجاه النصّ [T439] ولا ما بين الصفحة وتطبيق أندرويد [T394] ولا صفُّ المفاتيح [T363] ولا الخطُّ المتأخّر [T359] ولا التنقّلُ السفليّ [T399] ولا لوحُ التلميح [T672] ولا شريطُ التحديد [T398] ولا تشغيلُ الملفّ [T365] ولا خطؤه [T403] ولا علاماتُ التبويب [T658] ولا شريطُ الإيداع [T367] ولا شريطُ الاقتراحات [T408]"; rc=1
+  echo "❌ node غير متوفّر — لا تُقاس شروطُ المحدِّث [UPD-02a] ولا تسميةُ الاختصار [RTL-8] ولا البحثُ بلا تشكيل [T325] ولا وضعُ الهاتف [T391] ولا أمرُ اتّجاه النصّ [T439] ولا ما بين الصفحة وتطبيق أندرويد [T394] ولا صفُّ المفاتيح [T363] ولا الخطُّ المتأخّر [T359] ولا التنقّلُ السفليّ [T399] ولا لوحُ التلميح [T672] ولا شريطُ التحديد [T398] ولا تشغيلُ الملفّ [T365] ولا خطؤه [T403] ولا علاماتُ التبويب [T658] ولا شريطُ الإيداع [T367] ولا شريطُ الاقتراحات [T408]"; rc=1
 fi
 echo
 "$PY" "$HERE/bundle/check_injected.py" || rc=1
