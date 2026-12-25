@@ -208,17 +208,18 @@ async function linuxTar(step, { desktop, installer, installed }) {
   await step("close-app", { goal: "أن تغلقه", expect: "تُغلق النافذة" }, async s => { s.did("Alt+F4"); await desktop.close("alt", "f4"); });
 }
 
-/** أمرا صفحة التنزيل في «أوّل تشغيل» كما يولّدهما site/sitegen/pages.py، واسمُ الأرشيف المنشور الذي فيهما [TAR-01]. */
-function pageCommands() {
+/** أمرا صفحة التنزيل في «أوّل تشغيل» كما يولّدهما site/sitegen/pages.py، واسمُ الأرشيف المنشور الذي فيهما [TAR-01].
+ *  بلا وسوم الصفحة: كلُّ سطرٍ في `span.cmd-line` ‏[T154]، والمتصفّحُ ينسخ النصَّ وحدَه. */
+export function pageCommands() {
   const HERE = dirname(fileURLToPath(import.meta.url));
   const ROOT = (() => { for (let d = HERE; ; d = dirname(d)) { if (statSync(join(d, "upstream.json"), { throwIfNoEntry: false })?.isFile()) return d; if (d === dirname(d)) throw new Error(`upstream.json غير موجود فوق ${HERE}`); } })(); // جذر المستودع: أوّلُ أبٍ فيه upstream.json، لا عدُّ مستويات
   const site = join(ROOT, "site");
   const lib = join(ROOT, "build", "lib");
-  const py = `import html, json, sys; sys.path[:0] = [${JSON.stringify(site)}, ${JSON.stringify(lib)}]; from sitegen import pages; import urls; `
-    + 'print(json.dumps([html.unescape(pages._tar_opt_install()), pages.TAR_OPT_RUN, '
+  const py = `import html, json, re, sys; sys.path[:0] = [${JSON.stringify(site)}, ${JSON.stringify(lib)}]; from sitegen import pages; import urls; `
+    + 'print(json.dumps([html.unescape(re.sub(r"</?span[^>]*>", "", pages._tar_opt_install())), pages.TAR_OPT_RUN, '
     + 'next(a["file"] for a in pages.RELEASES["assets"] if a.get("id") == "linux-x64-tar"), '
     + 'urls.get("download_page") + "#first-run-linux"]))';
-  const [install, start, published, link] = JSON.parse(run("python3", ["-B", "-c", py]));
+  const [install, start, published, link] = JSON.parse(run(process.platform === "win32" ? "python" : "python3", ["-B", "-c", py]));
   return { install, start, published, link };
 }
 

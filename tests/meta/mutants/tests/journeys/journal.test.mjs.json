@@ -30,6 +30,16 @@
     "why": "أُعيدت صياغةُ الخبر فلا تقرؤه الرحلةُ ولا ترى خبرًا كاذبًا. [UXJ-01]"
   },
   {
+    "id": "t431-page-tag-new",
+    "guardFile": "tests/journeys/journal.test.mjs",
+    "guard": "node --test tests/journeys/journal.test.mjs",
+    "file": "site/sitegen/pages.py",
+    "old": "'<span class=\"cmd-line\">%s</span>' % html.escape(line)",
+    "new": "'<b class=\"cmd-line\">%s</b>' % html.escape(line)",
+    "expect": "أمرُ /opt الذي تشغّله الرحلة",
+    "why": "[T431] وسمٌ جديدٌ في أمر الصفحة لا تنزعه الرحلة، كما في #318."
+  },
+  {
     "id": "journeys-hover-moved-away",
     "guardFile": "tests/journeys/journal.test.mjs",
     "guard": "node --test tests/journeys/journal.test.mjs",
@@ -398,6 +408,16 @@
     "new": "desktop.start(\"xterm\", [\"-geometry\", geometry, \"-e\", \"bash\", \"-c\", bash, \"-T\", TERM]);",
     "expect": "أو عنوانُها بعده",
     "why": "[T237] عنوانٌ بعد ‎-e‎ لا يبلغ xterm، فلا يجد pgrep الطرفيّة."
+  },
+  {
+    "id": "t431-journey-page-tags",
+    "guardFile": "tests/journeys/journal.test.mjs",
+    "guard": "node --test tests/journeys/journal.test.mjs",
+    "file": "tests/journeys/r01-install.mjs",
+    "old": "html.unescape(re.sub(r\"</?span[^>]*>\", \"\", pages._tar_opt_install()))",
+    "new": "html.unescape(pages._tar_opt_install())",
+    "expect": "أمرُ /opt الذي تشغّله الرحلة",
+    "why": "[T431] الرحلةُ تشغّل bash على وسوم الصفحة، فتفشل opt-install ولا يُقاس أمرُ الصفحة."
   },
   {
     "id": "journeys-answer-greedy",
