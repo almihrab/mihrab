@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """‏`.github/workflows/build-matrix.yml`، سيرُ بناء الإصدار: وظيفةُ `build` تشغّل L0 بالمنبع مطلوبًا بعد
-`bash build/build.sh`، بلا `if:` ولا `continue-on-error` [UP-01]؛ ومُصاباتُ لينكس تُقاس في وظيفةٍ لا ينتظرها البناء [T361].
+`bash build/build.sh`، بلا `if:` ولا `continue-on-error` [UP-01]؛ ومُصاباتُ لينكس تُقاس في وظيفةٍ لا ينتظرها البناء [T361]؛
+ومِجَسُّ الهاتف يعمل على بناء لينكس [T392].
 
 فحصُ [UP-01] منقولٌ من نقطة الدخول [TST-04]. ويكتشف L0 (‏`_discover`) الوحدةَ بلا سطرِ استيراد.
 تشغيلُه وحدَه: ‏`python tests/static/lint_patchers.py --module github.workflows.build_matrix_yml` (ثانية)،
@@ -85,3 +86,22 @@ def _linux_mutants_job():
         assert not (needs and "linux-mutants" in needs.group(1)), (
             f"`{job}` ينتظر `linux-mutants`، فيتأخّر البناءُ في كلّ طلبٍ بزمن المُصابات — "
             f"احذفها من `needs` في وظيفة `{job}` [T361]")
+
+
+# ── مِجَسُّ الهاتف على بناء لينكس [T392]
+@check("مِجَسُّ الهاتف يعمل في CI على خادم الويب المبنيّ، وفشلُه يُفشِل البناء [T392]",
+       subject=".github/workflows/build-matrix.yml")
+def _phone_probe_in_build():
+    """وضعُ الهاتف لا يُرى إلّا في محراب المتصفّح مبنيًّا: L2 يرى نصَّه في الحزمة ولا يرى أثرَه، وبناؤنا المحلّيُّ لسطح
+    المكتب. فإن سقطت الخطوةُ أو عُطِّلت بقي السيرُ أخضرَ والهاتفُ لا يُقاس."""
+    steps = _steps(_job(_read(os.path.join(ROOT, ".github", "workflows", "build-matrix.yml")), "build"))
+    mine = [i for i, s in enumerate(steps) if "node tests/runtime/phone_web.live.mjs --server " in s]
+    assert mine, "وظيفةُ البناء لا تشغّل `node tests/runtime/phone_web.live.mjs --server …` — وضعُ الهاتف لا يُقاس في CI [T392]"
+    step = steps[mine[0]]
+    assert re.findall(r"(?m)^\s+if: *(.*?)\s*$", step) == ["runner.os == 'Linux' && matrix.native"], (
+        "شرطُ خطوة مِجَسّ الهاتف تغيّر — المطلوب بلا زيادة: `if: runner.os == 'Linux' && matrix.native` [T392]")
+    assert "continue-on-error" not in step and re.search(r"(?m)^\s+exit \$rc$", step), (
+        "فشلُ مِجَسّ الهاتف لا يُفشِل البناء (`continue-on-error`، أو لا ينتهي سكربتُه بـ`exit $rc`) [T392]")
+    built = [j for j, s in enumerate(steps) if re.search(r"(?m)^\s+run:\s*bash build/build\.sh\s*$", s)]
+    assert "--only" not in step, "مِجَسُّ الهاتف يقيس بعضَ الحالات (`--only`) — المطلوب كلُّها [T392]"
+    assert built and built[0] < mine[0], "مِجَسُّ الهاتف قبل `bash build/build.sh` — لا خادمَ بعدُ يُقاس [T392]"

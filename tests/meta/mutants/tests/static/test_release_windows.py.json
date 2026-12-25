@@ -12,8 +12,8 @@
   {
     "id": "signrel-bm-split-sha",
     "file": ".github/workflows/build-matrix.yml",
-    "old": "        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4\n",
-    "new": "        uses: actions/upload-artifact@0000000000000000000000000000000000000000  # v4\n",
+    "old": "        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4\n        with:\n          name: netprobe-evidence\n",
+    "new": "        uses: actions/upload-artifact@0000000000000000000000000000000000000000  # v4\n        with:\n          name: netprobe-evidence\n",
     "expect": "كلُّ إجراءٍ مثبَّتٌ بإيداعٍ كامل، وما اشتركا فيه",
     "why": "[T38] إيداعُ إجراءٍ حُدّث في البناء وحده.",
     "guardFile": "tests/static/test_release_windows.py",
