@@ -2,7 +2,7 @@
 """فحوصُ مولِّد سمات محراب `extensions/mihrab-themes/gen_themes.py` وما يكتبه في themes/: مقروئيّةُ التبويبات في سمتَي
 الزجاج، وشريطُ العنوان بلون القشرة، وإطارُ خانة الاختيار في السمات الأربع [RTL-9]، وطبقاتُ التحديد والبحث [THM-01]،
 وشريطا السطر [THM-01c]، وألوانُ محرّر الفروق [THM-01h]، والخيارُ المفعَّل ومقبضُ التمرير [THM-01k]، ومقبضُ عرض مربّع البحث [THM-01l]، ونتيجةُ بحث الطرفيّة الحاليّة [THM-01m]،
-وتباينُ كلّ رمزٍ وتمايزُ اللوحة واشتقاقُ القشرة منها [L0-8ب]، والسماتُ مولَّدةٌ لا مكتوبةٌ بيد وكلُّ لغةٍ تُلوَّن [TH-01].
+وأقواسُ سمتَي التباين العالي [THM-01o]، وتباينُ كلّ رمزٍ وتمايزُ اللوحة واشتقاقُ القشرة منها [L0-8ب]، والسماتُ مولَّدةٌ لا مكتوبةٌ بيد وكلُّ لغةٍ تُلوَّن [TH-01].
 
 منقولةٌ كما هي [TST-04]: الأوّلان من css_layer.py، وإطارُ الخانة من checkbox_border.py، والطبقاتُ من editor_layers.py،
 فحُذفت الوحدتان (كلتاهما تحرس gen_themes.py، والمرآةُ باسم الملفّ المحروس)، وصارت سلسلتا توثيقهما تعليقًا فوق قسمَيهما،
@@ -393,6 +393,21 @@ def _code_colors(td):
     return sorted(out)
 
 
+def _brackets_told_apart(name, c, apart):
+    """ألوانُ أزواج الأقواس والقوسِ الخاطئ في سمة: لا مفتاحَ لا يقيسه أحد، وبلا شفافيّة، وبين كلّ لونين ‏ΔE ≥ ‏`apart`."""
+    # القياسُ على ألوانٍ بلا شفافيّة (‏_weakest)، فيُرفض الشفّافُ هنا برسالةٍ تسمّي مفتاحَه.
+    brackets = sorted(k for k in c if k.startswith("editorBracketHighlight."))
+    extra = [k for k in brackets if k not in (*BRACKET_PAIRS, BRACKET_BAD)]
+    assert not extra, (f"[{name}] ‏{', '.join(extra)}: لونُ قوسٍ لا يقيسه أحد — أضِفه إلى BRACKET_PAIRS في "
+                       "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py، أو احذفه من extensions/mihrab-themes/gen_themes.py")
+    for k in brackets:
+        assert len(c[k].lstrip("#")) == 6, f"[{name}] ‏{k} = {c[k]} ليس ‏#RRGGBB — اكتب لونَ القوس بلا شفافيّة في extensions/mihrab-themes/gen_themes.py"
+    for (k1, k2) in itertools.combinations(brackets, 2):
+        d = _delta_e(c[k1], c[k2])
+        assert d >= apart, (f"[{name}] ‏{k1} = {c[k1]} و{k2} = {c[k2]} يتقاربان: ΔE {d:.1f} < {apart} — "
+                            "لا يُعرف مستوى القوس، أو لا يُعرف الخاطئُ منها؛ باعِدهما في extensions/mihrab-themes/gen_themes.py")
+
+
 def _named(c, by):
     """اللونُ في رسالة الخطأ، ومعه مفتاحُه إن كان لونَ قوس: علاجُه لونُ القوس لا الطبقة."""
     keys = [k for k in (*BRACKET_PAIRS, BRACKET_BAD) if c[k] == by]
@@ -467,17 +482,7 @@ def _editor_layers():
         for k in TRANSLUCENT:
             assert len(c[k].lstrip("#")) == 8 and not c[k].upper().endswith("FF"), (
                 f"[{name}] ‏{k} = {c[k]} مُصمَت — يُخفي ما تحته (نصًّا أو علاماتٍ أخرى)")
-        # القياسُ على ألوانٍ بلا شفافيّة (‏_weakest)، فيُرفض الشفّافُ هنا برسالةٍ تسمّي مفتاحَه.
-        brackets = sorted(k for k in c if k.startswith("editorBracketHighlight."))
-        extra = [k for k in brackets if k not in (*BRACKET_PAIRS, BRACKET_BAD)]
-        assert not extra, (f"[{name}] ‏{', '.join(extra)}: لونُ قوسٍ لا يقيسه أحد — أضِفه إلى BRACKET_PAIRS في "
-                           "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py، أو احذفه من extensions/mihrab-themes/gen_themes.py")
-        for k in brackets:
-            assert len(c[k].lstrip("#")) == 6, f"[{name}] ‏{k} = {c[k]} ليس ‏#RRGGBB — اكتب لونَ القوس بلا شفافيّة في extensions/mihrab-themes/gen_themes.py"
-        for (k1, k2) in itertools.combinations(brackets, 2):
-            d = _delta_e(c[k1], c[k2])
-            assert d >= BRACKET_APART, (f"[{name}] ‏{k1} = {c[k1]} و{k2} = {c[k2]} يتقاربان: ΔE {d:.1f} < {BRACKET_APART} — "
-                                        "لا يُعرف مستوى القوس، أو لا يُعرف الخاطئُ منها؛ باعِدهما في extensions/mihrab-themes/gen_themes.py")
+        _brackets_told_apart(name, c, BRACKET_APART)
         ed, lh = c["editor.background"], c["editor.lineHighlightBackground"]
         r = min(_contrast(c[BRACKET_BAD], g) for g in (ed, lh))
         assert r >= AA_MIN, (f"[{name}] القوسُ الخاطئ {c[BRACKET_BAD]} فوق المحرّر والسطر الحاليّ: {r:.2f}:1 < {AA_MIN} — "
@@ -996,6 +1001,45 @@ def _theme_contrast():
                 assert colors[ui_key].lower() == present[kind].lower(), (
                     f"[{label}] {ui_key} = {colors[ui_key]} ≠ لون «{kind}» ({present[kind]}) — "
                     f"القشرة منجرفة عن اللوحة؛ اشتقّها في extensions/mihrab-themes/gen_themes.py")
+
+
+# ── أقواسُ التباين العالي [THM-01o]
+# أدنى فرقٍ بين ألوان الأقواس الأربعة، ‏ΔE76: المقيس 46.4 في الفاتحة (الخاطئُ والثاني) و68.5 في الداكنة.
+# والحدُّ دون حدّ السمتين العاديّتين (‏BRACKET_APART): أحمرُ الفاتحة هنا أغمقُ ليبلغ ‏7:1، فهو أقربُ إلى الأرجوانيّ.
+HC_BRACKET_APART = 45.0
+
+
+@check("سمتا محراب عاليتا التباين: القوسُ المطابَق لا يثقب التحديد، وألوانُ الأقواس تُقرأ وتتمايز [THM-01o]",
+       subject="extensions/mihrab-themes/gen_themes.py",
+       reads=["extensions/mihrab-themes/themes", "extensions/mihrab-themes/package.json"])
+def _hc_brackets():
+    ext = os.path.join(ROOT, *EXT.split("/"))
+    pkg = json.load(open(os.path.join(ext, "package.json"), encoding="utf-8"))
+    hc = [t["path"] for t in pkg["contributes"]["themes"] if t.get("uiTheme", "").startswith("hc")]
+    assert len(hc) == 2, f"سماتُ التباين العالي في الحزمة {hc} لا اثنتان — حدِّث العددَ هنا وقِس الجديدة"
+    for path in hc:
+        td = json.load(open(os.path.join(ext, *path.lstrip("./").split("/")), encoding="utf-8"))
+        name, c = td["name"], td["colors"]
+        miss = [k for k in (BRACKET_FILL, BRACKET_BORDER, *BRACKET_PAIRS, BRACKET_BAD) if k not in c]
+        assert not miss, (f"[{name}] مفاتيحُ غائبة: {', '.join(miss)} — يعود افتراضُ المنبع صامتًا؛ "
+                          "أعِدها في WB_HC_* في extensions/mihrab-themes/gen_themes.py")
+        assert _rgba(c[BRACKET_FILL])[1] == 0, (
+            f"[{name}] تعبئةُ تطابق القوس {c[BRACKET_FILL]} مرئيّة: تُخفي التحديدَ تحت القوس — "
+            "اجعلها ‏#00000000 في extensions/mihrab-themes/gen_themes.py")
+        ed, sel = c["editor.background"], c["editor.selectionBackground"]
+        for where, g in (("المحرّر", ed), ("التحديد", sel)):
+            r = _contrast(c[BRACKET_BORDER], g)
+            assert r >= NON_TEXT, (f"[{name}] إطارُ تطابق القوس {c[BRACKET_BORDER]} فوق {where} {g}: {r:.2f}:1 < {NON_TEXT} "
+                                   "— لا يُرى القوسان؛ أوضِحه في extensions/mihrab-themes/gen_themes.py")
+        assert "editorBracketMatch.foreground" not in c, (
+            f"[{name}] ‏editorBracketMatch.foreground يغلب ألوانَ الأزواج ونصَّ التحديد (‏!important في المنبع) — احذفه من "
+            "extensions/mihrab-themes/gen_themes.py")
+        _brackets_told_apart(name, c, HC_BRACKET_APART)
+        # داخل التحديد يُكتب النصُّ كلُّه بـ‏editor.selectionForeground في التباين العالي (عقدان في L1: الصنفُ وقاعدتُه)، فالقياسُ على المحرّر وحده.
+        for k in (*BRACKET_PAIRS, BRACKET_BAD):
+            r = _contrast(c[k], ed)
+            assert r >= AAA_MIN, (f"[{name}] ‏{k} = {c[k]} على المحرّر {ed}: {r:.3f}:1 < {AAA_MIN} (WCAG AAA) — "
+                                  "قوسٌ لا يُقرأ؛ باعِده عن الخلفيّة في extensions/mihrab-themes/gen_themes.py")
 
 
 # ── السماتُ مولَّدةٌ وكلُّ لغةٍ تُلوَّن [TH-01] (من نقطة الدخول)

@@ -373,7 +373,8 @@ def _wb_hc(p, bg, fg, panel, sel, sel_fg, muted):
         "editor.selectionForeground": sel_fg, "editorCursor.foreground": p["kw"],
         "editorWhitespace.foreground": muted, "editorIndentGuide.background1": muted,
         "editorIndentGuide.activeBackground1": p["fn"],
-        "editorBracketMatch.background": bg, "editorBracketMatch.border": p["kw"],
+        # ‏[THM-01o] شفّافة: كانت بلون المحرّر مُصمَتًا فتثقب التحديدَ تحت القوس، والإطارُ وحده يُري القوسين.
+        "editorBracketMatch.background": "#00000000", "editorBracketMatch.border": p["kw"],
         "titleBar.activeBackground": bg, "titleBar.activeForeground": fg,
         "titleBar.inactiveBackground": bg, "titleBar.inactiveForeground": p["cm"],
         "activityBar.background": bg, "activityBar.foreground": fg,
@@ -410,6 +411,19 @@ def _wb_hc(p, bg, fg, panel, sel, sel_fg, muted):
 
 WB_HC_DARK = _wb_hc(HC_DARK, "#000000", "#FFFFFF", "#0D0D0D", "#00463E", "#FFFFFF", "#4A5A5F")
 WB_HC_LIGHT = _wb_hc(HC_LIGHT, "#FFFFFF", "#101418", "#F2F2F2", "#CFE6E0", "#101418", "#8A9499")
+# ‏[THM-01o] أزواجُ الأقواس بعمق التداخل، والقوسُ الخاطئ: ‎≥7:1‎. في الداكنة ألوانُ المنبع مكتوبةً كي لا تتبدّل مع ترقيته،
+# إلّا أحمرَ الخاطئ (كان ‏5.75). وفي الفاتحة أزواجُ السمة الفاتحة نفسُها بدل أخضر المنبع (كان ‏3.93)؛ وأحمرُها ‏#CC0000 لا
+# يبلغ ‏7 على الأبيض، فالخاطئُ هنا أغمق.
+WB_HC_DARK.update({
+    "editorBracketHighlight.foreground1": "#FFD700",
+    "editorBracketHighlight.foreground2": "#DA70D6",
+    "editorBracketHighlight.foreground3": "#87CEFA",
+    "editorBracketHighlight.unexpectedBracket.foreground": "#FF6347",
+})
+WB_HC_LIGHT.update({
+    **{k: WB_LIGHT[k] for k in (f"editorBracketHighlight.foreground{i}" for i in (1, 2, 3))},
+    "editorBracketHighlight.unexpectedBracket.foreground": "#B30028",
+})
 
 
 # ── الأساسُ المُورَّد: قواعدُ سمة المنبع الافتراضيّة لكلّ اللغات ──────────────────

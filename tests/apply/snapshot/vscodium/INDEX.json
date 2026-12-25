@@ -86,6 +86,7 @@
   "src/vs/editor/browser/viewParts/overviewRuler/decorationsOverviewRuler.ts",
   "src/vs/editor/browser/viewParts/rulers/rulers.ts",
   "src/vs/editor/browser/viewParts/scrollDecoration/scrollDecoration.ts",
+  "src/vs/editor/browser/viewParts/selections/selections.ts",
   "src/vs/editor/browser/viewParts/viewLines/viewLine.ts",
   "src/vs/editor/browser/viewParts/viewLines/viewLines.ts",
   "src/vs/editor/browser/widget/codeEditor/editor.css",

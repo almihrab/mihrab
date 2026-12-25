@@ -910,6 +910,10 @@ UPSTREAM_CONTRACTS += [
     ("src/vs/editor/browser/viewParts/viewLines/viewLine.ts",
      "if (isHighContrast(options.themeType)) {\n\t\t\t\t\t\tactualInlineDecorations.push(new LineDecoration(startColumn, endColumn, 'inline-selected-text', InlineDecorationType.Regular));",
      "طبقاتُ التحديد: لونُ نصّ التحديد للتباين العالي وحده"),
+    # وقاعدةُ لون نصّ التحديد أقوى من قاعدة لون القوس، فتغلب ألوانَ الأزواج: حارسُ التباين العالي يقيسها على المحرّر وحده [THM-01o].
+    ("src/vs/editor/browser/viewParts/selections/selections.ts",
+     "collector.addRule(`.monaco-editor .view-line span.inline-selected-text { color: ${editorSelectionForegroundColor}; }`);",
+     "التباينُ العالي: نصُّ التحديد بلونٍ واحد يغلب ألوانَ الأقواس"),
     # مفتاحا نصّ البحث معكوسان عن وصفهما: نضع لونَ نصّ النتيجة الحاليّة وحده، والبقيّةُ بألوان الكود.
     ("src/vs/editor/contrib/find/browser/findWidget.ts",
      "collector.addRule(`.monaco-editor .findMatchInline { color: ${findMatchForeground}; }`);",

@@ -19,7 +19,7 @@
     "editorWhitespace.foreground": "#8A9499",
     "editorIndentGuide.background1": "#8A9499",
     "editorIndentGuide.activeBackground1": "#00564C",
-    "editorBracketMatch.background": "#FFFFFF",
+    "editorBracketMatch.background": "#00000000",
     "editorBracketMatch.border": "#6B4400",
     "titleBar.activeBackground": "#FFFFFF",
     "titleBar.activeForeground": "#101418",
@@ -79,7 +79,11 @@
     "editorSuggestWidget.selectedBackground": "#CFE6E0",
     "editorHoverWidget.background": "#FFFFFF",
     "editorHoverWidget.border": "#00564C",
-    "peekViewEditor.background": "#FFFFFF"
+    "peekViewEditor.background": "#FFFFFF",
+    "editorBracketHighlight.foreground1": "#1D4FB8",
+    "editorBracketHighlight.foreground2": "#9A2C6E",
+    "editorBracketHighlight.foreground3": "#5E5A00",
+    "editorBracketHighlight.unexpectedBracket.foreground": "#B30028"
   },
   "tokenColors": [
     {

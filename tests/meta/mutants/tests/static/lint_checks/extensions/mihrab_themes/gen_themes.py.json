@@ -20,6 +20,16 @@
     "why": "[THM-01] شاهدُ العدّ: سمةٌ أُعيدت تسميتُها كانت ستسقط من القياس بصمت."
   },
   {
+    "id": "thm01o-hc-theme-unmeasured",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/package.json",
+    "old": "\"uiTheme\": \"hc-black\"",
+    "new": "\"uiTheme\": \"vs-dark\"",
+    "expect": "سماتُ التباين العالي في الحزمة",
+    "why": "[THM-01o] سمةُ تباينٍ عالٍ تُعلَن بنوعٍ آخر: كانت تسقط من القياس صامتةً."
+  },
+  {
     "id": "glass-tab-inactive-dim",
     "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
     "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
@@ -650,6 +660,46 @@
     "why": "[L0-8ب] لونُ نطاقٍ نحويٍّ يكاد يختفي على خلفيّة المحرّر الداكنة (دون AA)."
   },
   {
+    "id": "thm01o-hc-dark-border-lost-on-selection",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-hc-dark-color-theme.json",
+    "old": "\"editorBracketMatch.border\": \"#FFD479\"",
+    "new": "\"editorBracketMatch.border\": \"#7A6438\"",
+    "expect": "إطارُ تطابق القوس #7A6438 فوق التحديد",
+    "why": "[THM-01o] إطارٌ يُرى على المحرّر ولا يُرى على التحديد، ولا تعبئةَ تُري القوسَ مكانه."
+  },
+  {
+    "id": "thm01o-hc-dark-fill-opaque",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-hc-dark-color-theme.json",
+    "old": "\"editorBracketMatch.background\": \"#00000000\"",
+    "new": "\"editorBracketMatch.background\": \"#000000\"",
+    "expect": "تعبئةُ تطابق القوس #000000 مرئيّة",
+    "why": "[THM-01o] التعبئةُ تعود بلون المحرّر مُصمَتًا: مربّعٌ أسود يثقب التحديد."
+  },
+  {
+    "id": "thm01o-hc-dark-foreground-written",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-hc-dark-color-theme.json",
+    "old": "\"editorBracketMatch.border\": \"#FFD479\"",
+    "new": "\"editorBracketMatch.border\": \"#FFD479\", \"editorBracketMatch.foreground\": \"#FFFFFF\"",
+    "expect": "editorBracketMatch.foreground يغلب ألوانَ الأزواج ونصَّ التحديد",
+    "why": "[THM-01o] لونٌ واحدٌ لحرفَي القوس المطابَق يمحو ألوانَ الأزواج التي يقيسها الفحص."
+  },
+  {
+    "id": "thm01o-hc-dark-pair-missing",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-hc-dark-color-theme.json",
+    "old": "    \"editorBracketHighlight.foreground3\": \"#87CEFA\",\n",
+    "new": "",
+    "expect": "مفاتيحُ غائبة: editorBracketHighlight.foreground3",
+    "why": "[THM-01o] مفتاحُ زوجٍ يسقط: لونُه من المنبع يتبدّل مع ترقيته صامتًا."
+  },
+  {
     "id": "tst04-l08b-hc-below-aaa",
     "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
     "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
@@ -668,6 +718,46 @@
     "new": "",
     "expect": "بلا «contrastBorder»",
     "why": "[L0-8ب] سمةٌ عالية التباين بلا contrastBorder: لا تُرسَم الحدود حول العناصر."
+  },
+  {
+    "id": "thm01o-hc-light-bad-like-level",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-hc-light-color-theme.json",
+    "old": "\"editorBracketHighlight.unexpectedBracket.foreground\": \"#B30028\"",
+    "new": "\"editorBracketHighlight.unexpectedBracket.foreground\": \"#AC0028\"",
+    "expect": "editorBracketHighlight.unexpectedBracket.foreground = #AC0028 يتقاربان",
+    "why": "[THM-01o] أحمرُ الخاطئ أقربُ إلى أرجوانيّ المستوى الثاني من الحدّ بقليل: لا يُخفَّف الحدُّ صامتًا."
+  },
+  {
+    "id": "thm01o-hc-light-bad-regular-red",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-hc-light-color-theme.json",
+    "old": "\"editorBracketHighlight.unexpectedBracket.foreground\": \"#B30028\"",
+    "new": "\"editorBracketHighlight.unexpectedBracket.foreground\": \"#CC0000\"",
+    "expect": "editorBracketHighlight.unexpectedBracket.foreground = #CC0000 على المحرّر",
+    "why": "[THM-01o] أحمرُ السمة الفاتحة العاديّة في عالية التباين: يُقرأ هناك ولا يبلغ 7 على الأبيض (‏5.89)."
+  },
+  {
+    "id": "thm01o-hc-light-fill-faint",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-hc-light-color-theme.json",
+    "old": "\"editorBracketMatch.background\": \"#00000000\"",
+    "new": "\"editorBracketMatch.background\": \"#FFFFFF20\"",
+    "expect": "تعبئةُ تطابق القوس #FFFFFF20 مرئيّة",
+    "why": "[THM-01o] تعبئةٌ خفيفةُ الشفافيّة: تُبهت التحديدَ تحت القوس ولا تُري شيئًا فوق المحرّر."
+  },
+  {
+    "id": "thm01o-hc-light-upstream-green",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-hc-light-color-theme.json",
+    "old": "\"editorBracketHighlight.foreground3\": \"#5E5A00\"",
+    "new": "\"editorBracketHighlight.foreground3\": \"#319331\"",
+    "expect": "editorBracketHighlight.foreground3 = #319331 على المحرّر",
+    "why": "[THM-01o] أخضرُ المنبع يعود: ‏3.93:1 في سمةٍ حدُّها 7."
   },
   {
     "id": "rtl9-light-checkbox-faint",
