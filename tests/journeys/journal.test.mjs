@@ -12,7 +12,7 @@ import { createJournal, unusedLimits, verdict } from "./journal.mjs";
 import { collisionsIn, measuredIn, overlaps, spread, until } from "./app.mjs";
 import { LIMITS } from "./limits.mjs";
 import { arabicKeycodes, parseControls, run as command, XTERM_FONT, xtermArgs } from "./desktop.mjs";
-import r01, { INSTALLING } from "./r01-install.mjs";
+import r01, { INSTALLING, pageCommands } from "./r01-install.mjs";
 import r02, { ANSWER, answered, wrongOffer } from "./r02-first-open.mjs";
 import r06 from "./r06-first-file.mjs";
 import m9 from "./m9-interaction.mjs";
@@ -258,4 +258,21 @@ test("طرفيّاتُ الرحلات بخطٍّ فيه العربيّة، قب�
   assert.equal(family, "DejaVu Sans Mono");
   assert.match(readFileSync(join(ROOT, ".github", "workflows", "ux-journeys.yml"), "utf8"), /apt-get install[^\n]* fonts-dejavu-core\b/);
   assert.ok(readFileSync(join(HERE, "os", "linux-session.sh"), "utf8").includes(`grep -x '${family}' > /dev/null`), "linux-session.sh لا يفحص الخطّ");
+});
+
+test("أمرُ /opt الذي تشغّله الرحلة هو ما يُنسخ من صفحة التنزيل: بلا وسوم، واسمُ الأرشيف فيه مرّة [T431]", () => {
+  // الرحلاتُ لا تعمل تلقائيًّا في طلبات الدمج: لفُّ الأسطر بـspan في #318 عطّلها على main، ولم يظهر إلّا في تشغيلةٍ بعده.
+  const { install, start, published, link } = pageCommands();
+  // وسمٌ في الفرق: انزعه في pageCommands ‏(r01-install.mjs). وأمرٌ تغيّر عمدًا: حدّث النصَّ هنا وفي tests/static/test_linux_tar.py.
+  assert.equal(install, [
+    'cd "$(xdg-user-dir DOWNLOAD)" &&',
+    "sudo rm -rf /opt/mihrab.new &&",
+    "sudo mkdir -m 755 /opt/mihrab.new &&",
+    "sudo tar --no-same-owner -C /opt/mihrab.new \\",
+    `  -xzf ${published} &&`,
+    "sudo rm -rf /opt/mihrab && sudo mv /opt/mihrab.new /opt/mihrab",
+  ].join("\n"));
+  assert.match(published, /^[\w.+-]+\.tar\.gz$/);
+  assert.doesNotMatch(start, /[<>&]/);
+  assert.match(link, /^https:\/\/[^<>\s]+#first-run-linux$/);
 });
