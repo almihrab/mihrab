@@ -238,10 +238,11 @@ jobs:
   # ‏[T196] مُصاباتُ ‎"platform": "linux"‎ (صلاحيّاتُ أعضاء الأرشيف، بتُّ setuid، ‏dash، طرفيّةُ pty) لا تُزرع على ويندوز:
   # تُقاس هنا وحدَها، على dash وGNU tar وبمستخدمٍ غيرِ root كما العدّاء. والبقيّةُ يقيسها التشغيلُ المحلّيّ.
   # ولا ينتظرها `build` [T361]: دقائقُها تزيد مع كلّ مُصاب، وهي تقيس الحرّاسَ لا المبنيّ.
+  # والحدُّ 60: تُقدَّر بنحو 41 دقيقة، أكثرُها 117 مُصابًا لـtest_tar_sandbox_fix.py بنحو 17 ثانيةً لكلٍّ [T152].
   linux-mutants:
     name: اختبارُ الحرّاس على لينكس (مُصابات)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5

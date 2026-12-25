@@ -277,13 +277,16 @@ readme_linux_tar() {
 }
 
 # ‏[T150] ‏`mihrab-sandbox-fix` في أعلى النسخة (‏build/lib/tar_sandbox_fix.sh): من فكّ الأرشيفَ بحسابه على أوبنتو 24.04
-# يكتب به لمحراب في ذلك المسار ملفَّ AppArmor فيُفتح هناك، بلا نقلٍ إلى ‎/opt‎. ‏‎$1‎ الأداة، و‎$2‎ النسخة. و‎rm‎ قبل
+# يكتب به لمحراب في ذلك المسار ملفَّ AppArmor فيُفتح هناك، بلا نقلٍ إلى ‎/opt‎. ‏‎$1‎ الأداة، و‎$2‎ النسخة. ‏[T152] وبصمةُ
+# `chrome-sandbox` في النسخة تُكتب فيها: ما سواه لا تعطيه بتَّ setuid. و‎rm‎ قبل
 # النسخ كـ`readme_linux_tar`: المرحلةُ روابطُ صلبة إلى ‎$OUT‎. ويقف إن لم تُقرأ بـ`sh -n`.
 fix_linux_tar() {
-  local out="$2/mihrab-sandbox-fix"
+  local out="$2/mihrab-sandbox-fix" sha
   sh -n "$1" || { echo "❌ $1 لا يُقرأ بـsh [T150]" >&2; return 1; }
+  sha="$(sha256sum < "$2/chrome-sandbox")" || return 1
   rm -f "$out"
-  cp "$1" "$out" || return 1
+  sed "s|{{helper_sha}}|${sha%% *}|" "$1" > "$out" || return 1
+  grep -qx "_fix_helper='[0-9a-f]\{64\}'" "$out" || { echo "❌ بصمةُ chrome-sandbox لم تُكتب في $out [T152]" >&2; return 1; }
   chmod 755 "$out"
 }
 

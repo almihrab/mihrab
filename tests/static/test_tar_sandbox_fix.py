@@ -8,7 +8,7 @@
 تُشغَّل الأداةُ نفسُها بـsh وفي PATH بدائلُ مزيّفة: لـsudo و‎apparmor_parser‎ وinstall تسجّل ما طُلب منها، ولـid وgetent وls تجيب من البيئة، و‎/etc/apparmor.d‎
 و‎/proc/sys‎ تحت مجلّدٍ مؤقّتٍ في البيت (‏MIHRAB_FIX_TEST_ROOT؛ والبيتُ لأنّ الأداةَ ترفض ما تحت ‎/tmp‎):
 
-  ‏(١) ما يحتاجه النظام: لا منع، أو لا ‎abi/4.0‎: لا تحتاج وتخرج بـ0 بلا sudo. ومنعُ النواة بغير AppArmor: لا تصلح، تخرج بـ1.
+  ‏(١) ما يحتاجه النظام: لا منع، أو لا ‎abi/4.0‎: لا تحتاج وتخرج بـ0 بلا sudo.
   ‏(٢) الكتابة: ‏sudo بالمسار الحقيقيّ للأداة (ومن رابطٍ إليها) و‎--apply‎ ومسارِ محراب، والملفُّ برأسه واسمِه من بصمة
       المسار، ويُفحص بـ‎-Q -K‎ قبل النسخ ثمّ يُحمَّل بـ‎-r‎، وما رفضه الفاحصُ لا يُكتب، وما لم يُحمَّل يُفرَّغ ويُحذف، وملفُّها
       القديمُ يُجدَّد، وsudo فاشلٌ أو ملغًى لا يكتب ولا يقول «تمّ». والثمنُ وكلمةُ المرور قبل sudo، والأمرُ بعده بمساره.
@@ -24,22 +24,31 @@
   ‏(٧) الحقيقيّ: ‏`apparmor_parser -Q -K` يقبل الملفَّ بمسارٍ عربيٍّ بمسافة وبكلّ حرفٍ تقبله الأداة، حيث يوجد مع ‎abi/4.0‎
       (‏عدّاء 24.04؛ وفي CI لا يُتخطّى).
 
+  ‏(٨) منعُ النواة بغير AppArmor [T152]: نسخةٌ من chrome-sandbox للمدير ‏4755 في ‎/usr/local/lib/mihrab‎ والذي في المجلّد رابطٌ
+      إليها، ولا يُعطى البتَّ إلّا ما بصمتُه بصمةُ الأرشيف، ولا مسارٌ فيه مسافة، ولا قرصٌ بـnosuid، ولا مجلّدٌ لغيرها، ولا ما ترفضه (٣)؛
+      و‎--remove‎ يعيد الملفَّ ويحذف النسخة، والمديرُ لا يمسّ مجلّدًا يبدّله غيرُه، ومن قُطع لا يترك بقايا. وأنّ كروميوم يعمل بحاجزه هكذا قيس في استطلاعٍ على 24.04، وتقيسه الرحلة.
+  ‏(٩) بلا طرفيّة [T151]: ‏pkexec بدل sudo، والثمنُ إشعارًا قبله، والنتيجةُ بعده، وفي الطرفيّة أو بلا شاشةٍ ‏sudo. وطرفيّةٌ فُتحت لها وحدَها تنتظر Enter.
+
     python tests/static/test_tar_sandbox_fix.py
 """
 import hashlib
 import os
 import pathlib
+import select
 import shutil
 import subprocess
 import sys
 import tempfile
+import time
 
 for _s in (sys.stdout, sys.stderr):
     _s.reconfigure(encoding="utf-8")
 
 ROOT = next((str(p) for p in pathlib.Path(os.path.abspath(__file__)).parents if (p / "upstream.json").is_file()), None) or sys.exit(f"upstream.json غير موجود فوق {__file__}")  # جذر المستودع: أوّلُ أبٍ فيه upstream.json، لا عدُّ مستويات
 SRC_PATH = os.path.join(ROOT, "build", "lib", "tar_sandbox_fix.sh")
-SRC = open(SRC_PATH, encoding="utf-8").read()
+HELPER = b"\x7fELF chrome-sandbox"
+# ‏البصمةُ كما يكتبها `fix_linux_tar` عند التغليف (ويقيسه test_linux_tar.py).
+SRC = open(SRC_PATH, encoding="utf-8").read().replace("{{helper_sha}}", hashlib.sha256(HELPER).hexdigest())
 HEAD = "# mihrab-sandbox-fix target: "
 
 ran = bad = 0
@@ -58,6 +67,8 @@ def report(ok, label, detail=""):
 if os.name == "nt":
     print("  ·  لينكس وحدَه: شغّله في docker أو يقيسه CI (وظيفةُ quick)")
     sys.exit(0)
+import pty  # noqa: E402  (لا وجودَ لها على ويندوز)
+
 SH = shutil.which("dash") or shutil.which("sh")
 if not SH:
     report(False, "sh حاضر (dash على لينكس)")
@@ -72,6 +83,7 @@ FAKE = os.path.join(tmp, "fake")
 LOG = T + "/calls.log"
 ETC = os.path.join(tmp, "root", "etc", "apparmor.d")
 SYS = os.path.join(tmp, "root", "proc", "sys")
+LIB = os.path.join(tmp, "root", "usr", "local", "lib", "mihrab")
 
 
 def put(path, text, mode=0o755):
@@ -82,17 +94,45 @@ def put(path, text, mode=0o755):
 
 
 # ‏sudo يسجّل وسائطَه ويشغّلها بحساب المدير المزيَّف، أو يفشل بلا تشغيلٍ مع ‎$FAKE_SUDO_FAIL‎ (كلمةُ مرورٍ خاطئة، Ctrl+C).
+# ومع ‎$FAKE_SUDO_KILL‎ تصل ‏Ctrl+C إلى الأداة عند كلمة المرور، أو بعد أن انتهى ما بعدها (‏after).
 # و‏id يقول ‎$FAKE_UID‎ (‏0 تحت sudo). و‏apparmor_parser يسجّل ويفشل حين يطلب ذلك ‎$FAKE_AA_FAIL‎ (‏Q للفحص، r للتحميل)،
 # و‏install ينسخ وحسب (لا root على جهاز الاختبار).
 put(os.path.join(FAKE, "sudo"), '#!/bin/sh\necho "sudo $*" >> "%s"\n'
     '[ -z "${FAKE_SUDO_FAIL-}" ] || { echo "sudo: 3 incorrect password attempts" >&2; exit 1; }\n'
+    'if [ -n "${FAKE_SUDO_KILL-}" ]; then shift; [ "$FAKE_SUDO_KILL" != after ] || FAKE_UID=0 "$@"; kill -INT $PPID; sleep 0.2; exit 1; fi\n'
     '[ "$1" = -- ] && shift\nFAKE_UID=0 exec "$@"\n' % LOG)
 put(os.path.join(FAKE, "id"), '#!/bin/sh\n[ "$1" = -u ] && echo "${FAKE_UID:-1000}"\n')
 put(os.path.join(FAKE, "apparmor_parser"),
     '#!/bin/sh\necho "apparmor_parser $*" >> "%s"\n'
     'case "$1:${FAKE_AA_FAIL-}" in -Q:Q | -r:r) echo "AppArmor parser error" >&2; exit 1 ;; esac\n' % LOG)
 put(os.path.join(FAKE, "install"),
-    '#!/bin/sh\necho "install $*" >> "%s"\nfor a in "$@"; do src="$dst"; dst="$a"; done\ncp "$src" "$dst"\n' % LOG)
+    '#!/bin/sh\necho "install $*" >> "%s"\nfor a in "$@"; do src="$dst"; dst="$a"; done\n'
+    'if [ "$1" = -d ]; then shift 7; mkdir -p "$@" && chmod 755 "$@"; else cp "$src" "$dst"; fi\n'
+    '[ -z "${FAKE_KILL-}" ] || { kill -"$FAKE_KILL" $PPID; sleep 0.2; }\n' % LOG)
+# و‎$FAKE_KILL‎ إشارةٌ تصل إلى الأداة بعد install مباشرةً (‏Ctrl+C، إغلاقُ النافذة)، و‏chmod 755 فيه لا يزيل setgid كما في الحقيقيّ.
+# ‏[T152] ‏chown يسجّل ويُسقط setuid كما تفعل النواة، وfindmnt يجيب ‎$FAKE_MNT‎ (أو nosuid لما تحت ‎$FAKE_NOSUID_AT‎)، وcat يعطي
+# من chrome-sandbox غيرَ ما فيه مع ‎$FAKE_SWAP‎ (مصدرٌ بُدِّل بين النسخ والبصمة). وstat يمرّ إلى الحقيقيّ، ويقول إنّ ما تحت الجذر
+# المزيَّف وما تحت ‎$FAKE_ROOTED‎ للمدير، وإنّ ‎$FAKE_OTHER‎ لحسابٍ آخر (4242).
+put(os.path.join(FAKE, "chown"), '#!/bin/sh\necho "chown $*" >> "%s"\nfor a in "$@"; do last="$a"; done\nchmod u-s "$last"\n' % LOG)
+put(os.path.join(FAKE, "findmnt"), '#!/bin/sh\nfor a in "$@"; do last="$a"; done\n'
+    'if [ -n "${FAKE_NOSUID_AT-}" ]; then case "$last" in "$FAKE_NOSUID_AT"*) echo rw,nosuid; exit ;; esac; fi\n'
+    'echo "${FAKE_MNT:-rw,relatime}"\n')
+put(os.path.join(FAKE, "cat"), '#!/bin/sh\nfor a in "$@"; do last="$a"; done\n'
+    'if [ -n "${FAKE_SWAP-}" ]; then case "$last" in */chrome-sandbox) printf evil; exit ;; esac; fi\nexec /bin/cat "$@"\n')
+put(os.path.join(FAKE, "stat"), '#!/bin/sh\nfor a in "$@"; do last="$a"; done\nu=\n'
+    '[ "$1" != -L ] || last="$(readlink -f -- "$last")"\n'
+    'case "$last" in "$MIHRAB_FIX_TEST_ROOT"/*) u=0 ;; esac\n'
+    'if [ -n "${FAKE_ROOTED-}" ]; then case "$last" in "$FAKE_ROOTED"*) u=0 ;; esac; fi\n'
+    '[ -z "${FAKE_OTHER-}" ] || [ "$last" != "$FAKE_OTHER" ] || u=4242\n'
+    'if [ -n "$u" ]; then /usr/bin/stat "$@" | sed "s/^[0-9]*/$u/"\nelse exec /usr/bin/stat "$@"; fi\n')
+# ‏[T151] ‏pkexec كـsudo المزيَّف بلا ‎--‎، وبرمز خروجه حين يُلغى (126)، ويسجّل هل وصل إشعارُ الثمن قبله (وينتظره
+# ثانيتين: الإشعارُ في الخلفيّة). و‏notify-send يسجّل العنوانَ والنصَّ، ثمّ يبطؤ ‎$FAKE_SLOW‎ ثانية.
+put(os.path.join(FAKE, "pkexec"), '#!/bin/sh\ni=0\n'
+    'case "$*" in *--apply*) ;; *) i=20 ;; esac\n'
+    'while [ $i -lt 20 ]; do grep -q "^notify محراب يطلب" "%s" 2>/dev/null && { echo price-first >> "%s"; break; }; i=$((i+1)); sleep 0.1; done\n'
+    'echo "pkexec $*" >> "%s"\n[ -z "${FAKE_SUDO_FAIL-}" ] || exit 126\n'
+    'unset DISPLAY WAYLAND_DISPLAY\nFAKE_UID=0 exec "$@"\n' % (LOG, LOG, LOG))
+put(os.path.join(FAKE, "notify-send"), '#!/bin/sh\nprintf \'notify %%s\\n\' "$5|$(printf "%%s" "$6" | tr "\\n" "~")" >> "%s"\nsleep "${FAKE_SLOW:-0}"\n' % LOG)
 
 # و‏getent يجيب عن حسابنا ومجموعته من البيئة، لا من نظام الاختبار (مجموعةُ حساب CI الأولى ليست باسمه): ‏‎$FAKE_GR‎ سطرُ
 # مجموعتنا، و‏‎$FAKE_PG‎ مجموعةُ حسابنا الأولى، و‏‎$FAKE_PW_MORE‎ حسابٌ آخر في القائمة. ومجموعةٌ غيرُها باسمٍ غيرِ اسمنا.
@@ -123,7 +163,18 @@ def make_app(name, elf=True, product=True, base=APPS):
     if product:
         put(os.path.join(d, "resources", "app", "product.json"), '{\n  "applicationName": "mihrab"\n}\n', 0o644)
     put(os.path.join(d, "mihrab-sandbox-fix"), SRC)
+    helper_file(d)
     return d
+
+
+def helper_file(d, data=HELPER):
+    """‏chrome-sandbox كما يفكّه حسابُ المستخدم: ملفٌّ عاديٌّ 755، مكانَ ما كان (رابطًا أو ملفًّا)."""
+    p = os.path.join(d, "chrome-sandbox")
+    if os.path.lexists(p):
+        os.remove(p)
+    with open(p, "wb") as h:
+        h.write(data)
+    os.chmod(p, 0o755)
 
 
 def reset_etc(abi=True, restrict="1", clone=None, maxns=None):
@@ -137,13 +188,25 @@ def reset_etc(abi=True, restrict="1", clone=None, maxns=None):
             put(os.path.join(SYS, rel), v + "\n", 0o644)
 
 
-def run(app, *args, uid="1000", aa_fail="", tool=None, sudo_fail="", cwd=None, grp=None):
+def run(app, *args, uid="1000", aa_fail="", tool=None, sudo_fail="", cwd=None, grp=None, gui=False, tty=False, path=None, notes=1, umask=-1):
     if os.path.exists(LOG):
         os.remove(LOG)
-    env = {"PATH": FAKE + ":/usr/bin:/bin", "MIHRAB_FIX_TEST_ROOT": T + "/root", "FAKE_UID": uid,
+    env = {"PATH": path or FAKE + ":/usr/bin:/bin", "MIHRAB_FIX_TEST_ROOT": T + "/root", "FAKE_UID": uid,
            "FAKE_AA_FAIL": aa_fail, "FAKE_SUDO_FAIL": sudo_fail, "LANG": "C.UTF-8", **(grp or {})}
     tool = tool or os.path.join(app, "mihrab-sandbox-fix")
-    r = subprocess.run([SH, tool, *args], env=env, capture_output=True, timeout=60, cwd=cwd)
+    if gui:
+        env["DISPLAY"] = ":0"
+    cmd = [SH, tool, *args]
+    if tty:  # طرفيّةٌ تحكم العمليّة (‏‎/dev/tty‎ يُفتح)، والمخرَجُ في أنبوبٍ كما في غيرها، وEnter في مدخلها: من ينتظره خطأً يُرى ولا يعلق
+        cmd = [sys.executable, "-c", "import os,fcntl,termios,sys;os.setsid();m,s=os.openpty();fcntl.ioctl(s,termios.TIOCSCTTY,0);os.write(m,b'\\n');"
+               "import subprocess;sys.exit(subprocess.call(sys.argv[1:],stdin=s))", *cmd]
+    r = subprocess.run(cmd, env=env, capture_output=True, timeout=60, cwd=cwd, start_new_session=not tty, umask=umask)
+    if gui and notes:  # الإشعارُ في الخلفيّة: يُنتظر سطرُه
+        end = time.time() + 5
+        while time.time() < end and (not os.path.exists(LOG) or open(LOG, encoding="utf-8").read().count("\nnotify ") + open(LOG, encoding="utf-8").read().startswith("notify ") < notes):
+            time.sleep(0.02)
+    elif gui:
+        time.sleep(0.3)  # ولا إشعارَ يُنتظر: مهلةٌ ليظهر ما لا ينبغي
     r.out = r.stdout.decode("utf-8", "replace") + r.stderr.decode("utf-8", "replace")
     r.calls = open(LOG, encoding="utf-8").read() if os.path.exists(LOG) else ""
     return r
@@ -182,12 +245,6 @@ reset_etc(abi=False)
 r = run(APP)
 report(r.returncode == 0 and "لا يحتاج" in r.out and "sudo" not in r.calls,
        "بلا abi/4.0 (‏AppArmor أقدم): لا تحتاج", r.out + r.calls)
-for kw, label in (({"clone": "0"}, "unprivileged_userns_clone=0"), ({"maxns": "0"}, "max_user_namespaces=0"),
-                  ({"clone": "0", "restrict": "1"}, "‏clone=0 مع منع AppArmor")):
-    reset_etc(**kw)
-    r = run(APP)
-    report(r.returncode == 1 and "لا تصلح لنظامك" in r.out and "cannot help" in r.out and "/opt" in r.out
-           and "sudo" not in r.calls and not profiles(), "‏%s: لا تصلح، وتقول ‎/opt‎ وdeb، بلا sudo" % label, r.out + r.calls)
 
 # ── (٢) الكتابة ──
 print("(٢) الكتابة")
@@ -261,7 +318,7 @@ print("(٣) ما ترفضه")
 reset_etc()
 for ch in ['"', "\\", "*", "?", "[", "]", "{", "}", "^", "@"]:
     r = run(APP, "--apply", "/home/u/a%sb/mihrab" % ch, uid="0")
-    report(r.returncode != 0 and not profiles() and "apparmor_parser" not in r.calls and "لا يُكتب في ملفّ AppArmor" in r.out,
+    report(r.returncode != 0 and not profiles() and "apparmor_parser" not in r.calls and "لا تقبله هذه الأداة" in r.out,
            "مسارٌ فيه ‎%s‎ يُرفض قبل الفاحص، بسببه" % ch, r.out + r.calls)
 for ch, label in (("\t", "جدولة"), ("\r", "CR"), ("\x01", "‏0x01"), ("\x7f", "‏0x7F"), ("\n", "سطرٌ جديد"),
                   ("\n  capability,\n", "سطرٌ جديدٌ بقاعدة")):
@@ -304,7 +361,7 @@ for name, how, want, label in (
     report(r.returncode != 0 and want in r.out and not profiles(), "%s: والمديرُ يعيد الفحصَ نفسَه (‏‎--apply‎)" % label, r.out)
 STAR = make_app("a*b")
 r = run(STAR)
-report(r.returncode != 0 and "sudo" not in r.calls and not profiles() and "لا يُكتب في ملفّ AppArmor" in r.out,
+report(r.returncode != 0 and "sudo" not in r.calls and not profiles() and "لا تقبله هذه الأداة" in r.out,
        "مجلّدُ الأداة نفسُه فيه ‎*‎: يُرفض قبل sudo، بسببه", r.out + r.calls)
 # ومجلّدٌ فوقه يكتب فيه غيرُ مالكه: ‏‎/tmp‎ (كلُّ أحد، لزوق)، ومجلّدٌ ومحرابٌ يكتب فيهما الآخرون، وكتابةُ مجموعةٍ ليست خاصّةً
 # بالمالك (اسمٌ غيرُ اسمه، أو عضوٌ فيها، أو ليست مجموعتَه الأولى، أو هي الأولى لحسابٍ آخر).
@@ -323,6 +380,11 @@ CASES += [(APPS, 0o775, "مجلّدٌ فوقه تكتب فيه " + label, grp) f
 CASES += [(TGT, 0o775, "‏mihrab تكتب فيه " + NOT_OWN[0][0], NOT_OWN[0][1])]
 # ومجموعتُه الخاصّة ومعها ACL: خانةُ المجموعة قناعُه، فقد يكتب فيه حسابٌ آخر.
 CASES += [(APPS, 0o775, "مجلّدٌ فوقه لمجموعته الخاصّة وفيه ACL", {"FAKE_ACL": APPS})]
+# ومجلّدٌ فوقه يملكه حسابٌ عاديٌّ آخر، ولا يكتب فيه غيرُه: يبدّل ما فيه متى شاء. ولا يُقال لك ‎chmod‎ لما ليس لك.
+reset_etc()
+r = run(APP, grp={"FAKE_OTHER": APPS})
+report(r.returncode != 0 and "يكتب غيرُك" in r.out and "انقل المجلّد" in r.out and "chmod" not in r.out and "sudo" not in r.calls
+       and not profiles(), "مجلّدٌ فوقه لحسابٍ آخر ‏755: يُرفض قبل sudo، ويُقال انقله", r.out + r.calls)
 for path, mode, label, grp in CASES:
     reset_etc()
     if path:
@@ -419,7 +481,7 @@ report(r.returncode == 0 and r2.returncode == 0 and not profiles(),
 r = run(APP, "--remove-root", TGT)
 report(r.returncode != 0 and "للمدير وحدَه" in r.out, "‏‎--remove-root‎ بلا مدير يُرفض", r.out)
 r = run(APP, "--remove-root", "/home/a*b/mihrab", uid="0")
-report(r.returncode != 0 and "لا يُكتب في ملفّ AppArmor" in r.out, "‏‎--remove-root‎ يعيد فحصَ المسار", r.out)
+report(r.returncode != 0 and "لا تقبله هذه الأداة" in r.out, "‏‎--remove-root‎ يعيد فحصَ المسار", r.out)
 r = run(APP, "--remove", "/home/a*b/mihrab")
 report(r.returncode != 0 and "sudo" not in r.calls, "‏‎--remove‎ لمسارٍ فيه ‎*‎ يُرفض قبل sudo", r.out)
 
@@ -428,8 +490,8 @@ print("(٦) المصدرُ وأوامرُ الصفحة")
 report(SRC.startswith("#!/bin/sh\n") and "\r" not in SRC, "‏‎#!/bin/sh‎ ونهاياتُ أسطر لينكس", SRC[:30])
 report("\tPATH=/usr/sbin:/usr/bin:/sbin:/bin\n" in SRC and SRC.count("PATH=") == 1,
        "بلا وضع الاختبار: PATH ثابتٌ للنظام، ولا إسنادَ آخرَ له", "")
-report('exec sudo -- "$(readlink -f -- "$0")" --remove-root' in SRC and 'sudo -- "$(readlink -f -- "$0")" --apply' in SRC,
-       "‏sudo بالمسار الحقيقيّ للأداة لا ‎$0‎", "")
+report(SRC.count('_me="$(readlink -f -- "$0")"') == 1 and '"$0"' not in SRC.replace('$(readlink -f -- "$0")', ""),
+       "‏sudo وpkexec بالمسار الحقيقيّ للأداة لا ‎$0‎", "")
 sys.path[:0] = [os.path.join(ROOT, "site"), os.path.join(ROOT, "build", "lib")]
 from sitegen import pages  # noqa: E402
 PKG = open(os.path.join(ROOT, "build", "package_assets.sh"), encoding="utf-8").read()
@@ -466,6 +528,305 @@ else:
     print("  ·  لا apparmor_parser مع abi/4.0 هنا: يُقاس على عدّاء أوبنتو 24.04")
 # ‏في CI (وظيفةُ quick على ubuntu-latest) لا يُتخطّى: تخطٍّ صامتٌ يُبقي الفاحصَ الحقيقيَّ بلا قياس.
 report(not os.environ.get("CI") or real_ran, "في CI قِيس apparmor_parser الحقيقيّ لا تُخطّي")
+
+# ── (٨) منعُ النواة بغير AppArmor [T152] ──
+print("(٨) منعُ النواة: نسخةُ المساعد")
+K = make_app("نواة")
+KT = target(K)
+KL = os.path.join(K, "chrome-sandbox")
+KD = os.path.join(LIB, name_of(KT))
+KC = os.path.join(KD, "chrome-sandbox")
+link_of = lambda p: os.readlink(p) if os.path.islink(p) else None
+mode = lambda p: oct(os.stat(p).st_mode & 0o7777)
+clean = lambda: not os.path.lexists(KD) and not os.path.islink(KL)
+for kw, label in (({"clone": "0"}, "unprivileged_userns_clone=0"), ({"maxns": "0"}, "max_user_namespaces=0"),
+                  ({"clone": "0", "restrict": "1"}, "‏clone=0 مع منع AppArmor")):
+    reset_etc(**kw)
+    helper_file(K)
+    r = run(K)
+    report(r.returncode == 0 and ("sudo -- %s/mihrab-sandbox-fix --apply-helper %s\n" % (K, KT)) in r.calls and not profiles()
+           and os.path.isfile(KC) and mode(KC) == "0o4755" and open(KC, "rb").read() == HELPER
+           and link_of(KL) == KC and r.out.splitlines()[-1] == '  "%s/bin/mihrab"' % K,
+           "‏%s: نسخةٌ ‏4755، والذي في المجلّد رابطٌ إليها، ولا ملفَّ AppArmor" % label, r.out + r.calls)
+report(sorted(os.listdir(KD)) == ["chrome-sandbox", "target"] and mode(KD) == "0o755" and mode(LIB) == "0o755"
+       and open(os.path.join(KD, "target"), encoding="utf-8").read() == HEAD + KT + "\n" and "mihrab-new" not in "".join(os.listdir(K)),
+       "والمجلّدُ ‏755 فيه النسخةُ ورأسُها بالمسار وحدَهما، ولا بقايا", os.listdir(KD))
+report("chown root:root " in r.calls and "setuid" in r.out.split("كُتبت نسخةُ")[0] and "Run the tool again" in r.out,
+       "والنسخةُ root:root، ويقول قبل sudo ما يضعه، وأنّ الإصدارَ الأحدث يعيد تشغيلها", r.out + r.calls)
+r = run(K)
+report(r.returncode == 0 and "sudo" not in r.calls and "كما يلزم" in r.out, "ومرّةً ثانية: لا يلزم شيء، ولا sudo", r.out + r.calls)
+helper_file(K)  # فكُّ إصدارٍ أحدث فوقه: ملفٌّ مكانَ الرابط
+r = run(K)
+report(r.returncode == 0 and os.path.islink(KL) and "sudo" not in r.calls, "وبعد فكّ الإصدار نفسِه فوقه: تعيد الرابطَ بلا كلمة مرور", r.out + r.calls)
+helper_file(K)
+os.remove(KC)
+with open(KC, "wb") as h:  # نسخةُ إصدارٍ أقدم
+    h.write(b"\x7fELF old")
+os.chmod(KC, 0o4755)
+r = run(K)
+report(r.returncode == 0 and os.path.islink(KL) and "sudo" in r.calls and open(KC, "rb").read() == HELPER, "وبعد فكّ إصدارٍ أحدث: تُجدَّد النسخة", r.out + r.calls)
+r = run(APP, "--list")
+report(r.out.strip() == KT, "‏‎--list‎ يعرض مسارَها", r.out)
+r = run(K, "--remove", sudo_fail="1")
+report(r.returncode != 0 and os.path.islink(KL) and os.path.isfile(KC) and "chrome-sandbox.mihrab-new" not in os.listdir(K),
+       "‏‎--remove‎ وsudo فاشل: كلُّ شيءٍ كما كان، ولا بقايا", r.out)
+r = run(K, "--remove")
+report(r.returncode == 0 and not os.path.exists(LIB) and not os.path.islink(KL) and open(KL, "rb").read() == HELPER and mode(KL) == "0o755",
+       "‏‎--remove‎: تُحذف النسخةُ ومجلّدُها، ويعود chrome-sandbox ملفًّا عاديًّا ‏755", r.out + r.calls)
+r = run(K)
+gone = make_app("نواة-تُحذف")
+run(gone)
+shutil.rmtree(gone)
+r = run(APP, "--remove", gone, tool=other_tool)
+report(r.returncode == 0 and not os.path.exists(os.path.join(LIB, name_of(target(gone)))) and os.path.isfile(KC),
+       "‏‎--remove‎ لمجلّدٍ حُذف: نسختُه وحدَها، ونسخةُ غيره تبقى", r.out + r.calls)
+run(K, "--remove")
+helper_file(K, b"\x7fELF evil")
+r = run(K)
+report(r.returncode != 0 and "ليس الذي في هذا الأرشيف" in r.out and not os.path.exists(KC) and not os.path.islink(KL)
+       and "chown" not in r.calls and not os.path.exists(LIB),
+       "‏chrome-sandbox بُدِّل: لا يُعطى بتَّ setuid، ولا رابط، ولا بقايا", r.out + r.calls)
+helper_file(K)
+r = run(K)
+report(r.returncode == 0 and os.path.islink(KL), "ومحاولةٌ بعد الفشل تنجح", r.out + r.calls)
+run(K, "--remove")
+r = run(K, grp={"FAKE_MNT": "rw,nosuid,nodev"})
+report(r.returncode != 0 and "nosuid" in r.out and clean() and not os.path.exists(LIB), "‏‎/usr/local‎ بـnosuid: يُرفض، ولا بقايا", r.out + r.calls)
+r = run(APP)
+r2 = run(APP, "--apply-helper", TGT, uid="0")
+report(r.returncode != 0 and r2.returncode != 0 and "مسافة" in r.out and "مسافة" in r2.out and "sudo" not in r.calls
+       and not os.path.exists(LIB), "مسارٌ فيه مسافة: يُرفض قبل sudo وبعده", r.out + r2.out)
+put(os.path.join(KD, "x"), "لغيرها\n", 0o644)
+r = run(K)
+r2 = run(K, "--remove")
+report(r.returncode != 0 and "لا يُكتب فوقه" in r.out and r2.returncode != 0 and "لا يُحذف" in r2.out
+       and os.listdir(KD) == ["x"], "ومجلّدٌ بالاسم نفسِه لم تكتبه: لا تكتب فيه ولا تحذفه", r.out + r2.out)
+shutil.rmtree(LIB)
+r = run(K, "--apply-helper", KT)
+report(r.returncode != 0 and "للمدير وحدَه" in r.out and clean(), "‏‎--apply-helper‎ بلا مدير يُرفض", r.out)
+# والمديرُ لا يكتب في مجلّد محراب ولا يحذف منه إن كان لحسابٍ آخر: صاحبُه يضع مكانَ ما يُكتب رابطًا إلى ملفٍّ للنظام.
+VICTIM = os.path.join(tmp, "victim")
+put(VICTIM, "سرّ", 0o600)
+PLANT = KL + ".mihrab-new"
+os.symlink(VICTIM, PLANT)
+same = lambda: os.path.islink(PLANT) and open(VICTIM, encoding="utf-8").read() == "سرّ" and mode(VICTIM) == "0o600"
+r = run(K, uid="0")
+report(r.returncode == 0 and "sudo" not in r.calls and mode(KC) == "0o4755" and not os.path.islink(KL) and same()
+       and "بقي أن تشغّل الأداةَ بحسابك" in r.out and r.out.splitlines()[-1] == '  "%s/mihrab-sandbox-fix"' % K,
+       "بالمدير مباشرةً في مجلّد حسابٍ آخر: النسخةُ وحدَها، ولا يمسّ المجلّد، ويقول ما بقي", r.out + r.calls)
+r = run(K)
+report(r.returncode == 0 and "sudo" not in r.calls and os.path.islink(KL) and not os.path.lexists(PLANT)
+       and open(VICTIM, encoding="utf-8").read() == "سرّ", "ثمّ بحسابك: الرابطُ بلا كلمة مرور", r.out + r.calls)
+os.symlink(VICTIM, PLANT)
+r = run(K, "--remove", uid="0")
+report(r.returncode == 0 and not os.path.exists(LIB) and link_of(KL) == KC and same() and "وبقي chrome-sandbox" in r.out,
+       "و‎--remove‎ بالمدير كذلك: النسخةُ تُحذف، ولا يمسّ المجلّد، ويقول إنّ الرابطَ بقي", r.out + r.calls)
+os.remove(PLANT)
+helper_file(K)
+run(K)
+r = run(K, "--remove", uid="0", grp={"FAKE_ROOTED": K})
+report(r.returncode == 0 and os.path.islink(KL), "ومجلّدٌ للمدير فوقه مجلّدٌ لحسابٍ آخر: لا يمسّه كذلك", r.out + r.calls)
+helper_file(K)
+# ومجلّدٌ هو وما فوقه للمدير (‏‎/opt‎) على قرصٍ بـnosuid: المساعدُ فيه للمدير ولا يعمل، فتضع النسخةَ ويكتب المديرُ الرابط.
+ALL = {"FAKE_ROOTED": "/"}
+os.chmod(KL, 0o4755)
+r = run(K, grp=ALL)
+report(r.returncode == 0 and "كما يلزم" in r.out and "sudo" not in r.calls, "مساعدٌ للمدير في ‎/opt‎: لا يلزم شيء", r.out + r.calls)
+os.chmod(K, 0o555)
+r = run(K, grp={**ALL, "FAKE_NOSUID_AT": K})
+report("كما يلزم" not in r.out and "sudo" in r.calls and os.path.isfile(KC), "وعلى قرصٍ بـnosuid: تُوضع النسخة", r.out + r.calls)
+report(r.returncode != 0 and not os.path.islink(KL) and "ولم يُكتب الرابط" in r.out and ('  "%s/mihrab-sandbox-fix" --remove' % K) in r.out.splitlines(),
+       "ومجلّدٌ لا يُكتب فيه: يقول إنّ النسخةَ بقيت وكيف تُزال", r.out)
+os.chmod(K, 0o755)
+r = run(K, "--apply-helper", KT, uid="0", grp={**ALL, "FAKE_NOSUID_AT": K})
+report(r.returncode == 0 and os.path.islink(KL), "والمديرُ يكتب الرابطَ في مجلّده", r.out + r.calls)
+r = run(K, "--remove", uid="0", grp=ALL)
+report(r.returncode == 0 and not os.path.islink(KL) and open(KL, "rb").read() == HELPER and not os.path.exists(LIB) and "وبقي" not in r.out,
+       "ويزيله منه", r.out + r.calls)
+# ورابطٌ وضعه المستخدمُ إلى غير نسختها: ليس لها، فلا يُمسّ.
+helper_file(K)
+run(K)
+os.remove(KL)
+os.symlink(VICTIM, KL)
+r = run(K, "--remove")
+report(r.returncode == 0 and link_of(KL) == VICTIM and not os.path.exists(LIB), "ورابطٌ إلى غير نسختها: ‎--remove‎ لا يمسّه", r.out + r.calls)
+helper_file(K)
+# ‏‎/usr/local/lib‎ في دبيان ‏2775: المجلّدان ‏755 بلا setgid. و‏umask ‏077 للمدير: الرأسُ يقرؤه حسابُك.
+os.makedirs(os.path.dirname(LIB), exist_ok=True)
+os.chmod(os.path.dirname(LIB), 0o2775)
+r = run(K, umask=0o077)
+report(r.returncode == 0 and mode(LIB) == "0o755" and mode(KD) == "0o755", "تحت مجلّدٍ ‏2775: يرث setgid فيُزال", r.out + r.calls)
+report(mode(os.path.join(KD, "target")) == "0o644" and mode(KC) == "0o4755", "وبـumask ‏077: الرأسُ ‏644 يقرؤه ‎--list‎", r.out)
+report(("install -d -o root -g root -m 0755 %s %s\n" % (LIB, KD)) in r.calls, "والمجلّدان root:root", r.calls)
+run(K, "--remove")
+# ومن قُطع بعد إنشاء المجلّد لا يترك شيئًا، ومن قُتل ترك مجلّدًا فارغًا: لا يمنع بعده.
+for sig in ("INT", "TERM", "HUP"):
+    r = run(K, grp={"FAKE_KILL": sig})
+    report(r.returncode != 0 and clean() and not os.path.exists(LIB) and "لم يُكتب شيء" in r.out, "إشارةُ %s في وسط النسخة: لا بقايا" % sig, r.out + r.calls)
+for args, label in (((), "الكتابة"), (("--remove",), "الإزالة")):
+    shutil.rmtree(LIB, ignore_errors=True)
+    os.makedirs(KD)
+    r = run(K, *args)
+    report(r.returncode == 0 and (os.path.isfile(KC) if not args else not os.path.exists(LIB)), "مجلّدٌ فارغٌ من محاولةٍ قُتلت: %s تمضي" % label, r.out + r.calls)
+helper_file(K)
+# و‎--remove‎ يضع نسخةً عاديّةً قبل كلمة المرور: ‏Ctrl+C عندها لا يتركها، وبعد أن حُذفت نسخةُ المدير تحلّ محلَّ الرابط.
+helper_file(K)
+run(K)
+r = run(K, "--remove", grp={"FAKE_SUDO_KILL": "before"})
+report(r.returncode != 0 and link_of(KL) == KC and os.path.isfile(KC) and not os.path.lexists(PLANT), "‏Ctrl+C عند كلمة المرور في ‎--remove‎: لا بقايا", r.out + str(os.listdir(K)))
+r = run(K, "--remove", grp={"FAKE_SUDO_KILL": "after"})
+report(r.returncode != 0 and not os.path.exists(LIB) and link_of(KL) is None and os.path.isfile(KL) and not os.path.lexists(PLANT),
+       "وبعد أن حُذفت النسخة: يعود الملفّ، لا رابطٌ إلى ما حُذف", r.out + str(os.listdir(K)))
+# والقرصُ المسؤولُ عنه قرصُ النسخة لا قرصُ الرابط، والنسخةُ الحاضرةُ لا تكفي إن فقدت البتَّ أو كانت على قرصٍ يُسقطه.
+helper_file(K)
+run(K)
+r = run(K, grp={"FAKE_NOSUID_AT": K})
+report(r.returncode == 0 and "كما يلزم" in r.out and "sudo" not in r.calls, "مجلّدٌ على قرصٍ بـnosuid ورابطُه إلى نسخةٍ سليمة: لا يلزم شيء", r.out + r.calls)
+helper_file(K)
+os.chmod(KC, 0o755)
+r = run(K)
+report(r.returncode == 0 and "sudo" in r.calls and mode(KC) == "0o4755", "ونسخةٌ فقدت البتَّ: تُعاد", r.out + r.calls)
+helper_file(K)
+r = run(K, grp={"FAKE_NOSUID_AT": LIB})
+report(r.returncode != 0 and "تمّ." not in r.out and "nosuid" in r.out, "ونسخةٌ حاضرةٌ على قرصٍ بـnosuid: لا يقول تمّ", r.out + r.calls)
+shutil.rmtree(LIB, ignore_errors=True)
+os.makedirs(os.path.join(tmp, "blank"))
+os.makedirs(LIB)
+os.symlink(os.path.join(tmp, "blank"), KD)
+r = run(K)
+report(r.returncode != 0 and "لا يُكتب فوقه" in r.out and not os.listdir(os.path.join(tmp, "blank")), "ومجلّدُ النسخة رابطًا إلى مجلّدٍ فارغ: لا تكتب فيه", r.out)
+shutil.rmtree(LIB)
+# ومجلّدٌ لا يكتب فيه حسابُك: ‎--remove‎ يحذف النسخةَ ويقول إنّ الرابطَ بقي. والمديرُ في مجلّده وفشل الرابط: لا يُقال له شغّلها بحسابك.
+helper_file(K)
+run(K)
+os.chmod(K, 0o555)
+r = run(K, "--remove")
+report(r.returncode == 0 and not os.path.exists(LIB) and link_of(KL) == KC and "وبقي chrome-sandbox" in r.out, "‏‎--remove‎ في مجلّدٍ لا يُكتب فيه: تُحذف النسخة، ويُقال إنّ الرابطَ بقي", r.out + r.calls)
+os.chmod(K, 0o755)
+helper_file(K)
+os.chmod(K, 0o555)
+r = run(K, uid="0", grp=ALL)
+os.chmod(K, 0o755)
+report(r.returncode != 0 and "ولم يُكتب الرابط" in r.out and "بحسابك" not in r.out, "والمديرُ في مجلّده وفشل الرابط: يُقال ذلك", r.out + r.calls)
+run(K, "--remove")
+# والبصمةُ على النسخة لا على المصدر: ‏cat يعطي غيرَ ما في الملفّ، والملفُّ سليم.
+r = run(K, grp={"FAKE_SWAP": "1"})
+report(r.returncode != 0 and "ليس الذي في هذا الأرشيف" in r.out and clean() and not os.path.exists(LIB), "مصدرٌ بُدِّل وقتَ النسخ: لا يُعطى البتّ", r.out + r.calls)
+# وما ترفضه ‎--apply‎ في (٣) ترفضه ‎--apply-helper‎ بالمدير، بسببه، ولا يُكتب شيء.
+SH2 = tempfile.mkdtemp(prefix="t152-shared-", dir="/tmp")
+os.chmod(SH2, 0o755)
+CODE = make_app("code")
+put(CODE + "/resources/app/product.json", '{"applicationName": "code"}\n', 0o644)
+OPEN = make_app("open")
+os.chmod(OPEN, 0o757)
+for p, want, label in (("/home/u/a*b/mihrab", "لا تقبله", "نمط"), ("/home/u/a\nb/mihrab", "تحكّم", "سطرٌ جديد"), ("/usr/share/x/mihrab", "للنظام", "مجلّدُ النظام"),
+                       (K + "/../" + os.path.basename(K) + "/mihrab", "مسارَه الحقيقيّ", "‎..‎"), (target(CODE), "لا يبدو", "برنامجٌ آخر"),
+                       (target(OPEN), "يكتب غيرُك", "مجلّدٌ يكتب فيه الآخرون"), (target(make_app("m", base=SH2)), "يكتب غيرُك", "تحت ‎/tmp‎")):
+    r = run(K, "--apply-helper", p, uid="0")
+    report(r.returncode != 0 and want in r.out and not os.path.exists(LIB), "‏‎--apply-helper‎ يرفض: %s، بسببه" % label, r.out)
+shutil.rmtree(SH2, ignore_errors=True)
+r = run(K, grp={"FAKE_OTHER": KD})
+report(r.returncode != 0 and "ليس للمدير وحدَه" in r.out and not os.path.exists(KC), "ومجلّدُ النسخة لحسابٍ آخر: يُرفض", r.out)
+shutil.rmtree(LIB, ignore_errors=True)
+ELSE = os.path.join(tmp, "else")
+os.makedirs(ELSE, mode=0o700)
+os.makedirs(os.path.dirname(LIB), exist_ok=True)
+os.symlink(ELSE, LIB)
+r = run(K)
+report(r.returncode != 0 and "رابطٌ رمزيّ" in r.out and not os.listdir(ELSE) and mode(ELSE) == "0o700", "و‎/usr/local/lib/mihrab‎ رابطًا: يُرفض، ولا يُمسّ ما يشير إليه", r.out)
+os.remove(LIB)
+put(os.path.join(KD, "x"), "لغيرها\n", 0o644)
+r = run(K, "--remove-root", KT, uid="0")
+report(r.returncode != 0 and "لا يُحذف" in r.out and os.listdir(KD) == ["x"], "‏‎--remove-root‎ بالمدير يعيد السؤالَ لمن المجلّد", r.out)
+shutil.rmtree(LIB)
+# وملفُّ AppArmor الذي قُطع قبل تحميله: يُحذف ويُفرَّغ.
+reset_etc()
+r = run(K, grp={"FAKE_KILL": "TERM"})
+report(r.returncode != 0 and not profiles() and "apparmor_parser -R " in r.calls, "وقطعٌ بين كتابة ملفّ AppArmor وتحميله: لا يبقى", r.out + r.calls)
+
+# ── (٩) بلا طرفيّة [T151] ──
+print("(٩) بلا طرفيّة: نافذةُ polkit")
+GUI = make_app("a & <b>")
+reset_etc()
+r = run(GUI, gui=True, notes=2)
+notes = [l for l in r.calls.splitlines() if l.startswith("notify ")]
+report(r.returncode == 0 and ("pkexec %s/mihrab-sandbox-fix --apply %s\n" % (GUI, target(GUI))) in r.calls and "sudo" not in r.calls
+       and profiles() == [name_of(target(GUI))], "شاشةٌ بلا طرفيّة: ‏pkexec بالمسار الحقيقيّ، والملفُّ يُكتب", r.out + r.calls)
+order = [l.split("|")[0] for l in r.calls.splitlines() if l.startswith(("notify", "pkexec"))]
+report(len(notes) == 2 and "price-first" in r.calls and any("محراب يطلب كلمةَ المرور|" in n and "كلَّ ما يوضع مكانَه وما يشغّله" in n and "covers anything" in n for n in notes)
+       and any("محرابٌ جاهز|تمّ." in n and "bin/mihrab" in n for n in notes), "والثمنُ إشعارٌ قصيرٌ قبلها، والنتيجةُ بعدها بأمر التشغيل", (order, notes))
+report(any("a &amp; &lt;b&gt;" in n for n in notes) and not any("a & <b>" in n for n in notes), "والمسارُ في الإشعار بلا وسوم (‎& < >‎)", notes)
+r = run(GUI, "--remove", gui=True)
+report(r.returncode == 0 and "pkexec" in r.calls and "notify أُزيل إذنُ محراب|" in r.calls and not profiles(), "و‎--remove‎ كذلك", r.out + r.calls)
+r = run(GUI, gui=True, sudo_fail="1", notes=2)
+report(r.returncode != 0 and not profiles() and "notify لم تُكمل أداةُ محراب عملَها|أُلغي، ولم يُكتب شيء" in r.calls
+       and "لم تُقبل كلمةُ المرور" not in r.out and "جاهز" not in r.calls,
+       "وإلغاءُ النافذة (126): لا يُكتب شيء، ويُقال", r.out + r.calls)
+reset_etc(restrict="0")
+r = run(GUI, gui=True)
+report(r.returncode == 0 and "notify أداةُ محراب|لا يحتاج" in r.calls and "pkexec" not in r.calls, "ونظامٌ لا يحتاج: يُقال إشعارًا", r.calls)
+reset_etc()
+r = run(GUI, gui=True, tty=True, notes=0)
+report(r.returncode == 0 and "sudo -- " in r.calls and "pkexec" not in r.calls and "notify" not in r.calls,
+       "وفي الطرفيّة: ‏sudo، ولا إشعار", r.out + r.calls)
+report("Press Enter" not in r.out, "وطرفيّةٌ تُكتب فيها الأوامر: لا تنتظر", r.out)
+reset_etc()
+r = run(GUI, grp={"WAYLAND_DISPLAY": "wayland-0"})
+report(r.returncode == 0 and "pkexec " in r.calls and "sudo -- " not in r.calls, "و‏Wayland بلا DISPLAY: ‏pkexec", r.out + r.calls)
+reset_etc()
+t0 = time.time()
+r = run(GUI, gui=True, notes=2, grp={"FAKE_SLOW": "8"})
+report(r.returncode == 0 and time.time() - t0 < 6, "وخادمُ إشعاراتٍ بطيء: لا تنتظره", "%.1f ث" % (time.time() - t0))
+reset_etc(maxns="0")
+r = run(K, gui=True, notes=2)
+report(r.returncode == 0 and "price-first" in r.calls and "notify محراب يطلب كلمةَ المرور|ليضع نسخةً من chrome-sandbox" in r.calls,
+       "ومنعُ النواة: نصُّه قبل النافذة", r.calls)
+r = run(K, "--remove", gui=True, sudo_fail="1")
+report(r.returncode != 0 and "أُلغي، ولم يُزَل شيء" in r.out and os.path.islink(KL), "وإلغاءُ الإزالة: يبقى كلُّ شيء، ويُقال", r.out + r.calls)
+
+
+def own_terminal(**fake):
+    """طرفيّةٌ فُتحت للأداة وحدَها، كما تفعل «الملفّات» في أوبنتو: (المخرَج، أتنتظر، رمزُ الخروج بعد Enter)."""
+    pid, fd = pty.fork()
+    if not pid:
+        tool = GUI + "/mihrab-sandbox-fix"
+        os.execve(SH, [SH, tool], {"PATH": FAKE + ":/usr/bin:/bin", "MIHRAB_FIX_TEST_ROOT": T + "/root", "LANG": "C.UTF-8", "DISPLAY": ":0", **fake})
+    out, end = b"", time.time() + 20
+    while b"Press Enter to close" not in out and time.time() < end:
+        try:
+            out += os.read(fd, 4096) if select.select([fd], [], [], 0.2)[0] else b""
+        except OSError:  # خرجت الأداة
+            break
+    time.sleep(0.2)
+    waits = os.waitpid(pid, os.WNOHANG)[0] == 0
+    if waits:
+        os.write(fd, b"\n")
+        st = os.waitpid(pid, 0)[1]
+    else:
+        st = -1
+    os.close(fd)
+    return out.decode("utf-8", "replace"), waits, st
+
+
+reset_etc()
+out, waits, st = own_terminal()
+report(waits and "تمّ." in out and "اضغط Enter" in out and st == 0, "طرفيّةٌ فُتحت لها وحدَها: النتيجةُ تبقى حتى Enter", (out, waits, st))
+reset_etc()
+out, waits, st = own_terminal(FAKE_SUDO_FAIL="1")
+report(waits and "لم يُكتب شيء" in out and st != 0, "والفشلُ كذلك، ويبقى رمزُه", (out, waits, st))
+# ‏ولا sudo على الجهاز (دبيان بلا مجموعته): ‏pkexec ولو بلا شاشة، فيسأل في الطرفيّة.
+BARE = os.path.join(tmp, "bare")
+os.makedirs(BARE)
+for d in ("/usr/bin", "/bin", FAKE):
+    for f in os.listdir(d):
+        p = os.path.join(BARE, f)
+        if f != "sudo":
+            if os.path.lexists(p):
+                os.remove(p)
+            os.symlink(os.path.join(d, f), p)
+reset_etc()
+r = run(GUI, path=BARE)
+report(r.returncode == 0 and "pkexec " in r.calls and "sudo -- " not in r.calls and len(profiles()) == 1, "وبلا sudo: ‏pkexec", r.out + r.calls)
 
 shutil.rmtree(tmp, ignore_errors=True)
 print(f"\n{ran - bad}/{ran}")

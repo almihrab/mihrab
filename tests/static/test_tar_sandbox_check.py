@@ -10,7 +10,8 @@ AppArmor) فيحبس من لا علّةَ عنده، أو يمضي حيث لا �
 
   ‏(١) الشروط: كلُّ صفٍّ في الجدول حالةٌ واحدة، ويُقاس الخروجُ ونصُّ الرسالة ونوعُها (AppArmor أو النواة) والرابط،
       وأنّ المُمضى بلا كلمةٍ في stderr. ومنها الوسائطُ وargv.json التي تطفئ الحاجزَ أو لا تبدأ كروميوم.
-      ‏[T150] ولمنع AppArmor وحدَه سطرٌ قبل الرابط: أمرُ ‎mihrab-sandbox-fix‎ بمسار مجلّد محراب، و«أدناه» في سطرَي العلاج.
+      ‏[T150] ولمنع AppArmor ولمنع النواة [T152] سطرٌ قبل الرابط: أمرُ ‎mihrab-sandbox-fix‎ بمسار مجلّد محراب، و«أدناه» في سطرَي العلاج،
+      إلّا حيث ترفض الأداة.
   ‏(٢) ما يُسأل: ‏`stat` عن `chrome-sandbox` في مجلّد محراب، ومحرابٌ بـ‎ELECTRON_RUN_AS_NODE=1‎ عن ملفّه، ولا يُسأل
       محرابٌ حيث لا يلزم.
   ‏(٣) الأدواتُ الحقيقيّة: صيغةُ `stat` و`findmnt` على لينكس، وشيفرةُ سؤال محراب بـnode تقرأ ما يقرؤه Python
@@ -69,7 +70,8 @@ if not SH:
     sys.exit(1)
 print("sh:", SH)
 
-tmp = tempfile.mkdtemp(prefix="tar01-check-")
+# في البيت لا ‎/tmp‎ (ومنه مجلّدُ ويندوز المؤقّت في Git Bash): الرسالةُ لا تذكر الأداةَ تحت ‎/tmp‎، ويُقاس ذلك وحدَه أدناه.
+tmp = os.path.realpath(tempfile.mkdtemp(prefix=".tar01-check-", dir=os.path.expanduser("~")))
 T = pathlib.Path(tmp).as_posix()
 FAKE = os.path.join(tmp, "fake")
 FAKE_NO_MNT = os.path.join(tmp, "fake-no-findmnt")
@@ -123,7 +125,7 @@ SYS = {"restrict": "kernel/apparmor_restrict_unprivileged_userns", "clone": "ker
 
 
 def run(sysvals=None, stat_out="", mnt="rw,relatime", aa="unconfined", args=(), helper=True, findmnt=True, skip=None, display="DISPLAY",
-        aa_err="", argv=None, portable=None, portable_env=None, notify=False, stderr_tty=False):
+        aa_err="", argv=None, portable=None, portable_env=None, notify=False, stderr_tty=False, script=None):
     shutil.rmtree(os.path.join(tmp, "proc"), ignore_errors=True)
     shutil.rmtree(HOME, ignore_errors=True)
     shutil.rmtree(os.path.join(APP, "data"), ignore_errors=True)
@@ -168,7 +170,8 @@ def run(sysvals=None, stat_out="", mnt="rw,relatime", aa="unconfined", args=(), 
         import pty
         import select
         mfd, sfd = pty.openpty()
-        p = subprocess.run([SH, SCRIPT_FILE, *args], env=env, stdout=subprocess.PIPE, stderr=sfd, timeout=60)
+        os.write(mfd, b"\n")  # ‏Enter في مدخلها: من ينتظره خطأً يُرى ولا يعلق
+        p = subprocess.run([SH, script or SCRIPT_FILE, *args], env=env, stdin=sfd, stdout=subprocess.PIPE, stderr=sfd, timeout=60)
         os.close(sfd)
         err = b""
         while select.select([mfd], [], [], 0.3)[0]:
@@ -183,7 +186,7 @@ def run(sysvals=None, stat_out="", mnt="rw,relatime", aa="unconfined", args=(), 
         r = subprocess.CompletedProcess(p.args, p.returncode, p.stdout.decode("utf-8", "replace"),
                                         err.decode("utf-8", "replace").replace("\r\n", "\n"))
     else:
-        r = subprocess.run([SH, SCRIPT_FILE, *args], env=env, capture_output=True, text=True,
+        r = subprocess.run([SH, script or SCRIPT_FILE, *args], env=env, capture_output=True, text=True,
                            encoding="utf-8", errors="replace", timeout=60)
     r.elapsed = time.monotonic() - t0
     r.waited = os.path.exists(done)
@@ -202,7 +205,7 @@ def outcome(r):
         return "run"
     lines = r.stderr.strip().splitlines()
     # بالعربيّة السببُ ثمّ العلاج، ثمّ بالإنجليزيّة كذلك، والرابطُ وحدَه آخرًا.
-    # ‏[T150] ولمنع AppArmor قبل الرابط سطرٌ سادس: أمرُ الأداة بمسار مجلّد محراب كاملًا بين علامتَي تنصيص.
+    # ‏[T150، T152] وقبل الرابط سطرٌ سادس: أمرُ الأداة بمسار مجلّد محراب كاملًا بين علامتَي تنصيص.
     fix_cmd = lines[4] if len(lines) == 6 else ""
     if fix_cmd:
         lines = lines[:4] + lines[5:]
@@ -214,19 +217,30 @@ def outcome(r):
         ok = all(w in fix_ar for w in ("/opt", "deb", "rpm")) and all(w in fix_en for w in ("/opt", "deb", "rpm"))
         ok = ok and all("chrome-sandbox" in l and "root" in l for l in (lines[0], lines[2]))
         return "nosuid" if ok and not fix_cmd and "لا يكفي" not in fix_ar and "not enough" not in fix_en else "?"
+    # ‏[T152] مساعدٌ صالحٌ في مسارٍ فيه مسافة: علاجُه النقل، فلا يُقال «لا يكفي».
+    if "مسافة" in lines[0] and "has a space" in lines[2]:
+        ok = "الأرشيفُ سليم" in lines[0] and "the archive is fine" in lines[2] and "لا يكفي" not in fix_ar
+        if fix_cmd:  # منعُ AppArmor: ملفُّ الأداة لا يعبأ بالمسافة
+            return "space-tool" if ok and fix_cmd.endswith('/mihrab-sandbox-fix"') and "الإصلاح بالأمر أدناه" in fix_ar and "the fix tool below" in fix_en else "?"
+        ok = ok and "بلا مسافات" in fix_ar and "without spaces" in fix_en
+        moved = "أعِد المجلّد" in fix_ar and "mihrab-sandbox-fix" in fix_ar and "Move the folder back" in fix_en and "mihrab-sandbox-fix" in fix_en
+        return "?" if not ok else "space-moved" if moved else "space" if "mihrab-sandbox-fix" not in fix_ar + fix_en else "?"
     if not all(w in fix_ar for w in ("/opt", "deb", "rpm", "نقلُ هذا المجلّد لا يكفي")) \
             or not all(w in fix_en for w in ("/opt", "deb", "rpm", "moving this folder is not enough")):
         return "?"
     if not ("الأرشيفُ سليم" in lines[0] and "the archive is fine" in lines[2]):
         return "?"
-    # ‏[T150] ‏mihrab-sandbox-fix علاجُ منع AppArmor وحدَه، بالعربيّة والإنجليزيّة.
+    # ‏[T150، T152] ‏mihrab-sandbox-fix علاجٌ للمنعَين، بالعربيّة والإنجليزيّة، وحيث يرفض (‎/tmp‎) لا يُذكر.
     # ‏المسارُ مسارُ مجلّد محراب (‏‎…/app‎ في الاختبار، و‎/d/…‎ من sh على ويندوز)، وسطرا العلاج يشيران إليه «أدناه».
+    none = not fix_cmd and "أداة الإصلاح" not in fix_ar and "fix tool" not in fix_en
     tool = (re.fullmatch(r'  "/[^"]*/app/mihrab-sandbox-fix"', fix_cmd) is not None
             and "أداة الإصلاح بالأمر أدناه" in fix_ar and "the fix tool below" in fix_en)
     if "أوبنتو 24.04" in lines[0] and "Ubuntu 24.04" in lines[2]:
-        return "apparmor" if tool else "?"
+        return "apparmor" if tool else "apparmor-bare" if none else "?"
+    if "لا تنفع هنا: في مسار المجلّد مسافة" in fix_ar and "path has a space" in fix_en and not fix_cmd:
+        return "kernel-space" if "نظامُك يمنع" in lines[0] else "?"
     if "نظامُك يمنع" in lines[0] and "this system blocks" in lines[2]:
-        return "kernel" if not fix_cmd and "mihrab-sandbox-fix" not in fix_ar + fix_en and "fix tool" not in fix_en else "?"
+        return "kernel" if tool else "kernel-bare" if none else "?"
     return "?"
 
 
@@ -344,6 +358,48 @@ for label, sysvals, kw, want in CASES:
     logs[label] = log
     report(got == want, f"{label} ⇐ {want}", (got, r.returncode, r.stdout.strip()[-100:], r.stderr.strip()[-300:]))
 
+print("── (١أ) مجلّدٌ لا تصلح فيه الأداة، ومسافةٌ في المسار [T152]")
+
+
+def script_at(app_dir):
+    """الفحصُ من مجلّدٍ آخر لمحراب."""
+    for rel, text in (("mihrab", ELECTRON), ("bin/mihrab", ""), ("chrome-sandbox", "#!/bin/sh\n")):
+        put(os.path.join(app_dir, *rel.split("/")), text)
+    f = os.path.join(tmp, "script-%d" % len(os.listdir(tmp)))
+    put(f, SCRIPT.replace(T + "/app/bin/..", pathlib.Path(app_dir).as_posix() + "/bin/.."))
+    return f
+
+
+sp = script_at(os.path.join(tmp, "with space", "app"))
+for label, sysvals, kw, want in (
+        ("منعُ AppArmor ومساعدٌ صالحٌ ومسافة", AA, {"stat_out": GOOD}, "space-tool"),
+        ("منعُ النواة ومساعدٌ صالحٌ ومسافة", {"clone": "0"}, {"stat_out": GOOD}, "space"),
+        ("مسافةٌ وملفُّ AppArmor على محراب", AA, {"stat_out": GOOD, "aa": "mihrab-1 (unconfined)"}, "run"),
+        ("مسافةٌ ولا منع", {"restrict": "0"}, {"stat_out": GOOD}, "run"),
+        ("منعُ AppArmor ومساعدٌ بحسابك ومسافة: الأداةُ تصلح", AA, {"stat_out": "1000 755"}, "apparmor"),
+        ("منعُ النواة ومساعدٌ بحسابك ومسافة: الأداةُ ترفض ويُقال لماذا", {"clone": "0"}, {"stat_out": "1000 755"}, "kernel-space")):
+    r, log = run(sysvals, script=sp, **kw)
+    report(outcome(r) == want, f"{label} ⇐ {want}", (outcome(r), r.returncode, r.stderr.strip()[-400:]))
+if sys.platform.startswith("linux"):
+    hs = os.path.join(tmp, "with space", "app", "chrome-sandbox")
+    for sysvals, want in (({"clone": "0"}, "space-moved"), (AA, "space-tool")):
+        # رابطُ الأداة إلى نسختها ثمّ نُقل المجلّدُ إلى مسارٍ فيه مسافة
+        os.remove(hs)
+        os.symlink(os.path.join(APP, "chrome-sandbox"), hs)
+        r, log = run(sysvals, stat_out=GOOD, script=sp)
+        report(outcome(r) == want, f"رابطُ الأداة في مجلّدٍ نُقل إلى مسارٍ فيه مسافة ⇐ {want}", (outcome(r), r.stderr.strip()[-600:]))
+    for base in ("/tmp", "/var/tmp", "/dev/shm"):
+        shared = tempfile.mkdtemp(prefix="tar01-tmp-", dir=base)
+        # ‏‎/dev/shm‎ قد يكون noexec، فلا يُشغَّل منه محرابُ المزيَّف الذي يُسأل لمنع AppArmor.
+        for sub, sysvals, want in (("app", AA, "apparmor-bare"), ("app", {"clone": "0"}, "kernel-bare"), ("a b/app", {"clone": "0"}, "kernel-bare")):
+            if base == "/dev/shm" and sysvals is AA:
+                continue
+            r, log = run(sysvals, stat_out="1000 755", script=script_at(os.path.join(shared, *sub.split("/"))))
+            report(outcome(r) == want, f"وتحت ‎{base}‎ لا تُذكر الأداة ({sub}): ترفضه ⇐ {want}", (outcome(r), r.stderr.strip()[-400:]))
+        shutil.rmtree(shared, ignore_errors=True)
+else:
+    print("  ⏭  ‏‎/tmp‎ يُقاس على لينكس (CI)")
+
 print("── (١ب) بلا طرفيّة: إشعارٌ على سطح المكتب [T238]")
 r, log = run(AA, stat_out="1000 755", notify=True)
 body = "\n".join(log[log.index("notify-send") + 1:]) if "notify-send" in log else ""
@@ -365,12 +421,53 @@ r, log = run(AA, stat_out="1000 755", notify=True, display=False)
 report(outcome(r) == "apparmor" and "notify-send" not in log, "وبلا شاشة (‏DISPLAY وWAYLAND_DISPLAY فارغان) ⇐ لا إشعار", (outcome(r), log))
 r, log = run(AA, stat_out=GOOD, mnt="rw,nosuid", notify=True)
 report(outcome(r) == "nosuid" and "notify-send" in log, "وفي رسالة nosuid كذلك", (outcome(r), log))
+r, log = run({"clone": "0"}, stat_out=GOOD, notify=True, script=sp)
+report(outcome(r).startswith("space") and "notify-send" in log, "وفي رسالة المسافة كذلك", (outcome(r), log))
 r, log = run(AA, stat_out=GOOD, notify=True)
 report(outcome(r) == "run" and "notify-send" not in log, "ومحرابٌ يُفتح ⇐ لا إشعار", (outcome(r), log))
 if sys.platform.startswith("linux"):
     r, log = run(AA, stat_out="1000 755", notify=True, stderr_tty=True)
     report(r.returncode == 1 and LINK in r.stderr and "notify-send" not in log,
            "‏stderr طرفيّة (‏pty) ⇐ الرسالةُ أمامه، ولا إشعار", (r.returncode, log, r.stderr[-200:]))
+    report("Press Enter" not in r.stderr, "ومن طرفيّةٍ تُكتب فيها الأوامر: لا ينتظر Enter", r.stderr[-200:])
+
+    # ‏[T151] طرفيّةٌ فُتحت له وحدَها («Run as a Program» في أوبنتو 24.04) تُغلق حين يخرج: ينتظر Enter.
+    import pty
+    import select
+    put(os.path.join(tmp, "proc", "sys", *SYS["restrict"].split("/")), "1\n", 0o644)
+    # ومن حوّل الرسالةَ إلى ملفٍّ لا ينتظر: لا يرى ما يُطلب منه.
+    errf = os.path.join(tmp, "stderr.txt")
+    pid, fd = pty.fork()
+    if not pid:
+        os.dup2(os.open(errf, os.O_WRONLY | os.O_CREAT, 0o644), 2)
+        os.execve(SH, [SH, SCRIPT_FILE], {"PATH": FAKE, "FAKE_STAT": "1000 755", "FAKE_MNT": "rw", "FAKE_AA": "unconfined", "FAKE_AA_ERR": "", "HOME": HOME})
+    end, gone = time.monotonic() + 10, 0
+    while not gone and time.monotonic() < end:
+        time.sleep(0.05)
+        gone = os.waitpid(pid, os.WNOHANG)[0]
+    if not gone:
+        os.write(fd, b"\n")
+        os.waitpid(pid, 0)
+    os.close(fd)
+    report(bool(gone) and LINK in open(errf, encoding="utf-8").read(), "ورسالةٌ محوَّلةٌ إلى ملفّ: يخرج ولا ينتظر Enter", gone)
+    pid, fd = pty.fork()
+    if not pid:
+        os.execve(SH, [SH, SCRIPT_FILE], {"PATH": FAKE, "FAKE_STAT": "1000 755", "FAKE_MNT": "rw", "FAKE_AA": "unconfined", "FAKE_AA_ERR": "", "HOME": HOME})
+    out, end = b"", time.monotonic() + 20
+    while b"Press Enter to close" not in out and time.monotonic() < end:
+        try:
+            out += os.read(fd, 4096) if select.select([fd], [], [], 0.2)[0] else b""
+        except OSError:
+            break
+    time.sleep(0.2)
+    waits = os.waitpid(pid, os.WNOHANG)[0] == 0
+    code = None
+    if waits:
+        os.write(fd, b"\n")
+        code = os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1])
+    os.close(fd)
+    said = out.decode("utf-8", "replace")
+    report(waits and code == 1 and LINK in said and "اضغط Enter" in said, "وطرفيّةٌ فُتحت له وحدَه: الرسالةُ تبقى حتى Enter، ثمّ 1", (waits, code, said[-300:]))
 else:
     print("  ⏭  ‏stderr طرفيّةً (‏pty) يُقاس على لينكس (CI)")
 

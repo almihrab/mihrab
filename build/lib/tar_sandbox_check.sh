@@ -1,6 +1,6 @@
 # ‏[TAR-01] قبل تشغيل محراب من أرشيف tar: هل يُفتح هنا بحاجزه؟ يُدرَج في نسخة الأرشيف من bin/mihrab وحدَها
 # بعد سطر `ELECTRON=` (‏`stage_linux_tar` في build/package_assets.sh)، فحزمتا deb وrpm بلا هذا. والملفُّ التنفيذيّ
-# ‏`mihrab` في أعلى المجلّد لا يمرّ به: يُفتح منه مباشرةً فيطبع كروميوم رسالتَه هو (‏SUID sandbox helper).
+# ‏`mihrab` نفسُه لا يمرّ به: يُفتح منه مباشرةً فيطبع كروميوم رسالتَه هو (‏SUID sandbox helper).
 #
 # كروميوم يعزل المُصيِّرَ بمساحات أسماء المستخدم، فإن منعتها النواةُ لجأ إلى `chrome-sandbox`، ولا يقبله إلّا ملكًا
 # لـroot ببتّ setuid. وما يُفكّ بحساب المستخدم لا يكون كذلك، فيخرج محرابٌ: و`cli.js` يفصله عن الطرفيّة
@@ -10,7 +10,8 @@
 #   - النواةُ تمنع: ‏apparmor_restrict_unprivileged_userns=1 (أوبنتو 24.04)، أو unprivileged_userns_clone=0،
 #     أو max_user_namespaces=0. والملفُّ الغائب لا يمنع.
 #   - و`chrome-sandbox` لا يصلح: اختبارُ كروميوم (مالكُه root، وفيه بتُّ setuid، وينفّذه الآخرون)، وفوقه ألّا
-#     يكون على نظام ملفّاتٍ بـnosuid (النواةُ تُسقط البتَّ هناك). وبلا `findmnt` لا يُسأل عن nosuid.
+#     يكون على نظام ملفّاتٍ بـnosuid (النواةُ تُسقط البتَّ هناك)، وبلا `findmnt` لا يُسأل عنه، ولا يكون في مسار المجلّد
+#     مسافة [T152].
 #   - ولمنع AppArmor وحدَه: لا ملفَّ AppArmor على محراب (ملفٌّ يحمله يسمح بالمساحات). يُسأل محرابٌ نفسُه عن ملفّه، فهو ما
 #     ينفّذه النظامُ بملفّه لا هذه الصَّدَفة: ‏«unconfined» بلا ملفّ ⇐ يقف. وجوابٌ فارغ (‏AppArmor مطفأٌ فلا
 #     يمنع شيئًا، أو لم يُقرأ) ⇐ يمضي: الشكُّ لا يحبس أحدًا.
@@ -22,7 +23,7 @@
 # صَدَفةُ POSIX (‏dash): ‏bin/mihrab يبدأ بـ`#!/usr/bin/env sh`. والقراءةُ بـ`read` لا `cat`: بلا عمليّة، وملفٌّ غائب
 # بلا رسالة.
 _mihrab_is() { _mihrab_v=; { read -r _mihrab_v < "$1"; } 2>/dev/null; [ "$_mihrab_v" = "$2" ]; }
-# ‏[T238] ومن شغّله بلا طرفيّة (من مدير الملفّات بـ«Run as a Program»، أو من اختصار ‎.desktop‎ يشير إلى bin/mihrab)
+# ‏[T238] ومن شغّله بلا طرفيّة (من اختصار ‎.desktop‎ يشير إلى bin/mihrab، أو مديرِ ملفّاتٍ لا يفتح له طرفيّة)
 # لا يرى stderr: فإشعارٌ على سطح المكتب إن وُجد notify-send. وفي الخلفيّة: إشعارٌ بلا خادم إشعاراتٍ قد ينتظر ناقلَ
 # الجلسة، والخروجُ لا ينتظره. ومن طرفيّةٍ فالرسالةُ أمامه فلا إشعار، وبلا شاشةٍ (‏DISPLAY وWAYLAND_DISPLAY فارغان:
 # سكربتٌ أو ‏ssh) لا يراه أحدٌ فلا إشعار.
@@ -36,6 +37,16 @@ _mihrab_notify() {
 	notify-send -u critical -a محراب "لا يُفتح محرابٌ من هذا المجلّد" "السببُ والعلاجُ في صفحة التنزيل، أو شغّل bin/mihrab في الطرفيّة لترى الرسالةَ كاملة.
 Mihrab cannot start from this folder: see the download page, or run bin/mihrab in a terminal for details.
 @@download_page@@#first-run-linux" >/dev/null 2>&1 &
+}
+# ‏[T151] و«Run as a Program» في «الملفّات» على أوبنتو 24.04 يفتح طرفيّةً تُغلق حين يخرج، فلا تُقرأ الرسالة: ينتظر ضغطةَ Enter حيث
+# هو قائدُ جلسة الطرفيّة (الحقلُ السادس في stat)، أي فُتحت له وحدَه، لا حيث كُتب فيها الأمر.
+_mihrab_stop() {
+	_mihrab_notify
+	if [ -t 0 ] && [ -t 2 ] && { read -r _ _ _ _ _ _mihrab_sid _ < "/proc/$$/stat"; } 2>/dev/null && [ "$_mihrab_sid" = "$$" ]; then
+		printf '\n%s\n%s\n' "اضغط Enter لإغلاق النافذة." "Press Enter to close this window." >&2
+		read -r _ || :
+	fi
+	exit 1
 }
 _mihrab_check=
 [ -z "${MIHRAB_SKIP_SANDBOX_CHECK-}" ] && _mihrab_check=1
@@ -103,6 +114,9 @@ if [ -n "$_mihrab_why" ]; then
 	_mihrab_helper="$VSCODE_PATH/chrome-sandbox"
 	_mihrab_ok=
 	_mihrab_nosuid=
+	_mihrab_space=
+	# ‏المسارُ الحقيقيّ: ‏‎$VSCODE_PATH‎ ‎…/bin/..‎، وهو ما يُطبع ويُفحص.
+	_mihrab_dir="$(cd "$VSCODE_PATH" 2>/dev/null && pwd -P)"
 	# ‏`%u %a`: ‏«0 4755». بتُّ setuid في الخانة الأولى (4–7)، وتنفيذُ الآخرين في الأخيرة (فرديّة). وبلا setuid
 	# ثلاثةُ أرقامٍ لا أربعة.
 	case "$(stat -L -c '%u %a' "$_mihrab_helper" 2>/dev/null)" in
@@ -110,6 +124,10 @@ if [ -n "$_mihrab_why" ]; then
 	esac
 	if [ -n "$_mihrab_ok" ] && command -v findmnt >/dev/null 2>&1; then
 		case ",$(findmnt -n -o OPTIONS -T "$_mihrab_helper" 2>/dev/null)," in *,nosuid,*) _mihrab_ok= _mihrab_nosuid=1 ;; esac
+	fi
+	# ‏[T152] وكروميوم يقطع أمرَ المساعد عند المسافة («failed to execvp»)، فلا ينفع مساعدٌ صالحٌ في مسارٍ هي فيه.
+	if [ -n "$_mihrab_ok" ]; then
+		case "$_mihrab_dir" in *' '*) _mihrab_ok= _mihrab_space=1 ;; esac
 	fi
 	if [ -z "$_mihrab_ok" ] && [ "$_mihrab_why" = apparmor ]; then
 		# ‏«unconfined» بلا ملفّ، و«اسم (unconfined)» أو «اسم (enforce)» بملفّ يحمله محراب. ومع تكديس LSM
@@ -120,7 +138,7 @@ if [ -n "$_mihrab_why" ]; then
 		esac
 	fi
 	if [ -z "$_mihrab_ok" ]; then
-		# بالعربيّة سطرين ثمّ بالإنجليزيّة سطرين (ولمنع AppArmor بعدها أمرُ الأداة سطرًا [T150])، والرابطُ وحدَه آخرًا: طرفيّةٌ بلا اتّجاه تُفسد السطرَ المختلط.
+		# بالعربيّة سطرين ثمّ بالإنجليزيّة سطرين (وبعدها أمرُ الأداة سطرًا حيث تصلح [T150، T152])، والرابطُ وحدَه آخرًا: طرفيّةٌ بلا اتّجاه تُفسد السطرَ المختلط.
 		# والمساعدُ الصالحُ على قرصٍ بـnosuid عيبُه غيرُ عيب الأرشيف المفكوك بحسابك، فله سببُه، ولا يُقال فيه إنّ
 		# نقلَ المجلّد لا يكفي: علاجُه قرصٌ بلا nosuid.
 		if [ -n "$_mihrab_nosuid" ]; then
@@ -129,31 +147,66 @@ if [ -n "$_mihrab_why" ]; then
 			echo "Mihrab cannot start from this folder (the archive is fine): its chrome-sandbox is owned by root with the setuid bit as required, but the filesystem it is on is mounted nosuid, so the bit is ignored." >&2
 			echo "Extract the archive into /opt (or onto another disk without nosuid) as root with the command on the download page, or install the deb or rpm:" >&2
 			echo "@@download_page@@#first-run-linux" >&2
-			_mihrab_notify
-			exit 1
+			_mihrab_stop
+		fi
+		# ‏[T150، T152] وعلاجٌ ثالثٌ في المجلّد نفسِه: ‏mihrab-sandbox-fix يكتب لمحراب هنا ملفَّ AppArmor، أو نسخةَ المساعد
+		# للمدير حيث تمنع النواةُ نفسُها. ولا يُذكر حيث يرفض: مجلّدٌ يكتب فيه كلُّ أحد، ومسافةٌ مع منع النواة (ويُقال ذلك).
+		_mihrab_fix="$_mihrab_dir/mihrab-sandbox-fix"
+		_mihrab_no_ar= _mihrab_no_en=:
+		case "$_mihrab_dir/" in /tmp/* | /var/tmp/* | /dev/shm/*) _mihrab_fix= ;; esac
+		case "$_mihrab_why:$_mihrab_dir" in
+			kernel:*' '*)
+				[ -z "$_mihrab_fix" ] || {
+					_mihrab_no_ar=" وأداةُ الإصلاح mihrab-sandbox-fix لا تنفع هنا: في مسار المجلّد مسافة، فانقله إلى مسارٍ بلا مسافات إن أردتَها."
+					_mihrab_no_en=". The fix tool, mihrab-sandbox-fix, does not help here because the folder's path has a space; to use it, move the folder to a path without spaces:"
+				}
+				_mihrab_fix= ;;
+		esac
+		if [ -n "$_mihrab_space" ]; then
+			echo "لا يُفتح محرابٌ من هذا المجلّد، والأرشيفُ سليم: في مساره مسافة، ولا يعمل chrome-sandbox من مسارٍ فيه مسافة." >&2
+			_mihrab_en="Mihrab cannot start from this folder (the archive is fine): its path has a space, and chrome-sandbox does not work from such a path."
+			if [ -L "$_mihrab_helper" ] && [ "$_mihrab_why" = kernel ]; then
+				# وضعته الأداةُ ثمّ نُقل المجلّد: النسخةُ لمساره القديم.
+				echo "أعِد المجلّدَ إلى مسارٍ بلا مسافات، ثمّ شغّل فيه أداةَ الإصلاح mihrab-sandbox-fix. والرابطُ في آخر الرسالة." >&2
+				echo "$_mihrab_en" >&2
+				echo "Move the folder back to a path without spaces, then run the fix tool, mihrab-sandbox-fix, there. Details:" >&2
+			elif [ -n "$_mihrab_fix" ]; then
+				echo "أبقِه مكانَه بأداة الإصلاح بالأمر أدناه، أو فُكَّ الأرشيفَ في /opt بالأمر في صفحة التنزيل، أو ثبّت حزمةَ deb أو rpm. والرابطُ في آخر الرسالة." >&2
+				echo "$_mihrab_en" >&2
+				echo "Extract the archive into /opt with the command on the download page, or install the deb or rpm, or keep it where it is by running the fix tool below:" >&2
+				echo "  \"$_mihrab_fix\"" >&2
+			else
+				echo "انقله بصلاحيّة المدير إلى مسارٍ بلا مسافات، أو فُكَّ الأرشيفَ في /opt بالأمر في صفحة التنزيل، أو ثبّت حزمةَ deb أو rpm. والرابطُ في آخر الرسالة." >&2
+				echo "$_mihrab_en" >&2
+				echo "Move it as root to a path without spaces, or extract the archive into /opt with the command on the download page, or install the deb or rpm:" >&2
+			fi
+			echo "@@download_page@@#first-run-linux" >&2
+			_mihrab_stop
 		fi
 		if [ "$_mihrab_why" = apparmor ]; then
 			echo "لا يُفتح محرابٌ من مجلّدٍ فككتَه بحسابك، والأرشيفُ سليم: أوبنتو 24.04 يمنع وسيلةَ الحماية التي يعتمد عليها، وبديلُها chrome-sandbox لا يعمل إلّا إذا ملكه المدير (root)." >&2
 		else
 			echo "لا يُفتح محرابٌ من مجلّدٍ فككتَه بحسابك، والأرشيفُ سليم: نظامُك يمنع وسيلةَ الحماية التي يعتمد عليها، وبديلُها chrome-sandbox لا يعمل إلّا إذا ملكه المدير (root)." >&2
 		fi
-		# ‏[T150] ولمنع AppArmor علاجٌ ثالثٌ في المجلّد نفسِه: ‏mihrab-sandbox-fix يكتب لمحراب هنا ملفَّ AppArmor. ولا
-		# يُذكر لمنع النواة: ليس فيها ملفٌّ يسمح.
 		if [ "$_mihrab_why" = apparmor ]; then
+			_mihrab_en="Ubuntu 24.04 blocks"
+		else
+			_mihrab_en="this system blocks"
+		fi
+		_mihrab_say_en() { echo "Mihrab cannot start from a folder you extracted yourself (the archive is fine): $_mihrab_en the sandbox it relies on, and its fallback, chrome-sandbox, works only when owned by root with the setuid bit." >&2; }
+		if [ -n "$_mihrab_fix" ]; then
 			# والأمرُ سطرًا وحدَه بمساره كاملًا بين علامتَي تنصيص: في سطرٍ عربيٍّ يقلبه اتّجاهُ الطرفيّة (‎x/.‎)، ومن شغّل
-			# bin/mihrab من مجلّدٍ آخر لا يعرف أين «هنا». و‎pwd -P‎ لأنّ ‎$VSCODE_PATH‎ ‎…/bin/..‎.
-			_mihrab_fix="$(cd "$VSCODE_PATH" 2>/dev/null && pwd -P)/mihrab-sandbox-fix"
+			# bin/mihrab من مجلّدٍ آخر لا يعرف أين «هنا».
 			echo "فُكَّ الأرشيفَ في /opt بصلاحيّة المدير بالأمر في صفحة التنزيل (نقلُ هذا المجلّد لا يكفي)، أو ثبّت حزمةَ deb أو rpm، أو أبقِه مكانَه بأداة الإصلاح بالأمر أدناه. والرابطُ في آخر الرسالة." >&2
-			echo "Mihrab cannot start from a folder you extracted yourself (the archive is fine): Ubuntu 24.04 blocks the sandbox it relies on, and its fallback, chrome-sandbox, works only when owned by root with the setuid bit." >&2
+			_mihrab_say_en
 			echo "Extract the archive into /opt as root with the command on the download page (moving this folder is not enough), or install the deb or rpm, or keep it where it is by running the fix tool below:" >&2
 			echo "  \"$_mihrab_fix\"" >&2
 		else
-			echo "فُكَّ الأرشيفَ في /opt بصلاحيّة المدير بالأمر في صفحة التنزيل (نقلُ هذا المجلّد لا يكفي)، أو ثبّت حزمةَ deb أو rpm. والرابطُ في آخر الرسالة." >&2
-			echo "Mihrab cannot start from a folder you extracted yourself (the archive is fine): this system blocks the sandbox it relies on, and its fallback, chrome-sandbox, works only when owned by root with the setuid bit." >&2
-			echo "Extract the archive into /opt as root with the command on the download page (moving this folder is not enough), or install the deb or rpm:" >&2
+			echo "فُكَّ الأرشيفَ في /opt بصلاحيّة المدير بالأمر في صفحة التنزيل (نقلُ هذا المجلّد لا يكفي)، أو ثبّت حزمةَ deb أو rpm.$_mihrab_no_ar والرابطُ في آخر الرسالة." >&2
+			_mihrab_say_en
+			echo "Extract the archive into /opt as root with the command on the download page (moving this folder is not enough), or install the deb or rpm$_mihrab_no_en" >&2
 		fi
 		echo "@@download_page@@#first-run-linux" >&2
-		_mihrab_notify
-		exit 1
+		_mihrab_stop
 	fi
 fi

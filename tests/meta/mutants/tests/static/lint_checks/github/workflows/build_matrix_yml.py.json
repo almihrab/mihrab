@@ -74,8 +74,8 @@
     "guardFile": "tests/static/lint_checks/github/workflows/build_matrix_yml.py",
     "guard": "python tests/static/lint_patchers.py --module github.workflows.build_matrix_yml",
     "file": ".github/workflows/build-matrix.yml",
-    "old": "    timeout-minutes: 20\n",
-    "new": "    timeout-minutes: 20\n    continue-on-error: true\n",
+    "old": "    timeout-minutes: 60\n",
+    "new": "    timeout-minutes: 60\n    continue-on-error: true\n",
     "expect": "مشروطةٌ أو لا تُفشِل",
     "why": "[T361] مُصابٌ ناجٍ على لينكس لا يُحمِّر السير."
   },

@@ -35,6 +35,10 @@ bin/mihrab يفتحه نصًّا في «الملفّات».
 الحماية التي يعتمد عليها. والإذنُ لهذا المسار لا لمحراب نفسِه: ما وُضع مكانَه بعدُ ناله، وما يشغّله
 محرابٌ (كطرفيّته وإضافاته) يناله كذلك، كما كان لكلّ برنامجٍ على أوبنتو 22.04.
 
+وبلا طرفيّة: انقر الأداةَ بالزرّ الأيمن ثمّ «Run as a Program» (أو ما يقابله بلغة نظامك)، فتُطلب كلمةُ
+المرور في طرفيّةٍ تُفتح أو في نافذة، بحسب نظامك. وحيث لا طرفيّةَ تأتيك النتيجةُ إشعارًا إن كان نظامُك
+يعرض الإشعارات.
+
 وللإصدار الأحدث أغلق محرابًا، ثمّ شغّل هذا من هذا المجلّد، وضع اسمَ الأرشيف الجديد في التنزيلات مكانَ
 NEW-ARCHIVE.tar.gz. فيحلّ الجديدُ محلَّ القديم هنا ويبقى الإذن:
 
@@ -45,6 +49,11 @@ NEW-ARCHIVE.tar.gz. فيحلّ الجديدُ محلَّ القديم هنا و�
 وقبل حذف المجلّد أو نقله أزِل إذنَه بهذا، ثمّ شغّل الأداةَ من مكانه الجديد إن نقلتَه:
 
   ./mihrab-sandbox-fix --remove
+
+وعلى نظامٍ آخر تمنع نواتُه تلك الوسيلةَ (تقول لك رسالةُ bin/mihrab «نظامُك يمنع») تضع الأداةُ بدلَ
+ذلك نسخةً من chrome-sandbox يملكها المدير في /usr/local/lib/mihrab. فهناك شغّلها ثانيةً بعد كلّ
+إصدارٍ أحدث، ولا تصلح في مسارٍ فيه مسافة. وأمرُ الإزالة نفسُه يحذف النسخة، فشغّله كذلك قبل حذف
+المجلّد أو نقله.
 
 والشرحُ كاملًا، والتحقّقُ من بصمة الأرشيف قبل فكّه:
 
@@ -77,6 +86,10 @@ path use the sandbox it relies on. The permission is for the path, not for Mihra
 its place gets it, and programs Mihrab starts (such as its terminal and extensions) get it too, as every
 program did on Ubuntu 22.04.
 
+Without a terminal: right-click the tool, then "Run as a Program". You are asked for the password in a
+terminal that opens or in a window, depending on your system. Where there is no terminal, the result
+arrives as a notification, if your system shows them.
+
 For a newer release, close Mihrab, then run this from this folder, with the name of the new archive in
 your Downloads folder in place of NEW-ARCHIVE.tar.gz. The new release replaces this one here and the
 permission stays:
@@ -90,6 +103,11 @@ Before deleting or moving the folder, remove its permission with this, then run 
 new place if you moved it:
 
   ./mihrab-sandbox-fix --remove
+
+On another system whose kernel blocks that sandbox (bin/mihrab says "this system blocks"), the tool puts
+a root-owned copy of chrome-sandbox in /usr/local/lib/mihrab instead. There, run it again after every
+newer release, and keep the folder on a path without spaces. ./mihrab-sandbox-fix --remove removes the
+copy too: run it before deleting or moving the folder.
 
 Full steps, and how to verify the archive's checksum first:
 

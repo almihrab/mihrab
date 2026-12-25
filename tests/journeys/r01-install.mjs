@@ -1,5 +1,5 @@
 // ‏r01 التثبيت [UXJ-01]: المبتدئةُ تريد محرابًا على جهازها. وما يُفعل بأمرٍ من النظام بدلَ الفأرة مذكورٌ في README.
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -275,7 +275,7 @@ async function linuxTarOpt(step, { desktop, installer, installed }) {
   const did = "تشغيلُ أمر الصفحة نفسِه في الطرفيّة من ملفّ، بدلَ لصقه (‏sudo على العدّاء بلا كلمة مرور)";
 
   /** يشغّل bin/mihrab من مجلّدٍ في طرفيّة، وينتظر أن يرفض: يخرج بـ1 ويطبع السببَ والعلاجَ والرابط، ولا يبدأ محراب. */
-  const refused = async (s, dir, tag) => {
+  const refused = async (s, dir, tag, [ar, en] = ["أوبنتو 24.04", "Ubuntu 24.04"]) => {
     const bin = join(dir, "bin", basename(installed)), log = join(work, `${tag}.log`), done = join(work, `${tag}.rc`);
     await term("130x20+0+0", `echo "\\$ ${bin}"; ${bin} 2>&1 | tee ${log}; echo \${PIPESTATUS[0]} > ${done}.tmp; mv ${done}.tmp ${done}; sleep 12`);
     await until("خروج محراب", () => existsSync(done), 60000, 500);
@@ -283,7 +283,7 @@ async function linuxTarOpt(step, { desktop, installer, installed }) {
     const lines = said.trim().split("\n");
     // بالعربيّة السببُ والعلاج، ثمّ بالإنجليزيّة، ثمّ أمرُ ‎mihrab-sandbox-fix‎ بمسار المجلّد [T150]، والرابطُ وحدَه آخرًا
     // ‏(‏build/lib/tar_sandbox_check.sh).
-    if (rc !== "1" || lines.length !== 6 || lines[5] !== page.link || !lines[0].includes("أوبنتو 24.04") || !lines[2].includes("Ubuntu 24.04")
+    if (rc !== "1" || lines.length !== 6 || lines[5] !== page.link || !lines[0].includes(ar) || !lines[2].includes(en)
         || !lines[1].includes("/opt") || !lines[3].includes("/opt") || lines[4] !== `  "${dir}/mihrab-sandbox-fix"`)
       throw new Error(`خرج بـ${rc} وطبع: ${said.slice(-800)}`);
     const started = run("pgrep", ["-af", `^${join(dir, basename(installed))}( |$)`], { ok: [0, 1] });
@@ -292,12 +292,36 @@ async function linuxTarOpt(step, { desktop, installer, installed }) {
     await sleep(1500); // الطرفيّةُ مفتوحةٌ في الصورة
   };
   const TOP = basename(UNZIPPED.linux); // المجلّدُ الذي في أعلى الأرشيف [T153]
-  const mine = join(work, TOP), moved = "/opt/mihrab-ux-moved";
+  /** معرّفاتُ المساحات الثلاث. تُقرأ بالمدير: العمليّةُ المعزولة لا يتتبّعها مالكُها. وما لا يشبه ‎net:[رقم]‎ خطأ، لا مساحةٌ أخرى. */
+  const spaces = pid => {
+    const out = run("sudo", ["readlink", ...["net", "pid", "user"].map(k => `/proc/${pid}/ns/${k}`)]).split("\n");
+    const [net, pidNs, user] = out;
+    if (!/^net:\[\d+\]$/.test(net) || !/^pid:\[\d+\]$/.test(pidNs) || !/^user:\[\d+\]$/.test(user) || out.length !== 3)
+      throw new Error(`قراءةُ مساحات ${pid} غيرُ مفهومة: ${out.join(" | ")}`);
+    return { net, pid: pidNs, user };
+  };
+  /** حاجزُ chrome-sandbox على كلّ مُصيِّر: مساحتا pid وnet غيرُ مساحتنا، ومساحةُ المستخدم مساحتُنا، ومرشّحُ Seccomp. */
+  const suidSandboxed = (s, renderers, more) => {
+    const ours = spaces(process.pid);
+    const seen = renderers.map(pid => {
+      const status = readFileSync(`/proc/${pid}/status`, "utf8");
+      return { pid, seccomp: (status.match(/^Seccomp:\s*(\d+)$/m) || [])[1], ...spaces(pid) };
+    });
+    console.log(JSON.stringify({ ...more, ours, renderers: seen }));
+    s.did(`قراءةُ ‎/proc‎ لـ${seen.length} مُصيِّر`);
+    const bad = seen.filter(r => r.seccomp !== "2" || r.net === ours.net || r.pid === ours.pid || r.user !== ours.user);
+    if (bad.length) throw new Error(`مُصيِّراتٌ بلا حاجز chrome-sandbox: ${JSON.stringify(bad)}، ومساحاتُنا ${JSON.stringify(ours)}`);
+  };
+  // في البيت كما يفكّه المستخدم، لا في ‎/tmp‎: هناك ترفض الأداةُ أن تعمل، فلا تذكرها الرسالة [T152].
+  const mineRoot = join(homedir(), "mihrab-ux-mine");
+  const mine = join(mineRoot, TOP), moved = "/opt/mihrab-ux-moved";
 
   await step("user-folder", { goal: "أن تفتح محرابًا من مجلّدٍ فككتَ فيه الأرشيفَ بحسابك", expect: "لا يُفتح، وتقول الطرفيّةُ لماذا بالعربيّة ثمّ بالإنجليزيّة، وأين أمرُ ‎/opt‎ في صفحة التنزيل برابطه" }, async s => {
     // ما يفعله من لم يقرأ الصفحة: يفكّ الأرشيفَ في مجلّدٍ له ويشغّل bin/mihrab. ‏chrome-sandbox فيه ملكُه بلا setuid.
-    run("tar", ["-xzf", installer, "-C", work]);
-    s.did(`فكُّ الأرشيف بحساب المستخدم في ${work}، ثمّ bin/mihrab منه في الطرفيّة`);
+    if (existsSync(mineRoot)) throw new Error(`${mineRoot} قبل الفكّ`);
+    mkdirSync(mineRoot);
+    run("tar", ["-xzf", installer, "-C", mineRoot]);
+    s.did(`فكُّ الأرشيف بحساب المستخدم في ${mineRoot}، ثمّ bin/mihrab منه في الطرفيّة`);
     await refused(s, mine, "user");
   });
   await step("user-folder-moved", { goal: "أن تنقل المجلّدَ نفسَه إلى ‎/opt‎ بدل أمر الصفحة", expect: "لا يُفتح كذلك، والرسالةُ نفسُها: النقلُ لا يجعل chrome-sandbox للمدير" }, async s => {
@@ -305,7 +329,7 @@ async function linuxTarOpt(step, { desktop, installer, installed }) {
     if (existsSync(moved)) throw new Error(`${moved} قبل النقل`);
     run("sudo", ["mv", mine, moved]);
     s.did(`sudo mv ${mine} ${moved}، ثمّ bin/mihrab منه في الطرفيّة`);
-    try { await refused(s, moved, "moved"); } finally { run("sudo", ["rm", "-rf", moved]); }
+    try { await refused(s, moved, "moved"); } finally { run("sudo", ["rm", "-rf", moved]); rmSync(mineRoot, { recursive: true, force: true }); }
   });
   // ‏[T150] العلاجُ الثالث في المجلّد نفسِه: ‏mihrab-sandbox-fix يكتب لمحراب هناك ملفَّ AppArmor. والمسارُ في البيت كما
   // يفكّه المستخدم (الأداةُ ترفض ما تحت ‎/tmp‎: يكتب فيه غيرُه)، عربيٌّ وآخرُه mihrab-linux-x64/mihrab كما يعرفه `PROCESS` في
@@ -362,6 +386,42 @@ async function linuxTarOpt(step, { desktop, installer, installed }) {
     if (rc !== "0" || profiles()) throw new Error(`‏--remove خرج بـ${rc}، وبقي ${profiles()}`);
     try { await refused(s, fixed, "unfixed"); } finally { rmSync(fixedRoot, { recursive: true, force: true }); }
   });
+  // ‏[T152] نواةٌ تمنع المساحاتِ بغير AppArmor (دبيان المقوّاة): يُصنع المنعُ على العدّاء بـ‎max_user_namespaces=0‎، ويُعاد بعدها.
+  await step("user-folder-fix-kernel", { goal: "أن تفتحه من مجلّدك حيث تمنع النواةُ نفسُها، بالأداة نفسِها، ثمّ تزيل ما وضعته", expect: "الرسالةُ تقول «نظامُك يمنع» وتذكر الأداة، وبعدها يُفتح محرابٌ بحاجز chrome-sandbox من نسخةٍ للمدير، و‎--remove‎ يحذفها ويعيد الملفّ" }, async s => {
+    const MAX = "/proc/sys/user/max_user_namespaces", was = readFileSync(MAX, "utf8").trim();
+    const LIB = "/usr/local/lib/mihrab", helper = join(fixed, "chrome-sandbox"), app = join(fixed, basename(installed));
+    run("sudo", ["sysctl", "-w", "user.max_user_namespaces=0"]);
+    try {
+      mkdirSync(fixedRoot, { recursive: true });
+      run("tar", ["-xzf", installer, "-C", fixedRoot]);
+      s.did(`user.max_user_namespaces=0، وفكُّ الأرشيف في ${fixedRoot}، ثمّ bin/mihrab، ثمّ ./mihrab-sandbox-fix`);
+      await refused(s, fixed, "kernel", ["نظامُك يمنع", "this system blocks"]);
+      const rc = await fixRun("fix-kernel", "");
+      const copy = realpathSync(helper), owner = run("stat", ["-c", "%U:%G %a", copy]);
+      if (rc !== "0" || !copy.startsWith(LIB + "/") || owner !== "root:root 4755") throw new Error(`الأداةُ خرجت بـ${rc}، وchrome-sandbox ‏${copy} ‏${owner}`);
+      const own = join(work, "kernel-profile"), bin = join(fixed, "bin", basename(installed));
+      await term("130x20+0+0", `echo "\\$ ${bin}"; ${bin} --user-data-dir=${own} --extensions-dir=${own}-ext 2>&1; sleep 5`);
+      await desktop.opened();
+      const renderers = run("pgrep", ["-f", `^${app} .*--type=renderer`], { ok: [0, 1] }).split("\n").filter(Boolean);
+      if (!renderers.length) throw new Error("لا مُصيِّرَ لمحراب من المجلّد");
+      suidSandboxed(s, renderers, { max_user_namespaces: 0 });
+      s.did("Alt+F4، ثمّ ./mihrab-sandbox-fix --remove"); await desktop.close("alt", "f4");
+      const off = await fixRun("unfix-kernel", "--remove");
+      if (off !== "0" || existsSync(LIB) || !lstatSync(helper).isFile()) throw new Error(`‏--remove خرج بـ${off}، و${LIB} ‏${existsSync(LIB) ? "باقٍ" : "محذوف"}`);
+    } finally {
+      // كلٌّ وحدَه: فشلُ واحدٍ لا يمنع ما بعده، وأوّلُها يعيد النواةَ كما كانت وإلّا فسدت الخطواتُ بعدها.
+      const failed = [];
+      for (const undo of [
+        () => { run("sudo", ["sysctl", "-w", `user.max_user_namespaces=${was}`]);
+          const now = readFileSync(MAX, "utf8").trim(); if (now !== was) throw new Error(`${MAX} بقي ${now} لا ${was}`); },
+        () => run("pkill", ["-9", "-f", `^${app}( |$)`], { ok: [0, 1] }),
+        () => run("sudo", ["rm", "-rf", LIB]),
+        () => rmSync(fixedRoot, { recursive: true, force: true }),
+      ]) try { undo(); } catch (e) { failed.push(e.message); }
+      if (failed.length) console.error(`لم يُعَد ما قبل الخطوة: ${failed.join(" | ")}`);
+      if (readFileSync(MAX, "utf8").trim() !== was) throw new Error(failed.join(" | "));
+    }
+  });
   await step("opt-install", { goal: "أن تضع الأرشيفَ في ‎/opt‎ بأمر صفحة التنزيل", expect: "الطرفيّةُ تنتهي بلا خطأ، و‎/opt/mihrab‎ كلُّه للمدير لا يكتب فيه حسابُ المستخدم، و‎chrome-sandbox‎ للمدير ببتّ setuid" }, async s => {
     // عدّاءٌ جديد: لا تثبيتَ قبله يجعل الخطوةَ تنجح.
     if (existsSync("/opt/mihrab") || existsSync("/opt/mihrab.new")) throw new Error("في ‎/opt‎ محرابٌ قبل التثبيت");
@@ -397,23 +457,7 @@ async function linuxTarOpt(step, { desktop, installer, installed }) {
     if (off.length) throw new Error(`عمليّاتٌ بحاجزٍ مطفأ: ${off.map(l => l.slice(0, 200)).join(" | ")}`);
     const renderers = all.filter(l => l.includes("--type=renderer")).map(l => l.split(" ")[0]);
     if (!renderers.length) throw new Error(`لا مُصيِّر. العمليّات: ${all.map(l => l.slice(0, 120)).join(" | ")}`);
-    /** معرّفاتُ المساحات الثلاث. تُقرأ بالمدير: العمليّةُ المعزولة لا يتتبّعها مالكُها. وما لا يشبه ‎net:[رقم]‎ خطأ، لا مساحةٌ أخرى. */
-    const spaces = pid => {
-      const out = run("sudo", ["readlink", ...["net", "pid", "user"].map(k => `/proc/${pid}/ns/${k}`)]).split("\n");
-      const [net, pidNs, user] = out;
-      if (!/^net:\[\d+\]$/.test(net) || !/^pid:\[\d+\]$/.test(pidNs) || !/^user:\[\d+\]$/.test(user) || out.length !== 3)
-        throw new Error(`قراءةُ مساحات ${pid} غيرُ مفهومة: ${out.join(" | ")}`);
-      return { net, pid: pidNs, user };
-    };
-    const ours = spaces(process.pid);
-    const seen = renderers.map(pid => {
-      const status = readFileSync(`/proc/${pid}/status`, "utf8");
-      return { pid, seccomp: (status.match(/^Seccomp:\s*(\d+)$/m) || [])[1], ...spaces(pid) };
-    });
-    console.log(JSON.stringify({ restrict, ours, renderers: seen }));
-    s.did(`قراءةُ ‎/proc‎ لـ${seen.length} مُصيِّر`);
-    const bad = seen.filter(r => r.seccomp !== "2" || r.net === ours.net || r.pid === ours.pid || r.user !== ours.user);
-    if (bad.length) throw new Error(`مُصيِّراتٌ بلا حاجز chrome-sandbox: ${JSON.stringify(bad)}، ومساحاتُنا ${JSON.stringify(ours)}`);
+    suidSandboxed(s, renderers, { restrict });
   });
   await step("close-app", { goal: "أن تغلقه", expect: "تُغلق النافذة" }, async s => { s.did("Alt+F4"); await desktop.close("alt", "f4"); });
   await step("reinstall", { goal: "أن تحدّثه بالأمر نفسِه، كما تقول الصفحة", expect: `الأمرُ ينجح ويحلّ تثبيتٌ جديدٌ محلَّ القديم لا داخلَه، وإعداداتُه في ${config} باقية` }, async s => {

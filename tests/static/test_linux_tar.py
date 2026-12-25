@@ -28,6 +28,7 @@
 
     python tests/static/test_linux_tar.py
 """
+import hashlib
 import html as _html
 import json
 import os
@@ -371,10 +372,14 @@ if len(fns) == 5 and BASH:
         with open(os.path.join(tmp, "fx-out"), "w", encoding="utf-8", newline="\n") as h:
             h.write("OUT\n")
         os.link(os.path.join(tmp, "fx-out"), os.path.join(tmp, "fx-stage", "mihrab-sandbox-fix"))
+        # ‏[T152] وبصمةُ chrome-sandbox في النسخة تُكتب في الأداة: لا تعطي بتَّ setuid إلّا له.
+        with open(os.path.join(tmp, "fx-stage", "chrome-sandbox"), "wb") as h:
+            h.write(b"helper")
+        fixed = open(FIX, encoding="utf-8").read().replace("{{helper_sha}}", hashlib.sha256(b"helper").hexdigest())
         r = sh("fix_linux_tar", pathlib.Path(FIX).as_posix(), "fx-stage")
-        report(r.returncode == 0 and read("fx-stage/mihrab-sandbox-fix") == open(FIX, encoding="utf-8").read()
+        report(r.returncode == 0 and read("fx-stage/mihrab-sandbox-fix") == fixed and "{{" not in fixed
                and read("fx-out") == "OUT\n",
-               "‏fix_linux_tar ينسخ الأداةَ إلى «mihrab-sandbox-fix» في أعلى النسخة، ورابطٌ صلبٌ هناك لا يُكتب فيه",
+               "‏fix_linux_tar ينسخ الأداةَ إلى «mihrab-sandbox-fix» في أعلى النسخة وفيها بصمةُ chrome-sandbox، ورابطٌ صلبٌ هناك لا يُكتب فيه",
                (r.stderr.strip()[-200:], read("fx-out")))
         if os.name != "nt":
             report(stat.S_IMODE(os.stat(os.path.join(tmp, "fx-stage", "mihrab-sandbox-fix")).st_mode) == 0o755,
@@ -385,6 +390,11 @@ if len(fns) == 5 and BASH:
         r = sh("fix_linux_tar", "fx-bad.sh", "fx2-stage")
         report(r.returncode != 0 and "لا يُقرأ بـsh" in r.stderr and not os.path.exists(os.path.join(tmp, "fx2-stage", "mihrab-sandbox-fix")),
                "وأداةٌ لا تُقرأ بـ`sh -n` ⇐ خروجٌ بخطأ قبل النسخ", (r.returncode, r.stderr.strip()[-200:]))
+        with open(os.path.join(tmp, "fx-nosha.sh"), "w", encoding="utf-8", newline="\n") as h:
+            h.write("true\n")
+        r = sh("fix_linux_tar", "fx-nosha.sh", "fx-stage")
+        report(r.returncode != 0 and "بصمةُ chrome-sandbox لم تُكتب" in r.stderr, "‏[T152] وأداةٌ بلا موضعِ البصمة ⇐ خروجٌ بخطأ",
+               (r.returncode, r.stderr.strip()[-200:]))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 else:

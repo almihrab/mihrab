@@ -35,8 +35,8 @@
     "guardFile": "tests/static/test_linux_tar.py",
     "guard": "python tests/static/test_linux_tar.py",
     "file": "build/package_assets.sh",
-    "old": "  rm -f \"$out\"\n  cp \"$1\" \"$out\" || return 1",
-    "new": "  cp \"$1\" \"$out\" || return 1",
+    "old": "  rm -f \"$out\"\n  sed \"s|{{helper_sha}}",
+    "new": "  sed \"s|{{helper_sha}}",
     "expect": "رابطٌ صلبٌ هناك لا يُكتب فيه",
     "why": "[T150] النسخُ فوق رابطٍ صلبٍ يكتب في ملفّ ‎$OUT‎."
   },
@@ -59,6 +59,26 @@
     "new": "",
     "expect": "الفرعُ: يصيّر الفحصَ",
     "why": "[T150] الأرشيفُ بلا الأداة التي تذكرها رسالتُه."
+  },
+  {
+    "id": "t152-pkg-no-sha",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "build/package_assets.sh",
+    "old": "  sed \"s|{{helper_sha}}|${sha%% *}|\" \"$1\" > \"$out\"",
+    "new": "  cat \"$1\" > \"$out\"",
+    "expect": "وفيها بصمةُ chrome-sandbox",
+    "why": "[T152] الأداةُ بلا بصمةٍ لا تقبل مساعدًا أصلًا."
+  },
+  {
+    "id": "t152-pkg-sha-unchecked",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "build/package_assets.sh",
+    "old": "  grep -qx \"_fix_helper=",
+    "new": "  true || grep -qx \"_fix_helper=",
+    "expect": "وأداةٌ بلا موضعِ البصمة",
+    "why": "[T152] بصمةٌ لم تُكتب ولا يقف التغليف."
   },
   {
     "id": "t153-hard-link",
@@ -291,8 +311,8 @@
     "guardFile": "tests/static/test_linux_tar.py",
     "guard": "python tests/static/test_linux_tar.py",
     "file": "build/package_assets.sh",
-    "old": "  rm -f \"$out\"\n  sed",
-    "new": "  sed",
+    "old": "  rm -f \"$out\"\n  sed \"s|{{tar}}",
+    "new": "  sed \"s|{{tar}}",
     "expect": "رابطٌ صلبٌ في المرحلة",
     "why": "[T238] الكتابةُ في رابطٍ صلب تكتب في ملفّ ‎$OUT‎ الذي تُبنى منه deb وrpm."
   },
