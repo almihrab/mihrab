@@ -152,6 +152,9 @@ APPLY_STEPS = [
     # ‏049 ⇐ المقترح م-٧٦ [T391]: افتراضُ إعدادٍ يتغيّر والمحرّرُ مفتوحٌ لا يبلغه. المنبعُ يعدّل نموذجَ الافتراضات في مكانه، ثمّ يقارن السابقَ
     # بالحاليّ وهما الكائنُ نفسُه، فلا يرى تغيّرًا. النسخُ قبل التعديل يُبقي السابقَ كما كان. وعليه يعتمد خطُّ وضع الهاتف أدناه.
     ("diff", "patches/core/049-default-configuration-copy.patch", None),
+    # ‏052 ⇐ المقترح م-٨٠ [T458]: كشفُ توزيعات WSL يشغّل ‎`wsl.exe -l -q`‎ عند كلّ إقلاع، وويندوز 11 يجيبه حين يغيب WSL أو يقدُم بنافذةٍ
+    # فوق المحرّر تطلب تثبيتَه أو تحديثَه. فيُسأل قبله ‎`wsl.exe --status`‎، وهو يفشل بلا نافذة.
+    ("diff", "patches/core/052-terminal-wsl-prompt.patch", None),
     ("patcher", "build/patch_welcome_rtl.py",
      "src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.ts"),
     # ‏[SIGN-04] لوحُ الترحيب لا يطلب `announcements-extra.json` (شيفرةُ رقعة VSCodium ‏00-community-add-announcements)،
@@ -407,6 +410,7 @@ DIFF_PROPOSED_TO = {
     "patches/core/047-rtl-mouse-target-distance.patch": PROPOSED_MICROSOFT,
     "patches/core/048-web-shipped-language-pack.patch": PROPOSED_MICROSOFT,
     "patches/core/049-default-configuration-copy.patch": PROPOSED_MICROSOFT,
+    "patches/core/052-terminal-wsl-prompt.patch": PROPOSED_MICROSOFT,
 }
 
 # طبقة الأنماط (تُفحَص في L0/L2 لا L1):
@@ -482,6 +486,9 @@ REFERENCE_FILES = [
     "build/lib/electron.ts",
     # ‏رسائلُ المثبِّت التي يدهس بها المنبعُ ترجمةَ Inno [INS-01]: يشتقّ منها test_installer_arabic ما يلزمه عربيّة.
     "build/win32/i18n/messages.en.isl",
+    # ‏يعدّ منهما L0 أزرارَ قائمة التخطيط في النافذة المساعدة [LAY-01]، ولا يرقّعهما مرقِّع.
+    "src/vs/workbench/browser/parts/editor/auxiliaryEditorPart.ts",
+    "src/vs/workbench/electron-browser/actions/windowActions.ts",
 ]
 
 # ‏**إعداداتُ المنبع الموسومة usesOnlineServices** [NET-SETTINGS]: لكلّ ملفٍّ ما يعرّفه منها، (المفتاحُ كما يُكتب في الملفّ،

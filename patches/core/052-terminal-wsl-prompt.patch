@@ -1,0 +1,38 @@
+diff --git a/src/vs/platform/remote/node/wsl.ts b/src/vs/platform/remote/node/wsl.ts
+index 60b96f3..4f8d417 100644
+--- a/src/vs/platform/remote/node/wsl.ts
++++ b/src/vs/platform/remote/node/wsl.ts
+@@ -27,7 +27,7 @@ async function testWSLFeatureInstalled(): Promise<boolean> {
+ 		if (wslExePath) {
+ 			return new Promise<boolean>(s => {
+ 				try {
+-					cp.execFile(wslExePath, ['--status'], err => s(!err));
++					cp.execFile(wslExePath, ['--status'], { timeout: 3000 }, err => s(!err));
+ 				} catch (e) {
+ 					s(false);
+ 				}
+diff --git a/src/vs/platform/terminal/node/terminalProfiles.ts b/src/vs/platform/terminal/node/terminalProfiles.ts
+index e319855..2e256ff 100644
+--- a/src/vs/platform/terminal/node/terminalProfiles.ts
++++ b/src/vs/platform/terminal/node/terminalProfiles.ts
+@@ -18,6 +18,7 @@ import { ILogService } from '../../log/common/log.js';
+ import { ITerminalEnvironment, ITerminalExecutable, ITerminalProfile, ITerminalProfileSource, ITerminalUnsafePath, ProfileSource, TerminalIcon, TerminalSettingId } from '../common/terminal.js';
+ import { ThemeIcon } from '../../../base/common/themables.js';
+ import { getWindowsBuildNumberAsync } from '../../../base/node/windowsVersion.js';
++import { hasWSLFeatureInstalled } from '../../remote/node/wsl.js';
+ 
+ const enum Constants {
+ 	UnixShellsPath = '/etc/shells'
+@@ -148,6 +149,12 @@ async function detectAvailableWindowsProfiles(
+ 
+ 	if (includeDetectedProfiles && useWslProfiles && allowWslDiscovery) {
+ 		try {
++			// When WSL is missing or outdated, Windows 11 can answer `wsl.exe -l -q` with a window that asks to
++			// install or update it. `wsl.exe --status`, which this check runs there, fails without one.
++			// Refresh the result, so that a WSL installed since the last detection is found.
++			if (await getWindowsBuildNumberAsync() >= 22000 && !await hasWSLFeatureInstalled(true)) {
++				throw new Error('WSL is not installed');
++			}
+ 			const result = await getWslProfiles(`${system32Path}\\wsl.exe`, defaultProfileName);
+ 			for (const wslProfile of result) {
+ 				if (!configProfiles || !Object.prototype.hasOwnProperty.call(configProfiles, wslProfile.profileName)) {
