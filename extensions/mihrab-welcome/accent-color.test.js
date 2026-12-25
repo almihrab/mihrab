@@ -501,10 +501,9 @@ test("[AC-06] ألوانُ الكود وأرقامُ الأسطر والسطرُ
     assert.strictEqual(t.lineHighlight, j.colors["editor.lineHighlightBackground"]);
     // ‏[THM-01c-4] والنتيجةُ الحاليّةُ وإطارُها: يُقاس عليهما شريطا السطر.
     assert.deepStrictEqual(t.findMatch, [j.colors["editor.findMatchBackground"], j.colors["editor.findMatchBorder"]], `${name}: النتيجةُ الحاليّة`);
-    // ونصُّ التبويب النشط من السمة، وألوانُ الأقواس افتراضُ المنبع ما دامت السمةُ لا تضبطها.
-    assert.strictEqual(t.onEditor[0], j.colors["tab.activeForeground"], `${name}: نصُّ التبويب`);
-    assert.ok(!Object.keys(j.colors).some((k) => k.startsWith("editorBracketHighlight.")), `${name}: السمةُ تضبط ألوانَ الأقواس — خذها منها`);
-    assert.deepStrictEqual(t.onEditor.slice(1), { dark: ["#FFD700", "#DA70D6", "#179FFF"], light: ["#0431FA", "#319331", "#7B3814"] }[name]);
+    // ونصُّ التبويب النشط وألوانُ الأقواس من السمة ‏[THM-01n].
+    assert.deepStrictEqual(t.onEditor, ["tab.activeForeground", ...[1, 2, 3].map((i) => `editorBracketHighlight.foreground${i}`),
+      "editorBracketHighlight.unexpectedBracket.foreground"].map((k) => j.colors[k]), `${name}: نصُّ التبويب وألوانُ الأقواس`);
     // وطرفُ التقريب بنوع السمة: يغمق في الداكنة ويفتح في الفاتحة.
     assert.strictEqual(t.editorToward, { dark: "#000000", light: "#FFFFFF" }[j.type], `${name}: طرفُ التقريب`);
     // والطرفيّةُ بلون المحرّر حرفًا في السمة — فتتبعه.
@@ -673,7 +672,8 @@ const PAINTS = (name) => [...A.LAYER_KEYS.map((k) => [k]),
 // ‏`L` طبقاتُ الأداة وشريطاها ‏[THM-01c-3]. و‏hasBand: تراكبٌ فيه أحدُ الشريطين.
 const ground = (L, s, ed, line) => s.reduce((g, k) => (k === "line" ? line : overlay(L[k], g)), ed);
 const hasBand = (p) => p.keys.some((k) => A.BAND_KEYS.includes(k));
-const weakestOn = (g, t) => Math.min(...t.code.map((c) => A.contrast(c, g)));
+// أضعفُ ما يُكتب به كودٌ فوق ‏`g`: ألوانُ الكود والأقواس ‏[THM-01n] — لا نصُّ التبويب (أوّلُ ‏onEditor)، فلا طبقةَ تحته.
+const weakestOn = (g, t) => Math.min(...t.code.concat(t.onEditor.slice(1)).map((c) => A.contrast(c, g)));
 
 test("[THM-01d] تراكباتُ الوحدة هي تراكباتُ ملفّ البيانات: المعرِّفاتُ بترتيبها، وكلُّ موضعٍ ببدائله", () => {
   assert.deepStrictEqual(A.LAYER_STACKS, STACKS.map((s) => s.id), "المعرِّفات");

@@ -590,6 +590,36 @@
     "why": "[THM-01m] بقيّةُ النتائج أسطعُ من الحاليّة: انقلب الترتيب."
   },
   {
+    "id": "thm01n-dark-bracket-bad-missing",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-dark-color-theme.json",
+    "old": "    \"editorBracketHighlight.unexpectedBracket.foreground\": \"#FF4D40\",\n",
+    "new": "",
+    "expect": "مفاتيحُ غائبة: editorBracketHighlight.unexpectedBracket.foreground",
+    "why": "[THM-01n] مفتاحُ القوس الخاطئ يسقط من السمة: يعود أحمرُ المنبع ‏3.11:1."
+  },
+  {
+    "id": "thm01n-dark-bracket-level4",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-dark-color-theme.json",
+    "old": "\"editorBracketHighlight.foreground3\": \"#179FFF\"",
+    "new": "\"editorBracketHighlight.foreground3\": \"#179FFF\", \"editorBracketHighlight.foreground4\": \"#33CCAA\"",
+    "expect": "لونُ قوسٍ لا يقيسه أحد",
+    "why": "[THM-01n] مستوًى رابعٌ تكتبه السمة ولا يقيسه الحارس."
+  },
+  {
+    "id": "thm01n-dark-bracket-levels-close",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-dark-color-theme.json",
+    "old": "\"editorBracketHighlight.foreground3\": \"#179FFF\"",
+    "new": "\"editorBracketHighlight.foreground3\": \"#669CFF\"",
+    "expect": "editorBracketHighlight.foreground3 = #669CFF يتقاربان",
+    "why": "[THM-01n] مستويان فرقُهما ΔE 48.3، دون الحدّ ‎50‎ بقليل: لا يُعرف عمقُ القوس، ولا يُخفَّف الحدُّ صامتًا."
+  },
+  {
     "id": "tst04-l08b-palette-collapsed",
     "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
     "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
@@ -880,24 +910,14 @@
     "why": "[THM-01f] تعبئةُ القوس في الفاتحة تعود قيمتَها القديمة: تبدو تكرارَ كلمة."
   },
   {
-    "id": "thm01f-light-bracket-glyph-floor-stale",
-    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
-    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
-    "file": "extensions/mihrab-themes/themes/mihrab-light-color-theme.json",
-    "old": "\"editorBracketMatch.border\": \"#0F7C6E\"",
-    "new": "\"editorBracketHighlight.foreground2\": \"#1A5C1A\", \"editorBracketMatch.border\": \"#0F7C6E\"",
-    "expect": "أبعدُ من حدّه 3.4 بأكثرَ من",
-    "why": "[THM-01f] لونُ زوجٍ أوضح يرفع الحرف: الحدُّ يبقى بعيدًا تحت المقيس فلا يحرس شيئًا، فيطلب الحارسُ رفعه."
-  },
-  {
     "id": "thm01f-light-bracket-glyph-weak",
     "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
     "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
     "file": "extensions/mihrab-themes/themes/mihrab-light-color-theme.json",
-    "old": "\"editorBracketMatch.border\": \"#0F7C6E\"",
-    "new": "\"editorBracketHighlight.foreground2\": \"#5FAF5F\", \"editorBracketMatch.border\": \"#0F7C6E\"",
-    "expect": "حرفُ القوس المطابَق #5FAF5F",
-    "why": "[THM-01f] لونُ زوجٍ أضعفُ تكتبه السمة: حرفُ القوس دون حدّه، ويُقرأ لونُ السمة قبل افتراض المنبع."
+    "old": "\"editorBracketHighlight.foreground1\": \"#1D4FB8\"",
+    "new": "\"editorBracketHighlight.foreground1\": \"#3565CC\"",
+    "expect": "حرفُ القوس المطابَق #3565CC",
+    "why": "[THM-01f] [THM-01n] لونُ زوجٍ أبهتُ تكتبه السمة، ولا ينزل تحت أضعف الكود: يمسكه حدُّ حرف القوس وحده."
   },
   {
     "id": "thm01h-coverage-minimap-faint",
@@ -1060,6 +1080,56 @@
     "why": "[THM-01m] بقيّةُ نتائج الفاتحة تقترب من الحاليّة فلا تتميّز."
   },
   {
+    "id": "thm01n-light-bracket-bad-like-level",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-light-color-theme.json",
+    "old": "\"editorBracketHighlight.unexpectedBracket.foreground\": \"#CC0000\"",
+    "new": "\"editorBracketHighlight.unexpectedBracket.foreground\": \"#A3215F\"",
+    "expect": "editorBracketHighlight.unexpectedBracket.foreground = #A3215F يتقاربان",
+    "why": "[THM-01n] القوسُ الخاطئ بلونٍ يقارب أرجوانيَّ المستوى الثاني: خطأٌ يبدو قوسًا سليمًا."
+  },
+  {
+    "id": "thm01n-light-bracket-bad-weak",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-light-color-theme.json",
+    "old": "\"editorBracketHighlight.unexpectedBracket.foreground\": \"#CC0000\"",
+    "new": "\"editorBracketHighlight.unexpectedBracket.foreground\": \"#CC2228\"",
+    "expect": "القوسُ الخاطئ #CC2228 فوق المحرّر والسطر الحاليّ",
+    "why": "[THM-01n] أحمرُ القوس الخاطئ يُقرأ على المحرّر (‎4.83:1‎) ولا يُقرأ على السطر الحاليّ (‎4.37‎): الحدُّ على الأرضيّتين لا على المحرّر وحده."
+  },
+  {
+    "id": "thm01n-light-bracket-pair-missing",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-light-color-theme.json",
+    "old": "    \"editorBracketHighlight.foreground2\": \"#9A2C6E\",\n",
+    "new": "",
+    "expect": "مفاتيحُ غائبة: editorBracketHighlight.foreground2",
+    "why": "[THM-01n] مفتاحُ زوجٍ يسقط من السمة: يعود أخضرُ المنبع الباهت صامتًا."
+  },
+  {
+    "id": "thm01n-light-bracket-translucent",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-light-color-theme.json",
+    "old": "\"editorBracketHighlight.unexpectedBracket.foreground\": \"#CC0000\"",
+    "new": "\"editorBracketHighlight.unexpectedBracket.foreground\": \"#CC000080\"",
+    "expect": "اكتب لونَ القوس بلا شفافيّة",
+    "why": "[THM-01n] لونُ قوسٍ شفّاف: يُقاس بلا شفافيّته أوضحَ ممّا يُرسَم."
+  },
+  {
+    "id": "thm01n-light-bracket-upstream-green",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-light-color-theme.json",
+    "old": "\"editorBracketHighlight.foreground3\": \"#5E5A00\"",
+    "new": "\"editorBracketHighlight.foreground3\": \"#319331\"",
+    "expect": "لا يُقرأ: #319331 (لونُ ‏editorBracketHighlight.foreground3",
+    "why": "[THM-01n] أخضرُ المنبع يعود مكتوبًا: دون أضعف كودٍ فوق الطبقات، فيمسكه قياسُ الأقواس مع ألوان الكود."
+  },
+  {
     "id": "tst04-l08b-semantic-kind-dropped",
     "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
     "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
@@ -1118,26 +1188,6 @@
     "new": "registerColor('editor.rangeHighlightBackground', { dark: \"#ffffff0b\",",
     "expect": "لا يُقرأ افتراضُ",
     "why": "[THM-01c] صيغةُ تسجيل الافتراض في المنبع تغيّرت فلا يُقرأ: يحمرّ ولا يقيس بلونٍ قديم (مراجعةُ الاختبارات)."
-  },
-  {
-    "id": "thm01f-upstream-bracket-pair",
-    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
-    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
-    "file": "tests/apply/snapshot/src/vs/editor/common/core/editorColorRegistry.ts",
-    "old": "'editorBracketHighlight.foreground2', { dark: '#DA70D6', light: '#319331FF'",
-    "new": "'editorBracketHighlight.foreground2', { dark: '#DA70D6', light: '#8FC98FFF'",
-    "expect": "حرفُ القوس المطابَق #8FC98F",
-    "why": "[THM-01f] افتراضُ المنبع لألوان الأزواج يُقرأ من اللقطة لا من نسخةٍ مكتوبةٍ في الحارس: لونٌ أفتحُ في المنبع يُحمِّر."
-  },
-  {
-    "id": "thm01f-upstream-bracket-pair-unreadable",
-    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
-    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
-    "file": "tests/apply/snapshot/src/vs/editor/common/core/editorColorRegistry.ts",
-    "old": "'editorBracketHighlight.foreground1', { dark: '#FFD700'",
-    "new": "'editorBracketHighlight.foreground1', { dark: \"#FFD700\"",
-    "expect": "لا يُقرأ افتراضُ editorBracketHighlight.foreground1",
-    "why": "[THM-01f] تغيّرت صيغةُ تسجيل لون الزوج في المنبع: لا يُقرأ، فلا يُقاس الحرفُ بصمتٍ على لونٍ لا نعرفه."
   },
   {
     "id": "thm01c-range-belt-dropped",
@@ -1648,6 +1698,16 @@
     "new": "upstream = {**{k: v[name] for k, v in data[\"upstream\"].items()}, **c}",
     "expect": "قاعدةُ النزول لا ترى لونَ المنبع",
     "why": "[THM-01c-2] ألوانُ السمة تغلب لونَي المنبع في الدمج فتصمت القاعدتان: شاهدُ لون المنبع."
+  },
+  {
+    "id": "thm01f-light-bracket-glyph-floor-stale",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "old": "\"light\": (6.19, 5.59, 4.42)}",
+    "new": "\"light\": (3.40, 3.07, 2.42)}",
+    "expect": "أبعدُ من حدّه 3.4 بأكثرَ من",
+    "why": "[THM-01f] [THM-01n] حدُّ حرف القوس باقٍ على أخضر المنبع القديم: بعيدٌ تحت المقيس فلا يحرس شيئًا، فيطلب الحارسُ رفعه."
   },
   {
     "id": "thm01h-current-line-blind",

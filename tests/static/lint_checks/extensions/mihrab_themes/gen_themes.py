@@ -220,23 +220,6 @@ _UPSTREAM_DEFAULTS = {RANGE: "src/vs/editor/common/core/editorColorRegistry.ts",
                       FIND_SCOPE: "src/vs/platform/theme/common/colors/editorColors.ts"}
 
 
-def _bracket_pairs(name, c):
-    """ألوانُ تلوين أزواج الأقواس في السمة ‏`name`: ‏{اللون: (المفتاح، مصدرُه)} — ما تكتبه السمة، وإلّا افتراضُ المنبع من اللقطة."""
-    with open(os.path.join(ROOT, "tests", "apply", "snapshot", *_UPSTREAM_DEFAULTS[RANGE].split("/")), encoding="utf-8") as f:
-        src = f.read()
-    out = {}
-    for i in range(1, BRACKET_PAIRS + 1):
-        k = f"editorBracketHighlight.foreground{i}"
-        if k in c:
-            out[c[k]] = (k, "السمة")
-            continue
-        m = re.search(r"registerColor\('%s',\s*\{ dark: '(#[0-9a-fA-F]+)', light: '(#[0-9a-fA-F]+)'" % re.escape(k), src)
-        assert m, (f"tests/apply/snapshot/{_UPSTREAM_DEFAULTS[RANGE]}: لا يُقرأ افتراضُ {k} — تغيّرت صيغةُ تسجيله؛ "
-                   "حدِّث التعبيرَ في ‏_bracket_pairs")
-        out[m.group(1 if name == "dark" else 2)] = (k, "افتراض المنبع في لقطة L1")
-    return out
-
-
 def _upstream_default_errors(upstream):
     """أخطاءُ ‏`upstream` في ملفّ البيانات أمام ما يسجّله المنبعُ في اللقطة: لونُ كلّ شريطٍ في السمتين حرفًا (بلا اعتبارٍ لحالة
     الحروف). لونٌ قديمٌ هنا كان يقيس الكودَ فوق ما لا يُرسَم."""
@@ -360,19 +343,22 @@ OCCURRENCE_MARKS = ("minimap.selectionOccurrenceHighlight", "editorOverviewRuler
 # يُري القوسين: ‎≥3:1‎ فوق المحرّر والسطر الحاليّ والتحديد.
 BRACKET_FILL, BRACKET_BORDER = "editorBracketMatch.background", "editorBracketMatch.border"
 BRACKET_FILL_DE = 5.0
-# وحرفُ القوس بألوان تلوين الأزواج (مفعّلٌ في mihrab-shell؛ وسمتانا لا تكتبانها فهي افتراضُ المنبع، وعلاجُها ‏T281) فوق
-# التعبئة، على (المحرّر، السطر الحاليّ، التحديد). ولا يقع داخل تحديدٍ إلّا بمؤشّرين: المنبع لا يطابق القوسَ إلّا عند مؤشّرٍ
-# بلا تحديد. المقيس: الداكنة 6.00 · 5.38 · 3.61؛ الفاتحة 3.45 · 3.12 · 2.48 — والحدُّ دونه بنحو 0.05 (من القيمة غير المقرَّبة) فلا يسوء صامتًا. ونزولُ
-# الفاتحة داخل التحديد من 2.90 (كانت التعبئةُ المُصمَتةُ تغطّي التحديد تحت القوسين وحدهما) قبولٌ بقرار المالك.
-# والحدُّ لا يبعد عن المقيس أكثرَ من ‏MAX_MARGIN: إن ارتفع الحرفُ (علاجُ ‏T281 مثلًا) يُرفع الحدُّ معه، كقاعدة التراكبات.
+# ‏[THM-01n] ألوانُ أزواج الأقواس بعمق التداخل، والقوسُ الخاطئ: تكتبها السمتان، فلا يعود افتراضُ المنبع (أخضرُه في الفاتحة
+# ‏3.45:1، وأحمرُه 3.11 في السمتين). تُقاس مع ألوان الكود فوق كلّ طبقةٍ وتراكب (‏_code_colors)، فلا ينزل قوسٌ تحت حدّ الكود فيها
+# (والخاطئُ فيها احتياطٌ: شرطُه على السطر الحاليّ أشدُّ اليوم).
+# والمستوياتُ الرابعُ إلى السادس شفّافةٌ في المنبع فلا تُرسم، ولا تكتبها السمة.
+BRACKET_PAIRS = tuple(f"editorBracketHighlight.foreground{i}" for i in (1, 2, 3))
+BRACKET_BAD = "editorBracketHighlight.unexpectedBracket.foreground"
+# وتمايزُها بعضِها عن بعض، والخاطئِ عنها، ‏ΔE76: المقيس 54.7 في الفاتحة و59.0 في الداكنة.
+BRACKET_APART = 50.0
+# وفوق تعبئة التطابق، على (المحرّر، السطر الحاليّ، التحديد)، حدٌّ لها أعلى من أضعف الكود. المقيس: الداكنة 6.00 · 5.38 · 3.61؛
+# الفاتحة 6.24 · 5.64 · 4.48 — والحدُّ دونه بنحو 0.05 (من القيمة غير المقرَّبة) فلا يسوء صامتًا، ولا يبعد عنه أكثرَ من ‏MAX_MARGIN.
 # وما دامت التعبئةُ شفّافة فحدّا السطر والتحديد تابعان لحدّ المحرّر (النسبةُ بين تباينَي اللون الواحد على الأرضيّتين ثابتة)، فلا
 # تُسقط أحدَهما طفرةٌ وحده؛ ويصيران مستقلَّين إن عادت التعبئةُ مرئيّةً أو تغيّر لونُ السطر أو التحديد.
-BRACKET_GLYPH_MIN = {"dark": (5.94, 5.33, 3.55), "light": (3.40, 3.07, 2.42)}
-# ‏foreground1–3؛ والرابعُ إلى السادس شفّافةٌ في المنبع (لا تُرسم). ولا يُقاس لونٌ مرئيٌّ تكتبه السمةُ لها، ولا يُحرس أنّ تلوينَ
-# الأزواج مفعّلٌ في mihrab-shell — ولا يقع أيٌّ منهما اليوم؛ ومكانُهما ‏T281.
-BRACKET_PAIRS = 3
+BRACKET_GLYPH_MIN = {"dark": (5.94, 5.33, 3.55), "light": (6.19, 5.59, 4.42)}
 REQUIRED = (*TRANSLUCENT, "editor.findMatchBackground", "editor.findMatchBorder", "editor.findMatchHighlightForeground",
-            "editor.wordHighlightStrongBorder", BRACKET_FILL, BRACKET_BORDER, "terminal.findMatchBackground", "terminal.findMatchBorder")
+            "editor.wordHighlightStrongBorder", BRACKET_FILL, BRACKET_BORDER, *BRACKET_PAIRS, BRACKET_BAD,
+            "terminal.findMatchBackground", "terminal.findMatchBorder")
 # أدنى فرقٍ لبقيّة النتائج في الطرفيّة عن خلفيّتها (المقيس: 1.36 · 1.31).
 TERMINAL_OTHER = {"dark": 1.30, "light": 1.28}
 # ‏[THM-01m] النتيجةُ الحاليّةُ في الطرفيّة مُصمَتةٌ كما تُرسم. (نصُّ الطرفيّة فوقها **قبل** تصحيح ‏minimumContrastRatio، لونُها عن
@@ -394,8 +380,8 @@ def _over(color, below):
 
 
 def _code_colors(td):
-    """كلُّ لونٍ يُكتب به كودٌ فوق المحرّر: نصُّه وألوانُ الصياغة والدلالة."""
-    out = {td["colors"]["editor.foreground"]}
+    """كلُّ لونٍ يُكتب به كودٌ فوق المحرّر: نصُّه وألوانُ الأقواس والصياغة والدلالة."""
+    out = {td["colors"][k] for k in ("editor.foreground", *BRACKET_PAIRS, BRACKET_BAD)}
     for rule in td.get("tokenColors", []):
         fg = (rule.get("settings") or {}).get("foreground")
         if fg:
@@ -405,6 +391,12 @@ def _code_colors(td):
         if isinstance(fg, str):
             out.add(fg)
     return sorted(out)
+
+
+def _named(c, by):
+    """اللونُ في رسالة الخطأ، ومعه مفتاحُه إن كان لونَ قوس: علاجُه لونُ القوس لا الطبقة."""
+    keys = [k for k in (*BRACKET_PAIRS, BRACKET_BAD) if c[k] == by]
+    return f"{by} (لونُ ‏{keys[0]}: أوضِحه هو أوّلًا)" if keys else by
 
 
 def _weakest(code, ground):
@@ -471,11 +463,25 @@ def _editor_layers():
         c = td["colors"]
         miss = sorted(k for k in (*REQUIRED, *OCCURRENCES) if k not in c)
         assert not miss, (f"[{name}] مفاتيحُ غائبة: {', '.join(miss)} — يعود افتراضُ المنبع صامتًا؛ "
-                          "أعِدها في EDITOR_LAYERS_* في extensions/mihrab-themes/gen_themes.py")
+                          "أعِدها في EDITOR_LAYERS_* أو WB_* في extensions/mihrab-themes/gen_themes.py")
         for k in TRANSLUCENT:
             assert len(c[k].lstrip("#")) == 8 and not c[k].upper().endswith("FF"), (
                 f"[{name}] ‏{k} = {c[k]} مُصمَت — يُخفي ما تحته (نصًّا أو علاماتٍ أخرى)")
+        # القياسُ على ألوانٍ بلا شفافيّة (‏_weakest)، فيُرفض الشفّافُ هنا برسالةٍ تسمّي مفتاحَه.
+        brackets = sorted(k for k in c if k.startswith("editorBracketHighlight."))
+        extra = [k for k in brackets if k not in (*BRACKET_PAIRS, BRACKET_BAD)]
+        assert not extra, (f"[{name}] ‏{', '.join(extra)}: لونُ قوسٍ لا يقيسه أحد — أضِفه إلى BRACKET_PAIRS في "
+                           "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py، أو احذفه من extensions/mihrab-themes/gen_themes.py")
+        for k in brackets:
+            assert len(c[k].lstrip("#")) == 6, f"[{name}] ‏{k} = {c[k]} ليس ‏#RRGGBB — اكتب لونَ القوس بلا شفافيّة في extensions/mihrab-themes/gen_themes.py"
+        for (k1, k2) in itertools.combinations(brackets, 2):
+            d = _delta_e(c[k1], c[k2])
+            assert d >= BRACKET_APART, (f"[{name}] ‏{k1} = {c[k1]} و{k2} = {c[k2]} يتقاربان: ΔE {d:.1f} < {BRACKET_APART} — "
+                                        "لا يُعرف مستوى القوس، أو لا يُعرف الخاطئُ منها؛ باعِدهما في extensions/mihrab-themes/gen_themes.py")
         ed, lh = c["editor.background"], c["editor.lineHighlightBackground"]
+        r = min(_contrast(c[BRACKET_BAD], g) for g in (ed, lh))
+        assert r >= AA_MIN, (f"[{name}] القوسُ الخاطئ {c[BRACKET_BAD]} فوق المحرّر والسطر الحاليّ: {r:.2f}:1 < {AA_MIN} — "
+                             "علامةُ خطأٍ لا تُقرأ؛ أوضِحها في extensions/mihrab-themes/gen_themes.py")
         code = _code_colors(td)
         layer = {}
         for keys, (vis, vis_lh, read) in FLOORS[name].items():
@@ -487,7 +493,7 @@ def _editor_layers():
                     assert r >= floor, (f"[{name}] ‏{k} = {c[k]} لا يكاد يُرى فوق {where}: {r:.3f}:1 < {floor} — "
                                         "ارفع شفافيّتَه في extensions/mihrab-themes/gen_themes.py")
                     w, by = _weakest(code, on)
-                    assert w >= read, (f"[{name}] الكودُ فوق ‏{k} = {c[k]} (فوق {where}) لا يُقرأ: {by} ‏{w:.2f}:1 < "
+                    assert w >= read, (f"[{name}] الكودُ فوق ‏{k} = {c[k]} (فوق {where}) لا يُقرأ: {_named(c, by)} ‏{w:.2f}:1 < "
                                        f"{read} — خفِّف الطبقةَ في extensions/mihrab-themes/gen_themes.py")
         for k in (INACTIVE, *OCCURRENCES):
             r = _contrast(layer[SELECTION], layer[k])
@@ -496,7 +502,7 @@ def _editor_layers():
             w, by, combo = _stack_worst(st, c, ed, lh, code)
             floor = st["floor"][name]
             assert w >= floor, (f"[{name}] الكودُ فوق طبقاتٍ من الأسفل: {' ثمّ '.join(combo)} ({st['id']}: {st['what']}) "
-                                f"لا يُقرأ: {by} ‏{w:.3f}:1 < {floor} — خفِّف إحداها في extensions/mihrab-themes/gen_themes.py")
+                                f"لا يُقرأ: {_named(c, by)} ‏{w:.3f}:1 < {floor} — خفِّف إحداها في extensions/mihrab-themes/gen_themes.py")
             assert abs(w - st["measured"][name]) <= MEASURED_TOLERANCE, (
                 f"[{name}] ‏{st['id']}: المقيسُ الآن {w:.3f} والمكتوبُ في {STACKS_FILE} {st['measured'][name]} — "
                 "حدِّث measured (والحدَّ معه إن ارتفع)")
@@ -538,17 +544,13 @@ def _editor_layers():
         assert "editorBracketMatch.foreground" not in c, (
             f"[{name}] ‏editorBracketMatch.foreground يلوّن حرفَي القوس المطابَقَين بلونٍ واحد (‏!important في المنبع) فيمحو "
             "ألوانَ الأزواج التي يقيسها هذا الفحص — احذفه من extensions/mihrab-themes/gen_themes.py، أو قِسه هنا بدلها")
-        pairs = _bracket_pairs(name, c)
         for (where, g), floor in zip((("المحرّر", ed), ("السطر الحاليّ", lh), ("التحديد", layer[SELECTION])),
                                      BRACKET_GLYPH_MIN[name]):
             ground = _over(fill, g)
-            w, by = min((_contrast(_over(p, ground), ground), p) for p in pairs)  # لونُ زوجٍ بشفافيّةٍ يُقاس كما يُرسَم
-            key, src = pairs[by]
-            fix = ("خفِّف التعبئةَ أو اجعلها ‏#00000000 في extensions/mihrab-themes/gen_themes.py" if _rgba(fill)[1] > 0 else
-                   f"التعبئةُ شفّافة فالعلّةُ لونُ الزوج: اكتب ‏{key} أوضحَ في سمتَي extensions/mihrab-themes/gen_themes.py "
-                   "(‏T281)، أو أنزل BRACKET_GLYPH_MIN بقياسٍ يقبله المالك")
-            assert w >= floor, (f"[{name}] حرفُ القوس المطابَق {by} (‏{key} من {src}) فوق تعبئته {fill} على {where}: "
-                                f"{w:.2f}:1 < {floor} — {fix}")
+            w, key = min((_contrast(c[k], ground), k) for k in BRACKET_PAIRS)
+            fix = "خفِّف التعبئةَ أو اجعلها ‏#00000000" if _rgba(fill)[1] > 0 else f"اكتب ‏{key} أوضحَ"
+            assert w >= floor, (f"[{name}] حرفُ القوس المطابَق {c[key]} (‏{key}) فوق تعبئته {fill} على {where}: {w:.2f}:1 < {floor} "
+                                f"— {fix} في extensions/mihrab-themes/gen_themes.py، أو أنزل BRACKET_GLYPH_MIN بقياسٍ يقبله المالك")
             assert w - floor <= MAX_MARGIN, (
                 f"[{name}] حرفُ القوس المطابَق على {where} صار {w:.3f}:1، أبعدُ من حدّه {floor} بأكثرَ من {MAX_MARGIN} — "
                 "ارفع BRACKET_GLYPH_MIN إلى المقيس ناقصَ 0.05 فلا يسوء بعدها صامتًا")

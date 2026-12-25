@@ -2560,6 +2560,26 @@
     "why": "[THM-01k] لونُ التطبيق لا يبلغ إطارَ الخيار: يبقى فيروزيًّا وتعبئتُه بلونٍ آخر."
   },
   {
+    "id": "thm01n-tool-bracket-below-code",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "\"#5E5A00\"",
+    "new": "\"#319331\"",
+    "expect": "editor.findRangeHighlightBackground=#98B2CD35: خُفّف ولا حاجة",
+    "why": "[THM-01n] قوسٌ أضعفُ من أضعف كودٍ فوق طبقات الأداة: يمسكه قياسُ ألوان الأقواس مع ألوان الكود (‏weakestOn)، فلو خرجت منه لم يظهر هذا الخطأ.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "thm01n-tool-brackets-stale",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "\"#1D4FB8\", \"#9A2C6E\", \"#5E5A00\", \"#CC0000\"]",
+    "new": "\"#0431FA\", \"#319331\", \"#7B3814\", \"#CC0000\"]",
+    "expect": "نصُّ التبويب وألوانُ الأقواس",
+    "why": "[THM-01n] ألوانُ الأقواس في الأداة تبقى على افتراض المنبع بعد أن كتبتها السمة: يُقاس لونُ المحرّر المخصّص على ما لا يُرسَم.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
     "id": "thm01-not-accent-stale-exception",
     "file": "extensions/mihrab-welcome/accent-color.test.js",
     "old": "  \"terminal.selectionBackground\": \"تحديدُ الطرفيّة هو تحديدُ المحرّر نفسُه [THM-01]\",",

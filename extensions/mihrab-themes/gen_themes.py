@@ -67,6 +67,12 @@ WB_DARK = {
     "editorWhitespace.foreground": "#263A42", "editorIndentGuide.background1": "#20343C",
     "editorIndentGuide.activeBackground1": "#3A5560", "editorBracketMatch.background": "#00000000",
     "editorBracketMatch.border": "#31A796", "focusBorder": "#31A796", "foreground": "#C4CFD1",
+    # ‏[THM-01n] أزواجُ الأقواس بعمق التداخل: ألوانُ المنبع مكتوبةً كي لا تتبدّل مع ترقيته. والقوسُ الخاطئ أوضحُ من أحمر
+    # المنبع ‏(3.11:1)، ولا أفتحُ من هذا: ‏#FF6B6B مثلًا يكاد يطابق لونَ الأرقام لمن لا يرى الأخضر.
+    "editorBracketHighlight.foreground1": "#FFD700",
+    "editorBracketHighlight.foreground2": "#DA70D6",
+    "editorBracketHighlight.foreground3": "#179FFF",
+    "editorBracketHighlight.unexpectedBracket.foreground": "#FF4D40",
     "titleBar.activeBackground": "#0A161C", "titleBar.activeForeground": "#C4CFD1",
     "titleBar.inactiveBackground": "#0D1A21", "titleBar.inactiveForeground": "#9BA9AC",
     "activityBar.background": "#142129", "activityBar.foreground": "#D4DEDF",
@@ -119,6 +125,12 @@ WB_LIGHT = {
     "editorWhitespace.foreground": "#DAD0BC", "editorIndentGuide.background1": "#E0D8C6",
     "editorIndentGuide.activeBackground1": "#C3B79C", "editorBracketMatch.background": "#00000000",
     "editorBracketMatch.border": "#0F7C6E", "focusBorder": "#0F7C6E", "foreground": "#3A4940",
+    # ‏[THM-01n] أزواجُ الأقواس بعمق التداخل، بدل أخضر المنبع الباهت ‏(3.45:1). والثالثُ زيتونيٌّ لا أخضرُ أغمق: ذاك يقارب
+    # لونَ النصوص. والقوسُ الخاطئ أوضحُ من أحمر المنبع ‏(3.11:1).
+    "editorBracketHighlight.foreground1": "#1D4FB8",
+    "editorBracketHighlight.foreground2": "#9A2C6E",
+    "editorBracketHighlight.foreground3": "#5E5A00",
+    "editorBracketHighlight.unexpectedBracket.foreground": "#CC0000",
     "titleBar.activeBackground": "#E4DCC8", "titleBar.activeForeground": "#3E4E44",
     "titleBar.inactiveBackground": "#E9E2D0", "titleBar.inactiveForeground": "#57594C",
     "activityBar.background": "#EAE3D1", "activityBar.foreground": "#33474C",
