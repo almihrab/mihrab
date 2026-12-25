@@ -920,6 +920,26 @@
     "why": "[T394] لوحةُ المفاتيح مفتوحةٌ قبل اللمسة، فلا تقيس اللمسةُ شيئًا."
   },
   {
+    "id": "t402-smoke-old-file",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "tests/android/smoke.mjs",
+    "old": "zips().filter(z => !had.includes(z))",
+    "new": "zips()",
+    "expect": "فيه المشروع",
+    "why": "[T402] التجربةُ تقرأ نسخةً من تجربةٍ سابقة."
+  },
+  {
+    "id": "t402-smoke-unread",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "tests/android/smoke.mjs",
+    "old": "ok(told && packed.includes(\"missing(a);\"),",
+    "new": "ok(told,",
+    "expect": "فيه المشروع",
+    "why": "[T402] التجربةُ تنجح وملفُّ ZIP فارغ."
+  },
+  {
     "id": "t403-smoke-any-line",
     "guardFile": "tests/static/test_android_app.py",
     "guard": "python tests/static/test_android_app.py",

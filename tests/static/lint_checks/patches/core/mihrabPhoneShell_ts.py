@@ -44,7 +44,7 @@ def _phone_shell_wiring():
         ("تقبل المنفذَ من أيّ إطار", "if (e.data !== SHELL_HELLO || e.source !== null || e.origin !== '' || !e.ports[0]) { return; }"),
         ("لا تجيب التطبيقَ حين تسمعه", "this.port.onmessage = m => this.receive(m.data); this.send({ type: 'ready' });"),
         ("لا تخبره بما فُتح قبله", "this.send({ type: 'ready' }); this.send({ type: 'back', any: this.back.any });"),
-        ("تنسى محرّرًا سبق التطبيقَ إلى المؤشّر", "any: this.back.any }); this.allowKeyboard(getActiveElement()); }"),
+        ("تنسى محرّرًا سبق التطبيقَ إلى المؤشّر", "any: this.back.any }); this.allowKeyboard(getActiveElement());"),
         ("تقيس بالظنّ والتطبيقُ يخبرها", "if (this.port) { return; } const viewport"),
         ("لا تعدّ التكبيرَ بإصبعين", "viewport.height * viewport.scale"),
         ("تغلق لوحةَ الأوامر حين تُغلق لوحةُ المفاتيح", "!active.closest('.quick-input-widget')"),

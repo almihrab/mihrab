@@ -900,6 +900,16 @@
     "why": "[T399] حزمةٌ بلا التنقّل أو بتنقّلين تمرّ في L2."
   },
   {
+    "id": "t402-l2-anywhere",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "        assert got == want, f\"تصديرُ المشروع في",
+    "new": "        assert True, f\"تصديرُ المشروع في",
+    "expect": "تصدير",
+    "why": "[T402] ‏L2 يمرّ والتصديرُ في سطح المكتب."
+  },
+  {
     "id": "t417-l2-any-count",
     "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
     "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",

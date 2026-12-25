@@ -16,11 +16,20 @@ export const KEYBOARD_CLASS = 'mihrab-keyboard';
 
 /** ما يرسله التطبيق. */
 export type ShellMessage = { readonly type: 'state'; readonly keyboard: boolean; readonly fontScale: number } | { readonly type: 'back' }
-	| { readonly type: 'clipboard'; readonly id: number; readonly text: string };
+	| { readonly type: 'clipboard'; readonly id: number; readonly text: string } | ({ readonly type: 'exported'; readonly id: number } & IExported);
+
+/** كيف انتهى التصدير [T402]. و‏`skipped` ما لا يُنسخ: رابطٌ إلى خارج المشاريع أو إلى مجلّد، وما لا يُقرأ. */
+export interface IExported {
+	readonly result: 'done' | 'cancelled' | 'failed';
+	/** اسمُ الملفّ كما اختاره صاحبُه. */
+	readonly name: string;
+	readonly files: number;
+	readonly skipped: number;
+}
 
 /** ⇒ رسالةُ التطبيق، أو ‏undefined لما لا يُعرف: التطبيقُ والصفحةُ يُحدَّثان معًا، فلا يُخمَّن الناقص. */
 export function parseShellMessage(data: unknown): ShellMessage | undefined {
-	let m: { type?: unknown; keyboard?: unknown; fontScale?: unknown; id?: unknown; text?: unknown } | null;
+	let m: { type?: unknown; keyboard?: unknown; fontScale?: unknown; id?: unknown; text?: unknown; result?: unknown; name?: unknown; files?: unknown; skipped?: unknown } | null;
 	try {
 		m = JSON.parse(String(data));
 	} catch {
@@ -34,6 +43,9 @@ export function parseShellMessage(data: unknown): ShellMessage | undefined {
 	}
 	if (m?.type === 'clipboard' && typeof m.id === 'number' && typeof m.text === 'string') {
 		return { type: 'clipboard', id: m.id, text: m.text };
+	}
+	if (m?.type === 'exported' && typeof m.id === 'number' && (m.result === 'done' || m.result === 'cancelled' || m.result === 'failed') && typeof m.name === 'string' && typeof m.files === 'number' && typeof m.skipped === 'number') {
+		return { type: 'exported', id: m.id, result: m.result, name: m.name, files: m.files, skipped: m.skipped };
 	}
 	return undefined;
 }
@@ -155,3 +167,15 @@ export class BackActions {
  * ولوحُ التلميح [T672] فوقهما ودون لوحة الأوامر والقوائم: عابرٌ يُغلق قبل ما تحته، ولوحةُ الأوامر قد تُفتح فوقه.
  */
 export const BackRank = { Sidebar: 20, Panel: 30, Selection: 50, Output: 60, Hover: 70, QuickInput: 90, Menu: 100, Dialog: 110 } as const;
+
+/** اسمُ ما يُصدَّر: الملفُّ باسمه، والمجلّدُ ‏ZIP باسمه ويومِه، فلا تختلط نسختان. ولا يقبل النظامُ في الاسم ما يقبله لينكس. */
+export function exportName(names: readonly string[], zip: boolean, day: string): string {
+	const name = (names.length === 1 ? names[0] : 'mihrab').replace(/[\\/:*?"<>|]/g, '_');
+	return zip ? `${name}-${day}.zip` : name;
+}
+
+/** عددُ الملفّات كما يُقال. */
+export function filesCount(n: number): string {
+	const tail = n % 100;
+	return n === 1 ? 'ملفّ واحد' : n === 2 ? 'ملفّان' : tail >= 3 && tail <= 10 ? `${n} ملفّات` : tail >= 11 ? `${n} ملفًّا` : `${n} ملفّ`;
+}

@@ -19,9 +19,12 @@ import { IQuickInputService } from '../../platform/quickinput/common/quickInput.
 import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase } from '../common/contributions.js';
 import { DialogService } from '../services/dialogs/common/dialogService.js';
 import { IWorkbenchLayoutService } from '../services/layout/browser/layoutService.js';
-import { BackActions, BackRank, KEYBOARD_CLASS, KEYBOARD_CONTEXT, KeyboardGuess, parseShellMessage, SHELL_HELLO, TypingIntent } from './mihrabShell.js';
+import { BackActions, BackRank, IExported, KEYBOARD_CLASS, KEYBOARD_CONTEXT, KeyboardGuess, parseShellMessage, SHELL_HELLO, TypingIntent } from './mihrabShell.js';
 
 export const MihrabKeyboardContext = new RawContextKey<boolean>(KEYBOARD_CONTEXT, false, true);
+
+/** أفي تطبيق أندرويد نحن؟ */
+export const MihrabAppContext = new RawContextKey<boolean>('mihrabApp', false, true);
 
 /** نسبةُ خطّ النظام في آخر فتح: التطبيقُ يخبر بها بعد أن تُرسم الصفحة، فبلا هذا يقفز الخطُّ عند كلّ فتح. */
 const FONT_SCALE_KEY = 'mihrab.fontScale';
@@ -56,6 +59,8 @@ export interface IMihrabShellService {
 	held(): void;
 	/** زرٌّ يُلمس ليُكتب بعده: يؤذن للوحة المفاتيح أن تُفتح لما سيأخذ المؤشّر. */
 	type(): void;
+	/** يسأل النظامُ أين، ثمّ ينسخ التطبيقُ إلى هناك: ملفًّا كما هو، أو ‏ZIP. في التطبيق وحدَه. */
+	export(paths: readonly string[], zip: boolean, name: string): Promise<IExported>;
 }
 
 export class MihrabShellService extends Disposable implements IMihrabShellService {
@@ -77,6 +82,8 @@ export class MihrabShellService extends Disposable implements IMihrabShellServic
 	private port: MessagePort | undefined;
 	/** من سأل عن الحافظة وينتظر جوابَ التطبيق. */
 	private readonly pastes = new Map<number, (text: string) => void>();
+	/** ومن ينتظر نسخةً تُكتب خارج التطبيق. */
+	private readonly exports = new Map<number, (done: IExported) => void>();
 	private asked = 0;
 	private readonly guess = new KeyboardGuess();
 	private readonly intent = new TypingIntent();
@@ -133,6 +140,13 @@ export class MihrabShellService extends Disposable implements IMihrabShellServic
 		this.allowKeyboard(getActiveElement());
 	}
 
+	export(paths: readonly string[], zip: boolean, name: string): Promise<IExported> {
+		return new Promise(resolve => {
+			this.exports.set(++this.asked, resolve);
+			this.send({ type: 'export', id: this.asked, paths, zip, name });
+		});
+	}
+
 	private send(message: object): void {
 		this.port?.postMessage(JSON.stringify(message));
 	}
@@ -166,6 +180,9 @@ export class MihrabShellService extends Disposable implements IMihrabShellServic
 		} else if (m?.type === 'clipboard') {
 			this.pastes.get(m.id)?.(m.text);
 			this.pastes.delete(m.id);
+		} else if (m?.type === 'exported') {
+			this.exports.get(m.id)?.(m);
+			this.exports.delete(m.id);
 		} else if (m) {
 			this.setKeyboard(m.keyboard);
 			if (m.fontScale !== this.fontScale) {
@@ -237,6 +254,9 @@ export class MihrabPhoneShell extends Disposable implements IWorkbenchContributi
 
 		this._register(shell.onDidChangeKeyboard(open => this.setKeyboard(open)));
 		this.setKeyboard(shell.keyboard);
+		const app = MihrabAppContext.bindTo(contextKeyService);
+		app.set(shell.app);
+		this._register(shell.onDidConnect(() => app.set(true)));
 
 		const quickInput = this._register(shell.back.add(BackRank.QuickInput, () => quickInputService.cancel()));
 		this._register(quickInputService.onShow(() => quickInput.set(true)));

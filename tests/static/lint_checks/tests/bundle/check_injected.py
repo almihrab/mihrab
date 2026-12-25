@@ -1296,7 +1296,8 @@ def _l2_phone_mode_selftest():
     keys = 'ue(kr,"ID","workbench.contrib.mihrabKeyRow");'
     strip = 'ue(st,"ID","workbench.contrib.mihrabSelectionStrip");'
     run = 'ue(rn,"ID","workbench.contrib.mihrabRunView");'
-    mode = 'ue(gt,"ID","workbench.contrib.mihrabPhoneMode");ue(ht,"ID","workbench.contrib.mihrabPhoneShell");' + keys + nav + strip + run
+    export = 'ue(xp,"ID","workbench.contrib.mihrabExport");'
+    mode = 'ue(gt,"ID","workbench.contrib.mihrabPhoneMode");ue(ht,"ID","workbench.contrib.mihrabPhoneShell");' + keys + nav + strip + run + export
     lone = 'ue(gt,"ID","workbench.contrib.mihrabPhoneMode");'
     page = '<meta name="viewport" content="user-scalable=no, interactive-widget=resizes-content">'
     copy = "this._configurationModel=this._configurationModel.merge(),this.updateConfigurationModel(e,this.getConfigurationProperties());"
@@ -1341,8 +1342,8 @@ def _l2_phone_mode_selftest():
             ("غائبٌ عن الشجرة الثابتة", "فشل", {"static": copy}),
             ("مكرَّر", "فشل", {"static": lone + good}),
             ("ويبٌ بلا الرقعة 049", "فشل", {"static": good.replace("this._configurationModel=this._configurationModel.merge()", "")}),
-            ("بلا قناة التطبيق", "فشل", {"reh": lone + keys + nav + strip + run + copy}),
-            ("قناةُ التطبيق في سطح المكتب", "فشل", {"desktop": mode.replace(lone, "").replace(keys, "").replace(nav + strip + run, "") + copy}),
+            ("بلا قناة التطبيق", "فشل", {"reh": lone + keys + nav + strip + run + export + copy}),
+            ("قناةُ التطبيق في سطح المكتب", "فشل", {"desktop": mode.replace(lone, "").replace(keys, "").replace(nav + strip + run + export, "") + copy}),
             ("بلا صفّ المفاتيح", "فشل", {"static": good.replace(keys, "")}),
             ("صفُّ المفاتيح في سطح المكتب", "فشل", {"desktop": keys + copy}),
             ("بلا التنقّل السفليّ", "فشل", {"static": good.replace(nav, "")}),
@@ -1352,6 +1353,8 @@ def _l2_phone_mode_selftest():
             ("شريطُ التحديد في سطح المكتب", "فشل", {"desktop": strip + copy}),
             ("بلا زرّ التشغيل", "فشل", {"reh": good.replace(run, "")}),
             ("زرُّ التشغيل في سطح المكتب", "فشل", {"desktop": run + copy}),
+            ("بلا تصدير المشروع", "فشل", {"reh": good.replace(export, "")}),
+            ("تصديرُ المشروع في سطح المكتب", "فشل", {"desktop": export + copy}),
             ("صفُّ المفاتيح يغطّي المحرّر", "فشل", {"reh": good.replace("-Bh()", "")}),
             ("القائمةُ تُغلق مع لوحة المفاتيح", "فشل", {"static": good.replace("(rd||mb)", "rd")}),
             ("لوحةُ المفاتيح تغطّي الصفحة", "فشل", {"page": page.replace(", interactive-widget=resizes-content", "")}),

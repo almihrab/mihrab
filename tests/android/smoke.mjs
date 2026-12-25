@@ -390,6 +390,28 @@ const PROJECTS = "files/home/projects", KEPT = `${PROJECTS}/.smoke-kept`;
     })()`));
     ok(marked && !shown(), "ولمسةٌ عليها تفتح السطرَ ملوَّنًا بلا لوحة مفاتيح");
 
+    // [T402] التصديرُ من شاشة النظام نفسِها إلى ملفّات الهاتف. ويُقرأ ما كُتب هناك، ثمّ يُحذف وحدَه.
+    const zips = () => adb(["shell", "find /sdcard/ -name '*.zip' 2>/dev/null"], { allowFail: true }).split(/\r?\n/).filter(Boolean);
+    const had = zips();
+    await chord("P");
+    await happens("لوحةُ الأوامر", commands);
+    await cdp.cmd("Input.insertText", { text: "تصدير المشروع" });
+    const found = await happens("أمرُ التصدير", () => cdp.evaluate("!!document.querySelector('.quick-input-list .monaco-list-row.focused')?.innerText.includes('تصدير المشروع (ZIP)')"));
+    if (found) await press("keyDown", { key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, text: "\r" });
+    const save = found && await until("زرُّ الحفظ في شاشة النظام", () => {
+      if (front()) return false;
+      adb(["shell", "uiautomator", "dump", "/data/local/tmp/smoke.xml"], { allowFail: true });
+      const node = adb(["shell", "cat", "/data/local/tmp/smoke.xml"], { allowFail: true }).match(/<node [^>]*resource-id="android:id\/button1"[^>]*>/)?.[0];
+      return node && /enabled="true"/.test(node) && /bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(node)?.slice(1).map(Number);
+    }, 40000).catch(() => null);
+    adb(["shell", "rm", "-f", "/data/local/tmp/smoke.xml"], { allowFail: true });
+    if (save) adb(["shell", "input", "tap", String((save[0] + save[2]) >> 1), String((save[1] + save[3]) >> 1)]);
+    const told = save && await happens("خبرُ التصدير", () => cdp.evaluate("[...document.querySelectorAll('.notification-toast')].some(e => e.innerText.includes('صُدّر إلى'))"), 60000);
+    const out = zips().filter(z => !had.includes(z));
+    const packed = out.length === 1 ? adb(["shell", `unzip -p '${out[0]}' 'projects/${broken}'`], { allowFail: true }) : "";
+    for (const z of out) adb(["shell", `rm -f '${z}'`], { allowFail: true });
+    ok(told && packed.includes("missing(a);"), `«تصدير المشروع» يكتب ZIP في ملفّات الهاتف، وفيه المشروع (${out.map(z => z.split("/").pop()).join("، ") || "لا ملفّ"})`);
+
     const bare = (await fetch(`http://127.0.0.1:${door}/`, { redirect: "manual" })).status;
     ok(bare === 403, `الخادمُ لا يفتح بلا رمز (${bare})`);
     // الخادمُ يعيد تشغيلَ ما ينهار من عمليّاته، فلا يظهر الانهيارُ إلّا في سجلّه.

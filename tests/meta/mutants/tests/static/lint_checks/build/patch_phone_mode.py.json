@@ -200,6 +200,16 @@
     "why": "[T401] المستكشفُ يستورد ملفًّا لا يُنسخ: البناءُ يفشل."
   },
   {
+    "id": "t402-not-imported",
+    "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",
+    "file": "build/patch_phone_mode.py",
+    "old": "import './contrib/mihrabExport/browser/mihrabExport.js';\\n",
+    "new": "",
+    "expect": "تصديرَ المشروع",
+    "why": "[T402] ملفٌّ منسوخٌ لا يستورده أحد."
+  },
+  {
     "id": "t672-patcher-no-import",
     "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
     "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",

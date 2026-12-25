@@ -99,6 +99,10 @@ public class MainActivity extends Activity {
     // The notification that was posted before the permission is not shown by itself.
     @Override public void onRequestPermissionsResult(int code, String[] names, int[] results) { start(); }
 
+    @Override protected void onActivityResult(int code, int result, Intent data) {
+        if (code == Shell.EXPORT && shell != null) shell.exportTo(result == RESULT_OK && data != null ? data.getData() : null);
+    }
+
     @Override protected void onDestroy() { ui.removeCallbacksAndMessages(null); closePage(); super.onDestroy(); }
 
     private void open() {

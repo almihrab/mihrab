@@ -307,6 +307,8 @@ report("const card = other && await happens(" in smoke and "ariaLabel === 'اذ�
        and 'if (card) await touch(".mihrab-run-output button.error");\n    const marked = card && await happens(' in smoke
        and "return !document.querySelector('.mihrab-run-output') && number?.innerText === '3' && !!line && getComputedStyle(line).backgroundColor !== 'rgba(0, 0, 0, 0)';" in smoke
        and "ok(marked && !shown()," in smoke, "المُجرِّبُ يقيس بطاقةَ الخطأ، ولمستَها إلى السطر نفسِه ملوَّنًا، ولوحةُ المفاتيح مغلقة")
+report("return node && /enabled=\"true\"/.test(node) &&" in smoke and "const out = zips().filter(z => !had.includes(z));" in smoke
+       and 'ok(told && packed.includes("missing(a);"),' in smoke, "المُجرِّبُ يقيس أنّ التصدير كتب في ملفّات الهاتف ZIP فيه المشروع")
 report("await cdp.evaluate(FEEL);\n      adb([\"shell\", \"input\", \"swipe\"," in smoke and "if (hold < 500 && ms >= 500) {" in smoke and "if (again) await touch(selector, hold, root, up, false);" in smoke,
        "ولمسةٌ أطالها الجهازُ تُعاد مرّةً واحدةً ويُقال، وما لم يصل لا يُعاد")
 report("if (s.phone && !kept) ok(!await chat()," in smoke, "المُجرِّبُ يقيس أنّ المحادثةَ مغلقةٌ أوّلَ فتحٍ على الهاتف")

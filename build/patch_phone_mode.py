@@ -74,6 +74,7 @@ NEW_FILES = [
     ("mihrabShell.ts", "src/vs/workbench/browser/mihrabShell.ts"),
     ("mihrabPhoneShell.ts", "src/vs/workbench/browser/mihrabPhoneShell.ts"),
     ("mihrabPhoneBar.ts", "src/vs/workbench/browser/mihrabPhoneBar.ts"),
+    ("mihrabExport.ts", "src/vs/workbench/contrib/mihrabExport/browser/mihrabExport.ts"),
     ("mihrabKeys.ts", "src/vs/workbench/browser/mihrabKeys.ts"),
     ("mihrabKeyRow.ts", "src/vs/workbench/browser/mihrabKeyRow.ts"),
     ("mihrabKeyRow.css", "src/vs/workbench/browser/media/mihrabKeyRow.css"),
@@ -133,7 +134,7 @@ FILES = [
         [
             (
                 _ANCHOR,
-                _ANCHOR + "\n// " + MARK + ": وضعُ الهاتف — في المتصفّح وحدَه\nimport './browser/mihrabPhoneMode.js';\nimport './browser/mihrabKeyRow.js';\nimport './browser/mihrabPhoneNav.js';\nimport './browser/mihrabHoverSheet.js';\nimport './browser/mihrabSelectionStrip.js';\nimport './contrib/mihrabRun/browser/mihrabRunView.js';\nimport './contrib/mihrabPhoneFiles/browser/mihrabPhoneFiles.js';\n",
+                _ANCHOR + "\n// " + MARK + ": وضعُ الهاتف — في المتصفّح وحدَه\nimport './browser/mihrabPhoneMode.js';\nimport './browser/mihrabKeyRow.js';\nimport './browser/mihrabPhoneNav.js';\nimport './browser/mihrabHoverSheet.js';\nimport './browser/mihrabSelectionStrip.js';\nimport './contrib/mihrabRun/browser/mihrabRunView.js';\nimport './contrib/mihrabPhoneFiles/browser/mihrabPhoneFiles.js';\nimport './contrib/mihrabExport/browser/mihrabExport.js';\n",
                 1,
             ),
         ],

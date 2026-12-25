@@ -1,0 +1,252 @@
+[
+  {
+    "id": "t402-uninstall-silent",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabExport_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabExport_ts",
+    "file": "android/AndroidManifest.xml",
+    "old": " android:hasFragileUserData=\"true\"",
+    "new": "",
+    "expect": "بلا سؤال",
+    "why": "[T402] حذفُ التطبيق يحذف المشاريعَ بلا سؤال."
+  },
+  {
+    "id": "t402-choice-dropped",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabExport_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabExport_ts",
+    "file": "android/src/dev/mihrab/android/MainActivity.java",
+    "old": "result == RESULT_OK && data != null",
+    "new": "false",
+    "expect": "ما اختاره",
+    "why": "[T402] اختار المكانَ ولم يُكتب شيء."
+  },
+  {
+    "id": "t402-delete-nothing",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabExport_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabExport_ts",
+    "file": "android/src/dev/mihrab/android/Shell.java",
+    "old": "try { DocumentsContract.deleteDocument(activity.getContentResolver(), to); } catch",
+    "new": "try { } catch",
+    "expect": "لا يحذف ما كُتب",
+    "why": "[T402] نصفُ ZIP باسم النسخة الكاملة."
+  },
+  {
+    "id": "t402-empty-left",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabExport_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabExport_ts",
+    "file": "android/src/dev/mihrab/android/Shell.java",
+    "old": "if (to != null) delete(to); return;",
+    "new": "return;",
+    "expect": "ملفًّا فارغًا",
+    "why": "[T402] في ملفّات الهاتف نسخةٌ فارغةٌ باسم المشروع."
+  },
+  {
+    "id": "t402-half-zip",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabExport_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabExport_ts",
+    "file": "android/src/dev/mihrab/android/Shell.java",
+    "old": "                delete(to);\n",
+    "new": "",
+    "expect": "نصفَ ملفٍّ يُظنّ",
+    "why": "[T402] نصفُ ZIP باسم النسخة الكاملة."
+  },
+  {
+    "id": "t402-old-tail",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabExport_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabExport_ts",
+    "file": "android/src/dev/mihrab/android/Shell.java",
+    "old": "\"wt\"",
+    "new": "\"w\"",
+    "expect": "أطول",
+    "why": "[T402] بقيّةُ ملفٍّ قديمٍ بعد الجديد."
+  },
+  {
+    "id": "t402-turned-back",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabExport_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabExport_ts",
+    "file": "android/src/dev/mihrab/android/Shell.java",
+    "old": "if (to == null) { exported(m, \"cancelled\", null, null); return; }",
+    "new": "if (to == null) return;",
+    "expect": "لمن رجع",
+    "why": "[T402] رجع من شاشة النظام و«يجري التصدير…» لا يذهب."
+  },
+  {
+    "id": "t402-ui-thread",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabExport_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabExport_ts",
+    "file": "android/src/dev/mihrab/android/Shell.java",
+    "old": "}, \"export\").start();",
+    "new": "}, \"export\").run();",
+    "expect": "يجمّد",
+    "why": "[T402] التطبيقُ لا يستجيب."
+  },
+  {
+    "id": "t402-whole-app",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabExport_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabExport_ts",
+    "file": "android/src/dev/mihrab/android/Shell.java",
+    "old": "new File(activity.getFilesDir(), \"home\")",
+    "new": "activity.getFilesDir()",
+    "expect": "خارج مجلّد المستخدم",
+    "why": "[T402] رمزُ الخادم وسجلُّه يُنسخان لو طلبتهما الصفحة."
+  },
+  {
+    "id": "t402-any-project-tells",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabExport_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabExport_ts",
+    "file": "patches/core/mihrabExport.ts",
+    "old": "projects(accessor).every(",
+    "new": "projects(accessor).some(",
+    "expect": "خرج ملفٌّ واحد",
+    "why": "[T402] صدّر أحدَ مشروعَين فسُكت عن الآخر."
+  },
+  {
+    "id": "t402-download-dead",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabExport_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabExport_ts",
+    "file": "patches/core/mihrabExport.ts",
+    "old": "'explorer.download'",
+    "new": "'explorer.downloads'",
+    "expect": "بلا أثر في التطبيق",
+    "why": "[T402] «تنزيل» يُلمس ولا يحدث شيء."
+  },
+  {
+    "id": "t402-in-browser",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabExport_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabExport_ts",
+    "file": "patches/core/mihrabExport.ts",
+    "old": "precondition: MihrabAppContext",
+    "new": "precondition: undefined",
+    "expect": "لوحة أوامر المتصفّح",
+    "why": "[T402] أمرٌ لا يعمل في المتصفّح."
+  },
+  {
+    "id": "t402-menu-in-browser",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabExport_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabExport_ts",
+    "file": "patches/core/mihrabExport.ts",
+    "old": "ContextKeyExpr.and(MihrabAppContext, ",
+    "new": "ContextKeyExpr.and(",
+    "expect": "قائمة المتصفّح",
+    "why": "[T402] بندٌ لا يعمل في المتصفّح."
+  },
+  {
+    "id": "t402-never-warned",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabExport_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabExport_ts",
+    "file": "patches/core/mihrabExport.ts",
+    "old": "\t\t\tthis.saving.value = this.workingCopyService.onDidSave(() => this.tell());\n",
+    "new": "",
+    "expect": "تُحذف مع التطبيق",
+    "why": "[T402] يحذف التطبيقَ ولا يعلم أنّ مشاريعَه فيه."
+  },
+  {
+    "id": "t402-no-project-silent",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabExport_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabExport_ts",
+    "file": "patches/core/mihrabExport.ts",
+    "old": "\t\tnotifications.info('لا مشروع مفتوح. افتح مجلدًا أولًا.');\n",
+    "new": "",
+    "expect": "لم يُصدَّر",
+    "why": "[T402] يضغط الأمرَ ولا يحدث شيء."
+  },
+  {
+    "id": "t402-one-file-tells",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabExport_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabExport_ts",
+    "file": "patches/core/mihrabExport.ts",
+    "old": "\t\tif (all) {",
+    "new": "\t\tif (true) {",
+    "expect": "خرج ملفٌّ واحد",
+    "why": "[T402] نزّل ملفًّا فلم يُقَل له إنّ مشروعَه يُحذف."
+  },
+  {
+    "id": "t402-silent-failure",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabExport_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabExport_ts",
+    "file": "patches/core/mihrabExport.ts",
+    "old": "done.result === 'failed'",
+    "new": "false",
+    "expect": "إنّه فشل",
+    "why": "[T402] يظنّ أنّ عنده نسخة."
+  },
+  {
+    "id": "t402-silent-skip",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabExport_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabExport_ts",
+    "file": "patches/core/mihrabExport.ts",
+    "old": "if (done.skipped) {",
+    "new": "if (false) {",
+    "expect": "ما تركه",
+    "why": "[T402] نسخةٌ ناقصةٌ يُظنّ أنّها كاملة."
+  },
+  {
+    "id": "t402-skip-fades",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabExport_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabExport_ts",
+    "file": "patches/core/mihrabExport.ts",
+    "old": "[{ label: 'حسنًا', run: () => { } }], { sticky: true }",
+    "new": "[{ label: 'حسنًا', run: () => { } }]",
+    "expect": "خبرَ النقص",
+    "why": "[T402] النسخةُ ناقصةٌ والخبرُ ذهب وحدَه."
+  },
+  {
+    "id": "t402-unsaved",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabExport_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabExport_ts",
+    "file": "patches/core/mihrabExport.ts",
+    "old": "!(await editors.saveAll()).success",
+    "new": "false",
+    "expect": "ما لم يُحفظ",
+    "why": "[T402] نسخةٌ بلا آخر تعديل."
+  },
+  {
+    "id": "t402-warning-fades",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabExport_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabExport_ts",
+    "file": "patches/core/mihrabExport.ts",
+    "old": "\t\t], { sticky: true });",
+    "new": "\t\t]);",
+    "expect": "خبرَ الحذف",
+    "why": "[T402] قيل مرّةً واحدةً وذهب قبل أن يُقرأ."
+  },
+  {
+    "id": "t402-warns-always",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabExport_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabExport_ts",
+    "file": "patches/core/mihrabExport.ts",
+    "old": "\t\tthis.storageService.store(TOLD_KEY, true, StorageScope.APPLICATION, StorageTarget.MACHINE);\n\t\tthis.notificationService",
+    "new": "\t\tthis.notificationService",
+    "expect": "كلَّ مرّة",
+    "why": "[T402] الإشعارُ نفسُه مع كلّ فتح."
+  },
+  {
+    "id": "t402-warns-while-typing",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabExport_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabExport_ts",
+    "file": "patches/core/mihrabExport.ts",
+    "old": "this.shell.keyboard && !this.told",
+    "new": "false",
+    "expect": "يقطع الكتابة",
+    "why": "[T402] إشعارٌ فوق ما يكتبه: الحفظُ تلقائيّ."
+  },
+  {
+    "id": "t402-answer-lost",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabExport_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabExport_ts",
+    "file": "patches/core/mihrabPhoneShell.ts",
+    "old": "\t\t\tthis.exports.get(m.id)?.(m);\n",
+    "new": "",
+    "expect": "من طلبه",
+    "why": "[T402] «يجري التصدير» لا ينتهي."
+  },
+  {
+    "id": "t402-app-unknown",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabExport_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabExport_ts",
+    "file": "patches/core/mihrabPhoneShell.ts",
+    "old": "\t\tthis._register(shell.onDidConnect(() => app.set(true)));\n",
+    "new": "",
+    "expect": "أنّه في التطبيق",
+    "why": "[T402] الأمرُ لا يظهر أبدًا."
+  }
+]
