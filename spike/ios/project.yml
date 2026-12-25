@@ -1,12 +1,12 @@
 name: MihrabSpike
 options: { bundleIdPrefix: dev.mihrab, deploymentTarget: { iOS: "17.0" } }
-settings: { SWIFT_VERSION: "5.0", CODE_SIGNING_ALLOWED: "NO", MARKETING_VERSION: "0.1", CURRENT_PROJECT_VERSION: "1" }
+settings: { SWIFT_VERSION: "5.0", CODE_SIGNING_ALLOWED: "NO", APP_ID: dev.mihrab.spike, MARKETING_VERSION: "0.1", CURRENT_PROJECT_VERSION: "1" }
 targets:
   MihrabSpike:
     type: application
     platform: iOS
     sources: [App, { path: build/web, type: folder, buildPhase: resources }]
-    settings: { PRODUCT_BUNDLE_IDENTIFIER: dev.mihrab.spike, TARGETED_DEVICE_FAMILY: "1" }
+    settings: { PRODUCT_BUNDLE_IDENTIFIER: $(APP_ID), TARGETED_DEVICE_FAMILY: "1" }
     info:
       path: build/Info.plist
       properties: { CFBundleDisplayName: محراب, UILaunchScreen: {}, UIFileSharingEnabled: true, LSSupportsOpeningDocumentsInPlace: true, CFBundleDevelopmentRegion: ar }
@@ -15,7 +15,7 @@ targets:
     platform: iOS
     sources: [UITests]
     dependencies: [{ target: MihrabSpike }]
-    settings: { GENERATE_INFOPLIST_FILE: "YES", PRODUCT_BUNDLE_IDENTIFIER: dev.mihrab.spike.uitests }
+    settings: { GENERATE_INFOPLIST_FILE: "YES", PRODUCT_BUNDLE_IDENTIFIER: $(APP_ID).uitests }
 schemes:
   MihrabSpike:
     build: { targets: { MihrabSpike: all, UITests: [test] } }

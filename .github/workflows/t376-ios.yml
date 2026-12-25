@@ -21,6 +21,9 @@ jobs:
         env: { GH_TOKEN: '${{ github.token }}' }
       - { name: folder guard tests and mutations, run: bash spike/ios/guard.sh }
       - run: cd spike/ios && set -o pipefail && xcodebuild build-for-testing -project MihrabSpike.xcodeproj -scheme MihrabSpike -destination "id=$D" -derivedDataPath build/dd -quiet 2>&1 | tail -40
+      - name: builds for a real iPhone, unsigned
+        if: matrix.os == 'macos-26'
+        run: cd spike/ios && set -o pipefail && bash -n device.sh && xcodebuild build -project MihrabSpike.xcodeproj -scheme MihrabSpike -configuration Release -destination 'generic/platform=iOS' -derivedDataPath build/device -quiet 2>&1 | tail -20
       - run: xcrun simctl bootstatus "$D" -b >/dev/null; bash spike/ios/run.sh "$D"
       - uses: actions/upload-artifact@v4
         if: always()

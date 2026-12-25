@@ -32,10 +32,22 @@ final class FileBridge: NSObject, WKScriptMessageHandlerWithReply, UIDocumentPic
             } else { source = "bookmark failed" }
         } else if stage == "files" {
             let u = documents.appendingPathComponent("مشروع"); try? FileManager.default.createDirectory(at: u, withIntermediateDirectories: true)
+            #if !targetEnvironment(simulator)
+            Self.plant(u.path)
+            #endif
             next = try? PathGuard(id: "container", folder: u.path); source = "container"
         }
         lock.withLock { opened = next }
+        if let l = try? FileManager.default.contentsOfDirectory(atPath: documents.path + "/مشروع-خارج") { Log.line("outside contains \(l.sorted().joined(separator: ","))") }
         Log.line("folder root=\(next?.name ?? "-") id=\(next?.id ?? "-") source=\(source)")
+    }
+
+    /// ما يصنعه run.sh على المحاكي: روابط تخرج من المجلد، ومجلد بجانبه يجب ألا يتغير.
+    private static func plant(_ d: String) {
+        let out = d + "-خارج", fm = FileManager.default
+        for x in [d + "/موارد", out] { try? fm.createDirectory(atPath: x, withIntermediateDirectories: true) }
+        try? Data("سر".utf8).write(to: URL(fileURLWithPath: out + "/سر.txt"))
+        for (at, to) in [("/رابط-للخارج", out), ("/رابط-للحذف", out), ("/رابط-مكسور", out + "/جديد.txt"), ("/موارد/رابط-للمجلد", d), ("/موارد/رابط-للخارج", out)] { unlink(d + at); symlink(to, d + at) }
     }
 
     func userContentController(_ u: WKUserContentController, didReceive m: WKScriptMessage, replyHandler reply: @escaping (Any?, String?) -> Void) {
