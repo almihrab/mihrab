@@ -35,6 +35,7 @@ for s in INNER:
     if not said(s, "PASS framed bridge"): bad.append(f"{s}: framed bridge not refused")
     if not any(st == s and re.match("workbench databases .*vscode", t) for st, _, t in lines): bad.append(f"{s}: control: workbench databases not seen from the workbench")
 if any("same-origin iframe" in t for _, _, t in lines): bad.append("extension host shares the workbench origin")
+if not device and not said("typing", "native field text=سل"): bad.append("typing: control: native field did not get the letters")
 if device and [t for _, _, t in lines if t.startswith("outside contains")][-1:] != ["outside contains سر.txt"]: bad.append("outside changed, or not checked")
 if host is not None:
     for n in HOST:

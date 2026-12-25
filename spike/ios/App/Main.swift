@@ -63,7 +63,7 @@ final class EditorController: UIViewController, WKNavigationDelegate, WKScriptMe
             web.scrollView.bounces = false
             web.scrollView.contentInsetAdjustmentBehavior = .never
             web.translatesAutoresizingMaskIntoConstraints = false
-            view.addSubview(web)
+            view.insertSubview(web, at: 0)
             NSLayoutConstraint.activate([
                 web.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
                 web.leadingAnchor.constraint(equalTo: view.leadingAnchor), web.trailingAnchor.constraint(equalTo: view.trailingAnchor),
@@ -84,9 +84,13 @@ final class EditorController: UIViewController, WKNavigationDelegate, WKScriptMe
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         NotificationCenter.default.addObserver(forName: UIResponder.keyboardDidShowNotification, object: nil, queue: .main) { n in Log.line("keyboard shown height=\((n.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect)?.height ?? 0) language=\(UITextInputMode.activeInputModes.map { $0.primaryLanguage ?? "?" })") }
-        guard stage == "typing", presentedViewController == nil else { return }
-        let a = UIAlertController(title: "ضابط اللوحة", message: nil, preferredStyle: .alert); a.addTextField()
-        a.addAction(UIAlertAction(title: "تم", style: .default) { _ in Log.line("native field text=\(a.textFields?.first?.text ?? "")") }); present(a, animated: false)
+        guard stage == "typing" else { return }
+        // ليس تنبيهًا، لأن XCTest يغلق التنبيهات من نفسه
+        let box = UIView(frame: view.bounds), field = UITextField(frame: CGRect(x: 20, y: 90, width: 220, height: 44)), done = UIButton(type: .system)
+        box.backgroundColor = .systemBackground; field.borderStyle = .roundedRect; field.accessibilityIdentifier = "native-field"
+        done.setTitle("تم", for: .normal); done.frame = CGRect(x: 260, y: 90, width: 80, height: 44)
+        done.addAction(UIAction { _ in Log.line("native field text=\(field.text ?? "")"); field.resignFirstResponder(); box.removeFromSuperview() }, for: .touchUpInside)
+        box.addSubview(field); box.addSubview(done); view.addSubview(box); box.layer.zPosition = 10; field.becomeFirstResponder()
     }
 
     func userContentController(_ u: WKUserContentController, didReceive m: WKScriptMessage) {
