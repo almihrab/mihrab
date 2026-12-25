@@ -60,6 +60,246 @@
     "why": "[T362] شريطُ ألسنةٍ بدل ملفٍّ واحدٍ في الأعلى."
   },
   {
+    "id": "t364-close-any-context",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "\t\t\tif (w.isPhone() && e.context === w.userCloseContext) {\n",
+    "new": "\t\t\tif (w.isPhone()) {\n",
+    "expect": "الوصل: ملفٌّ ثانٍ يُفتح معاينةً",
+    "why": "[T364] الملفُّ الثاني من البحث أو المستكشف يستبدل المعاينةَ، فيبقى الشريطُ فوقه."
+  },
+  {
+    "id": "t364-close-sticks",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "\t\tthis.opened = [];\n\t\tthis.closing = false;\n",
+    "new": "\t\tthis.opened = [];\n",
+    "expect": "وفتحٌ يصحبه إغلاقٌ",
+    "why": "[T364] بعد إغلاق ملفٍّ مرّةً لا يُغلق الشريطَ فتحٌ أبدًا."
+  },
+  {
+    "id": "t364-fill-half",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "this.layout.setSize(this.sidebar, { width, height });",
+    "new": "this.layout.setSize(this.sidebar, { width: width / 2, height });",
+    "expect": "الشريطُ الجانبيّ حين يظهر",
+    "why": "[T364] الشريطُ بنصف الشاشة والمحرّرُ بجواره ضيّق."
+  },
+  {
+    "id": "t364-fill-opens",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "\t\tif (this.layout.isVisible(this.sidebar)) {\n\t\t\tconst { width, height }",
+    "new": "\t\t{\n\t\t\tconst { width, height }",
+    "expect": "ومع كلّ تخطيط",
+    "why": "[T364] كلُّ تدويرٍ أو لوحةِ مفاتيح يفتح الشريطَ المغلق فوق المحرّر."
+  },
+  {
+    "id": "t364-fill-stale-dimension",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "\t\tthis.layout = layout;\n",
+    "new": "\t\tthis.layout = { ...layout, isVisible: p => layout.isVisible(p), setPartHidden: (h, p) => layout.setPartHidden(h, p), setSize: (p, s) => layout.setSize(p, s) };\n",
+    "expect": "ومع كلّ تخطيط",
+    "why": "[T364] بعد التدوير يُملأ الشريطُ بأبعاد ما قبله."
+  },
+  {
+    "id": "t364-hide-blind",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "\t\tif (this.layout.isVisible(part)) {\n\t\t\tthis.layout.setPartHidden(true, part);\n\t\t}",
+    "new": "\t\tthis.layout.setPartHidden(true, part);",
+    "expect": "وطلبُ فتحٍ صار ملفُّه النشطَ",
+    "why": "[T364] إخفاءُ جزءٍ مخفيٍّ يطلق حدثًا وتخطيطًا مع كلّ ملفّ."
+  },
+  {
+    "id": "t364-modal-on",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "\t'workbench.editor.useModal': 'off',\n",
+    "new": "",
+    "expect": "الافتراضاتُ المعتمدة وحدَها",
+    "why": "[T364] الإعداداتُ في نافذةٍ عائمةٍ تغطّي الشاشة."
+  },
+  {
+    "id": "t364-open-background",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "const hide = this.opened.some(isActive) && !this.closing;",
+    "new": "const hide = this.opened.length > 0 && !this.closing;",
+    "expect": "وفتحٌ في الخلفية لا يغيّر النشطَ",
+    "why": "[T364] إعادةُ تسمية ملفٍّ مفتوحٍ غيرِ ظاهر من المستكشف تُغلقه، والملفُّ النشطُ لم يتغيّر."
+  },
+  {
+    "id": "t364-open-forgets",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "\t\tthis.opened = [];\n\t\tthis.closing = false;\n",
+    "new": "\t\tthis.closing = false;\n",
+    "expect": "وفتحٌ يصحبه إغلاقٌ",
+    "why": "[T364] فتحٌ قديمٌ في الخلفية يُحسب في مهمّةٍ لاحقة حين يصير ملفُّه النشط."
+  },
+  {
+    "id": "t364-open-ignores-close",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "const hide = this.opened.some(isActive) && !this.closing;",
+    "new": "const hide = this.opened.some(isActive);",
+    "expect": "وفتحٌ يصحبه إغلاقٌ",
+    "why": "[T364] إغلاقُ ملفٍّ بيد المستخدم يُظهر الذي بعده فيُخرجه من المستكشف أو قائمة الملفّات المفتوحة."
+  },
+  {
+    "id": "t364-open-keeps-panel",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "\t\t\tthis.hide(this.sidebar);\n\t\t\tthis.hide(this.panel);\n\t\t}\n\t}",
+    "new": "\t\t\tthis.hide(this.sidebar);\n\t\t}\n\t}",
+    "expect": "وطلبُ فتحٍ صار ملفُّه النشطَ",
+    "why": "[T364] ملفٌّ يُفتح من خطأٍ في اللوحة يبقى تحتها لا يُرى."
+  },
+  {
+    "id": "t364-open-kept-on-close",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "\t\tthis.opened = [];\n\t\tthis.closing = false;\n",
+    "new": "\t\tif (!this.closing) {\n\t\t\tthis.opened = [];\n\t\t}\n\t\tthis.closing = false;\n",
+    "expect": "وفتحٌ يصحبه إغلاقٌ",
+    "why": "[T364] ملفٌّ ظهر بعد إغلاقٍ يبقى مطلوبًا، فتُغلق الشريطَ بعده إعادةُ تسميةٍ في الخلفية."
+  },
+  {
+    "id": "t364-open-last-only",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "const hide = this.opened.some(isActive) && !this.closing;",
+    "new": "const hide = isActive(this.opened[this.opened.length - 1]) && !this.closing;",
+    "expect": "وطلبُ فتحٍ صار ملفُّه النشطَ",
+    "why": "[T364] إعادةُ تسمية مجلّدٍ تفتح الظاهرَ ثمّ ملفًّا في الخلفية، فلا يُغلق الشريط."
+  },
+  {
+    "id": "t364-panel-keeps-sidebar",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "\t\t} else if (part === this.panel) {\n\t\t\tthis.hide(this.sidebar);\n\t\t}",
+    "new": "\t\t}",
+    "expect": "واللوحةُ حين تظهر",
+    "why": "[T364] تُفتح اللوحةُ والشريطُ ظاهرٌ فيقتسمان الشاشة."
+  },
+  {
+    "id": "t364-panel-short",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "\t'workbench.panel.opensMaximized': 'always',\n",
+    "new": "",
+    "expect": "الافتراضاتُ المعتمدة وحدَها",
+    "why": "[T364] اللوحةُ تُفتح تحت محرّرٍ يأخذ أكثرَ الشاشة."
+  },
+  {
+    "id": "t364-restore-both",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "\t\tif (this.layout.isVisible(this.sidebar)) {\n\t\t\tthis.shown(this.sidebar);\n\t\t}",
+    "new": "\t\tthis.fill();",
+    "expect": "وبعد الاستعادة",
+    "why": "[T364] جلسةٌ تركت الشريطَ واللوحةَ معًا: قد تبقى اللوحةُ ظاهرةً خلف الشريط."
+  },
+  {
+    "id": "t364-sidebar-keeps-panel",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "\t\tif (part === this.sidebar) {\n\t\t\tthis.hide(this.panel);\n",
+    "new": "\t\tif (part === this.sidebar) {\n",
+    "expect": "الشريطُ الجانبيّ حين يظهر",
+    "why": "[T364] الشريطُ واللوحةُ ظاهران معًا فيقتسمان الشاشة."
+  },
+  {
+    "id": "t364-wire-active-at-request",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "\t\t\t\tpanels.willOpen(e.editor);\n\t\t\t\tsettleLater();\n",
+    "new": "\t\t\t\tif (w.isActive(e.editor)) {\n\t\t\t\t\tpanels.willOpen(e.editor);\n\t\t\t\t}\n\t\t\t\tsettleLater();\n",
+    "expect": "الوصل: فتحٌ في الخلفية",
+    "why": "[T364] النشطُ يُسأل ساعةَ الطلب، والمنبعُ لم يُفعّل الملفَّ بعد، فلا يُغلق الشريطَ فتحٌ أبدًا."
+  },
+  {
+    "id": "t364-wire-after-dispose",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "\t\t\t\tif (!disposed) {\n\t\t\t\t\tpanels.settle(e => w.isActive(e));\n\t\t\t\t}",
+    "new": "\t\t\t\tpanels.settle(e => w.isActive(e));",
+    "expect": "الوصل: بعد التخلّص",
+    "why": "[T364] مؤجَّلٌ بعد إعادة تحميل المنضدة يُخفي أجزاءَ منضدةٍ أُزيلت."
+  },
+  {
+    "id": "t364-wire-desktop",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "\t\tif (w.isPhone() && e.visible) {\n",
+    "new": "\t\tif (e.visible) {\n",
+    "expect": "الوصل: على غير الهاتف",
+    "why": "[T364] جهازٌ لوحيّ يُطلب لشريطه عرضُ الشاشة وأقلُّ عرض محرّره لم يصر صفرًا."
+  },
+  {
+    "id": "t364-wire-early-open",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "\tw.layout.whenRestored.then(() => {\n",
+    "new": "\tPromise.resolve().then(() => {\n",
+    "expect": "الوصل: لا فتحَ يُسمع قبل الاستعادة",
+    "why": "[T364] الشريطُ المفتوحُ من الجلسة السابقة يُغلقه ملفُّها عند الإقلاع."
+  },
+  {
+    "id": "t364-wire-every-open",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "\t\t\t\t\tpanels.settle(e => w.isActive(e));",
+    "new": "\t\t\t\t\tpanels.settle(() => true);",
+    "expect": "الوصل: فتحٌ في الخلفية",
+    "why": "[T364] يُغلق الشريطَ كلُّ فتحٍ ولو في الخلفية."
+  },
+  {
+    "id": "t364-wire-hidden-event",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "\t\tif (w.isPhone() && e.visible) {\n",
+    "new": "\t\tif (w.isPhone()) {\n",
+    "expect": "الوصل: ظهورُ الشريط والتخطيطُ",
+    "why": "[T364] إخفاءُ الشريط يُبلَّغ ظهورًا: تُغلق اللوحةُ معه."
+  },
+  {
+    "id": "t364-wire-no-defer",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "\t\t\t\tpanels.willOpen(e.editor);\n\t\t\t\tsettleLater();\n",
+    "new": "\t\t\t\tpanels.willOpen(e.editor);\n\t\t\t\tpanels.settle(ed => w.isActive(ed));\n",
+    "expect": "الوصل: لا فتحَ يُسمع قبل الاستعادة",
+    "why": "[T364] يُحكم على الفتح قبل أن يُرى الإغلاقُ الذي يصحبه."
+  },
+  {
     "id": "t391-any-device",
     "guardFile": "tests/apply/phone_mode.test.mjs",
     "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",

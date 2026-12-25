@@ -9,7 +9,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = (() => { for (let d = HERE; ; d = dirname(d)) { if (statSync(join(d, 'upstream.json'), { throwIfNoEntry: false })?.isFile()) return d; if (d === dirname(d)) throw new Error(`upstream.json غير موجود فوق ${HERE}`); } })();
-const { isPhone, PHONE_CLASS, PHONE_CONTEXT, PHONE_DEFAULTS, PHONE_SOURCE, PhoneDefaults } = await import(pathToFileURL(join(ROOT, 'patches', 'core', 'mihrabPhone.ts')).href);
+const { isPhone, PHONE_CLASS, PHONE_CONTEXT, PHONE_DEFAULTS, PHONE_SOURCE, PhoneDefaults, PhonePanels, wirePhonePanels } = await import(pathToFileURL(join(ROOT, 'patches', 'core', 'mihrabPhone.ts')).href);
 
 const SCREENS = [
 	['هاتف التجربة طولًا', true, 411, 914, true],
@@ -96,6 +96,7 @@ test('الافتراضاتُ المعتمدة وحدَها: خطُّ المحر�
 		'editor.wordWrap': 'on', 'editor.wrappingIndent': 'indent', 'workbench.editor.showTabs': 'single', 'editor.glyphMargin': false, 'editor.folding': false,
 		'editor.minimap.enabled': false,
 		'workbench.layoutControl.enabled': false,
+		'workbench.editor.useModal': 'off', 'extensions.allowOpenInModalEditor': false, 'workbench.panel.opensMaximized': 'always',
 	}));
 
 test('ولا يُخفي الوضعُ ما لم يظهر بديلُه بعد: شريطُ النشاط وشريطُ الحالة ومركزُ الأوامر [T362]', () => {
@@ -112,3 +113,222 @@ test('ومصدرُها في صفحة الإعدادات «وضع الهاتف»'
 
 test('والاسمان اللذان تبني عليهما الأوراقُ والشروط ثابتان', () =>
 	assert.deepEqual([PHONE_CLASS, PHONE_CONTEXT], ['mihrab-phone', 'mihrabPhone']));
+
+// ‏T364: شاشةٌ واحدةٌ في كلّ مرّة، على تخطيطٍ مزيّف يسجّل ما طُلب منه. والبعدُ يتغيّر كما يتغيّر بالتدوير.
+function fakeLayout(visible = []) {
+	const shown = new Set(visible), calls = [];
+	const layout = {
+		mainContainerDimension: { width: 412, height: 785 },
+		isVisible: part => shown.has(part),
+		setPartHidden: (hidden, part) => { calls.push(['hide', part]); if (hidden) { shown.delete(part); } else { shown.add(part); } },
+		setSize: (part, size) => calls.push(['size', part, size.width, size.height]),
+	};
+	return { shown, calls, layout };
+}
+const PARTS = { sidebar: 'sidebar', panel: 'panel' };
+function panels(visible = []) {
+	const f = fakeLayout(visible);
+	return { ...f, p: new PhonePanels(f.layout, PARTS) };
+}
+
+test('الشريطُ الجانبيّ حين يظهر يأخذ الشاشةَ كلَّها، ويُغلق اللوحة [T364]', () => {
+	const { shown, calls, p } = panels(['sidebar', 'panel']);
+	p.shown('sidebar');
+	assert.deepEqual(calls, [['hide', 'panel'], ['size', 'sidebar', 412, 785]]);
+	assert.deepEqual([...shown], ['sidebar']);
+});
+
+test('واللوحةُ حين تظهر تُغلق الشريط، ولا تُمَسّ أبعادُها: تُكبَّر بإعدادها [T364]', () => {
+	const { shown, calls, p } = panels(['sidebar', 'panel']);
+	p.shown('panel');
+	assert.deepEqual(calls, [['hide', 'sidebar']]);
+	assert.deepEqual([...shown], ['panel']);
+});
+
+test('وغيرُهما إذا ظهر لا يُغيّر شيئًا [T364]', () => {
+	const { calls, p } = panels(['sidebar', 'panel']);
+	p.shown('auxiliarybar');
+	assert.deepEqual(calls, []);
+});
+
+test('ومع كلّ تخطيط يملأ الشريطُ الشاشةَ بأبعادها ساعتئذٍ، ولا يُفتح إن كان مغلقًا [T364]', () => {
+	const open = panels(['sidebar']);
+	open.p.fill();
+	open.layout.mainContainerDimension = { width: 785, height: 412 };
+	open.p.fill();
+	assert.deepEqual(open.calls, [['size', 'sidebar', 412, 785], ['size', 'sidebar', 785, 412]]);
+	const closed = panels([]);
+	closed.p.fill();
+	assert.deepEqual(closed.calls, []);
+});
+
+test('وبعد الاستعادة: شريطٌ ولوحةٌ ظاهران معًا يبقى منهما الشريطُ بعرض الشاشة [T364]', () => {
+	const both = panels(['sidebar', 'panel']);
+	both.p.restored();
+	assert.deepEqual(both.calls, [['hide', 'panel'], ['size', 'sidebar', 412, 785]]);
+	const panelOnly = panels(['panel']);
+	panelOnly.p.restored();
+	assert.deepEqual(panelOnly.calls, []);
+});
+
+// الملفّاتُ أسماءٌ، والنشطُ ما تُرجعه ‏active.
+const active = name => e => e === name;
+
+test('وطلبُ فتحٍ صار ملفُّه النشطَ يُغلق الشريطَ واللوحةَ معًا آخرَ المهمّة، ولو كان الملفَّ المفتوحَ نفسَه [T364]', () => {
+	const both = panels(['sidebar', 'panel']);
+	both.p.willOpen('a');
+	assert.deepEqual(both.calls, [], 'أُغلق قبل آخر المهمّة');
+	both.p.settle(active('a'));
+	assert.deepEqual(both.calls, [['hide', 'sidebar'], ['hide', 'panel']]);
+	const many = panels(['sidebar']);
+	many.p.willOpen('old');
+	many.p.willOpen('a');
+	many.p.settle(active('a'));
+	assert.deepEqual(many.calls, [['hide', 'sidebar']], 'لم يُغلق وأحدُ المطلوبين صار النشط');
+	const rev = panels(['sidebar']);
+	rev.p.willOpen('a');
+	rev.p.willOpen('hidden');
+	rev.p.settle(active('a'));
+	assert.deepEqual(rev.calls, [['hide', 'sidebar']], 'لم يُغلق والظاهرُ طُلب قبل فتحٍ في الخلفية');
+	const none = panels([]);
+	none.p.willOpen('a');
+	none.p.settle(active('a'));
+	assert.deepEqual(none.calls, []);
+});
+
+test('وفتحٌ في الخلفية لا يغيّر النشطَ لا يُغلق شيئًا: إعادةُ تسمية ملفٍّ مفتوحٍ غيرِ ظاهر [T364]', () => {
+	const { calls, p } = panels(['sidebar', 'panel']);
+	p.willOpen('hidden');
+	p.settle(active('a'));
+	assert.deepEqual(calls, []);
+});
+
+test('وفتحٌ يصحبه إغلاقٌ قبله أو بعده لا يُغلق شيئًا: إغلاقُ ملفٍّ يُظهر الذي بعده [T364]', () => {
+	for (const order of [['closed', 'willOpen'], ['willOpen', 'closed'], ['closed']]) {
+		const { calls, p } = panels(['sidebar']);
+		order.forEach(m => p[m]('a'));
+		p.settle(active('a'));
+		assert.deepEqual(calls, [], order.join('، '));
+	}
+	const { calls, p } = panels(['sidebar']);
+	p.closed();
+	p.settle(active('a'));
+	p.willOpen('a');
+	p.settle(active('a'));
+	assert.deepEqual(calls, [['hide', 'sidebar']], 'الإغلاقُ في مهمّةٍ سابقة يمنع فتحَ المهمّة التالية');
+	const kept = panels(['sidebar']);
+	kept.p.closed();
+	kept.p.willOpen('a');
+	kept.p.settle(active('a'));
+	kept.p.willOpen('hidden');
+	kept.p.settle(active('a'));
+	assert.deepEqual(kept.calls, [], 'فتحٌ صحبه إغلاقٌ بقي للمهمّة التالية فأغلق مع فتحٍ في الخلفية');
+	const stale = panels(['sidebar']);
+	stale.p.willOpen('hidden');
+	stale.p.settle(active('a'));
+	stale.p.willOpen('b');
+	stale.p.settle(active('hidden'));
+	assert.deepEqual(stale.calls, [], 'فتحُ مهمّةٍ سابقة يبقى في الحساب');
+});
+
+// الوصل: أحداثٌ مزيّفة تُطلَق باليد، والتأجيلُ طابورٌ يُفرَّغ باليد. وأسبابُ الإغلاق كما في المنبع (‏EditorCloseContext).
+const USER_CLOSE = 0, REPLACE = 1, MOVE = 2, UNPIN = 3;
+function emitter() {
+	const ls = new Set();
+	const event = l => { ls.add(l); return { dispose: () => ls.delete(l) }; };
+	return { event, fire: e => [...ls].forEach(l => l(e)), get count() { return ls.size; } };
+}
+async function wired({ phone = true, visible = [] } = {}) {
+	const f = fakeLayout(visible);
+	const layoutE = emitter(), partE = emitter(), openE = emitter(), closeE = emitter();
+	let restore;
+	const queue = [];
+	const state = { phone, active: 'a' };
+	const layout = Object.assign(f.layout, { onDidLayoutMainContainer: layoutE.event, onDidChangePartVisibility: partE.event, whenRestored: new Promise(r => { restore = r; }) });
+	const handle = wirePhonePanels({
+		layout, editors: { onWillOpenEditor: openE.event, onDidCloseEditor: closeE.event }, parts: PARTS, userCloseContext: USER_CLOSE,
+		isPhone: () => state.phone, isActive: e => e === state.active, defer: run => queue.push(run),
+	});
+	const restored = async () => { restore(); await new Promise(r => setTimeout(r, 0)); };
+	const flush = () => queue.splice(0).forEach(run => run());
+	return { ...f, state, handle, restored, flush, queue, layoutE, partE, openE, closeE };
+}
+
+test('الوصل: ظهورُ الشريط والتخطيطُ يملآن الشاشة، والاختفاءُ لا يُحرّك شيئًا [T364]', async () => {
+	const w = await wired({ visible: ['sidebar', 'panel'] });
+	w.partE.fire({ partId: 'sidebar', visible: false });
+	assert.deepEqual(w.calls, []);
+	w.partE.fire({ partId: 'sidebar', visible: true });
+	w.layoutE.fire();
+	assert.deepEqual(w.calls, [['hide', 'panel'], ['size', 'sidebar', 412, 785], ['size', 'sidebar', 412, 785]]);
+});
+
+test('الوصل: لا فتحَ يُسمع قبل الاستعادة، وبعدها يُغلق الشريطَ آخرَ المهمّة [T364]', async () => {
+	const w = await wired({ visible: ['sidebar'] });
+	assert.equal(w.openE.count + w.closeE.count, 0, 'يسمع الفتحَ قبل الاستعادة');
+	await w.restored();
+	assert.deepEqual(w.calls, [['size', 'sidebar', 412, 785]], 'الاستعادةُ لا تملأ الشريطَ الظاهر');
+	w.openE.fire({ editor: 'a' });
+	w.openE.fire({ editor: 'a' });
+	assert.equal(w.queue.length, 1, 'تأجيلٌ لكلّ حدث لا لكلّ مهمّة');
+	w.flush();
+	assert.deepEqual(w.calls.at(-1), ['hide', 'sidebar']);
+});
+
+test('الوصل: إغلاقُ ملفٍّ يُظهر الذي بعده لا يُغلق الشريط [T364]', async () => {
+	const w = await wired({ visible: ['sidebar'] });
+	await w.restored();
+	w.closeE.fire({ context: USER_CLOSE });
+	w.openE.fire({ editor: 'a' });
+	w.flush();
+	assert.deepEqual(w.calls.filter(c => c[0] === 'hide'), []);
+});
+
+test('الوصل: ملفٌّ ثانٍ يُفتح معاينةً مكانَ الأولى يُغلق الشريط، وكذلك النقلُ وصيرورةُ غيرها معاينةً [T364]', async () => {
+	for (const context of [REPLACE, MOVE, UNPIN]) {
+		const w = await wired({ visible: ['sidebar'] });
+		await w.restored();
+		w.openE.fire({ editor: 'a' });
+		w.closeE.fire({ context });
+		w.flush();
+		assert.deepEqual(w.calls.filter(c => c[0] === 'hide'), [['hide', 'sidebar']], `سببُ الإغلاق ${context}`);
+	}
+});
+
+test('الوصل: فتحٌ في الخلفية لا يُغلق الشريط، والنشطُ يُسأل آخرَ المهمّة لا ساعةَ الطلب [T364]', async () => {
+	const w = await wired({ visible: ['sidebar'] });
+	await w.restored();
+	w.openE.fire({ editor: 'hidden' });
+	w.flush();
+	assert.deepEqual(w.calls.filter(c => c[0] === 'hide'), [], 'فتحٌ في الخلفية أغلق الشريط');
+	w.state.active = 'old';
+	w.openE.fire({ editor: 'b' });
+	w.state.active = 'b';
+	w.flush();
+	assert.deepEqual(w.calls.filter(c => c[0] === 'hide'), [['hide', 'sidebar']]);
+});
+
+test('الوصل: على غير الهاتف لا أثرَ لحدث، ولو كان الجهازُ هاتفًا حين وُصل [T364]', async () => {
+	const w = await wired({ visible: ['sidebar', 'panel'] });
+	w.state.phone = false;
+	await w.restored();
+	w.partE.fire({ partId: 'sidebar', visible: true });
+	w.layoutE.fire();
+	w.openE.fire({ editor: 'a' });
+	w.flush();
+	assert.deepEqual(w.calls, []);
+	assert.equal(w.queue.length, 0);
+});
+
+test('الوصل: بعد التخلّص لا يُسمع شيء، ولا يُنفَّذ المؤجَّل، ولا يُسجَّل بعد الاستعادة [T364]', async () => {
+	const late = await wired({ visible: ['sidebar'] });
+	late.handle.dispose();
+	await late.restored();
+	assert.equal(late.openE.count + late.closeE.count + late.layoutE.count + late.partE.count, 0);
+	const pending = await wired({ visible: ['sidebar'] });
+	await pending.restored();
+	pending.openE.fire({ editor: 'a' });
+	pending.handle.dispose();
+	pending.flush();
+	assert.deepEqual(pending.calls.filter(c => c[0] === 'hide'), []);
+});

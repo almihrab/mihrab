@@ -1,5 +1,75 @@
 [
   {
+    "id": "t364-active-always",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneMode_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneMode_ts",
+    "file": "patches/core/mihrabPhoneMode.ts",
+    "old": "isActive: editor => editorService.activeEditor?.matches(editor) === true,",
+    "new": "isActive: () => true,",
+    "expect": "لا يصل الشريطَ واللوحة",
+    "why": "[T364] فتحٌ في الخلفية (إعادةُ تسمية ملفٍّ غيرِ ظاهر) يُغلق الشريط."
+  },
+  {
+    "id": "t364-close-replace",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneMode_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneMode_ts",
+    "file": "patches/core/mihrabPhoneMode.ts",
+    "old": "userCloseContext: EditorCloseContext.UNKNOWN,",
+    "new": "userCloseContext: EditorCloseContext.REPLACE,",
+    "expect": "لا يصل الشريطَ واللوحة",
+    "why": "[T364] استبدالُ المعاينة يُعدّ إغلاقًا بيد المستخدم، فلا يُغلق الشريطَ إلّا أوّلُ ملفّ."
+  },
+  {
+    "id": "t364-extra-listener",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneMode_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneMode_ts",
+    "file": "patches/core/mihrabPhoneMode.ts",
+    "old": "\t\t// ولا يُنزَع الوضعُ عند التخلّص",
+    "new": "\t\tthis._register(editorService.onDidActiveEditorChange(() => layoutService.setPartHidden(true, Parts.SIDEBAR_PART)));\n\t\t// ولا يُنزَع الوضعُ عند التخلّص",
+    "expect": "مستمعٌ في الوصل خارج",
+    "why": "[T364] مستمعٌ لا يختبره شيء: يُغلق ملفُّ الجلسة السابقة الشريطَ عند الإقلاع، وعلى الحاسوب أيضًا."
+  },
+  {
+    "id": "t364-fill-before-measure",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneMode_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneMode_ts",
+    "file": "patches/core/mihrabPhoneMode.ts",
+    "old": "\t\tthis._register(layoutService.onDidLayoutMainContainer(() => this.set(isPhone(isMobile, mainWindow.screen))));\n\t\tthis.set(isPhone(isMobile, mainWindow.screen));\n\n\t\t// شاشةٌ واحدةٌ في كلّ مرّة [T364]، بعد مستمع القياس (‏wirePhonePanels في mihrabPhone.ts).\n\t\tthis._register(wirePhonePanels<Parts.SIDEBAR_PART | Parts.PANEL_PART, EditorInput>({\n\t\t\tlayout: layoutService,\n\t\t\teditors: editorService,\n\t\t\tparts: { sidebar: Parts.SIDEBAR_PART, panel: Parts.PANEL_PART },\n\t\t\tuserCloseContext: EditorCloseContext.UNKNOWN,\n\t\t\tisPhone: () => this.phone,\n\t\t\tisActive: editor => editorService.activeEditor?.matches(editor) === true,\n\t\t\tdefer: run => mainWindow.setTimeout(run, 0),\n\t\t}));\n",
+    "new": "\t\tthis.set(isPhone(isMobile, mainWindow.screen));\n\n\t\t// شاشةٌ واحدةٌ في كلّ مرّة [T364]، بعد مستمع القياس (‏wirePhonePanels في mihrabPhone.ts).\n\t\tthis._register(wirePhonePanels<Parts.SIDEBAR_PART | Parts.PANEL_PART, EditorInput>({\n\t\t\tlayout: layoutService,\n\t\t\teditors: editorService,\n\t\t\tparts: { sidebar: Parts.SIDEBAR_PART, panel: Parts.PANEL_PART },\n\t\t\tuserCloseContext: EditorCloseContext.UNKNOWN,\n\t\t\tisPhone: () => this.phone,\n\t\t\tisActive: editor => editorService.activeEditor?.matches(editor) === true,\n\t\t\tdefer: run => mainWindow.setTimeout(run, 0),\n\t\t}));\n\t\tthis._register(layoutService.onDidLayoutMainContainer(() => this.set(isPhone(isMobile, mainWindow.screen))));\n",
+    "expect": "الملءُ يسبق القياس",
+    "why": "[T364] بعد طيّ الجهاز يُملأ الشريطُ والمحرّرُ ما زال بأقلّ عرضه في المنبع."
+  },
+  {
+    "id": "t364-no-relayout",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneMode_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneMode_ts",
+    "file": "patches/core/mihrabPhoneMode.ts",
+    "old": "\t\t\tthis.relayout.schedule();\n\t\t}\n\t}\n",
+    "new": "\t\t}\n\t}\n",
+    "expect": "لا يعيد التخطيطَ حين يغادر الهاتف",
+    "why": "[T364] فتحُ جهازٍ يُطوى قد يترك المحرّرَ بعرضٍ قرب الصفر."
+  },
+  {
+    "id": "t364-stays-maximized",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneMode_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneMode_ts",
+    "file": "patches/core/mihrabPhoneMode.ts",
+    "old": "\t\t\tif (this.layoutService.isPanelMaximized()) {\n\t\t\t\tthis.layoutService.toggleMaximizedPanel();\n\t\t\t}\n",
+    "new": "",
+    "expect": "يبقى المحرّرُ مخفيًّا على الشاشة الواسعة",
+    "why": "[T364] فتحُ جهازٍ يُطوى والطرفيّةُ مفتوحةٌ مكبَّرةً بافتراض الهاتف يترك المحرّرَ مخفيًّا (مِجَسُّ الهاتف fold وlate)."
+  },
+  {
+    "id": "t364-wire-not-phone",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneMode_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneMode_ts",
+    "file": "patches/core/mihrabPhoneMode.ts",
+    "old": "isPhone: () => this.phone,",
+    "new": "isPhone: () => isMobile,",
+    "expect": "لا يصل الشريطَ واللوحة",
+    "why": "[T364] جهازٌ لوحيّ يُطلب لشريطه عرضُ الشاشة وأقلُّ عرض محرّره لم يصر صفرًا."
+  },
+  {
     "id": "t391-l2-other-id",
     "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneMode_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneMode_ts",

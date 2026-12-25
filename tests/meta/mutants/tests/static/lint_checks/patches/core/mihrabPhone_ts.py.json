@@ -14,8 +14,8 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabPhone_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhone_ts",
     "file": "patches/core/mihrabPhone.ts",
-    "old": "\t'workbench.layoutControl.enabled': false,\n};",
-    "new": "\t'workbench.layoutControl.enabled': false,\n\t'editor.lineDecorationsWidth': 4\n};",
+    "old": "\t'workbench.panel.opensMaximized': 'always',\n};",
+    "new": "\t'workbench.panel.opensMaximized': 'always',\n\t'editor.lineDecorationsWidth': 4\n};",
     "expect": "لا يسجّلها المنبعُ إعداداتٍ",
     "why": "[T362] المدخلُ الأخير بلا فاصلةٍ كان يُسقَط من القراءة بصمت."
   },
@@ -34,8 +34,8 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabPhone_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhone_ts",
     "file": "patches/core/mihrabPhone.ts",
-    "old": "\t'workbench.layoutControl.enabled': false,\n};",
-    "new": "\t'workbench.layoutControl.enabled': false,\n    'editor.lineDecorationsWidth': 4,\n};",
+    "old": "\t'workbench.panel.opensMaximized': 'always',\n};",
+    "new": "\t'workbench.panel.opensMaximized': 'always',\n    'editor.lineDecorationsWidth': 4,\n};",
     "expect": "لا يسجّلها المنبعُ إعداداتٍ",
     "why": "[T362] مدخلٌ مُزاحٌ بمسافاتٍ لا بجدولة كان يُسقَط من القراءة بصمت."
   },
@@ -44,8 +44,8 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabPhone_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhone_ts",
     "file": "patches/core/mihrabPhone.ts",
-    "old": "\t'workbench.layoutControl.enabled': false,\n};",
-    "new": "\t'workbench.layoutControl.enabled': false, 'editor.lineDecorationsWidth': 4,\n};",
+    "old": "\t'workbench.panel.opensMaximized': 'always',\n};",
+    "new": "\t'workbench.panel.opensMaximized': 'always', 'editor.lineDecorationsWidth': 4,\n};",
     "expect": "لا يسجّلها المنبعُ إعداداتٍ",
     "why": "[T362] مدخلٌ ثانٍ في سطرٍ واحد كان يُسقَط من القراءة بصمت."
   },
@@ -78,6 +78,46 @@
     "new": "'workbench.layoutControls.enabled': false,",
     "expect": "لا يسجّلها المنبعُ إعداداتٍ",
     "why": "[T362] مفتاحٌ لا يسجّله المنبع: أزرارُ التخطيط تبقى على الهاتف."
+  },
+  {
+    "id": "t364-last-bad-value",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhone_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhone_ts",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "\t'workbench.panel.opensMaximized': 'always',\n};",
+    "new": "\t'workbench.panel.opensMaximized': 'maximized'\n};",
+    "expect": "ليست من قيم المنبع",
+    "why": "[T364] قيمةٌ خارج قيم المنبع في مدخلٍ أخيرٍ بلا فاصلة: كان الفحصُ يقول إنّ المفتاحَ غائب."
+  },
+  {
+    "id": "t364-modal-bad-key",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhone_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhone_ts",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "'extensions.allowOpenInModalEditor': false,",
+    "new": "'extensions.openInModalEditor': false,",
+    "expect": "ليس في PHONE_DEFAULTS",
+    "why": "[T364] مفتاحٌ لا يسجّله المنبع: الافتراضُ بلا أثر."
+  },
+  {
+    "id": "t364-modal-bad-type",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhone_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhone_ts",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "'extensions.allowOpenInModalEditor': false,",
+    "new": "'extensions.allowOpenInModalEditor': 'off',",
+    "expect": "نوعُه في المنبع",
+    "why": "[T364] قيمةٌ من غير نوع الإعداد: لا أثرَ لها."
+  },
+  {
+    "id": "t364-modal-bad-value",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhone_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhone_ts",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "'workbench.editor.useModal': 'off',",
+    "new": "'workbench.editor.useModal': 'none',",
+    "expect": "ليست من قيم المنبع",
+    "why": "[T364] قيمةٌ لا يعرفها المنبع: يبقى افتراضُه some، والإعداداتُ عائمة."
   },
   {
     "id": "t362-schemaless-class",
@@ -138,5 +178,15 @@
     "new": "            pass\n",
     "expect": "وضعُ الهاتف: قراءةُ خيارات المحرّر",
     "why": "[T362] الكائنُ يُعدّ إعدادًا بنفسه ومفاتيحُه الفرعيّة لا."
+  },
+  {
+    "id": "t364-table-as-const",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhone_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhone_ts",
+    "file": "tests/static/lint_checks/patches/core/mihrabPhone_ts.py",
+    "old": "    return json.loads(re.sub(r\"\\s+as const$\", \"\", text.strip()).replace(\"'\", '\"'))\n",
+    "new": "    return json.loads(text.strip().replace(\"'\", '\"'))\n",
+    "expect": "وضعُ الهاتف: قراءةُ قيم PHONE_DEFAULTS",
+    "why": "[T364] قيمةٌ بـas const لا تُقرأ."
   }
 ]
