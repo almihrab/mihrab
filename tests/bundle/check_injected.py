@@ -127,6 +127,7 @@ def _bundle_pair(rel):
 
 JS = _bundle_pair(("vs", "workbench", "workbench.desktop.main.js"))
 CSS = _bundle_pair(("vs", "workbench", "workbench.desktop.main.css"))
+MAIN_JS = _bundle_pair(("mainImpl.js",))
 EXE = os.path.join(DIST, "Mihrab.exe")
 # هوية بصريّة: مجلّد أصول win32 في الحزمة المشحونة (يُقارَن بالمصدر عبر B.BRANDING_ASSETS).
 WIN32_OUT = os.path.join(APP, "resources", "win32")
@@ -397,6 +398,10 @@ BUNDLE_MARKERS = [
     ("مسافةُ الفأرة إلى النصّ باتّجاه السطر (047) [RTL-18]", JS, ".getHorizontalDistanceToText(", 3),
     # رقعةُ 049 [T391]: نموذجُ الافتراضات يُنسخ قبل تعديله. والمنبعُ بلا هذا النسخ (عُدَّت 0 في حزمةٍ بلا الرقعة).
     ("افتراضٌ يتغيّر يبلغ المحرّرَ المفتوح (049) [T391]", JS, "this._configurationModel=this._configurationModel.merge()", 1),
+    # رقعةُ 052 [T458] في العمليّة الرئيسة: كشفُ توزيعات WSL يتوقّف قبل ‎`wsl.exe -l -q`‎ إن لم يعمل WSL، وللسؤال عنه مهلة. وأوّلُ
+    # النصّين آخرُ السؤال (‏`true` يصير ‎`!0`‎) ملاصقًا لرمي الخطأ. ولا يكتبهما المنبع (عُدّا 0 في حزمة 1.143.18221؛ وفيها السطرُ `trace("WSL is not installed, so…`).
+    ("كشفُ توزيعات WSL يسأل عنه أوّلًا (052) [T458]", MAIN_JS, '(!0))throw new Error("WSL is not installed")', 1),
+    ("للسؤال عن WSL مهلة (052) [T458]", MAIN_JS, '["--status"],{timeout:3e3}', 1),
     # القسم 53 [RTL-7]: قيمُ قوائم الإعدادات والشيفرةُ في وصفها باتّجاه محتواها.
     ("CSS53: قيمُ قوائم الإعدادات باتّجاه محتواها [RTL-7]", CSS,
      "html[dir=rtl] .monaco-workbench .settings-editor .setting-item-list .setting-list-object-row:not(.setting-item-bool)>.setting-list-object-value{unicode-bidi:plaintext;text-align:right}", 1),
