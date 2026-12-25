@@ -10,6 +10,16 @@
     "why": "بلا هامشٍ لتفاوت المنصّات ينجح ‎29px‎ للكود و‎41px‎ للنثر — والتداخلُ يقع على جهازٍ آخرَ بأوّل محرفٍ أطول [TY-02]."
   },
   {
+    "id": "ty02-rtl-code-as-prose",
+    "guardFile": "tests/runtime/ty02.test.mjs",
+    "guard": "node --test tests/runtime/ty02.test.mjs",
+    "file": "tests/runtime/ty02.mjs",
+    "old": "if (!RTL_CODE.has(m[1])) out.add(m[1]);",
+    "new": "out.add(m[1]);",
+    "expect": "لغةُ الكود اليمينيّةُ ليست نثرًا",
+    "why": "كلُّ يمينيٍّ يُحسَب نثرًا فتُقاس ألف بأرضيّة التشكيل، وسطرُها سطرُ كود [TY-02]."
+  },
+  {
     "id": "ty02-unknown-mode-as-code",
     "guardFile": "tests/runtime/ty02.test.mjs",
     "guard": "node --test tests/runtime/ty02.test.mjs",

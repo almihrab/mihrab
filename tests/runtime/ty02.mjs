@@ -2,7 +2,7 @@
 // ‏`ty02.test.mjs` بجدول حالاتٍ في الوظيفة السريعة، ويستدعيها `rtl.spec.mjs` على القياس الحيّ.
 //
 // **أرضيّتان لسطحين** (‏`_two_floors` في tests/dx/arabic_ink.measured.json): لغاتُ النثر —
-// كتلُ `rtl` في mihrab-shell — تُقاس بالتشكيل المركَّب، وسائرُ اللغات (الكود) بعربيّةٍ بلا
+// كتلُ `rtl` في mihrab-shell إلّا `RTL_CODE` — تُقاس بالتشكيل المركَّب، وسائرُ اللغات (الكود) بعربيّةٍ بلا
 // تشكيل بهمزاتها. والحكمُ بلغة المحرّر (`data-mode-id`) لا بارتفاع سطره: الاستدلالُ بالارتفاع
 // على الأرضيّة يُنجِح كلَّ رقمٍ بتعريفه.
 
@@ -13,13 +13,16 @@
  */
 export const MARGIN = 0.039;
 
-/** لغاتُ النثر من `configurationDefaults`: كلُّ مفتاحٍ بين أقواسٍ تمنح كتلتُه `rtl`.
+/** لغاتُ كودٍ يمينيّةٌ في القشرة: سطرُها سطرُ كودٍ لا نثر. نسخةُ `RTL_CODE` في حارس [DR-02]، وهو يفرض تطابقَهما. */
+const RTL_CODE = new Set(["alif"]);
+
+/** لغاتُ النثر من `configurationDefaults`: كلُّ مفتاحٍ بين أقواسٍ تمنح كتلتُه `rtl`، إلّا لغاتِ الكود اليمينيّة.
  *  والمفتاحُ المدموج (`[markdown][plaintext]`) يُفكّ إلى لغاته كما يفكّه المنبع. */
 export function proseModes(defaults) {
   const out = new Set();
   for (const [k, v] of Object.entries(defaults || {})) {
     if (!k.startsWith("[") || !v || v["editor.textDirection"] !== "rtl") continue;
-    for (const m of k.matchAll(/\[([^\]]+)\]/g)) out.add(m[1]);
+    for (const m of k.matchAll(/\[([^\]]+)\]/g)) if (!RTL_CODE.has(m[1])) out.add(m[1]);
   }
   return out;
 }

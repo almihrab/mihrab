@@ -25,6 +25,11 @@ test("proseModes: كتلُ rtl وحدَها، والمفتاحُ المدموج�
     ["markdown", "plaintext"]);
 });
 
+test("proseModes: لغةُ الكود اليمينيّةُ ليست نثرًا، وحدَها أو في مفتاحٍ مدموج", () => {
+  assert.deepEqual([...proseModes({ "[alif]": { "editor.textDirection": "rtl" } })], []);
+  assert.deepEqual([...proseModes({ "[markdown][alif]": { "editor.textDirection": "rtl" } })], ["markdown"]);
+});
+
 test("الكودُ على ‎30px‎ ينجح بأرضيّة الكود", () => {
   assert.equal(ty02Verdict(at(30, "python"), prose, ink).status, "pass");
 });
