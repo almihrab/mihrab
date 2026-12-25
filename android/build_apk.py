@@ -1,0 +1,456 @@
+# -*- coding: utf-8 -*-
+"""يبني تطبيقَ محراب على أندرويد (APK) من خادم الويب المبنيّ [PHN-01 · T393].
+
+    python android/build_apk.py --server <vscode-reh-web-…> [--abi arm64-v8a] [--sdk <مسار>] [--out dist]
+    python android/build_apk.py --unsigned …       # يبني ولا يوقّع
+    python android/build_apk.py --sign <…-unsigned.apk> [--out dist]
+    python android/build_apk.py --update-lock      # يكتب runtime.lock.json بأحدث حزم Termux
+
+التطبيقُ نافذةُ WebView واحدةٌ أمام خادم محراب نفسِه، يعمل داخله على 127.0.0.1. فالواجهةُ والإضافاتُ هي المبنيّةُ في
+المستودع بلا تعديل، وما يُستبدل ثلاثةٌ لا تعمل على أندرويد:
+
+- **الثنائيّات** (‏Node وbash وripgrep ومكتباتُها): من حزم Termux المقفَلة ببصماتها في runtime.lock.json. لينكس المكتبيُّ
+  يحتاج glibc وليست في أندرويد.
+- **‏node-pty و‎@parcel/watcher‎**: تُصرَّف هنا بـNDK من مصدر npm نفسِه وبالإصدار الذي في الخادم.
+- **‏‎@vscode/spdlog‎ و‎@vscode/native-watchdog‎**: ملفّا server/ مكانَهما (سجلٌّ يكتب ملفًّا، ومراقبٌ لا يفعل شيئًا).
+
+ولا يُنفَّذ برنامجٌ من مجلّد بيانات التطبيق منذ أندرويد 10: فالبرامجُ الثلاثةُ تُحزَم باسم مكتبات (‏lib/<abi>/lib*.so).
+
+يلزم: ‏SDK فيه build-tools وplatforms/android-<TARGET>، وNDK، وJDK 17 فأحدث. واسمُ الحزمة ينتهي بـ‎.preview‎: نسخةُ
+تجربةٍ لا نسخةُ نشر. ولا مفتاحَ توقيعٍ في المستودع: ‏signing_key.
+"""
+import argparse
+import base64
+import glob
+import hashlib
+import io
+import json
+import os
+import pathlib
+import re
+import shutil
+import subprocess
+import sys
+import tarfile
+import urllib.parse
+import urllib.request
+import zipfile
+
+for _s in (sys.stdout, sys.stderr):
+    try:
+        _s.reconfigure(encoding="utf-8")
+    except (AttributeError, ValueError):
+        pass
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+LOCK = os.path.join(HERE, "runtime.lock.json")
+TERMUX = "https://packages.termux.dev/apt/termux-main/"
+TERMUX_PREFIX = "./data/data/com.termux/files/usr/"
+ABIS = {"arm64-v8a": "aarch64", "x86_64": "x86_64"}
+MIN_SDK, TARGET_SDK = 29, 36
+UNSIGNED = "-unsigned.apk"
+# مفتاحُ البناء المحلّيّ: يُولَّد أوّلَ مرّة، ويبقى فيُثبَّت البناءُ التالي فوق السابق.
+LOCAL_KEY = os.path.join(os.path.expanduser("~"), ".android", "mihrab-debug.jks")
+# برامجُ الحزمة ⇐ اسمُها مكتبةً. ولا يستخرج أندرويدُ من lib/ إلّا ما كان lib*.so.
+PROGRAMS = {"bin/node": "libnode.so", "bin/bash": "libbash.so", "bin/rg": "libripgrep.so"}
+PACKAGES = ["bash", "c-ares", "libandroid-support", "libc++", "libiconv", "libicu", "libsqlite", "ncurses", "nodejs-lts",
+            "openssl", "pcre2", "readline", "ripgrep", "termux-licenses", "zlib"]
+SHARED = re.compile(r"lib/[^/]+\.so[^/]*$")
+NOT_NEEDED = re.compile(r"icu(?:test|tu)")
+TERMINFO = re.compile(r"share/terminfo/(?:x/xterm|x/xterm-256color|d/dumb|l/linux|v/vt100)$")
+# نصُّ رخصة الحزمة داخلها، أو رابطٌ إلى نصٍّ مشتركٍ في حزمة termux-licenses. ونصُّ libicu فيها «404: Not Found» (خطأٌ في
+# Termux)، ورخصةُ ICU نفسُها ضمن نصّ Node.
+LICENSE_TEXT = re.compile(r"share/doc/([^/]+)/(?:copyright|LICEN[CS]E)[^/]*$")
+SHARED_LICENSE = re.compile(r"share/LICENSES/([^/]+)$")
+LICENSE_IN = {"libicu": "nodejs-lts"}
+RECIPES = "https://github.com/termux/termux-packages/tree/master/packages/"
+WATCHER = {"sources": ["src/binding.cc", "src/Watcher.cc", "src/Backend.cc", "src/DirTree.cc", "src/Glob.cc", "src/Debounce.cc",
+                       "src/watchman/BSER.cc", "src/watchman/WatchmanBackend.cc", "src/shared/BruteForceBackend.cc",
+                       "src/linux/InotifyBackend.cc", "src/unix/legacy.cc"],
+           "defines": ["NAPI_DISABLE_CPP_EXCEPTIONS", "WATCHMAN", "INOTIFY", "BRUTE_FORCE"]}
+PTY = {"sources": ["src/unix/pty.cc"], "defines": ["NAPI_CPP_EXCEPTIONS"]}
+# في الخادم ⇐ ما يحلّ محلَّه.
+REPLACED = {
+    "node_modules/@vscode/spdlog/index.js": "server/spdlog.js",
+    "node_modules/@vscode/native-watchdog/index.js": "server/native-watchdog.js",
+}
+BUILT = {
+    "node_modules/node-pty/build/Release/pty.node": "pty.node",
+    "node_modules/@parcel/watcher/build/Release/watcher.node": "watcher.node",
+}
+
+
+def die(msg):
+    sys.exit("❌ " + msg)
+
+
+def run(cmd, **kw):
+    r = subprocess.run([str(c) for c in cmd], capture_output=True, text=True, encoding="utf-8", errors="replace", **kw)
+    if r.returncode:
+        die(f"{os.path.basename(str(cmd[0]))} خرج بـ{r.returncode}:\n{(r.stdout + r.stderr)[-3000:]}")
+    return r.stdout
+
+
+# ── التنزيل ببصمة ──
+
+def get(url):
+    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "android-build"}), timeout=120) as r:
+        return r.read()
+
+
+def digest_ok(data, want):
+    """‏`sha256:<hex>`، أو ‎`sha512-<base64>`‎ كما يكتبها npm."""
+    if want.startswith("sha256:"):
+        return hashlib.sha256(data).hexdigest() == want[7:]
+    if want.startswith("sha512-"):
+        return base64.b64encode(hashlib.sha512(data).digest()).decode() == want[7:]
+    return False
+
+
+def fetch(url, want, cache):
+    """⇒ محتوى الملفّ مطابقًا لبصمته، من المخبأ أو من الشبكة. ولا يُكتَب في المخبأ ما لم يُطابَق."""
+    path = os.path.join(cache, hashlib.sha256((url + want).encode()).hexdigest()[:24])
+    if os.path.isfile(path):
+        data = pathlib.Path(path).read_bytes()
+        if digest_ok(data, want):
+            return data
+    try:
+        data = get(url)
+    except urllib.error.HTTPError as e:
+        hint = " — تحذف Termux الإصدارَ القديمَ حين يصدر أحدث: شغّل ‎`python android/build_apk.py --update-lock`‎ وجرّب التطبيق" if e.code == 404 and url.startswith(TERMUX) else ""
+        die(f"{url}: ‏HTTP {e.code}{hint}")
+    if not digest_ok(data, want):
+        die(f"{url}: البصمةُ غيرُ المقفَلة")
+    os.makedirs(cache, exist_ok=True)
+    tmp = path + f".{os.getpid()}.part"
+    pathlib.Path(tmp).write_bytes(data)
+    os.replace(tmp, path)
+    return data
+
+
+def parse_index(text):
+    """فهرسُ حزم Termux ⇒ {الاسم: {file, digest}}."""
+    out = {}
+    for block in text.split("\n\n"):
+        f = dict(re.findall(r"(?m)^(Package|Filename|SHA256): (.+)$", block))
+        if len(f) == 3:
+            out[f["Package"]] = {"file": f["Filename"], "digest": "sha256:" + f["SHA256"]}
+    return out
+
+
+def update_lock():
+    lock = load_lock()
+    for arch in ABIS.values():
+        index = parse_index(get(f"{TERMUX}dists/stable/main/binary-{arch}/Packages").decode("utf-8"))
+        lock["termux"][arch] = {p: index[p] for p in PACKAGES}
+    with open(LOCK, "w", encoding="utf-8", newline="\n") as f:
+        f.write(json.dumps(lock, ensure_ascii=False, indent=2) + "\n")
+    print("✅ كُتب runtime.lock.json — ابنِ التطبيقَ وجرّبه قبل إيداعه")
+
+
+def load_lock():
+    with open(LOCK, encoding="utf-8") as f:
+        return json.load(f)
+
+
+# ── حزم Termux ──
+
+def deb_members(data):
+    """⇒ أرشيفُ الملفّات داخل حزمة ‎.deb‎ (وعاؤها ar)."""
+    if data[:8] != b"!<arch>\n":
+        die("ليست حزمةَ deb")
+    i = 8
+    while i < len(data):
+        name, size = data[i:i + 16].decode().strip().rstrip("/"), int(data[i + 48:i + 58])
+        if name.startswith("data.tar"):
+            return tarfile.open(fileobj=io.BytesIO(data[i + 60:i + 60 + size]))
+        i += 60 + size + (size & 1)
+    die("حزمةُ deb بلا data.tar")
+
+
+def is_runtime(rel):
+    return bool(SHARED.match(rel) and not NOT_NEEDED.search(rel) or TERMINFO.match(rel))
+
+
+class Payload:
+    """الأرشيفُ الذي يفكّه التطبيقُ عند أوّل تشغيل: ‏usr/ وmihrab/."""
+
+    def __init__(self, path):
+        self.tar = tarfile.open(path, "w", format=tarfile.GNU_FORMAT)
+
+    def add(self, name, data):
+        m = tarfile.TarInfo(name)
+        m.size, m.mode = len(data), 0o644
+        self.tar.addfile(m, io.BytesIO(data))
+
+    def link(self, name, target):
+        m = tarfile.TarInfo(name)
+        m.type, m.linkname = tarfile.SYMTYPE, target
+        self.tar.addfile(m)
+
+    def close(self):
+        self.tar.close()
+
+
+def add_runtime(payload, licenses, lock, arch, cache, work):
+    """المكتباتُ إلى الحمولة، والبرامجُ إلى jni/، وترويساتُ Node إلى مجلّد العمل ⇒ {البرنامج: مسارُه}."""
+    headers, programs = os.path.join(work, "node-include"), {}
+    jni = os.path.join(work, "jni")
+    os.makedirs(jni, exist_ok=True)
+    for name, e in sorted(lock["termux"][arch].items()):
+        with deb_members(fetch(TERMUX + urllib.parse.quote(e["file"]), e["digest"], cache)) as t:
+            for m in t:
+                if not m.name.startswith(TERMUX_PREFIX):
+                    continue
+                rel = m.name[len(TERMUX_PREFIX):]
+                licenses.see(rel, m, t)
+                if rel in PROGRAMS and m.isreg():
+                    programs[rel] = os.path.join(jni, PROGRAMS[rel])
+                    pathlib.Path(programs[rel]).write_bytes(t.extractfile(m).read())
+                elif rel.startswith("include/node/") and m.isreg():
+                    dest = os.path.join(headers, rel[len("include/node/"):])
+                    os.makedirs(os.path.dirname(dest), exist_ok=True)
+                    pathlib.Path(dest).write_bytes(t.extractfile(m).read())
+                elif is_runtime(rel):
+                    if m.issym():
+                        payload.link("usr/" + rel, m.linkname)
+                    elif m.isreg():
+                        payload.add("usr/" + rel, t.extractfile(m).read())
+    missing = set(PROGRAMS) - set(programs)
+    if missing or not os.path.isfile(os.path.join(headers, "node_api.h")):
+        die(f"حزمُ Termux ينقصها: {', '.join(sorted(missing)) or 'ترويساتُ Node'}")
+    return headers
+
+
+# ── الرخص ──
+
+class Licenses:
+    """نصوصُ رخص ما يُحزَم، ملفٌّ لكلٍّ في ‎usr/share/licenses‎، وفيه من أين هو ومصدرُ شيفرته: يشترطهما GPL (‏bash وreadline)."""
+
+    def __init__(self):
+        self.shared, self.texts = {}, {}
+
+    def see(self, rel, member, archive):
+        """ملفٌّ من حزمة Termux: إن كان نصَّ رخصةٍ حُفظ، أو رابطًا إليه حُفظ اسمُه."""
+        m = SHARED_LICENSE.match(rel)
+        if m and member.isreg():
+            self.shared[m[1]] = archive.extractfile(member).read()
+        m = LICENSE_TEXT.match(rel)
+        if m and (member.isreg() or member.issym()):
+            text = os.path.basename(member.linkname) if member.issym() else archive.extractfile(member).read()
+            if text != b"404: Not Found" and text not in self.texts.setdefault(m[1], []):
+                self.texts[m[1]].append(text)
+
+    def write(self, payload, sources):
+        """‏`sources`: اسمُ المحزوم ⇐ أسطرُ مصدره. وما لا نصَّ له يوقف البناء."""
+        for name, source in sorted(sources.items()):
+            texts = [self.shared.get(t) if isinstance(t, str) else t for t in self.texts.get(LICENSE_IN.get(name, name), [])]
+            if not texts or None in texts:
+                die(f"لا نصَّ رخصةٍ لـ{name}")
+            payload.add(f"usr/share/licenses/{name.replace('/', '+')}.txt", b"\n\n".join(["\n".join(source).encode(), *texts]))
+
+
+# ── الوحداتُ المصرَّفة ──
+
+def npm_source(lock, name, cache, work):
+    e = lock["npm"][name]
+    dest = os.path.join(work, "npm", name.replace("/", "+"))
+    if not os.path.isdir(dest):
+        with tarfile.open(fileobj=io.BytesIO(fetch(e["url"], e["integrity"], cache))) as t:
+            t.extractall(dest, filter="data")
+    return os.path.join(dest, "package")
+
+
+def module_version(server, name):
+    with open(os.path.join(server, "node_modules", *name.split("/"), "package.json"), encoding="utf-8") as f:
+        return json.load(f)["version"]
+
+
+def compile_modules(lock, server, arch, ndk, headers, cache, work):
+    """‏node-pty و‎@parcel/watcher‎ بـNDK ⇒ {اسمُ الملفّ: مسارُه}. وإصدارُ المصدر إصدارُ ما في الخادم."""
+    host = {"win32": "windows-x86_64", "darwin": "darwin-x86_64"}.get(sys.platform, "linux-x86_64")
+    clang = os.path.join(ndk, "toolchains", "llvm", "prebuilt", host, "bin", "clang++" + (".exe" if os.name == "nt" else ""))
+    if not os.path.isfile(clang):
+        die(f"لا مصرِّفَ في NDK: {clang}")
+    addon_api = npm_source(lock, "node-addon-api", cache, work)
+    out = {}
+    for name, spec, file in (("node-pty", PTY, "pty.node"), ("@parcel/watcher", WATCHER, "watcher.node")):
+        if module_version(server, name) != lock["npm"][name]["version"]:
+            die(f"{name} في الخادم {module_version(server, name)} وفي runtime.lock.json {lock['npm'][name]['version']} — حدِّث القفل")
+        src = npm_source(lock, name, cache, work)
+        out[file] = os.path.join(work, file)
+        # ‏-Bsymbolic: في الوحدة نسختُها من مكتبة C++، وفي Node نسخةٌ أخرى فيها أسماءٌ مثلُها (عُقَدُ std::regex). وبغيره تأخذ
+        # الوحدةُ من نسخة Node بعضَها، فتتلف الذاكرةُ وينهار مراقبُ الملفّات (SIGABRT).
+        # ‏16 ك.ب: هواتفُ أندرويد 15 فأحدث قد تكون صفحاتُ ذاكرتها كذلك، ولا تُحمَّل فيها مكتبةٌ محاذاتُها 4.
+        run([clang, f"--target={arch}-linux-android{MIN_SDK}", "-shared", "-fPIC", "-O2", "-std=c++20", "-fexceptions", "-static-libstdc++",
+             "-Wl,-Bsymbolic", "-Wl,-z,max-page-size=16384", "-Wl,--strip-all", "-I", headers, "-I", addon_api, "-I", os.path.join(src, "src"),
+             *(f"-D{d}" for d in spec["defines"]), *(os.path.join(src, s) for s in spec["sources"]), "-llog", "-o", out[file]])
+    return out
+
+
+def license_sources(lock, arch):
+    """⇒ {المحزوم: [اسمُه، ما نُزّل، مصدرُ شيفرته]}. وحزمةُ الرخص نفسُها ليست ممّا يُحزَم."""
+    out = {n: [n, f"Binary: {TERMUX}{e['file']}", f"Source and build recipe: {RECIPES}{n}"] for n, e in lock["termux"][arch].items() if n != "termux-licenses"}
+    return {**out, **{n: [n, f"Source: {e['url']}"] for n, e in lock["npm"].items()}}
+
+
+# ── الخادم ──
+
+def native_binary(rel):
+    """ثنائيٌّ من نظام الخادم المبنيّ: لا يعمل على أندرويد فلا يُحمَل. وثنائيّاتُ ويندوز لمن يبني من خادمه المحلّيّ."""
+    return rel == "node" or rel.endswith((".node", ".exe", ".dll", ".pdb")) or re.search(r"(?:^|/)(?:rg|tgrep)$", rel) is not None
+
+
+def server_files(server):
+    root = os.path.realpath(server)
+    for d, dirs, files in os.walk(server):
+        dirs.sort()
+        for f in sorted(files):
+            if not os.path.realpath(os.path.join(d, f)).startswith(root + os.sep):
+                die(f"وصلةٌ في الخادم إلى ما هو خارجه، فيُحزَم ملفٌّ من هذا الجهاز: {os.path.join(d, f)}")
+            yield os.path.relpath(os.path.join(d, f), server).replace(os.sep, "/")
+
+
+def add_server(payload, server, built):
+    dropped, replaced = [], set()
+    for rel in server_files(server):
+        if rel in REPLACED:
+            payload.add("mihrab/" + rel, pathlib.Path(HERE, REPLACED[rel]).read_bytes())
+            replaced.add(rel)
+        elif native_binary(rel):
+            dropped.append(rel)
+        elif not rel.endswith(".map"):
+            payload.add("mihrab/" + rel, pathlib.Path(server, rel).read_bytes())
+    if set(REPLACED) - replaced:
+        die(f"تغيّر الخادم، ولا موضعَ لما يُستبدل: {', '.join(sorted(set(REPLACED) - replaced))}")
+    for rel, file in BUILT.items():
+        payload.add("mihrab/" + rel, pathlib.Path(built[file]).read_bytes())
+    payload.add("mihrab/android-pre.js", pathlib.Path(HERE, "server", "android-pre.js").read_bytes())
+    return dropped
+
+
+# ── الحزمة ──
+
+def version_code(version):
+    """رقمُ الإصدار ⇒ عددٌ يزيد معه: 1.143.18627 ⇒ 114318627."""
+    m = re.fullmatch(r"(\d+)\.(\d{1,3})\.(\d{1,5})", version)
+    if not m:
+        die(f"رقمُ إصدارٍ لا يُقرأ: {version}")
+    return int(m[1]) * 100_000_000 + int(m[2]) * 100_000 + int(m[3])
+
+
+def newest(pattern, what):
+    """أحدثُ ما يطابق النمط برقمه لا بترتيب حروفه (‏9.0 قبل 10.0)."""
+    found = sorted(glob.glob(pattern), key=lambda p: [int(x) for x in re.findall(r"\d+", os.path.basename(p))])
+    return found[-1] if found else die(f"لا {what} في {pattern}")
+
+
+def signing_key(keytool):
+    """⇒ ملفُّ مفتاح التوقيع والبيئةُ التي فيها كلمتُه. من يملك المفتاحَ يوقّع به تطبيقًا يقبله الهاتفُ تحديثًا لتطبيقنا ويبلغ به
+    المشاريع: فلا يُودَع. يأتي من MIHRAB_ANDROID_KEY وMIHRAB_ANDROID_KEY_PASS (‏android.yml)، وإلّا فمفتاحٌ محلّيٌّ لهذا الجهاز."""
+    key, password = os.environ.get("MIHRAB_ANDROID_KEY"), os.environ.get("MIHRAB_ANDROID_KEY_PASS")
+    if key or password:
+        if not (key and password and os.path.isfile(key)):
+            die("مفتاحُ التوقيع ناقص: يلزم MIHRAB_ANDROID_KEY (ملفٌّ موجود) وMIHRAB_ANDROID_KEY_PASS معًا، أو اترك الاثنين")
+        return key, dict(os.environ)
+    env = {**os.environ, "MIHRAB_ANDROID_KEY_PASS": "android"}
+    if not os.path.isfile(LOCAL_KEY):
+        os.makedirs(os.path.dirname(LOCAL_KEY), exist_ok=True)
+        run([keytool, "-genkeypair", "-keystore", LOCAL_KEY, "-storepass:env", "MIHRAB_ANDROID_KEY_PASS", "-alias", "mihrab", "-dname", "CN=Mihrab local build",
+             "-keyalg", "RSA", "-keysize", "4096", "-validity", "10000"], env=env)
+    return LOCAL_KEY, env
+
+
+def java_tools():
+    """⇒ برامجُ JDK: من JAVA_HOME، وإلّا فممّا في PATH."""
+    home, exe = os.environ.get("JAVA_HOME"), ".exe" if os.name == "nt" else ""
+    return [os.path.join(home, "bin", x + exe) if home else x for x in ("java", "javac", "keytool")]
+
+
+def sign(sdk, unsigned, out):
+    """يوقّع حزمةً بُنيت من قبل. وفي CI خطوةٌ وحدَها: فلا ترى أدواتُ البناء ولا ما نُزّل المفتاحَ وكلمتَه."""
+    java, _, keytool = java_tools()
+    key, env = signing_key(keytool)
+    os.makedirs(out, exist_ok=True)
+    apk = os.path.join(out, os.path.basename(unsigned).replace(UNSIGNED, ".apk"))
+    run([java, "-jar", os.path.join(newest(os.path.join(sdk, "build-tools", "*"), "build-tools"), "lib", "apksigner.jar"), "sign",
+         "--ks", key, "--ks-pass", "env:MIHRAB_ANDROID_KEY_PASS", "--v4-signing-enabled", "false", "--out", apk, unsigned], env=env)
+    return apk
+
+
+def package(work, sdk, abi, version):
+    tools, platform = newest(os.path.join(sdk, "build-tools", "*"), "build-tools"), os.path.join(sdk, "platforms", f"android-{TARGET_SDK}", "android.jar")
+    if not os.path.isfile(platform):
+        die(f"لا منصّةَ android-{TARGET_SDK} في {sdk}")
+    exe = ".exe" if os.name == "nt" else ""
+    java, javac, _ = java_tools()
+    p = lambda *x: os.path.join(work, *x)  # noqa: E731
+    for d in ("classes", "dex", "gen"):
+        shutil.rmtree(p(d), ignore_errors=True)
+        os.makedirs(p(d))
+    run([os.path.join(tools, "aapt2" + exe), "compile", "--dir", os.path.join(HERE, "res"), "-o", p("res.zip")])
+    run([os.path.join(tools, "aapt2" + exe), "link", "-I", platform, "--manifest", os.path.join(HERE, "AndroidManifest.xml"),
+         "--min-sdk-version", MIN_SDK, "--target-sdk-version", TARGET_SDK, "--version-code", version_code(version), "--version-name", version,
+         "--custom-package", "dev.mihrab.android", "--java", p("gen"), "-o", p("app.apk"), p("res.zip")])
+    run([javac, "-encoding", "UTF-8", "--release", "11", "-nowarn", "-cp", platform, "-d", p("classes"),
+         *glob.glob(os.path.join(HERE, "src", "**", "*.java"), recursive=True), *glob.glob(p("gen", "**", "*.java"), recursive=True)])
+    run([java, "-cp", os.path.join(tools, "lib", "d8.jar"), "com.android.tools.r8.D8", "--min-api", MIN_SDK, "--lib", platform, "--output", p("dex"),
+         *glob.glob(p("classes", "**", "*.class"), recursive=True)])
+    with zipfile.ZipFile(p("app.apk"), "a", zipfile.ZIP_DEFLATED, compresslevel=6) as z:
+        z.write(p("dex", "classes.dex"), "classes.dex")
+        z.write(p("payload.tar"), "assets/payload.tar")
+        for f in sorted(os.listdir(p("jni"))):
+            z.write(p("jni", f), f"lib/{abi}/{f}")
+    run([os.path.join(tools, "zipalign" + exe), "-f", "-P", "16", "4", p("app.apk"), p(f"Mihrab-{version}-android-{abi}{UNSIGNED}")])
+    return p(f"Mihrab-{version}-android-{abi}{UNSIGNED}")
+
+
+def main(argv):
+    a = argparse.ArgumentParser(description="يبني تطبيقَ محراب على أندرويد")
+    a.add_argument("--server", help="مجلّدُ خادم الويب المبنيّ (‏.upstream/vscode-reh-web-…)")
+    a.add_argument("--abi", choices=sorted(ABIS), default="arm64-v8a")
+    a.add_argument("--sdk", default=os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT"))
+    a.add_argument("--ndk", default=os.environ.get("ANDROID_NDK_HOME"))
+    a.add_argument("--work", default=os.path.join(HERE, ".build"))
+    a.add_argument("--out", default="dist")
+    a.add_argument("--unsigned", action="store_true", help="يبني ولا يوقّع")
+    a.add_argument("--sign", metavar="APK", help="يوقّع حزمةً بُنيت بـ‎--unsigned‎")
+    a.add_argument("--update-lock", action="store_true")
+    o = a.parse_args(argv)
+    if o.update_lock:
+        return update_lock()
+    if not o.sdk or not os.path.isdir(o.sdk):
+        die("لا SDK لأندرويد — مرِّر ‎--sdk‎ أو اضبط ANDROID_HOME")
+    if o.sign:
+        if not o.sign.endswith(UNSIGNED) or not os.path.isfile(o.sign):
+            die(f"مرِّر ‎--sign‎ إلى حزمةٍ بُنيت بـ‎--unsigned‎ (‏…{UNSIGNED})")
+        return print(f"✅ {sign(o.sdk, o.sign, o.out)}")
+    if not o.server or not os.path.isfile(os.path.join(o.server, "out", "server-main.js")):
+        die("مرِّر ‎--server‎ إلى خادم ويبٍ مبنيّ (فيه out/server-main.js)")
+    ndk = o.ndk or newest(os.path.join(o.sdk, "ndk", "*"), "NDK")
+    with open(os.path.join(o.server, "product.json"), encoding="utf-8") as f:
+        version = json.load(f)["version"]
+    lock, arch, cache = load_lock(), ABIS[o.abi], os.path.join(o.work, "cache")
+    work = os.path.join(o.work, o.abi)
+    shutil.rmtree(work, ignore_errors=True)
+    os.makedirs(work)
+    payload = Payload(os.path.join(work, "payload.tar"))
+    licenses = Licenses()
+    headers = add_runtime(payload, licenses, lock, arch, cache, work)
+    built = compile_modules(lock, o.server, arch, ndk, headers, cache, work)
+    for name in lock["npm"]:
+        licenses.texts[name] = [p.read_bytes() for p in sorted(pathlib.Path(npm_source(lock, name, cache, work)).glob("LICENSE*"))]
+    licenses.write(payload, license_sources(lock, arch))
+    dropped = add_server(payload, o.server, built)
+    payload.close()
+    apk = package(work, o.sdk, o.abi, version)
+    if o.unsigned:
+        os.makedirs(o.out, exist_ok=True)
+        apk = shutil.copy(apk, o.out)
+    else:
+        apk = sign(o.sdk, apk, o.out)
+    print(f"✅ {apk} · {os.path.getsize(apk) >> 20} م.ب · الثنائيّاتُ المتروكة: {len(dropped)}")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

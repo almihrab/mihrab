@@ -1,0 +1,42 @@
+[
+  {
+    "id": "t393-key-not-ignored",
+    "guardFile": "tests/static/lint_checks/rules/signing_keys.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.signing_keys",
+    "file": ".gitignore",
+    "old": "*.jks\n",
+    "new": "",
+    "expect": "لا يهمل: jks",
+    "why": "[T393] مفتاحٌ محلّيٌّ يدخل بـgit add."
+  },
+  {
+    "id": "t393-key-copy-passes",
+    "guardFile": "tests/static/lint_checks/rules/signing_keys.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.signing_keys",
+    "file": "tests/static/lint_checks/rules/signing_keys.py",
+    "old": "(?:\\.[^/]*)?$\"",
+    "new": "$\"",
+    "expect": "لا يعرف امتدادَ مفتاح",
+    "why": "[T393] نسخةٌ احتياطيّةٌ من المفتاح تدخل المستودع."
+  },
+  {
+    "id": "t393-key-scan-untracked-only",
+    "guardFile": "tests/static/lint_checks/rules/signing_keys.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.signing_keys",
+    "file": "tests/static/lint_checks/rules/signing_keys.py",
+    "old": "\"ls-files\", \"-co\"",
+    "new": "\"ls-files\", \"-o\"",
+    "expect": "فالفحصُ أعمى",
+    "why": "[T393] لا يرى الفحصُ إلّا الجديدَ غيرَ المودَع، والمفتاحُ المودَعُ يمرّ."
+  },
+  {
+    "id": "t393-key-suffix-forgotten",
+    "guardFile": "tests/static/lint_checks/rules/signing_keys.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.signing_keys",
+    "file": "tests/static/lint_checks/rules/signing_keys.py",
+    "old": "KINDS = (\"jks\", ",
+    "new": "KINDS = (",
+    "expect": "لا يعرف امتدادَ مفتاح",
+    "why": "[T393] مفتاحٌ في المستودع لا يراه الفحص."
+  }
+]

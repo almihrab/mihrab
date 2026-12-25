@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- assets/branding/logo/mihrab-mark-mono.svg for the status bar: the outer arch and the lamp. The inner arch blurs at 24dp. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="128" android:viewportHeight="128">
+    <group android:translateX="14">
+        <path android:pathData="M22 116 L22 58 A56 56 0 0 1 50 8 A56 56 0 0 1 78 58 L78 116" android:strokeColor="#ffffff" android:strokeWidth="10" android:strokeLineCap="round"/>
+        <path android:pathData="M50 78 L50 108" android:strokeColor="#ffffff" android:strokeWidth="10" android:strokeLineCap="round"/>
+    </group>
+</vector>
