@@ -1486,7 +1486,62 @@ function editorFits(ed) {
 
 const FIT_STATE_KEY = "mihrab.accent.fit";
 
-/** ما يُطبَّق الآن: يُرجع المعرّفَ واللونَ المخصَّص اللذين طُبِّقا. */
+// ‏[THM-01q] الألوانُ التي أُشعِر المستخدمُ بمحوها (‏"dark|#RRGGBB"): مرّةً لكلّ لون. محلّيّةٌ لا تُزامَن: المحوُ في هذا الجهاز.
+const ERASED_STATE_KEY = "mihrab.editor.erasedNotified";
+// وما سيُمحى، يُحفظ قبل الكتابة: كتابةٌ فشلت (‏settings.json فيه تعديلٌ لم يُحفظ) تُبقي الملفَّ والحالةُ صارت تملك ما فيه، فلولاه لمُحي
+// في المرّة التالية بلا إشعار.
+const ERASED_PENDING_KEY = "mihrab.editor.erasedPending";
+const ERASED_COPY = {
+  one: (hex, label) => `أزال محراب لون خلفيّة المحرّر \u200E${hex}\u200E من سمة «${label}»: وجده في ملفّ الإعدادات، ولا إعدادَ يطلبه. اجعله لون المحرّر ليعود ويبقى.`,
+  both: (dark, light) => `أزال محراب لونَي خلفيّة المحرّر: \u200E${dark}\u200E من سمة «${THEMES.dark.label}» و\u200E${light}\u200E من سمة «${THEMES.light.label}». وجدهما في ملفّ الإعدادات، ولا إعدادَ يطلبهما. اجعلهما لونَي المحرّر ليعودا ويبقيا.`,
+  keep: "اجعله لون المحرّر",
+  keepBoth: "اجعلهما لونَي المحرّر",
+  failed: (why) => `تعذّر حفظ لون خلفيّة المحرّر في الإعدادات: \u2068${why}\u2069`,
+};
+
+/**
+ * ‏[THM-01q] ألوانُ محرّرٍ يمحوها الدمجُ ولم نكتبها نحن: ‏`{ dark?, light? }`. بصمةُ محرّرنا في الملفّ (‏adopted) والحالةُ لا تملكها
+ * — كمن نسخ كتلةَ الألوان من جهازٍ آخر بلا إعداد «لون المحرّر». والحالةُ تُسأل ولو تبنّى الدمجُ المحرّر: حالةُ 1.143 بلا علامة
+ * ‏LAYERS_KNOWN يُتبنّى معها ما تملكه. ولا يُقال لمن يمنع لونَنا بمفتاحٍ كتبه (‏editorBlocker): زرُّ الإشعار لا يعيده.
+ * و‏`pending`: ما كان سيُمحى وفشلت كتابتُه (‏ERASED_PENDING_KEY)، يُقال ما دام في الملفّ ولو ملكته الحالةُ منذ ذلك.
+ */
+function erasedEditors(current, saved, adopted, pending, result, owned) {
+  const out = {};
+  for (const t of ["dark", "light"]) {
+    const block = `[${THEMES[t].label}]`, e = current[block] && current[block]["editor.background"];
+    if (!e || (result[block] && result[block]["editor.background"] === e)) continue;
+    const ours = [].concat((saved && saved[block] && saved[block]["editor.background"]) ?? []).includes(e);
+    if (pending[t] !== e && (ours || !(adopted[block] && adopted[block]["editor.background"]))) continue;
+    if (editorBlocker(result, owned, t)) continue;
+    out[t] = e;
+  }
+  return out;
+}
+
+/**
+ * ‏[THM-01q] يقول ما مُحي ويعرض حفظَه في إعداده. ومن عنده إعدادٌ مكتوبٌ لهذه السمة اختار لونَه، ولو على جهازٍ آخر (الإعدادُ والألوانُ
+ * في ملفٍّ واحد يُزامَن معًا)، فلا يُعرض عليه لونٌ تركه. يُوسَم «قيل» قبل انتظار الجواب، فتطبيقٌ ثانٍ وهو ظاهرٌ لا يعيده.
+ */
+async function noticeErased(vscode, state, erased) {
+  // يُقرأ الإعدادُ الآن وعند الضغط: مزامنةٌ أو اختيارٌ والإشعارُ ظاهرٌ يغلبان، فلا يُكتب إلّا في إعدادٍ ما زال فارغًا.
+  const unset = ([t]) => !editorFor(editorSettings(vscode.workspace.getConfiguration(SECTION)))[t];
+  const told = [].concat(state.get(ERASED_STATE_KEY) || []);
+  const fresh = Object.entries(erased).filter(([t, hex]) => !told.includes(`${t}|${hex}`)).filter(unset);
+  if (!fresh.length) return;
+  await state.update(ERASED_STATE_KEY, told.concat(fresh.map(([t, hex]) => `${t}|${hex}`)));
+  const two = fresh.length === 2, keep = two ? ERASED_COPY.keepBoth : ERASED_COPY.keep;
+  const text = two ? ERASED_COPY.both(erased.dark, erased.light) : ERASED_COPY.one(fresh[0][1], THEMES[fresh[0][0]].label);
+  if (await vscode.window.showInformationMessage(text, keep) !== keep) return;
+  try {
+    for (const [t, hex] of fresh.filter(unset)) {
+      await vscode.workspace.getConfiguration(SECTION).update(EDITOR_KEYS[t], hex, vscode.ConfigurationTarget.Global);
+    }
+  } catch (e) {
+    void vscode.window.showErrorMessage(ERASED_COPY.failed((e && e.message) || e));
+  }
+}
+
+/** ما يُطبَّق الآن: يُرجع المعرّفَ واللونَ المخصَّص اللذين طُبِّقا، وما مُحي من ألوان محرّرٍ لم نكتبها (‏erasedEditors). */
 async function apply(vscode, state) {
   const conf = vscode.workspace.getConfiguration(SECTION);
   const id = conf.get(ACCENT_KEY, DEFAULT_ID), hex = conf.get(CUSTOM_KEY, ""), editor = editorSettings(conf);
@@ -1509,7 +1564,9 @@ async function apply(vscode, state) {
   const saved = state.get(OWNED_STATE_KEY);
   const before = saved === undefined ? recoverOwned(current, hex, look) : saved;
   const { result, owned, adopted } = mergeCustomizations(current, before, desired);
+  const pending = state.get(ERASED_PENDING_KEY), erased = erasedEditors(current, saved, adopted, pending || {}, result, owned);
   if (JSON.stringify(result) !== JSON.stringify(current)) {
+    if (Object.keys(erased).length) await state.update(ERASED_PENDING_KEY, erased);
     // أثناء الكتابة نملك القديمَ والجديدَ معًا: إن فشلت (ملفٌّ تالفٌ، أو نافذتان) بقي في الملفّ القديمُ والحالةُ تعرفه —
     // لا مفاتيحُ يتيمةٌ تُعَدّ للمستخدم فيعلَق اللون. وبعد نجاحها الجديدُ وحدَه. ‏[THM-01b] وما تبنّيناه من الملفّ معهما: الاتّحادُ
     // يحمل العلامةَ من الجديد، فبدونه تعلق الطبقاتُ القديمة بعد كتابةٍ فاشلة (مراجعةُ الاختبارات).
@@ -1518,7 +1575,8 @@ async function apply(vscode, state) {
     await wb.update("colorCustomizations", empty ? undefined : result, vscode.ConfigurationTarget.Global);
   }
   await state.update(OWNED_STATE_KEY, owned);
-  return { id, hex, look, editor };
+  if (state.get(ERASED_PENDING_KEY)) await state.update(ERASED_PENDING_KEY, undefined);
+  return { id, hex, look, editor, erased };
 }
 
 async function setAccent(vscode, id) {
@@ -1724,6 +1782,10 @@ function activateAccent(vscode, context) {
   const settled = async () => {
     for (let i = 0; i < 3; i++) {
       const done = await apply(vscode, state);
+      // لا يُنتظَر: الإشعارُ يبقى حتّى يُغلقه المستخدم، والطابورُ لا يقف عليه.
+      if (Object.keys(done.erased).length) {
+        noticeErased(vscode, state, done.erased).catch((e) => console.error("[THM-01q] تعذّر إشعارُ محو لون المحرّر:", e));
+      }
       const conf = vscode.workspace.getConfiguration(SECTION);
       if (conf.get(ACCENT_KEY, DEFAULT_ID) === done.id && conf.get(CUSTOM_KEY, "") === done.hex &&
           JSON.stringify(editorSettings(conf)) === JSON.stringify(done.editor) &&
@@ -1856,6 +1918,8 @@ module.exports = {
   restoreLook,
   glowOf,
   alphaHex,
+  ERASED_STATE_KEY,
+  ERASED_COPY,
   GLOW_KEY,
   OPACITY_KEY,
   FROSTED_KEY,

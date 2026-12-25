@@ -498,7 +498,10 @@ function fakeVscode(initial, opts = {}) {
     },
     commands: { registerCommand: (id, fn) => { commands[id] = fn; return { dispose() {} }; } },
     window: {
-      showInformationMessage: (m) => { infos.push(m); },
+      showInformationMessage: async (m, ...buttons) => {
+        infos.push(m);
+        return buttons.length && opts.answer ? opts.answer(m, buttons) : undefined;
+      },
       showErrorMessage: (m) => { infos.push("خطأ: " + m); },
       showInputBox: async () => opts.input,
       createQuickPick: () => opts.quickPick,
@@ -555,6 +558,111 @@ test("[AC-01] التفعيل: الإقلاعُ يطبّق، وتغييرُ ال�
   assert.deepStrictEqual(f.store["mihrab.accent.fit"], { hex: "#9E84DB", dark: "#9E84DB", light: "#7663A4" });
   f.cfg["mihrab.appearance.accentColor"] = "teal"; f.fire("mihrab.appearance.accentColor"); await settle();
   assert.strictEqual(f.cfg["workbench.colorCustomizations"], undefined);
+});
+
+// ── [THM-01q] إشعارُ محو لون محرّرٍ لم نكتبه ──
+const stampFile = (dark, light = "") => A.desiredBlocks("teal", "", undefined, { dark, light });
+const INK = "#131A2B", PLUM = "#28151D", ICE = "#E5F3FF"; // ألوانٌ مقرَّبةٌ أصلًا كما نكتبها: ما يُمحى يعود حرفًا
+
+test("[THM-01q] لونُ محرّرٍ منسوخٌ بلا إعداده: يُمحى ويُقال مرّة، وزرُّه يعيده في إعداده", async () => {
+  for (const [name, state] of [["بلا حالة", undefined], ["بحالةٍ لا تملكه", {}]]) {
+    const file = stampFile(INK);
+    const f = fakeVscode({ "workbench.colorCustomizations": file }, { answer: (m, b) => b[0] });
+    if (state) f.store["mihrab.accent.owned"] = state;
+    A.activateAccent(f.vs, f.context); await settle();
+    assert.deepStrictEqual(f.infos, [A.ERASED_COPY.one(INK, "محراب الداكنة")], `${name}: الإشعار`);
+    assert.strictEqual(f.cfg["mihrab.appearance.editorColorDark"], INK, `${name}: الزرُّ لم يحفظ اللون`);
+    assert.ok(!f.cfg["mihrab.appearance.editorColorLight"], `${name}: كُتب إعدادُ السمة الأخرى`);
+    assert.deepStrictEqual(f.cfg["workbench.colorCustomizations"], file, `${name}: لم يعد اللون`);
+  }
+  // والإغلاقُ بلا زرّ: يبقى محذوفًا، ولا يُقال للّون نفسِه ثانيةً، ويُقال للونٍ آخر.
+  const g = fakeVscode({ "workbench.colorCustomizations": stampFile(INK) });
+  A.activateAccent(g.vs, g.context); await settle();
+  assert.ok(!g.cfg["mihrab.appearance.editorColorDark"], "أُغلق الإشعارُ فكُتب الإعداد");
+  assert.strictEqual(g.cfg["workbench.colorCustomizations"], undefined);
+  for (const [hex, n] of [[INK, 1], [PLUM, 2], [INK, 2]]) {
+    g.cfg["workbench.colorCustomizations"] = stampFile(hex);
+    A.activateAccent(g.vs, g.context); await settle();
+    assert.strictEqual(g.infos.length, n, `${hex}: مرّةً لكلّ لون`);
+  }
+});
+
+test("[THM-01q] اللونان معًا في إشعارٍ واحد، وما اختاره المستخدمُ وهو ظاهرٌ لا يُكتب فوقه", async () => {
+  const [d, l] = [INK, ICE];
+  const f = fakeVscode({ "workbench.colorCustomizations": stampFile(d, l) }, { answer: (m, b) => b[0] });
+  A.activateAccent(f.vs, f.context); await settle();
+  assert.deepStrictEqual(f.infos, [A.ERASED_COPY.both(d, l)]);
+  assert.deepStrictEqual([f.cfg["mihrab.appearance.editorColorDark"], f.cfg["mihrab.appearance.editorColorLight"]], [d, l], "الزرُّ لم يحفظ اللونين");
+  const g = fakeVscode({ "workbench.colorCustomizations": stampFile(d, l) },
+    { answer: (m, b) => { g.cfg["mihrab.appearance.editorColorDark"] = "#102030"; return b[0]; } });
+  A.activateAccent(g.vs, g.context); await settle();
+  assert.strictEqual(g.cfg["mihrab.appearance.editorColorDark"], "#102030", "كُتب فوق لونٍ اختاره والإشعارُ ظاهر");
+  assert.strictEqual(g.cfg["mihrab.appearance.editorColorLight"], l);
+  // وكتابةٌ فشلت أوّلَ مرّة (‏settings.json فيه تعديلٌ لم يُحفظ): لا إشعارَ ما لم يُمحَ شيء، ثمّ يُقال حين يُمحى، مرّة.
+  let locked = true;
+  const y = fakeVscode({ "workbench.colorCustomizations": stampFile(d) }, { beforeWrite: () => { if (locked) throw new Error("الملفُّ غيرُ محفوظ"); } });
+  const err = console.error; console.error = () => {};
+  try { A.activateAccent(y.vs, y.context); await settle(); } finally { console.error = err; }
+  assert.deepStrictEqual([y.infos, y.cfg["workbench.colorCustomizations"]], [[], stampFile(d)], "قيل أُزيل ولم يُزَل");
+  locked = false;
+  A.activateAccent(y.vs, y.context); await settle();
+  assert.deepStrictEqual(y.infos, [A.ERASED_COPY.one(d, "محراب الداكنة")], "فشلت الكتابةُ ثمّ نجحت: أُزيل اللونُ بصمت");
+  assert.strictEqual(y.cfg["workbench.colorCustomizations"], undefined);
+  assert.strictEqual(y.store["mihrab.editor.erasedPending"], undefined, "بقي المعلَّقُ بعد أن قيل");
+  // وفشلُ الحفظ يُقال.
+  const x = fakeVscode({ "workbench.colorCustomizations": stampFile(d) }, { answer: (m, b) => b[0] });
+  const real = x.vs.workspace.getConfiguration;
+  x.vs.workspace.getConfiguration = (sec) => ({ ...real(sec), ...(sec === A.SECTION ? { update: async () => { throw new Error("ملفٌّ تالف"); } } : {}) });
+  A.activateAccent(x.vs, x.context); await settle();
+  assert.deepStrictEqual(x.infos, [A.ERASED_COPY.one(d, "محراب الداكنة"), "خطأ: " + A.ERASED_COPY.failed("ملفٌّ تالف")], "فشل الحفظُ بصمت");
+});
+
+test("[THM-01q] والإشعارُ ظاهر: لونُ التطبيق يُطبَّق ولا يعود الإشعار، والفاتحةُ وحدها تُسمّى باسمها", async () => {
+  const f = fakeVscode({ "workbench.colorCustomizations": stampFile(INK) }, { answer: () => new Promise(() => {}) });
+  A.activateAccent(f.vs, f.context); await settle();
+  assert.strictEqual(f.infos.length, 1);
+  f.cfg["workbench.colorCustomizations"] = stampFile(INK);
+  f.cfg["mihrab.appearance.accentColor"] = "amber"; f.fire("mihrab.appearance.accentColor"); await settle();
+  assert.ok((dark(f) || {}).focusBorder, "وقف الطابورُ على الإشعار");
+  assert.strictEqual(f.infos.length, 1, "أُعيد الإشعارُ وهو ظاهر");
+  // وقيلت الداكنةُ من قبل: الجديدةُ الفاتحةُ وحدها.
+  const g = fakeVscode({ "workbench.colorCustomizations": stampFile(INK) });
+  A.activateAccent(g.vs, g.context); await settle();
+  g.cfg["workbench.colorCustomizations"] = stampFile(INK, ICE);
+  A.activateAccent(g.vs, g.context); await settle();
+  assert.deepStrictEqual(g.infos.slice(1), [A.ERASED_COPY.one(ICE, "محراب الفاتحة")], "الفاتحةُ وحدها");
+});
+
+test("[THM-01q] لا إشعارَ لمن اختار لونه في محراب: أرجعه للسمة، أو غيّره هنا أو على جهازٍ آخر", async () => {
+  const D = "mihrab.appearance.editorColorDark", old = INK, now = PLUM;
+  const owned = Object.fromEntries(Object.entries(stampFile(old)).map(([b, ks]) => [b, { ...ks, [A.LAYERS_KNOWN]: true }]));
+  for (const [name, cfg, state] of [
+    ["أرجعه للسمة", {}, owned],
+    ["أرجعه للسمة وحالتُه من 1.143 بلا علامة الطبقات", {}, stampFile(old)],
+    ["أرجعه للسمة وحالتُه من كتابةٍ لم تكتمل", {}, { "[محراب الداكنة]": { ...stampFile(old)["[محراب الداكنة]"], "editor.background": [now, old] } }],
+    ["غيّره هنا", { [D]: now }, owned],
+    ["غيّره على جهازٍ آخر والحالةُ لا تعرفه", { [D]: now }, {}],
+    ["غيّره بالإعداد القديم", { "mihrab.appearance.editorColor": now }, {}],
+    ["لم يغيّره", { [D]: old }, undefined],
+  ]) {
+    const f = fakeVscode({ ...cfg, "workbench.colorCustomizations": stampFile(old) });
+    if (state) f.store["mihrab.accent.owned"] = state;
+    A.activateAccent(f.vs, f.context); await settle();
+    assert.deepStrictEqual(f.infos, [], `${name}: ظهر إشعار`);
+  }
+  // ومن يمنع لونَنا بمفتاحٍ كتبه أعلى الملفّ: الزرُّ لا يعيده، فلا يُعرض.
+  const b = fakeVscode({ "workbench.colorCustomizations": { ...stampFile(old), "editor.background": "#000000" } });
+  A.activateAccent(b.vs, b.context); await settle();
+  assert.deepStrictEqual(b.infos, [], "لونٌ يمنعه ما كتبه المستخدم: عُرض زرٌّ لا يعيده");
+  // ومزامنةٌ أتت بالإعداد بين المحو والإشعار: لا إشعار.
+  const late = fakeVscode({ "workbench.colorCustomizations": stampFile(old) }, { onWrite: (n, cfg) => { cfg[D] = now; } });
+  A.activateAccent(late.vs, late.context); await settle();
+  assert.deepStrictEqual(late.infos, [], "وصل الإعدادُ قبل الإشعار: ظهر إشعار");
+  // ومحرّرٌ كتبه المستخدمُ بصيغته هو لا يُمحى أصلًا.
+  const his = { "[محراب الداكنة]": { "editor.background": old } };
+  const g = fakeVscode({ "workbench.colorCustomizations": his });
+  A.activateAccent(g.vs, g.context); await settle();
+  assert.deepStrictEqual([g.infos, g.cfg["workbench.colorCustomizations"]], [[], his]);
 });
 
 // ── [AC-06] لونُ المحرّر ──

@@ -2680,6 +2680,176 @@
     "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
   },
   {
+    "id": "thm01q-blocked-offer",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "    if (editorBlocker(result, owned, t)) continue;\n",
+    "new": "",
+    "expect": "عُرض زرٌّ لا يعيده",
+    "why": "[THM-01q] يُعرض زرٌّ يحفظ لونًا يمنعه مفتاحٌ كتبه المستخدم: يضغطه ولا يعود اللون.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "thm01q-button-dead",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "if (await vscode.window.showInformationMessage(text, keep) !== keep) return;",
+    "new": "await vscode.window.showInformationMessage(text, keep); return;",
+    "expect": "الزرُّ لم يحفظ اللون",
+    "why": "[THM-01q] الزرُّ لا يكتب الإعداد.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "thm01q-close-writes",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "if (await vscode.window.showInformationMessage(text, keep) !== keep) return;",
+    "new": "await vscode.window.showInformationMessage(text, keep);",
+    "expect": "أُغلق الإشعارُ فكُتب الإعداد",
+    "why": "[THM-01q] إغلاقُ الإشعار يكتب الإعداد.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "thm01q-despite-owned",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "(ours || !(adopted[block]",
+    "new": "(!(adopted[block]",
+    "expect": "أرجعه للسمة وحالتُه من 1.143 بلا علامة الطبقات: ظهر إشعار",
+    "why": "[THM-01q] من أرجع لونه للسمة يُقال له إنّ محراب أزال لونَه.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "thm01q-despite-setting",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "}`)).filter(unset);",
+    "new": "}`));",
+    "expect": "غيّره على جهازٍ آخر والحالةُ لا تعرفه: ظهر إشعار",
+    "why": "[THM-01q] من اختار لونه على جهازٍ آخر، أو وصل إعدادُه قبل الإشعار، يُعرض عليه اللونُ الذي تركه.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "thm01q-fail-silent",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "    void vscode.window.showErrorMessage(ERASED_COPY.failed((e && e.message) || e));\n",
+    "new": "",
+    "expect": "فشل الحفظُ بصمت",
+    "why": "[THM-01q] الزرُّ لا يحفظ ولا يقول.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "thm01q-failed-write-silent",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "    if (Object.keys(erased).length) await state.update(ERASED_PENDING_KEY, erased);\n",
+    "new": "",
+    "expect": "أُزيل اللونُ بصمت",
+    "why": "[THM-01q] كتابةٌ فشلت مرّة: يُمحى اللونُ في المرّة التالية بلا إشعار.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "thm01q-once-forever",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": ".filter(([t, hex]) => !told.includes(`${t}|${hex}`))",
+    "new": ".filter(() => !told.length)",
+    "expect": "مرّةً لكلّ لون",
+    "why": "[THM-01q] إشعارٌ واحدٌ للأبد: لونٌ ثانٍ يُمحى بصمت.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "thm01q-overwrites-choice",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "of fresh.filter(unset)) {",
+    "new": "of fresh) {",
+    "expect": "كُتب فوق لونٍ اختاره والإشعارُ ظاهر",
+    "why": "[THM-01q] الزرُّ يكتب فوق لونٍ اختاره المستخدمُ والإشعارُ ظاهر.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "thm01q-pending-kept",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "  if (state.get(ERASED_PENDING_KEY)) await state.update(ERASED_PENDING_KEY, undefined);\n",
+    "new": "",
+    "expect": "بقي المعلَّقُ بعد أن قيل",
+    "why": "[THM-01q] المعلَّقُ لا يُمحى بعد أن قيل: يُعرض اللونُ على من أرجعه للسمة لاحقًا.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "thm01q-queue-blocked",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "        noticeErased(vscode, state, done.erased).catch",
+    "new": "        await noticeErased(vscode, state, done.erased).catch",
+    "expect": "وقف الطابورُ على الإشعار",
+    "why": "[THM-01q] التطبيقُ ينتظر إغلاقَ الإشعار: تغييرُ لون التطبيق لا يعمل وهو ظاهر.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "thm01q-silent",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "if (Object.keys(done.erased).length) {",
+    "new": "if (false) {",
+    "expect": "بلا حالة: الإشعار",
+    "why": "[THM-01q] المحوُ يقع بلا إشعار: يختفي لونُ المستخدم ولا يعرف السبب.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "thm01q-told-after-answer",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "  await state.update(ERASED_STATE_KEY, told.concat(fresh.map(([t, hex]) => `${t}|${hex}`)));\n  const two = fresh.length === 2, keep = two ? ERASED_COPY.keepBoth : ERASED_COPY.keep;\n  const text = two ? ERASED_COPY.both(erased.dark, erased.light) : ERASED_COPY.one(fresh[0][1], THEMES[fresh[0][0]].label);\n  if (await vscode.window.showInformationMessage(text, keep) !== keep) return;\n",
+    "new": "  const two = fresh.length === 2, keep = two ? ERASED_COPY.keepBoth : ERASED_COPY.keep;\n  const text = two ? ERASED_COPY.both(erased.dark, erased.light) : ERASED_COPY.one(fresh[0][1], THEMES[fresh[0][0]].label);\n  const pick = await vscode.window.showInformationMessage(text, keep);\n  await state.update(ERASED_STATE_KEY, told.concat(fresh.map(([t, hex]) => `${t}|${hex}`)));\n  if (pick !== keep) return;\n",
+    "expect": "أُعيد الإشعارُ وهو ظاهر",
+    "why": "[THM-01q] الوسمُ بعد الجواب: يتكرّر الإشعارُ وهو ظاهر.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "thm01q-told-again",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "await state.update(ERASED_STATE_KEY, told.concat(fresh.map(([t, hex]) => `${t}|${hex}`)));",
+    "new": "",
+    "expect": "مرّةً لكلّ لون",
+    "why": "[THM-01q] الإشعارُ يتكرّر للّون نفسِه.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "thm01q-told-overwritten",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "told.concat(fresh.map(([t, hex]) => `${t}|${hex}`))",
+    "new": "fresh.map(([t, hex]) => `${t}|${hex}`)",
+    "expect": "مرّةً لكلّ لون",
+    "why": "[THM-01q] الوسمُ الجديدُ يمحو القديم: يعود إشعارُ اللون الأوّل.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "thm01q-two-from-erased",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "const two = fresh.length === 2",
+    "new": "const two = Object.keys(erased).length === 2",
+    "expect": "الفاتحةُ وحدها",
+    "why": "[THM-01q] لونٌ قيل من قبل يُقال ثانيةً مع الجديد.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "thm01q-wrong-theme-name",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "THEMES[fresh[0][0]].label",
+    "new": "THEMES.dark.label",
+    "expect": "الفاتحةُ وحدها",
+    "why": "[THM-01q] الإشعارُ يسمّي السمةَ الداكنة واللونُ من الفاتحة.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
     "id": "thm01-not-accent-stale-exception",
     "file": "extensions/mihrab-welcome/accent-color.test.js",
     "old": "  \"terminal.selectionBackground\": \"تحديدُ الطرفيّة هو تحديدُ المحرّر نفسُه [THM-01]\",",
