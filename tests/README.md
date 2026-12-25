@@ -423,6 +423,7 @@ node tests/runtime/scm_input.live.mjs [--keep] [--port N] [--exe D:/…/Mihrab.e
 | `wrapping_strategy` | ‏N=9341، وN+1=9342 لشاهد الكناري | ✅ | — |
 | `editor_layers` | ‏9348 | ✅ | ‏`--exe` |
 | `icon_picker` | ‏9349 | ✅ | ‏`--exe` |
+| `hover_rtl` | ‏9350 | ✅ | ‏`--exe` |
 
 المنافذُ الافتراضيّةُ متمايزةٌ فتُشغَّل المجسّاتُ معًا بلا `--port`، إلّا `scm_input` و`walkthrough_dir`
 (على 9335 كلاهما): يُعطى أحدُهما `--port`. ‏`print_export` لا يفتح منفذًا. وحارسٌ في

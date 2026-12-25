@@ -141,6 +141,10 @@ APPLY_STEPS = [
     # ‏043 ⇐ المقترح م-٦٥ [QI-01]: مربّعُ البحث يفتح تحت الفأرة التي نقرت مركزَ الأوامر، وصندوقُ الإدخال ذو السجلّ يجعل عبارتَه الإرشاديّة
     # تلميحًا عند الفأرة: فبعد مهلة التلميح تظهر العبارةُ الظاهرةُ أصلًا مرّةً ثانيةً فوق أوّل خيار. التلميحُ الفارغ لا يُرسَم.
     ("diff", "patches/core/043-quick-input-placeholder-hover.patch", None),
+    # ‏047 ⇐ المقترح م-٧٤ [RTL-18]: لا تلميحَ عند الفأرة فوق كلمات السطر اليمينيّ. المسافةُ من الفأرة إلى النصّ كانت تُحسب من اليسار مهما كان
+    # اتّجاهُ السطر: فالكلمةُ في سطرٍ قصير «فراغٌ بعيد»، وقربَ الحافّة اليسرى تلميحٌ زائد. دالّةٌ واحدةٌ للاتّجاهين مكانَ ثلاث نسخ، وبدايةُ السطر من عرض
+    # المحتوى المتمرّر (‏`scrollWidth`) لا من عرض المحرّر: يختلفان حين يطول سطرٌ عنه.
+    ("diff", "patches/core/047-rtl-mouse-target-distance.patch", None),
     # ‏048 ⇐ المقترح م-٧٥ [WEB-30]: في المتصفّح تُطلَب ترجماتُ الإضافات المدمجة من حزمة لغةٍ يجدها البحثُ في السوق (‏`tag:"lp-ar"`)،
     # أي حزمةِ طرفٍ ثالثٍ على Open VSX لا حزمتِنا. ومفتاحُ المنتَج `builtInExtensionsLanguagePackUrlTemplate` يسمّي حزمةً مشحونةً مع
     # بناء الويب، فتُقرأ ترجماتُها منها، ولا يُسأل السوق.
@@ -393,6 +397,7 @@ DIFF_PROPOSED_TO = {
     "patches/core/041-content-widget-exact-rtl.patch": PROPOSED_MICROSOFT,
     "patches/core/042-terminal-hint-width.patch": PROPOSED_MICROSOFT,
     "patches/core/043-quick-input-placeholder-hover.patch": PROPOSED_MICROSOFT,
+    "patches/core/047-rtl-mouse-target-distance.patch": PROPOSED_MICROSOFT,
     "patches/core/048-web-shipped-language-pack.patch": PROPOSED_MICROSOFT,
 }
 
