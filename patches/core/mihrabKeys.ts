@@ -1,5 +1,5 @@
 /*---------------------------------------------------------------------------------------------
- *  رُقعة نواة محراب — مفاتيحُ الشيفرة والطرفيّة فوق لوحة الشاشة: ما هي، وماذا تفعل (الطبقة 3) [PHN-01 · T363، T396].
+ *  رُقعة نواة محراب — مفاتيحُ الشيفرة والطرفيّة فوق لوحة الشاشة: ما هي، وماذا تفعل (الطبقة 3) [PHN-01 · T363، T396، T397].
  *
  *  منطقٌ خالصٌ بلا استيراد، فيُشغَّل ويُقاس وحدَه (‏tests/apply/phone_keys.test.mjs). ورسمُها ووصلُها في ‏mihrabKeyRow.ts.
  *--------------------------------------------------------------------------------------------*/
@@ -20,70 +20,95 @@ export interface IPhoneKey {
 	readonly repeat?: boolean;
 	/** أو ‏move: يُسحب فيتحرّك المؤشّر، وmore: يُظهر الصفَّ الثاني ويُخفيه، وctrl: يغيّر المفتاحَ التالي وحدَه. */
 	readonly act?: 'move' | 'more' | 'ctrl';
+	/** ما يفعله سحبُه إلى أعلى، ويُرسَم صغيرًا فوقه. ولكلّ ما في السحب والضغط المطوّل مفتاحٌ ظاهرٌ في أحد الصفّين. */
+	readonly up?: IPhoneKey;
+	/** وما يعرضه الضغطُ المطوّل. */
+	readonly hold?: readonly IPhoneKey[];
 }
 
-const type = (text: string, name: string, label = text): IPhoneKey => ({ label, name, type: text });
-const press = (label: string, name: string, key: string, repeat = false): IPhoneKey => ({ label, name, press: key, repeat });
+type Gestures = Pick<IPhoneKey, 'up' | 'hold'>;
+
+const type = (text: string, name: string, label = text, gestures?: Gestures): IPhoneKey => ({ label, name, type: text, ...gestures });
+const press = (label: string, name: string, key: string, repeat = false, gestures?: Gestures): IPhoneKey => ({ label, name, press: key, repeat, ...gestures });
 
 const MOVE: IPhoneKey = { label: '', name: 'اسحب لتحريك المؤشّر، والمس لإظهار الأسهم', act: 'move' };
 const MORE: IPhoneKey = { label: '', name: 'مفاتيح أكثر', act: 'more' };
+const CTRL: IPhoneKey = { label: 'Ctrl', name: 'تحكّم، مع المفتاح التالي وحدَه', act: 'ctrl' };
 const ARROWS = [press('←', 'يسار', 'left', true), press('↓', 'أسفل', 'down', true), press('↑', 'أعلى', 'up', true), press('→', 'يمين', 'right', true)];
 
 /** لغاتٌ يُكتب فيها ‏`:` أكثرَ من ‏`;`. */
 const COLON_LANGUAGES = new Set(['python', 'alif', 'yaml', 'json', 'jsonc', 'ruby', 'go', 'swift', 'kotlin']);
 
 const SEMICOLON = type(';', 'فاصلة منقوطة'), COLON = type(':', 'نقطتان');
+const OUTDENT = press('⇤', 'إزاحة عكسيّة', 'shift+tab'), COMMA = type(',', 'فاصلة لاتينيّة'), DOT = type('.', 'نقطة');
+const BRACE = type('}', 'قوس معقوف يغلق'), PAREN = type(')', 'قوس يغلق'), SQUARE = type(']', 'قوس مربّع يغلق');
+const SQUARES = type('[', 'قوسان مربّعان', '[ ]'), QUOTE = type('\'', 'علامة تنصيص مفردة'), BACKTICK = type('`', 'علامة اقتباس مائلة');
+const LESS = type('<', 'أصغر من'), GREATER = type('>', 'أكبر من'), ARROW = type('=>', 'سهم الدالّة');
+/** ما يبدأ بـ‏`=` أو ينتهي بها. والسهمُ خامسُها، فيقع فوق المفتاح في كلّ عرض (‏choicesLeft). */
+const EQUALS = [type('==', 'يساوي؟'), type('===', 'يطابق؟'), type('!=', 'لا يساوي؟'), type('!==', 'لا يطابق؟'), ARROW, type('<=', 'أصغر أو يساوي'), type('>=', 'أكبر أو يساوي')];
 
 /** الصفُّ الظاهرُ دائمًا: ثمانيةٌ تملأ عرضَ الهاتف. ومن اليسار إلى اليمين في كلّ لغةِ لوحة، فلا يتبدّل موضعُ مفتاحٍ على اليد. */
 export function firstRow(languageId: string | undefined): readonly IPhoneKey[] {
+	const colon = COLON_LANGUAGES.has(languageId ?? '');
 	return [
-		press('Tab', 'إزاحة، أو قبول الاقتراح', 'tab'),
-		type('{', 'قوسان معقوفان', '{ }'),
-		type('(', 'قوسان', '( )'),
-		type('"', 'علامتا تنصيص', '" "'),
-		COLON_LANGUAGES.has(languageId ?? '') ? COLON : SEMICOLON,
-		type('=', 'يساوي'),
+		press('Tab', 'إزاحة، أو قبول الاقتراح', 'tab', false, { up: OUTDENT }),
+		type('{', 'قوسان معقوفان', '{ }', { up: BRACE, hold: [BRACE, LESS, GREATER] }),
+		type('(', 'قوسان', '( )', { up: PAREN, hold: [PAREN, SQUARES, SQUARE] }),
+		type('"', 'علامتا تنصيص', '" "', { up: QUOTE, hold: [QUOTE, BACKTICK] }),
+		{ ...(colon ? COLON : SEMICOLON), up: COMMA, hold: [COMMA, colon ? SEMICOLON : COLON, DOT] },
+		type('=', 'يساوي', '=', { up: ARROW, hold: EQUALS }),
 		MOVE,
 		MORE,
 	];
 }
 
-/** الصفُّ الثاني: يُسحب أفقيًّا، ففيه كلُّ رمزٍ لا تعطيه لوحةُ الهاتف إلّا بعد صفحةٍ أو صفحتين. */
-export function secondRow(languageId: string | undefined): readonly IPhoneKey[] {
+/**
+ * الصفُّ الثاني: يُسحب أفقيًّا، ففيه كلُّ رمزٍ لا تعطيه لوحةُ الهاتف إلّا بعد صفحةٍ أو صفحتين.
+ *
+ * ‏`simple` حقلٌ من محرّرٍ مبسَّط (رسالةُ الإيداع): يكتب بغير الأوامر، فلا يؤخذ منه الحرفُ لـ‏Ctrl، ولو عُرض لكُتب الحرفُ فوق المحدَّد.
+ */
+export function secondRow(languageId: string | undefined, simple = false): readonly IPhoneKey[] {
 	return [
 		press('Esc', 'إلغاء، Esc', 'escape'),
-		type('[', 'قوسان مربّعان', '[ ]'),
-		type('_', 'شرطة سفليّة'),
+		...simple ? [] : [CTRL],
+		SQUARES,
 		COLON_LANGUAGES.has(languageId ?? '') ? SEMICOLON : COLON,
 		...ARROWS,
-		type(',', 'فاصلة لاتينيّة'),
-		type('.', 'نقطة'),
-		type('\'', 'علامة تنصيص مفردة'),
-		type('`', 'علامة اقتباس مائلة'),
-		type('<', 'أصغر من'),
-		type('>', 'أكبر من'),
+		type('_', 'شرطة سفليّة'),
 		type('/', 'شرطة مائلة'),
-		type('\\', 'شرطة مائلة عكسيّة'),
-		type('|', 'خطّ عموديّ'),
+		type('-', 'ناقص'),
+		type('+', 'زائد'),
+		type('*', 'ضرب'),
 		type('&', 'علامة و'),
+		type('|', 'خطّ عموديّ'),
 		type('!', 'تعجّب'),
 		type('?', 'استفهام لاتينيّ'),
-		type('+', 'زائد'),
-		type('-', 'ناقص'),
-		type('*', 'ضرب'),
-		type('%', 'نسبة مئويّة'),
+		type('\\', 'شرطة مائلة عكسيّة'),
 		type('#', 'شبّاك'),
 		type('@', 'آت'),
 		type('$', 'دولار'),
+		type('%', 'نسبة مئويّة'),
 		type('^', 'أُسّ'),
 		type('~', 'مَدّة'),
+		// وما يلي له بابٌ آخر: السحبُ أو الضغطُ المطوّل في الصفّ الأوّل.
+		OUTDENT,
+		BRACE,
+		PAREN,
+		SQUARE,
+		COMMA,
+		DOT,
+		QUOTE,
+		BACKTICK,
+		LESS,
+		GREATER,
+		...EQUALS,
 	];
 }
 
 /** صفُّ الطرفيّة. والسحبُ عموديًّا على مفتاح التحريك يستعيد الأوامرَ السابقة: تفعله الصدفةُ بالسهمين. */
 export function terminalFirstRow(): readonly IPhoneKey[] {
 	return [
-		{ label: 'Ctrl', name: 'تحكّم، مع المفتاح التالي وحدَه', act: 'ctrl' },
+		CTRL,
 		press('Tab', 'إكمال الأمر', 'tab'),
 		type('\x03', 'أوقف الأمر', '^C'),
 		type('/', 'شرطة مائلة'),
@@ -133,13 +158,25 @@ export function terminalSecondRow(): readonly IPhoneKey[] {
 /** حروفُ لوحة المفاتيح العربيّة، وما يقع في مواضعها من اللاتينيّة: من لوحتُه عربيّةٌ يضغط ‏Ctrl ثمّ «ؤ» فيوقف الأمر. */
 const ARABIC = ['ضصثقفغعهخحج', 'qwertyuiop[', 'شسيبلاتنم', 'asdfghjkl', 'ئءؤرىة', 'zxcvnm'];
 
-/** ما يصل البرنامجَ حين يُضغط ‏Ctrl مع هذا الحرف، أو لا شيءَ إن لم يكن له معه معنى. */
-export function controlOf(text: string): string | undefined {
-	let latin = text === 'لا' ? 'b' : text;
+function latinOf(text: string): string {
 	for (let i = 0; i < ARABIC.length; i += 2) {
 		const at = text.length === 1 ? ARABIC[i].indexOf(text) : -1;
-		latin = at < 0 ? latin : ARABIC[i + 1][at];
+		if (at >= 0) {
+			return ARABIC[i + 1][at];
+		}
 	}
+	return text === 'لا' ? 'b' : text;
+}
+
+/** الاختصارُ الذي يساويه ‏Ctrl مع هذا الحرف في المحرّر، باسمه في ملفّ الاختصارات، أو لا شيء. */
+export function chordOf(text: string): string | undefined {
+	const latin = latinOf(text).toLowerCase();
+	return latin === ' ' ? 'ctrl+space' : /^[a-z0-9[\]\\/;',.`=-]$/.test(latin) ? `ctrl+${latin}` : undefined;
+}
+
+/** ما يصل البرنامجَ حين يُضغط ‏Ctrl مع هذا الحرف، أو لا شيءَ إن لم يكن له معه معنى. */
+export function controlOf(text: string): string | undefined {
+	const latin = latinOf(text);
 	if (latin.length !== 1) {
 		return undefined;
 	}
@@ -171,6 +208,42 @@ export function tabLeavesPair(before: string, after: string): boolean {
 		return false;
 	}
 	return CLOSERS.includes(next) || (QUOTES.includes(next) && before.split(next).length % 2 === 0);
+}
+
+/** كم يُسحب الإصبعُ إلى أعلى ليؤخذ ما فوق المفتاح: أكثرُ من رجفة اللمسة، ودون ارتفاع المفتاح. */
+export const SWIPE_UP = 18;
+
+export function swipesUp(dx: number, dy: number): boolean {
+	return dy <= -SWIPE_UP && -dy > Math.abs(dx);
+}
+
+/**
+ * أين يبدأ معروضُ الضغط المطوّل: ورمزُ السحب فوق المفتاح نفسِه، فمن سحب ببطءٍ وجد ما وجده من أسرع. ولا يخرج من الشاشة.
+ *
+ * ‏`center` وسطُ المفتاح، و`index` موضعُ رمز السحب من `count`.
+ */
+export function choicesLeft(center: number, index: number, count: number, list: number, width: number): number {
+	return Math.max(4, Math.min(center - (index + 0.5) * list / count, width - list - 4));
+}
+
+/** لغاتٌ أكثرُ ما يُكتب فيها كلامٌ لا شيفرة، ولا يميّز نحوُها أحدَهما من الآخر. والشيفرةُ المضمَّنةُ فيها (‏script في HTML) بلغتها. */
+const PROSE_LANGUAGES = new Set(['plaintext', 'markdown', 'mdx', 'html', 'xml', 'xsl', 'vue', 'svelte', 'astro', 'handlebars', 'razor', 'jade', 'tex', 'latex', 'bibtex',
+	'restructuredtext', 'git-commit', 'git-rebase', 'scminput', 'search-result', 'log', 'csv']);
+
+/**
+ * أرقامُ اللوحة العربيّة كما تُكتب في الشيفرة، أو لا شيءَ إن لم تكن أرقامًا أو كان موضعُها كلامًا.
+ *
+ * ‏`before` ما قبلها في سطرها. و`plain`: ليست في نصٍّ ولا تعليق. وفي ‏JSX كلامٌ بلا علامة: يُعرف بأنّه بعد كلمةٍ عربيّةٍ أو بعد
+ * ‏`>` ملاصقةٍ أو ‏`}`.
+ */
+export function codeDigits(text: string, languageId: string, plain: boolean, before: string): string | undefined {
+	if (!plain || !/^[٠-٩۰-۹]+$/.test(text) || PROSE_LANGUAGES.has(languageId)) {
+		return undefined;
+	}
+	if (languageId.endsWith('react') && /(?:[\u0621-\u064a]\s*|[>}])$/.test(before)) {
+		return undefined;
+	}
+	return text.replace(/./g, digit => String(digit.charCodeAt(0) & 15));
 }
 
 /** كم يُسحب الإصبعُ لحركةٍ واحدة: حرفٌ أفقيًّا، وسطرٌ عموديًّا. */

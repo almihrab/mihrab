@@ -177,12 +177,12 @@ const PROJECTS = "files/home/projects", KEPT = `${PROJECTS}/.smoke-kept`;
     // لمسةٌ على وسط العنصر. وما فوق الصفحة من شريط الحالة تقريبًا، ويُقاس واللوحةُ مغلقة: ما يُلمس أوسعُ من الخطأ فيه.
     const tall = Number(/(\d+)x(\d+)\s*$/.exec(adb(["shell", "wm", "size"]).trim())[2]);
     const above = (tall - await cdp.evaluate("innerHeight * devicePixelRatio")) / 2;
-    const touch = async (selector, hold = 50, root = "document") => {
+    const touch = async (selector, hold = 50, root = "document", up = 0) => {
       const where = () => cdp.evaluate(`(() => { const r = ${root}.querySelector('${selector}').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2].map(v => v * devicePixelRatio); })()`);
       let [x, y] = await where();
       for (let was; was !== y;) { was = y; await sleep(400); [x, y] = await where(); } // لوحةُ المفاتيح تصعد فترفع الصفَّ معها
-      const at = [String(Math.round(x)), String(Math.round(y + above))];
-      adb(["shell", "input", "swipe", ...at, ...at, String(hold)]);
+      const at = up => [String(Math.round(x)), String(Math.round(y + above - up))];
+      adb(["shell", "input", "swipe", ...at(0), ...at(up), String(hold)]);
     };
     await touch(".editor-instance .editor-scrollable");
     ok(await happens("لوحةُ المفاتيح", async () => shown() && await known()), "لمسةٌ على المحرّر تفتح لوحةَ المفاتيح، والصفحةُ تعرف");
@@ -202,6 +202,23 @@ const PROJECTS = "files/home/projects", KEPT = `${PROJECTS}/.smoke-kept`;
     await happens("حركةُ المؤشّر", async () => await caret() !== inside, 5000); // قبلها يسبق الحرفُ الخروج
     await cdp.cmd("Input.insertText", { text: "x" });
     ok(await happens("القوس", async () => (await wrote()).includes("()x"), 5000), `صفُّ المفاتيح يكتب القوسَ بزوجه، و‏Tab يخرج منه في سطرٍ من اليمين (${await wrote()})`);
+
+    // [T397] المفتاحُ يُسحب إلى أعلى، ثمّ ‏Ctrl وحرفٌ كما تكتبه لوحةُ الشاشة: يتراجع ولا يُكتب.
+    // والسحبُ هنا أطولُ من مهلة الضغط المطوّل: رمزُه واحدٌ أسرع الإصبعُ أم أبطأ.
+    await touch(key("يساوي"), 500, "document", 100);
+    ok(await happens("السهم", async () => (await wrote()).includes("=>"), 5000), "وسحبُ = ببطءٍ إلى أعلى يكتب =>");
+    const before = await wrote();
+    await touch(key("قوسان"), 300, "document", 100);
+    ok(await happens("القوس", async () => (await wrote()).length === before.length + 1 && (await wrote()).includes(")"), 5000), "سحبُ ( إلى أعلى يكتب )");
+    await touch(key("مفاتيح أكثر"));
+    await happens("الصفُّ الثاني", () => cdp.evaluate(`!!document.querySelector('${key("تحكّم، مع المفتاح التالي وحدَه")}')`), 5000);
+    await touch(key("تحكّم، مع المفتاح التالي وحدَه"));
+    await happens("ضغطُ Ctrl", () => cdp.evaluate(`document.querySelector('${key("تحكّم، مع المفتاح التالي وحدَه")}').getAttribute('aria-pressed') === 'true'`), 5000);
+    await cdp.cmd("Input.insertText", { text: "z" });
+    ok(await happens("التراجع", async () => (await wrote()).length <= before.length, 5000), "‏Ctrl ثمّ z في المحرّر يتراجع، ولا يُكتب الحرف");
+    await touch(key("مفاتيح أكثر"));
+    await happens("إخفاءُ الصفّ الثاني", () => cdp.evaluate("!document.querySelector('.mihrab-key-row .more')"), 5000);
+    await sleep(1000); // النظامُ يهمل رجوعًا يأتي مع رفع الإصبع
     back();
     ok(await happens("إغلاقُها", async () => !shown() && !await known()) && front(), "زرُّ الرجوع يغلق لوحةَ المفاتيح، والصفحةُ تعرف");
     const backCloses = async () => {

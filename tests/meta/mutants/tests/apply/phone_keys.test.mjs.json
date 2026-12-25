@@ -50,6 +50,16 @@
     "why": "[T363] الإشعارُ فوق المفاتيح وصاحبُها يكتب."
   },
   {
+    "id": "t397-narrow-choice",
+    "guardFile": "tests/apply/phone_keys.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
+    "file": "patches/core/mihrabKeyRow.css",
+    "old": "\twidth: 48px; /* القائمةُ بعرض محتواها، فلا يكفيها أساسُ flex */\n",
+    "new": "",
+    "expect": "أضيقُ من إصبع",
+    "why": "[T397] إصبعٌ على == يكتب ===."
+  },
+  {
     "id": "t363-arrow-once",
     "guardFile": "tests/apply/phone_keys.test.mjs",
     "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
@@ -74,8 +84,8 @@
     "guardFile": "tests/apply/phone_keys.test.mjs",
     "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
     "file": "patches/core/mihrabKeys.ts",
-    "old": "? SEMICOLON : COLON,",
-    "new": "? COLON : COLON,",
+    "old": "\t\tSQUARES,\n\t\tCOLON_LANGUAGES.has(languageId ?? '') ? SEMICOLON : COLON,",
+    "new": "\t\tSQUARES,\n\t\tCOLON,",
     "expect": "مكرَّرٌ في python",
     "why": "[T363] `:` في الصفّين و`;` في أيٍّ منهما."
   },
@@ -114,8 +124,8 @@
     "guardFile": "tests/apply/phone_keys.test.mjs",
     "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
     "file": "patches/core/mihrabKeys.ts",
-    "old": "\t\ttype('\\\\', 'شرطة مائلة عكسيّة'),\n\t\ttype('|', 'خطّ عموديّ'),\n",
-    "new": "\t\ttype('\\\\', 'شرطة مائلة عكسيّة'),\n",
+    "old": "\t\ttype('|', 'خطّ عموديّ'),\n\t\ttype('!'",
+    "new": "\t\ttype('!'",
     "expect": "| ليس في",
     "why": "[T363] رمزٌ لا يُكتب إلّا بعد صفحةٍ أو صفحتين في لوحة الهاتف."
   },
@@ -144,8 +154,8 @@
     "guardFile": "tests/apply/phone_keys.test.mjs",
     "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
     "file": "patches/core/mihrabKeys.ts",
-    "old": "\t\tlatin = at < 0 ? latin : ARABIC[i + 1][at];\n",
-    "new": "",
+    "old": "\t\t\treturn ARABIC[i + 1][at];\n",
+    "new": "\t\t\treturn text;\n",
     "expect": "العربيُّ بموضعه",
     "why": "[T396] من لوحتُه عربيّةٌ لا يوقف أمرًا بـ‏Ctrl."
   },
@@ -188,6 +198,126 @@
     "new": "",
     "expect": "صفُّ الطرفيّة",
     "why": "[T396] لا مفتاحَ يوقف الأمرَ بلمسة."
+  },
+  {
+    "id": "t397-choices-centred",
+    "guardFile": "tests/apply/phone_keys.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
+    "file": "patches/core/mihrabKeys.ts",
+    "old": "center - (index + 0.5) * list / count",
+    "new": "center - list / 2",
+    "expect": "غيرُ رمز سحبه",
+    "why": "[T397] من سحب ببطءٍ كتب ‏`!==`."
+  },
+  {
+    "id": "t397-choices-off-screen",
+    "guardFile": "tests/apply/phone_keys.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
+    "file": "patches/core/mihrabKeys.ts",
+    "old": "Math.max(4, Math.min(center - (index + 0.5) * list / count, width - list - 4))",
+    "new": "center - (index + 0.5) * list / count",
+    "expect": "يخرج من",
+    "why": "[T397] معروضُ `=` يُقصّ يمينُه."
+  },
+  {
+    "id": "t397-ctrl-kept-in-simple",
+    "guardFile": "tests/apply/phone_keys.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
+    "file": "patches/core/mihrabKeys.ts",
+    "old": "...simple ? [] : [CTRL],",
+    "new": "CTRL,",
+    "expect": "فوق المحدَّد",
+    "why": "[T397] ‏Ctrl+c في رسالة الإيداع يمحوها."
+  },
+  {
+    "id": "t397-ctrl-types-brace",
+    "guardFile": "tests/apply/phone_keys.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
+    "file": "patches/core/mihrabKeys.ts",
+    "old": "/^[a-z0-9[\\]\\\\/;',.`=-]$/.test(latin)",
+    "new": "latin.length === 1",
+    "expect": "اختصار",
+    "why": "[T397] `{` بعد Ctrl لا يُكتب ولا يفعل شيئًا."
+  },
+  {
+    "id": "t397-digits-in-jsx",
+    "guardFile": "tests/apply/phone_keys.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
+    "file": "patches/core/mihrabKeys.ts",
+    "old": "\tif (languageId.endsWith('react') && ",
+    "new": "\tif (false && ",
+    "expect": "typescriptreact",
+    "why": "[T397] نصُّ الواجهة تتغيّر أرقامُه."
+  },
+  {
+    "id": "t397-digits-in-prose",
+    "guardFile": "tests/apply/phone_keys.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
+    "file": "patches/core/mihrabKeys.ts",
+    "old": "'plaintext', 'markdown', ",
+    "new": "'plaintext', ",
+    "expect": "markdown",
+    "why": "[T397] مستندٌ عربيٌّ تتغيّر أرقامُه."
+  },
+  {
+    "id": "t397-digits-persian-dead",
+    "guardFile": "tests/apply/phone_keys.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
+    "file": "patches/core/mihrabKeys.ts",
+    "old": "[٠-٩۰-۹]",
+    "new": "[٠-٩]",
+    "expect": "الفارسيّةُ",
+    "why": "[T397] من لوحتُه فارسيّةٌ يبقى رقمُه خطأً في الشيفرة."
+  },
+  {
+    "id": "t397-gesture-without-key",
+    "guardFile": "tests/apply/phone_keys.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
+    "file": "patches/core/mihrabKeys.ts",
+    "old": "\t\tOUTDENT,\n",
+    "new": "",
+    "expect": "إيماءةٌ بلا مفتاحٍ",
+    "why": "[T397] من لا يسحب لا يجد الإزاحةَ العكسيّة."
+  },
+  {
+    "id": "t397-second-row-order",
+    "guardFile": "tests/apply/phone_keys.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
+    "file": "patches/core/mihrabKeys.ts",
+    "old": "\t\t...simple ? [] : [CTRL],\n\t\tSQUARES,\n",
+    "new": "\t\tSQUARES,\n\t\t...simple ? [] : [CTRL],\n",
+    "expect": "ما يظهر بلا سحبٍ",
+    "why": "[T397] Ctrl ليس حيث اعتُمد."
+  },
+  {
+    "id": "t397-sideways-is-swipe",
+    "guardFile": "tests/apply/phone_keys.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
+    "file": "patches/core/mihrabKeys.ts",
+    "old": " && -dy > Math.abs(dx)",
+    "new": "",
+    "expect": "سحبٌ إلى الجانب",
+    "why": "[T397] تمريرُ الإصبع يكتب رمزًا."
+  },
+  {
+    "id": "t397-swipe-too-far",
+    "guardFile": "tests/apply/phone_keys.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
+    "file": "patches/core/mihrabKeys.ts",
+    "old": "SWIPE_UP = 18;",
+    "new": "SWIPE_UP = 200;",
+    "expect": "لا يبلغه الإصبع",
+    "why": "[T397] السحبُ مستحيل."
+  },
+  {
+    "id": "t397-tap-is-swipe",
+    "guardFile": "tests/apply/phone_keys.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
+    "file": "patches/core/mihrabKeys.ts",
+    "old": "dy <= -SWIPE_UP",
+    "new": "dy <= -2",
+    "expect": "رجفةُ اللمسة",
+    "why": "[T397] لمسةٌ على `(` تكتب `)`."
   },
   {
     "id": "t363-bar-always-layout",

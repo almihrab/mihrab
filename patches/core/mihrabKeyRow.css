@@ -1,4 +1,4 @@
-/* صفُّ مفاتيح الشيفرة والطرفيّة فوق لوحة شاشة الهاتف [T363، T396]. يستورده mihrabKeyRow.ts، فلا يبلغ نسخةَ سطح المكتب. */
+/* صفُّ مفاتيح الشيفرة والطرفيّة فوق لوحة شاشة الهاتف [T363، T396، T397]. يستورده mihrabKeyRow.ts، فلا يبلغ نسخةَ سطح المكتب. */
 
 .monaco-workbench > .mihrab-key-row {
 	position: absolute;
@@ -35,6 +35,49 @@
 	-webkit-tap-highlight-color: transparent;
 }
 
+/* ما يفعله سحبُ المفتاح إلى أعلى: صغيرٌ في ركنه، ويحلّ محلَّه والإصبعُ يسحب. */
+.mihrab-key-row .key {
+	position: relative;
+}
+
+.mihrab-key-row .key .up {
+	position: absolute;
+	top: 3px;
+	right: 6px;
+	font-size: 11px;
+	line-height: 1;
+	color: color-mix(in srgb, var(--vscode-foreground) 85%, transparent);
+}
+
+.mihrab-key-row .key.swiped > :not(.up) {
+	visibility: hidden;
+}
+
+.mihrab-key-row .key.swiped .up {
+	inset: 0;
+	font-size: 17px;
+	line-height: 50px;
+	color: inherit;
+}
+
+/* ما يعرضه الضغطُ المطوّل، فوق المفتاح وفوق الإصبع. */
+.mihrab-key-choices {
+	position: absolute;
+	display: flex;
+	max-width: calc(100% - 8px);
+	border-radius: 8px;
+	overflow: hidden;
+	background: var(--vscode-menu-background);
+	color: var(--vscode-menu-foreground);
+	border: 1px solid var(--vscode-menu-border, var(--vscode-widget-border, transparent));
+	box-shadow: 0 2px 12px var(--vscode-widget-shadow);
+}
+
+.mihrab-key-choices .key {
+	flex: 0 1 48px;
+	width: 48px; /* القائمةُ بعرض محتواها، فلا يكفيها أساسُ flex */
+}
+
 .mihrab-key-row .key.word {
 	font-size: 13px;
 }
@@ -51,8 +94,10 @@
 	color: var(--vscode-focusBorder);
 }
 
-/* والمضغوطُ ‏Ctrl يُرى من بعيد: الحرفُ التالي أمرٌ، وقد يوقف برنامجًا. */
-.mihrab-key-row .key.word[aria-pressed='true'] {
+/* والمضغوطُ ‏Ctrl يُرى من بعيد: الحرفُ التالي أمرٌ، وقد يوقف برنامجًا. ومثلُه ما سيُكتب من سحبٍ أو ضغطٍ مطوّل: الإصبعُ يغطّيه، فلا يُعرف إلّا بلونه. */
+.mihrab-key-row .key.word[aria-pressed='true'],
+.mihrab-key-row .key.swiped,
+.mihrab-key-choices .key.down {
 	background: var(--vscode-button-background);
 	color: var(--vscode-button-foreground);
 	outline: 1px solid var(--vscode-contrastActiveBorder, transparent);

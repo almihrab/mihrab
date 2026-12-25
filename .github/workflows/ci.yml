@@ -115,7 +115,7 @@ jobs:
       # ‏[PHN-01 · T394] رسائلُ تطبيق أندرويد ولوحةُ المفاتيح والرجوع وخطُّ النظام: ‏patches/core/mihrabShell.ts كما هو.
       - name: L1 — ما بين الصفحة وتطبيق أندرويد
         run: node --experimental-strip-types tests/apply/phone_shell.test.mjs
-      # ‏[PHN-01 · T363، T396] صفُّ مفاتيح الشيفرة والطرفيّة فوق لوحة الشاشة: ‏patches/core/mihrabKeys.ts وmihrabPhoneBar.ts كما هما.
+      # ‏[PHN-01 · T363، T396، T397] صفُّ مفاتيح الشيفرة والطرفيّة فوق لوحة الشاشة: ‏patches/core/mihrabKeys.ts وmihrabPhoneBar.ts كما هما.
       - name: L1 — صفُّ المفاتيح فوق لوحة الشاشة
         run: node --experimental-strip-types tests/apply/phone_keys.test.mjs
       # ‏[PHN-01 · T399] التنقّلُ السفليّ على الهاتف: ‏patches/core/mihrabNav.ts وmihrabPhoneBar.ts كما هما.
