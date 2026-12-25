@@ -80,6 +80,15 @@ final class EditorController: UIViewController, WKNavigationDelegate, WKScriptMe
         }
     }
 
+    /// ضابط اختبار الكتابة: حقل أصلي من النظام. إن ظهرت فيه اللوحة ولم تظهر في المحرر فالعيب في المحرر.
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        NotificationCenter.default.addObserver(forName: UIResponder.keyboardDidShowNotification, object: nil, queue: .main) { n in Log.line("keyboard shown height=\((n.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect)?.height ?? 0) language=\(UITextInputMode.activeInputModes.map { $0.primaryLanguage ?? "?" })") }
+        guard stage == "typing", presentedViewController == nil else { return }
+        let a = UIAlertController(title: "ضابط اللوحة", message: nil, preferredStyle: .alert); a.addTextField()
+        a.addAction(UIAlertAction(title: "تم", style: .default) { _ in Log.line("native field text=\(a.textFields?.first?.text ?? "")") }); present(a, animated: false)
+    }
+
     func userContentController(_ u: WKUserContentController, didReceive m: WKScriptMessage) {
         Log.line("frame \(m.body)")
         if let t = m.body as? String, t.contains("مرحبا بك في محراب"), t.contains(#""at":9000"#) { measurePreview() }

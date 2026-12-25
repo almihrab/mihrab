@@ -5,18 +5,20 @@ final class TypingTests: XCTestCase {
     func testArabicKeyboard() {
         let app = XCUIApplication(); app.launchArguments = ["-stage", "typing"]; app.launch()
         func find(_ f: String, _ v: Any) -> XCUIElement { app.descendants(matching: .any).matching(NSPredicate(format: f, argumentArray: [v])).firstMatch }
-        XCTAssertTrue(find("label CONTAINS %@", "TYPE-NOW").waitForExistence(timeout: 120), "editor not ready"); sleep(2)
         let board = app.keyboards.firstMatch
-        for y in [0.3, 0.4, 0.25] where !board.exists { app.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: y)).tap(); _ = board.waitForExistence(timeout: 8) }
-        shot("keyboard")
-        guard board.exists else { return XCTFail("no keyboard") }
-        // شرح لوحة آبل الأولى، إن ظهر
-        for t in ["Continue", "متابعة"] where app.buttons[t].exists { app.buttons[t].tap() }
         func key(_ names: [String]) {
             let p = NSPredicate(format: "label IN %@ OR identifier IN %@", names, names), k = board.descendants(matching: .any).matching(p).firstMatch
             guard k.waitForExistence(timeout: 5) else { print(app.debugDescription); return XCTFail("no key \(names)") }
             k.tap()
         }
+        // ضابط: حقل أصلي
+        let done = app.alerts.buttons["تم"]; XCTAssertTrue(done.waitForExistence(timeout: 60))
+        XCTAssertTrue(board.waitForExistence(timeout: 10), "control: no keyboard in a native field")
+        for t in ["Continue", "متابعة"] where app.buttons[t].exists { app.buttons[t].tap() }
+        shot("native"); if board.exists { key(["س"]); key(["ل"]) }; done.tap()
+        XCTAssertTrue(find("label CONTAINS %@", "TYPE-NOW").waitForExistence(timeout: 120), "editor not ready"); sleep(2)
+        for n in 1...3 where !board.exists { app.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 0.45)).tap(); _ = board.waitForExistence(timeout: 6); shot("tap\(n)") }
+        guard board.exists else { return XCTFail("no keyboard in the editor") }
         for c in ["س", "ل", "ا", "م"] { key([c]) }
         key(["space", "مسافة", "المسافة"]); for c in ["ب", "ك", "ك"] { key([c]) }
         key(["delete", "Delete", "حذف"]); shot("typed")

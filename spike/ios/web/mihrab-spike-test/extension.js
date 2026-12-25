@@ -26,7 +26,9 @@ async function run(port) {
     if (stage === "picker") await check("read host file", async () => need((await text(at("من-الحاسوب.txt"))).trim() === "كتبه الحاسوب", "other content"));
     await check("create, edit and save in editor", async () => {
       await fs.writeFile(at("مثال.js"), bytes("const a = 1;\n")); const d = await vscode.workspace.openTextDocument(at("مثال.js")); await vscode.window.showTextDocument(d, { preview: false });
-      const e = new vscode.WorkspaceEdit(); e.insert(d.uri, new vscode.Position(1, 0), "// السلام عليكم\n"); need(await vscode.workspace.applyEdit(e), "edit"); need(await d.save(), "save");
+      const e = new vscode.WorkspaceEdit(); e.insert(d.uri, new vscode.Position(1, 0), "// السلام عليكم\n"); need(await vscode.workspace.applyEdit(e), "edit"); const ok = await d.save();
+      // الحفظ التلقائي قد يكون جاريًا، فيعود save بلا نتيجة ثم يكتمل التلقائي. المطلوب: ملف محفوظ، ونصه على القرص
+      for (let i = 0; i < 50 && d.isDirty; i++) await sleep(100); if (!ok) log("save answered false, dirty=" + d.isDirty); need(!d.isDirty, "still dirty");
       need((await text(d.uri)) === "const a = 1;\n// السلام عليكم\n", "other content"); });
     await check("new folder, rename, delete", async () => { await fs.createDirectory(at("مجلد")); await fs.writeFile(at("مجلد", "قديم.txt"), bytes("نص")); await fs.rename(at("مجلد", "قديم.txt"), at("مجلد", "جديد.txt"));
       await fs.writeFile(at("يحذف.txt"), bytes("x")); await fs.delete(at("يحذف.txt")); need((await names(at("مجلد"))).join() === "جديد.txt", "rename"); need(!(await names(root)).includes("يحذف.txt"), "delete"); });
@@ -95,7 +97,7 @@ async function run(port) {
     const d = await vscode.workspace.openTextDocument({ content: "" }); await vscode.window.showTextDocument(d);
     const s = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 1e6); s.text = "TYPE-NOW"; s.show();
     const want = "سلام بك"; let last = "", same = 0;
-    for (let i = 0; i < 150 && same < 8; i++) { await sleep(500); const t = d.getText(); same = t && t === last ? same + 1 : 0; last = t; }
+    for (let i = 0; i < 170 && same < 8; i++) { await sleep(500); const t = d.getText(); same = t && t === last ? same + 1 : 0; last = t; }
     s.dispose(); need(last === want, "got " + JSON.stringify(last)); return last; }, 90000);
   done();
 }

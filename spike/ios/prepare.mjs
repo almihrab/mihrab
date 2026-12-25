@@ -35,6 +35,12 @@ if (info.stage && info.stage !== 'store') fetch('https://mihrab.dev/favicon.ico'
 // الجسر من إطار في أصل الورشة نفسه: يجب أن يرفضه شرط الإطار الرئيسي وحده
 if (info.stage === 'files' || info.stage === 'picker') setTimeout(() => { const f = document.createElement('iframe'); f.hidden = true; f.src = '/manifest.json'; f.onload = async () => { try { await f.contentWindow.webkit.messageHandlers.mihrabNative.postMessage({ op: 'info' }); say('FAIL framed bridge answered'); } catch (e) { say('PASS framed bridge | ' + (e?.message || e)); } f.remove(); }; document.body.append(f); }, 6000);
 setTimeout(async () => { try { say('workbench databases ' + (await indexedDB.databases()).map(d => d.name).sort().join()); } catch (e) { say('workbench databases ? ' + e?.message); } }, 9000);
+if (info.stage === 'typing') { // تجربة: اللمسة الأولى كما هي، والثانية ترفع التركيز عند رفع الإصبع، والثالثة عند وضعه
+  let n = 0; const name = () => { const e = document.activeElement; return e?.tagName + '.' + String(e?.className).slice(0, 40); };
+  const inEditor = e => e.target instanceof Element && e.target.closest('.monaco-editor');
+  addEventListener('touchstart', e => { if (!inEditor(e)) return; n++; say('tap ' + n + ' on ' + e.target.className + ' focus=' + name() + ' height=' + innerHeight); if (n === 3) document.activeElement?.blur(); }, true);
+  addEventListener('touchend', e => { if (!inEditor(e)) return; if (n === 2) document.activeElement?.blur(); const k = n; setTimeout(() => say('after tap ' + k + ' focus=' + name() + ' height=' + innerHeight), 1500); }, true);
+}
 globalThis.__mihrabSave = () => { const t = Date.now(); say('saving state, focus=' + document.hasFocus()); Promise.resolve(globalThis.__mihrabFlush?.()).then(() => say('state saved in ' + (Date.now() - t) + ' ms'), e => say('FAIL state save ' + e?.message)); };
 if (info.stage === 'store') { const t = setInterval(() => { const b = document.querySelector('.monaco-dialog-box .monaco-button'); if (b && /الوثوق/.test(b.textContent)) { clearInterval(t); say('trust dialog: ' + b.textContent); b.click(); } }, 500); }
 const filesPort = new MessageChannel(), testPort = new MessageChannel();
