@@ -23,10 +23,13 @@ jobs:
       matrix:
         include:
           - { target: win-x64-setup, os: windows-2025, artifact: mihrab-x64-Windows, file: "*-win-x64-setup.exe" }
+          - { target: win-arm64-setup, os: windows-11-arm, artifact: mihrab-arm64-Windows, file: "*-win-arm64-setup.exe" }
           - { target: win-x64-zip, os: windows-2025, artifact: mihrab-x64-Windows, file: "*-win-x64-zip.zip" }
           - { target: mac-arm64, os: macos-15, artifact: mihrab-arm64-macOS, file: "*-mac-arm64.zip" }
           - { target: mac-x64, os: macos-15-intel, artifact: mihrab-x64-macOS, file: "*-mac-x64.zip" }
           - { target: linux-x64-deb, os: ubuntu-24.04, artifact: mihrab-x64-Linux, file: "*-linux-x64-deb.deb" }
+          # في حاوية فيدورا (os/fedora.sh). و22.04 لأنّ نواتها لا تمنع مساحاتِ المستخدم، كفيدورا.
+          - { target: linux-x64-rpm, os: ubuntu-22.04, artifact: mihrab-x64-Linux, file: "*-linux-x64-rpm.rpm", container: "fedora:45" }
           # ‏22.04 كعدّاء البناء: ‏24.04 يمنع ‏apparmor فيه صندوقَ كروميوم لمن فكّ الأرشيفَ بلا جذر.
           - { target: linux-x64-tar, os: ubuntu-22.04, artifact: mihrab-x64-Linux, file: "*-linux-x64-tar.tar.gz" }
           # ‏24.04 بأمر صفحة التنزيل: الأرشيفُ في ‎/opt‎ بالمدير، ويُقاس أنّ الحاجزَ يعمل [TAR-01].
@@ -60,7 +63,7 @@ jobs:
           [[ -n "$found" && "$found" != *$'\n'* ]] || { echo "❌ المطلوب ملفٌّ واحد ${{ matrix.file }}، والموجود:"; ls -R build-files | head -40; exit 1; }
           echo "INSTALLER=$found" >> "$GITHUB_ENV"
       - name: سطح المكتب على لينكس
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && !matrix.container
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq xvfb xauth xfwm4 xfce4-appfinder xterm xdotool imagemagick wmctrl x11-xserver-utils x11-xkb-utils dbus-x11 xdg-user-dirs fonts-dejavu-core > /dev/null
@@ -71,6 +74,11 @@ jobs:
           go=(node tests/journeys/run.mjs --target "${{ matrix.target }}" --installer "$INSTALLER" --journeys "$JOURNEYS" --out out)
           if [[ "$RUNNER_OS" == Linux ]]; then
             go=(dbus-run-session -- xvfb-run -a -s '-screen 0 1440x900x24 -noreset' bash tests/journeys/os/linux-session.sh "${go[@]}")
+          fi
+          if [[ -n "${{ matrix.container }}" ]]; then
+            # حاجزُ كروميوم ينشئ مساحاتِ مستخدم، وحمايةُ docker الافتراضيّة تمنعها. وفيدورا نفسُها لا تمنعها.
+            go=(docker run --rm --security-opt seccomp=unconfined --security-opt apparmor=unconfined --shm-size=2g -v "$PWD:/repo" -w /repo -e UX_UID="$(id -u)" -e GITHUB_ACTIONS -e GITHUB_SHA -e BUILD
+              "${{ matrix.container }}" bash tests/journeys/os/fedora.sh "${go[@]}")
           fi
           "${go[@]}"
       - uses: actions/upload-artifact@v4

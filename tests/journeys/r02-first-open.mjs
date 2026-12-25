@@ -18,6 +18,12 @@ export function wrongOffer(notice, version) {
 /** من قال «نعم، افحص» يُجاب دائمًا: محدَّثٌ، أو إصدارٌ أحدث، أو تعذّر. */
 export const ANSWER = /محرابك محدث \([^)]*\)|صدر محراب[^)]*\)|تعذر فحص الإصدارات[^.]*/;
 export const answered = notice => ANSWER.test(notice);
+/** ⇒ جملةُ الجواب وحدَها (مركزُ الإشعارات يحمل أنماطَه نصًّا)، وترمي إن كان الخبرُ كاذبًا. */
+export function answer(notice, version) {
+  const wrong = wrongOffer(notice, version);
+  if (wrong) throw new Error(wrong);
+  return notice.match(ANSWER)[0];
+}
 
 export default async function (step, { desktop, installer, installed }) {
   const version = /-(\d+\.\d+\.\d+)-/.exec(basename(installer))?.[1];
@@ -66,7 +72,7 @@ export default async function (step, { desktop, installer, installed }) {
     await app.see(TOAST, ASK, 30000); await s.shot();
     s.did("«نعم، افحص»"); await app.click(`${TOAST} .monaco-button`, "نعم، افحص"); await app.gone(TOAST, ASK);
     s.did("نقرُ الجرس"); const notice = await until("جواب «نعم، افحص»", async () => { const n = await app.notices(); return answered(n) && n; }, 25000, 1000);
-    s.did(`الجواب: ${notice.match(ANSWER)[0]}`); // مركزُ الإشعارات يحمل أنماطَه نصًّا، فالسجلُّ يأخذ الجملةَ وحدها const wrong = wrongOffer(notice, version); if (wrong) throw new Error(wrong);
+    s.did(`الجواب: ${answer(notice, version)}`);
   });
   await step("close-last", { goal: "أن تغلقه", expect: "يُغلق بلا سؤال" }, () => app.quit());
 }

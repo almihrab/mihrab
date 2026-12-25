@@ -11,9 +11,9 @@ import { runInNewContext } from "node:vm";
 import { createJournal, unusedLimits, verdict } from "./journal.mjs";
 import { collisionsIn, measuredIn, overlaps, spread, until } from "./app.mjs";
 import { LIMITS } from "./limits.mjs";
-import { arabicKeycodes, parseControls, run as command, XTERM_FONT, xtermArgs } from "./desktop.mjs";
+import { arabicKeycodes, parseControls, retryCrash, run as command, XTERM_FONT, xtermArgs } from "./desktop.mjs";
 import r01, { INSTALLING, pageCommands } from "./r01-install.mjs";
-import r02, { ANSWER, answered, wrongOffer } from "./r02-first-open.mjs";
+import r02, { ANSWER, answer, answered, wrongOffer } from "./r02-first-open.mjs";
 import r06 from "./r06-first-file.mjs";
 import m9 from "./m9-interaction.mjs";
 
@@ -104,6 +104,22 @@ test("أمرٌ خرج بغير الصفر خطأ، إلّا رمزًا مسمو�
   assert.throws(() => command("لا-أمر-بهذا-الاسم", []), /لا-أمر-بهذا-الاسم/);
 });
 
+test("انهيارُ PowerShell يُعاد مرّةً في أوامر القراءة وحدَها، ويُقال", () => {
+  const CRASH = "pwsh shot ⇒ 3221225477: Fatal error.\r\nInternal CLR error. (0x80131506)";
+  const attempt = (verb, ...errors) => {
+    let calls = 0; const said = [];
+    const call = () => { const e = errors[calls++]; if (e) throw new Error(e); return "تمّ"; };
+    try { return [retryCrash(verb, call, s => said.push(s)), calls, said.length]; } catch (e) { return [e.message, calls, said.length]; }
+  };
+  for (const verb of ["shot", "windows", "controls", "running"]) assert.deepEqual(attempt(verb, CRASH), ["تمّ", 2, 1], verb);
+  for (const verb of ["click", "key", "type", "run", "prepare", "stop"]) assert.deepEqual(attempt(verb, CRASH), [CRASH, 1, 0], verb);
+  assert.deepEqual(attempt("shot", CRASH, CRASH), [CRASH, 2, 1], "انهيارٌ ثانٍ خطأ");
+  assert.deepEqual(attempt("shot", "لا نافذة"), ["لا نافذة", 1, 0], "خطأٌ آخر لا يُعاد");
+});
+
+/** السطرُ في الملفّ ويُنفَّذ: لا يسبقه على سطره `//` ولا `#`. فحصُ r02 عُطّل مرّةً بوقوعه بعد تعليق. */
+const runs = (text, line) => text.split("\n").some(l => l.includes(line) && !/\/\/|^\s*#/.test(l.slice(0, l.indexOf(line))));
+
 test("ملفّاتُ الرحلات والمشغّلُ سليمةُ الصياغة قبل أن تبلغ العدّاء", () => {
   for (const r of [r01, r02, r06, m9]) assert.equal(typeof r, "function");
   for (const [target, reasons] of Object.entries(LIMITS)) for (const [k, why] of Object.entries(reasons)) assert.ok(/^(r\d\d|m\d)\/[a-z-]+$/.test(k) && why, `${target} ${k}`);
@@ -111,11 +127,15 @@ test("ملفّاتُ الرحلات والمشغّلُ سليمةُ الصياغ
   assert.equal(r.status, 0, r.stderr);
   // ما لا يُشغَّل هنا يُشهَد على وصله: الحكمُ رمزُ الخروج، والفحصُ بعد كلّ خطوة، وصورةٌ لا يمنعها تطبيقٌ ميّت.
   const src = readFileSync(join(HERE, "run.mjs"), "utf8");
-  for (const line of ["process.exit(code);", "check: () => desktop.app?.noErrors()", "await desktop.app?.rest().catch(() => {}); desktop.shot(f);"]) assert.ok(src.includes(line), `run.mjs بلا «${line}»`);
+  for (const line of ["process.exit(code);", "check: () => desktop.app?.noErrors()", "await desktop.app?.rest().catch(() => {}); desktop.shot(f);"]) assert.ok(runs(src, line), `run.mjs بلا «${line}»، أو هو تعليق`);
   // شروطُ m9 التي تجعل الأحمرَ أحمر، وبقاءُ المؤشّر في صورته: لو سقطت نجح المسحُ ولم يرَ شيئًا.
   for (const [file, line] of [["run.mjs", "JOURNEYS = { r01, r02, r06, m9 }"], ["app.mjs", "if (this.menuOpen || this.hovering) return;"], ["app.mjs", 'some(e => e.contains(a))) return ""'],
-    ["m9-interaction.mjs", 'await until("النصّ الطويل في الحقل", async () => (await app.focused(field))?.includes("English words"), 5000)'], ["m9-interaction.mjs", "if (grew < 80) throw"]])
-    assert.ok(readFileSync(join(HERE, file), "utf8").includes(line), `${file} بلا «${line}»`);
+    ["m9-interaction.mjs", 'await until("النصّ الطويل في الحقل", async () => (await app.focused(field))?.includes("English words"), 5000)'], ["m9-interaction.mjs", "if (grew < 80) throw"],
+    ["r02-first-open.mjs", "s.did(`الجواب: ${answer(notice, version)}`);"],
+    ["desktop.mjs", 'return retryCrash(a[0], () => run("pwsh",'],
+    // نافذةُ WSL من محراب تُفشل فتحَه [T458]، ومنعُ wsl.exe عن حسابات العدّاء لا يشمل حسابَ محراب.
+    ["desktop.mjs", "if (wsl()) { await sleep(2000); if (wsl()) throw new Error("], ["os/windows.ps1", "/deny '*S-1-5-32-544:(X)' '*S-1-5-18:(X)' '*S-1-5-19:(X)' '*S-1-5-20:(X)' |"]])
+    assert.ok(runs(readFileSync(join(HERE, file), "utf8"), line), `${file} بلا «${line}»، أو هو تعليق`);
 });
 
 test("خطوةٌ خارج رحلةٍ خطأ، و`step` تقول أنجحت أم لا", async t => {
@@ -165,6 +185,17 @@ test("مفاتيحُ اللوحة العربيّة: موضعُ كلّ حرفٍ �
   assert.throws(() => arabicKeycodes("أ"), /«أ»/);
 });
 
+test("كلُّ هدفٍ في ux-journeys.yml يعرفه المشغّلُ ورحلةُ التثبيت وجدولُ الحدود وREADME، ولا هدفَ فيها غيرُه", () => {
+  const read = (...f) => readFileSync(join(ROOT, ...f), "utf8"), names = (text, re) => [...text.matchAll(re)].map(m => m[1]).sort();
+  const want = names(read(".github", "workflows", "ux-journeys.yml"), /\{ target: ([\w-]+),/g);
+  assert.ok(want.includes("linux-x64-rpm") && want.includes("win-arm64-setup"), String(want));
+  assert.deepEqual(names(read("tests", "journeys", "run.mjs"), /^  "([\w-]+)": \{ os:/gm), want);
+  assert.deepEqual(names(/const INSTALL = \{(.*)\};/.exec(read("tests", "journeys", "r01-install.mjs"))[1], /"([\w-]+)":/g), want);
+  assert.deepEqual(Object.keys(LIMITS).sort(), want);
+  const table = read("tests", "journeys", "README.md");
+  for (const t of want) assert.match(table, new RegExp(`^\\|[^|]*\`${t}\``, "m"), `README بلا ${t}`);
+});
+
 test("خبرُ الإصدار بعد القبول: لا يُقبل إلّا لأحدثَ من المثبَّت وبرقمه", () => {
   const say = (v, cur) => COPY.available(v, cur).replace(/[\u064B-\u0652]/g, "");
   assert.equal(wrongOffer("لا توجد إشعارات جديدة", "1.143.18387"), null);
@@ -174,6 +205,8 @@ test("خبرُ الإصدار بعد القبول: لا يُقبل إلّا لأ
   assert.match(wrongOffer(say("1.143.18359", "1.143.18387"), "1.143.18387"), /ليس أقدم/);
   assert.match(wrongOffer(say("1.143.18387", "1.143.18387"), "1.143.18387"), /ليس أقدم/);
   assert.match(wrongOffer("صدر محراب الجديد، نزّله الآن", "1.143.18387"), /لم تُفهم صيغتُه/);
+  assert.throws(() => answer(say("1.143.18359", "0.1.0"), "1.143.18359"), /عندك 0\.1\.0/, "وجوابُ الخطوة يرمي على خبرٍ كاذب");
+  assert.equal(answer(`.x{} ${say("1.143.18400", "1.143.18387")} .y{}`, "1.143.18387"), "صدر محراب 1.143.18400 (عندك 1.143.18387)");
 });
 
 test("عناصرُ المثبّت: علامةُ الاختصار & تُحذف، والمعطّلُ يُعرَف، والسطرُ الناقص يُهمَل", () => {

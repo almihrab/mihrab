@@ -29,7 +29,7 @@ async function windowsSetup(step, { desktop, installer, installed }) {
   const agree = () => press("قرأت الاتفاقية");
 
   await step("open-setup", { goal: "أن تفتح الملفَّ الذي نزّلته", expect: "المثبّتُ بالعربيّة من اليمين، وشاشتُه الأولى الترخيص، و«التالي» معطّلٌ حتى توافق" }, async s => {
-    console.log(desktop.ctl("prepare", installer));
+    console.log(desktop.ctl("prepare", installer, process.execPath));
     s.did("فتحُ ملفّ التثبيت"); await openSetup();
     if (controls().some(c => c.text === "التالي" && c.on)) throw new Error("«التالي» يعمل قبل الموافقة على الترخيص");
   });
@@ -119,16 +119,22 @@ async function macApp(step, { desktop, installer, installed }) {
   });
 }
 
-async function debPackage(step, { desktop, installer, installed }) {
-  await step("apt-install", { goal: "أن تثبّت الحزمةَ بأمر النظام", expect: "الطرفيّةُ تنتهي بلا خطأ" }, async s => {
-    const done = "/tmp/mihrab-apt.rc";
-    s.did("sudo apt-get install -y /tmp/Mihrab.deb في الطرفيّة");
-    // ‏apt يقرأ الحزمةَ بمستخدمه ‎_apt‎، ولا يصل إلى بيت العدّاء.
-    copyFileSync(installer, "/tmp/Mihrab.deb");
-    desktop.start("xterm", ["-geometry", "130x40", "-e", "bash", "-c", `sudo apt-get install -y /tmp/Mihrab.deb; echo $? > ${done}.tmp; mv ${done}.tmp ${done}; sleep 8`]);
-    await until("انتهاء apt", () => existsSync(done), 240000, 1000);
+/** حزمةُ النظام بأمرها في الطرفيّة. ‏apt يقرأ الحزمةَ بمستخدمه ‎_apt‎ ولا يصل إلى بيت العدّاء، وdnf يقرؤها بالمدير من التنزيلات. */
+const PACKAGES = {
+  "linux-x64-deb": { tool: "apt", file: "/tmp/Mihrab.deb", command: "sudo apt-get install -y /tmp/Mihrab.deb" },
+  "linux-x64-rpm": { tool: "dnf", file: join(homedir(), "Downloads", "Mihrab.rpm"), command: `sudo dnf install -y ${join(homedir(), "Downloads", "Mihrab.rpm")}` },
+};
+
+async function linuxPackage(step, { desktop, installer, installed, target }) {
+  const { tool, file, command } = PACKAGES[target];
+  await step(`${tool}-install`, { goal: "أن تثبّت الحزمةَ بأمر النظام", expect: "الطرفيّةُ تنتهي بلا خطأ" }, async s => {
+    const done = `/tmp/mihrab-${tool}.rc`;
+    s.did(`${command} في الطرفيّة`);
+    mkdirSync(dirname(file), { recursive: true }); copyFileSync(installer, file);
+    desktop.start("xterm", ["-geometry", "130x40", "-e", "bash", "-c", `${command}; echo $? > ${done}.tmp; mv ${done}.tmp ${done}; sleep 8`]);
+    await until(`انتهاء ${tool}`, () => existsSync(done), 240000, 1000);
     const rc = readFileSync(done, "utf8").trim();
-    if (rc !== "0") throw new Error(`apt خرج بـ${rc}`);
+    if (rc !== "0") throw new Error(`${tool} خرج بـ${rc}`);
     if (!existsSync(installed)) throw new Error(`لا محرابَ في ${installed} بعد التثبيت`);
   });
   await step("find-in-menu", { goal: "أن تجده في قائمة التطبيقات باسمه العربيّ", expect: "محرابٌ باسمه وأيقونته في نتيجة البحث. الحكمُ للصورة: القائمةُ لا يُقرأ ما فيها" }, async s => {
@@ -149,7 +155,7 @@ async function windowsZip(step, { desktop, installer, installed }) {
   const dir = UNZIPPED.win, zip = join(desktop.home, "Downloads", "Mihrab.zip");
   const folderOpen = () => desktop.windows().some(w => w === "Mihrab" || w.startsWith("Mihrab -"));
   await step("unzip", { goal: "أن تفكّ الملفَّ الذي نزّلته", expect: "مجلّدٌ فيه Mihrab.exe بأيقونة محراب" }, async s => {
-    console.log(desktop.ctl("prepare", installer));
+    console.log(desktop.ctl("prepare", installer, process.execPath));
     rmSync(dir, { recursive: true, force: true });
     copyFileSync(installer, zip);
     // علامةُ «من الإنترنت» كما يضعها المتصفّح، و«استخراج الكلّ» ينقلها إلى ما فكّه: بدونها لا يظهر تحذيرُ ويندوز الذي يراه كلُّ من نزّله.
@@ -428,7 +434,7 @@ async function linuxTarOpt(step, { desktop, installer, installed }) {
   });
 }
 
-const INSTALL = { "win-x64-setup": windowsSetup, "win-x64-zip": windowsZip, "mac-arm64": macApp, "mac-x64": macApp, "linux-x64-deb": debPackage, "linux-x64-tar": linuxTar, "linux-x64-tar-opt": linuxTarOpt };
+const INSTALL = { "win-x64-setup": windowsSetup, "win-arm64-setup": windowsSetup, "win-x64-zip": windowsZip, "mac-arm64": macApp, "mac-x64": macApp, "linux-x64-deb": linuxPackage, "linux-x64-rpm": linuxPackage, "linux-x64-tar": linuxTar, "linux-x64-tar-opt": linuxTarOpt };
 export default (step, ctx) => {
   if (!INSTALL[ctx.target]) throw new Error(`لا طريقةَ تثبيتٍ للهدف ${ctx.target} في r01-install.mjs`);
   return INSTALL[ctx.target](step, ctx);
