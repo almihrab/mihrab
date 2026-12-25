@@ -152,6 +152,11 @@ APPLY_STEPS = [
     # ‏049 ⇐ المقترح م-٧٦ [T391]: افتراضُ إعدادٍ يتغيّر والمحرّرُ مفتوحٌ لا يبلغه. المنبعُ يعدّل نموذجَ الافتراضات في مكانه، ثمّ يقارن السابقَ
     # بالحاليّ وهما الكائنُ نفسُه، فلا يرى تغيّرًا. النسخُ قبل التعديل يُبقي السابقَ كما كان. وعليه يعتمد خطُّ وضع الهاتف أدناه.
     ("diff", "patches/core/049-default-configuration-copy.patch", None),
+    # ‏050 ⇐ المقترح م-٧٨ [T417 · T418]: في متصفّحٍ بلا خادم كان زرُّ «فتح المجلد» في المستكشف ورابطُه في البحث يرميان خطأً لا يُرى،
+    # والقائمةُ غائبةً حتّى يُفتح مجلّد، و‎Ctrl+K Ctrl+O‎ غائبًا قبله وبعده، والمداخلُ العاملةُ تنتهي بحوار «المتصفح منع فتح علامة تبويب»
+    # ولا نافذةَ طُلبت. فالمجلّدُ يدخل النافذةَ نفسَها ويُظهره المستكشف، ولا يُحذَّر من إغلاق محرّراتٍ لا تُغلق. وفي سطح المكتب
+    # لا يتغيّر شيء، ومع خادمٍ لا يزيد إلّا اختصارُ متصفّح ماك.
+    ("diff", "patches/core/050-web-open-folder.patch", None),
     # ‏052 ⇐ المقترح م-٨٠ [T458]: كشفُ توزيعات WSL يشغّل ‎`wsl.exe -l -q`‎ عند كلّ إقلاع، وويندوز 11 يجيبه حين يغيب WSL أو يقدُم بنافذةٍ
     # فوق المحرّر تطلب تثبيتَه أو تحديثَه. فيُسأل قبله ‎`wsl.exe --status`‎، وهو يفشل بلا نافذة.
     ("diff", "patches/core/052-terminal-wsl-prompt.patch", None),
@@ -410,6 +415,7 @@ DIFF_PROPOSED_TO = {
     "patches/core/047-rtl-mouse-target-distance.patch": PROPOSED_MICROSOFT,
     "patches/core/048-web-shipped-language-pack.patch": PROPOSED_MICROSOFT,
     "patches/core/049-default-configuration-copy.patch": PROPOSED_MICROSOFT,
+    "patches/core/050-web-open-folder.patch": PROPOSED_MICROSOFT,
     "patches/core/052-terminal-wsl-prompt.patch": PROPOSED_MICROSOFT,
 }
 
@@ -1091,6 +1097,32 @@ UPSTREAM_CONTRACTS += [
      "\t\t\tif (electron.nativeTheme.shouldUseInvertedColorScheme || electron.nativeTheme.shouldUseHighContrastColors) {\n"
      "\t\t\t\treturn { dark: electron.nativeTheme.shouldUseDarkColors, highContrast: true };",
      "ماك يقرأ داكنَ التباين العالي من shouldUseDarkColors [T171]"),
+]
+# ── فتحُ المجلّد في المتصفّح [T417] (‏patches/core/050-web-open-folder.patch): الرقعةُ تنادي أمرَين باسمَيهما حرفًا، لأنّ طبقتَها
+# لا تستورد من طبقتَيهما. فإن تغيّر اسمُ أحدهما في المنبع انطبقت الرقعةُ وسكت الزرُّ من جديد. وزرُّ المستكشف الفارغ زرُّ المنبع
+# وحدَه (لا زرَّ من الترحيب)، فأمرُه وظهورُه في المتصفّح عقدان.
+UPSTREAM_CONTRACTS += [
+    ("src/vs/workbench/browser/actions/workspaceCommands.ts",
+     "export const SET_ROOT_FOLDER_COMMAND_ID = 'setRootFolder';",
+     "أمرُ اختيار المجلّد ووضعِه في النافذة اسمُه setRootFolder [T417]"),
+    ("src/vs/workbench/contrib/files/browser/fileActions.ts",
+     "\tstatic readonly ID = 'workbench.files.action.focusFilesExplorer';",
+     "أمرُ إظهار المستكشف اسمُه workbench.files.action.focusFilesExplorer [T417]"),
+    ("src/vs/workbench/browser/actions/workspaceActions.ts",
+     "\t\t\tprecondition: OpenFolderWorkspaceSupportContext,\n\t\t\tkeybinding: {\n\t\t\t\tweight: KeybindingWeight.WorkbenchContrib,\n"
+     "\t\t\t\tprimary: undefined,\n\t\t\t\tlinux: {\n\t\t\t\t\tprimary: KeyChord(KeyMod.CtrlCmd | KeyCode.KeyK, KeyMod.CtrlCmd | KeyCode.KeyO)\n"
+     "\t\t\t\t},\n\t\t\t\twin: {\n\t\t\t\t\tprimary: KeyChord(KeyMod.CtrlCmd | KeyCode.KeyK, KeyMod.CtrlCmd | KeyCode.KeyO)\n\t\t\t\t}\n",
+     "اختصارُ OpenFolderAction على ويندوز ولينكس Ctrl+K Ctrl+O، وبلا اختصارٍ على ماك [T417]"),
+    ("src/vs/workbench/contrib/files/browser/explorerViewlet.ts",
+     "const openFolderButton = `[${openFolder}](command:${OpenFolderAction.ID})`;",
+     "زرُّ «فتح المجلد» في المستكشف الفارغ ينادي OpenFolderAction [T417]"),
+    ("src/vs/workbench/contrib/files/browser/explorerViewlet.ts",
+     "\t\t\"You have not yet opened a folder.\\n{0}\", openFolderButton),\n\twhen: ContextKeyExpr.and(\n\t\t// no editor is open\n"
+     "\t\tContextKeyExpr.has('editorIsOpen')?.negate(),\n\t\tContextKeyExpr.or(\n\t\t\t// not inside a .code-workspace and local\n"
+     "\t\t\tContextKeyExpr.and(WorkbenchStateContext.notEqualsTo('workspace'), RemoteNameContext.isEqualTo('')),\n"
+     "\t\t\t// not inside a .code-workspace and web\n"
+     "\t\t\tContextKeyExpr.and(WorkbenchStateContext.notEqualsTo('workspace'), IsWebContext)\n",
+     "كتلةُ الزرّ في المستكشف الفارغ تظهر في المتصفّح [T417]"),
 ]
 # ‏يقرؤه L0 (‏_type_acquisition_default) من اللقطة: تعريفُ المفتاحين ونطاقُهما؛ ليس ملفَّ عقد.
 REFERENCE_FILES.append("extensions/typescript-language-features/package.json")

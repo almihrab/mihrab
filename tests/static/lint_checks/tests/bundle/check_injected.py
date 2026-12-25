@@ -1340,3 +1340,101 @@ def _l2_phone_mode_selftest():
             assert got == want, f"مِجَسُّ L2 لوضع الهاتف في حالة «{label}»: {got} لا {want}"
     finally:
         _sh.rmtree(tmp, ignore_errors=True)
+
+
+@check("مِجَسُّ L2 لفتح المجلّد في المتصفّح يعضّ على حزمٍ وهميّة (مرقَّعة · منبعيّة · كلُّ جزءٍ ساقطٌ وحدَه · لا حزمة) [T417]",
+       subject="tests/bundle/check_injected.py")
+def _l2_web_open_folder_selftest():
+    import importlib.util
+    import shutil
+    import tempfile
+    spec = importlib.util.spec_from_file_location(
+        "_mihrab_check_injected_t417", os.path.join(ROOT, "tests", "bundle", "check_injected.py"))
+    L2 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(L2)
+    # المقاطعُ من حزمة ويبٍ كاملةٍ بـesbuild الذي يبني به المنبع: ‏{الجزء: (بالرقعة، {حالة: ما يُرفض})}، و«المنبع» كما هو بلا رقعة.
+    pick = ('async pickFolderAndOpen(n){let e=this.getFileSystemSchema(n);if(n.defaultUri||(n.defaultUri=await this.defaultFolderPath(e)),'
+            'this.shouldUseSimplified(e))return super.pickFolderAndOpenSimplified(e,n);if(!this.environmentService.remoteAuthority)'
+            'return this.commandService.executeCommand("setRootFolder");throw new Error(d(25375,null))}')
+    enter = ('if(i){if(await this.fireDidEnterWorkspace(o,i.workspace),!this.environmentService.remoteAuthority)return;'
+             'await this.hostService.openWindow([{workspaceUri:e}],{forceReuseWindow:!0})}')
+    asked = 'await this.hostService.openWindow([{workspaceUri:e}],{forceReuseWindow:!0})'
+    show = ('qe.registerCommand({id:m$e,handler:async s=>{let n=s.get(Uy),e=s.get(ye),t=s.get(It),i=await Sdo(s);i?.length&&(await '
+            'n.addFolders(i.map(o=>({uri:o}))),await ydo(e,t))}});qe.registerCommand({id:Ain,handler:async s=>{let n=s.get(Uy),e=s.get(Be),'
+            't=s.get(ye),i=s.get(It),o=await Sdo(s);o?.length&&(await n.updateFolders(0,e.getWorkspace().folders.length,'
+            'o.map(r=>({uri:r}))),await ydo(t,i))}});async function ydo(s,n){Ut&&!n.remoteAuthority&&await '
+            's.executeCommand("workbench.files.action.focusFilesExplorer")}')
+    when = 'Lin=D.or(gF,D.and(kYt,Ql.notEqualsTo("workspace")));'
+    first = ('f1:!0,precondition:Lin,keybinding:{weight:200,primary:void 0,linux:{primary:kn(2089,2093)},win:{primary:kn(2089,2093)}}})}'
+             'Gt.registerKeybindingRule({id:lU.ID,weight:200,when:D.and(lu,Lin),primary:void 0,mac:{primary:kn(2089,2093)}});')
+    then = 'precondition:D.and(gF.toNegated(),Ql.isEqualTo("workspace")),keybinding:{weight:200,primary:2093,secondary:[kn(2089,2093)]}})}'
+    menu = 'command:{id:lU.ID,title:d(7157,null)},order:2,when:Lin});'
+    ctx = 'D.or(D.and(Ql.notEqualsTo("workspace"),Iw.isEqualTo("")),D.and(Ql.notEqualsTo("workspace"),lu))),group:"2_open",order:1});'
+    warn = 'when:D.and(D.has("editorIsOpen"),gF,' + ctx
+    plain = 'when:D.and(D.or(D.has("editorIsOpen")?.negate(),gF.toNegated()),' + ctx
+    parts = {
+        "pick": (pick, {"بعد الشرط لا يُرمى": pick.replace("throw new Error(d(25375,null))", ""),
+                        "المنبع": pick.replace('if(!this.environmentService.remoteAuthority)return this.commandService.executeCommand("setRootFolder");', ""),
+                        "الزرُّ يختار مع خادمٍ أيضًا": pick.replace("if(!this.environmentService.remoteAuthority)", "")}),
+        "enter": (enter, {"المنبع": "i&&(await this.fireDidEnterWorkspace(o,i.workspace)," + asked + ")",
+                          "النافذةُ تُطلب قبل الشرط": enter.replace("if(await this.fire", "if(" + asked + ",await this.fire").replace(")return;" + asked, ")return"),
+                          "الشرطُ مقلوب": enter.replace("!this.environmentService", "this.environmentService")}),
+        "show": (show, {"المنبع": show.split("async function ydo")[0].replace("(await n.", "await n.").replace(",await ydo(e,t))", "").replace(",await ydo(t,i))", ""),
+                        "المجلّدُ الثاني لا يُرى": show.replace(",await ydo(t,i))", ")"),
+                        "المجلّدُ المضافُ لا يُرى": show.replace(",await ydo(e,t))", ")"),
+                        "المستكشفُ يظهر مع خادمٍ وحدَه": show.replace("&&!n.remoteAuthority", "&&n.remoteAuthority")}),
+        "when": (when, {"المنبع": "", "الشرطُ في كلّ مساحة عمل": when.replace('Ql.notEqualsTo("workspace")', "Ql")}),
+        "first": (first, {"المنبع": first.split("Gt.")[0].replace("Lin", "gF"),
+                          "الشرطُ معرَّفٌ والاختصارُ لا يستعمله": first.replace("precondition:Lin", "precondition:gF"),
+                          "ماك بلا اختصار": first.split("Gt.")[0],
+                          "اختصارٌ ميّتٌ في قائمة تطبيق ماك": first.replace("D.and(lu,Lin)", "D.and(gF.toNegated(),Lin)")}),
+        "then": (then, {"اختصارٌ آخر": then.replace("[kn(2089,2093)]", "[kn(2089,2092)]"),
+                        "المنبع": then.replace(",secondary:[kn(2089,2093)]", "")}),
+        "menu": (menu, {"المنبع": menu.replace("Lin", "gF")}),
+        "warn": (warn, {"المنبع": warn.replace("gF,", "")}),
+        "plain": (plain, {"المنبع": plain.replace('D.or(D.has("editorIsOpen")?.negate(),gF.toNegated())', 'D.has("editorIsOpen")?.negate()')}),
+    }
+
+    def bundle(part=None, bad=""):
+        return "".join(bad if name == part else ok for name, (ok, _bad) in parts.items())
+    good = bundle()
+    cases = [("مرقَّعة", True, good), ("منبعيّة", False, "".join(bad["المنبع"] for _ok, bad in parts.values())),
+             # جزءٌ لا يحمل تعريفَ الشرط: بتكرار التعريف يُرفض لاسمَين لا للعدد.
+             ("مكرَّرة", False, good + enter)]
+    for part, (ok, bad) in parts.items():
+        for label, text in bad.items():
+            assert text != ok, f"حالةُ «{part}: {label}» لا تغيّر المقطع"
+            cases.append((f"{part}: {label}", False, bundle(part, text)))
+    tmp = tempfile.mkdtemp()
+    try:
+        web, static = os.path.join(tmp, "web"), os.path.join(tmp, "static")
+        bundles = {"خادم الويب": os.path.join(web, "out", "vs", "code", "browser", "workbench", "workbench.js"),
+                   "الشجرة الثابتة": os.path.join(static, "out", "vs", "workbench", "workbench.web.main.internal.js")}
+
+        def put(path, text):
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "w", encoding="utf-8", newline="") as f:
+                f.write("x();" + text + "y();")
+
+        def verdict():
+            try:
+                L2._web_open_folder_shipped()
+                return True
+            except L2._Skip:
+                return "تخطٍّ"
+            except AssertionError:
+                return False
+        L2._web_dir, L2._static_dir = (lambda: web), (lambda: static)
+        for path in bundles.values():
+            put(path, good)
+        for where, path in bundles.items():
+            for label, want, text in cases:
+                put(path, text)
+                assert verdict() is want, f"مِجَسُّ L2 لفتح المجلّد {'يرفض' if want else 'يقبل'} حالةَ «{label}» في {where}"
+            os.remove(path)
+            assert verdict() is False, f"مِجَسُّ L2 لفتح المجلّد يقبل شجرةً بلا حزمة: {where}"
+            put(path, good)
+        L2._web_dir = L2._static_dir = lambda: None
+        assert verdict() == "تخطٍّ", "مِجَسُّ L2 لفتح المجلّد لا يتخطّى حين لا شجرةَ ويبٍ مبنيّة"
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)

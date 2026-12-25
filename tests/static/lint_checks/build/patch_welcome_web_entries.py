@@ -19,7 +19,7 @@ _REL = "src/vs/workbench/contrib/welcomeGettingStarted/common/gettingStartedCont
 _STEP = "extensions/mihrab-welcome/media/step-web-files.md"
 _FOLDER = ("topLevelOpenMac", "topLevelOpenFolder", "topLevelOpenFolderWeb", "mihrabOpenFolderWeb", "topLevelGitOpen")
 # حالةُ السياق ⇒ ما يظهر من بنود فتح المجلّد. ‏`addRootFolder` في بندنا يفتح مجلّدًا من جهاز الزائر بلا خادم،
-# ومن الخادم إن وُجد، فلا يصحّ وصفُه «من جهازك» مع الخادم. و`openFolder` يعمل في المتصفّح مع الخادم وحده.
+# ومن الخادم إن وُجد، فلا يصحّ وصفُه «من جهازك» مع الخادم. و`openFolder` يعمل في المتصفّح مع الخادم، وبلا خادمٍ بالرقعة 050 وحدَها [T417].
 # و`hasWebFileSystemAccess` صحيحٌ في سطح المكتب أيضًا (قِيس في ويندوز): يسأل عن `showDirectoryPicker`، وهي في Electron.
 _WEBWORKER = "workspacePlatform == 'webworker'"  # شرطُ ‏topLevelGitOpen في المنبع، صحيحٌ في متصفّحٍ بلا خادم
 _CASES = (
@@ -79,7 +79,7 @@ def _welcome_folder_entries():
         assert not wrong, "بنودُ فتح المجلّد في صفحة الترحيب: " + "؛ ".join(wrong)
         ours = after[after.index("id: 'mihrabOpenFolderWeb'"):]
         cmd = re.search(r"command: '([^']+)'", ours).group(1)
-        assert cmd == "command:workbench.action.addRootFolder", f"أمرُ بندنا {cmd} — و`openFolder` يرمي خطأً إنجليزيًّا في متصفّحٍ بلا خادم"
+        assert cmd == "command:workbench.action.addRootFolder", f"أمرُ بندنا {cmd} لا addRootFolder — و`openFolder` لا يفتح مجلّدًا في متصفّحٍ بلا خادم إن سقطت الرقعة 050 [T417]"
         title = re.search(r"localize\('mihrab\.openFolderWeb\.title', \"([^\"]+)\"\)", after).group(1)
         assert f"«{title}» في صفحة الترحيب" in _read(os.path.join(ROOT, _STEP)), f"{_STEP} لا يسمّي البندَ باسمه «{title}»"
         code, out = _run(tmp)

@@ -1,0 +1,201 @@
+diff --git a/src/vs/workbench/browser/actions/workspaceActions.ts b/src/vs/workbench/browser/actions/workspaceActions.ts
+index 795ac6e..1e6fc29 100644
+--- a/src/vs/workbench/browser/actions/workspaceActions.ts
++++ b/src/vs/workbench/browser/actions/workspaceActions.ts
+@@ -12,20 +12,27 @@ import { ICommandService } from '../../../platform/commands/common/commands.js';
+ import { ADD_ROOT_FOLDER_COMMAND_ID, ADD_ROOT_FOLDER_LABEL, PICK_WORKSPACE_FOLDER_COMMAND_ID, SET_ROOT_FOLDER_COMMAND_ID } from './workspaceCommands.js';
+ import { IFileDialogService } from '../../../platform/dialogs/common/dialogs.js';
+ import { MenuRegistry, MenuId, Action2, registerAction2 } from '../../../platform/actions/common/actions.js';
+-import { EmptyWorkspaceSupportContext, EnterMultiRootWorkspaceSupportContext, IsSessionsWindowContext, OpenFolderWorkspaceSupportContext, WorkbenchStateContext, WorkspaceFolderCountContext } from '../../common/contextkeys.js';
++import { EmptyWorkspaceSupportContext, EnterMultiRootWorkspaceSupportContext, HasWebFileSystemAccess, IsSessionsWindowContext, OpenFolderWorkspaceSupportContext, WorkbenchStateContext, WorkspaceFolderCountContext } from '../../common/contextkeys.js';
+ import { ServicesAccessor } from '../../../platform/instantiation/common/instantiation.js';
+ import { IHostService } from '../../services/host/browser/host.js';
+ import { KeyChord, KeyCode, KeyMod } from '../../../base/common/keyCodes.js';
+ import { ContextKeyExpr } from '../../../platform/contextkey/common/contextkey.js';
+ import { IWorkbenchEnvironmentService } from '../../services/environment/common/environmentService.js';
+ import { IWorkspacesService } from '../../../platform/workspaces/common/workspaces.js';
+-import { KeybindingWeight } from '../../../platform/keybinding/common/keybindingsRegistry.js';
+-import { IsMacNativeContext } from '../../../platform/contextkey/common/contextkeys.js';
++import { KeybindingsRegistry, KeybindingWeight } from '../../../platform/keybinding/common/keybindingsRegistry.js';
++import { IsMacNativeContext, IsWebContext } from '../../../platform/contextkey/common/contextkeys.js';
+ import { ILocalizedString } from '../../../platform/action/common/action.js';
+ import { Categories } from '../../../platform/action/common/actionCommonCategories.js';
+ 
+ const workspacesCategory: ILocalizedString = localize2('workspaces', 'Workspaces');
+ 
++// In web without a remote, a folder picked from the local disk is put into the current window. Once that made
++// a workspace, `OpenFolderViaWorkspaceAction` takes over.
++const CanOpenFolderContext = ContextKeyExpr.or(
++	OpenFolderWorkspaceSupportContext,
++	ContextKeyExpr.and(HasWebFileSystemAccess, WorkbenchStateContext.notEqualsTo('workspace'))
++);
++
+ export class OpenFileAction extends Action2 {
+ 
+ 	static readonly ID = 'workbench.action.files.openFile';
+@@ -61,7 +68,7 @@ export class OpenFolderAction extends Action2 {
+ 			title: localize2('openFolder', 'Open Folder...'),
+ 			category: Categories.File,
+ 			f1: true,
+-			precondition: OpenFolderWorkspaceSupportContext,
++			precondition: CanOpenFolderContext,
+ 			keybinding: {
+ 				weight: KeybindingWeight.WorkbenchContrib,
+ 				primary: undefined,
+@@ -82,6 +89,18 @@ export class OpenFolderAction extends Action2 {
+ 	}
+ }
+ 
++// macOS has no keybinding for `OpenFolderAction` because the native `OpenFileFolderAction` covers it, but not in web.
++// `IsWebContext` is a constant, so that the rule is gone in native: menus show a keybinding without evaluating `when`.
++KeybindingsRegistry.registerKeybindingRule({
++	id: OpenFolderAction.ID,
++	weight: KeybindingWeight.WorkbenchContrib,
++	when: ContextKeyExpr.and(IsWebContext, CanOpenFolderContext),
++	primary: undefined,
++	mac: {
++		primary: KeyChord(KeyMod.CtrlCmd | KeyCode.KeyK, KeyMod.CtrlCmd | KeyCode.KeyO)
++	}
++});
++
+ export class OpenFolderViaWorkspaceAction extends Action2 {
+ 
+ 	// This action swaps the folders of a workspace with
+@@ -100,7 +119,9 @@ export class OpenFolderViaWorkspaceAction extends Action2 {
+ 			precondition: ContextKeyExpr.and(OpenFolderWorkspaceSupportContext.toNegated(), WorkbenchStateContext.isEqualTo('workspace')),
+ 			keybinding: {
+ 				weight: KeybindingWeight.WorkbenchContrib,
+-				primary: KeyMod.CtrlCmd | KeyCode.KeyO
++				primary: KeyMod.CtrlCmd | KeyCode.KeyO,
++				// Same chord as `OpenFolderAction`, so that it keeps working after the first folder
++				secondary: [KeyChord(KeyMod.CtrlCmd | KeyCode.KeyK, KeyMod.CtrlCmd | KeyCode.KeyO)]
+ 			}
+ 		});
+ 	}
+@@ -353,7 +374,7 @@ MenuRegistry.appendMenuItem(MenuId.MenubarFileMenu, {
+ 		title: localize({ key: 'miOpenFolder', comment: ['&& denotes a mnemonic'] }, "Open &&Folder...")
+ 	},
+ 	order: 2,
+-	when: OpenFolderWorkspaceSupportContext
++	when: CanOpenFolderContext
+ });
+ 
+ MenuRegistry.appendMenuItem(MenuId.MenubarFileMenu, {
+diff --git a/src/vs/workbench/browser/actions/workspaceCommands.ts b/src/vs/workbench/browser/actions/workspaceCommands.ts
+index f483cdb..735e5a3 100644
+--- a/src/vs/workbench/browser/actions/workspaceCommands.ts
++++ b/src/vs/workbench/browser/actions/workspaceCommands.ts
+@@ -23,6 +23,8 @@ import { Schemas } from '../../../base/common/network.js';
+ import { IFileToOpen, IFolderToOpen, IOpenEmptyWindowOptions, IOpenWindowOptions, IWorkspaceToOpen } from '../../../platform/window/common/window.js';
+ import { IRecent, IWorkspacesService } from '../../../platform/workspaces/common/workspaces.js';
+ import { IPathService } from '../../services/path/common/pathService.js';
++import { IWorkbenchEnvironmentService } from '../../services/environment/common/environmentService.js';
++import { isWeb } from '../../../base/common/platform.js';
+ import { ILocalizedString } from '../../../platform/action/common/action.js';
+ 
+ export const ADD_ROOT_FOLDER_COMMAND_ID = 'addRootFolder';
+@@ -63,6 +65,8 @@ CommandsRegistry.registerCommand({
+ 	id: ADD_ROOT_FOLDER_COMMAND_ID,
+ 	handler: async (accessor) => {
+ 		const workspaceEditingService = accessor.get(IWorkspaceEditingService);
++		const commandService = accessor.get(ICommandService);
++		const environmentService = accessor.get(IWorkbenchEnvironmentService);
+ 
+ 		const folders = await selectWorkspaceFolders(accessor);
+ 		if (!folders?.length) {
+@@ -70,6 +74,8 @@ CommandsRegistry.registerCommand({
+ 		}
+ 
+ 		await workspaceEditingService.addFolders(folders.map(folder => ({ uri: folder })));
++
++		await revealPickedFolders(commandService, environmentService);
+ 	}
+ });
+ 
+@@ -78,6 +84,8 @@ CommandsRegistry.registerCommand({
+ 	handler: async (accessor) => {
+ 		const workspaceEditingService = accessor.get(IWorkspaceEditingService);
+ 		const contextService = accessor.get(IWorkspaceContextService);
++		const commandService = accessor.get(ICommandService);
++		const environmentService = accessor.get(IWorkbenchEnvironmentService);
+ 
+ 		const folders = await selectWorkspaceFolders(accessor);
+ 		if (!folders?.length) {
+@@ -85,9 +93,19 @@ CommandsRegistry.registerCommand({
+ 		}
+ 
+ 		await workspaceEditingService.updateFolders(0, contextService.getWorkspace().folders.length, folders.map(folder => ({ uri: folder })));
++
++		await revealPickedFolders(commandService, environmentService);
+ 	}
+ });
+ 
++// In web without a remote the folders appear in the current window, which does not reload:
++// with the explorer hidden, nothing would tell the user that the picked folder is open.
++async function revealPickedFolders(commandService: ICommandService, environmentService: IWorkbenchEnvironmentService): Promise<void> {
++	if (isWeb && !environmentService.remoteAuthority) {
++		await commandService.executeCommand('workbench.files.action.focusFilesExplorer');
++	}
++}
++
+ async function selectWorkspaceFolders(accessor: ServicesAccessor): Promise<URI[] | undefined> {
+ 	const dialogsService = accessor.get(IFileDialogService);
+ 	const pathService = accessor.get(IPathService);
+diff --git a/src/vs/workbench/contrib/files/browser/explorerViewlet.ts b/src/vs/workbench/contrib/files/browser/explorerViewlet.ts
+index 565fb42..3b1d292 100644
+--- a/src/vs/workbench/contrib/files/browser/explorerViewlet.ts
++++ b/src/vs/workbench/contrib/files/browser/explorerViewlet.ts
+@@ -330,6 +330,8 @@ viewsRegistry.registerViewWelcomeContent(EmptyView.ID, {
+ 	when: ContextKeyExpr.and(
+ 		// editors are opened
+ 		ContextKeyExpr.has('editorIsOpen'),
++		// and opening a folder closes them (not in web serverless, where the window stays)
++		OpenFolderWorkspaceSupportContext,
+ 		ContextKeyExpr.or(
+ 			// not inside a .code-workspace and local
+ 			ContextKeyExpr.and(WorkbenchStateContext.notEqualsTo('workspace'), RemoteNameContext.isEqualTo('')),
+@@ -345,8 +347,8 @@ viewsRegistry.registerViewWelcomeContent(EmptyView.ID, {
+ 	content: localize({ key: 'noFolderHelp', comment: ['Please do not translate the word "command", it is part of our internal syntax which must not change'] },
+ 		"You have not yet opened a folder.\n{0}", openFolderButton),
+ 	when: ContextKeyExpr.and(
+-		// no editor is open
+-		ContextKeyExpr.has('editorIsOpen')?.negate(),
++		// no editor is open, or opening a folder keeps them
++		ContextKeyExpr.or(ContextKeyExpr.has('editorIsOpen')?.negate(), OpenFolderWorkspaceSupportContext.toNegated()),
+ 		ContextKeyExpr.or(
+ 			// not inside a .code-workspace and local
+ 			ContextKeyExpr.and(WorkbenchStateContext.notEqualsTo('workspace'), RemoteNameContext.isEqualTo('')),
+diff --git a/src/vs/workbench/services/dialogs/browser/fileDialogService.ts b/src/vs/workbench/services/dialogs/browser/fileDialogService.ts
+index 4a519ac..1811a7b 100644
+--- a/src/vs/workbench/services/dialogs/browser/fileDialogService.ts
++++ b/src/vs/workbench/services/dialogs/browser/fileDialogService.ts
+@@ -93,6 +93,12 @@ export class FileDialogService extends AbstractFileDialogService implements IFil
+ 			return super.pickFolderAndOpenSimplified(schema, options);
+ 		}
+ 
++		// Without a remote there is no window to open the folder in: put it into this one. This is what "Open Folder..."
++		// already does once a workspace is open (`OpenFolderViaWorkspaceAction`), and it warns when the browser cannot pick folders.
++		if (!this.environmentService.remoteAuthority) {
++			return this.commandService.executeCommand('setRootFolder');
++		}
++
+ 		throw new Error(localize('pickFolderAndOpen', "Can't open folders, try adding a folder to the workspace instead."));
+ 	}
+ 
+diff --git a/src/vs/workbench/services/workspaces/browser/workspaceEditingService.ts b/src/vs/workbench/services/workspaces/browser/workspaceEditingService.ts
+index 9b1b35a..7e08b60 100644
+--- a/src/vs/workbench/services/workspaces/browser/workspaceEditingService.ts
++++ b/src/vs/workbench/services/workspaces/browser/workspaceEditingService.ts
+@@ -58,6 +58,12 @@ export class BrowserWorkspaceEditingService extends AbstractWorkspaceEditingServ
+ 			// and possibly migrate data into this workspace
+ 			await this.fireDidEnterWorkspace(oldWorkspace, result.workspace);
+ 
++			// Without a remote the window is already in the workspace, and there is no URL that
++			// would load it again: asking the host fails and is reported as a blocked popup.
++			if (!this.environmentService.remoteAuthority) {
++				return;
++			}
++
+ 			// Open workspace in same window
+ 			await this.hostService.openWindow([{ workspaceUri }], { forceReuseWindow: true });
+ 		}

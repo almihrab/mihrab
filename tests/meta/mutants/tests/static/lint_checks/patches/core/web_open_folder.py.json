@@ -1,0 +1,162 @@
+[
+  {
+    "id": "t417-patch-button-commented",
+    "guardFile": "tests/static/lint_checks/patches/core/web_open_folder.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.web_open_folder",
+    "file": "patches/core/050-web-open-folder.patch",
+    "old": "+\t\t\treturn this.commandService.executeCommand('setRootFolder');",
+    "new": "+\t\t\t// return this.commandService.executeCommand('setRootFolder');",
+    "expect": "يرميان خطأً لا يُرى",
+    "why": "[T417] السطرُ معطَّلٌ بتعليق، ونصُّه حاضر."
+  },
+  {
+    "id": "t417-patch-button-throws",
+    "guardFile": "tests/static/lint_checks/patches/core/web_open_folder.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.web_open_folder",
+    "file": "patches/core/050-web-open-folder.patch",
+    "old": "+\t\t\treturn this.commandService.executeCommand('setRootFolder');",
+    "new": "+\t\t\tthrow new Error('setRootFolder');",
+    "expect": "يرميان خطأً لا يُرى",
+    "why": "[T417] زرُّ المستكشف ورابطُ البحث يعودان صامتَين."
+  },
+  {
+    "id": "t417-patch-button-with-remote",
+    "guardFile": "tests/static/lint_checks/patches/core/web_open_folder.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.web_open_folder",
+    "file": "patches/core/050-web-open-folder.patch",
+    "old": "+\t\tif (!this.environmentService.remoteAuthority) {\n+\t\t\treturn this.commandService",
+    "new": "+\t\tif (true) {\n+\t\t\treturn this.commandService",
+    "expect": "يُستبدل مع خادمٍ",
+    "why": "[T417] مع خادمٍ يستبدل طلبُ مجلّدٍ محلّيٍّ من امتدادٍ ما فتحه المستخدم."
+  },
+  {
+    "id": "t417-patch-mac-desktop",
+    "guardFile": "tests/static/lint_checks/patches/core/web_open_folder.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.web_open_folder",
+    "file": "patches/core/050-web-open-folder.patch",
+    "old": "+\twhen: ContextKeyExpr.and(IsWebContext, CanOpenFolderContext),",
+    "new": "+\twhen: ContextKeyExpr.and(OpenFolderWorkspaceSupportContext.toNegated(), CanOpenFolderContext),",
+    "expect": "تعرض قائمةُ تطبيق ماك اختصارًا لا يعمل",
+    "why": "[T417] المفتاحُ ليس ثابتًا، فتبقى القاعدةُ في سطح المكتب: القائمةُ تعرض ‎⌘K ⌘O‎ ولا تعمل."
+  },
+  {
+    "id": "t417-patch-mac-none",
+    "guardFile": "tests/static/lint_checks/patches/core/web_open_folder.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.web_open_folder",
+    "file": "patches/core/050-web-open-folder.patch",
+    "old": "+\tmac: {\n",
+    "new": "+\tlinux: {\n",
+    "expect": "متصفّحُ ماك بلا اختصار",
+    "why": "[T417] ‎Cmd+K Cmd+O‎ على ماك لا يفعل شيئًا قبل أوّل مجلّد."
+  },
+  {
+    "id": "t417-patch-menu-condition-kept",
+    "guardFile": "tests/static/lint_checks/patches/core/web_open_folder.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.web_open_folder",
+    "file": "patches/core/050-web-open-folder.patch",
+    "old": "-\twhen: OpenFolderWorkspaceSupportContext",
+    "new": " \twhen: OpenFolderWorkspaceSupportContext",
+    "expect": "لا تحذف من browser/actions/workspaceActions.ts",
+    "why": "[T417] شرطُ المنبع باقٍ بجانب شرطنا: النصُّ المضافُ حاضرٌ ولا يحكم."
+  },
+  {
+    "id": "t417-patch-menu-late",
+    "guardFile": "tests/static/lint_checks/patches/core/web_open_folder.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.web_open_folder",
+    "file": "patches/core/050-web-open-folder.patch",
+    "old": "+\twhen: CanOpenFolderContext",
+    "new": "+\twhen: OpenFolderWorkspaceSupportContext",
+    "expect": "قائمةُ «ملف» بلا «فتح مجلد»",
+    "why": "[T417] البندُ يغيب عن القائمة حتّى يُفتح مجلّد."
+  },
+  {
+    "id": "t417-patch-no-button-with-editor",
+    "guardFile": "tests/static/lint_checks/patches/core/web_open_folder.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.web_open_folder",
+    "file": "patches/core/050-web-open-folder.patch",
+    "old": "+\t\tContextKeyExpr.or(ContextKeyExpr.has('editorIsOpen')?.negate(), OpenFolderWorkspaceSupportContext.toNegated()),",
+    "new": "+\t\tContextKeyExpr.has('editorIsOpen')?.negate(),",
+    "expect": "بلا زرٍّ حين يُفتح محرّر",
+    "why": "[T417] سقطت كتلةُ التحذير ولم تحلّ محلَّها كتلةُ الزرّ، فأوّلُ شاشةٍ بلا زرّ."
+  },
+  {
+    "id": "t417-patch-shortcut-late",
+    "guardFile": "tests/static/lint_checks/patches/core/web_open_folder.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.web_open_folder",
+    "file": "patches/core/050-web-open-folder.patch",
+    "old": "+\t\t\tprecondition: CanOpenFolderContext,",
+    "new": "+\t\t\tprecondition: OpenFolderWorkspaceSupportContext,",
+    "expect": "لا يفتحان مجلّدًا قبل أوّل مجلّد",
+    "why": "[T417] الاختصارُ ولوحةُ الأوامر بلا فتح مجلّدٍ في النافذة الفارغة."
+  },
+  {
+    "id": "t417-patch-shortcut-once",
+    "guardFile": "tests/static/lint_checks/patches/core/web_open_folder.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.web_open_folder",
+    "file": "patches/core/050-web-open-folder.patch",
+    "old": "+\t\t\t\tsecondary: [KeyChord(KeyMod.CtrlCmd | KeyCode.KeyK, ",
+    "new": "+\t\t\t\tsecondary: [KeyChord(KeyMod.CtrlCmd | KeyCode.KeyJ, ",
+    "expect": "يعمل مرّةً ثمّ يسكت",
+    "why": "[T417] بعد أوّل مجلّدٍ لا يعود الاختصارُ نفسُه يعمل."
+  },
+  {
+    "id": "t417-patch-warning-in-web",
+    "guardFile": "tests/static/lint_checks/patches/core/web_open_folder.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.web_open_folder",
+    "file": "patches/core/050-web-open-folder.patch",
+    "old": "+\t\tOpenFolderWorkspaceSupportContext,\n",
+    "new": "+\t\t// OpenFolderWorkspaceSupportContext,\n",
+    "expect": "يحذّر من إغلاق محرّراتٍ لا تُغلق",
+    "why": "[T417] من عنده نصٌّ لم يحفظه يُخوَّف من الزرّ الوحيد بلا سبب."
+  },
+  {
+    "id": "t417-patch-when-every-browser",
+    "guardFile": "tests/static/lint_checks/patches/core/web_open_folder.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.web_open_folder",
+    "file": "patches/core/050-web-open-folder.patch",
+    "old": "+\tContextKeyExpr.and(HasWebFileSystemAccess, WorkbenchStateContext",
+    "new": "+\tContextKeyExpr.and(HasWebFileSystemAccess.negate(), WorkbenchStateContext",
+    "expect": "الشرطُ يشمل النافذةَ الفارغة",
+    "why": "[T417] الشرطُ مقلوب: يظهر حيث لا يُفتح مجلّد، ويغيب حيث يُفتح."
+  },
+  {
+    "id": "t418-patch-no-explorer",
+    "guardFile": "tests/static/lint_checks/patches/core/web_open_folder.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.web_open_folder",
+    "file": "patches/core/050-web-open-folder.patch",
+    "old": "+\t\tawait commandService.executeCommand('workbench.files.action.focusFilesExplorer');",
+    "new": "+\t\treturn;",
+    "expect": "فلا شيءَ يقول إنّه فُتح",
+    "why": "[T418] يُفتح المجلّدُ والمستكشفُ مغلق، فلا يرى المستخدمُ شيئًا."
+  },
+  {
+    "id": "t418-patch-second-folder-unseen",
+    "guardFile": "tests/static/lint_checks/patches/core/web_open_folder.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.web_open_folder",
+    "file": "patches/core/050-web-open-folder.patch",
+    "old": "+\n+\t\tawait revealPickedFolders(commandService, environmentService);\n \t}\n });\n \n+// In web",
+    "new": "+\n \t}\n });\n \n+// In web",
+    "expect": "المجلّدُ الثاني أو المضافُ لا يُرى",
+    "why": "[T418] أحدُ الأمرين يُظهر المستكشفَ والآخرُ يسكت."
+  },
+  {
+    "id": "t418-patch-window-asked",
+    "guardFile": "tests/static/lint_checks/patches/core/web_open_folder.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.web_open_folder",
+    "file": "patches/core/050-web-open-folder.patch",
+    "old": "+\t\t\tif (!this.environmentService.remoteAuthority) {\n+\t\t\t\treturn;",
+    "new": "+\t\t\tif (this.environmentService.remoteAuthority) {\n+\t\t\t\treturn;",
+    "expect": "حوارٌ كاذب",
+    "why": "[T418] الشرطُ مقلوب: يعود الحوارُ الكاذب في المتصفّح، ولا تُحمَّل النافذةُ مع خادم."
+  },
+  {
+    "id": "t417-patch-not-applied",
+    "guardFile": "tests/static/lint_checks/patches/core/web_open_folder.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.web_open_folder",
+    "file": "patches/manifest.py",
+    "old": "    (\"diff\", \"patches/core/050-web-open-folder.patch\", None),\n",
+    "new": "",
+    "expect": "ليست في APPLY_STEPS",
+    "why": "[T417] الرقعةُ على القرص ولا تُطبَّق."
+  }
+]

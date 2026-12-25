@@ -200,6 +200,66 @@
     "why": "[BS-03] حارسُ الأسماء يرى الإنشاءَ وحده، فاسمٌ فيه محرفُ اتّجاهٍ يدخل بإعادة التسمية."
   },
   {
+    "id": "t417-explorer-second-button",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_welcome/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_welcome.package_json",
+    "file": "extensions/mihrab-welcome/package.json",
+    "old": "تختار المجلّد بنفسك، ولا شيءَ يُرفَع.\"\n      }",
+    "new": "تختار المجلّد بنفسك، ولا شيءَ يُرفَع.\\n[افتح مجلّداً…](command:workbench.action.addRootFolder)\"\n      }",
+    "expect": "زرٌّ ثانٍ في المستكشف الفارغ",
+    "why": "[T417] زرّان متجاوران باسمَين لفعلٍ واحد."
+  },
+  {
+    "id": "t417-explorer-second-button-alias",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_welcome/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_welcome.package_json",
+    "file": "extensions/mihrab-welcome/package.json",
+    "old": "\"viewsWelcome\": [\n",
+    "new": "\"viewsWelcome\": [\n      { \"view\": \"explorer\", \"when\": \"isWeb\", \"contents\": \"[افتح مجلّداً…](command:workbench.action.addRootFolder)\" },\n",
+    "expect": "زرٌّ ثانٍ في المستكشف الفارغ",
+    "why": "[T417] الاسمُ الموثَّق ‏explorer هو العرضُ نفسُه، فالزرُّ الثاني يعود منه."
+  },
+  {
+    "id": "t417-explorer-second-button-title",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_welcome/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_welcome.package_json",
+    "file": "extensions/mihrab-welcome/package.json",
+    "old": "تختار المجلّد بنفسك، ولا شيءَ يُرفَع.\"\n      }",
+    "new": "تختار المجلّد بنفسك، ولا شيءَ يُرفَع.\\n[افتح مجلّداً…](command:workbench.action.addRootFolder \\\"مجلّد (من جهازك)\\\")\"\n      }",
+    "expect": "زرٌّ ثانٍ في المستكشف الفارغ",
+    "why": "[T417] رابطٌ بعنوانٍ فيه قوس يرسمه المنبعُ زرًّا كذلك."
+  },
+  {
+    "id": "t417-explorer-text-desktop-only",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_welcome/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_welcome.package_json",
+    "file": "extensions/mihrab-welcome/package.json",
+    "old": "\"view\": \"workbench.explorer.emptyView\",\n        \"when\": \"isWeb && !remoteName\"",
+    "new": "\"view\": \"workbench.explorer.emptyView\",\n        \"when\": \"!isWeb && !remoteName\"",
+    "expect": "لا كتلةَ للمستكشف الفارغ",
+    "why": "[T417] الكتلةُ حاضرةٌ ولا تظهر في المتصفّح."
+  },
+  {
+    "id": "t417-explorer-text-gone",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_welcome/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_welcome.package_json",
+    "file": "extensions/mihrab-welcome/package.json",
+    "old": "\"view\": \"workbench.explorer.emptyView\",\n        \"when\": \"isWeb && !remoteName\"",
+    "new": "\"view\": \"workbench.explorer.emptyView2\",\n        \"when\": \"isWeb && !remoteName\"",
+    "expect": "لا كتلةَ للمستكشف الفارغ",
+    "why": "[T417] يغيب عن المستكشف أنّ الملفّاتِ تبقى على الجهاز."
+  },
+  {
+    "id": "t417-explorer-text-hollow",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_welcome/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_welcome.package_json",
+    "file": "extensions/mihrab-welcome/package.json",
+    "old": "تختار المجلّد بنفسك، ولا شيءَ يُرفَع.\"\n      }",
+    "new": "تختار المجلّد بنفسك.\"\n      }",
+    "expect": "لا كتلةَ للمستكشف الفارغ",
+    "why": "[T417] الكتلةُ حاضرةٌ ولا تقول إنّ الملفّاتِ لا تُرفَع."
+  },
+  {
     "id": "tst04-welcome-help-unbound",
     "guardFile": "tests/static/lint_checks/extensions/mihrab_welcome/package_json.py",
     "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_welcome.package_json",
@@ -247,7 +307,7 @@
     "old": "(command:workbench.action.openSettings)",
     "new": "(command:workbench.action.openFolder)",
     "expect": "رابط أمر ميّت",
-    "why": "[WEB-06] رابطُ خطوةٍ إلى openFolder يرمي رسالةً إنجليزيّةً في المتصفّح بدل أن يفتح مجلّدًا."
+    "why": "[WEB-06] رابطُ خطوةٍ إلى أمرٍ ليس في المنبع: الضغطةُ لا تفتح مجلّدًا."
   },
   {
     "id": "upd03-palette-shown",

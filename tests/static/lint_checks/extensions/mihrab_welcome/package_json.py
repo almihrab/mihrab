@@ -25,10 +25,9 @@ from lint_checks._source import _code
 # لا بقاعدةٍ عامّة: `workbench.*` كان سيُمرِّر خطأً مطبعيًّا في اسمٍ لا نملكه.
 UPSTREAM_CMDS_IN_WALKTHROUGH = (
     "workbench.action.openSettings",
-    # [WEB-06] فتحُ مجلّدٍ في المتصفّح: `addRootFolder` لا `openFolder` — الأخيرُ يرمي
-    # رسالةً إنجليزيّةً في بناء الويب (قِيس)، وهو نفسُ التمييز الذي يفرضه
-    # `patch_welcome_web_entries.py` على بند لوح الترحيب. المعرّفُ متحقَّقٌ منه في
-    # المنبع المثبَّت: `workspaceActions.ts` ⇐ `AddRootFolderAction.ID`.
+    # [WEB-06] فتحُ مجلّدٍ في المتصفّح: `addRootFolder` لا `openFolder` — الأوّلُ يفتحه بلا رقعة، والثاني بالرقعة 050
+    # وحدَها [T417]، وهو نفسُ اختيار `patch_welcome_web_entries.py` لبند لوح الترحيب. المعرّفُ متحقَّقٌ منه في المنبع
+    # المثبَّت: `workspaceActions.ts` ⇐ `AddRootFolderAction.ID`.
     "workbench.action.addRootFolder",
 )
 
@@ -500,3 +499,16 @@ def _web_extension_entries():
             "أوامرُ معلَنةٌ بلا مُسجِّلٍ في مدخل المتصفّح: " + "، ".join(missing) +
             " — والمانيفستُ واحدٌ للمنصّتين، فتظهر في لوحة أوامر المتصفّح وتردّ «الأمرُ "
             "غيرُ معروف» بدل أن تقول ما الحدُّ وأين البديل [WEB-06]")
+
+
+@check("المستكشفُ الفارغُ في المتصفّح بزرٍّ واحدٍ لفتح المجلّد: زرِّ المنبع، ولا زرَّ من الترحيب [T417]",
+       subject="extensions/mihrab-welcome/package.json")
+def _explorer_single_open_button():
+    pkg = json.loads(_read(os.path.join(ROOT, "extensions", "mihrab-welcome", "package.json")))
+    # الاسمان لعرضٍ واحد: المنبعُ يحوّل ‏`explorer` (الاسمَ الموثَّق) إلى ‏`workbench.explorer.emptyView` (‏viewsWelcomeExtensionPoint.ts).
+    views = [v for v in pkg["contributes"]["viewsWelcome"] if v["view"] in ("explorer", "workbench.explorer.emptyView")]
+    assert any(v.get("when") == "isWeb && !remoteName" and "ولا شيءَ يُرفَع" in v["contents"] for v in views), (
+        "لا كتلةَ للمستكشف الفارغ في المتصفّح تقول «ولا شيءَ يُرفَع» — ومنها وحدَها يعرف الزائرُ أنّ ملفّاتِه لا تُرفَع [WEB-06]")
+    # سطرٌ كلُّه رابطٌ يرسمه المنبعُ زرًّا، وقد يكون للرابط عنوانٌ فيه قوس (‏linkedText.ts).
+    dup = [ln for v in views for ln in v["contents"].split("\n") if re.fullmatch(r"\s*\[[^\]]+\]\([^)\s]+(?: ([\"']).+?\1)?\)\s*", ln)]
+    assert not dup, f"زرٌّ ثانٍ في المستكشف الفارغ بجانب زرّ المنبع «فتح المجلد» الذي يعمل بالرقعة 050: {dup} [T417]"

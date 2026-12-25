@@ -820,6 +820,116 @@
     "why": "[T391] وضعُ الهاتف في نافذة الوكلاء بالمتصفّح بلا إنذار."
   },
   {
+    "id": "t417-l2-any-count",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "            assert n == 1, f\"{what}: وُجد",
+    "new": "            assert n >= 0, f\"{what}: وُجد",
+    "expect": "يقبل حالةَ «منبعيّة»",
+    "why": "[T417] العدُّ لا يحكم، فالحزمةُ بلا الرقعة تمرّ."
+  },
+  {
+    "id": "t417-l2-chord-any",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "secondary:\\[[\\w$]+\\(\\d+,\\1\\)\\]\\}'),",
+    "new": "secondary:\\[[^\\]]*\\]\\}'),",
+    "expect": "يقبل حالةَ «then: اختصارٌ آخر»",
+    "why": "[T417] المِجَسُّ يرى اختصارًا ثانيًا ولا يقرأ أيَّ اختصار."
+  },
+  {
+    "id": "t417-l2-mac-any-when",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "r'when:[\\w$]+\\.and\\([\\w$]+,%s\\),primary:void 0,mac:",
+    "new": "r'when:[\\w$]+\\.and\\(.{0,40}?,%s\\),primary:void 0,mac:",
+    "expect": "يقبل حالةَ «first: اختصارٌ ميّتٌ في قائمة تطبيق ماك»",
+    "why": "[T417] المِجَسُّ لا يقرأ أنّ الشرطَ الأوّلَ ثابت، فيمرّ اختصارٌ تعرضه القائمةُ ولا يعمل."
+  },
+  {
+    "id": "t417-l2-pick-with-remote",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "r'async pickFolderAndOpen\\([\\w$]+\\)\\{[^{}]*!this\\.environmentService\\.remoteAuthority\\)return '",
+    "new": "r'async pickFolderAndOpen\\([\\w$]+\\)\\{[^{}]*return '",
+    "expect": "يقبل حالةَ «pick: الزرُّ يختار مع خادمٍ",
+    "why": "[T417] المِجَسُّ لا يقرأ شرطَ الخادم."
+  },
+  {
+    "id": "t417-l2-static-skipped",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "        [os.path.join(static, \"out\", \"vs\", \"workbench\", \"workbench.web.main.internal.js\")] if static else [])\n    if not bundles:",
+    "new": "        [])\n    if not bundles:",
+    "expect": "في الشجرة الثابتة",
+    "why": "[T417] الشجرةُ المنشورةُ على الموقع لا تُقاس، ويُقاس خادمُ الويب وحدَه."
+  },
+  {
+    "id": "t417-l2-throw-unread",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "\\(\"setRootFolder\"\\);throw '),",
+    "new": "\\(\"setRootFolder\"\\);'),",
+    "expect": "يقبل حالةَ «pick: بعد الشرط لا يُرمى»",
+    "why": "[T417] مع خادمٍ يسكت الزرُّ بلا خطأٍ في السجلّ، ويمرّ."
+  },
+  {
+    "id": "t417-l2-twice",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "            assert n == 1, f\"{what}: وُجد",
+    "new": "            assert n >= 1, f\"{what}: وُجد",
+    "expect": "يقبل حالةَ «مكرَّرة»",
+    "why": "[T417] نمطٌ يطابق موضعًا لا يقصده يمرّ."
+  },
+  {
+    "id": "t417-l2-uses-unread",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "for what, pat in _WEB_OPEN_FOLDER + tuple((w, p % name) for w, p in _WEB_OPEN_FOLDER_USES):",
+    "new": "for what, pat in _WEB_OPEN_FOLDER + (((\"\", _WEB_OPEN_FOLDER_WHEN),)):",
+    "expect": "يقبل حالةَ «first: ",
+    "why": "[T417] تعريفُ الشرط حاضرٌ ولا يستعمله أحد، والمِجَسُّ راضٍ."
+  },
+  {
+    "id": "t417-l2-when-any-state",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": ",[\\w$]+\\.notEqualsTo\\(\"workspace\"\\)\\)\\)'\n_WEB",
+    "new": ",[^()]*(?:\\([^()]*\\))?\\)\\)'\n_WEB",
+    "expect": "يقبل حالةَ «when: الشرطُ في كلّ مساحة عمل»",
+    "why": "[T417] المِجَسُّ لا يقرأ أنّ الشرطَ للنافذة الفارغة، فيظهر البندان معًا بعد أوّل مجلّد."
+  },
+  {
+    "id": "t417-l2-window-any",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "remoteAuthority\\)return;await this\\.hostService\\.openWindow\\('",
+    "new": "remoteAuthority\\)return'",
+    "expect": "يقبل حالةَ «enter: النافذةُ تُطلب قبل الشرط»",
+    "why": "[T418] المِجَسُّ يرى الشرطَ ولا يقيس أنّ النافذةَ بعده."
+  },
+  {
+    "id": "t418-l2-remote-ignored",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "\\),!this\\.environmentService\\.remoteAuthority\\)return;",
+    "new": "\\),!?this\\.environmentService\\.remoteAuthority\\)return;",
+    "expect": "يقبل حالةَ «enter: الشرطُ مقلوب»",
+    "why": "[T418] المِجَسُّ لا يقرأ اتّجاهَ الشرط: يعود الحوارُ في المتصفّح ولا تُحمَّل نافذةُ الخادم، ويمرّ."
+  },
+  {
     "id": "tst04-l2-linux-icon-prefix-only",
     "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
     "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",

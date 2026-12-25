@@ -148,6 +148,8 @@
   "src/vs/workbench/api/common/extHostMcp.ts",
   "src/vs/workbench/browser/actions/developerActions.ts",
   "src/vs/workbench/browser/actions/layoutActions.ts",
+  "src/vs/workbench/browser/actions/workspaceActions.ts",
+  "src/vs/workbench/browser/actions/workspaceCommands.ts",
   "src/vs/workbench/browser/codeeditor.ts",
   "src/vs/workbench/browser/layout.ts",
   "src/vs/workbench/browser/media/floatingPanels.css",
@@ -190,6 +192,8 @@
   "src/vs/workbench/contrib/extensions/browser/extensionsViewlet.ts",
   "src/vs/workbench/contrib/extensions/browser/media/extensionsViewlet.css",
   "src/vs/workbench/contrib/extensions/browser/workspaceRecommendations.ts",
+  "src/vs/workbench/contrib/files/browser/explorerViewlet.ts",
+  "src/vs/workbench/contrib/files/browser/fileActions.ts",
   "src/vs/workbench/contrib/interactive/browser/interactiveEditor.ts",
   "src/vs/workbench/contrib/interactive/browser/replInputHintContentWidget.ts",
   "src/vs/workbench/contrib/issue/electron-browser/issueReporterEditorPane.ts",
@@ -244,6 +248,7 @@
   "src/vs/workbench/services/auxiliaryWindow/browser/auxiliaryWindowService.ts",
   "src/vs/workbench/services/configuration/browser/configuration.ts",
   "src/vs/workbench/services/configuration/common/configuration.ts",
+  "src/vs/workbench/services/dialogs/browser/fileDialogService.ts",
   "src/vs/workbench/services/extensionManagement/browser/extensionBisect.ts",
   "src/vs/workbench/services/extensionRecommendations/common/workspaceExtensionsConfig.ts",
   "src/vs/workbench/services/integrity/electron-browser/integrityService.ts",
@@ -258,6 +263,7 @@
   "src/vs/workbench/services/themes/common/colorThemeData.ts",
   "src/vs/workbench/services/themes/electron-browser/themes.contribution.ts",
   "src/vs/workbench/services/userDataProfile/browser/iconSelectBox.ts",
+  "src/vs/workbench/services/workspaces/browser/workspaceEditingService.ts",
   "src/vs/workbench/workbench.web.main.ts"
  ],
  "removed": {

@@ -2832,6 +2832,52 @@ def _terminal_view_condition_shipped():
             f"شرطُ عرض الطرفيّة في {name} ليس «سطحُ مكتبٍ، أو خادمٌ متّصل، أو ملفُّ طرفيّةٍ من إضافة»: {cond}")
 
 
+# ‏[T417 · T418] الرقعةُ 050 كما يُخرجها المصغِّر (قِيست الأنماطُ على حزمة ويبٍ كاملةٍ بالرقعة وبلاها). وأسماءُ الخدمات والأوامر
+# وخصائصِها لا يغيّرها المصغِّر، وما عداها يُقرأ بشكله.
+_WEB_OPEN_FOLDER = (
+    ("زرُّ «فتح المجلد» يختار مجلّدًا حيث لا خادم",
+     r'async pickFolderAndOpen\([\w$]+\)\{[^{}]*!this\.environmentService\.remoteAuthority\)return '
+     r'this\.commandService\.executeCommand\("setRootFolder"\);throw '),
+    ("دخولُ المجلّد بلا خادمٍ لا يطلب نافذة",
+     r'fireDidEnterWorkspace\([^()]*\),!this\.environmentService\.remoteAuthority\)return;await this\.hostService\.openWindow\('),
+    ("المستكشفُ يظهر بعد فتح مجلّدٍ وبعد إضافته",
+     r'\.addFolders\([^;{}]*\(\{uri:[\w$]+\}\)\)\),await (?P<f>[\w$]+)\([\w$]+,[\w$]+\)\).{0,300}?'
+     r'\.updateFolders\(0,[^;{}]*\(\{uri:[\w$]+\}\)\)\),await (?P=f)\([\w$]+,[\w$]+\)\)\}\}\);'
+     r'async function (?P=f)\((?P<c>[\w$]+),(?P<e>[\w$]+)\)\{[\w$]+&&!(?P=e)\.remoteAuthority&&'
+     r'await (?P=c)\.executeCommand\("workbench\.files\.action\.focusFilesExplorer"\)\}'),
+    ("الاختصارُ نفسُه بعد أوّل مجلّد",
+     r'\.toNegated\(\),[\w$]+\.isEqualTo\("workspace"\)\),keybinding:\{weight:\d+,primary:(\d+),secondary:\[[\w$]+\(\d+,\1\)\]\}'),
+    ("التحذيرُ من إغلاق المحرّرات حيث تُغلق وحدَه",
+     r'when:[\w$]+\.and\([\w$]+\.has\("editorIsOpen"\),[\w$]+,[\w$]+\.or\('),
+    ("المستكشفُ الفارغ بزرّه ومحرّرٌ مفتوح",
+     r'when:[\w$]+\.and\([\w$]+\.or\([\w$]+\.has\("editorIsOpen"\)\?\.negate\(\),[\w$]+\.toNegated\(\)\),'),
+)
+# الشرطُ ثابتٌ باسمٍ يغيّره المصغِّر: يُقرأ اسمُه من تعريفه، ثمّ يُطلب حيث يُستعمل — وجودُ التعريف وحدَه لا يفتح شيئًا.
+_WEB_OPEN_FOLDER_WHEN = r'([\w$]+)=[\w$]+\.or\([\w$]+,[\w$]+\.and\([\w$]+,[\w$]+\.notEqualsTo\("workspace"\)\)\)'
+_WEB_OPEN_FOLDER_USES = (
+    ("الاختصارُ ولوحةُ الأوامر قبل أوّل مجلّد", r'precondition:%s,keybinding:'),
+    ("قائمةُ «ملف» قبل أوّل مجلّد", r'order:2,when:%s\}'),
+    ("اختصارُ ماك قبل أوّل مجلّد", r'when:[\w$]+\.and\([\w$]+,%s\),primary:void 0,mac:\{primary:'),
+)
+
+
+@check("فتحُ المجلّد في المتصفّح (050): كلُّ مدخلٍ يفتحه، ويُظهره المستكشف، ولا نافذةَ تُطلب [WEB-06] [T417]")
+def _web_open_folder_shipped():
+    web, static = _web_dir(), _static_dir()
+    bundles = ([os.path.join(web, "out", "vs", "code", "browser", "workbench", "workbench.js")] if web else []) + (
+        [os.path.join(static, "out", "vs", "workbench", "workbench.web.main.internal.js")] if static else [])
+    if not bundles:
+        raise _Skip("لا شجرةَ ويبٍ مبنيّة — غيابُها يقيسه [WEB-01] و[WEB-03]")
+    for path in bundles:
+        assert os.path.isfile(path), f"لا شيفرةَ مجمَّعة: {path}"
+        js = _readtext(path)
+        names = re.findall(_WEB_OPEN_FOLDER_WHEN, js)
+        name = re.escape(names[0]) if len(names) == 1 else r"(?!)"
+        for what, pat in _WEB_OPEN_FOLDER + tuple((w, p % name) for w, p in _WEB_OPEN_FOLDER_USES):
+            n = len(re.findall(pat, js))
+            assert n == 1, f"{what}: وُجد {n} مرّةً لا مرّةً في {os.path.basename(path)} — سقطت 050، أو تغيّر شكلُ التصغير [T417]"
+
+
 # ‏[T171] فرعُ ‏auto في ‏updateSystemColorTheme كما يُخرجه المصغِّر (‏mainImpl.js في 1.143.18245): الثوابتُ مدمَجةٌ سلاسل
 # (‏`case"vs-dark":`)، والمتغيّرُ قبل ‏`.nativeTheme` يتغيّر كلَّ بناء. وقد يدمج المصغِّرُ حالتين بجسمٍ واحد (‏`case"a":case"b":`)، فتُقرأ كذلك.
 _HC_AUTO = re.compile(r'case"auto":switch\(this\.getPreferredBaseTheme\(\)\?\?this\.getStoredBaseTheme\(\)\)\{(.*?)\}break;')

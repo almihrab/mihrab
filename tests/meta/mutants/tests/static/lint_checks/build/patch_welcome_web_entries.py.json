@@ -67,7 +67,7 @@
     "old": "command: 'command:workbench.action.addRootFolder'",
     "new": "command: 'command:workbench.action.files.openFolder'",
     "expect": "أمرُ بندنا",
-    "why": "[م-٢٨] ‏openFolder يرمي خطأً إنجليزيًّا خامًا في متصفّحٍ بلا خادم."
+    "why": "[م-٢٨] ‏openFolder في متصفّحٍ بلا خادم لا يفتح مجلّدًا إلّا بالرقعة 050، وaddRootFolder يفتحه بلاها."
   },
   {
     "id": "t346-entry-step-old-name",
