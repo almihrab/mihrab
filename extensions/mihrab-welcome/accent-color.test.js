@@ -208,13 +208,12 @@ const hue = (h) => {
 const NOT_ACCENT = {
   "editor.selectionBackground": "ألوانُ المحرّر نفسِه — موزونةٌ على ألوان الصياغة؛ القسم 9 [AC-06]",
   "editor.selectionHighlightBackground": "ألوانُ المحرّر نفسِه — القسم 9 [AC-06]",
-  "editorBracketMatch.background": "ألوانُ المحرّر نفسِه — القسم 9 [AC-06]",
   // ‏[THM-01] طبقاتُ التحديد فوق المحرّر: حدودُها على ألوان الكود (حارسُ L0 ‏lint_checks/extensions/mihrab_themes/gen_themes.py) لا على لون التطبيق.
   "editor.inactiveSelectionBackground": "طبقةُ تحديدٍ فوق المحرّر — موزونةٌ على ألوان الكود [THM-01]",
   "editor.wordHighlightBackground": "طبقةُ تكرارات الكلمة فوق المحرّر — موزونةٌ على ألوان الكود [THM-01]",
   "editor.wordHighlightTextBackground": "طبقةُ تكرارات النصّ فوق المحرّر — موزونةٌ على ألوان الكود [THM-01]",
   "editor.wordHighlightStrongBackground": "طبقةُ تكرارات الكتابة فوق المحرّر — موزونةٌ على ألوان الكود [THM-01]",
-  "editor.wordHighlightStrongBorder": "إطارُ تكرارات الكتابة: ‎≥3:1‎ مع المحرّر، كإطار تطابق القوس [THM-01]",
+  "editor.wordHighlightStrongBorder": "إطارُ تكرارات الكتابة: ‎≥3:1‎ مع المحرّر [THM-01]",
   "minimap.selectionOccurrenceHighlight": "علامةُ تكرارات التحديد في الخريطة المصغّرة، بلون طبقتها [THM-01]",
   "editorOverviewRuler.selectionHighlightForeground": "علامةُ تكرارات التحديد في المسطرة، بلون طبقتها [THM-01]",
   "editorOverviewRuler.wordHighlightForeground": "علامةُ تكرارات الكلمة في المسطرة، بلون طبقتها [THM-01]",
@@ -241,6 +240,28 @@ test("[AC-01] اكتمال: كلُّ مفتاحٍ بصبغة لون التميي
     }
   }
   assert.deepStrictEqual([...Object.keys(NOT_ACCENT)].filter((k) => !used.has(k)), [], "استثناءٌ لا يحتاجه شيء");
+});
+
+// ‏[THM-01f] إطارُ تطابق القوس هو لونُ التمييز، والتعبئةُ شفّافة: فالإطارُ وحده يُري القوسين. وحارسُ L0 يقيسه بلون السمة
+// (‏lint_checks/extensions/mihrab_themes/gen_themes.py)؛ وهنا بكلّ لونٍ جاهز. والألوانُ المخصّصة خارجَ هذا الاختبار (‏T283).
+test("[THM-01f] إطارُ تطابق القوس بكلّ لونٍ جاهز يُرى فوق المحرّر والسطر الحاليّ والتحديد (‎≥3:1‎)", () => {
+  const files = { dark: "mihrab-dark-color-theme.json", light: "mihrab-light-color-theme.json" };
+  const over = (top, below) => {
+    const a = top.length > 7 ? parseInt(top.slice(7, 9), 16) / 255 : 1;
+    return "#" + [1, 3, 5].map((i) => Math.round(parseInt(top.slice(i, i + 2), 16) * a + parseInt(below.slice(i, i + 2), 16) * (1 - a))
+      .toString(16).padStart(2, "0")).join("").toUpperCase();
+  };
+  for (const [name, file] of Object.entries(files)) {
+    const c = themeColors(file), ed = c["editor.background"];
+    const grounds = { "المحرّر": ed, "السطر الحاليّ": c["editor.lineHighlightBackground"], "التحديد": over(c["editor.selectionBackground"], ed) };
+    for (const a of A.ACCENTS) {
+      const border = A.customizationsFor(a[name], A.THEMES[name])["editorBracketMatch.border"];
+      for (const [where, g] of Object.entries(grounds)) {
+        const r = A.contrast(border, g);
+        assert.ok(r >= 3, `${name} ${a.id}: إطارُ تطابق القوس ${border} فوق ${where} ${g}: ${r.toFixed(2)}:1 < 3`);
+      }
+    }
+  }
 });
 
 test("[AC-01] قائمةُ الإعداد في package.json هي قائمةُ الألوان، ولافتتا السمتين لافتتا الامتداد", () => {

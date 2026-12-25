@@ -914,6 +914,26 @@ UPSTREAM_CONTRACTS += [
      ".monaco-editor .focused .selectionHighlight {\n\tbackground-color: var(--vscode-editor-selectionHighlightBackground);",
      "ترتيبُ الطبقات: تكرارُ التحديد بشفافيّته كاملةً في المحرّر المركَّز"),
 ]
+# ── تطابقُ القوس [THM-01f]: تعبئتُه شفّافة في سمتَينا والإطارُ وحده يُري القوسين؛ ويقيس حارسُ L0
+# (‏lint_checks/extensions/mihrab_themes/gen_themes.py) الإطارَ فوق المحرّر والسطر الحاليّ والتحديد، وحرفَ القوس فوق تعبئته.
+# والحقائقُ التي بُني عليها ذلك عقودٌ هنا: لو تغيّرت واحدةٌ لقاس الحارسُ ما لا يُرسَم.
+UPSTREAM_CONTRACTS += [
+    ("src/vs/editor/contrib/bracketMatching/browser/bracketMatching.css",
+     ".monaco-editor .bracket-match {\n\tbox-sizing: border-box;\n\tbackground-color: var(--vscode-editorBracketMatch-background);\n\tborder: 1px solid var(--vscode-editorBracketMatch-border);\n}",
+     "تطابقُ القوس: تعبئةٌ وإطارٌ 1px داخل مربّع الحرف"),
+    ("src/vs/editor/contrib/bracketMatching/browser/bracketMatching.ts",
+     "description: 'bracket-match-overview',\n\t\tstickiness: TrackedRangeStickiness.NeverGrowsWhenTypingAtEdges,\n\t\tclassName: 'bracket-match',\n\t\tinlineClassName: 'bracket-match-inline',\n\t\toverviewRuler: {\n\t\t\tcolor: themeColorFromId(overviewRulerBracketMatchForeground),\n\t\t\tposition: OverviewRulerLane.Center\n\t\t}\n\t});",
+     "ترتيبُ الطبقات: تطابقُ القوس بلا zIndex، وصنفُه bracket-match أوّلُ الأصناف أبجديًّا فيُرسَم تحت بقيّة الزخارف (العقدُ يغطّي الكتلةَ إلى آخرها)"),
+    ("src/vs/editor/contrib/bracketMatching/browser/bracketMatching.ts",
+     "description: 'bracket-match-no-overview',\n\t\tstickiness: TrackedRangeStickiness.NeverGrowsWhenTypingAtEdges,\n\t\tclassName: 'bracket-match',\n\t\tinlineClassName: 'bracket-match-inline'\n\t});",
+     "ترتيبُ الطبقات: تطابقُ القوس بلا مسطرةٍ وبلا zIndex (العقدُ يغطّي الكتلةَ إلى آخرها)"),
+    ("src/vs/editor/contrib/bracketMatching/browser/bracketMatching.ts",
+     "if (selection.isEmpty()) {\n\t\t\t\t// will bracket match a cursor only if the selection is collapsed",
+     "تطابقُ القوس: لا يُطابَق إلّا عند مؤشّرٍ بلا تحديد، فالقوسُ داخل تحديدٍ لا يقع إلّا بمؤشّرين"),
+    ("src/vs/editor/contrib/bracketMatching/browser/bracketMatching.ts",
+     "collector.addRule(`.monaco-editor .bracket-match-inline { color: ${bracketMatchForeground} !important; }`);",
+     "تطابقُ القوس: لونُ حرفه (editorBracketMatch.foreground) لا نكتبه، فالحرفُ بألوان الأزواج التي يقيسها الحارس"),
+]
 # ── شريطا السطر [THM-01c]: ‏rangeHighlight (يضعه البحثُ على سطر النتيجة الحاليّة، و«اذهب إلى سطر» والمخطّطُ ونتائجُ البحث
 # في الملفّات) وfindScope (البحثُ في التحديد). يرتّبهما حارسُ L0 (‏lint_checks/extensions/mihrab_themes/gen_themes.py) تحت
 # الزخارف كلّها ويقيسهما بلونَي سمتَينا ‏[THM-01c-2]، ولونُ المنبع (‏editor_layer_stacks.json ‏`upstream`) مرجعُ النزول في ‏_line_bands. وأنّ كلَّ زخرفةٍ

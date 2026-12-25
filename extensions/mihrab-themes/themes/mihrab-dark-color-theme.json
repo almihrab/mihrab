@@ -13,7 +13,7 @@
     "editorWhitespace.foreground": "#263A42",
     "editorIndentGuide.background1": "#20343C",
     "editorIndentGuide.activeBackground1": "#3A5560",
-    "editorBracketMatch.background": "#22463F",
+    "editorBracketMatch.background": "#00000000",
     "editorBracketMatch.border": "#31A796",
     "focusBorder": "#31A796",
     "foreground": "#C4CFD1",

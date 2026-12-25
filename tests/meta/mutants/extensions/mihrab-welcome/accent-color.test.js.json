@@ -2290,6 +2290,16 @@
     "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
   },
   {
+    "id": "thm01f-preset-bracket-border-faded",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "\"editorBracketMatch.border\": accent,",
+    "new": "\"editorBracketMatch.border\": mix(accent, theme.editor, 0.45),",
+    "expect": ": إطارُ تطابق القوس #",
+    "why": "[THM-01f] لونُ التطبيق يكتب إطارَ القوس مخفَّفًا نحو المحرّر: لا يُرى فوق التحديد بالألوان الجاهزة.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
     "id": "thm01-not-accent-stale-exception",
     "file": "extensions/mihrab-welcome/accent-color.test.js",
     "old": "  \"terminal.selectionBackground\": \"تحديدُ الطرفيّة هو تحديدُ المحرّر نفسُه [THM-01]\",",
