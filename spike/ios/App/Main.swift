@@ -88,9 +88,21 @@ final class BundleSchemeHandler: NSObject, WKURLSchemeHandler {
 
     func webView(_ w: WKWebView, start task: WKURLSchemeTask) {
         let id = ObjectIdentifier(task); live.insert(id)
-        let url = task.request.url!
+        let url = task.request.url!, host = url.host(percentEncoded: false) ?? ""
+        // ملف من المجلد المفتوح: لا يخدم إلا لـwebview معروف، وداخل جذوره التي تقولها الورشة الآن
+        if host.contains("mihrab-file+") {
+            let mark = ".mihrab-file+.vscode-resource.vscode-cdn.net"
+            let handle = host.hasSuffix(mark) ? String(host.dropLast(mark.count)) : ""
+            w.callAsyncJavaScript("return (globalThis.__mihrabWebviews?.get(h)?.contentOptions?.localResourceRoots ?? []).filter(r => r.scheme === 'mihrab-file').map(r => r.path)",
+                                  arguments: ["h": handle], in: nil, in: .page) { [self] r in
+                let roots = (try? r.get()) as? [String] ?? []
+                answer(task, id, url) { [files] in try? files.resolve(url.path(percentEncoded: false), within: roots) }
+            }
+        } else { answer(task, id, url) { [self] in locate(url) } }
+    }
+    private func answer(_ task: WKURLSchemeTask, _ id: ObjectIdentifier, _ url: URL, _ find: @escaping () -> URL?) {
         queue.async { [self] in
-            let file = locate(url)
+            let file = find()
             let data = file.flatMap { try? Data(contentsOf: $0, options: .mappedIfSafe) }
             DispatchQueue.main.async { [self] in
                 guard live.remove(id) != nil else { return }
@@ -109,7 +121,6 @@ final class BundleSchemeHandler: NSObject, WKURLSchemeHandler {
     private func locate(_ url: URL) -> URL? {
         let host = url.host(percentEncoded: false) ?? "", path = url.path(percentEncoded: false)
         if host.hasSuffix(".vscode-resource.vscode-cdn.net") {
-            if host.hasPrefix("mihrab-file+") { return try? files.resolve(path) }
             guard host.hasPrefix(appScheme + "+app.") else { return nil }
         } else if host.hasSuffix(".webview") {
             guard path.hasPrefix("/out/vs/workbench/contrib/webview/browser/pre/") else { return nil }

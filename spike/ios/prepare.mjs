@@ -8,8 +8,15 @@ const resource = [[/scheme:\w+\.https,(authority:`\$\{\w+\.scheme\}\+)/, `scheme
 edit("out/vs/workbench/workbench.web.main.internal.js", [...resource,
   [/(\w+)\.scheme!==(\w+)\.http&&\1\.scheme!==\2\.https&&\1\.scheme!==\2\.data/, `$1.scheme!=="${S}"&&$&`],
   [/(this\._register\(this\._fileService\.registerProvider\()(\w+)\.http,(\w+)\)\)/, `$1"${S}",$3)),$&`],
-  [/this\._options\.disableServiceWorker&&\(/, "!0&&("]]);
-edit("out/vs/workbench/api/worker/extensionHostWorkerMain.js", resource);
+  [/this\._options\.disableServiceWorker&&\(/, "!0&&("],
+  // الجسر الأصلي يسأل الورشة عن جذور الـwebview صاحب الطلب، والورشة مصدرها الوحيد
+  [/(Webview already registered"\);)(this\._webviews\.set\((\w+),(\w+)\))/, `$1(globalThis.__mihrabWebviews??=new Map).set($3,$4),$2`],
+  [/this\._webviews\.delete\((\w+)\)(?=\}\)\)\}onDidClickLink)/, `globalThis.__mihrabWebviews.delete($1),$&`]]);
+// معرف الـwebview عشوائي ولا يعرفه غيره، فيدخل في عنوان كل ملف من المجلد
+edit("out/vs/workbench/api/worker/extensionHostWorkerMain.js", [...resource,
+  [/asWebviewUri\((\w+)\)\{return (this\.#\w+=!0),(\w+\(\1,this\.#\w+\))\}/, `asWebviewUri($1){$2;let mihrabUri=$3;return $1.scheme==="mihrab-file"?mihrabUri.with({authority:this.#e+"."+mihrabUri.authority}):mihrabUri}`],
+  // تأكيد فقط: #e هو أول حقل في المنشئ، أي المعرف
+  [/this\.#e=(\w+),this\.#t=\w+,this\.#a=\w+,this\.#o=\w+,this\.#s=\w+,this\.#r=\w+/, "$&"]]);
 fs.copyFileSync(bootSource, path.join(tree, "boot.js"));
 edit("boot.js", [
   [/const product = globalThis\._MIHRAB_PRODUCT;/, `$&

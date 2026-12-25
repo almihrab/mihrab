@@ -41,6 +41,12 @@ final class FileBridge: NSObject, WKScriptMessageHandlerWithReply, UIDocumentPic
         guard real == base || real.hasPrefix(base + "/") else { throw BridgeError(code: "NoPermissions") }
         return plain
     }
+    /// ملف لـwebview: داخل المجلد، وداخل أحد الجذور المسموحة له، بعد حل الروابط الرمزية.
+    func resolve(_ path: String, within roots: [String]) throws -> URL {
+        let real = try resolve(path).resolvingSymlinksInPath().path
+        for r in roots { if let base = try? resolve(r).resolvingSymlinksInPath().path, real.hasPrefix(base + "/") { return URL(fileURLWithPath: real) } }
+        throw BridgeError(code: "NoPermissions")
+    }
 
     func userContentController(_ u: WKUserContentController, didReceive m: WKScriptMessage, replyHandler reply: @escaping (Any?, String?) -> Void) {
         guard m.frameInfo.isMainFrame, m.frameInfo.securityOrigin.protocol == appScheme, m.frameInfo.securityOrigin.host == "app",

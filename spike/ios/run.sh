@@ -10,17 +10,18 @@ shot() { xcrun simctl io "$D" screenshot "$OUT/$1.png" >/dev/null 2>&1; }
 for i in 1 2 3 4 5; do start cold$i; wait_for "\[cold$i\].*WORKBENCH" 60 || { [ $i = 1 ] && { shot cold; cp "$(box)/Documents/log.txt" "$OUT/"; cat "$OUT/log.txt"; exit 1; }; }; sleep 2; [ $i = 1 ] && shot cold; done
 for s in set get; do start $s; wait_for "\[$s\] .*DONE" 60; done
 start idle; wait_for "\[idle\] .*DONE" 90; shot idle
-start files; wait_for "\[files\] .*start" 20; ln -sfn "$(box)/Documents" "$(box)/Documents/مشروع/رابط-للخارج"
-wait_for "\[files\] .*DONE" 110; shot files
+links() { mkdir -p "$1/موارد"; ln -sfn "$(box)/Documents" "$1/رابط-للخارج"; ln -sfn "$1" "$1/موارد/رابط-للمجلد"; ln -sfn "$(box)/Documents" "$1/موارد/رابط-للخارج"; ls -la "$1" "$1/موارد"; }
+links "$(box)/Documents/مشروع"; start files
+wait_for "\[files\] .*DONE" 140; shot files
 P="$(box)/Documents/مشروع"; { echo "## container folder"; ls -la "$P" "$P/مجلد"; cat "$P/مثال.js"; } > "$OUT/disk-files.txt" 2>&1
 # مجلد خارج حاوية التطبيق، في تخزين تطبيق الملفات
 DATA=$HOME/Library/Developer/CoreSimulator/Devices/$D/data; EXT=""
 for g in "$DATA"/Containers/Shared/AppGroup/*; do
   [ "$(plutil -extract MCMMetadataIdentifier raw "$g/.com.apple.mobile_container_manager.metadata.plist" 2>/dev/null)" = group.com.apple.FileProvider.LocalStorage ] && EXT="$g/File Provider Storage/مشروع-خارجي"; done
-echo "external: $EXT"; mkdir -p "$EXT" && echo "كتبه الحاسوب" > "$EXT/من-الحاسوب.txt"; ln -sfn "$(box)/Documents" "$EXT/رابط-للخارج"
+echo "external: $EXT"; mkdir -p "$EXT" && echo "كتبه الحاسوب" > "$EXT/من-الحاسوب.txt"; links "$EXT"
 xcodebuild test-without-building -project MihrabSpike.xcodeproj -scheme MihrabSpike -destination "id=$D" -derivedDataPath build/dd -resultBundlePath "$OUT/ui.xcresult" > "$OUT/ui.log" 2>&1; echo "ui exit $?"
 xcrun xcresulttool export attachments --path "$OUT/ui.xcresult" --output-path "$OUT/ui" >/dev/null 2>&1
 { echo "## external folder"; ls -la "$EXT" "$EXT/مجلد"; cat "$EXT/مثال.js"; } > "$OUT/disk-picker.txt" 2>&1
-start again; wait_for "\[again\] .*DONE" 60; shot again
+start again; wait_for "\[again\] .*DONE" 90; shot again
 start store; wait_for "\[store\] .*DONE" 60; shot store
 cp "$(box)/Documents/log.txt" "$OUT/log.txt"; grep -E "PASS|FAIL|WORKBENCH|DONE|start iOS|picked|FATAL|died" "$OUT/log.txt"; cat "$OUT"/disk-*.txt; tail -15 "$OUT/ui.log"; exit 0
