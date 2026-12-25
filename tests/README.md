@@ -51,6 +51,7 @@ tests/
 │   │                    · test_release_windows (سيرُ توقيع ويندوز وبروفتُه، وbundle/check_signed.py وverify_signed.sh)
 │   │                    · test_linux_tar (أرشيفُ لينكس المحمول في package_assets.sh، وأمرُ فكّه في صفحة التنزيل)
 │   │                    · test_tar_sandbox_check (فحصُ الحاجز في bin/mihrab من الأرشيف: tar_sandbox_check.sh)
+│   │                    · test_tar_sandbox_fix (أداةُ mihrab-sandbox-fix في الأرشيف: tar_sandbox_fix.sh؛ لينكس وحدَه)
 │   ├── site/          ← docs/ (‏check_drift: ‏--offline هنا، ووضعُ الشبكة من فئة live/)
 │   ├── brand/         ← brand/ (‏check_icons يتخطّى معلنًا بلا Pillow أو الخطّ المسجَّل)
 │   └── legibility/    ← dx/arabic_legibility.py + ‎*.measured.json

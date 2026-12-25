@@ -23,8 +23,21 @@ bin/mihrab يفتحه نصًّا في «الملفّات».
 
   /opt/mihrab/bin/mihrab
 
-والأمرُ نفسُه للإصدار الأحدث. أو ثبّت حزمةَ deb أو rpm بدلَه: لا تحتاج شيئًا من هذا.
-وإن قال لك إنّ القرصَ nosuid فأمرُ النقل إلى /opt أعلاه يصلحه كذلك: /opt على قرص النظام.
+والأمرُ نفسُه للإصدار الأحدث. وإن قال لك إنّ القرصَ nosuid فهذا الأمرُ يصلحه كذلك: /opt على قرص النظام.
+أو ثبّت حزمةَ deb أو rpm بدلَه: لا تحتاج شيئًا من هذا.
+
+أو أبقِه في هذا المجلّد: شغّل هذا في الطرفيّة هنا، واكتب كلمةَ مرور حسابك حين تُطلب:
+
+  ./mihrab-sandbox-fix
+
+ثمّ شغّله كما في أوّل هذا الملفّ. تكتب الأداةُ لمحراب في هذا المسار ملفَّ AppArmor يسمح له بوسيلة
+الحماية التي يعتمد عليها. والإذنُ لهذا المسار لا لمحراب نفسِه: ما وُضع مكانَه بعدُ ناله، وما يشغّله
+محرابٌ (كطرفيّته وامتداداته) يناله كذلك، كما كان لكلّ برنامجٍ على أوبنتو 22.04. وللإصدار الأحدث فُكَّه
+في المجلّد نفسِه: يبقى الإذنُ ولا تحتاج الأداةَ ثانيةً. وقبل حذف المجلّد أو نقله أزِل إذنَه بهذا، ثمّ
+شغّل الأداةَ من مكانه الجديد إن نقلتَه:
+
+  ./mihrab-sandbox-fix --remove
+
 والشرحُ كاملًا، والتحقّقُ من بصمة الأرشيف قبل فكّه:
 
 @@download_page@@#first-run-linux
@@ -46,6 +59,18 @@ open, then paste the command in the Arabic section above (it is the same in both
 and type your password when asked. Then run /opt/mihrab/bin/mihrab. The same command updates to a newer
 release, and also fixes the "nosuid" case: /opt is on the system disk. Or install the deb or rpm instead:
 then you need none of this.
+
+Or keep it in this folder: run the first command below in a terminal here and type your account password
+when asked, then run Mihrab as at the top of this file. The tool writes an AppArmor profile that lets
+Mihrab at this path use the sandbox it relies on. The permission is for the path, not for Mihrab: anything
+later put in its place gets it, and programs Mihrab starts (such as its terminal and extensions) get it
+too, as every program did on Ubuntu 22.04. For a newer release, extract it into the same folder: the
+permission stays. Before deleting or moving the folder, remove its permission with the second command,
+then run the tool again from the new place if you moved it:
+
+  ./mihrab-sandbox-fix
+  ./mihrab-sandbox-fix --remove
+
 Full steps, and how to verify the archive's checksum first:
 
 @@download_page@@#first-run-linux

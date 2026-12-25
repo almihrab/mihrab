@@ -7,7 +7,7 @@
 المستخدم) وخلا من عضو `./` (وإلّا غيّر مالكَ المجلّد الذي يُفكّ فيه). والأرشيفُ لا يُبنى إلّا في تغليف لينكس بعد
 ساعةٍ من البناء، فيُقاس هنا بلا بناء:
 
-  ‏(١) البنية: الدوالُّ الأربع معرَّفةٌ قبل فرع الأرشيف، والفرعُ يؤرشف نسخةً من الشجرة لا `$OUT` ويقيس أنّ
+  ‏(١) البنية: الدوالُّ الخمس معرَّفةٌ قبل فرع الأرشيف، والفرعُ يؤرشف نسخةً من الشجرة لا `$OUT` ويقيس أنّ
       ‏`$OUT/bin/mihrab` لم يتغيّر، ولا أمرَ `tar` غيرَ الدالّتين فيه.
   ‏(٢) السلوك: الدالّتان تُقتطَعان وتُشغَّلان على شجرةٍ مصغّرة، ويُقرأ الأرشيفُ بـ`tarfile`:
       - كلُّ عضوٍ ‎uid=gid=0‎ بلا اسمِ مالكٍ ولا مجموعة.
@@ -18,9 +18,12 @@
       - ‏`stage_linux_tar`: فحصُ الحاجز بعد سطر ELECTRON في نسخة `bin/mihrab` وحدَها، وسائرُ النسخة روابطُ
         صلبة، والأصلُ كما كان؛ وسطرٌ غائبٌ أو مكرَّر ورمزٌ باقٍ وصياغةٌ مكسورة ⇐ خروجٌ بخطأ. (سلوكُ الفحص
         نفسِه في `test_tar_sandbox_check.py`.)
+      - ‏`readme_linux_tar` و`fix_linux_tar` [T238، T150]: «اقرأني.txt» و«mihrab-sandbox-fix» ‏(755) في أعلى النسخة،
+        ورابطٌ صلبٌ هناك لا يُكتب فيه. (سلوكُ الأداة نفسِها في `test_tar_sandbox_fix.py`.)
   ‏(٣) الصفحة: الموقعُ يُبنى، وفي «أوّل تشغيل» صفُّ لينكس واحدٌ فيه أمرُ ‎/opt‎ باسم الأرشيف المنشور، ويُشغَّل
       الأمرُ نفسُه (بلا sudo وفي مجلّدٍ مؤقّت): تثبيتٌ أوّل، وإصدارٌ أحدث يحلّ محلّه، وأرشيفٌ غائبٌ يفشل
-      ويُبقي القديم، ومحاولةٌ بعده تنجح. وصفُّ الأرشيف في الجدول يدلّ على الصفّ، وإزالةُ التثبيت تقول كيف يُحذف.
+      ويُبقي القديم، ومحاولةٌ بعده تنجح. وصفُّ الأرشيف في الجدول يدلّ على الصفّ، وإزالةُ التثبيت تقول كيف يُحذف وكيف يُزال إذنُ
+      ‏`mihrab-sandbox-fix` [T150]، وبعد أمرَي ‎/opt‎ في الصفّ أمرُ الأداة.
 
     python tests/static/test_linux_tar.py
 """
@@ -72,6 +75,7 @@ SEQ = ['TAR_STAGE="$UP/.mihrab-tar-stage"',
        'TAR_README="$UP/.mihrab-tar-readme.txt"',
        '"$PY_BIN" "$HERE/build/lib/urls.py" render "$HERE/build/lib/tar_readme.txt" "$TAR_README"',
        'readme_linux_tar "$TAR_README" "$TAR_STAGE" "$STEM-linux-$VSCODE_ARCH-tar.tar.gz"',
+       'fix_linux_tar "$HERE/build/lib/tar_sandbox_fix.sh" "$TAR_STAGE"',
        'pack_linux_tar "$TAR_STAGE" ' + TAR,
        "verify_linux_tar " + TAR,
        'rm -rf "$TAR_STAGE" "$TAR_CHECK" "$TAR_README"']
@@ -81,7 +85,7 @@ after_sha = body[body.index(SEQ[5]) + 1] if SEQ[5] in body else ""
 report("exit 1" in after_sha and "[TAR-01]" in after_sha, "وبصمةٌ تغيّرت توقف التغليف (حزمتا deb وrpm تُبنيان من ‎$OUT‎)", after_sha)
 report(not [l for l in body if re.match(r"(\S+=\S+\s+)*tar\s", l)], "ولا أمرَ tar آخرَ في الفرع", body)
 fns = {}
-for name in ("pack_linux_tar", "verify_linux_tar", "stage_linux_tar", "readme_linux_tar"):
+for name in ("pack_linux_tar", "verify_linux_tar", "stage_linux_tar", "readme_linux_tar", "fix_linux_tar"):
     m = re.search(r'^%s\(\) \{\n.*?^\}\n' % name, SRC, re.M | re.S)
     report(bool(m), name + " تُقتطَع من السكربت")
     if m:
@@ -114,7 +118,7 @@ def _git_bash():
 print("── (٢) السلوك")
 BASH = _git_bash()
 setuid_measured = False
-if len(fns) == 4 and BASH:
+if len(fns) == 5 and BASH:
     tmp = tempfile.mkdtemp(prefix="tar01-")
     try:
         tree = os.path.join(tmp, "VSCode-linux-x64")
@@ -144,6 +148,7 @@ if len(fns) == 4 and BASH:
         def sh(call, *args, env=None):
             return subprocess.run([BASH, "-c", "set -euo pipefail\n" + pack_src + fns["verify_linux_tar"].group(0)
                                    + fns["stage_linux_tar"].group(0) + fns["readme_linux_tar"].group(0)
+                                   + fns["fix_linux_tar"].group(0)
                                    + call + ' "$@"\n', "t", *args],
                                   cwd=tmp, capture_output=True, text=True, encoding="utf-8", errors="replace",
                                   env=None if env is None else {**os.environ, **env})
@@ -327,10 +332,30 @@ if len(fns) == 4 and BASH:
         r = sh("readme_linux_tar", "rd.txt", "rd3-stage", "a.tar.gz")
         report(r.returncode == 0 and read("rd3-out.txt") == "OUT\n" and "-xzf a.tar.gz" in read("rd3-stage/اقرأني.txt"),
                "و«اقرأني.txt» رابطٌ صلبٌ في المرحلة ⇐ يُستبدل ولا يُكتب في ملف ‎$OUT‎", (r.stderr.strip()[-200:], read("rd3-out.txt")))
+        # ‏[T150] ‏fix_linux_tar: الأداةُ في أعلى النسخة ‏755 باسمها في الأرشيف، ورابطٌ صلبٌ هناك لا يُكتب فيه.
+        FIX = os.path.join(ROOT, "build", "lib", "tar_sandbox_fix.sh")
+        os.makedirs(os.path.join(tmp, "fx-stage"))
+        with open(os.path.join(tmp, "fx-out"), "w", encoding="utf-8", newline="\n") as h:
+            h.write("OUT\n")
+        os.link(os.path.join(tmp, "fx-out"), os.path.join(tmp, "fx-stage", "mihrab-sandbox-fix"))
+        r = sh("fix_linux_tar", pathlib.Path(FIX).as_posix(), "fx-stage")
+        report(r.returncode == 0 and read("fx-stage/mihrab-sandbox-fix") == open(FIX, encoding="utf-8").read()
+               and read("fx-out") == "OUT\n",
+               "‏fix_linux_tar ينسخ الأداةَ إلى «mihrab-sandbox-fix» في أعلى النسخة، ورابطٌ صلبٌ هناك لا يُكتب فيه",
+               (r.stderr.strip()[-200:], read("fx-out")))
+        if os.name != "nt":
+            report(stat.S_IMODE(os.stat(os.path.join(tmp, "fx-stage", "mihrab-sandbox-fix")).st_mode) == 0o755,
+                   "و«mihrab-sandbox-fix» ‏755")
+        with open(os.path.join(tmp, "fx-bad.sh"), "w", encoding="utf-8", newline="\n") as h:
+            h.write("if then\n")
+        os.makedirs(os.path.join(tmp, "fx2-stage"))
+        r = sh("fix_linux_tar", "fx-bad.sh", "fx2-stage")
+        report(r.returncode != 0 and "لا يُقرأ بـsh" in r.stderr and not os.path.exists(os.path.join(tmp, "fx2-stage", "mihrab-sandbox-fix")),
+               "وأداةٌ لا تُقرأ بـ`sh -n` ⇐ خروجٌ بخطأ قبل النسخ", (r.returncode, r.stderr.strip()[-200:]))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 else:
-    report(False, "bash (لا WSL) حاضرٌ والدوالُّ الأربع مقتطَعة: السلوكُ لا يُقاس بدونها", BASH)
+    report(False, "bash (لا WSL) حاضرٌ والدوالُّ الخمس مقتطَعة: السلوكُ لا يُقاس بدونها", BASH)
 # ‏شرطُ التخطّي إن انقلب سكت القياسُ على لينكس نفسِه (يقلّ عددُ الخضراء بفحصين): فيُشترط هنا أنّه جرى.
 report(not sys.platform.startswith("linux") or setuid_measured, "على لينكس قِيس بتُّ setuid فعلًا لا تُخطّي")
 
@@ -388,12 +413,17 @@ install = ("cd \"$(xdg-user-dir DOWNLOAD)\" &&\n"
 report(pres[:1] == [install],
        "أمرُ الوضع في ‎/opt‎ باسم الأرشيف المنشور: مؤقّتٌ يُنظَّف ثمّ يحلّ محلّ القديم، و‎-m 755‎ للمؤقّت، و‎--no-same-owner‎ للأرشيفات القديمة",
        pres[:1])
-report(pres[1:] == [f"/opt/mihrab/bin/{app}"], f"وأمرُ التشغيل /opt/mihrab/bin/{app} (‏applicationName)", pres[1:])
+report(pres[1:2] == [f"/opt/mihrab/bin/{app}"], f"وأمرُ التشغيل /opt/mihrab/bin/{app} (‏applicationName)", pres[1:2])
+# ‏[T150] ثمّ أمرُ الأداة في المجلّد نفسِه، ولا أمرَ بعده في الصفّ (أمرُ إزالتها في «إزالة التثبيت»).
+report(pres[2:] == ["./mihrab-sandbox-fix"], "وبعده أمرُ ‎./mihrab-sandbox-fix‎ وحدَه للإبقاء حيث فُكّ", pres[2:])
 # ‏[T238] و«اقرأني.txt» في الأرشيف يحمل الأمرَين نفسَيهما: أمرُ الصفحة بإزاحة سطرين وباسم الأرشيف مكانَ ‎{{tar}}‎.
 tpl = open(README_TPL, encoding="utf-8").read().replace("{{tar}}", tar_file or "")
 report(bool(pres) and "\n".join("  " + l for l in pres[0].split("\n")) + "\n" in tpl
        and f"\n  /opt/mihrab/bin/{app}\n" in tpl and "@@" + "download_page@@#first-run-linux" in tpl,
        "و«اقرأني.txt» (‏build/lib/tar_readme.txt) فيه أمرُ الصفحة نفسُه وأمرُ التشغيل والرابطُ إلى صفّ لينكس", tpl[:200])
+# ‏[T150] وأمرا الأداة سطرًا بإزاحة سطرين ثمّ في الجملة، بالعربيّة والإنجليزيّة.
+report(tpl.count("\n  ./mihrab-sandbox-fix\n") == 2 and tpl.count("\n  ./mihrab-sandbox-fix --remove\n") == 2,
+       "و«اقرأني.txt» فيه أمرُ ‎./mihrab-sandbox-fix‎ سطرًا، وأمرُ ‎--remove‎ بالعربيّة والإنجليزيّة")
 report(text.count("sudo mkdir -m 755 /opt/mihrab.new") == 1, "والأمرُ في الصفحة مرّةً واحدة")
 report("24.04" in cell and ".deb" in cell and ".rpm" in cell and "chrome-sandbox" in cell and "لا حاجز" not in cell,
        "ويسمّي أوبنتو 24.04 وchrome-sandbox ويقدّم deb وrpm، ولا يقول «لا حاجز»", cell[:200])
@@ -408,10 +438,15 @@ report(sb.get("runs") == 3 and not sb.get("errors") and sb.get("notes") == [
        "وsite.js يرسم الدلالةَ نفسَها على صفّ الأرشيف وحدَه حين يعيد رسم الجدول", sb or "node غائب")
 gone = re.search(r'<section class="section dl-uninstall">(.*?)</section>', text, re.S)
 report(bool(gone) and '<pre><code dir="ltr">sudo rm -r /opt/mihrab</code></pre>' in gone.group(1), "وإزالةُ التثبيت تقول كيف يُحذف ما في ‎/opt‎ بالمدير")
+# ‏[T150] وما أبقته الأداةُ حيث فُكّ: أمرُ إزالة إذنها سطرًا في ‎<pre>‎.
+report(bool(gone) and '<pre><code dir="ltr"><span class="cmd-line">./mihrab-sandbox-fix --remove</span></code></pre>' in gone.group(1),
+       "وتقول كيف يُزال إذنُ ‎mihrab-sandbox-fix‎ قبل حذف المجلّد")
+report(bool(gone) and '<span class="cmd-line">./mihrab-sandbox-fix --list</span>\n<span class="cmd-line">./mihrab-sandbox-fix --remove &quot;/المسار/القديم/mihrab&quot;</span>' in gone.group(1),
+       "وبعد حذف المجلّد: ‎--list‎ ثمّ ‎--remove‎ بمسارٍ بين علامتَي تنصيص")
 
 # ‏الأمرُ **الذي في الصفحة** يُشغَّل، طابق المنتظَرَ أم لا (فيُرى ما يفعله الخطأ لا نصُّه وحده): ‏sudo محذوف،
 # و‎/opt‎ مجلّدٌ مؤقّت، والتنزيلاتُ مجلّدٌ آخر.
-if BASH and pres and len(fns) == 4:
+if BASH and pres and len(fns) == 5:
     tmp = tempfile.mkdtemp(prefix="tar01-opt-")
     try:
         posix = pathlib.Path(tmp).as_posix()

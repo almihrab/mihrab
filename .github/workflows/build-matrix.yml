@@ -144,6 +144,10 @@ jobs:
       - name: فحصُ الحاجز في أرشيف لينكس
         run: python tests/static/test_tar_sandbox_check.py
 
+      # ‏[T150] أداةُ mihrab-sandbox-fix في الأرشيف: ما تكتبه في ‎/etc/apparmor.d‎ وما ترفضه، و‏apparmor_parser الحقيقيّ هنا.
+      - name: أداةُ الحاجز في أرشيف لينكس
+        run: python tests/static/test_tar_sandbox_fix.py
+
       # ‏[T196] مُصاباتُ ‎"platform": "linux"‎ (صلاحيّاتُ أعضاء الأرشيف، بتُّ setuid، ‏dash، طرفيّةُ pty) لا تُزرع على ويندوز:
       # تُقاس هنا وحدَها، على dash وGNU tar وبمستخدمٍ غيرِ root كما العدّاء. والبقيّةُ يقيسها التشغيلُ المحلّيّ.
       - name: مُصاباتُ لينكس
