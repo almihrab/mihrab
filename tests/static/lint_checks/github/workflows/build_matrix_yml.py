@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """‏`.github/workflows/build-matrix.yml`، سيرُ بناء الإصدار: وظيفةُ `build` تشغّل L0 بالمنبع مطلوبًا بعد
-`bash build/build.sh`، بلا `if:` ولا `continue-on-error` [UP-01].
+`bash build/build.sh`، بلا `if:` ولا `continue-on-error` [UP-01]؛ ومُصاباتُ لينكس تُقاس في وظيفةٍ لا ينتظرها البناء [T361].
 
-منقولٌ من نقطة الدخول كما هو [TST-04]. يكتشفه L0 (‏`_discover`) بلا سطرِ استيراد.
+فحصُ [UP-01] منقولٌ من نقطة الدخول [TST-04]. ويكتشف L0 (‏`_discover`) الوحدةَ بلا سطرِ استيراد.
 تشغيلُه وحدَه: ‏`python tests/static/lint_patchers.py --module github.workflows.build_matrix_yml` (ثانية)،
 و`--where .github/workflows/build-matrix.yml` يسرده.
 """
@@ -10,6 +10,30 @@ import os
 import re
 
 from lint_checks._framework import ROOT, _read, check
+
+
+def _job(wf, name):
+    """متنُ الوظيفة ``name`` إلى التي بعدها، أو ``""`` إن غابت."""
+    m = re.search(rf"(?m)^  {re.escape(name)}:\n", wf)
+    if not m:
+        return ""
+    body = wf[m.end():]
+    nxt = re.search(r"(?m)^  [\w-]+:\n", body)
+    return body[:nxt.start()] if nxt else body
+
+
+def _steps(body):
+    """خطواتُ الوظيفة بعد حذف التعليقات: المطابقةُ النصّيّة كانت تقبل `build.sh` في تعليقٍ شاهدًا على
+    الترتيب، وتقبل خطوةً عُطِّلت بـ`if:` أو `continue-on-error`."""
+    steps = []
+    for ln in body.split("\n"):
+        if ln.lstrip().startswith("#"):
+            continue
+        if re.match(r"^      - ", ln):
+            steps.append([ln])
+        elif steps:
+            steps[-1].append(ln)
+    return ["\n".join(s) for s in steps]
 
 
 # ── المنبعُ مطلوبٌ في وظيفة البناء [UP-01] (من نقطة الدخول)
@@ -21,22 +45,9 @@ def _upstream_required_in_build():
     في CI الذي فيه المنبع — عادت هذه الأجزاءُ لا تُقاس أبدًا، والسيرُ أخضر. رايةٌ تُصنَع ولا
     تُرفَع هي العلّةُ نفسُها التي صُنعت لأجلها."""
     wf = _read(os.path.join(ROOT, ".github", "workflows", "build-matrix.yml"))
-    m = re.search(r"(?m)^  build:\n", wf)
-    assert m, "لا وظيفةَ `build` في build-matrix.yml [UP-01]"
-    body = wf[m.end():]
-    nxt = re.search(r"(?m)^  [\w-]+:\n", body)
-    body = body[:nxt.start()] if nxt else body
-    # تُقطَّع الوظيفةُ خطواتٍ بعد حذف التعليقات: المطابقةُ النصّيّة كانت تقبل `build.sh` في
-    # تعليقٍ شاهدًا على الترتيب، وتقبل خطوةً عُطِّلت بـ`if:` أو `continue-on-error`.
-    steps = []
-    for ln in body.split("\n"):
-        if ln.lstrip().startswith("#"):
-            continue
-        if re.match(r"^      - ", ln):
-            steps.append([ln])
-        elif steps:
-            steps[-1].append(ln)
-    steps = ["\n".join(s) for s in steps]
+    body = _job(wf, "build")
+    assert body, "لا وظيفةَ `build` في build-matrix.yml [UP-01]"
+    steps = _steps(body)
     flag = re.compile(r"(?m)MIHRAB_REQUIRE_UPSTREAM:\s*['\"]?1['\"]?\s*(#.*)?$|--require-upstream")
     mine = [i for i, s in enumerate(steps) if "tests/static/lint_patchers.py" in s and flag.search(s)]
     assert mine, ("وظيفةُ البناء لا تشغّل lint_patchers.py بـMIHRAB_REQUIRE_UPSTREAM='1' — "
@@ -49,3 +60,28 @@ def _upstream_required_in_build():
     assert built and built[0] < i, (
         "لا خطوةَ `bash build/build.sh` قبل خطوة المنبع المطلوب — المنبعُ لم يُحضَّر بعد، "
         "فتحمرّ بلا عطب [UP-01]")
+
+
+# ── مُصاباتُ لينكس في وظيفةٍ وحدَها [T361]
+@check("مُصاباتُ لينكس تُقاس في CI في وظيفةٍ لا ينتظرها البناء [T361]",
+       subject=".github/workflows/build-matrix.yml")
+def _linux_mutants_job():
+    """مُصاباتُ ‎"platform": "linux"‎ لا تُزرع على ويندوز، فهذه الوظيفةُ موضعُها الوحيدُ في CI: إن سقطت أو
+    عُطِّلت بقي السيرُ أخضرَ ولا يُقاس منها شيء. وانتظارُ البناء لها، بنفسه أو عبر `quick`، يؤخّر كلَّ طلبٍ
+    بزمنها، وهو يزيد مع كلّ مُصاب."""
+    wf = _read(os.path.join(ROOT, ".github", "workflows", "build-matrix.yml"))
+    wf = re.sub(r"(?m)\s+#.*$", "", wf)  # بلا تعليقات: لا تُحمِّر ولا تُخضِّر
+    body = _job(wf, "linux-mutants")
+    assert body, "لا وظيفةَ `linux-mutants` في build-matrix.yml — مُصاباتُ لينكس لا تُقاس في CI [T361]"
+    assert re.search(r"(?m)^    runs-on: ubuntu-", body), "وظيفةُ `linux-mutants` ليست على أوبنتو [T361]"
+    assert re.search(r"(?m)^\s+run: node tests/meta/mutation\.mjs --platform-only$", body), (
+        "وظيفةُ `linux-mutants` لا تشغّل المُصابات كما يجب — المطلوب خطوةٌ سطرُها بلا زيادة: "
+        "`run: node tests/meta/mutation.mjs --platform-only` [T361]")
+    assert not re.search(r"(?m)^\s+(- )?(continue-on-error|if):", body), (
+        "وظيفةُ `linux-mutants` أو خطوةٌ فيها مشروطةٌ أو لا تُفشِل السيرَ (`if:` أو `continue-on-error`) [T361]")
+    for job in ("build", "quick"):
+        # ‏`needs` بصيغها كلِّها (سطرٌ، وقائمةٌ بأيّ إزاحة، وقوسان على أسطر): من المفتاح إلى المفتاح التالي.
+        needs = re.search(r"(?ms)^    needs:(.*?)(?=^    [\w-]+:|\Z)", _job(wf, job))
+        assert not (needs and "linux-mutants" in needs.group(1)), (
+            f"`{job}` ينتظر `linux-mutants`، فيتأخّر البناءُ في كلّ طلبٍ بزمن المُصابات — "
+            f"احذفها من `needs` في وظيفة `{job}` [T361]")
