@@ -195,7 +195,7 @@
     "guard": "python tests/apply/check_anchors.py --snapshot",
     "file": "tests/apply/check_anchors.py",
     "old": "        if target == M.PROPOSED_MICROSOFT:\n            pure_checked += 1\n",
-    "new": "        if target == M.PROPOSED_VSCODIUM:\n            pure_checked += 1\n",
+    "new": "        if False:\n            pure_checked += 1\n",
     "expect": "قِيست عليه 0 رقعة من",
     "why": "[L1-01] فحصُ VS Code النقيّ يسقط عن رُقَع مايكروسوفت كلِّها والمجموعُ يصغر بصمت."
   },

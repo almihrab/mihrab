@@ -766,11 +766,16 @@ def main():
     # ‏**شاهدُ الطبقة**: الفحوصُ كلُّها تخضرّ اليوم على النقيّ وعلى VSCodium معًا، فشجرةٌ لم تُرقَّع، أو فحصٌ يقرأ من
     # النقيّ وهو يظنّه VSCodium، لا يُرى في نتيجةٍ واحدة. فيُقاس الطريقُ نفسُه: رُقَعُ VSCodium غيّرت ملفًّا من ملفّات
     # الخطّة على كلّ نظام (وإلّا فالشجرةُ نقيّةٌ متنكّرة)، والمصدرُ الذي تقرؤه الفحوصُ يعيد نسخةَ الشجرة لا النقيّة.
+    has_pure = True
     for os_name in VT.OSES:
         tree = _TREES[os_name]
         pure = {rel: _vscode_source(rel)[0] for rel in tree}
         if not any(c is not None for c in pure.values()):
-            break       # لا نقيَّ أصلًا: تقوله الفحوصُ أدناه بسطرها «بلا مصدرٍ نظيف»، لا شاهدٌ يُخفي السبب
+            # لا نقيَّ أصلًا: تقوله الفحوصُ أدناه، كلٌّ باسم ملفّه و«أضِفه إلى اللقطة»، فلا يقف قبلها برسالةٍ عن غير السبب
+            # شاهدُ الطبقة ولا مقارنةُ أشجار الأنظمة ولا شاهدُ حكم النقيّ. ويحرسه l1-target-without-clean-source: إن عاد
+            # الوقوفُ عند الشاهد ماتت الطفرةُ بغير عبارتها.
+            has_pure = False
+            break
         moved = [rel for rel in tree if tree[rel] != pure[rel]]
         if not moved:
             print(f"  ❌ شجرةُ VSCodium [{os_name}]: لم تغيّر رُقَعُه ملفًّا واحدًا من {len(tree)} — الشجرةُ نقيّةٌ متنكّرة")
@@ -787,7 +792,7 @@ def main():
     inputs = _os_inputs()
     for i, a in enumerate(VT.OSES):
         for b in VT.OSES[i + 1:]:
-            if inputs[a] != inputs[b] and _TREES[a] == _TREES[b]:
+            if has_pure and inputs[a] != inputs[b] and _TREES[a] == _TREES[b]:
                 print(f"  ❌ شجرتا VSCodium [{a}] و[{b}] متطابقتان ومدخلاتُهما مختلفة — إمّا لم تُبنَ لكلّ نظامٍ شجرتُه، "
                       "وإمّا صار سطرُ sed الخاصُّ بنظامٍ لا يغيّر شيئًا (نصُّه زال من VS Code): قارِن فرقَي النظامين بعد "
                       f"`python tests/apply/refresh_snapshot.py`: git diff --no-index "
@@ -841,7 +846,7 @@ def main():
     # ‏**شاهدُ حكم النقيّ**: الرُّقَعُ المقترَحة على microsoft كلُّها تنطبق اليوم على النقيّ، فحكمٌ أخضرُ دائمًا لا يُرى
     # فيها. فتُفسَد نسخةٌ من أولاها (سطرُ سياقٍ لا يقع في المنبع) ويجب أن يرفضها الحكمُ نفسُه.
     first = next((d for d in PLAN_DIFFS if M.DIFF_PROPOSED_TO.get(d) == M.PROPOSED_MICROSOFT), None)
-    if first:
+    if first and has_pure:
         bad = _corrupt_context(first)
         if bad is None:
             print(f"  ❌ شاهدُ حكم VS Code النقيّ: {os.path.basename(first)} بلا سطرِ سياقٍ يُفسَد — ولِّدها بسياقٍ (‏-U1 فأكثر؛ الافتراضُ -U3)")
@@ -914,6 +919,10 @@ def main():
               "(‏.upstream أو --upstream)؛ وجردُ اللقطة يحكم عليه L0 (‏_range_classes_whole_line)")
     else:
         report("شريطا السطر rangeHighlight وfindScope", ranges[0], ranges[1], "")
+
+    if not has_pure:    # ‏يُسقط الخروجَ بنفسه، ولو خلت الخطّةُ من ملفٍّ تسمّيه الفحوص
+        report("المصدرُ النظيف", False, "لا مصدرَ لأيّ ملفٍّ من الخطّة، فلم يُقَس شاهدا الطبقة وحكمِ VS Code النقيّ ولا "
+               "اختلافُ أشجار الأنظمة — تُقاس بعد تحديث اللقطة: python tests/apply/refresh_snapshot.py", "")
 
     total = passed + failed + skipped
     print(f"─── {passed}/{total} نجحت، {skipped} بلا مصدرٍ نظيف، {failed} فشل ───")

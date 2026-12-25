@@ -1455,7 +1455,7 @@
     "guard": "python tests/static/test_lint_framework.py",
     "file": "tests/static/lint_patchers.py",
     "old": "        if full == top or full.startswith(top + os.sep):",
-    "new": "        if True:",
+    "new": "        if os.path.splitdrive(full)[0] == os.path.splitdrive(top)[0]:",
     "expect": "❌ موضعُ الفحص الجديد: المسارُ كما في المستودع",
     "why": "مسارٌ مطلقٌ خارج المستودع يُقال «يصعد بالنقاط» لا «خارج المستودع». [TST-04]"
   },
