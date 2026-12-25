@@ -40,6 +40,7 @@ jobs:
           bash spike/ios/sim.sh; mkdir -p out
           for _ in $(seq 60); do bash spike/ios/sim.sh log | grep -q WORKBENCH && break; sleep 2; done; sleep 15
           xcrun simctl io Mihrab screenshot out/mac.png; bash spike/ios/sim.sh log | tee out/log.txt | grep WORKBENCH
+          find ~/Library/Developer/CoreSimulator/Devices/*/data/Containers/Shared/AppGroup -name اقرأني.md | grep مشروع-تجريبي
           bash -n spike/ios/device.sh
           bash spike/ios/sim.sh remove; ! xcrun simctl list devices | grep Mihrab
       - uses: actions/upload-artifact@v4

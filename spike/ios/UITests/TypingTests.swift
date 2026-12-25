@@ -16,8 +16,9 @@ final class TypingTests: XCTestCase {
         // ضابط: حقل أصلي
         let done = app.buttons["تم"]; XCTAssertTrue(done.waitForExistence(timeout: 60))
         XCTAssertTrue(board.waitForExistence(timeout: 10), "control: no keyboard in a native field")
-        for t in ["Continue", "متابعة"] where app.buttons[t].exists { app.buttons[t].tap() }
-        arabic(); key(["س"]); key(["ل"]); shot("native"); done.tap()
+        // شاشتا تعريف من آبل: الأولى عن السحب، والثانية بعد أول تبديل
+        func skip() { for t in ["Continue", "متابعة"] where app.buttons[t].exists { app.buttons[t].tap(); sleep(1) } }
+        skip(); arabic(); sleep(1); skip(); key(["س"]); key(["ل"]); shot("native"); done.tap()
         XCTAssertTrue(find("label CONTAINS %@", "TYPE-NOW").waitForExistence(timeout: 120), "editor not ready"); sleep(2)
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 0.45)).tap(); _ = board.waitForExistence(timeout: 10); shot("tap")
         guard board.exists else { return XCTFail("no keyboard after one tap in the editor") }
