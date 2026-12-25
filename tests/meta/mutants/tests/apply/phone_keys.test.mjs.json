@@ -114,8 +114,8 @@
     "guardFile": "tests/apply/phone_keys.test.mjs",
     "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
     "file": "patches/core/mihrabKeys.ts",
-    "old": "\t\ttype('|', 'خطّ عموديّ'),\n",
-    "new": "",
+    "old": "\t\ttype('\\\\', 'شرطة مائلة عكسيّة'),\n\t\ttype('|', 'خطّ عموديّ'),\n",
+    "new": "\t\ttype('\\\\', 'شرطة مائلة عكسيّة'),\n",
     "expect": "| ليس في",
     "why": "[T363] رمزٌ لا يُكتب إلّا بعد صفحةٍ أو صفحتين في لوحة الهاتف."
   },
@@ -138,6 +138,56 @@
     "new": ")",
     "expect": "s = |\"نصّ\"",
     "why": "[T363] ‏Tab قبل نصٍّ يقفز إلى داخله."
+  },
+  {
+    "id": "t396-arabic-ctrl-dead",
+    "guardFile": "tests/apply/phone_keys.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
+    "file": "patches/core/mihrabKeys.ts",
+    "old": "\t\tlatin = at < 0 ? latin : ARABIC[i + 1][at];\n",
+    "new": "",
+    "expect": "العربيُّ بموضعه",
+    "why": "[T396] من لوحتُه عربيّةٌ لا يوقف أمرًا بـ‏Ctrl."
+  },
+  {
+    "id": "t396-arrows-swapped",
+    "guardFile": "tests/apply/phone_keys.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
+    "file": "patches/core/mihrabKeys.ts",
+    "old": "up: ['ArrowUp', 38]",
+    "new": "up: ['ArrowUp', 40]",
+    "expect": "up",
+    "why": "[T396] سهمُ الأعلى ينزل في سجلّ الأوامر."
+  },
+  {
+    "id": "t396-ctrl-eats-digits",
+    "guardFile": "tests/apply/phone_keys.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
+    "file": "patches/core/mihrabKeys.ts",
+    "old": "code >= 64 && code < 96 ?",
+    "new": "code >= 32 && code < 96 ?",
+    "expect": "ما لا معنى له",
+    "why": "[T396] ‏Ctrl ثمّ رقمٌ يرسل رمزًا لا يفهمه شيء."
+  },
+  {
+    "id": "t396-pairs-in-shell",
+    "guardFile": "tests/apply/phone_keys.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
+    "file": "patches/core/mihrabKeys.ts",
+    "old": "type('(', 'قوس يفتح')",
+    "new": "type('()', 'قوس يفتح')",
+    "expect": "صفُّ الطرفيّة",
+    "why": "[T396] الصدفةُ لا تغلق القوس، فيُكتب زائدًا."
+  },
+  {
+    "id": "t396-stop-key-gone",
+    "guardFile": "tests/apply/phone_keys.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
+    "file": "patches/core/mihrabKeys.ts",
+    "old": "\t\ttype('\\x03', 'أوقف الأمر', '^C'),\n",
+    "new": "",
+    "expect": "صفُّ الطرفيّة",
+    "why": "[T396] لا مفتاحَ يوقف الأمرَ بلمسة."
   },
   {
     "id": "t363-bar-always-layout",

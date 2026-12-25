@@ -1,4 +1,4 @@
-/* صفُّ مفاتيح الشيفرة فوق لوحة شاشة الهاتف [T363]. يستورده mihrabKeyRow.ts، فلا يبلغ نسخةَ سطح المكتب. */
+/* صفُّ مفاتيح الشيفرة والطرفيّة فوق لوحة شاشة الهاتف [T363، T396]. يستورده mihrabKeyRow.ts، فلا يبلغ نسخةَ سطح المكتب. */
 
 .monaco-workbench > .mihrab-key-row {
 	position: absolute;
@@ -49,6 +49,14 @@
 .mihrab-key-row .key[aria-pressed='true'] {
 	background: var(--vscode-toolbar-activeBackground, var(--vscode-list-hoverBackground));
 	color: var(--vscode-focusBorder);
+}
+
+/* والمضغوطُ ‏Ctrl يُرى من بعيد: الحرفُ التالي أمرٌ، وقد يوقف برنامجًا. */
+.mihrab-key-row .key.word[aria-pressed='true'] {
+	background: var(--vscode-button-background);
+	color: var(--vscode-button-foreground);
+	outline: 1px solid var(--vscode-contrastActiveBorder, transparent);
+	outline-offset: -1px;
 }
 
 /* الثاني أعرضُ من الشاشة: يُسحب أفقيًّا، ويطلّ منه نصفُ مفتاحٍ يقول إنّ بعده غيرَه. */

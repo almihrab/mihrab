@@ -114,7 +114,7 @@ patches/
 │  │        mihrabShell.ts
 │  │        mihrabPhoneShell.ts
 │  │        mihrabPhoneBar.ts            ← مكانُ الشريط السفليّ: تطرحه المنضدةُ من ارتفاعها [T363]
-│  │        mihrabKeys.ts                ← صفُّ مفاتيح الشيفرة فوق لوحة الشاشة: ما فيه ومنطقُه
+│  │        mihrabKeys.ts                ← صفُّ مفاتيح الشيفرة والطرفيّة فوق لوحة الشاشة: ما فيه ومنطقُه
 │  │        mihrabKeyRow.ts
 │  │        mihrabKeyRow.css
 │  │        mihrabNav.ts                 ← التنقّلُ السفليّ: وجهاتُه في التطبيق والمتصفّح ومنطقُه [T399]

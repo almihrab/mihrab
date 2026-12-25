@@ -10,7 +10,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = (() => { for (let d = HERE; ; d = dirname(d)) { if (statSync(join(d, 'upstream.json'), { throwIfNoEntry: false })?.isFile()) return d; if (d === dirname(d)) throw new Error(`upstream.json غير موجود فوق ${HERE}`); } })();
 const load = name => import(pathToFileURL(join(ROOT, 'patches', 'core', name)).href);
-const { firstRow, KEY_ROW_HEIGHT, MOVE_X, MOVE_Y, MovePad, secondRow, tabLeavesPair } = await load('mihrabKeys.ts');
+const { controlOf, firstRow, KEY_ROW_HEIGHT, MOVE_X, MOVE_Y, MovePad, secondRow, strokeOf, tabLeavesPair, terminalFirstRow, terminalSecondRow } = await load('mihrabKeys.ts');
 const { PHONE_BAR_VARIABLE, phoneBarHeight, reservePhoneBar } = await load('mihrabPhoneBar.ts');
 const css = readFileSync(join(ROOT, 'patches', 'core', 'mihrabKeyRow.css'), 'utf8');
 const does = k => k.type ?? k.press ?? k.act;
@@ -40,6 +40,35 @@ test('والثاني يكمله: الأسهمُ تتكرّر، والرمزُ ا
 	}
 	assert.deepEqual(secondRow().filter(k => k.repeat).map(k => k.press), ['left', 'down', 'up', 'right']);
 	assert.equal(does(secondRow()[0]), 'escape');
+});
+
+test('[T396] صفُّ الطرفيّة: ‏Ctrl و^C والأنبوبُ في المتناول، وكلُّ رمزٍ في الصدفة في أحد الصفّين مرّةً واحدة', () => {
+	assert.deepEqual(terminalFirstRow().map(does), ['ctrl', 'tab', '\x03', '/', '-', '|', 'move', 'more']);
+	assert.equal(terminalFirstRow().length, firstRow().length, 'لا يسعها ما يسع صفَّ الشيفرة');
+	const all = [...terminalFirstRow(), ...terminalSecondRow()];
+	assert.equal(new Set(all.map(does)).size, all.length, 'مكرَّر');
+	for (const symbol of '~$"\'`/\\|-._*&<>=:;()[]{}!?#%@+^,') {
+		assert.ok(all.some(k => k.type === symbol), `${symbol} ليس في الصفّين`);
+	}
+	assert.ok(all.every(k => k.name && [k.type, k.press, k.act].filter(Boolean).length === 1), 'مفتاحٌ بلا اسمٍ يُنطق، أو بفعلين');
+	assert.ok(all.filter(k => k.type).every(k => k.type.length === 1), 'الطرفيّةُ لا تغلق القوس، فلا يُكتب زوجُه');
+	assert.deepEqual(all.filter(k => k.repeat).map(k => k.press), ['left', 'down', 'up', 'right']);
+	assert.ok(all.filter(k => k.press).every(k => strokeOf(k.press, false).keyCode), 'مفتاحٌ لا حدثَ له');
+});
+
+test('[T396] ‏Ctrl مع حرفٍ يصير ما ترسله لوحةٌ موصولة، والعربيُّ بموضعه، وما لا معنى له لا يصير شيئًا', () => {
+	for (const [text, code] of [['c', 3], ['C', 3], ['d', 4], ['z', 26], ['[', 27], ['\\', 28], ['_', 31], ['/', 31], [' ', 0],
+		['ؤ', 3], ['ي', 4], ['ق', 18], ['ش', 1], ['م', 12], ['لا', 2], ['ئ', 26], ['ء', 24], ['ر', 22], ['ى', 14], ['ة', 13], ['ص', 23], ['ح', 16]]) {
+		assert.equal(controlOf(text), String.fromCharCode(code), text);
+	}
+	for (const text of ['', '1', '.', 'ls', 'سلام', '\n', 'é']) {
+		assert.equal(controlOf(text), undefined, text);
+	}
+	assert.deepEqual(strokeOf('left', true), { key: 'ArrowLeft', code: 'ArrowLeft', keyCode: 37, ctrlKey: true, bubbles: true, cancelable: true });
+	for (const [name, key, keyCode] of [['tab', 'Tab', 9], ['escape', 'Escape', 27], ['left', 'ArrowLeft', 37], ['up', 'ArrowUp', 38], ['right', 'ArrowRight', 39], ['down', 'ArrowDown', 40]]) {
+		const stroke = strokeOf(name, false);
+		assert.deepEqual([stroke.key, stroke.code, stroke.keyCode, stroke.ctrlKey], [key, key, keyCode, false], name);
+	}
 });
 
 test('Tab يخرج من القوس وعلامة التنصيص، ويُزيح فيما سواه', () => {

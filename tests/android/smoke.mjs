@@ -5,8 +5,8 @@
 // يثبّت التطبيقَ فوق ما قبله ولا يحذفه، ولا يمسّ إلّا تطبيقَ محراب، إلّا حجمَ خطّ النظام: يغيّره على المحاكي وحدَه ثمّ يعيده. ومع
 // ‎--again‎ يفشل إن لم يكن التطبيقُ مثبَّتًا من قبل. ويقيس: بقاءَ المشاريع بعد التحديث، وإقلاعَ المنضدة من اليمين
 // في وضع الهاتف [T391]، وأمرًا في الطرفيّة يشغّل Node وripgrep، ومراقبَ الملفّات، وما يُنشأ خارج المحرّر يظهر في المستكشف،
-// والبحثَ فيه، ولوحةَ المفاتيح وزرَّ الرجوع وخطَّ النظام [T394]، وأنّ الخادمَ لا يفتح بلا رمز، وأنّ عمليّةً من عمليّاته لم
-// تنهر، وأنّ المحرّرَ يعود حين يُقتل الخادم. خرج 0 = نجح · 1 = تأكيدٌ فشل · 2 = خطأٌ تشغيليّ.
+// والبحثَ فيه، ولوحةَ المفاتيح وزرَّ الرجوع وخطَّ النظام [T394]، وإيقافَ أمرٍ من صفّ الطرفيّة [T396]، وأنّ الخادمَ لا يفتح بلا رمز،
+// وأنّ عمليّةً من عمليّاته لم تنهر، وأنّ المحرّرَ يعود حين يُقتل الخادم. خرج 0 = نجح · 1 = تأكيدٌ فشل · 2 = خطأٌ تشغيليّ.
 import { spawnSync } from "node:child_process";
 import { existsSync, statSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
@@ -275,6 +275,23 @@ const PROJECTS = "files/home/projects", KEPT = `${PROJECTS}/.smoke-kept`;
     const closed = !shown(); // فتحُ لوحة الطرفيّة ليس لمسًا
     await touch(".terminal-wrapper.active .xterm-screen"); // على جهازٍ بطيءٍ قد تكون فُتحت طرفيّتان، والأولى مخفيّة
     ok(closed && await happens("لوحةُ المفاتيح", async () => shown() && await known()), "ولمسةٌ على الطرفيّة تفتح لوحةَ المفاتيح");
+
+    // [T396] ‏Ctrl من صفّ الطرفيّة ثمّ حرفٌ كما تكتبه لوحةُ الشاشة، بلا مفتاح. والصدفةُ لا تكتب الملفَّ إلّا إن توقّف ما قبله.
+    const line = async t => { await cdp.cmd("Input.insertText", { text: t }); await press("keyDown", { key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, text: "\r" }); };
+    await touch(".terminal-wrapper.active .xterm-screen");
+    const row = await happens("صفُّ الطرفيّة", () => cdp.evaluate("document.querySelector('.mihrab-key-row .key')?.textContent === 'Ctrl'"));
+    ok(row, "صفُّ الطرفيّة يظهر فوق لوحة المفاتيح");
+    if (row) {
+      await line("sleep 99");
+      await sleep(1500);
+      await touch(".mihrab-key-row .key");
+      await happens("ضغطُ Ctrl", () => cdp.evaluate("document.querySelector('.mihrab-key-row .key').getAttribute('aria-pressed') === 'true'"), 5000);
+      await cdp.cmd("Input.insertText", { text: "c" });
+      await sleep(500);
+      await line(`echo end > ~/${mark}`);
+      ok(await happens("توقّفُ الأمر", () => /^end/.test(read())), "‏Ctrl ثمّ c يوقف أمرًا جاريًا في الطرفيّة");
+      adb(["shell", "run-as", APP, "rm", "-f", `files/home/${mark}`], { allowFail: true });
+    }
 
     const bare = (await fetch(`http://127.0.0.1:${door}/`, { redirect: "manual" })).status;
     ok(bare === 403, `الخادمُ لا يفتح بلا رمز (${bare})`);
