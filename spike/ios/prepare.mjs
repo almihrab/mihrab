@@ -19,6 +19,9 @@ edit("out/vs/workbench/api/worker/extensionHostWorkerMain.js", [...resource,
   [/asWebviewUri\((\w+)\)\{return (this\.#\w+=!0),(\w+\(\1,this\.#\w+\))\}/, `asWebviewUri($1){$2;let mihrabUri=$3;return $1.scheme==="mihrab-file"?mihrabUri.with({authority:this.#e+"."+mihrabUri.authority}):mihrabUri}`],
   // تأكيد فقط: #e هو أول حقل في المنشئ، أي المعرف
   [/this\.#e=(\w+),this\.#t=\w+,this\.#a=\w+,this\.#o=\w+,this\.#s=\w+,this\.#r=\w+/, "$&"]]);
+// مضيف الإضافات في أصل وحده: لا يصل إلى مخازن الورشة. الشيفرة تأتيه من أصل الورشة
+edit("out/vs/workbench/services/extensions/worker/webWorkerExtensionHostIframe.html", [
+  [/(script-src 'self' [^;]*) blob:;/, `$1 blob: ${S}://app;`], [/connect-src 'self'/, `$& ${S}:`]]);
 fs.copyFileSync(bootSource, path.join(tree, "boot.js"));
 edit("boot.js", [
   [/const product = globalThis\._MIHRAB_PRODUCT;/, `$&
@@ -29,6 +32,9 @@ say('origin ' + window.origin + ' secure=' + isSecureContext + ' idb=' + !!globa
 for (const k of ['error', 'warn', 'info', 'log']) { const old = console[k].bind(console); console[k] = (...a) => { old(...a); const t = a.map(x => x?.stack ? x.message + ' ' + x.stack : typeof x === 'object' ? JSON.stringify(x) : x).join(' '); if (k === 'error' || /responsive|same-origin iframe/i.test(t)) say('console.' + k + ' ' + t); }; }
 addEventListener('error', e => say('error ' + e.message + ' ' + (e.filename || ''))); addEventListener('unhandledrejection', e => say('rejection ' + (e.reason?.message || e.reason) + ' ' + (e.reason?.stack || '')));
 if (info.stage !== 'store') fetch('https://mihrab.dev/favicon.ico', { mode: 'no-cors' }).then(() => say('FAIL offline: request left the app'), () => say('PASS offline'));
+// الجسر من إطار في أصل الورشة نفسه: يجب أن يرفضه شرط الإطار الرئيسي وحده
+if (info.stage === 'files' || info.stage === 'picker') setTimeout(() => { const f = document.createElement('iframe'); f.hidden = true; f.src = '/manifest.json'; f.onload = async () => { try { await f.contentWindow.webkit.messageHandlers.mihrabNative.postMessage({ op: 'info' }); say('FAIL framed bridge answered'); } catch (e) { say('PASS framed bridge | ' + (e?.message || e)); } f.remove(); }; document.body.append(f); }, 6000);
+setTimeout(async () => { try { say('workbench databases ' + (await indexedDB.databases()).map(d => d.name).sort().join()); } catch (e) { say('workbench databases ? ' + e?.message); } }, 9000);
 globalThis.__mihrabSave = () => { const t = Date.now(); say('saving state, focus=' + document.hasFocus()); Promise.resolve(globalThis.__mihrabFlush?.()).then(() => say('state saved in ' + (Date.now() - t) + ' ms'), e => say('FAIL state save ' + e?.message)); };
 if (info.stage === 'store') { const t = setInterval(() => { const b = document.querySelector('.monaco-dialog-box .monaco-button'); if (b && /الوثوق/.test(b.textContent)) { clearInterval(t); say('trust dialog: ' + b.textContent); b.click(); } }, 500); }
 const filesPort = new MessageChannel(), testPort = new MessageChannel();
@@ -47,6 +53,6 @@ if (info.folder) new MutationObserver((_, o) => { if (document.querySelector('.e
   [/label: '\$\(globe\) محراب في المتصفّح'/, "label: '$(device-mobile) محراب على آيفون'"],
   [/\n\s+capabilityNotice\(\);/, ""]]);
 edit("product.web.js", [[/"itemUrl": "https:\/\/open-vsx\.org\/vscode\/item",/, `$&\n    "resourceUrlTemplate": "https://open-vsx.org/vscode/unpkg/{publisher}/{name}/{version}/{path}",`],
-  [/"quality": "stable",/, `$&\n  "extensionEnabledApiProposals": { "mihrab.mihrab-ios": ["ipc"], "mihrab.mihrab-spike-test": ["ipc"] },`]]);
+  [/"quality": "stable",/, `$&\n  "webEndpointUrlTemplate": "${S}://{{uuid}}.host",\n  "extensionEnabledApiProposals": { "mihrab.mihrab-ios": ["ipc"], "mihrab.mihrab-spike-test": ["ipc"] },`]]);
 for (const e of ["mihrab-ios", "mihrab-spike-test"]) fs.cpSync(path.join(import.meta.dirname, "web", e), path.join(tree, "extensions", e), { recursive: true }), fs.writeFileSync(path.join(tree, "extensions", e, "package.nls.json"), "{}");
 for (const f of ["out/vs/sessions"]) fs.rmSync(path.join(tree, f), { recursive: true, force: true });

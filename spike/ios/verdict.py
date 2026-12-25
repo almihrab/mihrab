@@ -6,7 +6,7 @@ host = [l.strip() for l in open(args[1], encoding="utf8")] if len(args) > 1 else
 FOLDER = ["links in place", "create, edit and save in editor", "new folder, rename, delete", "binary 3 MB round trip", "delete full folder without asking",
     "full folder intact, then deleted when asked", "delete the opened folder itself", "outside: read sibling folder", "outside: encoded parent", "outside: read through link",
     "outside: write through link", "outside: write through broken link", "outside: delete through link", "outside: move out", "outside: another folder id", "delete link, not its target",
-    "bridge object in worker", "test port answers stage only", "webview limited to its roots", "webview with whole folder allowed", "webview with no roots",
+    "workbench storage hidden from extensions", "bridge object in worker", "test port answers stage only", "webview limited to its roots", "webview with whole folder allowed", "webview with no roots",
     "worker cannot fetch folder addresses", "open untitled text", "markdown preview opened", "extensions active"]
 NEED = {"set": ["write setting"], "get": ["setting kept"], "idle": ["extensions active"], "files": FOLDER, "picker": ["read host file"] + FOLDER,
     "again": ["folder kept after kill", "file content kept", "preview tab restored", "unsaved text restored"], "store": ["install from Open VSX"]}
@@ -29,6 +29,10 @@ for s in ("files", "picker", "again"):
 for s in ("files", "picker"):
     for h in (r"\S+\.webview", "app"):
         if not any(st == s and re.match(rf"bridge REFUSED frame main=false host={h}$", t) for st, _, t in lines): bad.append(f"{s}: no refusal seen for host {h}")
+for s in ("files", "picker"):
+    if not said(s, "PASS framed bridge"): bad.append(f"{s}: framed bridge not refused")
+    if not any(st == s and re.match("workbench databases .*vscode", t) for st, _, t in lines): bad.append(f"{s}: control: workbench databases not seen from the workbench")
+if any("same-origin iframe" in t for _, _, t in lines): bad.append("extension host shares the workbench origin")
 if host is not None:
     for n in HOST:
         if "PASS " + n not in host: bad.append("host: " + next((l for l in host if l.startswith("FAIL " + n.split(":")[0])), n + " missing"))

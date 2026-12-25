@@ -152,6 +152,8 @@ final class BundleSchemeHandler: NSObject, WKURLSchemeHandler {
             guard host.hasPrefix(appScheme + "+app.") else { return nil }
         } else if host.hasSuffix(".webview") {
             guard path.hasPrefix("/out/vs/workbench/contrib/webview/browser/pre/") else { return nil }
+        } else if host.hasSuffix(".host") {
+            guard path == "/out/vs/workbench/services/extensions/worker/webWorkerExtensionHostIframe.html" else { return nil }
         } else if host != "app" { return nil }
         let f = root.appendingPathComponent(path).standardizedFileURL
         return f.path.hasPrefix(root.path + "/") ? f : nil
