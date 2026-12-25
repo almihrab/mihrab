@@ -1,51 +1,41 @@
-// جسر الملفات: رسائل من الإطار الرئيسي وحده، ولا عنوان له تناديه إضافة.
+// جسر الملفات: رسائل من الإطار الرئيسي وحده، ولا عنوان له تناديه إضافة. الحدود في PathGuard.
 import UIKit
 import WebKit
 import UniformTypeIdentifiers
 
-struct BridgeError: Error { let code: String }
-
 final class FileBridge: NSObject, WKScriptMessageHandlerWithReply, UIDocumentPickerDelegate {
     weak var presenter: UIViewController?
-    private(set) var root: URL?
-    private(set) var rootSource = "none"
     private var picking: ((Any?, String?) -> Void)?
-    private let fm = FileManager.default
     private let queue = DispatchQueue(label: "files")
-    var rootName: String? { root?.lastPathComponent }
+    private let lock = NSLock()
+    private var opened: PathGuard?, scoped: URL?
+    /// المجلد المفتوح في هذه الصفحة. لا يتبدل إلا مع صفحة جديدة، فلا يقع حفظ متأخر في مجلد آخر.
+    var folder: PathGuard? { lock.withLock { opened } }
 
-    override init() {
-        super.init()
-        if let data = UserDefaults.standard.data(forKey: "folder") {
-            var stale = false
-            do {
-                let u = try URL(resolvingBookmarkData: data, bookmarkDataIsStale: &stale)
-                let ok = u.startAccessingSecurityScopedResource()
-                root = u; rootSource = "bookmark scoped=\(ok) stale=\(stale)"
-            } catch { rootSource = "bookmark failed \(error.localizedDescription)" }
+    // MARK: المجلدات المعروفة: لكل منها معرف ثابت، فمجلدان بالاسم نفسه لا يختلطان
+    private struct Known: Codable { var id: String; var bookmark: Data }
+    private let store = UserDefaults.standard
+    private var known: [Known] {
+        get { store.data(forKey: "folders").flatMap { try? JSONDecoder().decode([Known].self, from: $0) } ?? [] }
+        set { store.set(try? JSONEncoder().encode(newValue), forKey: "folders") }
+    }
+    private static func locate(_ k: Known) -> URL? { var stale = false; return try? URL(resolvingBookmarkData: k.bookmark, bookmarkDataIsStale: &stale) }
+
+    /// صفحة جديدة بدأت: يفتح المجلد المختار، ويترك إذن السابق.
+    private func activate() {
+        scoped?.stopAccessingSecurityScopedResource(); scoped = nil
+        var next: PathGuard?, source = "none"
+        if let id = store.string(forKey: "current"), let k = known.first(where: { $0.id == id }) {
+            if let u = Self.locate(k) {
+                let ok = u.startAccessingSecurityScopedResource(); if ok { scoped = u }
+                next = try? PathGuard(id: id, folder: u.path); source = "bookmark scoped=\(ok) readable=\(next != nil)"
+            } else { source = "bookmark failed" }
         } else if stage == "files" {
-            let u = documents.appendingPathComponent("مشروع"); try? fm.createDirectory(at: u, withIntermediateDirectories: true)
-            root = u; rootSource = "container"
+            let u = documents.appendingPathComponent("مشروع"); try? FileManager.default.createDirectory(at: u, withIntermediateDirectories: true)
+            next = try? PathGuard(id: "container", folder: u.path); source = "container"
         }
-    }
-
-    /// المسار يبدأ باسم المجلد المفتوح. يرفض ‎..‎ والروابط الرمزية التي تخرج منه.
-    func resolve(_ path: String) throws -> URL {
-        guard let root else { throw BridgeError(code: "NoFolder") }
-        let parts = path.split(separator: "/").map(String.init)
-        guard parts.first == root.lastPathComponent, !parts.contains(".."), !parts.contains(".") else { throw BridgeError(code: "NoPermissions") }
-        let base = root.resolvingSymlinksInPath().path
-        let plain = parts.dropFirst().reduce(root) { $0.appendingPathComponent($1) }
-        let real = (fm.fileExists(atPath: plain.path) ? plain.resolvingSymlinksInPath().path
-            : plain.deletingLastPathComponent().resolvingSymlinksInPath().appendingPathComponent(plain.lastPathComponent).path)
-        guard real == base || real.hasPrefix(base + "/") else { throw BridgeError(code: "NoPermissions") }
-        return plain
-    }
-    /// ملف لـwebview: داخل المجلد، وداخل أحد الجذور المسموحة له، بعد حل الروابط الرمزية.
-    func resolve(_ path: String, within roots: [String]) throws -> URL {
-        let real = try resolve(path).resolvingSymlinksInPath().path
-        for r in roots { if let base = try? resolve(r).resolvingSymlinksInPath().path, real.hasPrefix(base + "/") { return URL(fileURLWithPath: real) } }
-        throw BridgeError(code: "NoPermissions")
+        lock.withLock { opened = next }
+        Log.line("folder root=\(next?.name ?? "-") id=\(next?.id ?? "-") source=\(source)")
     }
 
     func userContentController(_ u: WKUserContentController, didReceive m: WKScriptMessage, replyHandler reply: @escaping (Any?, String?) -> Void) {
@@ -55,12 +45,24 @@ final class FileBridge: NSObject, WKScriptMessageHandlerWithReply, UIDocumentPic
         }
         switch op {
         case "log": Log.line(a["text"] as? String ?? ""); reply(true, nil)
-        case "info": reply(["stage": stage, "launched": launchedAt, "folder": rootName as Any? ?? NSNull()], nil)
+        case "info":
+            queue.async { [self] in
+                activate(); let f = folder.map { ["id": $0.id, "name": $0.name] }
+                DispatchQueue.main.async { reply(["stage": stage, "launched": launchedAt, "folder": f as Any? ?? NSNull()], nil) }
+            }
+        case "open":
+            guard let id = a["folder"] as? String, known.contains(where: { $0.id == id }) else { reply(nil, "FileNotFound"); return }
+            store.set(id, forKey: "current"); reply(true, nil)
         case "pick": pick(reply)
         default:
+            // يبقى التطبيق حيًا حتى تنتهي العملية ولو انتقل إلى الخلفية
+            let work = UIApplication.shared.beginBackgroundTask(withName: op)
             queue.async { [self] in
-                do { let r = try run(op, a); DispatchQueue.main.async { reply(r, nil) } }
-                catch { let c = Self.code(error); DispatchQueue.main.async { reply(nil, c) } }
+                let r = Result { try run(op, a) }
+                DispatchQueue.main.async {
+                    switch r { case .success(let v): reply(v, nil); case .failure(let e): reply(nil, Self.code(e)) }
+                    UIApplication.shared.endBackgroundTask(work)
+                }
             }
         }
     }
@@ -68,36 +70,31 @@ final class FileBridge: NSObject, WKScriptMessageHandlerWithReply, UIDocumentPic
     private static func code(_ e: Error) -> String {
         if let b = e as? BridgeError { return b.code }
         let n = e as NSError
+        if n.domain == NSPOSIXErrorDomain { return BridgeError.posix(Int32(n.code)).code }
         if [NSFileNoSuchFileError, NSFileReadNoSuchFileError].contains(n.code) { return "FileNotFound" }
-        if n.code == NSFileWriteFileExistsError { return "FileExists" }
         if [NSFileReadNoPermissionError, NSFileWriteNoPermissionError].contains(n.code) { return "NoPermissions" }
         return "Unavailable: \(n.domain) \(n.code)"
     }
 
     private func run(_ op: String, _ a: [String: Any]) throws -> Any {
+        guard let g = folder, a["folder"] as? String == g.id else { throw BridgeError(code: "FileNotFound") }
         guard let path = a["path"] as? String else { throw BridgeError(code: "Unavailable") }
-        let url = try resolve(path)
+        let write = !["stat", "list", "read"].contains(op), own = ["delete", "rename"].contains(op)
+        let url = URL(fileURLWithPath: try own ? g.entry(path) : g.target(path))
         let c = NSFileCoordinator(); var ce: NSError?; var result: Result<Any, Error> = .failure(BridgeError(code: "Unavailable"))
-        let write = !["stat", "list", "read"].contains(op)
-        let body: (URL) -> Void = { [fm] u in
+        // العملية تحل المسار مرة أخرى داخل التنسيق، فلا تعتمد على فحص سابق
+        let body: (URL) -> Void = { _ in
             result = Result {
                 switch op {
-                case "stat":
-                    let v = try fm.attributesOfItem(atPath: u.path)
-                    return ["dir": (v[.type] as? FileAttributeType) == .typeDirectory, "size": v[.size] as? Int ?? 0,
-                            "mtime": ((v[.modificationDate] as? Date)?.timeIntervalSince1970 ?? 0) * 1000, "ctime": ((v[.creationDate] as? Date)?.timeIntervalSince1970 ?? 0) * 1000]
-                case "list":
-                    return try fm.contentsOfDirectory(at: u, includingPropertiesForKeys: [.isDirectoryKey]).map { [$0.lastPathComponent, (try? $0.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) ?? false] as [Any] }
-                case "read": return try Data(contentsOf: u).base64EncodedString()
+                case "stat": let s = try g.attributes(path); return ["dir": s.dir, "link": s.link, "size": s.size, "mtime": s.mtime, "ctime": s.ctime]
+                case "list": return try g.list(path).map { [$0.name, $0.dir, $0.link] as [Any] }
+                case "read": return try g.read(path).base64EncodedString()
                 case "write":
                     guard let d = Data(base64Encoded: a["data"] as? String ?? "") else { throw BridgeError(code: "Unavailable") }
-                    try d.write(to: u); return true
-                case "mkdir": try fm.createDirectory(at: u, withIntermediateDirectories: false); return true
-                case "delete": try fm.removeItem(at: u); return true
-                case "rename":
-                    let to = try self.resolve(a["to"] as? String ?? "")
-                    if fm.fileExists(atPath: to.path) { guard a["overwrite"] as? Bool == true else { throw BridgeError(code: "FileExists") }; try fm.removeItem(at: to) }
-                    try fm.moveItem(at: u, to: to); return true
+                    try g.write(path, d); return true
+                case "mkdir": try g.mkdir(path); return true
+                case "delete": try g.delete(path, recursive: a["recursive"] as? Bool ?? false); return true
+                case "rename": try g.rename(path, to: a["to"] as? String ?? "", overwrite: a["overwrite"] as? Bool ?? false); return true
                 default: throw BridgeError(code: "Unavailable")
                 }
             }
@@ -116,12 +113,16 @@ final class FileBridge: NSObject, WKScriptMessageHandlerWithReply, UIDocumentPic
     func documentPickerWasCancelled(_ c: UIDocumentPickerViewController) { picking?(NSNull(), nil); picking = nil }
     func documentPicker(_ c: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
         let u = urls[0], ok = u.startAccessingSecurityScopedResource()
+        defer { if ok { u.stopAccessingSecurityScopedResource() }; picking = nil }
         do {
-            UserDefaults.standard.set(try u.bookmarkData(), forKey: "folder")
-            root = u; rootSource = "picker scoped=\(ok)"
-            Log.line("picked \(u.lastPathComponent) scoped=\(ok) outside=\(!u.path.hasPrefix(NSHomeDirectory()))")
-            picking?(u.lastPathComponent, nil)
-        } catch { picking?(nil, "Unavailable: \(error)") }
-        picking = nil
+            let real = try PathGuard.real(u.path), mark = try u.bookmarkData(); var all = known
+            // المجلد نفسه يعود بمعرفه السابق
+            let i = all.firstIndex { Self.locate($0).flatMap { try? PathGuard.real($0.path) } == real }
+            let id = i.map { all[$0].id } ?? String(UUID().uuidString.lowercased().filter { $0 != "-" }.prefix(16))
+            if let i { all[i].bookmark = mark } else { all.append(Known(id: id, bookmark: mark)) }
+            known = all; store.set(id, forKey: "current")
+            Log.line("picked \(u.lastPathComponent) id=\(id) scoped=\(ok) outside=\(!u.path.hasPrefix(NSHomeDirectory()))")
+            picking?(["id": id, "name": (real as NSString).lastPathComponent], nil)
+        } catch { picking?(nil, Self.code(error)) }
     }
 }

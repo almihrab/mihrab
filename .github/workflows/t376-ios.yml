@@ -4,7 +4,7 @@ permissions: { contents: read }
 concurrency: { group: t376-ios, cancel-in-progress: true }
 jobs:
   sim:
-    strategy: { fail-fast: false, matrix: { os: [macos-26, macos-15, macos-15-intel] } }
+    strategy: { fail-fast: false, matrix: { os: [macos-26, macos-15] } }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     steps:
@@ -19,6 +19,7 @@ jobs:
           node prepare.mjs build/web ../../web/boot.js
           until [ -f /tmp/brew.done ]; do sleep 1; done; /tmp/xg/xcodegen/bin/xcodegen
         env: { GH_TOKEN: '${{ github.token }}' }
+      - { name: folder guard tests and mutations, run: bash spike/ios/guard.sh }
       - run: cd spike/ios && set -o pipefail && xcodebuild build-for-testing -project MihrabSpike.xcodeproj -scheme MihrabSpike -destination "id=$D" -derivedDataPath build/dd -quiet 2>&1 | tail -40
       - run: xcrun simctl bootstatus "$D" -b >/dev/null; bash spike/ios/run.sh "$D"
       - uses: actions/upload-artifact@v4

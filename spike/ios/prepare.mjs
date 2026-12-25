@@ -9,6 +9,8 @@ edit("out/vs/workbench/workbench.web.main.internal.js", [...resource,
   [/(\w+)\.scheme!==(\w+)\.http&&\1\.scheme!==\2\.https&&\1\.scheme!==\2\.data/, `$1.scheme!=="${S}"&&$&`],
   [/(this\._register\(this\._fileService\.registerProvider\()(\w+)\.http,(\w+)\)\)/, `$1"${S}",$3)),$&`],
   [/this\._options\.disableServiceWorker&&\(/, "!0&&("],
+  // الحالة تحفظ دوريًا ولو لم تكن الصفحة في التركيز، وعند الخلفية بطلب من التطبيق
+  [/shouldFlushWhenIdle\(\)\{return \w+\(\)\.document\.hasFocus\(\)&&!this\.hasPendingUpdate\}/, "shouldFlushWhenIdle(){return globalThis.__mihrabFlush??=()=>this.flush(1),!this.hasPendingUpdate}"],
   // الجسر الأصلي يسأل الورشة عن جذور الـwebview صاحب الطلب، والورشة مصدرها الوحيد
   [/(Webview already registered"\);)(this\._webviews\.set\((\w+),(\w+)\))/, `$1(globalThis.__mihrabWebviews??=new Map).set($3,$4),$2`],
   [/this\._webviews\.delete\((\w+)\)(?=\}\)\)\}onDidClickLink)/, `globalThis.__mihrabWebviews.delete($1),$&`]]);
@@ -24,21 +26,24 @@ const native = m => globalThis.webkit.messageHandlers.mihrabNative.postMessage(m
 const info = await native({ op: 'info' });
 const say = t => native({ op: 'log', text: String(t).slice(0, 600) });
 say('origin ' + window.origin + ' secure=' + isSecureContext + ' idb=' + !!globalThis.indexedDB);
-for (const k of ['error', 'warn', 'info', 'log']) { const old = console[k].bind(console); console[k] = (...a) => { old(...a); const t = a.map(x => x?.stack || (typeof x === 'object' ? JSON.stringify(x) : x)).join(' '); if (k === 'error' || /responsive|same-origin iframe/i.test(t)) say('console.' + k + ' ' + t); }; }
-addEventListener('error', e => say('error ' + e.message + ' ' + (e.filename || ''))); addEventListener('unhandledrejection', e => say('rejection ' + (e.reason?.stack || e.reason)));
+for (const k of ['error', 'warn', 'info', 'log']) { const old = console[k].bind(console); console[k] = (...a) => { old(...a); const t = a.map(x => x?.stack ? x.message + ' ' + x.stack : typeof x === 'object' ? JSON.stringify(x) : x).join(' '); if (k === 'error' || /responsive|same-origin iframe/i.test(t)) say('console.' + k + ' ' + t); }; }
+addEventListener('error', e => say('error ' + e.message + ' ' + (e.filename || ''))); addEventListener('unhandledrejection', e => say('rejection ' + (e.reason?.message || e.reason) + ' ' + (e.reason?.stack || '')));
+if (info.stage !== 'store') fetch('https://mihrab.dev/favicon.ico', { mode: 'no-cors' }).then(() => say('FAIL offline: request left the app'), () => say('PASS offline'));
+globalThis.__mihrabSave = () => { const t = Date.now(); say('saving state, focus=' + document.hasFocus()); Promise.resolve(globalThis.__mihrabFlush?.()).then(() => say('state saved in ' + (Date.now() - t) + ' ms'), e => say('FAIL state save ' + e?.message)); };
 if (info.stage === 'store') { const t = setInterval(() => { const b = document.querySelector('.monaco-dialog-box .monaco-button'); if (b && /الوثوق/.test(b.textContent)) { clearInterval(t); say('trust dialog: ' + b.textContent); b.click(); } }, 500); }
 const filesPort = new MessageChannel(), testPort = new MessageChannel();
 const FILE_OPS = ['stat', 'list', 'read', 'write', 'mkdir', 'delete', 'rename', 'pick'];
 filesPort.port1.onmessage = async ({ data: { id, op, ...a } }) => { if (!FILE_OPS.includes(op)) return; try { filesPort.port1.postMessage({ id, ok: true, value: await native({ ...a, op }) }); } catch (e) { filesPort.port1.postMessage({ id, ok: false, value: e?.message || String(e) }); } };
 testPort.port1.onmessage = ({ data }) => { if (data.op === 'log') say(data.text); if (data.op === 'stage') testPort.port1.postMessage({ stage: info.stage }); };
 const builtin = n => ({ scheme: '${S}', authority: 'app', path: '/extensions/' + n });
-new MutationObserver((_, o) => { const e = document.querySelector('.monaco-workbench .part.editor'); if (e?.offsetWidth) { o.disconnect(); requestAnimationFrame(() => say('WORKBENCH ' + Math.round(Date.now() - info.launched) + ' ms dir=' + getComputedStyle(document.querySelector('.monaco-workbench')).direction)); } }).observe(document, { childList: true, subtree: true });`],
+new MutationObserver((_, o) => { const e = document.querySelector('.monaco-workbench .part.editor'); if (e?.offsetWidth) { o.disconnect(); requestAnimationFrame(() => say('WORKBENCH ' + Math.round(Date.now() - info.launched) + ' ms dir=' + getComputedStyle(document.querySelector('.monaco-workbench')).direction)); } }).observe(document, { childList: true, subtree: true });
+if (info.folder) new MutationObserver((_, o) => { if (document.querySelector('.explorer-folders-view .monaco-list-row')) { o.disconnect(); say('FILES ' + Math.round(Date.now() - info.launched) + ' ms'); } }).observe(document, { childList: true, subtree: true });`],
   [/webviewEndpoint: '[^']*'/, `messagePorts: new Map([['mihrab.mihrab-ios', filesPort.port2], ['mihrab.mihrab-spike-test', testPort.port2]]),
     additionalBuiltinExtensions: [builtin('mihrab-ios'), builtin('mihrab-spike-test')],
     webviewEndpoint: '${S}://{{uuid}}.webview/out/vs/workbench/contrib/webview/browser/pre/'`],
-  [/workspace: undefined,/, "workspace: info.folder ? { folderUri: URI.from({ scheme: 'mihrab-file', path: '/' + info.folder }) } : undefined,"],
+  [/workspace: undefined,/, "workspace: info.folder ? { folderUri: URI.from({ scheme: 'mihrab-file', authority: info.folder.id, path: '/' + info.folder.name }) } : undefined,"],
   [/const \{ create \} = await import/, 'const { create, URI } = await import'],
-  [/async open\(\) \{ return false; \}/, "async open(w) { if (w?.folderUri?.scheme !== 'mihrab-file') return false; setTimeout(() => location.reload(), 100); return true; }"],
+  [/async open\(\) \{ return false; \}/, "async open(w) { if (w?.folderUri?.scheme !== 'mihrab-file') return false; try { await native({ op: 'open', folder: w.folderUri.authority }); } catch { return false; } setTimeout(() => location.reload(), 100); return true; }"],
   [/label: '\$\(globe\) محراب في المتصفّح'/, "label: '$(device-mobile) محراب على آيفون'"],
   [/\n\s+capabilityNotice\(\);/, ""]]);
 edit("product.web.js", [[/"itemUrl": "https:\/\/open-vsx\.org\/vscode\/item",/, `$&\n    "resourceUrlTemplate": "https://open-vsx.org/vscode/unpkg/{publisher}/{name}/{version}/{path}",`],

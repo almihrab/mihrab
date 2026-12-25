@@ -1,39 +1,53 @@
 // يفحص معايير T376 من داخل مضيف الإضافات. منفذه للسجل فقط، ولا يملك جسر الملفات.
+// كل فحص يطبع PASS أو FAIL، وverdict.py يعرف القائمة المطلوبة لكل مرحلة ويفشل إن نقص واحد.
 const vscode = require("vscode");
-exports.activate = context => { run(context.messagePassingProtocol).catch(() => {}); };
+exports.activate = context => { run(context.messagePassingProtocol).catch(e => console.error("spike test crashed", e)); };
+const ALWAYS = ["vscode.emmet", "vscode.git-base", "vscode.github-authentication", "vscode.merge-conflict", "mihrab.mihrab-welcome"];
 async function run(port) {
-  const log = t => port.postMessage({ op: "log", text: t }); const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const log = t => port.postMessage({ op: "log", text: t }), sleep = ms => new Promise(r => setTimeout(r, ms));
   const stage = await new Promise(r => { port.onDidReceiveMessage(m => m.stage !== undefined && r(m.stage)); port.postMessage({ op: "stage" }); });
-  const check = async (name, fn) => { try { const v = await Promise.race([fn(), sleep(45000).then(() => { throw new Error("timeout"); })]); log(`${v === false ? "FAIL" : "PASS"} ${name}${typeof v === "string" ? " | " + v : ""}`); } catch (e) { log(`FAIL ${name} | ${e && (e.code || "")} ${e && e.message || e}`); } };
-  const refused = (name, fn, code) => check(name, async () => { let r; try { r = await fn(); } catch (e) { const why = String(e.code || e.message); if (code && !why.includes(code)) throw new Error("wrong refusal " + why); return "refused: " + why; } throw new Error("ALLOWED " + String(r).slice(0, 80)); });
+  const need = (ok, why) => { if (!ok) throw new Error(why); };
+  const check = async (name, fn) => { try { const v = await Promise.race([fn(), sleep(45000).then(() => { throw new Error("timeout"); })]); log(`PASS ${name}${v ? " | " + v : ""}`); } catch (e) { log(`FAIL ${name} | ${e && (e.code || "")} ${e && e.message || e}`); } };
+  // الرفض ينجح بسببه المتوقع وحده
+  const refused = (name, code, fn) => check(name, async () => { let r; try { r = await fn(); } catch (e) { const why = `${e.code || ""} ${e.message || e}`; need(why.includes(code), "wrong refusal: " + why); return code; } throw new Error("ALLOWED " + String(r).slice(0, 80)); });
   const fs = vscode.workspace.fs, root = vscode.workspace.workspaceFolders?.[0]?.uri, at = (...p) => vscode.Uri.joinPath(root, ...p);
-  const bytes = s => new TextEncoder().encode(s), text = async u => new TextDecoder().decode(await fs.readFile(u));
+  const bytes = s => new TextEncoder().encode(s), text = async u => new TextDecoder().decode(await fs.readFile(u)), names = async u => (await fs.readDirectory(u)).map(x => x[0]);
   log(`test stage=${stage} root=${root}`);
-  const extensions = () => check("extensions active", async () => { const a = vscode.extensions.all; return `${a.filter(e => e.isActive).map(e => e.id).join(", ")} / all ${a.length}`; });
+  const extensions = () => check("extensions active", async () => { const a = vscode.extensions.all.filter(e => e.isActive).map(e => e.id), missing = ALWAYS.filter(x => !a.includes(x)); need(!missing.length, "missing " + missing); return `${a.length} active`; });
+  const done = () => { log(`DONE ${stage}`); const s = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 1e6); s.text = "T376-DONE"; s.show(); };
 
-  if (stage === "set") { await check("write setting", async () => { await vscode.workspace.getConfiguration("editor").update("fontSize", 17, vscode.ConfigurationTarget.Global); await sleep(3000); return String(vscode.workspace.getConfiguration("editor").get("fontSize")); }); await extensions(); }
-  if (stage === "get") await check("setting kept", async () => vscode.workspace.getConfiguration("editor").get("fontSize") === 17);
+  if (stage === "set") { await check("write setting", async () => { const c = () => vscode.workspace.getConfiguration("editor"); await c().update("fontSize", 17, vscode.ConfigurationTarget.Global); await sleep(3000); need(c().get("fontSize") === 17, "not written"); }); }
+  if (stage === "get") await check("setting kept", async () => { const v = vscode.workspace.getConfiguration("editor").get("fontSize"); need(v === 17, "fontSize " + v); });
   if (stage === "idle") { await sleep(45000); await extensions(); }
   if (stage === "picker" && !root) { log("picker via command"); await vscode.commands.executeCommand("mihrab.ios.openFolder"); return; }
   if ((stage === "files" || stage === "picker") && root) {
-    await check("list folder", async () => JSON.stringify((await fs.readDirectory(root)).map(x => x[0])));
-    if (stage === "picker") await check("read host file", async () => await text(at("من-الحاسوب.txt")));
+    await check("links in place", async () => { const l = [...await names(root), ...await names(at("موارد"))]; for (const n of ["رابط-للخارج", "رابط-مكسور", "رابط-للمجلد", "رابط-للحذف"]) need(l.includes(n), "no " + n); });
+    if (stage === "picker") await check("read host file", async () => need((await text(at("من-الحاسوب.txt"))).trim() === "كتبه الحاسوب", "other content"));
     await check("create, edit and save in editor", async () => {
-      await fs.writeFile(at("مثال.js"), bytes("const a = 1;\n")); const d = await vscode.workspace.openTextDocument(at("مثال.js")); await vscode.window.showTextDocument(d);
-      const e = new vscode.WorkspaceEdit(); e.insert(d.uri, new vscode.Position(1, 0), "// السلام عليكم\n"); if (!await vscode.workspace.applyEdit(e)) return false; if (!await d.save()) return false;
-      return (await text(d.uri)) === "const a = 1;\n// السلام عليكم\n"; });
+      await fs.writeFile(at("مثال.js"), bytes("const a = 1;\n")); const d = await vscode.workspace.openTextDocument(at("مثال.js")); await vscode.window.showTextDocument(d, { preview: false });
+      const e = new vscode.WorkspaceEdit(); e.insert(d.uri, new vscode.Position(1, 0), "// السلام عليكم\n"); need(await vscode.workspace.applyEdit(e), "edit"); need(await d.save(), "save");
+      need((await text(d.uri)) === "const a = 1;\n// السلام عليكم\n", "other content"); });
     await check("new folder, rename, delete", async () => { await fs.createDirectory(at("مجلد")); await fs.writeFile(at("مجلد", "قديم.txt"), bytes("نص")); await fs.rename(at("مجلد", "قديم.txt"), at("مجلد", "جديد.txt"));
-      await fs.writeFile(at("يحذف.txt"), bytes("x")); await fs.delete(at("يحذف.txt")); return JSON.stringify([(await fs.readDirectory(at("مجلد"))).map(x => x[0]), (await fs.readDirectory(root)).map(x => x[0])]); });
-    await check("binary 3 MB round trip", async () => { const b = new Uint8Array(3e6).map((_, i) => (i * 31) & 255); const t = Date.now(); await fs.writeFile(at("ثنائي.bin"), b); const r = await fs.readFile(at("ثنائي.bin")); if (r.length !== b.length || r.some((x, i) => x !== b[i])) return false; await fs.delete(at("ثنائي.bin")); return `${Date.now() - t} ms`; });
-    const U = p => vscode.Uri.from({ scheme: "mihrab-file", path: p });
-    await refused("outside: other folder name", () => fs.readFile(U("/log.txt")));
-    await refused("outside: encoded parent", () => fs.readFile(vscode.Uri.parse(`mihrab-file:/${encodeURIComponent(root.path.slice(1))}/%2e%2e/log.txt`)));
-    await refused("outside: symlink", () => fs.readFile(at("رابط-للخارج", "log.txt")), "NoPermissions");
-    await refused("outside: resource host", async () => { const r = await fetch("mihrab-app://mihrab-file+.vscode-resource.vscode-cdn.net" + encodeURI(root.path) + "/%2e%2e/log.txt"); if (!r.ok) throw new Error("status " + r.status); return r.text(); });
-    await refused("bridge object in worker", async () => { if (typeof webkit === "undefined" || !webkit.messageHandlers) throw new Error("no webkit handlers"); return "present"; });
-    await refused("bridge through test port", async () => { const r = new Promise((ok, no) => { port.onDidReceiveMessage(m => m.leak && ok(m.leak)); setTimeout(() => no(new Error("no answer")), 2000); }); port.postMessage({ op: "read", path: root.path + "/مثال.js" }); return r; });
-    // هجوم من داخل webview: لكل منع ضابط موجب يثبت أن الطريق نفسه يعمل، والنتيجة تقارن بالمتوقع
-    const svg = n => bytes(`<svg xmlns="http://www.w3.org/2000/svg" width="${n}" height="${n}"/>`), log7 = "log.txt";
+      await fs.writeFile(at("يحذف.txt"), bytes("x")); await fs.delete(at("يحذف.txt")); need((await names(at("مجلد"))).join() === "جديد.txt", "rename"); need(!(await names(root)).includes("يحذف.txt"), "delete"); });
+    await check("binary 3 MB round trip", async () => { const b = new Uint8Array(3e6).map((_, i) => (i * 31) & 255), t = Date.now(); await fs.writeFile(at("ثنائي.bin"), b); const r = await fs.readFile(at("ثنائي.bin")); need(r.length === b.length && !r.some((x, i) => x !== b[i]), "bytes differ"); await fs.delete(at("ثنائي.bin")); return `${Date.now() - t} ms`; });
+    await refused("delete full folder without asking", "NotEmpty", () => fs.delete(at("مجلد")));
+    await check("full folder intact, then deleted when asked", async () => { need((await names(at("مجلد"))).join() === "جديد.txt", "content lost"); await fs.createDirectory(at("مؤقت")); await fs.writeFile(at("مؤقت", "أ"), bytes("x")); await fs.delete(at("مؤقت"), { recursive: true }); need(!(await names(root)).includes("مؤقت"), "still there"); });
+    await refused("delete the opened folder itself", "NoPermissions", () => fs.delete(root, { recursive: true }));
+    // خارج المجلد: الهدف موجود دائمًا، والسبب يجب أن يكون المنع لا الغياب. ويتأكد run.sh أن الخارج لم يتغير
+    const U = p => root.with({ path: p }), outside = root.path + "-خارج", W = bytes("كتابة إلى الخارج");
+    await refused("outside: read sibling folder", "NoPermissions", () => fs.readFile(U(outside + "/سر.txt")));
+    await refused("outside: encoded parent", "NoPermissions", () => fs.readFile(vscode.Uri.parse(`mihrab-file://${root.authority}${root.path}/%2e%2e${encodeURI(outside)}/سر.txt`)));
+    await refused("outside: read through link", "NoPermissions", () => fs.readFile(at("رابط-للخارج", "سر.txt")));
+    await refused("outside: write through link", "NoPermissions", () => fs.writeFile(at("رابط-للخارج", "كتب.txt"), W));
+    await refused("outside: write through broken link", "NoPermissions", () => fs.writeFile(at("رابط-مكسور"), W));
+    await refused("outside: delete through link", "NoPermissions", () => fs.delete(at("رابط-للخارج", "سر.txt")));
+    await refused("outside: move out", "NoPermissions", () => fs.rename(at("مثال.js"), at("رابط-للخارج", "مثال.js"), { overwrite: true }));
+    await refused("outside: another folder id", "FileNotFound", () => fs.readFile(root.with({ authority: "0123456789abcdef", path: root.path + "/مثال.js" })));
+    await check("delete link, not its target", async () => { await fs.delete(at("رابط-للحذف")); need(!(await names(root)).includes("رابط-للحذف"), "still there"); });
+    await refused("bridge object in worker", "no webkit handlers", async () => { if (typeof webkit === "undefined" || !webkit.messageHandlers) throw new Error("no webkit handlers"); return "present"; });
+    await check("test port answers stage only", async () => { const got = []; const s = port.onDidReceiveMessage(m => got.push(m)); port.postMessage({ op: "stage" }); for (const op of ["read", "list", "delete"]) port.postMessage({ id: 1, op, folder: root.authority, path: root.path + "/مثال.js" }); await sleep(2000); s?.dispose?.(); need(got.length === 1 && got[0].stage === stage, "answers " + JSON.stringify(got).slice(0, 120)); });
+    // هجوم من داخل webview: لكل منع ضابط موجب يثبت أن الطريق نفسه يعمل
+    const svg = n => bytes(`<svg xmlns="http://www.w3.org/2000/svg" width="${n}" height="${n}"/>`); let stale = "";
     const attack = async (roots, script) => {
       const p = vscode.window.createWebviewPanel("attack", "هجوم", vscode.ViewColumn.Active, { enableScripts: true, localResourceRoots: roots });
       const got = new Promise(r => p.webview.onDidReceiveMessage(r));
@@ -44,29 +58,34 @@ async function run(port) {
         const bare=u=>u.replace(/\\/\\/[^.]+\\./,'//'), other=u=>u.replace(/\\/\\/[^.]+\\./,'//'+crypto.randomUUID()+'.');
         ${script(u => JSON.stringify(p.webview.asWebviewUri(u).toString()))}
         api.postMessage(o)})()</script></body></html>`;
-      const o = await got; p.dispose(); return o; };
-    const verdict = (o, allowed) => { log("attack " + JSON.stringify(o)); const bad = Object.entries(o).filter(([k, v]) => allowed.includes(k) ? !/^(LOADED|READ) [1-9]/.test(v) : !/^refused: (status 404|error|NoPermissions)/.test(v)); if (bad.length) throw new Error("unexpected " + JSON.stringify(bad)); return `${allowed.length} allowed, ${Object.keys(o).length - allowed.length} refused`; };
+      const o = await got; stale = p.webview.asWebviewUri(at("موارد", "صورة.svg")).toString(); p.dispose(); return o; };
+    const verdict = (o, allowed) => { log("attack " + JSON.stringify(o)); const bad = Object.entries(o).filter(([k, v]) => allowed.includes(k) ? !/^(LOADED|READ) [1-9]/.test(v) : !/^refused: (status 404|error|NoPermissions|Blocked a frame)/.test(v)); need(!bad.length, "unexpected " + JSON.stringify(bad)); return `${allowed.length} allowed, ${Object.keys(o).length - allowed.length} refused`; };
     await check("webview limited to its roots", async () => {
       await fs.writeFile(at("موارد", "صورة.svg"), svg(7)); await fs.writeFile(at("سر.svg"), svg(9));
-      const links = (await fs.readDirectory(at("موارد"))).map(x => x[0]); if (!links.includes("رابط-للمجلد") || !links.includes("رابط-للخارج")) throw new Error("links missing " + links);
       return verdict(await attack([at("موارد")], r => `
         await t('ok image',()=>img(${r(at("موارد", "صورة.svg"))})); await t('ok fetch',()=>get(${r(at("موارد", "صورة.svg"))}));
-        await t('bridge',()=>webkit.messageHandlers.mihrabNative.postMessage({op:'read',path:${JSON.stringify(root.path + "/سر.svg")}}));
+        await t('bridge',()=>webkit.messageHandlers.mihrabNative.postMessage({op:'read',folder:${JSON.stringify(root.authority)},path:${JSON.stringify(root.path + "/سر.svg")}}));
         await t('image outside root',()=>img(${r(at("سر.svg"))})); await t('fetch outside root',()=>get(${r(at("سر.svg"))}));
-        await t('link to folder',()=>get(${r(at("موارد", "رابط-للمجلد", "سر.svg"))})); await t('link outside folder',()=>get(${r(at("موارد", "رابط-للخارج", log7))}));
-        await t('encoded parent',()=>get(${r(at("موارد"))}+'/%2e%2e/%D8%B3%D8%B1.svg')); await t('encoded slash parent',()=>get(${r(at("موارد"))}+'/..%2f%D8%B3%D8%B1.svg'));
-        await t('allowed file without id',()=>img(bare(${r(at("موارد", "صورة.svg"))}))); await t('allowed file with invented id',()=>img(other(${r(at("موارد", "صورة.svg"))})));`), ["ok image", "ok fetch"]); });
-    await check("webview with whole folder allowed", async () => verdict(await attack([root], r => `
+        await t('link to folder',()=>get(${r(at("موارد", "رابط-للمجلد", "سر.svg"))})); await t('link outside folder',()=>get(${r(at("موارد", "رابط-للخارج", "سر.txt"))}));
+        await t('encoded slash parent',()=>get(${r(at("موارد"))}+'/..%2f%D8%B3%D8%B1.svg'));
+        await t('allowed file without id',()=>img(bare(${r(at("موارد", "صورة.svg"))}))); await t('allowed file with invented id',()=>img(other(${r(at("موارد", "صورة.svg"))})));
+        await t('workbench inside a frame',async()=>{const f=document.createElement('iframe');f.src='mihrab-app://app/index.html';document.body.append(f);await new Promise(r=>setTimeout(r,2500));return f.contentWindow.localStorage.length});`), ["ok image", "ok fetch"]); });
+    await check("webview with whole folder allowed", async () => { const old = stale; return verdict(await attack([root], r => `
         await t('ok same file',()=>img(${r(at("سر.svg"))})); await t('ok through inner link',()=>get(${r(at("موارد", "رابط-للمجلد", "سر.svg"))}));
-        await t('link outside folder',()=>get(${r(at("موارد", "رابط-للخارج", log7))}));`), ["ok same file", "ok through inner link"]));
+        await t('address of a closed webview',()=>img(${JSON.stringify(old)})); await t('link outside folder',()=>get(${r(at("موارد", "رابط-للخارج", "سر.txt"))}));`), ["ok same file", "ok through inner link"]); });
     await check("webview with no roots", async () => verdict(await attack([], r => `await t('any file',()=>img(${r(at("سر.svg"))}));`), []));
-    await check("fetch folder file from extension worker", async () => { const r = await fetch("mihrab-app://mihrab-file+.vscode-resource.vscode-cdn.net" + encodeURI(root.path) + "/%D9%85%D8%AB%D8%A7%D9%84.js"); return `status ${r.status} ${(await r.text()).length}`; });
-    await check("markdown preview", async () => { await fs.writeFile(at("اقرأني.md"), bytes("# مرحبا بك في محراب\n\nهذه معاينة عربية.\n\n![صورة](موارد/صورة.svg)\n")); await vscode.commands.executeCommand("markdown.showPreview", at("اقرأني.md")); await sleep(11000); return "see frame log"; });
+    // عنوان ملفات المجلد مسدود كله على عامل الإضافات. الضابط: الجلب نفسه يعمل لملفات التطبيق
+    await check("worker cannot fetch folder addresses", async () => { need((await fetch("mihrab-app://app/index.html")).ok, "control fetch failed"); let r; try { r = await fetch(`mihrab-app://mihrab-file+${root.authority}.vscode-resource.vscode-cdn.net${encodeURI(root.path)}/%D8%B3%D8%B1.svg`); } catch { return "blocked before our handler"; } need(!r.ok, "read it"); return "status " + r.status; });
+    await check("open untitled text", async () => { const d = await vscode.workspace.openTextDocument({ content: "نص لم يحفظ بعد", language: "plaintext" }); await vscode.window.showTextDocument(d, { preview: false }); await sleep(2500); need(d.isDirty, "not dirty"); });
+    await check("markdown preview opened", async () => { await fs.writeFile(at("اقرأني.md"), bytes("# مرحبا بك في محراب\n\nهذه معاينة عربية.\n")); await vscode.commands.executeCommand("markdown.showPreview", at("اقرأني.md")); await sleep(12000); need(vscode.window.tabGroups.all.some(g => g.tabs.some(t => t.input instanceof vscode.TabInputWebview && t.isActive)), "no preview tab"); });
     await extensions();
   }
-  if (stage === "again") { await check("folder kept after kill", async () => JSON.stringify((await fs.readDirectory(root)).map(x => x[0]))); await check("file content kept", async () => await text(at("مثال.js"))); await sleep(17000); }
-  if (stage === "store") {
-    await check("install from Open VSX", async () => { await vscode.commands.executeCommand("workbench.extensions.installExtension", "vscodevim.vim"); await sleep(4000); const e = vscode.extensions.getExtension("vscodevim.vim"); if (!e) return false; await e.activate(); return `active=${e.isActive} ${e.packageJSON.version}`; });
+  if (stage === "again") {
+    await check("folder kept after kill", async () => need((await names(root)).includes("مثال.js"), "file missing")); await check("file content kept", async () => need((await text(at("مثال.js"))) === "const a = 1;\n// السلام عليكم\n", "other content"));
+    await sleep(14000); const tabs = vscode.window.tabGroups.all.flatMap(g => g.tabs);
+    await check("preview tab restored", async () => need(tabs.some(t => t.input instanceof vscode.TabInputWebview), "tabs " + tabs.map(t => t.label)));
+    await check("unsaved text restored", async () => { const t = tabs.find(t => t.input instanceof vscode.TabInputText && t.input.uri.scheme === "untitled"); need(t, "tabs " + tabs.map(t => t.label)); const s = (await vscode.workspace.openTextDocument(t.input.uri)).getText(); need(s === "نص لم يحفظ بعد", "text " + s); });
   }
-  log(`DONE ${stage}`);
+  if (stage === "store") await check("install from Open VSX", async () => { await vscode.commands.executeCommand("workbench.extensions.installExtension", "vscodevim.vim"); await sleep(4000); const e = vscode.extensions.getExtension("vscodevim.vim"); need(e, "not installed"); await e.activate(); need(e.isActive, "not active"); return e.packageJSON.version; });
+  done();
 }

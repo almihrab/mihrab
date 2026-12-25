@@ -3,7 +3,13 @@ import UIKit
 import WebKit
 
 let appScheme = "mihrab-app"
-let launchedAt = Date().timeIntervalSince1970 * 1000
+/// بدء العملية من النظام، لا أول سطر في السجل.
+let launchedAt: Double = {
+    var i = kinfo_proc(), n = MemoryLayout<kinfo_proc>.stride, mib = [CTL_KERN, KERN_PROC, KERN_PROC_PID, getpid()]
+    guard sysctl(&mib, 4, &i, &n, nil, 0) == 0 else { return Date().timeIntervalSince1970 * 1000 }
+    let t = i.kp_proc.p_starttime
+    return Double(t.tv_sec) * 1000 + Double(t.tv_usec) / 1000
+}()
 let stage = UserDefaults.standard.string(forKey: "stage") ?? ""
 let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
 
@@ -32,9 +38,12 @@ final class EditorController: UIViewController, WKNavigationDelegate, WKScriptMe
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        for n in [UIApplication.willResignActiveNotification, UIApplication.didEnterBackgroundNotification] { NotificationCenter.default.addObserver(self, selector: #selector(saveState), name: n, object: nil) }
         view.backgroundColor = UIColor(red: 0.05, green: 0.09, blue: 0.11, alpha: 1)
-        Log.line("start iOS \(UIDevice.current.systemVersion) root=\(files.rootName ?? "-") source=\(files.rootSource)")
+        Log.line("start iOS \(UIDevice.current.systemVersion)")
         let c = WKWebViewConfiguration()
+        // الورشة تعرف سفاري من هذا الاسم، وتشغل به معالجات خاصة به
+        c.applicationNameForUserAgent = "Version/\(ProcessInfo.processInfo.operatingSystemVersion.majorVersion).0 Mobile/15E148 Safari/604.1"
         c.setURLSchemeHandler(BundleSchemeHandler(files: files), forURLScheme: appScheme)
         files.presenter = self
         c.userContentController.addScriptMessageHandler(files, contentWorld: .page, name: "mihrabNative")
@@ -44,7 +53,7 @@ final class EditorController: UIViewController, WKNavigationDelegate, WKScriptMe
         for (const t of [4000, 9000, 15000]) setTimeout(() => {
           if (window === top) return;
           const ext = performance.getEntriesByType('resource').map(e => e.name).filter(n => /^https?:/.test(n));
-          webkit.messageHandlers.probe.postMessage(JSON.stringify({ at: t, url: location.href.slice(0, 90), text: (document.body?.innerText || '').slice(0, 160), dir: document.body ? getComputedStyle(document.body).direction : '', css: document.styleSheets.length, js: performance.getEntriesByType('resource').map(e => e.name).filter(n => /\\.js/.test(n)).map(n => n.split('/').pop().slice(0, 30)), ext }));
+          webkit.messageHandlers.probe.postMessage(JSON.stringify({ at: t, url: location.href.slice(0, 90), text: (document.body?.innerText || '').slice(0, 160), dir: document.body ? getComputedStyle(document.body).direction : '', size: innerWidth + "x" + innerHeight, ext }));
         }, t);
         """, injectionTime: .atDocumentStart, forMainFrameOnly: false, in: .defaultClient))
         let start = { [self] in
@@ -70,7 +79,29 @@ final class EditorController: UIViewController, WKNavigationDelegate, WKScriptMe
         }
     }
 
-    func userContentController(_ u: WKUserContentController, didReceive m: WKScriptMessage) { Log.line("frame \(m.body)") }
+    func userContentController(_ u: WKUserContentController, didReceive m: WKScriptMessage) {
+        Log.line("frame \(m.body)")
+        if let t = m.body as? String, t.contains("مرحبا بك في محراب"), t.contains(#""at":9000"#) { measurePreview() }
+    }
+    /// هل رسمت المعاينة فعلًا؟ يعد البكسلات التي تخالف الخلفية في منطقة المحرر، لأن النص قد يوجد في الصفحة ولا يظهر.
+    private func measurePreview() {
+        web.evaluateJavaScript("(()=>{const r=document.querySelector('.part.editor .editor-group-container.active .editor-container')?.getBoundingClientRect();return r?[r.x,r.y,r.width,r.height]:[]})()") { [self] r, _ in
+            guard let q = r as? [Double], q.count == 4, q[2] > 40, q[3] > 40 else { Log.line("PREVIEW drawn=0 no editor area"); return }
+            let c = WKSnapshotConfiguration(); c.rect = CGRect(x: q[0] + 12, y: q[1] + 8, width: q[2] - 24, height: q[3] - 24)
+            web.takeSnapshot(with: c) { image, error in
+                guard let g = image?.cgImage else { Log.line("PREVIEW drawn=0 \(String(describing: error))"); return }
+                let w = g.width, h = g.height; var px = [UInt8](repeating: 0, count: w * h)
+                px.withUnsafeMutableBytes { CGContext(data: $0.baseAddress, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue)?.draw(g, in: CGRect(x: 0, y: 0, width: w, height: h)) }
+                Log.line("PREVIEW drawn=\(px.filter { abs(Int($0) - Int(px[0])) > 60 }.count) of \(px.count)")
+            }
+        }
+    }
+    /// يحفظ ما هو مفتوح قبل الخلفية، لأن الورشة لا تحفظ عندها.
+    @objc private func saveState() {
+        let work = UIApplication.shared.beginBackgroundTask(withName: "state")
+        web?.evaluateJavaScript("globalThis.__mihrabSave?.(); 0")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 4) { UIApplication.shared.endBackgroundTask(work) }
+    }
     func webView(_ w: WKWebView, didFail n: WKNavigation!, withError e: Error) { Log.line("nav fail \(e)") }
     func webView(_ w: WKWebView, didFailProvisionalNavigation n: WKNavigation!, withError e: Error) { Log.line("nav fail \(e)") }
     func webViewWebContentProcessDidTerminate(_ w: WKWebView) { Log.line("web process died"); w.reload() }
@@ -89,22 +120,18 @@ final class BundleSchemeHandler: NSObject, WKURLSchemeHandler {
     func webView(_ w: WKWebView, start task: WKURLSchemeTask) {
         let id = ObjectIdentifier(task); live.insert(id)
         let url = task.request.url!, host = url.host(percentEncoded: false) ?? ""
-        // ملف من المجلد المفتوح: لا يخدم إلا لـwebview معروف، وداخل جذوره التي تقولها الورشة الآن
-        if host.contains("mihrab-file+") {
-            let mark = ".mihrab-file+.vscode-resource.vscode-cdn.net"
-            let handle = host.hasSuffix(mark) ? String(host.dropLast(mark.count)) : ""
-            // معرف سليم الشكل فقط، لأنه يدخل في نص الشيفرة. والدالة القديمة لأن الحديثة تطلب libswiftWebKit، وهي غائبة في iOS 18.5
-            guard UUID(uuidString: handle) != nil else { answer(task, id, url) { nil }; return }
-            w.evaluateJavaScript("(globalThis.__mihrabWebviews?.get('\(handle)')?.contentOptions?.localResourceRoots ?? []).filter(r => r.scheme === 'mihrab-file').map(r => r.path)") { [self] r, _ in
-                let roots = r as? [String] ?? []
-                answer(task, id, url) { [files] in try? files.resolve(url.path(percentEncoded: false), within: roots) }
-            }
-        } else { answer(task, id, url) { [self] in locate(url) } }
+        guard host.contains("mihrab-file+") else { answer(task, id, url) { [self] in locate(url).flatMap { try? Data(contentsOf: $0, options: .mappedIfSafe) } }; return }
+        // ملف من المجلد المفتوح: <معرف webview>.mihrab-file+<معرف المجلد>. لا يخدم إلا داخل الجذور التي تقولها الورشة الآن.
+        // الشكل مقيد لأن القيمتين تدخلان في نص الشيفرة. والدالة القديمة لأن الحديثة تطلب libswiftWebKit، وهي غائبة في iOS 18.5
+        guard let m = host.wholeMatch(of: #/([0-9a-fA-F-]{36})\.mihrab-file\+([0-9a-z]+)\.vscode-resource\.vscode-cdn\.net/#), let g = files.folder, g.id == m.2 else { answer(task, id, url) { nil }; return }
+        w.evaluateJavaScript("(globalThis.__mihrabWebviews?.get('\(m.1)')?.contentOptions?.localResourceRoots ?? []).filter(r => r.scheme === 'mihrab-file' && r.authority === '\(m.2)').map(r => r.path)") { [self] r, _ in
+            let roots = r as? [String] ?? []
+            answer(task, id, url) { (try? g.target(url.path(percentEncoded: false), within: roots)).flatMap { try? PathGuard.read($0) } }
+        }
     }
-    private func answer(_ task: WKURLSchemeTask, _ id: ObjectIdentifier, _ url: URL, _ find: @escaping () -> URL?) {
+    private func answer(_ task: WKURLSchemeTask, _ id: ObjectIdentifier, _ url: URL, _ load: @escaping () -> Data?) {
         queue.async { [self] in
-            let file = find()
-            let data = file.flatMap { try? Data(contentsOf: $0, options: .mappedIfSafe) }
+            let data = load()
             DispatchQueue.main.async { [self] in
                 guard live.remove(id) != nil else { return }
                 if url.host() == "app", ["index.html", "boot.js", "workbench.web.main.internal.js"].contains(url.lastPathComponent) { Log.line("served \(url.lastPathComponent)") }
