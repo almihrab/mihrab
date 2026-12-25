@@ -61,11 +61,76 @@
     "why": "[T150] الأرشيفُ بلا الأداة التي تذكرها رسالتُه."
   },
   {
+    "id": "t153-hard-link",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "platform": "linux",
+    "file": "build/package_assets.sh",
+    "old": "flags=rh;",
+    "new": "flags=r;",
+    "expect": "ورابطٌ صلبٌ هدفُه",
+    "why": "[T153] هدفُ الرابط الصلب بلا المجلّد: لا يُفكّ الأرشيف."
+  },
+  {
+    "id": "t153-link-target",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "platform": "linux",
+    "file": "build/package_assets.sh",
+    "old": "flags=rh;",
+    "new": "flags=rhs;",
+    "expect": "وهدفُه كما هو",
+    "why": "[T153] هدفُ رابطٍ رمزيٍّ يبدأ بنقطةٍ يُستبدل: رابطٌ مكسورٌ في كلّ أرشيف."
+  },
+  {
+    "id": "t153-name-unchecked",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "build/package_assets.sh",
+    "old": "  [[ \"$3\" =~ ^[a-z0-9-]+$ ]] ||",
+    "new": "  true ||",
+    "expect": "واسمُ مجلّدٍ فيه",
+    "why": "[T153] اسمٌ فيه ‎|‎ يغيّر نمطَ ‎--transform‎."
+  },
+  {
+    "id": "t153-stage-mode",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "platform": "linux",
+    "file": "build/package_assets.sh",
+    "old": " && chmod 755 \"$2\" ||",
+    "new": " ||",
+    "expect": "والنسخةُ نفسُها ‏755",
+    "why": "[T153] مجلّدُ الأعلى بأذونات الشجرة: 700 لا يدخله حسابُك في ‎/opt‎."
+  },
+  {
+    "id": "t153-verify-mode",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "platform": "linux",
+    "file": "build/package_assets.sh",
+    "old": "  [[ \"$line\" == \"drwxr-xr-x 0/0 \"* ]] \\\n",
+    "new": "  true \\\n",
+    "expect": "مجلّدَ أعلى ليس 755",
+    "why": "[T153] أرشيفٌ مجلّدُه 700 يُنشر."
+  },
+  {
+    "id": "t153-verify-outside",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "platform": "linux",
+    "file": "build/package_assets.sh",
+    "old": "'index($0, t) != 1'",
+    "new": "'0'",
+    "expect": "ويرفض عضوًا خارجَ المجلّد",
+    "why": "[T153] ملفٌّ خارجَ مجلّد الأعلى يُنشر: يقع في مجلّد التنزيلات."
+  },
+  {
     "id": "tar01-branch-raw-tar",
     "guardFile": "tests/static/test_linux_tar.py",
     "guard": "python tests/static/test_linux_tar.py",
     "file": "build/package_assets.sh",
-    "old": "    pack_linux_tar \"$TAR_STAGE\" \"$DIST/$STEM-linux-$VSCODE_ARCH-tar.tar.gz\"\n",
+    "old": "    pack_linux_tar \"$TAR_STAGE\" \"$DIST/$STEM-linux-$VSCODE_ARCH-tar.tar.gz\" \"mihrab-linux-$VSCODE_ARCH\"\n",
     "new": "    tar -C \"$TAR_STAGE\" -czf \"$DIST/$STEM-linux-$VSCODE_ARCH-tar.tar.gz\" .\n",
     "expect": "الفرعُ: يصيّر الفحصَ",
     "why": "[TAR-01] الفرعُ يعود إلى أمر tar القديم فيتجاوز الدالّةَ المقيسة."
@@ -95,10 +160,10 @@
     "guardFile": "tests/static/test_linux_tar.py",
     "guard": "python tests/static/test_linux_tar.py",
     "file": "build/package_assets.sh",
-    "old": "  find -H \"$1\" -mindepth 1 -maxdepth 1 -printf '%P\\0' | LC_ALL=C",
-    "new": "  printf '.\\0' | LC_ALL=C",
-    "expect": "لا عضوَ `.`",
-    "why": "[TAR-01] عضوُ `./` يعود: فكٌّ بالمدير في المجلّد الشخصيّ يغيّر مالكَه ويقفله على صاحبه."
+    "old": " --transform=\"flags=rh;s|^\\.|$3|\"",
+    "new": "",
+    "expect": "‏[T153] كلُّ عضوٍ تحت مجلّدٍ واحد",
+    "why": "[TAR-01، T153] الأعضاءُ في الأعلى بـ`./`: فكٌّ بالمدير في المجلّد الشخصيّ يغيّر مالكَه ويقفله على صاحبه، والملفّاتُ تتبعثر حيث فُكّ."
   },
   {
     "id": "tar01-empty-ok",
@@ -115,30 +180,20 @@
     "guardFile": "tests/static/test_linux_tar.py",
     "guard": "python tests/static/test_linux_tar.py",
     "file": "build/package_assets.sh",
-    "old": "--null -T - -czf \"$2\"\n}",
-    "new": "--null -T - -czf \"$2\" || true\n}",
+    "old": "-czf \"$2\" .\n}",
+    "new": "-czf \"$2\" . || true\n}",
     "expect": "أرشيفٌ لا يُكتب ⇐ خروجٌ بخطأ",
     "why": "[TAR-01] أرشيفٌ لم يُكتب لا يُسقط التغليف: الإصدارُ يُنشر بلا أرشيفٍ أو بنصفه."
-  },
-  {
-    "id": "tar01-maxdepth",
-    "guardFile": "tests/static/test_linux_tar.py",
-    "guard": "python tests/static/test_linux_tar.py",
-    "file": "build/package_assets.sh",
-    "old": "-mindepth 1 -maxdepth 1 -printf",
-    "new": "-mindepth 1 -maxdepth 2 -printf",
-    "expect": "لا عضوَ مكرَّر",
-    "why": "[TAR-01] أعضاءٌ مكرّرة: المجلّدُ وما تحته معًا."
   },
   {
     "id": "tar01-no-H",
     "guardFile": "tests/static/test_linux_tar.py",
     "guard": "python tests/static/test_linux_tar.py",
     "file": "build/package_assets.sh",
-    "old": "  find -H \"$1\" -mindepth 1 -maxdepth 1 -printf",
-    "new": "  find \"$1\" -mindepth 1 -maxdepth 1 -printf",
+    "old": "\"$(find -H \"$1\" -mindepth 1 -maxdepth 1 -print -quit)\"",
+    "new": "\"$(find \"$1\" -mindepth 1 -maxdepth 1 -print -quit)\"",
     "expect": "يُؤرشَف كاملًا لا فارغًا",
-    "why": "[TAR-01] مجلّدٌ مربوطٌ رمزيًّا يعطي أرشيفًا فارغًا بخروجٍ سليم: إصدارٌ يُنشر بلا محراب."
+    "why": "[TAR-01] شجرةٌ هي رابطٌ رمزيّ تُحسب فارغةً: التغليفُ يقف بلا سبب."
   },
   {
     "id": "tar01-no-mode-gow",
@@ -181,22 +236,12 @@
     "why": "[TAR-01] لا يُقاس أنّ ‎$OUT/bin/mihrab‎ بقي: كتابةٌ عبر الرابط الصلب تُدخل الفحصَ في deb وrpm بصمت."
   },
   {
-    "id": "tar01-no-sort",
-    "guardFile": "tests/static/test_linux_tar.py",
-    "guard": "python tests/static/test_linux_tar.py",
-    "file": "build/package_assets.sh",
-    "old": " | LC_ALL=C sort -z \\\n    | tar",
-    "new": " \\\n    | tar",
-    "expect": "بترتيب البايتات (المخفيُّ",
-    "why": "[TAR-01] ترتيبُ أعلى الأرشيف يتبع نظامَ ملفّات العدّاء: أرشيفان من شجرةٍ واحدةٍ يختلفان."
-  },
-  {
     "id": "tar01-no-sort-name",
     "guardFile": "tests/static/test_linux_tar.py",
     "guard": "python tests/static/test_linux_tar.py",
     "file": "build/package_assets.sh",
-    "old": "--mode=go-w --sort=name --null",
-    "new": "--mode=go-w --null",
+    "old": "--mode=go-w --sort=name --transform",
+    "new": "--mode=go-w --transform",
     "expect": "وما تحت الأعلى بترتيب البايتات",
     "why": "[TAR-01] ما تحت الأعلى بترتيب نظام ملفّات العدّاء: الأرشيفُ غيرُ ثابت."
   },
@@ -205,8 +250,8 @@
     "guardFile": "tests/static/test_linux_tar.py",
     "guard": "python tests/static/test_linux_tar.py",
     "file": "build/package_assets.sh",
-    "old": "    pack_linux_tar \"$TAR_STAGE\" \"$DIST/$STEM-linux-$VSCODE_ARCH-tar.tar.gz\"\n",
-    "new": "    pack_linux_tar \"$OUT\" \"$DIST/$STEM-linux-$VSCODE_ARCH-tar.tar.gz\"\n",
+    "old": "    pack_linux_tar \"$TAR_STAGE\" \"$DIST/$STEM-linux-$VSCODE_ARCH-tar.tar.gz\" \"mihrab-linux-$VSCODE_ARCH\"\n",
+    "new": "    pack_linux_tar \"$OUT\" \"$DIST/$STEM-linux-$VSCODE_ARCH-tar.tar.gz\" \"mihrab-linux-$VSCODE_ARCH\"\n",
     "expect": "الفرعُ: يصيّر الفحصَ",
     "why": "[TAR-01] الأرشيفُ من `$OUT` لا من النسخة: ‏bin/mihrab فيه بلا فحص الحاجز."
   },
@@ -272,16 +317,6 @@
     "why": "[T238] الأرشيفُ بلا «اقرأني.txt»."
   },
   {
-    "id": "tar01-sort-locale",
-    "guardFile": "tests/static/test_linux_tar.py",
-    "guard": "python tests/static/test_linux_tar.py",
-    "file": "build/package_assets.sh",
-    "old": "| LC_ALL=C sort -z",
-    "new": "| sort -z",
-    "expect": "بالبايتات أيًّا كانت لغةُ العدّاء",
-    "why": "[TAR-01] الترتيبُ بلغة العدّاء: عدّاءٌ بلغةٍ أخرى يرتّب الأعلى بغير البايتات."
-  },
-  {
     "id": "tar01-stage-anchor-indent",
     "guardFile": "tests/static/test_linux_tar.py",
     "guard": "python tests/static/test_linux_tar.py",
@@ -327,8 +362,8 @@
     "guardFile": "tests/static/test_linux_tar.py",
     "guard": "python tests/static/test_linux_tar.py",
     "file": "build/package_assets.sh",
-    "old": "mkdir \"$2\" && cp -al \"$1/.\" \"$2/\" || return 1",
-    "new": "mkdir \"$2\" && cp -a \"$1/.\" \"$2/\" || return 1",
+    "old": "cp -al \"$1/.\" \"$2/\" && chmod",
+    "new": "cp -a \"$1/.\" \"$2/\" && chmod",
     "expect": "روابطُ صلبةٌ إلى الشجرة",
     "why": "[TAR-01] نسخٌ كاملٌ لمئات الميغابايتات بدل الروابط."
   },
@@ -418,7 +453,7 @@
     "guardFile": "tests/static/test_linux_tar.py",
     "guard": "python tests/static/test_linux_tar.py",
     "file": "build/package_assets.sh",
-    "old": "    verify_linux_tar \"$DIST/$STEM-linux-$VSCODE_ARCH-tar.tar.gz\"\n",
+    "old": "    verify_linux_tar \"$DIST/$STEM-linux-$VSCODE_ARCH-tar.tar.gz\" \"mihrab-linux-$VSCODE_ARCH\"\n",
     "new": "",
     "expect": "الفرعُ: يصيّر الفحصَ",
     "why": "[TAR-01] الفحصُ معرَّفٌ ولا يُنادى: البتُّ الساقطُ لا يُرى."
@@ -598,6 +633,36 @@
     "new": "",
     "expect": "يُزال إذنُ",
     "why": "[T150] إزالةُ التثبيت تترك إذنَ الأداة في ‎/etc/apparmor.d‎."
+  },
+  {
+    "id": "t153-page-no-transform",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "site/sitegen/pages.py",
+    "old": "        \"  --transform='s|^mihrab-linux-[^/]*|.|' \\\\\",\n",
+    "new": "",
+    "expect": "بلا مجلّد الأعلى",
+    "why": "[T153] ‎/opt/mihrab/mihrab-linux-x64/bin/mihrab‎ بدل ‎/opt/mihrab/bin/mihrab‎: أمرُ التشغيل لا يجد شيئًا."
+  },
+  {
+    "id": "t153-page-no-update",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "site/sitegen/pages.py",
+    "old": "TAR_FIX_UPDATE = 'tar --strip-components=1 -xzf",
+    "new": "TAR_FIX_UPDATE = 'tar -xzf",
+    "expect": "ثمّ أمرُ الإصدار الأحدث",
+    "why": "[T153] يُفكّ الجديدُ داخلَ القديم."
+  },
+  {
+    "id": "t153-page-strip",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "site/sitegen/pages.py",
+    "old": "--transform='s|^mihrab-linux-[^/]*|.|'",
+    "new": "--strip-components=1",
+    "expect": "المنشورُ 1.143.18660",
+    "why": "[T153] يُسقط من أرشيفٍ أعضاؤه بلا `./` أعلاه كلَّه."
   },
   {
     "id": "t154-easy-not-paragraph",

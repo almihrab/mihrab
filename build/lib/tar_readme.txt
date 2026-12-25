@@ -16,6 +16,7 @@ bin/mihrab يفتحه نصًّا في «الملفّات».
   sudo rm -rf /opt/mihrab.new &&
   sudo mkdir -m 755 /opt/mihrab.new &&
   sudo tar --no-same-owner -C /opt/mihrab.new \
+    --transform='s|^mihrab-linux-[^/]*|.|' \
     -xzf {{tar}} &&
   sudo rm -rf /opt/mihrab && sudo mv /opt/mihrab.new /opt/mihrab
 
@@ -32,9 +33,16 @@ bin/mihrab يفتحه نصًّا في «الملفّات».
 
 ثمّ شغّله كما في أوّل هذا الملفّ. تكتب الأداةُ لمحراب في هذا المسار ملفَّ AppArmor يسمح له بوسيلة
 الحماية التي يعتمد عليها. والإذنُ لهذا المسار لا لمحراب نفسِه: ما وُضع مكانَه بعدُ ناله، وما يشغّله
-محرابٌ (كطرفيّته وإضافاته) يناله كذلك، كما كان لكلّ برنامجٍ على أوبنتو 22.04. وللإصدار الأحدث فُكَّه
-في المجلّد نفسِه: يبقى الإذنُ ولا تحتاج الأداةَ ثانيةً. وقبل حذف المجلّد أو نقله أزِل إذنَه بهذا، ثمّ
-شغّل الأداةَ من مكانه الجديد إن نقلتَه:
+محرابٌ (كطرفيّته وإضافاته) يناله كذلك، كما كان لكلّ برنامجٍ على أوبنتو 22.04.
+
+وللإصدار الأحدث أغلق محرابًا، ثمّ شغّل هذا من هذا المجلّد، وضع اسمَ الأرشيف الجديد في التنزيلات مكانَ
+NEW-ARCHIVE.tar.gz. فيحلّ الجديدُ محلَّ القديم هنا ويبقى الإذن:
+
+  tar --strip-components=1 -xzf "$(xdg-user-dir DOWNLOAD)/NEW-ARCHIVE.tar.gz"
+
+أمّا فكُّه بالفأرة فيضعه في مجلّدٍ جديدٍ باسم الإصدار: أزِل إذنَ هذا المجلّد، ثمّ شغّل الأداةَ في الجديد.
+
+وقبل حذف المجلّد أو نقله أزِل إذنَه بهذا، ثمّ شغّل الأداةَ من مكانه الجديد إن نقلتَه:
 
   ./mihrab-sandbox-fix --remove
 
@@ -60,15 +68,27 @@ and type your password when asked. Then run /opt/mihrab/bin/mihrab. The same com
 release, and also fixes the "nosuid" case: /opt is on the system disk. Or install the deb or rpm instead:
 then you need none of this.
 
-Or keep it in this folder: run the first command below in a terminal here and type your account password
-when asked, then run Mihrab as at the top of this file. The tool writes an AppArmor profile that lets
-Mihrab at this path use the sandbox it relies on. The permission is for the path, not for Mihrab: anything
-later put in its place gets it, and programs Mihrab starts (such as its terminal and extensions) get it
-too, as every program did on Ubuntu 22.04. For a newer release, extract it into the same folder: the
-permission stays. Before deleting or moving the folder, remove its permission with the second command,
-then run the tool again from the new place if you moved it:
+Or keep it in this folder: run this in a terminal here and type your account password when asked:
 
   ./mihrab-sandbox-fix
+
+Then run Mihrab as at the top of this file. The tool writes an AppArmor profile that lets Mihrab at this
+path use the sandbox it relies on. The permission is for the path, not for Mihrab: anything later put in
+its place gets it, and programs Mihrab starts (such as its terminal and extensions) get it too, as every
+program did on Ubuntu 22.04.
+
+For a newer release, close Mihrab, then run this from this folder, with the name of the new archive in
+your Downloads folder in place of NEW-ARCHIVE.tar.gz. The new release replaces this one here and the
+permission stays:
+
+  tar --strip-components=1 -xzf "$(xdg-user-dir DOWNLOAD)/NEW-ARCHIVE.tar.gz"
+
+Extracting it with the mouse puts it in a new folder named after the release instead: remove this
+folder's permission, then run the tool in the new one.
+
+Before deleting or moving the folder, remove its permission with this, then run the tool again from the
+new place if you moved it:
+
   ./mihrab-sandbox-fix --remove
 
 Full steps, and how to verify the archive's checksum first:

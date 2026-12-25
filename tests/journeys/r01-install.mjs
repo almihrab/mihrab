@@ -190,8 +190,9 @@ async function linuxTar(step, { desktop, installer, installed }) {
     const archive = join(homedir(), "Downloads", "Mihrab.tar.gz");
     // بقايا تشغيلةٍ سابقة تجعل الخطوةَ تنجح قبل أن يعمل tar.
     rmSync(done, { force: true }); rmSync(dir, { recursive: true, force: true });
-    mkdirSync(dir, { recursive: true }); copyFileSync(installer, archive);
-    const command = `tar -xzf ${archive} -C ${dir}`;
+    mkdirSync(dirname(dir), { recursive: true }); copyFileSync(installer, archive);
+    // في التنزيلات نفسِها: الأرشيفُ مجلّدٌ واحد [T153]، فلا مجلّدَ يُنشأ قبله.
+    const command = `tar -xzf ${archive} -C ${dirname(dir)}`;
     s.did(`${command} في الطرفيّة`);
     desktop.start("xterm", ["-geometry", "130x40", "-e", "bash", "-c", `${command}; echo $? > ${done}.tmp; mv ${done}.tmp ${done}; ls -l ${dir} | head -30; sleep 10`]);
     await until("انتهاء tar", () => existsSync(done), 240000, 1000);
@@ -290,13 +291,13 @@ async function linuxTarOpt(step, { desktop, installer, installed }) {
     console.log(said);
     await sleep(1500); // الطرفيّةُ مفتوحةٌ في الصورة
   };
-  const mine = join(work, "mine"), moved = "/opt/mihrab-ux-moved";
+  const TOP = basename(UNZIPPED.linux); // المجلّدُ الذي في أعلى الأرشيف [T153]
+  const mine = join(work, TOP), moved = "/opt/mihrab-ux-moved";
 
   await step("user-folder", { goal: "أن تفتح محرابًا من مجلّدٍ فككتَ فيه الأرشيفَ بحسابك", expect: "لا يُفتح، وتقول الطرفيّةُ لماذا بالعربيّة ثمّ بالإنجليزيّة، وأين أمرُ ‎/opt‎ في صفحة التنزيل برابطه" }, async s => {
     // ما يفعله من لم يقرأ الصفحة: يفكّ الأرشيفَ في مجلّدٍ له ويشغّل bin/mihrab. ‏chrome-sandbox فيه ملكُه بلا setuid.
-    mkdirSync(mine);
-    run("tar", ["-xzf", installer, "-C", mine]);
-    s.did(`فكُّ الأرشيف بحساب المستخدم في ${mine}، ثمّ bin/mihrab منه في الطرفيّة`);
+    run("tar", ["-xzf", installer, "-C", work]);
+    s.did(`فكُّ الأرشيف بحساب المستخدم في ${work}، ثمّ bin/mihrab منه في الطرفيّة`);
     await refused(s, mine, "user");
   });
   await step("user-folder-moved", { goal: "أن تنقل المجلّدَ نفسَه إلى ‎/opt‎ بدل أمر الصفحة", expect: "لا يُفتح كذلك، والرسالةُ نفسُها: النقلُ لا يجعل chrome-sandbox للمدير" }, async s => {
@@ -307,10 +308,10 @@ async function linuxTarOpt(step, { desktop, installer, installed }) {
     try { await refused(s, moved, "moved"); } finally { run("sudo", ["rm", "-rf", moved]); }
   });
   // ‏[T150] العلاجُ الثالث في المجلّد نفسِه: ‏mihrab-sandbox-fix يكتب لمحراب هناك ملفَّ AppArmor. والمسارُ في البيت كما
-  // يفكّه المستخدم (الأداةُ ترفض ما تحت ‎/tmp‎: يكتب فيه غيرُه)، عربيٌّ وآخرُه mihrab/mihrab كما يعرفه `PROCESS` في
+  // يفكّه المستخدم (الأداةُ ترفض ما تحت ‎/tmp‎: يكتب فيه غيرُه)، عربيٌّ وآخرُه mihrab-linux-x64/mihrab كما يعرفه `PROCESS` في
   // desktop.mjs (بلا مسافة: المسافةُ قيست في استطلاع T150).
   const fixedRoot = join(homedir(), "تجربة-الأداة");
-  const fixed = join(fixedRoot, "mihrab");
+  const fixed = join(fixedRoot, TOP);
   const fixTool = join(fixed, "mihrab-sandbox-fix");
   const header = "# mihrab-sandbox-fix target: " + join(fixed, basename(installed));
   const profiles = () => run("sudo", ["bash", "-c", 'grep -lxF -- "$1" "$2"/mihrab-* 2>/dev/null; true', "bash", header, "/etc/apparmor.d"]);
@@ -324,10 +325,10 @@ async function linuxTarOpt(step, { desktop, installer, installed }) {
   };
   await step("user-folder-fix", { goal: "أن تفتح محرابًا من مجلّدك بـ‎./mihrab-sandbox-fix‎ كما تقول الرسالة", expect: "الأداةُ تنتهي بلا خطأ بعد كلمة المرور، ثمّ يُفتح محرابٌ من المجلّد نفسِه، ومُصيِّراتُه في مساحة مستخدمٍ غيرِ مساحتنا وعليها مرشّحُ Seccomp (حاجزُ المساحات)" }, async s => {
     if (existsSync(fixedRoot)) throw new Error(`${fixedRoot} قبل الفكّ`);
-    mkdirSync(fixed, { recursive: true });
-    run("tar", ["-xzf", installer, "-C", fixed]);
-    if (!existsSync(fixTool)) throw new Error(`لا mihrab-sandbox-fix في أعلى الأرشيف (${fixTool})`);
-    s.did(`فكُّ الأرشيف بحساب المستخدم في ${fixed}، ثمّ ./mihrab-sandbox-fix منه في الطرفيّة`);
+    mkdirSync(fixedRoot, { recursive: true });
+    run("tar", ["-xzf", installer, "-C", fixedRoot]);
+    if (!existsSync(fixTool)) throw new Error(`لا mihrab-sandbox-fix في مجلّد الأرشيف (${fixTool})`);
+    s.did(`فكُّ الأرشيف بحساب المستخدم في ${fixedRoot}، ثمّ ./mihrab-sandbox-fix منه في الطرفيّة`);
     const rc = await fixRun("fix", "");
     if (rc !== "0" || !profiles()) throw new Error(`الأداةُ خرجت بـ${rc}، وملفُّها ${profiles() || "غائب"}`);
     const bin = join(fixed, "bin", basename(installed));

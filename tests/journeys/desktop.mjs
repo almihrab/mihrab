@@ -43,7 +43,7 @@ export function arabicKeycodes(text) {
 }
 
 /** عمليّاتُ محراب بمسارها: اسمُ العمليّة على لينكس ليس اسمَ الأمر. وعلى لينكس من الحزمة (‏/usr/share/mihrab) أو من الأرشيف. */
-const PROCESS = OS === "mac" ? "\\.app/Contents/MacOS/Mihrab" : "^/[^ ]*/mihrab/mihrab( |$)";
+const PROCESS = OS === "mac" ? "\\.app/Contents/MacOS/Mihrab" : "^/[^ ]*/mihrab(-linux-[a-z0-9]+)?/mihrab( |$)";
 /** عناصرُ نوافذ ويندوز كما يراها المستخدم. وعلامةُ & في النصّ حرفُ الاختصار، لا تظهر. */
 export function parseControls(tsv) {
   return tsv.split(/\r?\n/).map(l => l.split("\t")).filter(p => p.length >= 5)
@@ -51,8 +51,8 @@ export function parseControls(tsv) {
 }
 
 const USER_HOME = OS === "win" ? "C:\\Users\\uxuser" : homedir();
-/** حيث يُفكّ الأرشيف: مجلّدٌ باسم الملفّ في التنزيلات، كما يقترح «استخراج الكلّ» على ويندوز. واسمُ مجلّد لينكس جزءٌ من PROCESS أعلاه. */
-export const UNZIPPED = { win: `${USER_HOME}\\Downloads\\Mihrab`, linux: join(homedir(), "Downloads", "mihrab") };
+/** حيث يُفكّ الأرشيف: مجلّدٌ باسم الملفّ في التنزيلات، كما يقترح «استخراج الكلّ» على ويندوز. وعلى لينكس المجلّدُ الذي في الأرشيف نفسِه [T153]، واسمُه جزءٌ من PROCESS أعلاه. */
+export const UNZIPPED = { win: `${USER_HOME}\\Downloads\\Mihrab`, linux: join(homedir(), "Downloads", "mihrab-linux-x64") };
 
 /** ‏[T237] خطُّ طرفيّات الرحلات على لينكس: خطُّ xterm النقطيُّ الافتراضيّ بلا حروفٍ عربيّة، فكانت رسائلُ محراب العربيّة
  * في الصور مربّعاتٍ فارغة (‏#279). ‏DejaVu Sans Mono فيه العربيّة (‏`fc-list :lang=ar:spacing=mono`)، ويُعطى بالوسائط لا

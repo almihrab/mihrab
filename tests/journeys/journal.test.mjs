@@ -302,6 +302,7 @@ test("أمرُ /opt الذي تشغّله الرحلة هو ما يُنسخ من
     "sudo rm -rf /opt/mihrab.new &&",
     "sudo mkdir -m 755 /opt/mihrab.new &&",
     "sudo tar --no-same-owner -C /opt/mihrab.new \\",
+    "  --transform='s|^mihrab-linux-[^/]*|.|' \\",
     `  -xzf ${published} &&`,
     "sudo rm -rf /opt/mihrab && sudo mv /opt/mihrab.new /opt/mihrab",
   ].join("\n"));

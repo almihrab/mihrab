@@ -198,11 +198,13 @@ fi
 # وفكُّ الأرشيف بحسابٍ عاديٍّ لا يعطيه ذلك أبدًا، فالعلاجُ الموثَّق في صفحة التنزيل فكُّه بالمدير في ‎/opt‎.
 # وبلا هذه الخيارات حمل الأرشيفُ رقمَ حساب عدّاء البناء (‎1001‎)، فيصير ما يُفكّ بالمدير ملكًا لحسابٍ آخرَ
 # على جهاز المستخدم، ومنه `chrome-sandbox` ببتّ setuid: يعمل بصلاحيّة ذلك الحساب. وعضوُ `./` يغيّر مالكَ
-# المجلّد الذي يُفكّ فيه: فكٌّ بالمدير في المجلّد الشخصيّ كان يقفله على صاحبه. فالأعضاءُ ما في أعلى
-# المجلّد واحدًا واحدًا، و‎--sort=name‎ يرتّب ما تحتها كما يرتّب `sort` أعلاها، فأرشيفان من شجرةٍ واحدةٍ
-# متطابقان على أيّ نظام ملفّات. ومن يفكّه بحسابه ينال ملفّاتٍ له كما كان، ويُسقط tar بتَّ setuid.
+# المجلّد الذي يُفكّ فيه: فكٌّ بالمدير في المجلّد الشخصيّ كان يقفله على صاحبه. فكلُّ عضوٍ تحت مجلّدٍ واحدٍ
+# في الأعلى باسم ‎$3‎ (‏mihrab-linux-x64) [T153]: من فكّه في التنزيلات وجد مجلّدًا لا عشرين ملفًّا مبعثرة. والاسمُ بلا
+# رقم إصدار، ففكُّ الأحدث بـtar في المكان نفسِه يبقى في المسار نفسِه (وإذنُ mihrab-sandbox-fix لمسار)، ومديرُ الملفّات يفكّه في مجلّدٍ باسم الأرشيف. و‏`r` و`h` في
+# ‎--transform‎ للأسماء والروابط الصلبة، لا أهدافِ الروابط الرمزيّة. و‎--sort=name‎ يرتّب كلَّ مجلّدٍ بالبايتات، فأرشيفان
+# من شجرةٍ واحدةٍ متطابقان على أيّ نظام ملفّات. ومن يفكّه بحسابه ينال ملفّاتٍ له كما كان، ويُسقط tar بتَّ setuid.
 # وحزمتا deb وrpm تُبنيان من `$OUT` نفسِه لا من هذا الأرشيف، فلا يمسّهما شيءٌ هنا.
-# ‏‎$1‎ المجلّدُ، و‎$2‎ الأرشيف. دالّةً لا سطرًا في الفرع: `tests/static/test_linux_tar.py` يقتطعها ويقيس ما تُخرجه.
+# ‏‎$1‎ المجلّدُ، و‎$2‎ الأرشيف، و‎$3‎ اسمُ المجلّد في أعلاه. دالّةً لا سطرًا في الفرع: `tests/static/test_linux_tar.py` يقتطعها ويقيس ما تُخرجه.
 # و‎-H‎ لأنّ `find` لا يتبع نقطةَ بدءٍ هي رابطٌ رمزيّ: مجلّدٌ مربوطٌ كان يعطي أرشيفًا فارغًا بخروجٍ سليم.
 # و‎--mode=go-w‎ لأنّ في الشجرة ملفّاتٍ 664 (‏81 في ‏ms-vscode.js-debug من تشغيلة 50485238803): فكُّها بالمدير يجعلها
 # لمجموعة root فلا يكتب فيها إلّا root، إلّا حيث على ‎/opt‎ ACL افتراضيّ: يرث كلُّ ملفٍّ مدخلَ ‎user:runner:rwx‎ منه،
@@ -211,8 +213,8 @@ fi
 pack_linux_tar() {
   [[ -n "$(find -H "$1" -mindepth 1 -maxdepth 1 -print -quit)" ]] \
     || { echo "❌ $1 فارغٌ أو غائب: لا أرشيفَ محمولًا منه [TAR-01]" >&2; return 1; }
-  find -H "$1" -mindepth 1 -maxdepth 1 -printf '%P\0' | LC_ALL=C sort -z \
-    | tar -C "$1" --owner=0 --group=0 --numeric-owner --mode=go-w --sort=name --null -T - -czf "$2"
+  [[ "$3" =~ ^[a-z0-9-]+$ ]] || { echo "❌ اسمُ مجلّد الأرشيف «$3» فيه ما لا يدخل --transform [T153]" >&2; return 1; }
+  tar -C "$1" --owner=0 --group=0 --numeric-owner --mode=go-w --sort=name --transform="flags=rh;s|^\.|$3|" -czf "$2" .
 }
 # وعلاجُ ‎/opt‎ كلُّه قائمٌ على أنّ الشجرةَ تحمل بتَّ setuid (‏gulp-electron يضعه، والمنبعُ يُسقطه في خطّ بنائه
 # بـ`chmod u-s`): فإن أسقطه أحدٌ يومًا لم يفتح محرابٌ من ‎/opt‎ ولم يحمرّ شيءٌ قبل الرحلة. والقراءةُ إلى متغيّرٍ
@@ -222,7 +224,14 @@ pack_linux_tar() {
 # و‎--quoting-style=literal‎ لأنّ tar بلغة C يطبع العربيّةَ رموزًا ثُمانيّة، فتُسمّى الملفّاتُ بغير أسمائها.
 verify_linux_tar() {
   local line loose
-  line="$(tar -tvzf "$1" chrome-sandbox)" || return 1
+  # ‏[T153] كلُّ عضوٍ تحت المجلّد ‎$2‎، والمجلّدُ نفسُه أوّلُها 755: أذوناتُه من الأرشيف لا من قناع من يفكّه.
+  line="$(tar -tvzf "$1" --no-recursion "$2/")" || return 1
+  [[ "$line" == "drwxr-xr-x 0/0 "* ]] \
+    || { echo "❌ المجلّدُ $2 في أعلى $1 ليس للمدير 755: ${line:-غائب} [T153]" >&2; return 1; }
+  loose="$(tar --quoting-style=literal -tzf "$1" | awk -v t="$2/" 'index($0, t) != 1')" || return 1
+  [[ -z "$loose" ]] \
+    || { echo "❌ في $1 ما ليس تحت $2: ${loose:0:400} [T153]" >&2; return 1; }
+  line="$(tar -tvzf "$1" "$2/chrome-sandbox")" || return 1
   [[ "$line" == "-rwsr-xr-x 0/0 "* ]] \
     || { echo "❌ chrome-sandbox في $1 ليس root ببتّ setuid: ${line:-غائب} [TAR-01]" >&2; return 1; }
   loose="$(tar --quoting-style=literal -tvzf "$1" | awk 'substr($1,1,1) != "l" && (substr($1,6,1) == "w" || substr($1,9,1) == "w") { s = $0; for (i = 0; i < 5; i++) sub(/^[^ ]+ +/, "", s); print s }')" || return 1
@@ -244,7 +253,7 @@ stage_linux_tar() {
   [[ "$n" == 1 ]] || { echo "❌ سطرُ ${anchor} في $1/bin/mihrab ‏${n} مرّة لا مرّةً واحدة [TAR-01]" >&2; return 1; }
   ! grep -qE '@@[A-Za-z_|]+@@' "$3" || { echo "❌ رمزُ عنوانٍ باقٍ في $3 [TAR-01]" >&2; return 1; }
   rm -rf "$2"
-  mkdir "$2" && cp -al "$1/." "$2/" || return 1
+  mkdir "$2" && cp -al "$1/." "$2/" && chmod 755 "$2" || return 1
   rm "$2/bin/mihrab"
   awk -v a="$anchor" -v snip="$3" '{ print } index($0, a) == 1 { while ((getline l < snip) > 0) print l }' \
     "$1/bin/mihrab" > "$2/bin/mihrab" || return 1
@@ -252,7 +261,7 @@ stage_linux_tar() {
   sh -n "$2/bin/mihrab" || { echo "❌ $2/bin/mihrab لا يُقرأ بـsh بعد إدراج الفحص [TAR-01]" >&2; return 1; }
 }
 
-# ‏[T238] ‏`اقرأني.txt` في أعلى الأرشيف: من فكّه ونقر الملفَّ `mihrab` نفسَه لا يرى شيئًا (لا يمرّ بفحص `bin/mihrab`)،
+# ‏[T238] ‏`اقرأني.txt` في مجلّد الأرشيف: من فكّه ونقر الملفَّ `mihrab` نفسَه لا يرى شيئًا (لا يمرّ بفحص `bin/mihrab`)،
 # فيجد هنا كيف يشغّله وأمرَ ‎/opt‎ باسم الأرشيف نفسِه. ‏‎$1‎ القالبُ مُصيَّرًا (‏build/lib/tar_readme.txt)، و‎$2‎ النسخة،
 # و‎$3‎ اسمُ الأرشيف. والأمرُ في القالب هو أمرُ الصفحة (‏`_tar_opt_install` في site/sitegen/pages.py)، ويقارنهما
 # ‏`tests/static/test_linux_tar.py`. ويقف إن بقي في الناتج ‎{{‎ أو رمزُ عنوان، أو كان في ‎$3‎ ما لا يدخل sed.
@@ -292,8 +301,8 @@ if [[ "$OS_NAME" == "linux" ]]; then
     "$PY_BIN" "$HERE/build/lib/urls.py" render "$HERE/build/lib/tar_readme.txt" "$TAR_README"
     readme_linux_tar "$TAR_README" "$TAR_STAGE" "$STEM-linux-$VSCODE_ARCH-tar.tar.gz"
     fix_linux_tar "$HERE/build/lib/tar_sandbox_fix.sh" "$TAR_STAGE"
-    pack_linux_tar "$TAR_STAGE" "$DIST/$STEM-linux-$VSCODE_ARCH-tar.tar.gz"
-    verify_linux_tar "$DIST/$STEM-linux-$VSCODE_ARCH-tar.tar.gz"
+    pack_linux_tar "$TAR_STAGE" "$DIST/$STEM-linux-$VSCODE_ARCH-tar.tar.gz" "mihrab-linux-$VSCODE_ARCH"
+    verify_linux_tar "$DIST/$STEM-linux-$VSCODE_ARCH-tar.tar.gz" "mihrab-linux-$VSCODE_ARCH"
     rm -rf "$TAR_STAGE" "$TAR_CHECK" "$TAR_README"
     echo "   ✅ $STEM-linux-$VSCODE_ARCH-tar.tar.gz"
   fi
