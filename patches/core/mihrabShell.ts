@@ -15,11 +15,12 @@ export const KEYBOARD_CONTEXT = 'mihrabKeyboardOpen';
 export const KEYBOARD_CLASS = 'mihrab-keyboard';
 
 /** ما يرسله التطبيق. */
-export type ShellMessage = { readonly type: 'state'; readonly keyboard: boolean; readonly fontScale: number } | { readonly type: 'back' };
+export type ShellMessage = { readonly type: 'state'; readonly keyboard: boolean; readonly fontScale: number } | { readonly type: 'back' }
+	| { readonly type: 'clipboard'; readonly id: number; readonly text: string };
 
 /** ⇒ رسالةُ التطبيق، أو ‏undefined لما لا يُعرف: التطبيقُ والصفحةُ يُحدَّثان معًا، فلا يُخمَّن الناقص. */
 export function parseShellMessage(data: unknown): ShellMessage | undefined {
-	let m: { type?: unknown; keyboard?: unknown; fontScale?: unknown } | null;
+	let m: { type?: unknown; keyboard?: unknown; fontScale?: unknown; id?: unknown; text?: unknown } | null;
 	try {
 		m = JSON.parse(String(data));
 	} catch {
@@ -30,6 +31,9 @@ export function parseShellMessage(data: unknown): ShellMessage | undefined {
 	}
 	if (m?.type === 'state' && typeof m.keyboard === 'boolean' && typeof m.fontScale === 'number' && m.fontScale > 0) {
 		return { type: 'state', keyboard: m.keyboard, fontScale: m.fontScale };
+	}
+	if (m?.type === 'clipboard' && typeof m.id === 'number' && typeof m.text === 'string') {
+		return { type: 'clipboard', id: m.id, text: m.text };
 	}
 	return undefined;
 }
@@ -150,4 +154,4 @@ export class BackActions {
  * إحداهما، فتُغلق اللوحةُ أوّلًا، وما يُفتح فوقهما يُغلق قبلهما.
  * ولوحُ التلميح [T672] فوقهما ودون لوحة الأوامر والقوائم: عابرٌ يُغلق قبل ما تحته، ولوحةُ الأوامر قد تُفتح فوقه.
  */
-export const BackRank = { Sidebar: 20, Panel: 30, Hover: 70, QuickInput: 90, Menu: 100, Dialog: 110 } as const;
+export const BackRank = { Sidebar: 20, Panel: 30, Selection: 50, Hover: 70, QuickInput: 90, Menu: 100, Dialog: 110 } as const;

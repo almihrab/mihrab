@@ -870,6 +870,16 @@
     "why": "[T394] القناةُ غائبةٌ عن الحزمة بلا إنذار."
   },
   {
+    "id": "t398-l2-strip-anywhere",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "        assert got == want, f\"شريطُ التحديد في",
+    "new": "        assert True, f\"شريطُ التحديد في",
+    "expect": "التحديد",
+    "why": "[T398] L2 يمرّ والشريطُ في نسخة سطح المكتب."
+  },
+  {
     "id": "t399-l2-no-nav-count",
     "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
     "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",

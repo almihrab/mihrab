@@ -670,6 +670,26 @@
     "why": "[T394] قائمةٌ كانت مفتوحةً حين سقط الخادم: الرجوعُ لا يخرج من التطبيق."
   },
   {
+    "id": "t398-clipboard-always-empty",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/Shell.java",
+    "old": "return text == null ? \"\" : text.toString();",
+    "new": "return \"\";",
+    "expect": "الحافظةُ الفارغةُ",
+    "why": "[T398] «لصق» لا يلصق شيئًا."
+  },
+  {
+    "id": "t398-clipboard-file",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/Shell.java",
+    "old": "getItemAt(0).getText()",
+    "new": "getItemAt(0).coerceToText(activity)",
+    "expect": "ونصًّا لا ملفًّا",
+    "why": "[T398] محتوى ملفٍّ نُسخ في تطبيقٍ آخر يُقرأ ويُلصق."
+  },
+  {
     "id": "android-smoke-online",
     "guardFile": "tests/static/test_android_app.py",
     "guard": "python tests/static/test_android_app.py",

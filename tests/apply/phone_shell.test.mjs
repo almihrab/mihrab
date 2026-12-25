@@ -15,6 +15,7 @@ const { PHONE_DEFAULTS, PhoneDefaults, phoneDefaults } = await load('mihrabPhone
 
 test('الرسالة: ما اكتمل يُقرأ، وما نقص أو لم يُعرف لا يُخمَّن', () => {
 	assert.deepEqual(parseShellMessage('{"type":"back"}'), { type: 'back' });
+	assert.deepEqual(parseShellMessage('{"type":"clipboard","id":2,"text":""}'), { type: 'clipboard', id: 2, text: '' });
 	assert.deepEqual(parseShellMessage('{"type":"state","keyboard":true,"fontScale":1.15,"more":1}'), { type: 'state', keyboard: true, fontScale: 1.15 });
 	for (const bad of ['', 'null', '7', '{', '{"type":"exit"}', '{"type":"state","keyboard":true}', '{"type":"state","keyboard":1,"fontScale":1}', '{"type":"state","keyboard":true,"fontScale":0}', undefined]) {
 		assert.equal(parseShellMessage(bad), undefined, `قُبلت: ${bad}`);
@@ -82,6 +83,7 @@ test('والمسجَّلُ إذا تخلّص منه صاحبُه وهو مفتو
 });
 
 test('القائمةُ تعلو لوحةَ الأوامر، ونافذةُ السؤال تعلوهما: كلٌّ تُفتح فوق ما قبلها', () => assert.ok(BackRank.Dialog > BackRank.Menu && BackRank.Menu > BackRank.QuickInput));
+test('الرجوعُ يغلق القائمةَ، ثمّ لوحةَ الأوامر، ثمّ يزيل التحديد', () => assert.ok(BackRank.Menu > BackRank.QuickInput && BackRank.QuickInput > BackRank.Selection));
 test('والشريطُ الجانبيّ واللوحةُ أدنى ما يُغلق: يُفتح غيرُهما فوقهما، واللوحةُ فوق الشريط [T400]', () =>
 	assert.ok(BackRank.Sidebar < BackRank.Panel && BackRank.Panel < BackRank.QuickInput));
 

@@ -1,6 +1,7 @@
 package dev.mihrab.android;
 
 import android.app.Activity;
+import android.content.*;
 import android.net.Uri;
 import android.os.*;
 import android.view.HapticFeedbackConstants;
@@ -12,7 +13,8 @@ import org.json.JSONObject;
 
 /**
  * What the page cannot see for itself, and what it cannot do. The other end is patches/core/mihrabPhoneShell.ts.
- * To the page: {type:'state', keyboard, fontScale} and {type:'back'}. From it: {type:'ready'}, {type:'back', any} and {type:'tap'}.
+ * To the page: {type:'state', keyboard, fontScale}, {type:'back'} and {type:'clipboard', id, text}.
+ * From it: {type:'ready'}, {type:'back', any}, {type:'tap'} and {type:'paste', id}.
  * A message port reaches the main page only; a JavaScript interface would be visible to every frame, extension pages included.
  */
 final class Shell {
@@ -51,9 +53,17 @@ final class Shell {
             switch (m.getString("type")) {
                 case "ready": ready = true; sendState(); break;
                 case "back": setAny(m.getBoolean("any")); break;
+                case "paste": send(new JSONObject().put("type", "clipboard").put("id", m.getInt("id")).put("text", clipboard())); break;
                 case "tap": web.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP); break; // silent when the user turned touch feedback off
             }
         } catch (JSONException ignored) { }
+    }
+
+    /** A WebView refuses the page the clipboard and never asks the user; an app in front may read it. */
+    private String clipboard() {
+        ClipData clip = activity.getSystemService(ClipboardManager.class).getPrimaryClip();
+        CharSequence text = clip == null || clip.getItemCount() == 0 ? null : clip.getItemAt(0).getText();
+        return text == null ? "" : text.toString();
     }
 
     void setKeyboard(boolean open) { if (open != keyboard) { keyboard = open; sendState(); } }

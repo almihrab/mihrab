@@ -265,6 +265,10 @@ report("if (shell == null || !shell.back()) moveTaskToBack(true);" in activity a
        "الرجوعُ يغلق ما في الصفحة قبل أن يخرج، في إصدارات أندرويد كلّها")
 report("SDK_INT >= 36) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, SystemOnBackInvokedCallbacks.moveTaskToBackCallback(this));" in activity,
        "الخروجُ بزرّ الرجوع يُبقي النافذةَ وصفحتَها: من عاد وجد ما ترك")
+report('case "paste": send(new JSONObject().put("type", "clipboard").put("id", m.getInt("id")).put("text", clipboard())); break;' in shell
+       and "getItemAt(0).getText();" in shell, "الحافظةُ تُقرأ حين تُسأل عنها الصفحةُ وحدَه، ونصًّا لا ملفًّا")
+report("clip == null || clip.getItemCount() == 0 ? null : clip.getItemAt(0).getText();" in shell and 'return text == null ? "" : text.toString();' in shell,
+       "الحافظةُ الفارغةُ نصٌّ فارغٌ لا انهيار، وما فيها يصل الصفحة")
 smoke = pathlib.Path(ROOT, "tests", "android", "smoke.mjs").read_text(encoding="utf-8")
 report("await w.subscribe(dir, f, o); await w.unsubscribe(dir, f, o);" in smoke and re.search(r"ok\([^\n]*watched 400", smoke), "والمُجرِّبُ يشغّل مراقبَ الملفّات 400 مرّة: به يُعرف اختلاطُ مكتبتي C++")
 port = re.search(r"int PORT = (\d+);", service)[1]

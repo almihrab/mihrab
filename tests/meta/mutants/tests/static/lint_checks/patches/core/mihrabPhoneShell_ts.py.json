@@ -330,6 +330,56 @@
     "why": "[T394] لمسةٌ على الطرفيّة لا تفتح لوحةَ المفاتيح."
   },
   {
+    "id": "t398-app-unknown",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneShell_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneShell_ts",
+    "file": "patches/core/mihrabPhoneShell.ts",
+    "old": "return !!this.port;",
+    "new": "return false;",
+    "expect": "لا تعرف أهي في التطبيق",
+    "why": "[T398] «لصق» يسكت والحافظةُ بلا نصّ."
+  },
+  {
+    "id": "t398-held-forgotten",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneShell_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneShell_ts",
+    "file": "patches/core/mihrabPhoneShell.ts",
+    "old": "\theld(): void {\n\t\tthis.touch = undefined;\n",
+    "new": "\theld(): void {\n",
+    "expect": "ضغطٍ مطوّلٍ أُجيب",
+    "why": "[T398] رفعُ الإصبع يُعدّ لمسةً للكتابة."
+  },
+  {
+    "id": "t398-paste-answer-lost",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneShell_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneShell_ts",
+    "file": "patches/core/mihrabPhoneShell.ts",
+    "old": "\t\t\tthis.pastes.get(m.id)?.(m.text);\n",
+    "new": "",
+    "expect": "إلى من سأل",
+    "why": "[T398] «لصق» ينتظر إلى الأبد."
+  },
+  {
+    "id": "t398-paste-by-browser",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneShell_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneShell_ts",
+    "file": "patches/core/mihrabPhoneShell.ts",
+    "old": "\t\t\tthis.send({ type: 'paste', id: this.asked });\n",
+    "new": "",
+    "expect": "من المتصفّح",
+    "why": "[T398] «لصق» ينتظر جوابًا لا يأتي."
+  },
+  {
+    "id": "t398-paste-waits-forever",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneShell_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneShell_ts",
+    "file": "patches/core/mihrabPhoneShell.ts",
+    "old": "this.pastes.forEach(answer => answer(''));",
+    "new": "",
+    "expect": "منفذٍ أُغلق",
+    "why": "[T398] لصقٌ لا يُجاب بعد إعادة الوصل."
+  },
+  {
     "id": "t655-dialog-forever",
     "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneShell_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneShell_ts",

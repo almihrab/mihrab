@@ -10,6 +10,7 @@ import { $, addDisposableListener, append, clearNode, EventType, getActiveElemen
 import { mainWindow } from '../../base/browser/window.js';
 import { disposableTimeout } from '../../base/common/async.js';
 import { Disposable, DisposableStore, IDisposable, MutableDisposable, toDisposable } from '../../base/common/lifecycle.js';
+import { observableValue } from '../../base/common/observable.js';
 import { isMobile } from '../../base/common/platform.js';
 import { ICodeEditor } from '../../editor/browser/editorBrowser.js';
 import { ICodeEditorService } from '../../editor/browser/services/codeEditorService.js';
@@ -30,6 +31,9 @@ import { reservePhoneBar } from './mihrabPhoneBar.js';
 import { IMihrabShellService } from './mihrabPhoneShell.js';
 
 const OWNER = 'mihrabKeyRow';
+
+/** الصفُّ الثاني ظاهر: يقرؤه شريطُ التحديد [T398]. */
+export const keyRowMore = observableValue<boolean>('mihrabKeyRowMore', false);
 
 /** ما يمضي قبل أن يتكرّر المفتاحُ المضغوط أو يعرض ما وراءه، ثمّ ما بين التكرارين. */
 const HOLD_AFTER = 420, REPEAT_EVERY = 60;
@@ -153,6 +157,7 @@ export class MihrabKeyRow extends Disposable implements IWorkbenchContribution {
 	}
 
 	private reserve(): void {
+		keyRowMore.set(this.shown && this.more, undefined);
 		reservePhoneBar(this.layoutService, OWNER, this.shown ? KEY_ROW_HEIGHT * (this.more ? 2 : 1) : 0);
 		// قصُر المحرّرُ باللوحة والصفّ، وقد يكون المؤشّرُ فيما غاب منه.
 		const position = this.editor?.getPosition();

@@ -1,0 +1,382 @@
+[
+  {
+    "id": "t398-row-silent-about-more",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSelectionStrip_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSelectionStrip_ts",
+    "file": "patches/core/mihrabKeyRow.ts",
+    "old": "\t\tkeyRowMore.set(this.shown && this.more, undefined);\n",
+    "new": "",
+    "expect": "صفُّ المفاتيح لا يخبر",
+    "why": "[T398] لا يظهر الشريطُ مع الصفّ الثاني."
+  },
+  {
+    "id": "t398-back-leaves-selection",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSelectionStrip_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSelectionStrip_ts",
+    "file": "patches/core/mihrabSelectionStrip.ts",
+    "old": "this.back?.set(shown && (selected || this.waiting));",
+    "new": "this.back?.set(false);",
+    "expect": "لا يغلقه",
+    "why": "[T398] الرجوعُ يخرج من التطبيق والنصُّ محدَّد."
+  },
+  {
+    "id": "t398-back-not-heard",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSelectionStrip_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSelectionStrip_ts",
+    "file": "patches/core/mihrabSelectionStrip.ts",
+    "old": "() => this.leave()",
+    "new": "() => { }",
+    "expect": "لا يجيب زرَّ الرجوع",
+    "why": "[T398] الرجوعُ لا يزيل التحديد."
+  },
+  {
+    "id": "t398-buttons-deaf",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSelectionStrip_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSelectionStrip_ts",
+    "file": "patches/core/mihrabSelectionStrip.ts",
+    "old": "() => this.run(button)",
+    "new": "() => { }",
+    "expect": "أزرارُه لا تسمع",
+    "why": "[T398] زرٌّ يُلمس ولا يعمل."
+  },
+  {
+    "id": "t398-command-dropped",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSelectionStrip_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSelectionStrip_ts",
+    "file": "patches/core/mihrabSelectionStrip.ts",
+    "old": "\t\tawait this.commandService.executeCommand(button.command);\n",
+    "new": "",
+    "expect": "لا ينفّذ زرُّه",
+    "why": "[T398] «نسخ» يقول «نُسخ» ولم يُنسخ شيء."
+  },
+  {
+    "id": "t398-comment-read-only",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSelectionStrip_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSelectionStrip_ts",
+    "file": "patches/core/mihrabSelectionStrip.ts",
+    "old": "ContextKeyExpr.and(MihrabPhoneContext, EditorContextKeys.writable)",
+    "new": "MihrabPhoneContext",
+    "expect": "بلا «تعليق»",
+    "why": "[T398] بندٌ لا يفعل شيئًا في ملفٍّ للقراءة."
+  },
+  {
+    "id": "t398-copied-silent",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSelectionStrip_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSelectionStrip_ts",
+    "file": "patches/core/mihrabSelectionStrip.ts",
+    "old": "\t\tstatus(said);\n",
+    "new": "",
+    "expect": "النسخ نجح",
+    "why": "[T398] قارئُ الشاشة لا يقول شيئًا."
+  },
+  {
+    "id": "t398-copy-whole-line",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSelectionStrip_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSelectionStrip_ts",
+    "file": "patches/core/mihrabSelectionStrip.ts",
+    "old": "node.disabled = !stripButtonEnabled(button, selected, writable);",
+    "new": "node.disabled = false;",
+    "expect": "خفيةً",
+    "why": "[T398] «نسخ» بلا تحديدٍ يمحو ما في الحافظة."
+  },
+  {
+    "id": "t398-empty-clipboard-silent",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSelectionStrip_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSelectionStrip_ts",
+    "file": "patches/core/mihrabSelectionStrip.ts",
+    "old": "\t\t\tthis.tell(button, 'لا نصّ', 'لا نصّ في الحافظة'); // على الزرّ نفسِه: الإشعارُ يغطّي الشريط\n",
+    "new": "",
+    "expect": "الحافظةُ فارغة",
+    "why": "[T398] زرٌّ يُلمس ولا يحدث شيء."
+  },
+  {
+    "id": "t398-gone-with-file",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSelectionStrip_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSelectionStrip_ts",
+    "file": "patches/core/mihrabSelectionStrip.ts",
+    "old": "editor.onDidChangeModel(this.later)",
+    "new": "editor.onDidChangeModel(done)",
+    "expect": "وفتح ملفًّا آخر",
+    "why": "[T398] من نسخ من ملفٍّ لا يجد «لصق» في الآخر."
+  },
+  {
+    "id": "t398-hold-blank-nothing",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSelectionStrip_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSelectionStrip_ts",
+    "file": "patches/core/mihrabSelectionStrip.ts",
+    "old": "\t\tthis.waiting ||= !!editor.getSelection()?.isEmpty();\n",
+    "new": "",
+    "expect": "حيث لا كلمة",
+    "why": "[T398] لا «لصق» في سطرٍ فارغ."
+  },
+  {
+    "id": "t398-hold-drops-selection",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSelectionStrip_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSelectionStrip_ts",
+    "file": "patches/core/mihrabSelectionStrip.ts",
+    "old": "!s.isEmpty() && s.containsPosition(position)",
+    "new": "false",
+    "expect": "يمحو ما حُدّد",
+    "why": "[T398] ضغطٌ على ثلاثة أسطرٍ محدَّدةٍ يردّها كلمة."
+  },
+  {
+    "id": "t398-hold-opens-keyboard",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSelectionStrip_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSelectionStrip_ts",
+    "file": "patches/core/mihrabSelectionStrip.ts",
+    "old": "\t\tthis.shell.held();\n",
+    "new": "",
+    "expect": "بعد الضغط المطوّل",
+    "why": "[T398] لوحةُ المفاتيح تقفز فوق ما حُدّد."
+  },
+  {
+    "id": "t398-hold-too-soon",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSelectionStrip_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSelectionStrip_ts",
+    "file": "patches/core/mihrabSelectionStrip.ts",
+    "old": "HOLD_AFTER = 500",
+    "new": "HOLD_AFTER = 50",
+    "expect": "يحدّد بلمسةٍ",
+    "why": "[T398] كلُّ لمسةٍ تحدّد كلمة."
+  },
+  {
+    "id": "t398-late-register",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSelectionStrip_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSelectionStrip_ts",
+    "file": "patches/core/mihrabSelectionStrip.ts",
+    "old": "registerWorkbenchContribution2(MihrabSelectionStrip.ID, MihrabSelectionStrip, WorkbenchPhase.BlockRestore)",
+    "new": "registerWorkbenchContribution2(MihrabSelectionStrip.ID, MihrabSelectionStrip, WorkbenchPhase.Eventually)",
+    "expect": "لا يُسجَّل",
+    "why": "[T398] أوّلُ ضغطةٍ تفتح القائمة."
+  },
+  {
+    "id": "t398-menu-over-strip",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSelectionStrip_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSelectionStrip_ts",
+    "file": "patches/core/mihrabSelectionStrip.ts",
+    "old": "[EventType.CONTEXT_MENU, TouchEventType.Contextmenu, TouchEventType.Tap]",
+    "new": "[TouchEventType.Tap]",
+    "expect": "القائمةَ مع الشريط",
+    "why": "[T398] القائمةُ تغطّي الشيفرةَ والشريط."
+  },
+  {
+    "id": "t398-mouse-loses-menu",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSelectionStrip_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSelectionStrip_ts",
+    "file": "patches/core/mihrabSelectionStrip.ts",
+    "old": "e.pointerType === 'touch' && e.isPrimary",
+    "new": "e.isPrimary",
+    "expect": "من فأرةٍ",
+    "why": "[T398] فأرةٌ موصولةٌ تسحب فيُحدَّد غيرُ ما سُحب."
+  },
+  {
+    "id": "t398-never-shown",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSelectionStrip_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSelectionStrip_ts",
+    "file": "patches/core/mihrabSelectionStrip.ts",
+    "old": "\t\t\tappend(this.layoutService.mainContainer, this.element);\n",
+    "new": "",
+    "expect": "لا يُرسم",
+    "why": "[T398] لا شريطَ أبدًا."
+  },
+  {
+    "id": "t398-peek-under",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSelectionStrip_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSelectionStrip_ts",
+    "file": "patches/core/mihrabSelectionStrip.ts",
+    "old": "e.getDomNode() === nearest",
+    "new": "e.getDomNode()?.contains(node)",
+    "expect": "نافذة المعاينة",
+    "why": "[T398] «لصق» يكتب في محرّرٍ غير الملموس."
+  },
+  {
+    "id": "t398-scroll-selects",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSelectionStrip_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSelectionStrip_ts",
+    "file": "patches/core/mihrabSelectionStrip.ts",
+    "old": "\t\t\t\tthis.press.clear();\n\t\t\t}\n\t\t}, true));",
+    "new": "\t\t\t}\n\t\t}, true));",
+    "expect": "التمريرَ ضغطًا",
+    "why": "[T398] تمريرٌ بطيءٌ يحدّد كلمة."
+  },
+  {
+    "id": "t398-select-all-everywhere",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSelectionStrip_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSelectionStrip_ts",
+    "file": "patches/core/mihrabSelectionStrip.ts",
+    "old": "when: MihrabPhoneContext, command: { id: 'editor.action.selectAll'",
+    "new": "command: { id: 'editor.action.selectAll'",
+    "expect": "«تحديد الكلّ»",
+    "why": "[T398] بندٌ جديدٌ في متصفّح الحاسوب."
+  },
+  {
+    "id": "t398-stays-after-paste",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSelectionStrip_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSelectionStrip_ts",
+    "file": "patches/core/mihrabSelectionStrip.ts",
+    "old": "\t\t\tthis.waiting = false;\n\t\t\tthis.later();",
+    "new": "\t\t\tthis.later();",
+    "expect": "يبقى بعد اللصق",
+    "why": "[T398] الشريطُ يغطّي الشيفرةَ بعد أن انتهى عملُه."
+  },
+  {
+    "id": "t398-strip-covers-keys",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSelectionStrip_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSelectionStrip_ts",
+    "file": "patches/core/mihrabSelectionStrip.ts",
+    "old": "container.bottom - phoneBarHeight()",
+    "new": "container.bottom",
+    "expect": "صفَّ المفاتيح",
+    "why": "[T398] الشريطُ فوق مفاتيح الشيفرة."
+  },
+  {
+    "id": "t398-strip-covers-selection",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSelectionStrip_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSelectionStrip_ts",
+    "file": "patches/core/mihrabSelectionStrip.ts",
+    "old": "\t\t\teditor.setScrollTop(editor.getScrollTop() + Math.min(hidden, STRIP_HEIGHT));\n",
+    "new": "",
+    "expect": "يغطّي ما يُحدَّد",
+    "why": "[T398] آخرُ سطرٍ محدَّدٍ تحت الشريط."
+  },
+  {
+    "id": "t398-strip-gone-after-copy",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSelectionStrip_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSelectionStrip_ts",
+    "file": "patches/core/mihrabSelectionStrip.ts",
+    "old": "\t\t\tthis.waiting = true;\n\t\t\tthis.tell(button, button.done!, `${button.done} المحدَّد`);",
+    "new": "\t\t\tthis.tell(button, button.done!, `${button.done} المحدَّد`);",
+    "expect": "يزول بعد النسخ",
+    "why": "[T398] من نسخ ولمس الموضعَ الجديدَ لا يجد «لصق»."
+  },
+  {
+    "id": "t398-strip-in-chat",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSelectionStrip_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSelectionStrip_ts",
+    "file": "patches/core/mihrabSelectionStrip.ts",
+    "old": "!e.isSimpleWidget && ",
+    "new": "",
+    "expect": "حقول المحادثة",
+    "why": "[T398] شريطٌ فوق حقل الإيداع."
+  },
+  {
+    "id": "t398-strip-left-behind",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSelectionStrip_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSelectionStrip_ts",
+    "file": "patches/core/mihrabSelectionStrip.ts",
+    "old": "\t\tstore.add(editor.onDidLayoutChange(this.later));\n",
+    "new": "",
+    "expect": "يتغيّر المحرّر",
+    "why": "[T398] لوحةُ المفاتيح تُفتح والشريطُ خلفها."
+  },
+  {
+    "id": "t398-strip-on-desktop",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSelectionStrip_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSelectionStrip_ts",
+    "file": "patches/core/mihrabSelectionStrip.ts",
+    "old": "\t\tif (!isMobile) {\n\t\t\treturn;\n\t\t}\n",
+    "new": "",
+    "expect": "على الحاسوب",
+    "why": "[T398] مستمعون على كلّ لمسةٍ في متصفّح الحاسوب."
+  },
+  {
+    "id": "t398-strip-second-row-unheard",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSelectionStrip_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSelectionStrip_ts",
+    "file": "patches/core/mihrabSelectionStrip.ts",
+    "old": "\t\t\tkeyRowMore.read(reader);\n",
+    "new": "",
+    "expect": "لا يتبع الصفَّ الثاني",
+    "why": "[T398] لا سبيلَ إلى التحديد وأنت تكتب."
+  },
+  {
+    "id": "t398-strip-stays-forever",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSelectionStrip_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSelectionStrip_ts",
+    "file": "patches/core/mihrabSelectionStrip.ts",
+    "old": "\t\tstore.add(editor.onDidPaste(done));\n",
+    "new": "",
+    "expect": "يبقى بعد أن يُكتب",
+    "why": "[T398] الشريطُ يغطّي سطرًا بلا حاجة."
+  },
+  {
+    "id": "t398-strip-steals-focus",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSelectionStrip_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSelectionStrip_ts",
+    "file": "patches/core/mihrabSelectionStrip.ts",
+    "old": "[EventType.POINTER_DOWN, EventType.MOUSE_DOWN]) {",
+    "new": "[EventType.MOUSE_DOWN]) {",
+    "expect": "يأخذ المؤشّرَ",
+    "why": "[T398] «نسخ» لا يجد محرّرًا ينسخ منه."
+  },
+  {
+    "id": "t398-tap-clears-selection",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSelectionStrip_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSelectionStrip_ts",
+    "file": "patches/core/mihrabSelectionStrip.ts",
+    "old": "[EventType.CONTEXT_MENU, TouchEventType.Contextmenu, TouchEventType.Tap]",
+    "new": "[EventType.CONTEXT_MENU, TouchEventType.Contextmenu]",
+    "expect": "تمحو تحديدَه",
+    "why": "[T398] من رفع إصبعَه بعد نصف ثانيةٍ زال تحديدُه."
+  },
+  {
+    "id": "t398-tap-selects",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSelectionStrip_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSelectionStrip_ts",
+    "file": "patches/core/mihrabSelectionStrip.ts",
+    "old": "() => this.press.clear(), true)",
+    "new": "() => undefined, true)",
+    "expect": "اللمسةَ ضغطًا",
+    "why": "[T398] كلُّ لمسةٍ تحدّد كلمةً بعد نصف ثانية."
+  },
+  {
+    "id": "t398-told-forever",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSelectionStrip_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSelectionStrip_ts",
+    "file": "patches/core/mihrabSelectionStrip.ts",
+    "old": "\t\t\t\tnode.textContent = button.label;\n",
+    "new": "",
+    "expect": "يبقى «نُسخ»",
+    "why": "[T398] الزرُّ يبقى «نُسخ» ولا يعود."
+  },
+  {
+    "id": "t398-word-found-not-selected",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSelectionStrip_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSelectionStrip_ts",
+    "file": "patches/core/mihrabSelectionStrip.ts",
+    "old": "\t\t\teditor.setSelection({ startLineNumber: lineNumber, startColumn: word.startColumn, endLineNumber: lineNumber, endColumn: word.endColumn });\n",
+    "new": "",
+    "expect": "يجد الكلمةَ",
+    "why": "[T398] لا يُحدَّد شيءٌ بالضغط ولا بـ«كلمة»."
+  },
+  {
+    "id": "t398-word-never-grows",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSelectionStrip_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSelectionStrip_ts",
+    "file": "patches/core/mihrabSelectionStrip.ts",
+    "old": "'cursorWordEndRightSelect'",
+    "new": "'cursorWordEndRight'",
+    "expect": "لا يزيد «كلمة»",
+    "why": "[T398] اللمسةُ الثانيةُ تزيل التحديد."
+  },
+  {
+    "id": "t398-word-only-under-cursor",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSelectionStrip_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSelectionStrip_ts",
+    "file": "patches/core/mihrabSelectionStrip.ts",
+    "old": "near ? nearestWord(column, model.getLineMaxColumn(lineNumber), wordAt) : wordAt(column)",
+    "new": "wordAt(column)",
+    "expect": "غيرَ الأقرب",
+    "why": "[T398] «كلمة» لا تفعل شيئًا بين كلمتين."
+  },
+  {
+    "id": "t398-l2-other-name",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSelectionStrip_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSelectionStrip_ts",
+    "file": "tests/bundle/check_injected.py",
+    "old": "\"workbench.contrib.mihrabSelectionStrip\"",
+    "new": "\"workbench.contrib.mihrabStrip\"",
+    "expect": "غير اسم المساهمة",
+    "why": "[T398] L2 لا يجد ما يبحث عنه أبدًا."
+  }
+]

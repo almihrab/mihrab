@@ -21,6 +21,9 @@ def _phone_shell_wiring():
         ("تحسب لوحةَ المفاتيح مفتوحةً بعد أن يُترك الحقلُ في المتصفّح", "addDisposableListener(mainWindow, EventType.FOCUS_OUT, measure)"),
         ("لا تسمع التطبيق", "addDisposableListener(mainWindow, 'message', (e: MessageEvent) => this.connect(e))"),
         ("لا تنفّذ الرجوع", "if (m?.type === 'back') { this.back.run(); }"),
+        ("تقرأ الحافظةَ من المتصفّح، وWebView يمنعها", "mainWindow.navigator.clipboard.readText = () => new Promise(resolve => { this.pastes.set(++this.asked, resolve); this.send({ type: 'paste', id: this.asked }); });"),
+        ("لا توصل الحافظةَ إلى من سأل عنها", "else if (m?.type === 'clipboard') { this.pastes.get(m.id)?.(m.text); this.pastes.delete(m.id); }"),
+        ("تفتح لوحةَ المفاتيح بعد ضغطٍ مطوّلٍ أُجيب", "held(): void { this.touch = undefined; }"),
         ("لا تأخذ من التطبيق حالَ لوحة المفاتيح", "else if (m) { this.setKeyboard(m.keyboard);"),
         ("لا تنقل خطَّ النظام إلى وضع الهاتف", "this._onDidChangeFontScale.fire(m.fontScale);"),
         ("لا تنقل حالَ لوحة المفاتيح إلى المنضدة", "this._onDidChangeKeyboard.fire(open);"),
@@ -64,6 +67,8 @@ def _phone_shell_wiring():
         ("لا تضع الصنف", "this.layoutService.mainContainer.classList.toggle(KEYBOARD_CLASS, open);"),
         ("لا تضع مفتاحَ السياق", "this.context.set(open);"),
         ("لا تُسجَّل في الإقلاع", "registerWorkbenchContribution2(MihrabPhoneShell.ID, MihrabPhoneShell, WorkbenchPhase.BlockRestore);"),
+        ("لا تعرف أهي في التطبيق، فيسكت «لصق» والحافظةُ فارغة", "get app(): boolean { return !!this.port; }"),
+        ("تترك «لصق» ينتظر جوابَ منفذٍ أُغلق", "this.pastes.forEach(answer => answer('')); this.pastes.clear(); this.port?.close();"),
     ):
         assert needle in flat, f"قناةُ التطبيق {what}"
     mode = re.sub(r"\s+", " ", _read(os.path.join(ROOT, "patches", "core", "mihrabPhoneMode.ts")))

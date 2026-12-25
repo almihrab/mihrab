@@ -1,0 +1,102 @@
+[
+  {
+    "id": "t398-buttons-reordered",
+    "guardFile": "tests/apply/phone_selection.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_selection.test.mjs",
+    "file": "patches/core/mihrabSelection.ts",
+    "old": "\t{ label: 'لصق', command: PASTE, writes: true },\n\t{ label: 'كلمة', name: 'تحديد كلمة', first: true },\n",
+    "new": "\t{ label: 'كلمة', name: 'تحديد كلمة', first: true },\n\t{ label: 'لصق', command: PASTE, writes: true },\n",
+    "expect": "وترتيبُها",
+    "why": "[T398] غيرُ ما في التصميم المعتمد."
+  },
+  {
+    "id": "t398-cut-without-selection",
+    "guardFile": "tests/apply/phone_selection.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_selection.test.mjs",
+    "file": "patches/core/mihrabSelection.ts",
+    "old": "command: CUT, selected: true, writes: true",
+    "new": "command: CUT, writes: true",
+    "expect": "لا نسخَ ولا قصّ",
+    "why": "[T398] «قص» يمحو السطرَ كلَّه بلمسة."
+  },
+  {
+    "id": "t398-nearest-far-first",
+    "guardFile": "tests/apply/phone_selection.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_selection.test.mjs",
+    "file": "patches/core/mihrabSelection.ts",
+    "old": "[column + away, column - away]",
+    "new": "[column - away, column + away]",
+    "expect": "أقربُ كلمة",
+    "why": "[T398] بين كلمتين تُختار السابقة."
+  },
+  {
+    "id": "t398-nearest-out-of-line",
+    "guardFile": "tests/apply/phone_selection.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_selection.test.mjs",
+    "file": "patches/core/mihrabSelection.ts",
+    "old": "at >= 1 && at <= maxColumn ? wordAt(at) : null",
+    "new": "wordAt(at)",
+    "expect": "أقربُ كلمة",
+    "why": "[T398] عمودٌ خارج السطر يردّه المنبعُ إلى طرفه، فيُسأل عن العمود نفسِه مرّتين."
+  },
+  {
+    "id": "t398-paste-in-readonly",
+    "guardFile": "tests/apply/phone_selection.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_selection.test.mjs",
+    "file": "patches/core/mihrabSelection.ts",
+    "old": "command: PASTE, writes: true",
+    "new": "command: PASTE",
+    "expect": "لا قصَّ ولا لصق",
+    "why": "[T398] زرٌّ مضيءٌ لا يفعل شيئًا."
+  },
+  {
+    "id": "t398-strip-hides-short-editor",
+    "guardFile": "tests/apply/phone_selection.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_selection.test.mjs",
+    "file": "patches/core/mihrabSelection.ts",
+    "old": " ? editorBottom : inside",
+    "new": " ? inside : inside",
+    "expect": "مكانُ الشريط",
+    "why": "[T398] محرّرٌ فوق الطرفيّة يغطّيه الشريطُ كلَّه."
+  },
+  {
+    "id": "t398-strip-under-key-row",
+    "guardFile": "tests/apply/phone_selection.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_selection.test.mjs",
+    "file": "patches/core/mihrabSelection.ts",
+    "old": "Math.min(editorBottom, floor)",
+    "new": "editorBottom",
+    "expect": "مكانُ الشريط",
+    "why": "[T398] الشريطُ خلف صفّ المفاتيح."
+  },
+  {
+    "id": "t398-buttons-too-narrow",
+    "guardFile": "tests/apply/phone_selection.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_selection.test.mjs",
+    "file": "patches/core/mihrabSelectionStrip.css",
+    "old": "\tmin-width: 48px;",
+    "new": "\tmin-width: 28px;",
+    "expect": "أضيقُ من إصبع",
+    "why": "[T398] سبعةُ أزرارٍ لا يصيبها الإصبع."
+  },
+  {
+    "id": "t398-told-unseen",
+    "guardFile": "tests/apply/phone_selection.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_selection.test.mjs",
+    "file": "patches/core/mihrabSelectionStrip.css",
+    "old": ".mihrab-selection-strip > button.told {",
+    "new": ".mihrab-selection-strip > .told {",
+    "expect": "الأزرارُ وترتيبُها",
+    "why": "[T398] «قُصّ» بلون الزرّ المعطَّل."
+  },
+  {
+    "id": "t398-words-cut",
+    "guardFile": "tests/apply/phone_selection.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_selection.test.mjs",
+    "file": "patches/core/mihrabSelectionStrip.css",
+    "old": "\toverflow-x: auto;",
+    "new": "\toverflow-x: hidden;",
+    "expect": "تُقصّ كلمة",
+    "why": "[T398] من كبّر الخطَّ لا يبلغ «المزيد»."
+  }
+]

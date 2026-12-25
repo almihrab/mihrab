@@ -1,0 +1,57 @@
+/* شريطُ التحديد على الهاتف [T398]. يستورده mihrabSelectionStrip.ts، فلا يبلغ نسخةَ سطح المكتب. */
+
+.monaco-workbench > .mihrab-selection-strip {
+	position: absolute;
+	left: 0;
+	right: 0;
+	z-index: 30; /* كصفّ المفاتيح: فوق لوحات المنضدة، ودون القوائم ولوحة الأوامر */
+	display: flex;
+	direction: rtl;
+	height: 51px;
+	box-sizing: border-box;
+	overflow-x: auto; /* خطُّ نظامٍ كبير: يُسحب، ولا تُقصّ كلمة */
+	scrollbar-width: none;
+	overscroll-behavior-x: contain;
+	border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+	background: var(--vscode-sideBar-background, var(--vscode-editor-background));
+	color: var(--vscode-foreground);
+	-webkit-user-select: none;
+	user-select: none;
+	-webkit-touch-callout: none;
+}
+
+.mihrab-selection-strip > button {
+	flex: 1 0 auto;
+	min-width: 48px;
+	height: 50px;
+	padding: 0 6px;
+	border: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+	font-size: 14px;
+	white-space: nowrap;
+	-webkit-tap-highlight-color: transparent;
+}
+
+/* خطٌّ رفيعٌ بين المجموعات، أقصرُ من الشريط. */
+.mihrab-selection-strip > .first {
+	background: linear-gradient(color-mix(in srgb, currentColor 30%, transparent) 0 0) right center / 1px 24px no-repeat;
+}
+
+.mihrab-selection-strip > button:active {
+	background-color: var(--vscode-toolbar-activeBackground, var(--vscode-list-hoverBackground));
+}
+
+.mihrab-selection-strip > button:disabled {
+	color: var(--vscode-disabledForeground);
+	background-color: transparent;
+}
+
+/* ما قاله الزرُّ يُرى بلونه، كـCtrl المضغوط في صفّ المفاتيح: «نُسخ» لا يفرقها عن «نسخ» إلّا ضمّة. وبعد ‎:disabled: القصُّ يزيل المحدَّد فيُعطَّل زرُّه. */
+.mihrab-selection-strip > button.told {
+	background-color: var(--vscode-button-background);
+	color: var(--vscode-button-foreground);
+	outline: 1px solid var(--vscode-contrastActiveBorder, transparent);
+	outline-offset: -1px;
+}

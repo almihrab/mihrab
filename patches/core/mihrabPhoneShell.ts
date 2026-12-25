@@ -52,6 +52,8 @@ export interface IMihrabShellService {
 	/** داخل التطبيق: وصلت قناتُه. ولا يُعرف إلّا بعد وصولها، فيُنتظر الحدث [T399]. */
 	readonly app: boolean;
 	readonly onDidConnect: Event<void>;
+	/** أُجيب ضغطٌ مطوّلٌ على النصّ: رفعُ الإصبع بعده لا يفتح لوحةَ المفاتيح. */
+	held(): void;
 }
 
 export class MihrabShellService extends Disposable implements IMihrabShellService {
@@ -71,6 +73,9 @@ export class MihrabShellService extends Disposable implements IMihrabShellServic
 
 	/** منفذُ التطبيق، أو لا شيءَ في المتصفّح. */
 	private port: MessagePort | undefined;
+	/** من سأل عن الحافظة وينتظر جوابَ التطبيق. */
+	private readonly pastes = new Map<number, (text: string) => void>();
+	private asked = 0;
 	private readonly guess = new KeyboardGuess();
 	private readonly intent = new TypingIntent();
 	/** بدءُ اللمسة القائمة على النصّ. */
@@ -117,6 +122,10 @@ export class MihrabShellService extends Disposable implements IMihrabShellServic
 		this.send({ type: 'tap' }); // لا في المتصفّح: اهتزازُه لا يتبع إعدادَ النظام
 	}
 
+	held(): void {
+		this.touch = undefined;
+	}
+
 	private send(message: object): void {
 		this.port?.postMessage(JSON.stringify(message));
 	}
@@ -126,6 +135,14 @@ export class MihrabShellService extends Disposable implements IMihrabShellServic
 		if (e.data !== SHELL_HELLO || e.source !== null || e.origin !== '' || !e.ports[0]) {
 			return;
 		}
+		// لا يأذن WebView لصفحةٍ بقراءة الحافظة ولا يسأل عنها، فيقرؤها التطبيق. والاستبدالُ هنا لا في خدمة الحافظة، ليشمل من
+		// يقرأ من المتصفّح مباشرة. وتبلغه الإضافاتُ كذلك، كما في نسخة سطح المكتب.
+		mainWindow.navigator.clipboard.readText = () => new Promise(resolve => {
+			this.pastes.set(++this.asked, resolve);
+			this.send({ type: 'paste', id: this.asked });
+		});
+		this.pastes.forEach(answer => answer('')); // سُئل التطبيقُ على منفذٍ أُغلق
+		this.pastes.clear();
 		this.port?.close();
 		this.port = e.ports[0];
 		this._onDidConnect.fire(); // صار ‏app صادقًا: يرسم التنقّلُ وجهاتِ التطبيق [T399]
@@ -139,6 +156,9 @@ export class MihrabShellService extends Disposable implements IMihrabShellServic
 		const m = parseShellMessage(data);
 		if (m?.type === 'back') {
 			this.back.run();
+		} else if (m?.type === 'clipboard') {
+			this.pastes.get(m.id)?.(m.text);
+			this.pastes.delete(m.id);
 		} else if (m) {
 			this.setKeyboard(m.keyboard);
 			if (m.fontScale !== this.fontScale) {

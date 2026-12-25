@@ -186,14 +186,24 @@ const PROJECTS = "files/home/projects", KEPT = `${PROJECTS}/.smoke-kept`;
     };
     await touch(".editor-instance .editor-scrollable");
     ok(await happens("لوحةُ المفاتيح", async () => shown() && await known()), "لمسةٌ على المحرّر تفتح لوحةَ المفاتيح، والصفحةُ تعرف");
-    const menu = "document.querySelector('.shadow-root-host')?.shadowRoot", copy = '.action-label[aria-label="نسخ"]';
-    await touch(".editor-instance .editor-scrollable", 900);
-    ok(await happens("القائمة", async () => await cdp.evaluate(`!!${menu}?.querySelector('${copy}')`) && !shown()), "ضغطةٌ مطوّلةٌ تفتح القائمةَ وتغلق لوحةَ المفاتيح");
+    // [T398] الضغطُ المطوّل يحدّد الكلمةَ وفوق لوحة المفاتيح شريطٌ لها، والقائمةُ في «المزيد».
+    const menu = "document.querySelector('.shadow-root-host')?.shadowRoot", copy = '.action-label[aria-label="نسخ"]', strip = n => `.mihrab-selection-strip button:nth-child(${n})`;
+    const wrote = () => cdp.evaluate("[...document.querySelectorAll('.editor-instance .view-line')].map(e => e.innerText).join('')");
+    await touch(".editor-instance .view-line > span", 900);
+    ok(await happens("الشريط", () => cdp.evaluate(`!!document.querySelector('.editor-instance .selected-text') && document.querySelector('${strip(1)}')?.disabled === false`)) && shown(), "ضغطةٌ مطوّلةٌ تحدّد الكلمةَ وتُظهر الشريطَ، ولوحةُ المفاتيح باقية");
+    await touch(strip(7));
+    ok(await happens("القائمة", async () => await cdp.evaluate(`!!${menu}?.querySelector('${copy}')`) && !shown()), "«المزيد» يفتح القائمةَ ويغلق لوحةَ المفاتيح");
     await touch(copy, 50, menu);
     ok(await happens("لوحةُ المفاتيح", async () => shown() && await known()), "ومن كان يكتب واختار من القائمة تعود إليه لوحةُ المفاتيح");
+    await until("الشريطُ بعد القائمة", () => cdp.evaluate(`!!document.querySelector('${strip(1)}')`), 15000);
+    await touch(strip(1));
+    await press("rawKeyDown", { key: "End", code: "End", windowsVirtualKeyCode: 35 }); // لا لمسة: والطرفيّةُ مفتوحةٌ يغطّي الشريطُ نصفَ المحرّر
+    await happens("زوالُ التحديد", () => cdp.evaluate("!document.querySelector('.editor-instance .selected-text')"), 5000);
+    await touch(strip(3));
+    ok(await happens("اللصق", async () => (await wrote()).split(word).length === 3, 5000), "«نسخ» ثمّ يُنقل المؤشّر، والشريطُ باقٍ لـ«لصق»: الكلمةُ مرّتين");
 
     // [T363] من صفّ المفاتيح: القوسُ بزوجه، و‏Tab يخرج منه. والملفُّ نصٌّ عاديّ، فسطرُه من اليمين: السهمُ الأيمنُ فيه يرجع.
-    const key = name => `.mihrab-key-row .key[aria-label="${name}"]`, wrote = () => cdp.evaluate("[...document.querySelectorAll('.editor-instance .view-line')].map(e => e.innerText).join('')");
+    const key = name => `.mihrab-key-row .key[aria-label="${name}"]`;
     const caret = () => cdp.evaluate("document.querySelector('.editor-instance .cursor')?.getBoundingClientRect().x");
     await touch(key("قوسان"));
     await happens("القوس", async () => (await wrote()).includes("()"), 5000);

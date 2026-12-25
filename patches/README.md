@@ -123,6 +123,9 @@ patches/
 │  │        mihrabSheet.ts               ← لوحُ التلميح السفليّ: منطقُ السحب، واللوحُ يرسم بمشاركي تلميح المنبع [T672]
 │  │        mihrabHoverSheet.ts
 │  │        mihrabHoverSheet.css
+│  │        mihrabSelection.ts           ← شريطُ التحديد: نسخٌ ولصقٌ وتحديدٌ بأزرار [T398]
+│  │        mihrabSelectionStrip.ts
+│  │        mihrabSelectionStrip.css
 │  └─ identity/
 │     │  patch_sessions_identity.py      ← ورقةُ الهويّة في نافذة الوكلاء (حزمةٌ مستقلّة)
 │     │  patch_policy_links.py
