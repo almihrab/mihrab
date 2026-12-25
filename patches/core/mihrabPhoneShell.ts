@@ -1,0 +1,223 @@
+/*---------------------------------------------------------------------------------------------
+ *  رُقعة نواة محراب — تطبيقُ أندرويد ولوحةُ المفاتيح موصولَين بالمنضدة (الطبقة 3) [PHN-01 · T394].
+ *
+ *  يستورده ‏workbench.web.main.ts وحدَه (‏build/patch_phone_mode.py)، ولا يفعل شيئًا على غير جهازٍ محمول. والمنطقُ في
+ *  ‏mihrabShell.ts.
+ *--------------------------------------------------------------------------------------------*/
+
+import { addDisposableListener, EventType, getActiveElement, isEditableElement, isHTMLElement } from '../../base/browser/dom.js';
+import { mainWindow } from '../../base/browser/window.js';
+import { Emitter, Event } from '../../base/common/event.js';
+import { Disposable } from '../../base/common/lifecycle.js';
+import { isMobile } from '../../base/common/platform.js';
+import { IContextKey, IContextKeyService, RawContextKey } from '../../platform/contextkey/common/contextkey.js';
+import { IContextMenuService, IContextViewService } from '../../platform/contextview/browser/contextView.js';
+import { InstantiationType, registerSingleton } from '../../platform/instantiation/common/extensions.js';
+import { createDecorator } from '../../platform/instantiation/common/instantiation.js';
+import { IQuickInputService } from '../../platform/quickinput/common/quickInput.js';
+import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase } from '../common/contributions.js';
+import { IWorkbenchLayoutService } from '../services/layout/browser/layoutService.js';
+import { BackActions, BackRank, KEYBOARD_CLASS, KEYBOARD_CONTEXT, KeyboardGuess, parseShellMessage, SHELL_HELLO, TypingIntent } from './mihrabShell.js';
+
+export const MihrabKeyboardContext = new RawContextKey<boolean>(KEYBOARD_CONTEXT, false, true);
+
+/** نسبةُ خطّ النظام في آخر فتح: التطبيقُ يخبر بها بعد أن تُرسم الصفحة، فبلا هذا يقفز الخطُّ عند كلّ فتح. */
+const FONT_SCALE_KEY = 'mihrab.fontScale';
+
+/** ما يُكتب به في المحرّر بالطريقتين، وفي الطرفيّة. لا حقولُ البحث وإعادةِ التسمية: من فتحها يريد أن يكتب. */
+const TEXT_INPUT = '.native-edit-context, .inputarea, .xterm-helper-textarea';
+
+/** وما يُلمس منهما ليُكتب فيه. لا شريطُ البحث وأزرارُه فوق المحرّر. */
+const TEXT_AREA = '.monaco-editor .editor-scrollable, .xterm-screen';
+
+/** القائمةُ وما حولها: من كان يكتب وفتحها يكمل بعدها، اختار منها أو أغلقها. */
+const MENU = '.context-view, .shadow-root-host';
+
+export const IMihrabShellService = createDecorator<IMihrabShellService>('mihrabShellService');
+
+export interface IMihrabShellService {
+	readonly _serviceBrand: undefined;
+	/** لوحةُ مفاتيح الشاشة مفتوحة. */
+	readonly keyboard: boolean;
+	readonly onDidChangeKeyboard: Event<boolean>;
+	/** نسبةُ خطّ النظام كما اختارها المستخدمُ في إعدادات الهاتف. و1 في المتصفّح: لا يخبر بها. */
+	readonly fontScale: number;
+	readonly onDidChangeFontScale: Event<number>;
+	/** ما يغلقه زرُّ الرجوع في التطبيق. */
+	readonly back: BackActions;
+	/** نقرةُ اهتزازٍ خفيفة، إن سمح بها النظام. */
+	tap(): void;
+}
+
+export class MihrabShellService extends Disposable implements IMihrabShellService {
+
+	declare readonly _serviceBrand: undefined;
+
+	private readonly _onDidChangeKeyboard = this._register(new Emitter<boolean>());
+	readonly onDidChangeKeyboard = this._onDidChangeKeyboard.event;
+	private readonly _onDidChangeFontScale = this._register(new Emitter<number>());
+	readonly onDidChangeFontScale = this._onDidChangeFontScale.event;
+
+	readonly back = new BackActions(any => this.send({ type: 'back', any }));
+	keyboard = false;
+	fontScale = 1;
+
+	/** منفذُ التطبيق، أو لا شيءَ في المتصفّح. */
+	private port: MessagePort | undefined;
+	private readonly guess = new KeyboardGuess();
+	private readonly intent = new TypingIntent();
+	/** بدءُ اللمسة القائمة على النصّ. */
+	private touch: PointerEvent | undefined;
+
+	constructor() {
+		super();
+		if (!isMobile) {
+			return;
+		}
+
+		this.fontScale = Number(mainWindow.localStorage.getItem(FONT_SCALE_KEY)) || 1;
+		this._register(addDisposableListener(mainWindow, 'message', (e: MessageEvent) => this.connect(e)));
+		const measure = () => this.measure();
+		this._register(addDisposableListener(mainWindow.visualViewport ?? mainWindow, EventType.RESIZE, measure));
+		this._register(addDisposableListener(mainWindow, EventType.FOCUS_IN, e => {
+			this.allowKeyboard(e.target);
+			measure();
+		}));
+		this._register(addDisposableListener(mainWindow, EventType.FOCUS_OUT, measure));
+		this._register(addDisposableListener(mainWindow, EventType.POINTER_DOWN, e => {
+			const target = isHTMLElement(e.target) ? e.target : undefined;
+			this.touch = target?.closest(TEXT_AREA) ? e : undefined;
+			if (!this.touch && !this.keyboard && !target?.closest(MENU)) {
+				this.intent.elsewhere();
+			}
+		}, true));
+		this._register(addDisposableListener(mainWindow, EventType.CONTEXT_MENU, () => { this.touch = undefined; }, true));
+		// قبل أن ينقل المحرّرُ المؤشّرَ إليه، فيصله وقد أُذن له.
+		this._register(addDisposableListener(mainWindow, EventType.POINTER_UP, e => {
+			if (this.touch && this.intent.touched(e.timeStamp - this.touch.timeStamp, e.clientX - this.touch.clientX, e.clientY - this.touch.clientY)) {
+				this.allowKeyboard(getActiveElement());
+			}
+			this.touch = undefined;
+		}, true));
+		measure();
+	}
+
+	tap(): void {
+		this.send({ type: 'tap' }); // لا في المتصفّح: اهتزازُه لا يتبع إعدادَ النظام
+	}
+
+	private send(message: object): void {
+		this.port?.postMessage(JSON.stringify(message));
+	}
+
+	private connect(e: MessageEvent): void {
+		// رسالةُ التطبيق وحدَها بلا مُرسِلٍ ولا أصل. وما يرسله إطارٌ (صفحةُ إضافة) يحمل أصلَه ولو أُزيل قبل أن تصل فخلت من المُرسِل.
+		if (e.data !== SHELL_HELLO || e.source !== null || e.origin !== '' || !e.ports[0]) {
+			return;
+		}
+		this.port?.close();
+		this.port = e.ports[0];
+		this.port.onmessage = m => this.receive(m.data);
+		this.send({ type: 'ready' });
+		this.send({ type: 'back', any: this.back.any });
+		this.allowKeyboard(getActiveElement()); // محرّرٌ أخذ المؤشّرَ قبل أن يتّصل التطبيق
+	}
+
+	private receive(data: unknown): void {
+		const m = parseShellMessage(data);
+		if (m?.type === 'back') {
+			this.back.run();
+		} else if (m) {
+			this.setKeyboard(m.keyboard);
+			if (m.fontScale !== this.fontScale) {
+				this.fontScale = m.fontScale;
+				mainWindow.localStorage.setItem(FONT_SCALE_KEY, String(m.fontScale));
+				this._onDidChangeFontScale.fire(m.fontScale);
+			}
+		}
+	}
+
+	private measure(): void {
+		if (this.port) {
+			return; // التطبيقُ يخبر بها يقينًا
+		}
+		const viewport = mainWindow.visualViewport, active = getActiveElement();
+		const height = viewport ? viewport.height * viewport.scale : mainWindow.innerHeight;
+		this.setKeyboard(this.guess.update(mainWindow.innerWidth, height, !!active && isEditableElement(active)));
+	}
+
+	/**
+	 * يأذن لحقل النصّ أن يفتح اللوحةَ أو يمنعه، والمؤشّرُ باقٍ فيه: لو نُزع منه لم يجد «نسخ» وأخواتُه محرّرًا تعمل فيه. ولوحةٌ
+	 * موصولةٌ تكتب في الحالين. وفي التطبيق وحدَه: فتحُ اللوحة في المتصفّح ظنّ.
+	 */
+	private allowKeyboard(target: EventTarget | null): void {
+		if (this.port && isHTMLElement(target) && target.matches(TEXT_INPUT)) {
+			target.inputMode = this.intent.typing ? '' : 'none';
+		}
+	}
+
+	private setKeyboard(open: boolean): void {
+		if (open === this.keyboard) {
+			return;
+		}
+		this.keyboard = open;
+		const active = getActiveElement(), text = !!active?.matches(TEXT_INPUT);
+		this.intent.keyboard(open, text ? 'text' : active?.closest(MENU) ? 'menu' : 'other');
+		this.allowKeyboard(active);
+		// من أغلق اللوحةَ في حقلٍ آخر يريد أن يقرأ: لو بقي المؤشّرُ فيه فتحتها اللمسةُ التالية أينما وقعت. ولوحةُ الأوامر تُغلق حين
+		// تفقد المؤشّر، فتُترك. وفي التطبيق وحدَه كذلك.
+		if (!open && !text && this.port && isHTMLElement(active) && isEditableElement(active) && !active.closest('.quick-input-widget')) {
+			active.blur();
+		}
+		this._onDidChangeKeyboard.fire(open);
+	}
+}
+
+registerSingleton(IMihrabShellService, MihrabShellService, InstantiationType.Delayed);
+
+export class MihrabPhoneShell extends Disposable implements IWorkbenchContribution {
+
+	static readonly ID = 'workbench.contrib.mihrabPhoneShell';
+
+	private readonly context: IContextKey<boolean>;
+
+	constructor(
+		@IMihrabShellService shell: IMihrabShellService,
+		@IWorkbenchLayoutService private readonly layoutService: IWorkbenchLayoutService,
+		@IContextKeyService contextKeyService: IContextKeyService,
+		@IQuickInputService quickInputService: IQuickInputService,
+		@IContextMenuService contextMenuService: IContextMenuService,
+		@IContextViewService contextViewService: IContextViewService,
+	) {
+		super();
+		this.context = MihrabKeyboardContext.bindTo(contextKeyService);
+		if (!isMobile) {
+			return;
+		}
+
+		this._register(shell.onDidChangeKeyboard(open => this.setKeyboard(open)));
+		this.setKeyboard(shell.keyboard);
+
+		const quickInput = this._register(shell.back.add(BackRank.QuickInput, () => quickInputService.cancel()));
+		this._register(quickInputService.onShow(() => quickInput.set(true)));
+		this._register(quickInputService.onHide(() => quickInput.set(false)));
+		const menu = this._register(shell.back.add(BackRank.Menu, () => contextViewService.hideContextView(true)));
+		this._register(contextMenuService.onDidShowContextMenu(() => menu.set(true)));
+		this._register(contextMenuService.onDidHideContextMenu(() => menu.set(false)));
+		// لمسةٌ حول القائمة تأخذ المؤشّرَ منها إلى لا مكان فلا تعيده إلى المحرّر: نمنعها ونغلق القائمةَ نحن.
+		this._register(addDisposableListener(mainWindow, EventType.MOUSE_DOWN, e => {
+			const target = e.composedPath()[0];
+			if (isHTMLElement(target) && target.classList.contains('context-view-block')) {
+				e.preventDefault();
+				contextViewService.hideContextView(true);
+			}
+		}, true));
+	}
+
+	private setKeyboard(open: boolean): void {
+		this.layoutService.mainContainer.classList.toggle(KEYBOARD_CLASS, open);
+		this.context.set(open);
+	}
+}
+
+registerWorkbenchContribution2(MihrabPhoneShell.ID, MihrabPhoneShell, WorkbenchPhase.BlockRestore);

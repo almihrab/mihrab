@@ -17,10 +17,17 @@
 ## ما يمسّه
 
 ينسخ ‏`mihrabPhone.ts` (القرار والافتراضات) و`mihrabPhoneMode.ts` (الوصل) من ‏patches/core إلى
-‏`src/vs/workbench/browser`، ويستورد الثاني في ‏`src/vs/workbench/workbench.web.main.ts` وحدَه: فتأخذه
+‏`src/vs/workbench/browser`، ومعهما ‏`mihrabShell.ts` و`mihrabPhoneShell.ts` [T394] (لوحةُ المفاتيح، وما بين الصفحة
+وتطبيق أندرويد) يستوردهما هو، ويستورد الثاني في ‏`src/vs/workbench/workbench.web.main.ts` وحدَه: فتأخذه
 نسخةُ المتصفّح وخادمُ محراب، ولا تأخذه نسخةُ سطح المكتب ولا نافذةُ الوكلاء.
 
-idempotent عبر الوسم mihrab-phone-mode. كتابة ذرّيّة، وسلامةُ CRLF.
+ويضيف ‏`interactive-widget=resizes-content` إلى ‏viewport في ‏`workbench.html` [T345]: كروم على أندرويد لا يقصّر الصفحةَ
+حين تُفتح لوحةُ المفاتيح، فتغطّي المؤشّرَ وآخرَ المحرّر. وهو على الحاسوب بلا أثر: لا لوحةَ فيه.
+
+ويستثني أندرويد في ‏`contextview.ts` من إغلاق القائمة حين يتغيّر قياسُ النافذة، والمنبعُ يستثني iOS [T394]: القائمةُ تأخذ
+المؤشّرَ، فتُغلق لوحةُ المفاتيح، فتطول النافذة، فتُغلق القائمةُ التي فُتحت لتوّها. ومن يكتب لا تُفتح له قائمةٌ أبدًا.
+
+idempotent عبر الوسم mihrab-phone-mode، وعبر النصّ المضاف نفسِه فيما عداه. كتابة ذرّيّة، وسلامةُ CRLF.
 الاستعمال: python patch_phone_mode.py <جذر مصدر vscode>
 """
 import os
@@ -41,9 +48,13 @@ MARK = "mihrab-phone-mode"
 NEW_FILES = [
     ("mihrabPhone.ts", "src/vs/workbench/browser/mihrabPhone.ts"),
     ("mihrabPhoneMode.ts", "src/vs/workbench/browser/mihrabPhoneMode.ts"),
+    ("mihrabShell.ts", "src/vs/workbench/browser/mihrabShell.ts"),
+    ("mihrabPhoneShell.ts", "src/vs/workbench/browser/mihrabPhoneShell.ts"),
 ]
 
 _ANCHOR = "//#region --- workbench contributions\n"
+_MENU_RESIZE = "this.delegate!.canRelayout === false && !("
+_VIEWPORT = "width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no"
 
 # صنفُ الهاتف كما في ‏patches/core/mihrabPhone.ts (‏PHONE_CLASS)؛ ويطابق L0 بينهما.
 PHONE_CLASS = "mihrab-phone"
@@ -78,6 +89,16 @@ FILES = [
                 1,
             ),
         ],
+    ),
+    (
+        "src/vs/code/browser/workbench/workbench.html",
+        "interactive-widget=",
+        [(_VIEWPORT, _VIEWPORT + ", interactive-widget=resizes-content", 1)],
+    ),
+    (
+        "src/vs/base/browser/ui/contextview/contextview.ts",
+        "platform.isMobile",
+        [(_MENU_RESIZE + "platform.isIOS && ", _MENU_RESIZE + "(platform.isIOS || platform.isMobile) && ", 1)],
     ),
 ]
 

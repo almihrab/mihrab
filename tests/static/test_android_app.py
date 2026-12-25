@@ -239,7 +239,7 @@ report("@Override protected void onDestroy() { ui.removeCallbacksAndMessages(nul
        and re.search(r"onRenderProcessGone\([^)]*\) \{\s*if \(v == web\) \{ closePage\(\); shown = null; \}\s*return true;", activity),
        "النافذةُ إن أُغلقت أُغلقت صفحتُها، والصفحةُ إن أسقطها النظامُ لا تُسقط التطبيق")
 report("if (!failed) ui.postDelayed(this::watch, up ? 1000 : 200);" in activity, "النافذةُ تتابع الخادمَ والمحرّرُ ظاهر: من سقط خادمُه عاد وحدَه")
-report("onPageFinished" not in activity and '''"document.querySelector('.monaco-workbench')?'up':document.readyState", state''' in activity and activity.count("wait.setVisibility(View.GONE)") == 1 and "if (failed || !up) wait.setVisibility(View.VISIBLE);" in activity
+report("onPageFinished(WebView v, String u) { page.pageFinished(); }" in activity and '''"document.querySelector('.monaco-workbench')?'up':document.readyState", state''' in activity and activity.count("wait.setVisibility(View.GONE)") == 1 and "if (failed || !up) wait.setVisibility(View.VISIBLE);" in activity
        and "web = null; up = false;" in activity and re.search(r'\.monaco-workbench.*?if \(page != web \|\| up \|\| ServerService\.failed\) return;[^\n]*\s*if \(!"\\"up\\""\.equals\(state\)\) \{.*?up = true; patience = 15000; wait\.setVisibility\(View\.GONE\);', activity, re.S),
        "شاشةُ الانتظار تذهب حين يظهر المحرّر، لا حين تنتهي صفحتُه: قد تنتهي ولا يبدأ")
 report(re.search(r"if \(!failed && web != null && !up\) look\(web\);", activity) and "|| up || ServerService.failed) return;" in activity,
@@ -251,12 +251,35 @@ report('if (!"\\"complete\\"".equals(state)) loading = SystemClock.uptimeMillis(
 report('.appendQueryParameter("tkn", ServerService.token)' in activity and re.search(r"if \(!r\.isForMainFrame\(\) \|\| u\.startsWith\(base\(\)\)\) return false;", activity),
        "النافذةُ تفتح الخادمَ برمزه، وما عداه يُفتح في متصفّح الهاتف")
 report(sorted(re.findall(r'lib \+ "/(lib\w+\.so)"\)?, new File\(root, "usr/bin/', service)) == sorted(B.PROGRAMS.values()), "ما يربطه التطبيقُ في usr/bin هو ما يحزمه الباني")
+# [T394] الصفحةُ لا تعرف من هذا شيئًا إلّا إن أخبرها التطبيق. ويقيسه المُجرِّبُ حيًّا، وهذا يقوله قبل المحاكي.
+shell = read("src/dev/mihrab/android/Shell.java")
+report(all(n in activity for n in ("shell.setKeyboard(in.isVisible(WindowInsets.Type.ime()));", "shell.setKeyboard(in.getSystemWindowInsetBottom() > in.getStableInsetBottom());",
+                                   "if (shell != null) shell.setFontScale(c.fontScale);")), "التطبيقُ يخبر الصفحةَ بلوحة المفاتيح وخطّ النظام")
+report("onPageStarted(WebView v, String u, Bitmap icon) { page.pageEnded(); }" in activity and re.search(r"onPageFinished\([^)]*\) \{[^}]*page\.pageFinished\(\);", activity)
+       and 'case "ready": ready = true; sendState(); break;' in shell, "التطبيقُ يحيّي كلَّ صفحةٍ حتّى تجيب، ثمّ يخبرها بالحال")
+report("        if (ready || forPage != page) return;" in shell and "ui.postDelayed(() -> greet(forPage), RETRY_MS);" in shell,
+       "والتحيّةُ تُعاد حتّى تجيب الصفحةُ ولو طال: محرّرٌ يظهر متأخّرًا لا يبقى بلا قناة")
+report("void pageEnded() { page++; ready = false; port = null; setAny(false); }" in shell and "        shell.pageEnded(); root.removeView(web);" in activity,
+       "صفحةٌ ذهبت تذهب معها قناتُها وتحيّتُها وحقُّها في زرّ الرجوع")
+report("if (shell == null || !shell.back()) moveTaskToBack(true);" in activity and "if (any) d.registerOnBackInvokedCallback(" in shell and "else d.unregisterOnBackInvokedCallback(" in shell,
+       "الرجوعُ يغلق ما في الصفحة قبل أن يخرج، في إصدارات أندرويد كلّها")
+report("SDK_INT >= 36) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, SystemOnBackInvokedCallbacks.moveTaskToBackCallback(this));" in activity,
+       "الخروجُ بزرّ الرجوع يُبقي النافذةَ وصفحتَها: من عاد وجد ما ترك")
 smoke = pathlib.Path(ROOT, "tests", "android", "smoke.mjs").read_text(encoding="utf-8")
 report("await w.subscribe(dir, f, o); await w.unsubscribe(dir, f, o);" in smoke and re.search(r"ok\([^\n]*watched 400", smoke), "والمُجرِّبُ يشغّل مراقبَ الملفّات 400 مرّة: به يُعرف اختلاطُ مكتبتي C++")
 port = re.search(r"int PORT = (\d+);", service)[1]
 report(f'const APP = "{package}"' in smoke and f"PORT = {port};" in smoke, "المُجرِّبُ يقصد التطبيقَ نفسَه ومنفذَه", (package, port))
 emulator = pathlib.Path(ROOT, "tests", "android", "emulator.sh").read_text(encoding="utf-8")
 cut = emulator.find("airplane-mode enable")
+report("ok(after.every(other)," in smoke and "const same = (v, i) => Math.abs(v - before[i]) < 0.5;" in smoke and "ok((await read(same)).every(same)," in smoke,
+       "المُجرِّبُ يقيس تغيّرَ الخطّ وعودةَ الخطّ")
+report("const closed = !shown();" in smoke and re.search(r"ok\(closed && await happens\([^\n]*ولمسةٌ على الطرفيّة", smoke), "لمسةُ الطرفيّة تُقاس ولوحةُ المفاتيح مغلقةٌ قبلها")
+report("ok(written && await backCloses()," in smoke and re.search(r"return open && await happens\([^\n]*!await commands\(\)\) && front\(\);", smoke),
+       "وزرَّ الرجوع في الصفحة التي تُفتح بعد سقوط الخادم: لا يعمل فيها إلّا بالقناة")
+report('android:windowSoftInputMode="stateUnchanged|adjustResize"' in manifest and "ok(same && !shown()," in smoke,
+       "من أغلق لوحةَ المفاتيح وخرج يعود وهي مغلقة: بلا stateUnchanged يفتحها النظام")
+report("now.length === 1 && now[0].id === left" in smoke and "const left = at;" in smoke, "العودةُ إلى التطبيق تُقاس بصفحةٍ واحدةٍ هي التي تُركت")
+report("|| echo --again)" in emulator and 'ARGV.includes("--again")) ok(false' in smoke, "التجربةُ الثانيةُ في CI تفشل إن لم تجد ما ثبّتته الأولى")
 report(0 < cut < emulator.find("Active default network: none") < emulator.find("/smoke.mjs\""), "التجربةُ في CI بلا شبكة: التطبيقُ يعمل من نفسه")
 wf = {n: pathlib.Path(ROOT, ".github", "workflows", n).read_text(encoding="utf-8") for n in ("android.yml", "build-matrix.yml")}
 report("name: server-web-linux-${{ matrix.arch }}" in wf["build-matrix.yml"] and "/server.tar.zst" in wf["build-matrix.yml"]

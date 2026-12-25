@@ -43,6 +43,16 @@ export const PHONE_DEFAULTS: Readonly<Record<string, unknown>> = {
 	'workbench.panel.opensMaximized': 'always',
 };
 
+/** حدّا ما يُتبَع من خطّ النظام: فوق 1.3 لا يبقى للسطر ما يُقرأ، ودون 0.85 لا يُقرأ الحرف. */
+const FONT_SCALE_MIN = 0.85, FONT_SCALE_MAX = 1.3;
+
+/** افتراضاتُ الهاتف والخطُّ بنسبة خطّ النظام [T394]: من كبّره في إعدادات هاتفه كبّره في كلّ تطبيق. */
+export function phoneDefaults(fontScale: number): Record<string, unknown> {
+	const scale = Math.min(FONT_SCALE_MAX, Math.max(FONT_SCALE_MIN, fontScale));
+	return Object.fromEntries(Object.entries(PHONE_DEFAULTS).map(([key, value]) =>
+		[key, key.endsWith('.fontSize') ? Math.round(Number(value) * scale) : value]));
+}
+
 /**
  * هاتفٌ هو؟ جهازٌ محمول (‏`isMobile`: «Mobi» في ترويسة المتصفّح) أقصرُ ضلعٍ في **شاشته** دون الحدّ.
  *
@@ -76,7 +86,7 @@ export interface IDefaultsRegistry {
  */
 export class PhoneDefaults {
 
-	private readonly entry: IPhoneDefaults = { overrides: { ...PHONE_DEFAULTS }, source: PHONE_SOURCE };
+	private entry: IPhoneDefaults = { overrides: phoneDefaults(1), source: PHONE_SOURCE };
 	private readonly registry: IDefaultsRegistry;
 	private active = false;
 
@@ -91,6 +101,17 @@ export class PhoneDefaults {
 		}
 		this.active = active;
 		this.registry.deltaConfiguration(active ? { addedDefaults: [this.entry] } : { removedDefaults: [this.entry] });
+	}
+
+	setFontScale(fontScale: number): void {
+		const old = this.entry, overrides = phoneDefaults(fontScale);
+		if (JSON.stringify(overrides) === JSON.stringify(old.overrides)) {
+			return;
+		}
+		this.entry = { ...old, overrides };
+		if (this.active) {
+			this.registry.deltaConfiguration({ removedDefaults: [old], addedDefaults: [this.entry] });
+		}
 	}
 
 	keepLast(): void {

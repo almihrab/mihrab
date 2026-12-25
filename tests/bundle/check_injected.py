@@ -2754,6 +2754,11 @@ def _aux_window_dir():
 # وضعُ الهاتف [PHN-01 · T391]: اسمُ المساهمة نصٌّ لا يغيّره المصغِّر. مرّةً في كلّ حزمةِ ويب، ولا مرّةَ في سطح المكتب ولا نافذة الوكلاء.
 # والاسمُ يثبت وصولَ الشيفرة لا تسجيلَها: التسجيلُ يحرسه L0 (‏patches/core/mihrabPhoneMode_ts.py).
 _PHONE_ID = '"workbench.contrib.mihrabPhoneMode"'
+# وقناةُ تطبيق أندرويد ولوحةُ المفاتيح [T394]: معه حيث كان.
+_SHELL_ID = '"workbench.contrib.mihrabPhoneShell"'
+# والقائمةُ على أندرويد لا يغلقها إغلاقُ لوحة المفاتيح [T394]: شرطُ المنبع ‏`X&&` صار ‏`(X||Y)&&`.
+_MENU_KEPT = re.compile(r"\.canRelayout===!1&&!\(\([\w$]+\|\|[\w$]+\)&&")
+_WEB_PAGE = ("out", "vs", "code", "browser", "workbench", "workbench.html")
 _WEB_BUNDLES = {"_web_dir": ("out", "vs", "code", "browser", "workbench", "workbench.js"),
                 "_static_dir": ("out", "vs", "workbench", "workbench.web.main.internal.js")}
 _WEB_AGENTS = ("out", "vs", "sessions", "sessions.web.main.internal.js")
@@ -2769,8 +2774,14 @@ def _phone_mode_web_only():
         text = _readtext(path)
         got = text.count(_PHONE_ID)
         assert got == want, f"وضعُ الهاتف في {os.path.basename(path)} ×{got} لا ×{want}"
+        got = text.count(_SHELL_ID)
+        assert got == want, f"قناةُ تطبيق أندرويد في {os.path.basename(path)} ×{got} لا ×{want} [T394]"
         assert not want or "this._configurationModel=this._configurationModel.merge()" in text, (
             f"{os.path.basename(path)} بلا الرقعة 049: خطُّ الهاتف لا يبلغ الملفَّ المفتوح")
+        assert not want or _MENU_KEPT.search(text), f"{os.path.basename(path)}: القائمةُ على أندرويد تُغلق حين تُغلق لوحةُ المفاتيح [T394]"
+    if _web_dir():
+        assert "interactive-widget=resizes-content" in _readtext(os.path.join(_web_dir(), *_WEB_PAGE)), (
+            "‏workbench.html بلا interactive-widget: لوحةُ مفاتيح أندرويد تغطّي المؤشّر [T345]")
     if not web:
         # غيابُ الشجرتين يقيسه [WEB-01] و[WEB-03]؛ وغيابُ الوضع عن سطح المكتب قِيس أعلاه.
         raise _Skip("لا شجرةَ ويبٍ في هذا البناء — قِيس سطحُ المكتب وحدَه")

@@ -39,7 +39,9 @@ for ((i = 0; ; i++)); do
   (( i < 30 )) || { echo "❌ لم تنقطع الشبكة"; exit 2; }
   sleep 1
 done
+# لمحاكي أندرويد لوحةُ مفاتيح موصولةٌ أو لا بحسب صورته، ولوحةُ الشاشة تُقاس في الحالين [T394].
+adb shell settings put secure show_ime_with_hard_keyboard 1
 # مرّتين: الثانيةُ تثبيتٌ فوق سابقه، وفيها يُقاس بقاءُ المشاريع.
 for run in 1 2; do
-  node "$(dirname "$0")/smoke.mjs" --apk "$APK" --serial "$ANDROID_SERIAL" --shot "$OUT/phone-$run.png"
+  node "$(dirname "$0")/smoke.mjs" --apk "$APK" --serial "$ANDROID_SERIAL" --shot "$OUT/phone-$run.png" $([[ $run == 1 ]] || echo --again)
 done
