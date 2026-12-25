@@ -93,9 +93,10 @@ final class BundleSchemeHandler: NSObject, WKURLSchemeHandler {
         if host.contains("mihrab-file+") {
             let mark = ".mihrab-file+.vscode-resource.vscode-cdn.net"
             let handle = host.hasSuffix(mark) ? String(host.dropLast(mark.count)) : ""
-            w.callAsyncJavaScript("return (globalThis.__mihrabWebviews?.get(h)?.contentOptions?.localResourceRoots ?? []).filter(r => r.scheme === 'mihrab-file').map(r => r.path)",
-                                  arguments: ["h": handle], in: nil, in: .page) { [self] r in
-                let roots = (try? r.get()) as? [String] ?? []
+            // معرف سليم الشكل فقط، لأنه يدخل في نص الشيفرة. والدالة القديمة لأن الحديثة تطلب libswiftWebKit، وهي غائبة في iOS 18.5
+            guard UUID(uuidString: handle) != nil else { answer(task, id, url) { nil }; return }
+            w.evaluateJavaScript("(globalThis.__mihrabWebviews?.get('\(handle)')?.contentOptions?.localResourceRoots ?? []).filter(r => r.scheme === 'mihrab-file').map(r => r.path)") { [self] r, _ in
+                let roots = r as? [String] ?? []
                 answer(task, id, url) { [files] in try? files.resolve(url.path(percentEncoded: false), within: roots) }
             }
         } else { answer(task, id, url) { [self] in locate(url) } }

@@ -4,7 +4,7 @@ permissions: { contents: read }
 concurrency: { group: t376-ios, cancel-in-progress: true }
 jobs:
   sim:
-    strategy: { fail-fast: false, matrix: { os: [macos-15, macos-15-intel] } }
+    strategy: { fail-fast: false, matrix: { os: [macos-26, macos-15, macos-15-intel] } }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     steps:
