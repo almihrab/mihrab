@@ -4,7 +4,7 @@ permissions: { contents: read }
 concurrency: { group: t376-ios, cancel-in-progress: true }
 jobs:
   sim:
-    strategy: { fail-fast: false, matrix: { os: [macos-26, macos-15-intel] } }
+    strategy: { fail-fast: false, matrix: { os: [macos-15, macos-15-intel] } }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     steps:
@@ -13,11 +13,11 @@ jobs:
         run: |
           xcodebuild -version; SDK=$(xcrun --sdk iphonesimulator --show-sdk-version)
           D=$(xcrun simctl list devices available -j | SDK=$SDK python3 -c "import json,os,sys;d=json.load(sys.stdin)['devices'];v=lambda k:[int(x) for x in k.split('iOS-')[1].split('-')];m=[int(x) for x in os.environ['SDK'].split('.')];r=sorted((k for k in d if 'iOS' in k and d[k] and v(k)[:2]<=m[:2]),key=v);print(r,file=sys.stderr);l=[x for x in d[r[-1]] if x['name'].startswith('iPhone')];print(next((x for x in l if x['name'] in ('iPhone 17','iPhone 16')),l[0])['udid'])")
-          echo "D=$D" >> "$GITHUB_ENV"; xcrun simctl boot "$D"; (brew install xcodegen >/tmp/brew.log 2>&1; echo $? > /tmp/brew.done) &
+          echo "D=$D" >> "$GITHUB_ENV"; xcrun simctl boot "$D"; (gh release download 2.49.1 -R yonaskolb/XcodeGen -p xcodegen.zip -D /tmp/xg && echo "85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b  /tmp/xg/xcodegen.zip" | shasum -a 256 -c && unzip -q /tmp/xg/xcodegen.zip -d /tmp/xg; echo $? > /tmp/brew.done) &
           cd spike/ios; mkdir -p build/web
           gh release download v1.143.18359 -p '*-web.tar.gz' -O build/web.tar.gz && tar xzf build/web.tar.gz -C build/web
           node prepare.mjs build/web ../../web/boot.js
-          until [ -f /tmp/brew.done ]; do sleep 1; done; xcodegen
+          until [ -f /tmp/brew.done ]; do sleep 1; done; /tmp/xg/xcodegen/bin/xcodegen
         env: { GH_TOKEN: '${{ github.token }}' }
       - run: cd spike/ios && set -o pipefail && xcodebuild build-for-testing -project MihrabSpike.xcodeproj -scheme MihrabSpike -destination "id=$D" -derivedDataPath build/dd -quiet 2>&1 | tail -40
       - run: xcrun simctl bootstatus "$D" -b >/dev/null; bash spike/ios/run.sh "$D"
