@@ -167,8 +167,9 @@ const PROJECTS = "files/home/projects", KEPT = `${PROJECTS}/.smoke-kept`;
     await press("keyDown", { key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, text: "\r" });
     await until("الملفُّ في المحرّر", () => cdp.evaluate(`[...document.querySelectorAll('.editor-instance .view-line')].some(e => e.innerText.includes('${word}'))`), 20000);
     if (shown()) { back(); await sleep(1500); }
-    // أوّلَ تشغيلٍ تأخذ المحادثةُ والمستكشفُ عرضَ الهاتف كلَّه، فلا يبقى للمحرّر والطرفيّة مكان.
+    // المحادثةُ والمستكشفُ معًا يأخذان عرضَ الهاتف كلَّه، فلا يبقى للمحرّر والطرفيّة مكان. وعلى جهازٍ جُرّب من قبل قد تكون مفتوحة.
     const chat = () => cdp.evaluate("document.querySelector('.part.auxiliarybar')?.getBoundingClientRect().width > 0");
+    if (s.phone && !kept) ok(!await chat(), "المحادثةُ مغلقةٌ أوّلَ فتحٍ على الهاتف");
     if (s.phone && await chat()) {
       await press("rawKeyDown", { modifiers: 3, key: "b", code: "KeyB", windowsVirtualKeyCode: 66 });
       await until("إغلاقُ المحادثة", async () => !await chat(), 10000);
@@ -177,7 +178,9 @@ const PROJECTS = "files/home/projects", KEPT = `${PROJECTS}/.smoke-kept`;
     const tall = Number(/(\d+)x(\d+)\s*$/.exec(adb(["shell", "wm", "size"]).trim())[2]);
     const above = (tall - await cdp.evaluate("innerHeight * devicePixelRatio")) / 2;
     const touch = async (selector, hold = 50, root = "document") => {
-      const [x, y] = await cdp.evaluate(`(() => { const r = ${root}.querySelector('${selector}').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2].map(v => v * devicePixelRatio); })()`);
+      const where = () => cdp.evaluate(`(() => { const r = ${root}.querySelector('${selector}').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2].map(v => v * devicePixelRatio); })()`);
+      let [x, y] = await where();
+      for (let was; was !== y;) { was = y; await sleep(400); [x, y] = await where(); } // لوحةُ المفاتيح تصعد فترفع الصفَّ معها
       const at = [String(Math.round(x)), String(Math.round(y + above))];
       adb(["shell", "input", "swipe", ...at, ...at, String(hold)]);
     };
@@ -188,6 +191,17 @@ const PROJECTS = "files/home/projects", KEPT = `${PROJECTS}/.smoke-kept`;
     ok(await happens("القائمة", async () => await cdp.evaluate(`!!${menu}?.querySelector('${copy}')`) && !shown()), "ضغطةٌ مطوّلةٌ تفتح القائمةَ وتغلق لوحةَ المفاتيح");
     await touch(copy, 50, menu);
     ok(await happens("لوحةُ المفاتيح", async () => shown() && await known()), "ومن كان يكتب واختار من القائمة تعود إليه لوحةُ المفاتيح");
+
+    // [T363] من صفّ المفاتيح: القوسُ بزوجه، و‏Tab يخرج منه. والملفُّ نصٌّ عاديّ، فسطرُه من اليمين: السهمُ الأيمنُ فيه يرجع.
+    const key = name => `.mihrab-key-row .key[aria-label="${name}"]`, wrote = () => cdp.evaluate("[...document.querySelectorAll('.editor-instance .view-line')].map(e => e.innerText).join('')");
+    const caret = () => cdp.evaluate("document.querySelector('.editor-instance .cursor')?.getBoundingClientRect().x");
+    await touch(key("قوسان"));
+    await happens("القوس", async () => (await wrote()).includes("()"), 5000);
+    const inside = await caret();
+    await touch(key("إزاحة، أو قبول الاقتراح"));
+    await happens("حركةُ المؤشّر", async () => await caret() !== inside, 5000); // قبلها يسبق الحرفُ الخروج
+    await cdp.cmd("Input.insertText", { text: "x" });
+    ok(await happens("القوس", async () => (await wrote()).includes("()x"), 5000), `صفُّ المفاتيح يكتب القوسَ بزوجه، و‏Tab يخرج منه في سطرٍ من اليمين (${await wrote()})`);
     back();
     ok(await happens("إغلاقُها", async () => !shown() && !await known()) && front(), "زرُّ الرجوع يغلق لوحةَ المفاتيح، والصفحةُ تعرف");
     const backCloses = async () => {
@@ -219,11 +233,10 @@ const PROJECTS = "files/home/projects", KEPT = `${PROJECTS}/.smoke-kept`;
       await until(open ? "فتحُ اللوحة" : "إغلاقُ اللوحة", async () => await seen() === open, 10000);
       await sleep(1000);
     };
-    const terminal = ".terminal-wrapper.active"; // وقد تُفتح في أوّل تشغيلٍ اثنتان
     if (adb(["shell", "getprop", "ro.boot.qemu"]).trim() === "1") {
       // كلٌّ وهو ظاهر: ما خلف غيره لا يُرسم حتّى يظهر.
       const size = sel => cdp.evaluate(`parseFloat(getComputedStyle(document.querySelector('${sel}')).fontSize)`);
-      const places = [[true, `${terminal} .xterm-rows`], [false, ".editor-instance .view-line"]];
+      const places = [[true, ".terminal-wrapper.active .xterm-rows"], [false, ".editor-instance .view-line"]];
       const read = async (wanted = () => true) => {
         const got = [];
         for (const [open, sel] of places) {
@@ -247,7 +260,7 @@ const PROJECTS = "files/home/projects", KEPT = `${PROJECTS}/.smoke-kept`;
     // وسؤالُ أوّلِ تشغيلٍ عن الإصدارات يغطّي الطرفيّة.
     await cdp.evaluate("[...document.querySelectorAll('.notifications-toasts .monaco-button')].find(b => b.innerText.startsWith('لا، شكرًا'))?.click()");
     const closed = !shown(); // فتحُ لوحة الطرفيّة ليس لمسًا
-    await touch(`${terminal} .xterm-screen`);
+    await touch(".terminal-wrapper.active .xterm-screen"); // على جهازٍ بطيءٍ قد تكون فُتحت طرفيّتان، والأولى مخفيّة
     ok(closed && await happens("لوحةُ المفاتيح", async () => shown() && await known()), "ولمسةٌ على الطرفيّة تفتح لوحةَ المفاتيح");
 
     const bare = (await fetch(`http://127.0.0.1:${door}/`, { redirect: "manual" })).status;

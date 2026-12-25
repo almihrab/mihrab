@@ -32,9 +32,9 @@ def _l3_tree_matches_manifest():
     l3_build = set(M.L3_BUILD_PATCHERS)
     assert l3_build <= set(M.BUILD_PATCHERS), (
         f"L3_BUILD_PATCHERS خارج BUILD_PATCHERS: {sorted(l3_build - set(M.BUILD_PATCHERS))}")
-    core_dir = os.path.join(ROOT, "patches", "core")  # موضعُ وحدات TS اليوم — يُحدَّث مع النقل
+    core_dir = os.path.join(ROOT, "patches", "core")  # موضعُ وحدات TS وأوراقِها اليوم — يُحدَّث مع النقل
     expected = ({n for n, _m, _t in M.PATCHERS} | l3_build
-                | {f for f in os.listdir(core_dir) if f.endswith(".ts")}
+                | {f for f in os.listdir(core_dir) if f.endswith((".ts", ".css"))}
                 | {os.path.basename(p) for p in (M.CSS_PATCH, M.IDENTITY_CSS, M.GLASS_CSS)}
                 | {"manifest.py", "apply.py"})  # المانيفست ومنفِّذُه، في جذر الشجرة
     assert len(expected) > 20, f"المتوقَّعُ في الشجرة {len(expected)} اسمًا فقط — عمِيَ الفحص"

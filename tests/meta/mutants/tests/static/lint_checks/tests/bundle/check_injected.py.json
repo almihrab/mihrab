@@ -790,6 +790,26 @@
     "why": "[T394] [T345] ‏workbench.html بلا الخاصّيّة ولا يحمرّ L2."
   },
   {
+    "id": "t363-l2-any-count",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "assert got == want, f\"صفُّ مفاتيح الشيفرة",
+    "new": "assert True, f\"صفُّ مفاتيح الشيفرة",
+    "expect": "«بلا صفّ المفاتيح»",
+    "why": "[T363] الصفُّ غائبٌ عن الحزمة بلا إنذار."
+  },
+  {
+    "id": "t363-l2-room-unmeasured",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "assert not want or _BAR_ROOM.search(text), ",
+    "new": "assert True or _BAR_ROOM.search(text), ",
+    "expect": "يغطّي المحرّر",
+    "why": "[T363] المكانُ لم يصل الحزمةَ وL2 أخضر."
+  },
+  {
     "id": "t391-l2-any-count",
     "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
     "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",

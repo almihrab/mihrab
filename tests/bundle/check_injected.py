@@ -2756,6 +2756,9 @@ def _aux_window_dir():
 _PHONE_ID = '"workbench.contrib.mihrabPhoneMode"'
 # وقناةُ تطبيق أندرويد ولوحةُ المفاتيح [T394]: معه حيث كان.
 _SHELL_ID = '"workbench.contrib.mihrabPhoneShell"'
+# وصفُّ مفاتيح الشيفرة [T363]: معه حيث كان، والمنضدةُ تترك له مكانَه: ‏`…height-X())` في تخطيطها.
+_KEYS_ID = '"workbench.contrib.mihrabKeyRow"'
+_BAR_ROOM = re.compile(r"\.workbenchGrid\.layout\(this\._mainContainerDimension\.width,this\._mainContainerDimension\.height-[\w$]+\(\)\)")
 # والقائمةُ على أندرويد لا يغلقها إغلاقُ لوحة المفاتيح [T394]: شرطُ المنبع ‏`X&&` صار ‏`(X||Y)&&`.
 _MENU_KEPT = re.compile(r"\.canRelayout===!1&&!\(\([\w$]+\|\|[\w$]+\)&&")
 _WEB_PAGE = ("out", "vs", "code", "browser", "workbench", "workbench.html")
@@ -2776,6 +2779,9 @@ def _phone_mode_web_only():
         assert got == want, f"وضعُ الهاتف في {os.path.basename(path)} ×{got} لا ×{want}"
         got = text.count(_SHELL_ID)
         assert got == want, f"قناةُ تطبيق أندرويد في {os.path.basename(path)} ×{got} لا ×{want} [T394]"
+        got = text.count(_KEYS_ID)
+        assert got == want, f"صفُّ مفاتيح الشيفرة في {os.path.basename(path)} ×{got} لا ×{want} [T363]"
+        assert not want or _BAR_ROOM.search(text), f"{os.path.basename(path)}: المنضدةُ لا تترك مكانًا لصفّ المفاتيح، فيغطّي آخرَ المحرّر [T363]"
         assert not want or "this._configurationModel=this._configurationModel.merge()" in text, (
             f"{os.path.basename(path)} بلا الرقعة 049: خطُّ الهاتف لا يبلغ الملفَّ المفتوح")
         assert not want or _MENU_KEPT.search(text), f"{os.path.basename(path)}: القائمةُ على أندرويد تُغلق حين تُغلق لوحةُ المفاتيح [T394]"

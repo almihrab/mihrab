@@ -278,6 +278,9 @@ report("ok(written && await backCloses()," in smoke and re.search(r"return open 
        "وزرَّ الرجوع في الصفحة التي تُفتح بعد سقوط الخادم: لا يعمل فيها إلّا بالقناة")
 report('android:windowSoftInputMode="stateUnchanged|adjustResize"' in manifest and "ok(same && !shown()," in smoke,
        "من أغلق لوحةَ المفاتيح وخرج يعود وهي مغلقة: بلا stateUnchanged يفتحها النظام")
+report('[true, ".terminal-wrapper.active .xterm-rows"]' in smoke and 'touch(".terminal-wrapper.active .xterm-screen")' in smoke and 'touch(".xterm' not in smoke,
+       "المُجرِّبُ يقيس الطرفيّةَ الظاهرة: على جهازٍ بطيءٍ يفتح اثنتين")
+report("if (s.phone && !kept) ok(!await chat()," in smoke, "المُجرِّبُ يقيس أنّ المحادثةَ مغلقةٌ أوّلَ فتحٍ على الهاتف")
 report("now.length === 1 && now[0].id === left" in smoke and "const left = at;" in smoke, "العودةُ إلى التطبيق تُقاس بصفحةٍ واحدةٍ هي التي تُركت")
 report("|| echo --again)" in emulator and 'ARGV.includes("--again")) ok(false' in smoke, "التجربةُ الثانيةُ في CI تفشل إن لم تجد ما ثبّتته الأولى")
 report(0 < cut < emulator.find("Active default network: none") < emulator.find("/smoke.mjs\""), "التجربةُ في CI بلا شبكة: التطبيقُ يعمل من نفسه")

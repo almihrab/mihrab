@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """فحصُ `build/patch_phone_mode.py` [PHN-01 · T391]: المُرقِّعُ على لقطة L1.
-والوصلُ بالمنضدة في `patches/core/mihrabPhoneMode_ts.py` و`mihrabPhoneShell_ts.py`، والمنطقُ نفسُه يقيسه
-`tests/apply/phone_mode.test.mjs` و`phone_shell.test.mjs`.
+والوصلُ بالمنضدة في `patches/core/mihrabPhoneMode_ts.py` و`mihrabPhoneShell_ts.py` و`mihrabKeyRow_ts.py`، والمنطقُ نفسُه
+يقيسه `tests/apply/phone_mode.test.mjs` و`phone_shell.test.mjs` و`phone_keys.test.mjs`.
 
 يكتشفه L0 (‏`_discover`) بلا سطرِ استيراد.
 تشغيلُه وحدَه: ‏`python tests/static/lint_patchers.py --module build.patch_phone_mode` (نحو ثانية).
@@ -20,16 +20,27 @@ _HTML = "src/vs/code/browser/workbench/workbench.html"
 _MENU = "src/vs/base/browser/ui/contextview/contextview.ts"
 _PART = "src/vs/workbench/browser/parts/editor/editorPart.ts"
 _SNAP = "tests/apply/snapshot/"
-_NEW = ("mihrabPhone.ts", "mihrabPhoneMode.ts", "mihrabShell.ts", "mihrabPhoneShell.ts")
+_LAYOUT = "src/vs/workbench/browser/layout.ts"
+_NEW = {n: "src/vs/workbench/browser/" + n for n in (
+    "mihrabPhone.ts", "mihrabPhoneMode.ts", "mihrabShell.ts", "mihrabPhoneShell.ts", "mihrabPhoneBar.ts", "mihrabKeys.ts", "mihrabKeyRow.ts")}
+_NEW["mihrabKeyRow.css"] = "src/vs/workbench/browser/media/mihrabKeyRow.css"
 # صنفُ الهاتف من ‏mihrabPhone.ts: يحلّ محلّ ‎@CLASS@‎ أدناه [T364].
 _PHONE_CLASS = re.compile(r"^export const PHONE_CLASS = '([^']+)';$", re.M)
 # الملفّ ← المرساة، ثمّ ما يضيفه المرقِّعُ (نمطًا) وما كان مكانَه، ثمّ ما يفسد إن غاب. وما سوى ذلك في الملفّ لا يتغيّر.
 _EDITS = {
     _MAIN: ("//#region --- workbench contributions", (
-        (r"\n// mihrab-phone-mode: .*\nimport '\./browser/mihrabPhoneMode\.js';\n", "", "مدخلُ المتصفّح لا يستورد وضعَ الهاتف مرّةً واحدة"),)),
+        (r"import '\./browser/mihrabKeyRow\.js';\n", "", "مدخلُ المتصفّح لا يستورد صفَّ المفاتيح [T363]"),
+        (r"\n// mihrab-phone-mode: .*\nimport '\./browser/mihrabPhoneMode\.js';\n", "", "مدخلُ المتصفّح لا يستورد وضعَ الهاتف مرّةً واحدة"))),
     _PART: ("mainWindow.vscodeWindowId, instantiationService, themeService", (
         (r"\n\t// mihrab-phone-mode: .*\n\toverride get minimumWidth\(\): number \{ return this\.layoutService\.mainContainer\.classList\.contains\('@CLASS@'\) \? 0 : super\.minimumWidth; \}\n",
          "", "أقلُّ عرض المحرّر ليس صفرًا بصنف الهاتف وحدَه [T364]"),)),
+    _LAYOUT: ("this.workbenchGrid.layout(this._mainContainerDimension.width", (
+        (r"import \{ isPhone \} from '\./mihrabPhone\.js';\nimport \{ phoneBarHeight \} from '\./mihrabPhoneBar\.js';\n", "", "لا يستورد ما يستعمله [T363]"),
+        (r"(?<=isWeb, isIOS), isMobile(?= \} from ')", "", "لا يستورد isMobile [T363]"),
+        (r"\(!this\.environmentService\.remoteAuthority \|\| isPhone\(isMobile, mainWindow\.screen\)\)(?=\) \{\n\t+return true;)", "!this.environmentService.remoteAuthority",
+         "شريطُ المحادثة يفتح أوّلَ مرّةٍ على الهاتف فيختفي المحرّر [T363]"),
+        (r"(?<=this\.workbenchGrid\.layout\(this\._mainContainerDimension\.width, this\._mainContainerDimension\.height) - phoneBarHeight\(\)(?=\);)", "",
+         "صفُّ المفاتيح يغطّي آخرَ المحرّر [T363]"))),
     _HTML: ("user-scalable=no", (
         (r'(?<=user-scalable=no), interactive-widget=resizes-content(?=">)', "", "لوحةُ المفاتيح تغطّي آخرَ الصفحة [T345]"),)),
     _MENU: ("this.delegate!.canRelayout === false", (
@@ -60,7 +71,7 @@ def _raw(path):
         return f.read()
 
 
-@check("وضعُ الهاتف: المُرقِّعُ يضيف ما قُصد وحدَه مرّةً في كلّ ملفٍّ يمسّه، ويُعيد التشغيلَ بلا أثر، وعلى CRLF، ويفشل إن غابت مرساةٌ أيًّا كانت [T391، T345، T394]؛ "
+@check("وضعُ الهاتف: المُرقِّعُ يضيف ما قُصد وحدَه مرّةً في كلّ ملفٍّ يمسّه، ويُعيد التشغيلَ بلا أثر، وعلى CRLF، ويفشل إن غابت مرساةٌ أيًّا كانت [T391، T345، T394، T363]؛ "
        "وأقلُّ عرض المحرّر الرئيس صفرٌ بصنف الهاتف وحدَه [T364]",
        subject="build/patch_phone_mode.py", reads=[*(_SNAP + f for f in _EDITS), "patches/manifest.py", *("patches/core/" + n for n in _NEW)])
 def _phone_mode_patcher():
@@ -83,9 +94,9 @@ def _phone_mode_patcher():
         owner = re.findall(r"^export class (\w+)", after[_PART].split("override get minimumWidth(): number { return this.layoutService.mainContainer")[0], re.M)[-1]
         assert owner == "MainEditorPart", f"أقلُّ العرض في غير المحرّر الرئيس: {owner} [T364]"
         placed = sorted(os.path.relpath(os.path.join(b, f), tmp).replace(os.sep, "/") for b, _d, fs in os.walk(tmp) for f in fs)
-        assert placed == sorted([*_EDITS] + ["src/vs/workbench/browser/" + n for n in _NEW]), f"ملفّاتٌ غيرُ المقصودة: {placed}"
-        for n in _NEW:
-            assert _raw(os.path.join(tmp, "src", "vs", "workbench", "browser", n)) == _raw(os.path.join(ROOT, "patches", "core", n)), (
+        assert placed == sorted([*_EDITS, *_NEW.values()]), f"ملفّاتٌ غيرُ المقصودة: {placed}"
+        for n, dest in _NEW.items():
+            assert _raw(os.path.join(tmp, *dest.split("/"))) == _raw(os.path.join(ROOT, "patches", "core", n)), (
                 f"{n} في الشجرة ليس نسخةَ patches/core")
         code, out = _run(tmp)
         assert code == 0 and read() == after, f"التشغيلُ الثاني غيّر ملفًّا أو فشل: {out}"

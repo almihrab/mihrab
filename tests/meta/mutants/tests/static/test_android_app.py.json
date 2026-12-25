@@ -710,6 +710,36 @@
     "guard": "python tests/static/test_android_app.py"
   },
   {
+    "id": "t363-first-open-unmeasured",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "tests/android/smoke.mjs",
+    "old": "if (s.phone && !kept) ok(!await chat(),",
+    "new": "if (s.phone && !kept) ok(true,",
+    "expect": "مغلقةٌ أوّلَ فتح",
+    "why": "[T363] المحادثةُ تأخذ مكانَ المحرّر أوّلَ فتحٍ على الهاتف، والتجربةُ تغلقها وتخضرّ."
+  },
+  {
+    "id": "t363-hidden-terminal-font",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "tests/android/smoke.mjs",
+    "old": "[true, \".terminal-wrapper.active .xterm-rows\"]",
+    "new": "[true, \".xterm-rows\"]",
+    "expect": "الطرفيّةَ الظاهرة",
+    "why": "[T363] طرفيّةٌ مخفيّةٌ لا يتغيّر خطُّها، فتسقط التجربةُ على جهازٍ بطيءٍ بلا عيب."
+  },
+  {
+    "id": "t363-hidden-terminal-touch",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "tests/android/smoke.mjs",
+    "old": "touch(\".terminal-wrapper.active .xterm-screen\"); // على",
+    "new": "touch(\".xterm-screen\"); // على",
+    "expect": "الطرفيّةَ الظاهرة",
+    "why": "[T363] لمسةٌ على طرفيّةٍ مخفيّةٍ لا تفتح لوحةَ المفاتيح."
+  },
+  {
     "id": "t394-back-unmeasured",
     "guardFile": "tests/static/test_android_app.py",
     "guard": "python tests/static/test_android_app.py",
