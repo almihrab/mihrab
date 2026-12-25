@@ -35,12 +35,16 @@ if (info.stage && info.stage !== 'store') fetch('https://mihrab.dev/favicon.ico'
 // الجسر من إطار في أصل الورشة نفسه: يجب أن يرفضه شرط الإطار الرئيسي وحده
 if (info.stage === 'files' || info.stage === 'picker') setTimeout(() => { const f = document.createElement('iframe'); f.hidden = true; f.src = '/manifest.json'; f.onload = async () => { try { await f.contentWindow.webkit.messageHandlers.mihrabNative.postMessage({ op: 'info' }); say('FAIL framed bridge answered'); } catch (e) { say('PASS framed bridge | ' + (e?.message || e)); } f.remove(); }; document.body.append(f); }, 6000);
 setTimeout(async () => { try { say('workbench databases ' + (await indexedDB.databases()).map(d => d.name).sort().join()); } catch (e) { say('workbench databases ? ' + e?.message); } }, 9000);
-if (info.stage === 'typing') { // تجربة: اللمسة الأولى كما هي، والثانية ترفع التركيز عند رفع الإصبع، والثالثة عند وضعه
-  let n = 0; const name = () => { const e = document.activeElement; return e?.tagName + '.' + String(e?.className).slice(0, 40); };
-  const inEditor = e => e.target instanceof Element && e.target.closest('.monaco-editor');
-  addEventListener('touchstart', e => { if (!inEditor(e)) return; n++; say('tap ' + n + ' on ' + e.target.className + ' focus=' + name() + ' height=' + innerHeight); if (n === 3) document.activeElement?.blur(); }, true);
-  addEventListener('touchend', e => { if (!inEditor(e)) return; if (n === 2) document.activeElement?.blur(); const k = n; setTimeout(() => say('after tap ' + k + ' focus=' + name() + ' height=' + innerHeight), 1500); }, true);
-}
+// الورشة تركز على المحرر بلا لمس، فلا يظهر النظام اللوحة، واللمس بعدها لا يغير التركيز فلا تظهر أيضًا.
+// نرفع التركيز عند نقرة على المحرر واللوحة غائبة، والورشة تعيده داخل اللمسة نفسها فتظهر.
+{ let at, tallest = innerHeight; const where = e => [e.changedTouches[0].clientX, e.changedTouches[0].clientY, Date.now()];
+  addEventListener('resize', () => { tallest = Math.max(tallest, innerHeight); });
+  addEventListener('touchstart', e => { at = e.touches.length === 1 ? where(e) : undefined; }, { capture: true, passive: true });
+  addEventListener('touchend', e => {
+    const editor = e.target instanceof Element && e.target.closest('.monaco-editor'), focus = document.activeElement, b = at && where(e);
+    const tap = b && Math.hypot(b[0] - at[0], b[1] - at[1]) < 10 && b[2] - at[2] < 500, shown = tallest - innerHeight > 150;
+    if (editor && tap && !shown && focus !== document.body && editor.contains(focus)) { focus.blur(); say('editor tap: focus renewed for the keyboard'); }
+  }, { capture: true, passive: true }); }
 globalThis.__mihrabSave = () => { const t = Date.now(); say('saving state, focus=' + document.hasFocus()); Promise.resolve(globalThis.__mihrabFlush?.()).then(() => say('state saved in ' + (Date.now() - t) + ' ms'), e => say('FAIL state save ' + e?.message)); };
 if (info.stage === 'store') { const t = setInterval(() => { const b = document.querySelector('.monaco-dialog-box .monaco-button'); if (b && /الوثوق/.test(b.textContent)) { clearInterval(t); say('trust dialog: ' + b.textContent); b.click(); } }, 500); }
 const filesPort = new MessageChannel(), testPort = new MessageChannel();
