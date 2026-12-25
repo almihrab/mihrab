@@ -273,7 +273,7 @@ test("[AC-01] اكتمال: كلُّ مفتاحٍ بصبغة لون التميي
 });
 
 // ‏[THM-01f] إطارُ تطابق القوس هو لونُ التمييز، والتعبئةُ شفّافة: فالإطارُ وحده يُري القوسين. وحارسُ L0 يقيسه بلون السمة
-// (‏lint_checks/extensions/mihrab_themes/gen_themes.py)؛ وهنا بكلّ لونٍ جاهز. والألوانُ المخصّصة خارجَ هذا الاختبار (‏T283).
+// (‏lint_checks/extensions/mihrab_themes/gen_themes.py)؛ وهنا بكلّ لونٍ جاهز. والألوانُ المخصّصة في اختبارَي ‏[THM-01p] بعده.
 test("[THM-01f] إطارُ تطابق القوس بكلّ لونٍ جاهز يُرى فوق المحرّر والسطر الحاليّ والتحديد (‎≥3:1‎)", () => {
   const files = { dark: "mihrab-dark-color-theme.json", light: "mihrab-light-color-theme.json" };
   const over = (top, below) => {
@@ -292,6 +292,77 @@ test("[THM-01f] إطارُ تطابق القوس بكلّ لونٍ جاهز يُ
       }
     }
   }
+});
+
+// ‏[THM-01p] وباللون المخصَّص: ‏fitAccent لا يقيس التحديد، فـ‎78‎ من ‎217‎ لونًا مقيسًا كانت دون ‎3:1‎ عليه في الداكنة (أدناها ‎2.86‎).
+const bracketGrounds = (t, keys) => {
+  const c = { ...themeColors(`mihrab-${t}-color-theme.json`), ...keys };
+  const sel = c["editor.selectionBackground"], ed = c["editor.background"];
+  return [ed, c["editor.lineHighlightBackground"], A.mix(sel.slice(0, 7), ed, parseInt(sel.slice(7), 16) / 255)];
+};
+
+test("[THM-01p] إطارُ القوس بأيّ لونٍ وفوق أيّ محرّر: ‎≥3:1‎ بأصغر خطوة، وما يُرى يبقى بحرفه", () => {
+  const steps = ["00", "33", "66", "99", "CC", "FF"];
+  const grid = steps.flatMap((r) => steps.flatMap((g) => steps.map((b) => `#${r}${g}${b}`)));
+  const editors = { dark: ["", "#000000", "#1E1E1E", "#3A1020"], light: ["", "#FFFFFF", "#E0F0FF", "#FFF8B0"] };
+  for (const t of ["dark", "light"]) {
+    const theme = A.THEMES[t];
+    for (const editor of editors[t]) {
+      const keys = editor ? A.desiredBlocks(A.DEFAULT_ID, "", A.DEFAULT_LOOK, editor)[`[${theme.label}]`] : {};
+      const grounds = bracketGrounds(t, keys);
+      const low = (c) => Math.min(...grounds.map((g) => A.contrast(c, g)));
+      let moved = 0;
+      for (const accent of grid) {
+        const border = A.bracketBorderOf(accent, theme, keys), at = `${t} ${editor || "محرّر السمة"} ${accent}`;
+        assert.ok(low(border) >= 3, `${at}: إطارُ القوس ${border} ‏${low(border).toFixed(2)}:1 < 3`);
+        if (low(accent) >= 3) { assert.strictEqual(border, accent, `${at}: يُرى فلا يُغيَّر`); continue; }
+        moved++;
+        const step = Array.from({ length: 101 }, (_, i) => A.mix(theme.hoverToward, accent, i / 100)).find((c) => low(c) >= 3);
+        assert.strictEqual(border, step, `${at}: ليست أصغرَ خطوة`);
+      }
+      assert.ok(moved > 0 && moved < grid.length, `${t} ${editor}: لا يقيس الاختبارُ الحالين`);
+    }
+  }
+});
+
+test("[THM-01p] إطارُ القوس في الملفّ: وحدَه يفتح، والترقيةُ تكتبه، وحالةٌ ضاعت لا تُعلِقه", () => {
+  const B = "[محراب الداكنة]", K = "editorBracketMatch.border", hex = "#0066FF";
+  const accent = A.fitAccent(hex, A.THEMES.dark);
+  const on = (editor) => A.desiredBlocks(A.CUSTOM_ID, hex, A.DEFAULT_LOOK, editor);
+  const plain = on("")[B], black = on("#1E1E1E")[B];
+  assert.notStrictEqual(plain[K], accent, "المثالُ لا يحتاج تفتيحًا: اختر لونًا آخر");
+  assert.deepStrictEqual({ ...plain, [K]: accent }, A.customizationsFor(accent, A.THEMES.dark), "تغيّر مع الإطار مفتاحٌ آخر");
+  for (const [name, keys] of [["محرّر السمة", plain], ["محرّرٌ مخصَّص", black]]) {
+    for (const g of bracketGrounds("dark", keys)) {
+      assert.ok(A.contrast(keys[K], g) >= 3, `${name}: إطارُ القوس المكتوبُ ${keys[K]} فوق ${g} دون ‎3:1‎`);
+    }
+  }
+  assert.notStrictEqual(black[K], plain[K], "المثالُ لا يفرّق بين المحرّرين: اختر لونًا آخر");
+  // الترقية: ملفٌّ كتبه إصدارٌ سابقٌ بلون التمييز نفسِه.
+  const old = { [B]: { ...plain, [K]: accent } };
+  assert.strictEqual(A.mergeCustomizations(old, old, on("")).result[B][K], plain[K], "الترقيةُ لم تكتب الإطار");
+  // وحالةٌ ضاعت: القديمُ، والمقيسُ على محرّرٍ مخصَّص، يُعرَفان لنا فيمحوهما الفيروزيّ. وما كتبه المستخدمُ يبقى.
+  for (const [name, file] of [["القديم", old], ["المقيسُ على محرّرٍ مخصَّص", { [B]: black }]]) {
+    const back = A.mergeCustomizations(file, A.recoverOwned(file, hex), {}).result;
+    assert.ok(!(K in (back[B] || {})), `حالةٌ ضاعت: إطارُ القوس ${name} عَلِق`);
+  }
+  const his = { [B]: { ...plain, [K]: "#ABCDEF" } };
+  assert.deepStrictEqual(A.mergeCustomizations(his, A.recoverOwned(his, hex), {}).result, { [B]: { [K]: "#ABCDEF" } },
+    "حالةٌ ضاعت: مُحي إطارُ قوسٍ كتبه المستخدم");
+  // وكتلتُه تُمرَّر كما كتبها: صيغةٌ لا نكتبها نحن (مختصرةٌ، أو تحديدٌ مُصمَت) لا تُسقط الاستعادة.
+  for (const [k, v] of [["editor.background", "#123"], ["editor.background", "red"], ["editor.selectionBackground", "#0F7C6E"]]) {
+    let owned = null;
+    try { owned = A.recoverOwned({ [B]: { [K]: "#ABCDEF", [k]: v } }, hex); } catch { /* يُقال أدناه */ }
+    assert.deepStrictEqual(owned, {}, `حالةٌ ضاعت: ${k} بصيغةٍ أخرى (${v}) أسقط الاستعادةَ أو أخذ إطارَ المستخدم`);
+  }
+  // وتحديدٌ كتبه المستخدمُ فوق محرّرٍ مخصَّص: إطارُنا قيس على تحديدنا، فيُعرَف به ويُمحى، ويبقى تحديدُه.
+  const mine = { [B]: { ...black, "editor.selectionBackground": "#FFFFFF40" } };
+  const left = A.mergeCustomizations(mine, A.recoverOwned(mine, hex), {}).result[B];
+  assert.ok(!(K in left), "حالةٌ ضاعت: إطارُ القوس عَلِق مع تحديدٍ كتبه المستخدم");
+  assert.strictEqual(left["editor.selectionBackground"], "#FFFFFF40", "مُحي تحديدٌ كتبه المستخدم");
+  // والسطرُ الحاليُّ يُقاس: التحديدُ أشدُّ منه في كلّ ما نكتبه، فلا تكشفه الشبكة.
+  const line = "#3A4A52", raised = A.bracketBorderOf(plain[K], A.THEMES.dark, { "editor.lineHighlightBackground": line });
+  assert.ok(A.contrast(plain[K], line) < 3 && A.contrast(raised, line) >= 3, `إطارُ القوس ${raised} لا يُقاس على السطر الحاليّ`);
 });
 
 test("[AC-01] قائمةُ الإعداد في package.json هي قائمةُ الألوان، ولافتتا السمتين لافتتا الامتداد", () => {

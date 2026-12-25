@@ -28,7 +28,8 @@
  *     ذروة التوهّج، والقوائمُ ولوحةُ الأوامر والإشعارات حتّى أدنى شفافيّة — **بالنموذج نفسِه** (‏MODEL أدناه)، لأنّ
  *     التوهّجَ وصبغةَ القوائم يُشتقّان من `focusBorder` الذي نغيّره هنا. وL0 يطابق النموذجين، ويقيس بحرّاسه هو
  *     الألوانَ السبعةَ وعيّناتٍ من اللون المخصَّص بعد تقريبها.
- * واللونُ المخصَّص يُقرَّب بأصغر خطوةٍ تجتاز القيودَ كلَّها معًا (‏fitAccent).
+ * واللونُ المخصَّص يُقرَّب بأصغر خطوةٍ تجتاز القيودَ كلَّها معًا (‏fitAccent). وإطارُ القوس المطابَق وحدَه يُقاس على التحديد
+ * أيضًا، فيُقرَّب وحدَه (‏bracketBorderOf) ‏[THM-01p].
  */
 
 const { openPicker, revealOpenPicker, refreshOpenPicker } = require("./accent-picker.js");
@@ -581,6 +582,29 @@ function customizationsFor(accent, theme) {
   };
 }
 
+// ‏[THM-01p] إطارُ تطابق القوس وحدَه يُري القوسين (التعبئةُ شفّافة)، فحدُّه ‎3:1‎ على ما تحته كما في حارس السمة.
+const BRACKET_BORDER = "editorBracketMatch.border";
+const BRACKET_SELECTION = "editor.selectionBackground";
+const BRACKET_STEP = 0.01;
+
+/**
+ * ‏[THM-01p] إطارُ تطابق القوس بلون التمييز ‏`accent`: هو نفسُه إن رُئي ‎3:1‎ على المحرّر والسطر الحاليّ والتحديد، وإلّا فأقربُ درجةٍ منه
+ * تبلغها نحو الأبيض في الداكنة والأسود في الفاتحة. ‏fitAccent لا يقيس التحديد، ولو قيّدناه به لتغيّر لونُ المستخدم في الأزرار وشريط
+ * الحالة وغيرها من أجل إطارٍ واحد. ‏`keys`: ما يُكتب في كتلة السمة، وفيها ألوانُ المحرّر المخصَّص إن وُجد؛ وما غاب منها فمن السمة.
+ * ولا يجتمع تظليلُ السطر الحاليّ مع التحديد في المنبع، فيُقاس كلٌّ وحدَه.
+ */
+function bracketBorderOf(accent, theme, keys) {
+  const editor = keys["editor.background"] || theme.editor;
+  const line = keys["editor.lineHighlightBackground"] || theme.lineHighlight;
+  const selection = keys[BRACKET_SELECTION] || theme.layers[LAYER_KEYS.indexOf(BRACKET_SELECTION)];
+  const grounds = [editor, line, layerOver(selection, editor)];
+  let border = accent;
+  for (let i = 1; i * BRACKET_STEP <= 1 && grounds.some((g) => contrast(border, g) < 3); i++) {
+    border = mix(theme.hoverToward, accent, i * BRACKET_STEP);
+  }
+  return border;
+}
+
 /**
  * ‏[9b] إعداداتُ لون المحرّر كما كُتبت: ‏`{ legacy, dark, light }`. وما لا يقرؤه ‏parseHex (لم يُكتب، أو كُتب بيدٍ في الملفّ
  * فلم يمرّ بالصيغة) فارغ: فيأخذ القديمَ كالفارغ بدل أن يُسقِطه إلى لون السمة (مراجعةُ الشيفرة). وما يقرؤه يبقى كما كان
@@ -618,6 +642,8 @@ function desiredBlocks(id, customHex, look = DEFAULT_LOOK, editorHex = "") {
     }
     // ‏[AC-06] ولونُ المحرّر مستقلٌّ عن لون التطبيق: يُكتب مع الفيروزيّ أيضًا.
     Object.assign(keys, editorCustomizations(editor[t] || "", THEMES[t]));
+    // ‏[THM-01p] بعد لون المحرّر: التحديدُ الذي يُقاس عليه الإطارُ تحديدُه.
+    if (BRACKET_BORDER in keys) keys[BRACKET_BORDER] = bracketBorderOf(accent, THEMES[t], keys);
     if (Object.keys(keys).length) out[`[${THEMES[t].label}]`] = keys;
   }
   return out;
@@ -741,6 +767,18 @@ function recoverOwned(current, customHex, look = DEFAULT_LOOK) {
     const block = `[${THEMES[t].label}]`, b = current && current[block];
     const o0 = editorStampOwned(b, THEMES[t]);
     if (o0) Object.assign((owned[block] = owned[block] || {}), o0);
+  }
+  // ‏[THM-01p] وإطارُ القوس بلون التمييز نفسِه، كما كتبناه قبل ‏bracketBorderOf، أو مقيسًا على لون المحرّر المكتوب في الملفّ
+  // وما نكتبه نحن معه (لا كتلةِ المستخدم كما هي: قد يكتب التحديدَ بلونه أو بصيغةٍ لا نكتبها):
+  // كلاهما لا يطابق ما نريده الآن بلا لون محرّر، فكان يُعَدّ للمستخدم ولا يُمحى.
+  for (const t of ["dark", "light"]) {
+    const block = `[${THEMES[t].label}]`, b = current && current[block];
+    if (!b || typeof b !== "object" || typeof b[BRACKET_BORDER] !== "string") continue;
+    const ours = editorCustomizations(b["editor.background"] || "", THEMES[t]);
+    const accents = ids.map((id) => resolveAccent(id, customHex)).filter(Boolean).map((r) => r[t]);
+    if (accents.some((a) => b[BRACKET_BORDER] === a || b[BRACKET_BORDER] === bracketBorderOf(a, THEMES[t], ours))) {
+      (owned[block] = owned[block] || {})[BRACKET_BORDER] = b[BRACKET_BORDER];
+    }
   }
   return owned;
 }
@@ -1834,6 +1872,7 @@ module.exports = {
   fitAccent,
   resolveAccent,
   customizationsFor,
+  bracketBorderOf,
   desiredBlocks,
   mergeCustomizations,
   activateAccent,

@@ -2580,6 +2580,106 @@
     "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
   },
   {
+    "id": "thm01p-border-coarse-step",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "const BRACKET_STEP = 0.01;",
+    "new": "const BRACKET_STEP = 0.1;",
+    "expect": "ليست أصغرَ خطوة",
+    "why": "[THM-01p] خطوةٌ خشنة تُبعد الإطارَ عن لون المستخدم أكثرَ ممّا يلزم.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "thm01p-border-ignores-editor",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "keys[BRACKET_BORDER] = bracketBorderOf(accent, THEMES[t], keys);",
+    "new": "keys[BRACKET_BORDER] = bracketBorderOf(accent, THEMES[t], {});",
+    "expect": "محرّرٌ مخصَّص: إطارُ القوس المكتوبُ",
+    "why": "[THM-01p] يُقاس الإطارُ على محرّر السمة لا على محرّر المستخدم.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "thm01p-border-not-written",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "    if (BRACKET_BORDER in keys) keys[BRACKET_BORDER] = bracketBorderOf(accent, THEMES[t], keys);\n",
+    "new": "",
+    "expect": "المثالُ لا يحتاج تفتيحًا",
+    "why": "[THM-01p] الدالّةُ لا تُستعمل عند الكتابة: يبقى الإطارُ بلون التمييز دون ‎3:1‎.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "thm01p-line-unmeasured",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "const grounds = [editor, line, layerOver(selection, editor)];",
+    "new": "const grounds = [editor, layerOver(selection, editor)];",
+    "expect": "لا يُقاس على السطر الحاليّ",
+    "why": "[THM-01p] الإطارُ لا يُقاس على السطر الحاليّ.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "thm01p-recover-any-border",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "if (accents.some((a) => b[BRACKET_BORDER] === a",
+    "new": "if (accents.some((a) => b[BRACKET_BORDER] !== a",
+    "expect": "مُحي إطارُ قوسٍ كتبه المستخدم",
+    "why": "[THM-01p] الاستعادةُ تستولي على إطارٍ كتبه المستخدم فتمحوه.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "thm01p-recover-editor-border",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": " || b[BRACKET_BORDER] === bracketBorderOf(a, THEMES[t], ours)",
+    "new": "",
+    "expect": "إطارُ القوس المقيسُ على محرّرٍ مخصَّص عَلِق",
+    "why": "[THM-01p] حالةٌ ضاعت: إطارٌ قيس على محرّرٍ مخصَّص يُعَدّ للمستخدم.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "thm01p-recover-old-border",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "b[BRACKET_BORDER] === a || ",
+    "new": "",
+    "expect": "إطارُ القوس القديم عَلِق",
+    "why": "[THM-01p] حالةٌ ضاعت: إطارٌ كتبه إصدارٌ سابق يُعَدّ للمستخدم فيبقى بعد العودة إلى الفيروزيّ.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "thm01p-recover-raw-block",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "const ours = editorCustomizations(b[\"editor.background\"] || \"\", THEMES[t]);",
+    "new": "const ours = b;",
+    "expect": "بصيغةٍ أخرى",
+    "why": "[THM-01p] الاستعادةُ تقيس على كتلة المستخدم كما هي: قيمةٌ مختصرةٌ أو تحديدٌ مُصمَت يرمي خطأً فلا يُطبَّق لون.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "thm01p-recover-user-selection",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "const ours = editorCustomizations(b[\"editor.background\"] || \"\", THEMES[t]);",
+    "new": "const ours = { ...editorCustomizations(b[\"editor.background\"] || \"\", THEMES[t]), ...(/^#[0-9a-f]{8}$/i.test(b[BRACKET_SELECTION]) ? { [BRACKET_SELECTION]: b[BRACKET_SELECTION] } : {}) };",
+    "expect": "عَلِق مع تحديدٍ كتبه المستخدم",
+    "why": "[THM-01p] الإطارُ يُقاس عند الاستعادة على تحديدٍ كتبه المستخدم لا على ما قسناه عليه، فلا يُعرَف لنا ويعلَق.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "thm01p-selection-unmeasured",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "const grounds = [editor, line, layerOver(selection, editor)];",
+    "new": "const grounds = [editor, line];",
+    "expect": ": إطارُ القوس #",
+    "why": "[THM-01p] الإطارُ لا يُقاس على التحديد، وهو أضعفُ مواضعه.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
     "id": "thm01-not-accent-stale-exception",
     "file": "extensions/mihrab-welcome/accent-color.test.js",
     "old": "  \"terminal.selectionBackground\": \"تحديدُ الطرفيّة هو تحديدُ المحرّر نفسُه [THM-01]\",",
