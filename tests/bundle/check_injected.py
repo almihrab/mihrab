@@ -395,6 +395,8 @@ BUNDLE_MARKERS = [
     # رقعةُ 047 [RTL-18]: المواضعُ الثلاثةُ تسأل دالّةَ المسافة. أسماءُ التوابع لا يغيّرها المصغِّر (‏`getCurrentScrollLeft` باقٍ في الحزمة)، والمنبعُ بلا
     # هذا الاسم.
     ("مسافةُ الفأرة إلى النصّ باتّجاه السطر (047) [RTL-18]", JS, ".getHorizontalDistanceToText(", 3),
+    # رقعةُ 049 [T391]: نموذجُ الافتراضات يُنسخ قبل تعديله. والمنبعُ بلا هذا النسخ (عُدَّت 0 في حزمةٍ بلا الرقعة).
+    ("افتراضٌ يتغيّر يبلغ المحرّرَ المفتوح (049) [T391]", JS, "this._configurationModel=this._configurationModel.merge()", 1),
     # القسم 53 [RTL-7]: قيمُ قوائم الإعدادات والشيفرةُ في وصفها باتّجاه محتواها.
     ("CSS53: قيمُ قوائم الإعدادات باتّجاه محتواها [RTL-7]", CSS,
      "html[dir=rtl] .monaco-workbench .settings-editor .setting-item-list .setting-list-object-row:not(.setting-item-bool)>.setting-list-object-value{unicode-bidi:plaintext;text-align:right}", 1),
@@ -2716,6 +2718,31 @@ def _aux_window_dir():
         got = _AUX_TRACK.findall(open(path, encoding="utf-8", errors="replace").read())
         assert got == ['["class","dir"]'], (f"ما يُنسخ من حاوية المنضدة إلى النافذة المنفصلة في {os.path.basename(path)} "
                                             f"{got} لا ['[\"class\",\"dir\"]'] — لم تصل الرقعة، أو تغيّر شكلُ التصغير")
+
+
+# وضعُ الهاتف [PHN-01 · T391]: اسمُ المساهمة نصٌّ لا يغيّره المصغِّر. مرّةً في كلّ حزمةِ ويب، ولا مرّةَ في سطح المكتب ولا نافذة الوكلاء.
+# والاسمُ يثبت وصولَ الشيفرة لا تسجيلَها: التسجيلُ يحرسه L0 (‏patches/core/mihrabPhoneMode_ts.py).
+_PHONE_ID = '"workbench.contrib.mihrabPhoneMode"'
+_WEB_BUNDLES = {"_web_dir": ("out", "vs", "code", "browser", "workbench", "workbench.js"),
+                "_static_dir": ("out", "vs", "workbench", "workbench.web.main.internal.js")}
+_WEB_AGENTS = ("out", "vs", "sessions", "sessions.web.main.internal.js")
+
+
+@check("وضعُ الهاتف في حزم المتصفّح وحدَها: مرّةً في كلٍّ منها ومعه نسخُ الافتراضات، ولا أثرَ له في سطح المكتب ونافذة الوكلاء [T391]")
+def _phone_mode_web_only():
+    web = [os.path.join(tree, *_WEB_BUNDLES[name]) for name, tree in (("_web_dir", _web_dir()), ("_static_dir", _static_dir())) if tree]
+    static = _static_dir()
+    agents = [_AUX_SESSIONS_JS] + ([os.path.join(static, *_WEB_AGENTS)] if static else [])
+    for path, want in [(p, 1) for p in web] + [(p, 0) for p in [JS] + agents]:
+        assert os.path.isfile(path), f"لا شيفرةَ مجمَّعة: {path}"
+        text = _readtext(path)
+        got = text.count(_PHONE_ID)
+        assert got == want, f"وضعُ الهاتف في {os.path.basename(path)} ×{got} لا ×{want}"
+        assert not want or "this._configurationModel=this._configurationModel.merge()" in text, (
+            f"{os.path.basename(path)} بلا الرقعة 049: خطُّ الهاتف لا يبلغ الملفَّ المفتوح")
+    if not web:
+        # غيابُ الشجرتين يقيسه [WEB-01] و[WEB-03]؛ وغيابُ الوضع عن سطح المكتب قِيس أعلاه.
+        raise _Skip("لا شجرةَ ويبٍ في هذا البناء — قِيس سطحُ المكتب وحدَه")
 
 
 # رسالةُ انهيار الصفحة [T169]: مفاتيحُ سطر السبب في وحدة windowImpl المشحونة، كلٌّ بترجمته العربيّة — وجودُها في

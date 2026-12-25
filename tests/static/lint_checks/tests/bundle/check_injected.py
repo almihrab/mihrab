@@ -1280,3 +1280,63 @@ def _l2_terminal_view_condition_selftest():
         assert ok(trees=False), "مِجَسُّ L2 لشرط عرض الطرفيّة يسقط بلا شجرتَي الويب، وغيابُهما يقيسه غيرُه"
     finally:
         _sh.rmtree(tmp, ignore_errors=True)
+
+
+@check("مِجَسُّ L2 لوضع الهاتف يعضّ على حزمٍ وهميّة (سليمة · غائبٌ عن الويب · مكرَّر · بلا 049 · في سطح المكتب · في الوكلاء · لا حزمة) [T391]",
+       subject="tests/bundle/check_injected.py")
+def _l2_phone_mode_selftest():
+    import importlib.util
+    import shutil as _sh
+    import tempfile
+    spec = importlib.util.spec_from_file_location(
+        "_mihrab_check_injected_t391", os.path.join(ROOT, "tests", "bundle", "check_injected.py"))
+    L2 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(L2)
+    mode = 'ue(gt,"ID","workbench.contrib.mihrabPhoneMode");'
+    copy = "this._configurationModel=this._configurationModel.merge(),this.updateConfigurationModel(e,this.getConfigurationProperties())"
+    good, desk = mode + copy, copy
+    tmp = tempfile.mkdtemp()
+    try:
+        reh, static = os.path.join(tmp, "reh"), os.path.join(tmp, "static")
+        paths = {"reh": os.path.join(reh, "out", "vs", "code", "browser", "workbench", "workbench.js"),
+                 "static": os.path.join(static, "out", "vs", "workbench", "workbench.web.main.internal.js"),
+                 "web_agents": os.path.join(static, "out", "vs", "sessions", "sessions.web.main.internal.js"),
+                 "desktop": os.path.join(tmp, "desktop.js"), "agents": os.path.join(tmp, "agents.js")}
+        L2.JS, L2._AUX_SESSIONS_JS = paths["desktop"], paths["agents"]
+        for p in paths.values():
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+
+        def result(trees=(reh, static), **texts):
+            L2._web_dir, L2._static_dir = (lambda: trees[0]), (lambda: trees[1])
+            for name, p in paths.items():
+                text = texts.get(name, good if name in ("reh", "static") else desk)
+                if os.path.exists(p):
+                    os.remove(p)
+                if text is not None:
+                    with open(p, "w", encoding="utf-8", newline="") as f:
+                        f.write(text)
+            try:
+                L2._phone_mode_web_only()
+                return "مرّ"
+            except AssertionError:
+                return "فشل"
+            except L2._Skip:
+                return "تخطٍّ"
+        for label, want, kw in (
+            ("سليمة", "مرّ", {}),
+            ("بلا شجرةٍ ثابتة", "مرّ", {"trees": (reh, None), "static": None}),
+            ("بلا شجرةِ ويب", "تخطٍّ", {"trees": (None, None)}),
+            ("بلا شجرةِ ويبٍ والوضعُ في سطح المكتب", "فشل", {"trees": (None, None), "desktop": good}),
+            ("غائبٌ عن خادم الويب", "فشل", {"reh": copy}),
+            ("غائبٌ عن الشجرة الثابتة", "فشل", {"static": copy}),
+            ("مكرَّر", "فشل", {"static": mode + good}),
+            ("ويبٌ بلا الرقعة 049", "فشل", {"static": mode}),
+            ("في سطح المكتب", "فشل", {"desktop": good}),
+            ("في نافذة الوكلاء", "فشل", {"agents": good}),
+            ("في نافذة الوكلاء بالمتصفّح", "فشل", {"web_agents": good}),
+            ("شجرةُ ويبٍ بلا حزمة", "فشل", {"reh": None}),
+        ):
+            got = result(**kw)
+            assert got == want, f"مِجَسُّ L2 لوضع الهاتف في حالة «{label}»: {got} لا {want}"
+    finally:
+        _sh.rmtree(tmp, ignore_errors=True)

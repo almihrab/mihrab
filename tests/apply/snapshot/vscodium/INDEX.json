@@ -110,6 +110,8 @@
   "src/vs/platform/actions/common/menuService.ts",
   "src/vs/platform/chat/common/chatSettings.ts",
   "src/vs/platform/configuration/common/configuration.ts",
+  "src/vs/platform/configuration/common/configurationService.ts",
+  "src/vs/platform/configuration/common/configurations.ts",
   "src/vs/platform/diagnostics/node/diagnosticsService.ts",
   "src/vs/platform/extensionManagement/common/extensionManagement.ts",
   "src/vs/platform/languagePacks/browser/languagePacks.ts",
@@ -251,7 +253,8 @@
   "src/vs/workbench/services/themes/browser/workbenchThemeService.ts",
   "src/vs/workbench/services/themes/common/colorThemeData.ts",
   "src/vs/workbench/services/themes/electron-browser/themes.contribution.ts",
-  "src/vs/workbench/services/userDataProfile/browser/iconSelectBox.ts"
+  "src/vs/workbench/services/userDataProfile/browser/iconSelectBox.ts",
+  "src/vs/workbench/workbench.web.main.ts"
  ],
  "removed": {
   "windows": [],

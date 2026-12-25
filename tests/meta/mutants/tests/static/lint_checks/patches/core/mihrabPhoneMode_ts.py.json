@@ -1,0 +1,82 @@
+[
+  {
+    "id": "t391-l2-other-id",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneMode_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneMode_ts",
+    "file": "patches/core/mihrabPhoneMode.ts",
+    "old": "static readonly ID = 'workbench.contrib.mihrabPhoneMode'",
+    "new": "static readonly ID = 'workbench.contrib.mihrabPhone'",
+    "expect": "يبحث عن غير اسم المساهمة",
+    "why": "[T391] اسمٌ تغيّر في الشيفرة دون L2: يحمرّ البناءُ كاملًا بعد ساعةٍ لا هنا."
+  },
+  {
+    "id": "t391-mode-desktop-listeners",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneMode_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneMode_ts",
+    "file": "patches/core/mihrabPhoneMode.ts",
+    "old": "\t\tif (!isMobile) {\n\t\t\treturn;\n\t\t}\n",
+    "new": "",
+    "expect": "يسجّل مستمعين على الحاسوب",
+    "why": "[T391] متصفّحُ الحاسوب يعيد القياسَ مع كلّ تخطيطٍ بلا داعٍ."
+  },
+  {
+    "id": "t391-mode-key-true",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneMode_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneMode_ts",
+    "file": "patches/core/mihrabPhoneMode.ts",
+    "old": "(PHONE_CONTEXT, false, true)",
+    "new": "(PHONE_CONTEXT, true, true)",
+    "expect": "مفتاحُه صحيحٌ قبل القياس",
+    "why": "[T391] الحاسوبُ لا يقيس، فيبقى مفتاحُه على الافتراض: «هاتف»."
+  },
+  {
+    "id": "t391-mode-late",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneMode_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneMode_ts",
+    "file": "patches/core/mihrabPhoneMode.ts",
+    "old": "registerWorkbenchContribution2(MihrabPhoneMode.ID, MihrabPhoneMode, WorkbenchPhase.BlockStartup);",
+    "new": "registerWorkbenchContribution2(MihrabPhoneMode.ID, MihrabPhoneMode, WorkbenchPhase.Eventually);",
+    "expect": "لا يُسجَّل في الإقلاع",
+    "why": "[T391] المحرّرُ يُرسَم بخطٍّ 15 ثمّ يقفز إلى 13."
+  },
+  {
+    "id": "t391-mode-not-last",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneMode_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneMode_ts",
+    "file": "patches/core/mihrabPhoneMode.ts",
+    "old": "if (e.defaultsOverrides) {",
+    "new": "if (e.defaultsOverrides && false) {",
+    "expect": "لا يبقى آخرَ السجلّ",
+    "why": "[T391] إضافةُ محراب تسجّل 15 بعد الإقلاع فتغلب 13."
+  },
+  {
+    "id": "t391-mode-not-registered",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneMode_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneMode_ts",
+    "file": "patches/core/mihrabPhoneMode.ts",
+    "old": "registerWorkbenchContribution2(MihrabPhoneMode.ID, MihrabPhoneMode, WorkbenchPhase.BlockStartup);",
+    "new": "",
+    "expect": "لا يُسجَّل في الإقلاع",
+    "why": "[T391] الشيفرةُ في الحزمة ولا أحدَ يشغّلها، ومِجَسُّ L2 يرى الاسمَ فيخضرّ."
+  },
+  {
+    "id": "t391-mode-reset-on-dispose",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneMode_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneMode_ts",
+    "file": "patches/core/mihrabPhoneMode.ts",
+    "old": "\t\tthis.set(isPhone(isMobile, mainWindow.screen));\n",
+    "new": "\t\tthis.set(isPhone(isMobile, mainWindow.screen));\n\t\tthis._register({ dispose: () => this.set(false) });\n",
+    "expect": "يُنزَع عند التخلّص",
+    "why": "[T391] شكلُ الهاتف ينهار إلى شكل الحاسوب قبل كلّ إعادة تحميل، والصفحةُ ظاهرة."
+  },
+  {
+    "id": "t391-mode-window-size",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneMode_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneMode_ts",
+    "file": "patches/core/mihrabPhoneMode.ts",
+    "old": "onDidLayoutMainContainer(() => this.set(isPhone(isMobile, mainWindow.screen))));",
+    "new": "onDidLayoutMainContainer(() => this.set(isPhone(isMobile, dimension))));",
+    "expect": "القياسُ ليس من الشاشة",
+    "why": "[T391] لوحةُ مفاتيح الجهاز اللوحيّ تقصّر النافذة، فيصير هاتفًا وهي مفتوحة."
+  }
+]

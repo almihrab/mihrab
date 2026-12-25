@@ -1,0 +1,112 @@
+[
+  {
+    "id": "t391-any-device",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "return mobile && shortSide > 0",
+    "new": "return shortSide > 0",
+    "expect": "نافذة حاسوب ضيّقة",
+    "why": "[T391] نافذةُ الحاسوب الضيّقة تصير هاتفًا."
+  },
+  {
+    "id": "t391-class-name",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "PHONE_CLASS = 'mihrab-phone'",
+    "new": "PHONE_CLASS = 'mihrab-mobile'",
+    "expect": "والاسمان اللذان تبني عليهما",
+    "why": "[T391] أوراقُ الهاتف لا تطابق حاويةَ المنضدة، بلا خطأ."
+  },
+  {
+    "id": "t391-font-size",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "'editor.fontSize': 13",
+    "new": "'editor.fontSize': 15",
+    "expect": "الافتراضاتُ المعتمدة وحدَها",
+    "why": "[T391] حجمٌ غيرُ المعتمد في التصميم."
+  },
+  {
+    "id": "t391-limit-inclusive",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "shortSide < PHONE_MAX_SHORT_SIDE",
+    "new": "shortSide <= PHONE_MAX_SHORT_SIDE",
+    "expect": "عند الحدّ",
+    "why": "[T391] الحدُّ نفسُه جهازٌ لوحيّ في المنبع."
+  },
+  {
+    "id": "t391-long-side",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "Math.min(screen.width, screen.height)",
+    "new": "screen.width",
+    "expect": "هاتف التجربة مُدارًا",
+    "why": "[T391] العرضُ لا أقصرُ ضلع: الهاتفُ مُدارًا يخرج من الوضع."
+  },
+  {
+    "id": "t391-no-removal",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "this.registry.deltaConfiguration(active ? { addedDefaults: [this.entry] } : { removedDefaults: [this.entry] });",
+    "new": "if (active) { this.registry.deltaConfiguration({ addedDefaults: [this.entry] }); }",
+    "expect": "ويعود افتراضُ الإضافة",
+    "why": "[T391] هاتفٌ مطويٌّ فُتح يبقى على خطّ الهاتف."
+  },
+  {
+    "id": "t391-not-last",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": ".at(-1) !== this.entry",
+    "new": ".at(0) === null",
+    "expect": "ويغلب إضافةً سجّلت بعده",
+    "why": "[T391] إضافةٌ سجّلت بعدنا تغلب، فيعود الخطُّ 15."
+  },
+  {
+    "id": "t391-set-repeats",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "if (active === this.active) {",
+    "new": "if (!active && !this.active) {",
+    "expect": "والقياسُ يتكرّر مع كلّ تخطيط",
+    "why": "[T391] كلُّ تخطيطٍ يضيف نسخة، فيبقى الخطُّ 13 بعد فتح الهاتف المطويّ."
+  },
+  {
+    "id": "t391-source-name",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "source: PHONE_SOURCE }",
+    "new": "source: PHONE_CONTEXT }",
+    "expect": "ومصدرُها في صفحة الإعدادات",
+    "why": "[T391] صفحةُ الإعدادات تعرض للمستخدم اسمًا برمجيًّا."
+  },
+  {
+    "id": "t391-terminal-size",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "'terminal.integrated.fontSize': 13",
+    "new": "'terminal.integrated.fontSize': 15",
+    "expect": "الافتراضاتُ المعتمدة وحدَها",
+    "why": "[T391] الناتجُ أكبرُ من الشيفرة على أضيق شاشة [VA-04]."
+  },
+  {
+    "id": "t391-zero-screen",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "shortSide > 0 && ",
+    "new": "",
+    "expect": "شاشة بلا مقاس",
+    "why": "[T391] شاشةٌ لم تُقَس بعدُ تُعدّ هاتفًا."
+  }
+]
