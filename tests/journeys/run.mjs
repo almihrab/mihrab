@@ -17,10 +17,12 @@ import m9 from "./m9-interaction.mjs";
 const JOURNEYS = { r01, r02, r06, m9 };
 const TARGETS = {
   "win-x64-setup": { os: "win", installed: "C:\\Users\\uxuser\\AppData\\Local\\Programs\\Mihrab\\Mihrab.exe" },
+  "win-arm64-setup": { os: "win", installed: "C:\\Users\\uxuser\\AppData\\Local\\Programs\\Mihrab\\Mihrab.exe" },
   "win-x64-zip": { os: "win", installed: `${UNZIPPED.win}\\Mihrab.exe` },
   "mac-arm64": { os: "mac", installed: "/Applications/محراب.app" },
   "mac-x64": { os: "mac", installed: "/Applications/محراب.app" },
   "linux-x64-deb": { os: "linux", installed: "/usr/bin/mihrab" },
+  "linux-x64-rpm": { os: "linux", installed: "/usr/bin/mihrab" },
   "linux-x64-tar": { os: "linux", installed: `${UNZIPPED.linux}/mihrab` },
   // ‏/opt/mihrab/mihrab يطابق PROCESS في desktop.mjs، فيُعرف محرابٌ يعمل ويُغلق كما في غيره.
   "linux-x64-tar-opt": { os: "linux", installed: "/opt/mihrab/bin/mihrab" },

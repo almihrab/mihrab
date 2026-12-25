@@ -1,5 +1,15 @@
 [
   {
+    "id": "journeys-target-not-run",
+    "guardFile": "tests/journeys/journal.test.mjs",
+    "guard": "node --test tests/journeys/journal.test.mjs",
+    "file": ".github/workflows/ux-journeys.yml",
+    "old": "{ target: win-arm64-setup,",
+    "new": "{ target_off: win-arm64-setup,",
+    "expect": "كلُّ هدفٍ في ux-journeys.yml",
+    "why": "هدفٌ يعرفه المشغّلُ ولا يُشغَّل: مثبّتُ ويندوز arm64 يُنشر بلا تجربة. [UXJ-01]"
+  },
+  {
     "id": "journeys-xterm-font-not-installed",
     "guardFile": "tests/journeys/journal.test.mjs",
     "guard": "node --test tests/journeys/journal.test.mjs",
@@ -120,6 +130,46 @@
     "why": "اسمُ الملفّ العربيُّ يُكتب بحروفٍ أخرى على لينكس. [UXJ-01]"
   },
   {
+    "id": "journeys-crash-retries-any-error",
+    "guardFile": "tests/journeys/journal.test.mjs",
+    "guard": "node --test tests/journeys/journal.test.mjs",
+    "file": "tests/journeys/desktop.mjs",
+    "old": " || !/Internal CLR error/.test(e.message)) throw e;",
+    "new": ") throw e;",
+    "expect": "انهيارُ PowerShell يُعاد",
+    "why": "خطأٌ حقيقيٌّ في قراءة النوافذ يُعاد بدلَ أن يُرى. [UXJ-01]"
+  },
+  {
+    "id": "journeys-crash-retries-click",
+    "guardFile": "tests/journeys/journal.test.mjs",
+    "guard": "node --test tests/journeys/journal.test.mjs",
+    "file": "tests/journeys/desktop.mjs",
+    "old": "if (!READS.includes(verb) || ",
+    "new": "if (",
+    "expect": "انهيارُ PowerShell يُعاد",
+    "why": "نقرةٌ تُعاد بعد انهيارٍ قد تقع مرّتين، فتُفتح القائمةُ وتُغلق. [UXJ-01]"
+  },
+  {
+    "id": "journeys-crash-retry-silent",
+    "guardFile": "tests/journeys/journal.test.mjs",
+    "guard": "node --test tests/journeys/journal.test.mjs",
+    "file": "tests/journeys/desktop.mjs",
+    "old": "    say(`⚠️  انهار PowerShell",
+    "new": "    if (false) say(`⚠️  انهار PowerShell",
+    "expect": "انهيارُ PowerShell يُعاد",
+    "why": "تكثر الانهياراتُ ولا يعرف بها من يقرأ السجلّ. [UXJ-01]"
+  },
+  {
+    "id": "journeys-crash-retry-unused",
+    "guardFile": "tests/journeys/journal.test.mjs",
+    "guard": "node --test tests/journeys/journal.test.mjs",
+    "file": "tests/journeys/desktop.mjs",
+    "old": "return retryCrash(a[0], () => run(\"pwsh\", [\"-NoProfile\", \"-File\", script(\"windows.ps1\"), ...a]));",
+    "new": "return run(\"pwsh\", [\"-NoProfile\", \"-File\", script(\"windows.ps1\"), ...a]);",
+    "expect": "ملفّاتُ الرحلات والمشغّلُ",
+    "why": "انهيارُ PowerShell في لقطةٍ يُسقط رحلةَ arm64 كلَّها كما كان. [UXJ-01]"
+  },
+  {
     "id": "journeys-exit-code-ignored",
     "guardFile": "tests/journeys/journal.test.mjs",
     "guard": "node --test tests/journeys/journal.test.mjs",
@@ -138,6 +188,16 @@
     "new": "on: true",
     "expect": "عناصرُ المثبّت",
     "why": "زرٌّ معطَّلٌ يُحسب عاملًا، فلا يُرى مثبّتٌ يسمح بالمتابعة قبل الموافقة. [UXJ-01]"
+  },
+  {
+    "id": "journeys-wsl-window-unseen",
+    "guardFile": "tests/journeys/journal.test.mjs",
+    "guard": "node --test tests/journeys/journal.test.mjs",
+    "file": "tests/journeys/desktop.mjs",
+    "old": "if (wsl()) { await sleep(2000); if (wsl()) throw new Error(",
+    "new": "if (wsl()) { await sleep(2000); if (false) throw new Error(",
+    "expect": "ملفّاتُ الرحلات والمشغّلُ",
+    "why": "نافذةُ WSL تعود فوق محراب وخطوةُ الفتح خضراء. [T458]"
   },
   {
     "id": "journeys-xterm-font-after-e",
@@ -390,6 +450,16 @@
     "why": "[T237] عدّاءٌ بلا الخطّ يُصوِّر مربّعاتٍ بلا خطأ."
   },
   {
+    "id": "journeys-wsl-denied-to-mihrab",
+    "guardFile": "tests/journeys/journal.test.mjs",
+    "guard": "node --test tests/journeys/journal.test.mjs",
+    "file": "tests/journeys/os/windows.ps1",
+    "old": "/deny '*S-1-5-32-544:(X)'",
+    "new": "/deny '*S-1-1-0:(X)'",
+    "expect": "ملفّاتُ الرحلات والمشغّلُ",
+    "why": "المنعُ يشمل محرابًا نفسَه، فيختفي العيبُ من الرحلة. [T458]"
+  },
+  {
     "id": "journeys-xterm-call-without-e",
     "guardFile": "tests/journeys/journal.test.mjs",
     "guard": "node --test tests/journeys/journal.test.mjs",
@@ -420,6 +490,16 @@
     "why": "[T431] الرحلةُ تشغّل bash على وسوم الصفحة، فتفشل opt-install ولا يُقاس أمرُ الصفحة."
   },
   {
+    "id": "journeys-answer-call-commented",
+    "guardFile": "tests/journeys/journal.test.mjs",
+    "guard": "node --test tests/journeys/journal.test.mjs",
+    "file": "tests/journeys/r02-first-open.mjs",
+    "old": "    s.did(`الجواب: ${answer(notice, version)}`);",
+    "new": "    // s.did(`الجواب: ${answer(notice, version)}`);",
+    "expect": "ملفّاتُ الرحلات والمشغّلُ",
+    "why": "فحصُ إشعار التحديث معلَّقٌ كما كان، والنصُّ ما زال في الملفّ. [UXJ-01]"
+  },
+  {
     "id": "journeys-answer-greedy",
     "guardFile": "tests/journeys/journal.test.mjs",
     "guard": "node --test tests/journeys/journal.test.mjs",
@@ -428,6 +508,16 @@
     "new": "محرابك محدث.*|",
     "expect": "والسجلُّ يأخذ الجملةَ وحدها",
     "why": "سطرُ السجلّ يحمل أنماطَ CSS من مركز الإشعارات مع الجواب. [UXJ-01]"
+  },
+  {
+    "id": "journeys-answer-unchecked",
+    "guardFile": "tests/journeys/journal.test.mjs",
+    "guard": "node --test tests/journeys/journal.test.mjs",
+    "file": "tests/journeys/r02-first-open.mjs",
+    "old": "  if (wrong) throw new Error(wrong);",
+    "new": "  // if (wrong) throw new Error(wrong);",
+    "expect": "خبرُ الإصدار بعد القبول",
+    "why": "خبرٌ كاذبٌ يمرّ والخطوةُ خضراء: كان الفحصُ في الرحلة بعد علامة تعليق، فلم يعمل قطّ. [UXJ-01]"
   },
   {
     "id": "journeys-offer-any-installed",

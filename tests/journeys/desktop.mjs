@@ -17,8 +17,18 @@ export function run(cmd, args, { timeout = 60000, ok = [0] } = {}) {
   if (r.error || !ok.includes(r.status)) throw new Error(`${cmd} ${args.slice(0, 4).join(" ")} ⇒ ${r.error?.message || r.status}: ${out.slice(-500)}`);
   return out;
 }
+/** ينهار PowerShell نفسُه أحيانًا على عدّاء arm64 (‏Internal CLR error)، فتسقط الرحلةُ بلا ذنبٍ لمحراب. تُعاد مرّةً أوامرُ القراءة وحدَها، ويُقال
+    ذلك في السجلّ: نقرةٌ أو كتابةٌ تُعاد قد تقع مرّتين. */
+const READS = ["shot", "windows", "controls", "running"];
+export function retryCrash(verb, call, say = console.log) {
+  try { return call(); } catch (e) {
+    if (!READS.includes(verb) || !/Internal CLR error/.test(e.message)) throw e;
+    say(`⚠️  انهار PowerShell في «${verb}»، فأُعيد مرّةً`);
+    return call();
+  }
+}
 function ctl(...a) {
-  if (OS === "win") return run("pwsh", ["-NoProfile", "-File", script("windows.ps1"), ...a]);
+  if (OS === "win") return retryCrash(a[0], () => run("pwsh", ["-NoProfile", "-File", script("windows.ps1"), ...a]));
   if (OS === "linux") return run("bash", [script("linux.sh"), ...a]);
   if (!existsSync(MAC_TOOL)) run("swiftc", ["-suppress-warnings", script("mac.swift"), "-o", MAC_TOOL], { timeout: 240000 });
   return run(MAC_TOOL, a);
@@ -122,6 +132,9 @@ export const desktop = {
   async opened() {
     await until("نافذة محراب", desktop.appWindow, 60000, 1500); await sleep(10000);
     if (!desktop.running() || !desktop.appWindow()) throw new Error("ظهرت نافذةُ محراب ثمّ اختفت");
+    // العدّاءُ نفسُه مُنع من فتحها (‏prepare في windows.ps1)، فما بقي ثانيتين من محراب.
+    const wsl = () => OS === "win" && desktop.windows().some(w => /\\wsl\.exe/i.test(w));
+    if (wsl()) { await sleep(2000); if (wsl()) throw new Error("فتح محرابٌ نافذةَ wsl.exe فوقه (‏microsoft/vscode#233618)"); }
   },
   /** يغلقه بمفتاح النظام. وما لم يكن يعمل لا يُحسب إغلاقُه نجاحًا. */
   async close(mod, key) {

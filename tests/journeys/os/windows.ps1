@@ -65,6 +65,20 @@ switch ($verb) {
   'running' { @(Get-Process $a -ErrorAction SilentlyContinue).Count }
   'stop' { Get-Process $a -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$h\*" } | Stop-Process -Force }
   'prepare' {
+    # عدّاءُ ويندوز 11 (‏windows-11-arm) يُبقي شاشةَ «إعدادات الخصوصيّة» لأوّل دخولٍ فوق سطح المكتب كلِّه، فتأخذ النقرات. ليست من محراب.
+    reg add 'HKLM\SOFTWARE\Policies\Microsoft\Windows\OOBE' /v DisablePrivacyExperience /t REG_DWORD /d 1 /f | Out-Null
+    Get-Process WWAHost, UserOOBEBroker -ErrorAction SilentlyContinue | ForEach-Object { "closed: $($_.ProcessName)"; Stop-Process $_ -Force }
+    # جدارُ الحماية يسأل عن Node الذي يشغّل الرحلات، فتأخذ نافذتُه المفاتيح. ولا يُطفأ السؤالُ كلُّه: سؤالٌ عن محراب يجب أن يُرى.
+    New-NetFirewallRule -DisplayName mihrab-ux-node -Direction Inbound -Action Allow -Program $b | Out-Null
+    # وبرنامجُ العدّاء نفسُه يشغّل wsl.exe كلَّ نصف دقيقة، فيفتح ويندوز 11 نافذةَ «اضغط أيّ مفتاح لتثبيت WSL»، وتأخذ التركيزَ فتُغلق
+    # قوائمُ محراب. يُمنع تشغيلُه عن المديرين وحسابات النظام وحدَها: محرابٌ يعمل بحساب ‎$user‎ العاديّ، ونافذتُه تُفشل `opened` في desktop.mjs.
+    if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') {
+      takeown /f "$env:SystemRoot\System32\wsl.exe" /a | Out-Null
+      icacls "$env:SystemRoot\System32\wsl.exe" /deny '*S-1-5-32-544:(X)' '*S-1-5-18:(X)' '*S-1-5-19:(X)' '*S-1-5-20:(X)' | Out-Null
+      if ($LASTEXITCODE) { throw 'لم يُمنع wsl.exe عن حسابات العدّاء' }; "wsl: denied"
+      Get-Process wsl -ErrorAction SilentlyContinue | Stop-Process -Force
+    }
+    if (-not (Get-Process explorer -ErrorAction SilentlyContinue)) { "explorer: started"; Start-Process explorer.exe; Start-Sleep 8 }
     "resolution: $([W]::Resize(1920, 1080))"
     (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 1
     if (Get-Process StartMenuExperienceHost -ErrorAction SilentlyContinue) { Press '' 'escape' }
