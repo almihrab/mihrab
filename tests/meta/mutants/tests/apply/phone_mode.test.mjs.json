@@ -1,5 +1,65 @@
 [
   {
+    "id": "t362-glyph-margin",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "'editor.glyphMargin': false",
+    "new": "'editor.glyphMargin': true",
+    "expect": "الافتراضاتُ المعتمدة وحدَها",
+    "why": "[T362] هامشُ الرموز يعيد عمودَ الأرقام عريضًا."
+  },
+  {
+    "id": "t362-hides-activitybar",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "'workbench.layoutControl.enabled': false,",
+    "new": "'workbench.layoutControl.enabled': false,\n\t'workbench.activityBar.visible': false,",
+    "expect": "ولا يُخفي الوضعُ ما لم يظهر بديلُه",
+    "why": "[T362] المفتاحُ القديم لشريط النشاط (ما زال المنبعُ يقرؤه) يخفيه قبل التنقّل السفليّ."
+  },
+  {
+    "id": "t362-hides-statusbar",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "'workbench.layoutControl.enabled': false,",
+    "new": "'workbench.layoutControl.enabled': false,\n\t'workbench.statusBar.visible': false,",
+    "expect": "ولا يُخفي الوضعُ ما لم يظهر بديلُه",
+    "why": "[T362] شريطُ الحالة يُخفى قبل أن يظهر بديلُه (عددُ الأخطاء)."
+  },
+  {
+    "id": "t362-no-wrap",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "'editor.wordWrap': 'on'",
+    "new": "'editor.wordWrap': 'off'",
+    "expect": "الافتراضاتُ المعتمدة وحدَها",
+    "why": "[T362] السطرُ الطويل لا يلتفّ على الهاتف فيُقصّ."
+  },
+  {
+    "id": "t362-no-wrap-indent",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "'editor.wrappingIndent': 'indent'",
+    "new": "'editor.wrappingIndent': 'same'",
+    "expect": "الافتراضاتُ المعتمدة وحدَها",
+    "why": "[T362] بقيّةُ السطر الملتفّ بلا إزاحة، والمواصفةُ تريدها مُزاحة."
+  },
+  {
+    "id": "t362-tabs-bar",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "'workbench.editor.showTabs': 'single'",
+    "new": "'workbench.editor.showTabs': 'multiple'",
+    "expect": "الافتراضاتُ المعتمدة وحدَها",
+    "why": "[T362] شريطُ ألسنةٍ بدل ملفٍّ واحدٍ في الأعلى."
+  },
+  {
     "id": "t391-any-device",
     "guardFile": "tests/apply/phone_mode.test.mjs",
     "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
