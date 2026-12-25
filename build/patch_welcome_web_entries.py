@@ -15,6 +15,10 @@
 **والعلاج** `when: 'false'` لا حذفُ البند: أصغرُ تغييرٍ يُبقي البنيةَ كما هي، ويسقط
 من تلقائه يومَ يُدمَج مقترحُ المنبع أو تُشحَن إضافةٌ تُنفّذ الأمرَ فعلًا.
 
+**وحين يكون خلف الصفحة خادم** [T346] (تطبيقُ أندرويد مثلًا) فالمجلّداتُ عليه لا على جهاز الزائر: بندُنا «اختر مجلّداً من جهازك»
+لا يظهر، ويظهر بندُ المنبع «فتح مجلد...» الذي كان شرطُه `!isWeb`. ولا يظهر بندُنا في سطح المكتب: ‏`hasWebFileSystemAccess` صحيحٌ في
+Electron أيضًا، فكان البندان يظهران معًا.
+
     python patch_welcome_web_entries.py <مسار شجرة vscode>
 """
 import io
@@ -65,9 +69,9 @@ DONE = re.compile(r"id:\s*'topLevelGitOpen',[^{}]*?when:\s*'false'")
 # في محرِّرٍ دعواه العربيّة. والأوّلُ هو ما يستعمله المنبعُ نفسُه في حالة الورشة.
 NEW_ENTRY = """	{
 		id: 'mihrabOpenFolderWeb',
-		title: localize('mihrab.openFolderWeb.title', "فتح مجلّداً…"),
+		title: localize('mihrab.openFolderWeb.title', "افتح مجلّداً…"),
 		description: localize('mihrab.openFolderWeb.description', "اختر مجلّداً من جهازك. لا يُرفَع شيء — يبقى عندك."),
-		when: 'hasWebFileSystemAccess',
+		when: 'isWeb && hasWebFileSystemAccess && !remoteName',
 		icon: Codicon.folderOpened,
 		content: {
 			type: 'startEntry',
@@ -76,6 +80,9 @@ NEW_ENTRY = """	{
 	},
 """
 ENTRY_ID = "mihrabOpenFolderWeb"
+# ‏[T346] بندُ المنبع بأمر `openFolder`: يعمل في المتصفّح أيضًا حين يكون خلف الصفحة خادم (‏`remoteName`)، وشرطُه يستثنيه.
+FOLDER_ANCHOR = re.compile(r"(id:\s*'topLevelOpenFolder',[^{}]*?when:\s*)'!isWeb && !isMac'")
+FOLDER_WHEN = "isWeb && remoteName || !isWeb && !isMac"
 # ‏`\r?\n` لا `\n`: الملفُّ يُقرأ بـ`newline=""` (بلا ترجمةِ أسطر) كي يُكتَب كما
 # وُجِد، فنهاياتُ سطره هي نهاياتُ **شجرة العمل** لا نهاياتٌ موحَّدة. وشجرةُ ويندوز
 # تُستنسَخ بـ`core.autocrlf` مفعَّلًا، فسطرُها `\r\n` — والمِرساةُ الحرفيّةُ لا تراه.
@@ -112,7 +119,9 @@ def main(tree):
         changed.append("«فتح المستودع…» مُطفَأ — أمرُه من إضافةٍ لا نشحنها")
 
     if ENTRY_ID in out:
-        print("  ⏭️ بندُ «فتح مجلّداً» موجودٌ سلفًا")
+        if NEW_ENTRY not in out.replace("\r\n", "\n"):
+            return fail("بندُ «" + ENTRY_ID + "» موجودٌ بصيغةٍ غير هذه (شجرةٌ رقّعتها نسخةٌ أقدم؟) — أعِد الملفَّ إلى أصله ثمّ أعِد التشغيل.")
+        print("  ⏭️ بندُ «افتح مجلّداً» موجودٌ سلفًا")
     else:
         m = len(INSERT_AT.findall(out))
         if m != 1:
@@ -122,7 +131,16 @@ def main(tree):
         eol = "\r\n" if "\r\n" in out else "\n"
         entry = NEW_ENTRY.replace("\n", eol) if eol != "\n" else NEW_ENTRY
         out = INSERT_AT.sub(lambda _m: entry, out, count=1)
-        changed.append("«فتح مجلّداً…» مُضافٌ بشرط hasWebFileSystemAccess")
+        changed.append("«افتح مجلّداً…» مُضافٌ في المتصفّح بلا خادم، بشرط hasWebFileSystemAccess")
+
+    if "when: '" + FOLDER_WHEN + "'" in out:
+        print("  ⏭️ بندُ «فتح مجلد...» يظهر مع الخادم سلفًا")
+    else:
+        k = len(FOLDER_ANCHOR.findall(out))
+        if k != 1:
+            return fail("مِرساةُ «topLevelOpenFolder» وقعت " + str(k) + " مرّةً لا مرّةً واحدة.")
+        out = FOLDER_ANCHOR.sub(lambda m: m.group(1) + "'" + FOLDER_WHEN + "'", out, count=1)
+        changed.append("«فتح مجلد...» يظهر في المتصفّح حين يكون خلفه خادم")
 
     if not changed:
         return 0

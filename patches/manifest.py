@@ -181,8 +181,8 @@ APPLY_STEPS = [
     ("patcher", "build/patch_walkthroughs_drop.py",
      "src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStartedService.ts"),
     # بنودُ لوح الترحيب في المتصفّح [م-٢٨]: يُطفِئ «فتح المستودع…» (أمرُه من إضافةِ
-    # مايكروسوفت المِلكيّة التي لا نشحنها) ويضع مكانَه «فتح مجلّداً…» بشرط
-    # `hasWebFileSystemAccess`. **وكان خارجَ PATCHERS**، أي خارجَ L1 كلِّه — حتّى
+    # مايكروسوفت المِلكيّة التي لا نشحنها) ويضع مكانَه «افتح مجلّداً…» بشرط
+    # `isWeb && hasWebFileSystemAccess` بلا خادم، ويُظهر «فتح مجلد...» مع الخادم [T346]. **وكان خارجَ PATCHERS**، أي خارجَ L1 كلِّه — حتّى
     # كسر بناءَ ويندوز بمِرساةٍ فيها `\n` حرفيًّا لا تُطابِق `\r\n` [CRLF-01].
     ("patcher", "build/patch_welcome_web_entries.py", "."),
     # تصريح <html lang> من product.defaultLocale (يُفعّل :lang(ar) ويُصلح نطق قارئات الشاشة).

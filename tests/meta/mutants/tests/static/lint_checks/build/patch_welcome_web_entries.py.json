@@ -1,0 +1,82 @@
+[
+  {
+    "id": "t346-entry-device-folder-on-desktop",
+    "guardFile": "tests/static/lint_checks/build/patch_welcome_web_entries.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_welcome_web_entries",
+    "file": "build/patch_welcome_web_entries.py",
+    "old": "when: 'isWeb && hasWebFileSystemAccess && !remoteName',",
+    "new": "when: 'hasWebFileSystemAccess && !remoteName',",
+    "expect": "سطح المكتب، ويندوز ولينكس: ['topLevelOpenFolder', 'mihrabOpenFolderWeb']",
+    "why": "[T346] بندُ «من جهازك» يظهر في سطح المكتب بجانب «فتح مجلد...»، كما قِيس في ويندوز."
+  },
+  {
+    "id": "t346-entry-device-folder-with-server",
+    "guardFile": "tests/static/lint_checks/build/patch_welcome_web_entries.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_welcome_web_entries",
+    "file": "build/patch_welcome_web_entries.py",
+    "old": "when: 'isWeb && hasWebFileSystemAccess && !remoteName',",
+    "new": "when: 'isWeb && hasWebFileSystemAccess',",
+    "expect": "بنودُ «بدء» لفتح مجلّد",
+    "why": "[T346] «اختر مجلّداً من جهازك، لا يُرفَع شيء» يظهر والمجلّداتُ على خادم: وعدُ خصوصيّةٍ غيرُ صحيح."
+  },
+  {
+    "id": "t346-entry-git-repo-shown",
+    "guardFile": "tests/static/lint_checks/build/patch_welcome_web_entries.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_welcome_web_entries",
+    "file": "build/patch_welcome_web_entries.py",
+    "old": "ANCHOR.sub(lambda m: m.group(1) + \"'false'\", out",
+    "new": "ANCHOR.sub(lambda m: m.group(0), out",
+    "expect": "topLevelGitOpen",
+    "why": "[م-٢٨] «فتح المستودع…» يعود إلى أوّل شاشةٍ في المتصفّح، وأمرُه من إضافةٍ لا نشحنها."
+  },
+  {
+    "id": "t346-entry-mac-ssh-twice",
+    "guardFile": "tests/static/lint_checks/build/patch_welcome_web_entries.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_welcome_web_entries",
+    "file": "build/patch_welcome_web_entries.py",
+    "old": "FOLDER_WHEN = \"isWeb && remoteName ||",
+    "new": "FOLDER_WHEN = \"remoteName ||",
+    "expect": "سطح المكتب، ماك، وخادمٌ بعيد",
+    "why": "[T346] ماك متّصلٌ بخادمٍ بعيد يرى بندَي فتح مجلّد."
+  },
+  {
+    "id": "t346-entry-no-folder-with-server",
+    "guardFile": "tests/static/lint_checks/build/patch_welcome_web_entries.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_welcome_web_entries",
+    "file": "build/patch_welcome_web_entries.py",
+    "old": "FOLDER_WHEN = \"isWeb && remoteName || !isWeb && !isMac\"",
+    "new": "FOLDER_WHEN = \"!isWeb  && !isMac\"",
+    "expect": "بنودُ «بدء» لفتح مجلّد",
+    "why": "[T346] لا بندَ لفتح مجلّدٍ في صفحة الترحيب حين يكون خلفها خادم."
+  },
+  {
+    "id": "t346-entry-older-accepted",
+    "guardFile": "tests/static/lint_checks/build/patch_welcome_web_entries.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_welcome_web_entries",
+    "file": "build/patch_welcome_web_entries.py",
+    "old": "if NEW_ENTRY not in out.replace(\"\\r\\n\", \"\\n\"):",
+    "new": "if False:",
+    "expect": "المُرقِّعُ قبل بندَه بصيغةٍ أقدم",
+    "why": "[T346] شجرةٌ رقّعتها نسخةٌ أقدم تُبنى بالشرط القديم والسجلُّ يقول «موجودٌ سلفًا»."
+  },
+  {
+    "id": "t346-entry-open-folder-command",
+    "guardFile": "tests/static/lint_checks/build/patch_welcome_web_entries.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_welcome_web_entries",
+    "file": "build/patch_welcome_web_entries.py",
+    "old": "command: 'command:workbench.action.addRootFolder'",
+    "new": "command: 'command:workbench.action.files.openFolder'",
+    "expect": "أمرُ بندنا",
+    "why": "[م-٢٨] ‏openFolder يرمي خطأً إنجليزيًّا خامًا في متصفّحٍ بلا خادم."
+  },
+  {
+    "id": "t346-entry-step-old-name",
+    "guardFile": "tests/static/lint_checks/build/patch_welcome_web_entries.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_welcome_web_entries",
+    "file": "extensions/mihrab-welcome/media/step-web-files.md",
+    "old": "«افتح مجلّداً…» في صفحة الترحيب",
+    "new": "«فتح مجلّداً…» في صفحة الترحيب",
+    "expect": "لا يسمّي البندَ باسمه",
+    "why": "[T346] الجولةُ تدلّ على بندٍ باسمٍ لا يجده القارئ."
+  }
+]
