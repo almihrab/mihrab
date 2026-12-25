@@ -52,7 +52,7 @@ ok("no leftovers") { try !fm.contentsOfDirectory(atPath: root).contains { $0.has
 ok("name bytes kept") { let n = "\u{0623}-\u{0627}\u{0654}.txt"; try g.write(P + n, Data()); return try g.list("/مشروع").contains { Array($0.name.utf8) == Array(n.utf8) } }
 // التسمية
 no("rename without overwrite", "FileExists") { try g.rename(P + "أ.txt", to: P + "مجلد/ب.txt", overwrite: false) }
-ok("rename hamza forms keeps file") { try g.write(P + "\u{0623}س.txt", Data("هنا".utf8)); try g.rename(P + "\u{0623}س.txt", to: P + "\u{0627}\u{0654}س.txt", overwrite: true); return try g.read(P + "\u{0627}\u{0654}س.txt") == Data("هنا".utf8) }
+ok("rename hamza forms keeps file") { try g.write(P + "\u{0623}س.txt", Data("هنا".utf8)); try g.rename(P + "\u{0623}س.txt", to: P + "\u{0627}\u{0654}س.txt", overwrite: false); return try g.read(P + "\u{0627}\u{0654}س.txt") == Data("هنا".utf8) }
 no("rename over own parent") { try g.rename(P + "مجلد/ب.txt", to: P + "مجلد", overwrite: true) }
 ok("parent intact") { get(root + "/مجلد/ب.txt") == "اثنان" }
 ok("rename over folder") { try g.mkdir(P + "ج"); try g.write(P + "ج/١", Data("١".utf8)); try g.mkdir(P + "د"); try g.write(P + "د/٢", Data()); try g.rename(P + "ج", to: P + "د", overwrite: true); return get(root + "/د/١") == "١" && !fm.fileExists(atPath: root + "/د/٢") }
