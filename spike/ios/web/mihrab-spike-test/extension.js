@@ -7,12 +7,13 @@ async function run(port) {
   const log = t => port.postMessage({ op: "log", text: t }), sleep = ms => new Promise(r => setTimeout(r, ms));
   const stage = await new Promise(r => { port.onDidReceiveMessage(m => m.stage !== undefined && r(m.stage)); port.postMessage({ op: "stage" }); });
   const need = (ok, why) => { if (!ok) throw new Error(why); };
-  const check = async (name, fn) => { try { const v = await Promise.race([fn(), sleep(45000).then(() => { throw new Error("timeout"); })]); log(`PASS ${name}${v ? " | " + v : ""}`); } catch (e) { log(`FAIL ${name} | ${e && (e.code || "")} ${e && e.message || e}`); } };
+  const check = async (name, fn, limit = 45000) => { try { const v = await Promise.race([fn(), sleep(limit).then(() => { throw new Error("timeout"); })]); log(`PASS ${name}${v ? " | " + v : ""}`); } catch (e) { log(`FAIL ${name} | ${e && (e.code || "")} ${e && e.message || e}`); } };
   // الرفض ينجح بسببه المتوقع وحده
   const refused = (name, code, fn) => check(name, async () => { let r; try { r = await fn(); } catch (e) { const why = `${e.code || ""} ${e.message || e}`; need(why.includes(code), "wrong refusal: " + why); return code; } throw new Error("ALLOWED " + String(r).slice(0, 80)); });
   const fs = vscode.workspace.fs, root = vscode.workspace.workspaceFolders?.[0]?.uri, at = (...p) => vscode.Uri.joinPath(root, ...p);
   const bytes = s => new TextEncoder().encode(s), text = async u => new TextDecoder().decode(await fs.readFile(u)), names = async u => (await fs.readDirectory(u)).map(x => x[0]);
   log(`test stage=${stage} root=${root}`);
+  if (!stage) return;
   const extensions = () => check("extensions active", async () => { const a = vscode.extensions.all.filter(e => e.isActive).map(e => e.id), missing = ALWAYS.filter(x => !a.includes(x)); need(!missing.length, "missing " + missing); return `${a.length} active`; });
   const done = () => { log(`DONE ${stage}`); const s = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 1e6); s.text = "T376-DONE"; s.show(); };
 
@@ -88,5 +89,13 @@ async function run(port) {
     await check("unsaved text restored", async () => { const t = tabs.find(t => t.input instanceof vscode.TabInputText && t.input.uri.scheme === "untitled"); need(t, "tabs " + tabs.map(t => t.label)); const s = (await vscode.workspace.openTextDocument(t.input.uri)).getText(); need(s === "نص لم يحفظ بعد", "text " + s); });
   }
   if (stage === "store") await check("install from Open VSX", async () => { await vscode.commands.executeCommand("workbench.extensions.installExtension", "vscodevim.vim"); await sleep(4000); const e = vscode.extensions.getExtension("vscodevim.vim"); need(e, "not installed"); await e.activate(); need(e.isActive, "not active"); return e.packageJSON.version; });
+  // المستخدم يكتب بلوحة آبل، والفحص يقرأ النص من المستند
+  if (stage === "typing") await check("arabic soft keyboard", async () => {
+    await vscode.commands.executeCommand("workbench.action.closeSidebar");
+    const d = await vscode.workspace.openTextDocument({ content: "" }); await vscode.window.showTextDocument(d);
+    const s = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 1e6); s.text = "TYPE-NOW"; s.show();
+    const want = "سلام بك"; let last = "", same = 0;
+    for (let i = 0; i < 150 && same < 8; i++) { await sleep(500); const t = d.getText(); same = t && t === last ? same + 1 : 0; last = t; }
+    s.dispose(); need(last === want, "got " + JSON.stringify(last)); return last; }, 90000);
   done();
 }

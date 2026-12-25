@@ -70,7 +70,8 @@ final class EditorController: UIViewController, WKNavigationDelegate, WKScriptMe
                 web.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor)])
             web.load(URLRequest(url: URL(string: "\(appScheme)://app/index.html")!))
         }
-        if stage == "store" { start(); return }
+        // بلا مرحلة: المستخدم فتح التطبيق بيده، فالشبكة متاحة
+        if stage == "store" || stage.isEmpty { start(); return }
         // بلا شبكة: كل http وhttps وws محجوب في كل الإطارات
         let block = #"[{"trigger":{"url-filter":"^https?://"},"action":{"type":"block"}},{"trigger":{"url-filter":"^wss?://"},"action":{"type":"block"}}]"#
         WKContentRuleListStore.default().compileContentRuleList(forIdentifier: "offline", encodedContentRuleList: block) { list, error in

@@ -30,11 +30,15 @@ for g in "$HOME/Library/Developer/CoreSimulator/Devices/$D"/data/Containers/Shar
   [ "$(plutil -extract MCMMetadataIdentifier raw "$g/.com.apple.mobile_container_manager.metadata.plist" 2>/dev/null)" = group.com.apple.FileProvider.LocalStorage ] && EXT="$g/File Provider Storage/مشروع-خارجي"; done
 [ -n "$EXT" ] || { echo "FAIL no file provider storage" | tee -a "$OUT/host.txt"; EXT="$OUT/none"; }
 prepare "$EXT"; echo "كتبه الحاسوب" > "$EXT/من-الحاسوب.txt"
-xcodebuild test-without-building -project MihrabSpike.xcodeproj -scheme MihrabSpike -destination "id=$D" -derivedDataPath build/dd -resultBundlePath "$OUT/ui.xcresult" > "$OUT/ui.log" 2>&1
+xcodebuild test-without-building -project MihrabSpike.xcodeproj -scheme MihrabSpike -destination "id=$D" -derivedDataPath build/dd -only-testing:UITests/PickerTests -resultBundlePath "$OUT/ui.xcresult" > "$OUT/ui.log" 2>&1
 U=$?; [ $U = 0 ] && echo "PASS picker: ui test" >> "$OUT/host.txt" || { echo "FAIL picker: ui test exit $U" | tee -a "$OUT/host.txt"; grep "error:" "$OUT/ui.log" | head -5; }
 xcrun xcresulttool export attachments --path "$OUT/ui.xcresult" --output-path "$OUT/ui" >/dev/null 2>&1
 { outside "$EXT" picker; disk "$EXT" picker; } | tee -a "$OUT/host.txt"
 start again; wait_for "\[again\] .*DONE" 90; shot again
+# كتابة عربية بلوحة آبل نفسها، لا بنص يُدخل من البرنامج
+xcodebuild test-without-building -project MihrabSpike.xcodeproj -scheme MihrabSpike -destination "id=$D" -derivedDataPath build/dd -only-testing:UITests/TypingTests -resultBundlePath "$OUT/typing.xcresult" > "$OUT/typing.log" 2>&1 &&
+  echo "PASS typing: ui test" >> "$OUT/host.txt" || { echo "FAIL typing: ui test" | tee -a "$OUT/host.txt"; grep "error:" "$OUT/typing.log" | head -5; }
+xcrun xcresulttool export attachments --path "$OUT/typing.xcresult" --output-path "$OUT/typing" >/dev/null 2>&1
 start store; wait_for "\[store\] .*DONE" 60; shot store
 [ -z "$(crashes)" ] && echo "PASS app: no crash" >> "$OUT/host.txt" || { echo "FAIL app: crashed" >> "$OUT/host.txt"; crashes | while read -r f; do cp "$f" "$OUT/"; done; }
 cp "$(box)/Documents/log.txt" "$OUT/log.txt"; python3 verdict.py "$OUT/log.txt" "$OUT/host.txt"
