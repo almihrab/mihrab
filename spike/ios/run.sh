@@ -1,6 +1,7 @@
 #!/bin/bash
 # يشغل مراحل T376 على المحاكي ويجمع السجل واللقطات، ثم يحكم verdict.py: الخروج بصفر يعني أن كل فحص مطلوب نجح.
 set -u; cd "$(dirname "$0")"; OUT=$PWD/out; mkdir -p "$OUT"; ID=dev.mihrab.spike; D=$1
+. ./prefs.sh; sim_prefs "$D" en_US en-US # الاختبارات تقرأ أسماء أزرار آبل بالإنجليزية
 APP=$(find build/dd/Build/Products -name MihrabSpike.app -maxdepth 3 | head -1)
 xcrun simctl install "$D" "$APP"
 box() { xcrun simctl get_app_container "$D" $ID data; }
@@ -35,8 +36,7 @@ U=$?; [ $U = 0 ] && echo "PASS picker: ui test" >> "$OUT/host.txt" || { echo "FA
 xcrun xcresulttool export attachments --path "$OUT/ui.xcresult" --output-path "$OUT/ui" >/dev/null 2>&1
 { outside "$EXT" picker; disk "$EXT" picker; } | tee -a "$OUT/host.txt"
 start again; wait_for "\[again\] .*DONE" 90; shot again
-# كتابة عربية بلوحة آبل نفسها، لا بنص يُدخل من البرنامج. وتُتخطى شاشة تعريف اللوحة
-xcrun simctl spawn "$D" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true
+# كتابة عربية بلوحة آبل نفسها، لا بنص يُدخل من البرنامج
 xcodebuild test-without-building -project MihrabSpike.xcodeproj -scheme MihrabSpike -destination "id=$D" -derivedDataPath build/dd -only-testing:UITests/TypingTests -resultBundlePath "$OUT/typing.xcresult" > "$OUT/typing.log" 2>&1 &&
   echo "PASS typing: ui test" >> "$OUT/host.txt" || { echo "FAIL typing: ui test" | tee -a "$OUT/host.txt"; grep "error:" "$OUT/typing.log" | head -5; }
 xcrun xcresulttool export attachments --path "$OUT/typing.xcresult" --output-path "$OUT/typing" >/dev/null 2>&1

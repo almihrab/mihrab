@@ -8,13 +8,18 @@ final class PickerTests: XCTestCase {
         let cell = find("label BEGINSWITH %@", "مشروع-خارجي,"), exact = find("label == %@", "مشروع-خارجي")
         // «على الـiPhone» قد يكون موقعًا في القائمة، أو زر رجوع حين يفتح المنتقي على مجلد التطبيق
         let mine = find("label == %@", "On My iPhone"), browse = find("label IN %@", ["Browse", "استعراض", "تصفح"])
+        let title = app.buttons.matching(NSPredicate(format: "label ENDSWITH %@", "Actions Menu")).firstMatch
+        let menu = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ AND identifier != %@", "On My iPhone", "BackButton"))
         XCTAssertTrue(browse.waitForExistence(timeout: 120))
         var there = false
         for round in 0..<10 {
             there = cell.waitForExistence(timeout: round == 0 ? 15 : 6) || exact.exists
             if there { break }
             shot("round\(round)")
-            if mine.exists { mine.tap() } else if browse.exists { browse.tap() }
+            // قائمة العنوان بدل زر الرجوع: الرجوع يُسقط منتقي آبل في محاكي 26.5 على Intel
+            if title.exists && app.buttons["BackButton"].exists {
+                title.tap(); let item = menu.element(boundBy: 0); if item.waitForExistence(timeout: 4) { item.tap() }
+            } else if mine.exists { mine.tap() } else if browse.exists { browse.tap() }
         }
         guard there else { print(app.debugDescription); return XCTFail("folder not in picker") }
         (cell.exists ? cell : exact).tap()

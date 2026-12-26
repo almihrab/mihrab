@@ -3,6 +3,8 @@ WEB=v1.143.18359; XG=2.49.1; XG_SHA=85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8
 say() { printf '\n== %s\n' "$*"; }
 stop() { printf '\nتوقف: %s\n' "$*" >&2; exit 1; }
 node -e 'const [a,b]=process.versions.node.split(".").map(Number);process.exit(a>20||a===20&&b>=11?0:1)' 2>/dev/null || stop "ثبت Node من nodejs.org (20.11 أو أحدث) ثم أعد الأمر"
+# إن كان النظام موجهًا إلى أدوات سطر الأوامر نستعمل Xcode المثبت لهذا الأمر وحده، بلا sudo
+xcodebuild -version >/dev/null 2>&1 || [ ! -d /Applications/Xcode.app ] || export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
 xcodebuild -version >/dev/null 2>&1 || stop "ثبت Xcode من متجر آبل وافتحه مرة، ثم: sudo xcode-select -s /Applications/Xcode.app"
 project() {
   # تتغير البصمة مع تغير سكربت التجهيز أو إضافاتنا، فتعاد الشجرة من الأصل

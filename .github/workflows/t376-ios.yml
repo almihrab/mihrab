@@ -13,8 +13,6 @@ jobs:
         run: |
           xcodebuild -version; SDK=$(xcrun --sdk iphonesimulator --show-sdk-version)
           D=$(xcrun simctl list devices available -j | SDK=$SDK python3 -c "import json,os,sys;d=json.load(sys.stdin)['devices'];v=lambda k:[int(x) for x in k.split('iOS-')[1].split('-')];m=[int(x) for x in os.environ['SDK'].split('.')];r=sorted((k for k in d if 'iOS' in k and d[k] and v(k)[:2]<=m[:2]),key=v);print(r,file=sys.stderr);l=[x for x in d[r[-1]] if x['name'].startswith('iPhone')];print(next((x for x in l if x['name'] in ('iPhone 17','iPhone 16')),l[0])['udid'])")
-          P=$HOME/Library/Developer/CoreSimulator/Devices/$D/data/Library/Preferences/.GlobalPreferences.plist; mkdir -p "$(dirname "$P")"
-          defaults write "$P" AppleKeyboards -array "ar@sw=Arabic;hw=Automatic" "en_US@sw=QWERTY;hw=Automatic"
           defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
           echo "D=$D" >> "$GITHUB_ENV"; xcrun simctl boot "$D"; (gh release download 2.49.1 -R yonaskolb/XcodeGen -p xcodegen.zip -D /tmp/xg && echo "85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b  /tmp/xg/xcodegen.zip" | shasum -a 256 -c && unzip -q /tmp/xg/xcodegen.zip -d /tmp/xg; echo $? > /tmp/brew.done) &
           cd spike/ios; mkdir -p build/web
@@ -37,7 +35,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          bash spike/ios/sim.sh; mkdir -p out
+          G=$(defaults export -g - | shasum); bash spike/ios/sim.sh; mkdir -p out
+          [ "$(defaults export -g - | shasum)" = "$G" ] || { echo "sim.sh changed the settings of the Mac itself"; exit 1; }
           for _ in $(seq 60); do bash spike/ios/sim.sh log | grep -q WORKBENCH && break; sleep 2; done; sleep 15
           xcrun simctl io Mihrab screenshot out/mac.png; bash spike/ios/sim.sh log | tee out/log.txt | grep WORKBENCH
           find ~/Library/Developer/CoreSimulator/Devices/*/data/Containers/Shared/AppGroup -name اقرأني.md | grep مشروع-تجريبي

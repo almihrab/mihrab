@@ -4,7 +4,7 @@
 #   bash spike/ios/sim.sh log      يعرض السجل
 #   bash spike/ios/sim.sh remove   يحذف المحاكي الذي صنعه السكربت بما فيه
 # يصنع محاكيًا خاصًا اسمه Mihrab، فلا يمس محاكيات أخرى.
-set -euo pipefail; cd "$(dirname "$0")"; . ./lib.sh; ID=dev.mihrab.spike
+set -euo pipefail; cd "$(dirname "$0")"; . ./lib.sh; . ./prefs.sh; ID=dev.mihrab.spike
 D=$(xcrun simctl list devices available -j | node -e 'const d=Object.values(JSON.parse(require("fs").readFileSync(0)).devices).flat().find(x=>x.name==="Mihrab");if(d)console.log(d.udid)')
 case "${1:-open}" in
 log) [ -n "$D" ] || stop "لم يُصنع المحاكي بعد"; cat "$(xcrun simctl get_app_container "$D" $ID data)/Documents/log.txt"; exit ;;
@@ -16,10 +16,7 @@ if [ -z "$D" ]; then
   [ -n "${TYPE:-}" ] || stop "Xcode بلا نظام iOS للمحاكي. نزله (عدة جيجابايت): xcodebuild -downloadPlatform iOS"
   [ "${OS%%.*}" -ge 26 ] || say "تنبيه: المحاكي بنظام iOS ${OS}، والمعاينة تظهر فارغة قبل iOS 26"
   D=$(xcrun simctl create Mihrab "$TYPE" "$RT"); say "محاكي جديد بنظام iOS $OS"
-  # قبل أول تشغيل: النظام بالعربية، ولوحة مفاتيح عربية ثم إنجليزية
-  P=$HOME/Library/Developer/CoreSimulator/Devices/$D/data/Library/Preferences/.GlobalPreferences.plist; mkdir -p "$(dirname "$P")"
-  defaults write "$P" AppleLanguages -array ar en; defaults write "$P" AppleLocale ar
-  defaults write "$P" AppleKeyboards -array "ar@sw=Arabic;hw=Automatic" "en_US@sw=QWERTY;hw=Automatic"
+  say "إعداد المحاكي بالعربية (مرة واحدة)"; xcrun simctl boot "$D"; sim_prefs "$D" ar "ar en"
 fi
 xcrun simctl boot "$D" 2>/dev/null || true; open -a Simulator --args -CurrentDeviceUDID "$D"
 project
@@ -34,3 +31,4 @@ for g in "$HOME/Library/Developer/CoreSimulator/Devices/$D"/data/Containers/Shar
 done
 xcrun simctl launch --terminate-running-process "$D" $ID >/dev/null
 say "محراب مفتوح في نافذة المحاكي"
+echo "لفتح مشروع-تجريبي: في منتقي الملفات اضغط اسم المجلد في الأعلى واختر iPhone. زر الرجوع قد يغلق المنتقي على ماك Intel، وهو عيب في محاكي آبل"
