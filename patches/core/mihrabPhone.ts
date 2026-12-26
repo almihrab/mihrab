@@ -299,3 +299,40 @@ export function wirePhonePanels<P extends string, E>(w: IPhonePanelsWiring<P, E>
 		},
 	};
 }
+
+/** ما يصل به ‏wirePhoneBack: التخطيطُ وأحداثُه، وسجلُّ الرجوع (‏BackActions في mihrabShell.ts) ورتبتا الجزأين. */
+export interface IPhoneBackWiring<P extends string> {
+	readonly layout: {
+		isVisible(part: P): boolean;
+		setPartHidden(hidden: boolean, part: P): void;
+		readonly onDidLayoutMainContainer: PhoneEvent<unknown>;
+		readonly onDidChangePartVisibility: PhoneEvent<{ readonly partId: string; readonly visible: boolean }>;
+	};
+	readonly back: { add(rank: number, close: () => void): { set(open: boolean): void; dispose(): void } };
+	readonly parts: { readonly sidebar: P; readonly panel: P };
+	readonly ranks: { readonly sidebar: number; readonly panel: number };
+	isPhone(): boolean;
+}
+
+/**
+ * زرُّ الرجوع يغلق الشريطَ الجانبيّ أو اللوحةَ على الهاتف [T400]، فيعود المحرّر، بدل أن يخرج من التطبيق. وما تفتحه
+ * الأوامرُ في أحدهما (الإضافات، والتشغيل والتصحيح…) يغلقه الرجوعُ كذلك. ويُسأل «أهاتفٌ الآن؟» مع كلّ تخطيطٍ وكلّ ظهورٍ
+ * أو اختفاء: فتحُ جهازٍ يُطوى يجعله شاشةً واسعةً يقف فيها الشريطُ بجانب المحرّر، فلا يُغلقه الرجوعُ ولا اللوحة.
+ */
+export function wirePhoneBack<P extends string>(w: IPhoneBackWiring<P>): { dispose(): void } {
+	const sidebar = w.back.add(w.ranks.sidebar, () => w.layout.setPartHidden(true, w.parts.sidebar));
+	const panel = w.back.add(w.ranks.panel, () => w.layout.setPartHidden(true, w.parts.panel));
+	const update = () => {
+		const phone = w.isPhone();
+		sidebar.set(phone && w.layout.isVisible(w.parts.sidebar));
+		panel.set(phone && w.layout.isVisible(w.parts.panel));
+	};
+	const listeners = [
+		w.layout.onDidLayoutMainContainer(update),
+		w.layout.onDidChangePartVisibility(update),
+		sidebar,
+		panel,
+	];
+	update();
+	return { dispose: () => listeners.splice(0).forEach(l => l.dispose()) };
+}

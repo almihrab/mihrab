@@ -17,8 +17,9 @@ import { EditorCloseContext } from '../common/editor.js';
 import { EditorInput } from '../common/editor/editorInput.js';
 import { IEditorService } from '../services/editor/common/editorService.js';
 import { IWorkbenchLayoutService, Parts } from '../services/layout/browser/layoutService.js';
-import { isPhone, PHONE_CLASS, PHONE_CONTEXT, PhoneDefaults, wirePhonePanels } from './mihrabPhone.js';
+import { isPhone, PHONE_CLASS, PHONE_CONTEXT, PhoneDefaults, wirePhoneBack, wirePhonePanels } from './mihrabPhone.js';
 import { IMihrabShellService } from './mihrabPhoneShell.js';
+import { BackRank } from './mihrabShell.js';
 
 export const MihrabPhoneContext = new RawContextKey<boolean>(PHONE_CONTEXT, false, true);
 
@@ -65,6 +66,14 @@ export class MihrabPhoneMode extends Disposable implements IWorkbenchContributio
 			isPhone: () => this.phone,
 			isActive: editor => editorService.activeEditor?.matches(editor) === true,
 			defer: run => mainWindow.setTimeout(run, 0),
+		}));
+		// وزرُّ الرجوع يغلق الشريطَ أو اللوحةَ فيعود المحرّر، بدل أن يخرج من التطبيق [T400].
+		this._register(wirePhoneBack<Parts.SIDEBAR_PART | Parts.PANEL_PART>({
+			layout: layoutService,
+			back: shell.back,
+			parts: { sidebar: Parts.SIDEBAR_PART, panel: Parts.PANEL_PART },
+			ranks: { sidebar: BackRank.Sidebar, panel: BackRank.Panel },
+			isPhone: () => this.phone,
 		}));
 		// ولا يُنزَع الوضعُ عند التخلّص: المنضدةُ تتخلّص من مساهماتها قبل إعادة التحميل والصفحةُ ما زالت ظاهرة، فيقفز شكلُها.
 	}

@@ -178,5 +178,25 @@
     "new": "TAP_MAX_MS = 420, TAP_MAX_MOVE = 10",
     "expect": "غيرُ حدَّي المنبع",
     "why": "[T394] لمسةٌ بطيئةٌ تنقل المؤشّرَ في المحرّر ولا تفتح لوحةَ المفاتيح."
+  },
+  {
+    "id": "t400-rank-panel-high",
+    "guardFile": "tests/apply/phone_shell.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_shell.test.mjs",
+    "file": "patches/core/mihrabShell.ts",
+    "old": "Sidebar: 20, Panel: 30,",
+    "new": "Sidebar: 20, Panel: 95,",
+    "expect": "والشريطُ الجانبيّ واللوحةُ أدنى ما يُغلق",
+    "why": "[T400] اللوحةُ فوق لوحة الأوامر: يُغلقها الرجوعُ ولوحةُ الأوامر مفتوحةٌ فوقها."
+  },
+  {
+    "id": "t400-rank-sidebar-high",
+    "guardFile": "tests/apply/phone_shell.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_shell.test.mjs",
+    "file": "patches/core/mihrabShell.ts",
+    "old": "Sidebar: 20, Panel: 30,",
+    "new": "Sidebar: 40, Panel: 30,",
+    "expect": "والشريطُ الجانبيّ واللوحةُ أدنى ما يُغلق",
+    "why": "[T400] الشريطُ فوق اللوحة: إن ظهرا معًا (من جلسةٍ سابقة) أغلق الرجوعُ الشريطَ قبل اللوحة."
   }
 ]

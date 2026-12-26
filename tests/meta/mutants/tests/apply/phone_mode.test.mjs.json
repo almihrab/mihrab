@@ -418,5 +418,75 @@
     "new": "'workbench.activityBar.location': 'top',",
     "expect": "ولا يُخفي الوضعُ ما لم يظهر بديلُه",
     "why": "[T399] شريطُ النشاط يُنقل إلى الأعلى بدل إخفائه، فيبقى بجانب التنقّل السفليّ."
+  },
+  {
+    "id": "t400-back-keeps-entries",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "\t\tsidebar,\n\t\tpanel,\n",
+    "new": "",
+    "expect": "التخلّصُ يُسقط المدخلين",
+    "why": "[T400] بعد التخلّص يبقى المدخلان، فيظنّ التطبيقُ أنّ للرجوع ما يغلقه."
+  },
+  {
+    "id": "t400-back-no-layout",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "\t\tw.layout.onDidLayoutMainContainer(update),\n",
+    "new": "",
+    "expect": "ويعود يغلقه حين يُطوى",
+    "why": "[T400] لا يُسمع التخطيط: فتحُ الجهاز الذي يُطوى لا يبلغ الرجوعَ، فيبقى يغلق الشريطَ على الشاشة الواسعة."
+  },
+  {
+    "id": "t400-back-no-phone",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "\t\tconst phone = w.isPhone();\n",
+    "new": "\t\tconst phone = true;\n",
+    "expect": "على الشاشة الواسعة (جهازٌ يُطوى فُتح)",
+    "why": "[T400] على شاشةٍ صارت واسعةً يُغلق الرجوعُ الشريطَ وهو بجانب المحرّر لا فوقه."
+  },
+  {
+    "id": "t400-back-no-visibility",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "\t\tw.layout.onDidChangePartVisibility(update),\n",
+    "new": "",
+    "expect": "ما يظهر بعد البدء يُسجَّل للرجوع",
+    "why": "[T400] الشريطُ واللوحةُ يُفتحان بعد البدء (من الأوامر أو التنقّل) فلا يغلقهما الرجوع: يخرج من التطبيق."
+  },
+  {
+    "id": "t400-back-panel-rank",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "\tconst panel = w.back.add(w.ranks.panel, () =>",
+    "new": "\tconst panel = w.back.add(w.ranks.panel + 100, () =>",
+    "expect": "لوحةُ الأوامر فوقها تُغلق قبلها",
+    "why": "[T400] لوحةُ الأوامر مفتوحةٌ فوق اللوحة فيغلق الرجوعُ اللوحةَ تحتها."
+  },
+  {
+    "id": "t400-back-sidebar-rank",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "\tconst sidebar = w.back.add(w.ranks.sidebar, () =>",
+    "new": "\tconst sidebar = w.back.add(w.ranks.sidebar + 100, () =>",
+    "expect": "لوحةُ الأوامر فوق الشريط الجانبيّ تُغلق قبله",
+    "why": "[T400] لوحةُ الأوامر مفتوحةٌ فوق الشريط فيغلق الرجوعُ الشريطَ تحتها."
+  },
+  {
+    "id": "t400-back-wrong-part",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "\tconst panel = w.back.add(w.ranks.panel, () => w.layout.setPartHidden(true, w.parts.panel));\n",
+    "new": "\tconst panel = w.back.add(w.ranks.panel, () => w.layout.setPartHidden(true, w.parts.sidebar));\n",
+    "expect": "الرجوعُ يغلق اللوحة",
+    "why": "[T400] الرجوعُ واللوحةُ ظاهرةٌ يغلق غيرَها، فتبقى."
   }
 ]

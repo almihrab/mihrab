@@ -64,8 +64,8 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneMode_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneMode_ts",
     "file": "patches/core/mihrabPhoneMode.ts",
-    "old": "isPhone: () => this.phone,",
-    "new": "isPhone: () => isMobile,",
+    "old": "isPhone: () => this.phone,\n\t\t\tisActive:",
+    "new": "isPhone: () => isMobile,\n\t\t\tisActive:",
     "expect": "لا يصل الشريطَ واللوحة",
     "why": "[T364] جهازٌ لوحيّ يُطلب لشريطه عرضُ الشاشة وأقلُّ عرض محرّره لم يصر صفرًا."
   },
@@ -148,5 +148,45 @@
     "new": "onDidLayoutMainContainer(() => this.set(isPhone(isMobile, dimension))));",
     "expect": "القياسُ ليس من الشاشة",
     "why": "[T391] لوحةُ مفاتيح الجهاز اللوحيّ تقصّر النافذة، فيصير هاتفًا وهي مفتوحة."
+  },
+  {
+    "id": "t400-mode-always-phone",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneMode_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneMode_ts",
+    "file": "patches/core/mihrabPhoneMode.ts",
+    "old": "\t\t\tisPhone: () => this.phone,\n\t\t}));\n\t\t// ولا يُنزَع",
+    "new": "\t\t\tisPhone: () => true,\n\t\t}));\n\t\t// ولا يُنزَع",
+    "expect": "وصلُ زرّ الرجوع في mihrabPhoneMode.ts غيرُ ما يُنتظر",
+    "why": "[T400] يُعدّ هاتفًا دائمًا: على شاشةٍ صارت واسعةً يغلق الرجوعُ الشريط."
+  },
+  {
+    "id": "t400-mode-before-measure",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneMode_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneMode_ts",
+    "file": "patches/core/mihrabPhoneMode.ts",
+    "old": "\t\tthis._register(layoutService.onDidLayoutMainContainer(() => this.set(isPhone(isMobile, mainWindow.screen))));\n\t\tthis.set(isPhone(isMobile, mainWindow.screen));\n\n\t\t// شاشةٌ واحدةٌ في كلّ مرّة [T364]، بعد مستمع القياس (‏wirePhonePanels في mihrabPhone.ts).\n\t\tthis._register(wirePhonePanels<Parts.SIDEBAR_PART | Parts.PANEL_PART, EditorInput>({\n\t\t\tlayout: layoutService,\n\t\t\teditors: editorService,\n\t\t\tparts: { sidebar: Parts.SIDEBAR_PART, panel: Parts.PANEL_PART },\n\t\t\tuserCloseContext: EditorCloseContext.UNKNOWN,\n\t\t\tisPhone: () => this.phone,\n\t\t\tisActive: editor => editorService.activeEditor?.matches(editor) === true,\n\t\t\tdefer: run => mainWindow.setTimeout(run, 0),\n\t\t}));\n\t\t// وزرُّ الرجوع يغلق الشريطَ أو اللوحةَ فيعود المحرّر، بدل أن يخرج من التطبيق [T400].\n\t\tthis._register(wirePhoneBack<Parts.SIDEBAR_PART | Parts.PANEL_PART>({\n\t\t\tlayout: layoutService,\n\t\t\tback: shell.back,\n\t\t\tparts: { sidebar: Parts.SIDEBAR_PART, panel: Parts.PANEL_PART },\n\t\t\tranks: { sidebar: BackRank.Sidebar, panel: BackRank.Panel },\n\t\t\tisPhone: () => this.phone,\n\t\t}));\n",
+    "new": "\t\t// وزرُّ الرجوع يغلق الشريطَ أو اللوحةَ فيعود المحرّر، بدل أن يخرج من التطبيق [T400].\n\t\tthis._register(wirePhoneBack<Parts.SIDEBAR_PART | Parts.PANEL_PART>({\n\t\t\tlayout: layoutService,\n\t\t\tback: shell.back,\n\t\t\tparts: { sidebar: Parts.SIDEBAR_PART, panel: Parts.PANEL_PART },\n\t\t\tranks: { sidebar: BackRank.Sidebar, panel: BackRank.Panel },\n\t\t\tisPhone: () => this.phone,\n\t\t}));\n\t\tthis._register(layoutService.onDidLayoutMainContainer(() => this.set(isPhone(isMobile, mainWindow.screen))));\n\t\tthis.set(isPhone(isMobile, mainWindow.screen));\n\n\t\t// شاشةٌ واحدةٌ في كلّ مرّة [T364]، بعد مستمع القياس (‏wirePhonePanels في mihrabPhone.ts).\n\t\tthis._register(wirePhonePanels<Parts.SIDEBAR_PART | Parts.PANEL_PART, EditorInput>({\n\t\t\tlayout: layoutService,\n\t\t\teditors: editorService,\n\t\t\tparts: { sidebar: Parts.SIDEBAR_PART, panel: Parts.PANEL_PART },\n\t\t\tuserCloseContext: EditorCloseContext.UNKNOWN,\n\t\t\tisPhone: () => this.phone,\n\t\t\tisActive: editor => editorService.activeEditor?.matches(editor) === true,\n\t\t\tdefer: run => mainWindow.setTimeout(run, 0),\n\t\t}));\n",
+    "expect": "الرجوعُ يسأل أهاتفٌ هو قبل أن يُقاس",
+    "why": "[T400] الوصلُ قبل مستمع القياس: عند فتح الجهاز الذي يُطوى يقرأ الرجوعُ الهاتفَ القديم فيبقى يغلق الشريطَ على الشاشة الواسعة."
+  },
+  {
+    "id": "t400-mode-not-wired",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneMode_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneMode_ts",
+    "file": "patches/core/mihrabPhoneMode.ts",
+    "old": "\t\tthis._register(wirePhoneBack<",
+    "new": "\t\tvoid (wirePhoneBack<",
+    "expect": "وصلُ زرّ الرجوع في mihrabPhoneMode.ts غيرُ ما يُنتظر",
+    "why": "[T400] الوصلُ لا يُسجَّل في المساهمة: لا يُتخلَّص منه معها، فيبقى مدخلاه في سجلّ الرجوع ومستمعاه."
+  },
+  {
+    "id": "t400-mode-ranks-swapped",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneMode_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneMode_ts",
+    "file": "patches/core/mihrabPhoneMode.ts",
+    "old": "ranks: { sidebar: BackRank.Sidebar, panel: BackRank.Panel },",
+    "new": "ranks: { sidebar: BackRank.Panel, panel: BackRank.Sidebar },",
+    "expect": "وصلُ زرّ الرجوع في mihrabPhoneMode.ts غيرُ ما يُنتظر",
+    "why": "[T400] الرتبتان مقلوبتان: الشريطُ فوق اللوحة خلافَ BackRank."
   }
 ]
