@@ -1,5 +1,5 @@
 name: MihrabSpike
-options: { bundleIdPrefix: dev.mihrab, deploymentTarget: { iOS: "17.0" } }
+options: { bundleIdPrefix: dev.mihrab, deploymentTarget: { iOS: "26.0" } }
 settings: { SWIFT_VERSION: "5.0", CODE_SIGNING_ALLOWED: "NO", APP_ID: dev.mihrab.spike, MARKETING_VERSION: "0.1", CURRENT_PROJECT_VERSION: "1" }
 targets:
   MihrabSpike:

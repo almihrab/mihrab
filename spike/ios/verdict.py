@@ -21,12 +21,21 @@ for s, names in NEED.items():
     if not said(s, "DONE"): bad.append(f"{s}: did not finish")
     if s != "store" and not said(s, "PASS offline"): bad.append(f"{s}: offline not proven")
 for st, ms, t in lines:
-    if t.startswith(("FAIL", "FATAL", "web process died")) and not any(t.startswith("FAIL " + n) for n in NEED.get(st, [])): bad.append(f"{st}: {t}")
+    if t.startswith(("FAIL", "FATAL", "web process died", "nav fail")): bad.append(f"{st}: {t}")
+    if st != "gone" and ("bookmark failed" in t or "folder alert" in t): bad.append(f"{st}: the saved folder did not open: {t}")
+    if t.startswith("WORKBENCH") and "dir=rtl" not in t: bad.append(f"{st}: the window is not right to left")
     if "is unresponsive" in t and int(ms) > 30000: bad.append(f"{st}: extensions stopped responding at {ms} ms")
+# كل مرحلة إطلاق واحد: أكثر من واحد يعني سجل جولة سابقة أو إعادة خفية
+for s in {st for st, _, _ in lines}:
+    n = sum(1 for st, _, t in lines if st == s and t.startswith("start iOS"))
+    if n != 1: bad.append(f"{s}: {n} launches in the log")
+if not device and not said("gone", "folder alert shown name=مشروع-خارجي"): bad.append("gone: no message for a folder that is gone")
+retried = {st for st, _, t in lines if t.startswith("bookmark error") and st != "gone"}
+if retried: print("NOTE saved folder needed a retry in", sorted(retried))
 # النص في الصفحة لا يكفي: يجب أن يرسم على الشاشة
 for s in SHOWN:
     d = [int(m[1]) for st, _, t in lines if st == s for m in [re.match(r"PREVIEW drawn=(\d+)", t)] if m]
-    if not d or max(d) < 300: bad.append(f"{s}: preview not visible, drawn={d}")
+    if not d or min(d) < 5000: bad.append(f"{s}: preview not visible, drawn={d}")
 # الإطار الرئيسي وحده يصل إلى الجسر: محاولة من webview، ومحاولة من الورشة نفسها داخل إطار
 for s in INNER:
     for h in (r"\S+\.webview", "app"):
@@ -35,19 +44,31 @@ for s in INNER:
     if not said(s, "PASS framed bridge"): bad.append(f"{s}: framed bridge not refused")
     if not any(st == s and re.match("workbench databases .*vscode", t) for st, _, t in lines): bad.append(f"{s}: control: workbench databases not seen from the workbench")
 if any("same-origin iframe" in t for _, _, t in lines): bad.append("extension host shares the workbench origin")
+if not device and not said("typing", "editor tap: focus renewed"): bad.append("typing: the keyboard was up before the tap, or the tap fix did not run")
+if not device and not any(st == "again" and "source=bookmark scoped=true" in t for st, _, t in lines): bad.append("again: the saved folder was not opened from its bookmark")
 if not device and not said("typing", "native field text=سل"): bad.append("typing: control: native field did not get the letters")
 if device and [t for _, _, t in lines if t.startswith("outside contains")][-1:] != ["outside contains سر.txt"]: bad.append("outside changed, or not checked")
+if host is None and not device: bad.append("host: no host.txt given")
 if host is not None:
     for n in HOST:
         if "PASS " + n not in host: bad.append("host: " + next((l for l in host if l.startswith("FAIL " + n.split(":")[0])), n + " missing"))
-    bad += ["host: " + l for l in host if l.startswith("FAIL setup") or l.startswith("FAIL no ")]
+    bad += ["host: " + l for l in host if l.startswith("FAIL")]
 def first(kind, stage): return next((int(m[1]) for st, _, t in lines if st == stage for m in [re.match(kind + r" (\d+) ms", t)] if m), None)
 cold = [first("WORKBENCH", f"cold{i}") for i in range(1, COLD + 1)]
-print("first launch after install:", first("WORKBENCH", "warm"), "ms | cold:", cold, "| files shown after kill:", first("FILES", "again"), "ms")
+warm = first("WORKBENCH", "warm"); print("first launch after install:", warm, "ms | cold:", cold, "| files shown after kill:", first("FILES", "again"), "ms")
 if None in cold: bad.append(f"cold: launch without a workbench {cold}")
 else:
     slow = [c for c in cold if c > 10000]; print("cold median:", statistics.median(cold))
     if slow: (bad if strict else warn).append(f"cold: {len(slow)} of {COLD} over 10 s: {slow}")
-for w in warn: print("SLOW (shared machine, not judged)", w)
+    # سقف لا يتجاوزه أي جهاز. الحد الأدق (10 ثوان للإطلاق و15 لأول مرة) على الجهاز الحقيقي أو مع --strict-time
+    if statistics.median(cold) > 10000 or max(cold) > 30000: bad.append(f"cold: far too slow {cold}")
+if warm is None or warm > 60000: bad.append(f"warm: first launch {warm}")
+elif warm > 15000: (bad if strict else warn).append(f"warm: first launch {warm} ms, over 15 s")
+# الحد الأدنى iOS 26. وعلى الأقدم نعرف عيبًا واحدًا: المعاينة لا ترسم. أي عطل غيره يفشل، واختفاء المعروف يفشل حتى تحدث القائمة
+if any(re.match(r"start iOS (1\d|2[0-5])\.", t) for _, _, t in lines):
+    known = [b for b in bad if "preview not visible" in b]; bad = [b for b in bad if b not in known]
+    for k in known: print("KNOWN before iOS 26:", k)
+    if len(known) != len(SHOWN): bad.append(f"known problem gone in {len(SHOWN) - len(known)} stages, update the list")
+for w in warn: print("SLOW, not judged on a simulator:", w)
 for b in bad: print("NOT OK", b[:300])
 print("VERDICT", "FAILED" if bad else "PASSED", f"({len(bad)} problems)"); sys.exit(bool(bad))

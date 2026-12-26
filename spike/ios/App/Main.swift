@@ -18,7 +18,9 @@ enum Log {
     static func line(_ text: String) {
         let ms = Int(Date().timeIntervalSince1970 * 1000 - launchedAt)
         let data = Data("[\(stage)] \(ms) \(text)\n".utf8)
-        if let h = try? FileHandle(forWritingTo: url) { h.seekToEndOfFile(); h.write(data); try? h.close() } else { try? data.write(to: url) }
+        // O_APPEND: أكثر من خيط يكتب، فلا يدوس سطر سطرًا
+        let fd = open(url.path, O_WRONLY | O_CREAT | O_APPEND, 0o644); guard fd >= 0 else { return }
+        _ = data.withUnsafeBytes { write(fd, $0.baseAddress, $0.count) }; close(fd)
     }
 }
 
@@ -45,7 +47,7 @@ final class EditorController: UIViewController, WKNavigationDelegate, WKScriptMe
         // الورشة تعرف سفاري من هذا الاسم، وتشغل به معالجات خاصة به
         c.applicationNameForUserAgent = "Version/\(ProcessInfo.processInfo.operatingSystemVersion.majorVersion).0 Mobile/15E148 Safari/604.1"
         c.setURLSchemeHandler(BundleSchemeHandler(files: files), forURLScheme: appScheme)
-        files.presenter = self
+        files.presenter = self; files.reload = { [weak self] in self?.web.reload() }
         c.userContentController.addScriptMessageHandler(files, contentWorld: .page, name: "mihrabNative")
         // قراءة ما يظهر داخل كل إطار، من عالم معزول لا تصل إليه الصفحة
         c.userContentController.add(self, contentWorld: .defaultClient, name: "probe")

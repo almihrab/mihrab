@@ -1,9 +1,13 @@
 #!/bin/bash
 # يشغل مراحل T376 على المحاكي ويجمع السجل واللقطات، ثم يحكم verdict.py: الخروج بصفر يعني أن كل فحص مطلوب نجح.
-set -u; cd "$(dirname "$0")"; OUT=$PWD/out; mkdir -p "$OUT"; ID=dev.mihrab.spike; D=$1
-. ./prefs.sh; sim_prefs "$D" en_US en-US # الاختبارات تقرأ أسماء أزرار آبل بالإنجليزية
+set -u; cd "$(dirname "$0")"; OUT=$PWD/out; ID=dev.mihrab.spike; D=$1
+# الجولة تغير لغة المحاكي وتزيل التطبيق، فلا نقبل محاكيًا آخر
+xcrun simctl list devices | grep -E "^ *Mihrab-Tests \(" | grep -q "$D" || { echo "run.sh works only in a simulator named Mihrab-Tests"; exit 2; }
+rm -rf "$OUT"; mkdir -p "$OUT"
+. ./prefs.sh; sim_prefs "$D" en_US en-US || exit 2 # الاختبارات تقرأ أسماء أزرار آبل بالإنجليزية
 APP=$(find build/dd/Build/Products -name MihrabSpike.app -maxdepth 3 | head -1)
-xcrun simctl install "$D" "$APP"
+[ -n "$APP" ] || { echo "no app: build first"; exit 2; }
+xcrun simctl uninstall "$D" $ID; xcrun simctl install "$D" "$APP" || exit 2
 box() { xcrun simctl get_app_container "$D" $ID data; }
 start() { xcrun simctl launch --terminate-running-process "$D" $ID -stage "$1" >/dev/null; }
 wait_for() { for _ in $(seq 1 "$2"); do grep -q "$1" "$(box)/Documents/log.txt" 2>/dev/null && return 0; sleep 1; done; echo "TIMEOUT $1"; return 1; }
@@ -23,14 +27,14 @@ start warm; wait_for "\[warm\].*WORKBENCH" 120 || { shot warm; crashes | while r
 for i in 1 2 3 4 5; do start cold$i; wait_for "\[cold$i\].*WORKBENCH" 60; sleep 2; [ $i = 1 ] && shot cold; done
 for s in set get; do start $s; wait_for "\[$s\] .*DONE" 60; done
 start idle; wait_for "\[idle\] .*DONE" 90; shot idle
-P="$(box)/Documents/مشروع"; prepare "$P"; start files; wait_for "\[files\] .*DONE" 150; sleep 6; shot files
+P="$(box)/Documents/مشروع"; prepare "$P" | tee -a "$OUT/host.txt"; start files; wait_for "\[files\] .*DONE" 150; sleep 6; shot files
 { outside "$P" files; disk "$P" files; } | tee -a "$OUT/host.txt"
 # مجلد خارج حاوية التطبيق، في تخزين تطبيق الملفات
 EXT=""
 for g in "$HOME/Library/Developer/CoreSimulator/Devices/$D"/data/Containers/Shared/AppGroup/*; do
   [ "$(plutil -extract MCMMetadataIdentifier raw "$g/.com.apple.mobile_container_manager.metadata.plist" 2>/dev/null)" = group.com.apple.FileProvider.LocalStorage ] && EXT="$g/File Provider Storage/مشروع-خارجي"; done
 [ -n "$EXT" ] || { echo "FAIL no file provider storage" | tee -a "$OUT/host.txt"; EXT="$OUT/none"; }
-prepare "$EXT"; echo "كتبه الحاسوب" > "$EXT/من-الحاسوب.txt"
+prepare "$EXT" | tee -a "$OUT/host.txt"; echo "كتبه الحاسوب" > "$EXT/من-الحاسوب.txt"
 xcodebuild test-without-building -project MihrabSpike.xcodeproj -scheme MihrabSpike -destination "id=$D" -derivedDataPath build/dd -only-testing:UITests/PickerTests -resultBundlePath "$OUT/ui.xcresult" > "$OUT/ui.log" 2>&1
 U=$?; [ $U = 0 ] && echo "PASS picker: ui test" >> "$OUT/host.txt" || { echo "FAIL picker: ui test exit $U" | tee -a "$OUT/host.txt"; grep "error:" "$OUT/ui.log" | head -5; }
 xcrun xcresulttool export attachments --path "$OUT/ui.xcresult" --output-path "$OUT/ui" >/dev/null 2>&1
@@ -41,5 +45,7 @@ xcodebuild test-without-building -project MihrabSpike.xcodeproj -scheme MihrabSp
   echo "PASS typing: ui test" >> "$OUT/host.txt" || { echo "FAIL typing: ui test" | tee -a "$OUT/host.txt"; grep "error:" "$OUT/typing.log" | head -5; }
 xcrun xcresulttool export attachments --path "$OUT/typing.xcresult" --output-path "$OUT/typing" >/dev/null 2>&1
 start store; wait_for "\[store\] .*DONE" 60; shot store
+# المجلد المحفوظ حُذف من خارج التطبيق: رسالة، لا نافذة فارغة
+rm -rf "$EXT"; start gone; wait_for "\[gone\] .*folder alert shown" 40; sleep 3; shot gone
 [ -z "$(crashes)" ] && echo "PASS app: no crash" >> "$OUT/host.txt" || { echo "FAIL app: crashed" >> "$OUT/host.txt"; crashes | while read -r f; do cp "$f" "$OUT/"; done; }
 cp "$(box)/Documents/log.txt" "$OUT/log.txt"; python3 verdict.py "$OUT/log.txt" "$OUT/host.txt"

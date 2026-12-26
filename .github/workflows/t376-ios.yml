@@ -14,14 +14,14 @@ jobs:
           xcodebuild -version; SDK=$(xcrun --sdk iphonesimulator --show-sdk-version)
           D=$(xcrun simctl list devices available -j | SDK=$SDK python3 -c "import json,os,sys;d=json.load(sys.stdin)['devices'];v=lambda k:[int(x) for x in k.split('iOS-')[1].split('-')];m=[int(x) for x in os.environ['SDK'].split('.')];r=sorted((k for k in d if 'iOS' in k and d[k] and v(k)[:2]<=m[:2]),key=v);print(r,file=sys.stderr);l=[x for x in d[r[-1]] if x['name'].startswith('iPhone')];print(next((x for x in l if x['name'] in ('iPhone 17','iPhone 16')),l[0])['udid'])")
           defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
-          echo "D=$D" >> "$GITHUB_ENV"; xcrun simctl boot "$D"; (gh release download 2.49.1 -R yonaskolb/XcodeGen -p xcodegen.zip -D /tmp/xg && echo "85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b  /tmp/xg/xcodegen.zip" | shasum -a 256 -c && unzip -q /tmp/xg/xcodegen.zip -d /tmp/xg; echo $? > /tmp/brew.done) &
+          echo "D=$D" >> "$GITHUB_ENV"; xcrun simctl rename "$D" Mihrab-Tests; xcrun simctl boot "$D"; (gh release download 2.49.1 -R yonaskolb/XcodeGen -p xcodegen.zip -D /tmp/xg && echo "85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b  /tmp/xg/xcodegen.zip" | shasum -a 256 -c && unzip -q /tmp/xg/xcodegen.zip -d /tmp/xg; echo $? > /tmp/brew.done) &
           cd spike/ios; mkdir -p build/web
-          gh release download v1.143.18359 -p '*-web.tar.gz' -O build/web.tar.gz && tar xzf build/web.tar.gz -C build/web
+          gh release download v1.143.18359 -p '*-web.tar.gz' -O build/web.tar.gz && echo "7c1502802a444c29a04126ce5ab53ee08b50e786c0613c5abc8f382778c9ab11  build/web.tar.gz" | shasum -a 256 -c - && tar xzf build/web.tar.gz -C build/web
           node prepare.mjs build/web ../../web/boot.js
           until [ -f /tmp/brew.done ]; do sleep 1; done; /tmp/xg/xcodegen/bin/xcodegen
         env: { GH_TOKEN: '${{ github.token }}' }
       - { name: folder guard tests and mutations, run: bash spike/ios/guard.sh }
-      - run: cd spike/ios && set -o pipefail && xcodebuild build-for-testing -project MihrabSpike.xcodeproj -scheme MihrabSpike -destination "id=$D" -derivedDataPath build/dd -quiet 2>&1 | tail -40
+      - run: cd spike/ios && set -o pipefail && xcodebuild build-for-testing -project MihrabSpike.xcodeproj -scheme MihrabSpike -destination "id=$D" -derivedDataPath build/dd IPHONEOS_DEPLOYMENT_TARGET=${{ matrix.os == 'macos-15' && '18.0' || '26.0' }} -quiet 2>&1 | tail -40
       - name: builds for a real iPhone, unsigned
         if: matrix.os == 'macos-26'
         run: cd spike/ios && set -o pipefail && bash -n device.sh && xcodebuild build -project MihrabSpike.xcodeproj -scheme MihrabSpike -configuration Release -destination 'generic/platform=iOS' -derivedDataPath build/device -quiet 2>&1 | tail -20
@@ -35,8 +35,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          G=$(defaults export -g - | shasum); bash spike/ios/sim.sh; mkdir -p out
-          [ "$(defaults export -g - | shasum)" = "$G" ] || { echo "sim.sh changed the settings of the Mac itself"; exit 1; }
+          # السكربت لا يمس إعدادات الماك نفسه. قيم مميزة أولًا، حتى يظهر أي تغيير
+          ! grep -nE '(^|[;&|{(]) *defaults (write|delete)' spike/ios/*.sh
+          defaults write -g AppleLocale fr_CH; defaults write -g AppleLanguages -array fr-CH; defaults delete -g AppleKeyboards 2>/dev/null || true
+          mine() { for k in AppleLocale AppleLanguages AppleKeyboards; do echo "$k $(defaults read -g $k 2>/dev/null | tr -d '\n')"; done; echo "keyboard $(defaults read com.apple.keyboard.preferences 2>/dev/null | tr -d '\n')"; }
+          mine > before.txt; grep -q fr_CH before.txt; mkdir -p out
+          bash spike/ios/sim.sh; mine > after.txt; diff before.txt after.txt
+          xcrun simctl spawn Mihrab defaults read -g AppleLanguages | grep -qw ar; xcrun simctl spawn Mihrab defaults read -g AppleKeyboards | grep -q 'ar@sw=Arabic'
           for _ in $(seq 60); do bash spike/ios/sim.sh log | grep -q WORKBENCH && break; sleep 2; done; sleep 15
           xcrun simctl io Mihrab screenshot out/mac.png; bash spike/ios/sim.sh log | tee out/log.txt | grep WORKBENCH
           find ~/Library/Developer/CoreSimulator/Devices/*/data/Containers/Shared/AppGroup -name اقرأني.md | grep مشروع-تجريبي

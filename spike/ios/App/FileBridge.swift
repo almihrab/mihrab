@@ -26,10 +26,20 @@ final class FileBridge: NSObject, WKScriptMessageHandlerWithReply, UIDocumentPic
         scoped?.stopAccessingSecurityScopedResource(); scoped = nil
         var next: PathGuard?, source = "none"
         if let id = store.string(forKey: "current"), let k = known.first(where: { $0.id == id }) {
-            if let u = Self.locate(k) {
-                let ok = u.startAccessingSecurityScopedResource(); if ok { scoped = u }
-                next = try? PathGuard(id: id, folder: u.path); source = "bookmark scoped=\(ok) readable=\(next != nil)"
-            } else { source = "bookmark failed" }
+            source = "bookmark failed"
+            // قد يفشل الإذن المحفوظ لحظة ثم ينجح: نحاول أربع مرات في ثانية ونصف، ثم نخبر المستخدم
+            for n in 0..<4 {
+                if n > 0 { Thread.sleep(forTimeInterval: 0.5) }
+                do {
+                    var stale = false
+                    let u = try URL(resolvingBookmarkData: k.bookmark, bookmarkDataIsStale: &stale), ok = u.startAccessingSecurityScopedResource()
+                    do { next = try PathGuard(id: id, folder: u.path) } catch { if ok { u.stopAccessingSecurityScopedResource() }; throw error }
+                    if ok { scoped = u }
+                    if stale, let mark = try? u.bookmarkData() { var all = known; if let i = all.firstIndex(where: { $0.id == id }) { all[i].bookmark = mark; known = all }; Log.line("bookmark renewed") }
+                    source = "bookmark scoped=\(ok) readable=true"; break
+                } catch { Log.line("bookmark error try=\(n) \(error as NSError)") }
+            }
+            if next == nil { tellNotOpened(k) }
         } else if stage == "files" {
             let u = documents.appendingPathComponent("مشروع"); try? FileManager.default.createDirectory(at: u, withIntermediateDirectories: true)
             #if !targetEnvironment(simulator)
@@ -40,6 +50,18 @@ final class FileBridge: NSObject, WKScriptMessageHandlerWithReply, UIDocumentPic
         lock.withLock { opened = next }
         if let l = try? FileManager.default.contentsOfDirectory(atPath: documents.path + "/مشروع-خارج") { Log.line("outside contains \(l.sorted().joined(separator: ","))") }
         Log.line("folder root=\(next?.name ?? "-") id=\(next?.id ?? "-") source=\(source)")
+    }
+
+    var reload: () -> Void = {}
+    /// لا تظهر نافذة فارغة بلا سبب: المستخدم يعرف أن مجلده لم يفتح، ويعيد المحاولة.
+    private func tellNotOpened(_ k: Known) {
+        let name = URL.resourceValues(forKeys: [.nameKey], fromBookmarkData: k.bookmark)?.name ?? ""
+        DispatchQueue.main.async { [self] in
+            let a = UIAlertController(title: "تعذر فتح المجلد", message: "لم يُفتح «\(name)». قد يكون نُقل أو حُذف، أو أن مكانه غير متاح الآن.", preferredStyle: .alert)
+            a.addAction(UIAlertAction(title: "أعد المحاولة", style: .default) { _ in self.reload() })
+            a.addAction(UIAlertAction(title: "تابع بلا مجلد", style: .cancel))
+            presenter?.present(a, animated: true) { Log.line("folder alert shown name=\(name)") }
+        }
     }
 
     /// ما يصنعه run.sh على المحاكي: روابط تخرج من المجلد، ومجلد بجانبه يجب ألا يتغير.

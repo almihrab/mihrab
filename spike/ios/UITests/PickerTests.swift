@@ -16,8 +16,13 @@ final class PickerTests: XCTestCase {
             there = cell.waitForExistence(timeout: round == 0 ? 15 : 6) || exact.exists
             if there { break }
             shot("round\(round)")
-            // قائمة العنوان بدل زر الرجوع: الرجوع يُسقط منتقي آبل في محاكي 26.5 على Intel
-            if title.exists && app.buttons["BackButton"].exists {
+            // على Intel قائمة العنوان بدل زر الرجوع: الرجوع يسقط منتقي آبل في محاكي 26.5. وعلى arm نختبر الرجوع نفسه
+            #if arch(x86_64)
+            let useMenu = true
+            #else
+            let useMenu = false
+            #endif
+            if useMenu && title.exists && app.buttons["BackButton"].exists {
                 title.tap(); let item = menu.element(boundBy: 0); if item.waitForExistence(timeout: 4) { item.tap() }
             } else if mine.exists { mine.tap() } else if browse.exists { browse.tap() }
         }

@@ -28,12 +28,14 @@ install)
   say "تم. إن رفض الهاتف فتح التطبيق: الإعدادات، عام، VPN وإدارة الجهاز، ثم ثق بحسابك" ;;
 measure)
   say "أبق الهاتف مفتوح القفل. يستغرق نحو 10 دقائق"
+  # السجل يلحق بما قبله: نحكم على سطور هذه الجولة وحدها
+  OLD=0; if log 2>/dev/null; then OLD=$(wc -l < "$OUT/log.txt"); fi
   run warm; sleep 25
   for i in $(seq 1 30); do printf '%s ' "$i"; run "cold$i"; sleep 11; done; echo
   for s in set get; do run $s; sleep 20; done
-  run idle; sleep 75; run files; sleep 100; run after; sleep 12; log
-  python3 verdict.py "$OUT/log.txt" --device || true
-  say "السجل في $OUT/log.txt" ;;
+  run idle; sleep 75; run files; sleep 100; run after; sleep 12; log; tail -n +$((OLD + 1)) "$OUT/log.txt" > "$OUT/round.txt"
+  python3 verdict.py "$OUT/round.txt" --device && V=0 || V=$?
+  say "السجل في $OUT/log.txt"; exit $V ;;
 log) log; say "السجل في $OUT/log.txt" ;;
 *) stop "الأوامر: install أو measure أو log" ;;
 esac
