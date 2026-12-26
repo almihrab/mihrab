@@ -9,20 +9,20 @@ mkdir -p build; D=$(cat build/sim.id 2>/dev/null || true); DEVICES=$(xcrun simct
 [ -z "$D" ] || grep -q "$D" <<<"$DEVICES" || { D=; rm -f build/sim.id; }
 case "${1:-open}" in
 log) [ -n "$D" ] || stop "لم يُصنع المحاكي بعد"; cat "$(xcrun simctl get_app_container "$D" $ID data)/Documents/log.txt"; exit ;;
-remove) [ -n "$D" ] || stop "لا محاكي باسم Mihrab"; xcrun simctl shutdown "$D" 2>/dev/null || true; xcrun simctl delete "$D"; rm -f build/sim.id; say "حُذف"; exit ;;
+remove) [ -n "$D" ] || stop "هذا السكربت لم يصنع محاكيًا هنا، فلا يحذف شيئًا"; xcrun simctl shutdown "$D" 2>/dev/null || true; xcrun simctl delete "$D"; rm -f build/sim.id; say "حُذف"; exit ;;
 open) ;; *) stop "الأوامر: log أو remove، أو بلا كلمة للفتح" ;; esac
 if [ -z "$D" ]; then
-  ! grep -qE "^ *Mihrab \(" <<<"$DEVICES" || stop "في هذا الماك محاكٍ اسمه Mihrab لم يصنعه هذا السكربت، فلن نمسه. غير اسمه أو احذفه من Xcode ثم أعد الأمر"
+  ! grep -qE "^ *Mihrab \(" <<<"$DEVICES" || stop "في هذا الماك محاكٍ اسمه Mihrab لم يصنعه هذا السكربت، أو صنعته نسخة سابقة منه، فلن نمسه. غير اسمه أو احذفه من Xcode ثم أعد الأمر"
   PICK=$(xcrun simctl list runtimes available -j | node -e 'const v=r=>r.version.split(".").map(Number),r=JSON.parse(require("fs").readFileSync(0)).runtimes.filter(r=>r.platform==="iOS"||/SimRuntime\.iOS/.test(r.identifier)).sort((a,b)=>v(b)[0]-v(a)[0]||v(b)[1]-v(a)[1])[0];if(r){const p=r.supportedDeviceTypes.filter(t=>/^iPhone/.test(t.name)),t=p.find(t=>t.name==="iPhone 17")||p.find(t=>t.name==="iPhone 16")||p.at(-1);console.log(r.identifier,t.identifier,r.version)}')
   read -r RT TYPE OS <<<"$PICK"
   [ -n "${TYPE:-}" ] || stop "Xcode بلا نظام iOS للمحاكي. نزله (عدة جيجابايت): xcodebuild -downloadPlatform iOS"
   [ "${OS%%.*}" -ge 26 ] || stop "المحاكي بنظام iOS ${OS}، ومحراب يحتاج iOS 26. نزله: xcodebuild -downloadPlatform iOS"
   D=$(xcrun simctl create Mihrab "$TYPE" "$RT")
   # محاكٍ لم يكتمل إعداده يحذف، فلا يبقى بلا عربية
-  trap '[ -s build/sim.id ] || xcrun simctl delete "$D"' EXIT; say "محاكي جديد بنظام iOS $OS"
+  trap '[ -s build/sim.id ] || { xcrun simctl shutdown "$D" 2>/dev/null; xcrun simctl delete "$D"; }' EXIT; say "محاكي جديد بنظام iOS $OS"
   say "إعداد المحاكي بالعربية (مرة واحدة)"; xcrun simctl boot "$D"; sim_prefs "$D" ar "ar en"; echo "$D" > build/sim.id
 fi
-xcrun simctl boot "$D" 2>/dev/null || true; open -a Simulator --args -CurrentDeviceUDID "$D"
+xcrun simctl boot "$D" 2>/dev/null || xcrun simctl list devices booted | grep -q "$D" || stop "المحاكي لا يعمل، وقد يكون نظامه حذف من Xcode. احذفه ثم أعد الأمر: bash $0 remove"; open -a Simulator --args -CurrentDeviceUDID "$D"
 project
 say "بناء (دقيقة أو أكثر في المرة الأولى)"
 xcodebuild build -project MihrabSpike.xcodeproj -scheme MihrabSpike -destination "id=$D" -derivedDataPath build/sim -quiet

@@ -1,6 +1,6 @@
 #!/bin/bash
 # يشغل مراحل T376 على المحاكي ويجمع السجل واللقطات، ثم يحكم verdict.py: الخروج بصفر يعني أن كل فحص مطلوب نجح.
-set -u; cd "$(dirname "$0")"; OUT=$PWD/out; ID=dev.mihrab.spike; D=$1
+set -u; cd "$(dirname "$0")"; OUT=$PWD/out; ID=dev.mihrab.spike; D=${1:?simulator id}
 # الجولة تغير لغة المحاكي وتزيل التطبيق، فلا نقبل محاكيًا آخر
 xcrun simctl list devices | grep -E "^ *Mihrab-Tests \(" | grep -q "$D" || { echo "run.sh works only in a simulator named Mihrab-Tests"; exit 2; }
 rm -rf "$OUT"; mkdir -p "$OUT"
@@ -46,6 +46,6 @@ xcodebuild test-without-building -project MihrabSpike.xcodeproj -scheme MihrabSp
 xcrun xcresulttool export attachments --path "$OUT/typing.xcresult" --output-path "$OUT/typing" >/dev/null 2>&1
 start store; wait_for "\[store\] .*DONE" 60; shot store
 # المجلد المحفوظ حُذف من خارج التطبيق: رسالة، لا نافذة فارغة
-rm -rf "$EXT"; start gone; wait_for "\[gone\] .*folder alert shown" 40; sleep 3; shot gone
+rm -rf "$EXT"; start gone; wait_for "\[gone\] .*folder alert shown" 60; wait_for "\[gone\] .*WORKBENCH" 60; sleep 3; shot gone
 [ -z "$(crashes)" ] && echo "PASS app: no crash" >> "$OUT/host.txt" || { echo "FAIL app: crashed" >> "$OUT/host.txt"; crashes | while read -r f; do cp "$f" "$OUT/"; done; }
 cp "$(box)/Documents/log.txt" "$OUT/log.txt"; python3 verdict.py "$OUT/log.txt" "$OUT/host.txt"

@@ -20,6 +20,7 @@ log() { xcrun devicectl device copy from --device "$ID" --domain-type appDataCon
 case "${1:-install}" in
 install)
   say "آيفون بنظام iOS $OS"
+  [ "${OS%%.*}" -ge 26 ] || stop "محراب يحتاج iOS 26 أو أحدث"
   project
   say "بناء وتوقيع"
   xcodebuild build -project MihrabSpike.xcodeproj -scheme MihrabSpike -configuration Release -destination "id=$UDID" -derivedDataPath build/device -allowProvisioningUpdates \

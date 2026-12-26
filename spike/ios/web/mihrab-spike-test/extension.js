@@ -21,6 +21,8 @@ async function run(port) {
   if (stage === "get") await check("setting kept", async () => { const v = vscode.workspace.getConfiguration("editor").get("fontSize"); need(v === 17, "fontSize " + v); });
   if (stage === "idle") { await sleep(45000); await extensions(); }
   if (stage === "picker" && !root) { log("picker via command"); await vscode.commands.executeCommand("mihrab.ios.openFolder"); return; }
+  // الفحوص تكتب وتحذف، فلا تعمل إلا في مجلد الاختبار
+  if (root && (stage === "files" && root.authority !== "container" || stage === "picker" && !root.path.endsWith("/مشروع-خارجي"))) { log("FAIL wrong folder for tests " + root.path); return; }
   if ((stage === "files" || stage === "picker") && root) {
     await check("links in place", async () => { const l = [...await names(root), ...await names(at("موارد"))]; for (const n of ["رابط-للخارج", "رابط-مكسور", "رابط-للمجلد", "رابط-للحذف"]) need(l.includes(n), "no " + n); });
     if (stage === "picker") await check("read host file", async () => need((await text(at("من-الحاسوب.txt"))).trim() === "كتبه الحاسوب", "other content"));

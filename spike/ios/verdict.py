@@ -29,9 +29,16 @@ for st, ms, t in lines:
 for s in {st for st, _, _ in lines}:
     n = sum(1 for st, _, t in lines if st == s and t.startswith("start iOS"))
     if n != 1: bad.append(f"{s}: {n} launches in the log")
-if not device and not said("gone", "folder alert shown name=مشروع-خارجي"): bad.append("gone: no message for a folder that is gone")
-retried = {st for st, _, t in lines if t.startswith("bookmark error") and st != "gone"}
-if retried: print("NOTE saved folder needed a retry in", sorted(retried))
+if not device and not (said("gone", "folder alert shown name=مشروع-خارجي") and said("gone", "WORKBENCH") and any(st == "gone" and "source=bookmark failed" in t for st, _, t in lines)):
+    bad.append("gone: a folder that is gone needs a message, no open folder, and a window behind it")
+# الإذن المحفوظ: خطأ عابر معروف واحد (4101، خدمة آبل لم تجهز)، ينجح بعده. أي خطأ آخر، أو نجاح في آخر محاولة، يفشل
+for st, _, t in lines:
+    if st == "gone": continue
+    if "source=bookmark scoped=false" in t: bad.append(f"{st}: opened without the saved permission")
+    if t.startswith("bookmark error"):
+        k, code = re.search(r"try=(\d)", t)[1], (re.search(r"Code=(-?\d+)", t) or [0, "?"])[1]
+        print(f"NOTE {st}: saved folder failed at try {k} with code {code}, then tried again")
+        if code != "4101" or k == "2": bad.append(f"{st}: saved folder: code {code} at try {k}")
 # النص في الصفحة لا يكفي: يجب أن يرسم على الشاشة
 for s in SHOWN:
     d = [int(m[1]) for st, _, t in lines if st == s for m in [re.match(r"PREVIEW drawn=(\d+)", t)] if m]
@@ -66,9 +73,12 @@ if warm is None or warm > 60000: bad.append(f"warm: first launch {warm}")
 elif warm > 15000: (bad if strict else warn).append(f"warm: first launch {warm} ms, over 15 s")
 # الحد الأدنى iOS 26. وعلى الأقدم نعرف عيبًا واحدًا: المعاينة لا ترسم. أي عطل غيره يفشل، واختفاء المعروف يفشل حتى تحدث القائمة
 if any(re.match(r"start iOS (1\d|2[0-5])\.", t) for _, _, t in lines):
-    known = [b for b in bad if "preview not visible" in b]; bad = [b for b in bad if b not in known]
+    known = [b for b in bad if re.search(r"preview not visible, drawn=\[0(, 0)*\]$", b)]; bad = [b for b in bad if b not in known]
     for k in known: print("KNOWN before iOS 26:", k)
     if len(known) != len(SHOWN): bad.append(f"known problem gone in {len(SHOWN) - len(known)} stages, update the list")
+for st in sorted({s for s, _, _ in lines} - {"warm"} - {f"cold{i}" for i in range(1, COLD + 1)}):
+    t = first("WORKBENCH", st)
+    if t and t > 10000: (bad if strict else warn).append(f"{st}: window after {t} ms")
 for w in warn: print("SLOW, not judged on a simulator:", w)
 for b in bad: print("NOT OK", b[:300])
 print("VERDICT", "FAILED" if bad else "PASSED", f"({len(bad)} problems)"); sys.exit(bool(bad))

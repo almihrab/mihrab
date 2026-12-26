@@ -2,6 +2,7 @@
 import UIKit
 import WebKit
 import UniformTypeIdentifiers
+import FileProvider
 
 final class FileBridge: NSObject, WKScriptMessageHandlerWithReply, UIDocumentPickerDelegate {
     weak var presenter: UIViewController?
@@ -25,9 +26,16 @@ final class FileBridge: NSObject, WKScriptMessageHandlerWithReply, UIDocumentPic
     private func activate() {
         scoped?.stopAccessingSecurityScopedResource(); scoped = nil
         var next: PathGuard?, source = "none"
-        if let id = store.string(forKey: "current"), let k = known.first(where: { $0.id == id }) {
+        if stage == "files" {
+            // فحوص تكتب وتحذف: مجلد التطبيق الداخلي دائمًا، لا مجلد فتحه المستخدم من قبل
+            let u = documents.appendingPathComponent("مشروع"); try? FileManager.default.createDirectory(at: u, withIntermediateDirectories: true)
+            #if !targetEnvironment(simulator)
+            Self.plant(u.path)
+            #endif
+            next = try? PathGuard(id: "container", folder: u.path); source = "container"
+        } else if let id = store.string(forKey: "current"), let k = known.first(where: { $0.id == id }) {
             source = "bookmark failed"
-            // قد يفشل الإذن المحفوظ لحظة ثم ينجح: نحاول أربع مرات في ثانية ونصف، ثم نخبر المستخدم
+            // خدمة ملفات آبل قد لا تكون جاهزة لحظة الإطلاق (خطأ 4101)، فنحاول أربع مرات ثم نخبر المستخدم. والمحذوف لا ننتظره
             for n in 0..<4 {
                 if n > 0 { Thread.sleep(forTimeInterval: 0.5) }
                 do {
@@ -37,19 +45,17 @@ final class FileBridge: NSObject, WKScriptMessageHandlerWithReply, UIDocumentPic
                     if ok { scoped = u }
                     if stale, let mark = try? u.bookmarkData() { var all = known; if let i = all.firstIndex(where: { $0.id == id }) { all[i].bookmark = mark; known = all }; Log.line("bookmark renewed") }
                     source = "bookmark scoped=\(ok) readable=true"; break
-                } catch { Log.line("bookmark error try=\(n) \(error as NSError)") }
+                } catch { Log.line("bookmark error try=\(n) \(error as NSError)"); if Self.isGone(error as NSError) { break } }
             }
             if next == nil { tellNotOpened(k) }
-        } else if stage == "files" {
-            let u = documents.appendingPathComponent("مشروع"); try? FileManager.default.createDirectory(at: u, withIntermediateDirectories: true)
-            #if !targetEnvironment(simulator)
-            Self.plant(u.path)
-            #endif
-            next = try? PathGuard(id: "container", folder: u.path); source = "container"
         }
         lock.withLock { opened = next }
         if let l = try? FileManager.default.contentsOfDirectory(atPath: documents.path + "/مشروع-خارج") { Log.line("outside contains \(l.sorted().joined(separator: ","))") }
         Log.line("folder root=\(next?.name ?? "-") id=\(next?.id ?? "-") source=\(source)")
+    }
+
+    private static func isGone(_ e: NSError) -> Bool {
+        e.domain == NSFileProviderErrorDomain && e.code == -1005 || e.domain == NSCocoaErrorDomain && [NSFileNoSuchFileError, NSFileReadNoSuchFileError].contains(e.code)
     }
 
     var reload: () -> Void = {}
@@ -60,7 +66,10 @@ final class FileBridge: NSObject, WKScriptMessageHandlerWithReply, UIDocumentPic
             let a = UIAlertController(title: "تعذر فتح المجلد", message: "لم يُفتح «\(name)». قد يكون نُقل أو حُذف، أو أن مكانه غير متاح الآن.", preferredStyle: .alert)
             a.addAction(UIAlertAction(title: "أعد المحاولة", style: .default) { _ in self.reload() })
             a.addAction(UIAlertAction(title: "تابع بلا مجلد", style: .cancel))
-            presenter?.present(a, animated: true) { Log.line("folder alert shown name=\(name)") }
+            // فوق أي نافذة مفتوحة، كمنتقي الملفات. وإن كانت هذه الرسالة نفسها ظاهرة تكفي
+            var top = presenter; while let next = top?.presentedViewController, !next.isBeingDismissed { top = next }
+            if top is UIAlertController { Log.line("folder alert already up"); return }
+            top?.present(a, animated: true) { Log.line("folder alert shown name=\(name)") }
         }
     }
 
