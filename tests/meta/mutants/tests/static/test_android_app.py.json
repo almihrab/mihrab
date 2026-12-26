@@ -110,6 +110,16 @@
     "guard": "python tests/static/test_android_app.py"
   },
   {
+    "id": "t367-offline-unknown",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/AndroidManifest.xml",
+    "old": "  <uses-permission android:name=\"android.permission.ACCESS_NETWORK_STATE\"/>\n",
+    "new": "",
+    "expect": "الأذوناتُ هذه",
+    "why": "[T367] بلا الإذن تقول الصفحةُ دائمًا إنّها متّصلة، فلا يُقال «لا اتصال» أبدًا."
+  },
+  {
     "id": "t394-keyboard-opens-on-return",
     "guardFile": "tests/static/test_android_app.py",
     "guard": "python tests/static/test_android_app.py",
@@ -1338,6 +1348,66 @@
     "new": "",
     "expect": "ما لم يصل لا يُعاد",
     "why": "[T365] لا تُقاس لمسة، فلا يُعرف لمَ لم يفعل الزرُّ شيئًا."
+  },
+  {
+    "id": "t367-one-repository",
+    "file": "tests/android/smoke.mjs",
+    "old": "[`0-a-git-${pid}`, depot]",
+    "new": "[depot]",
+    "expect": "التغييرات",
+    "why": "[T367] مستودعٌ واحد: لا تعرف التجربةُ في أيّهما أودع.",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py"
+  },
+  {
+    "id": "t367-smoke-offline-unseen",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "tests/android/smoke.mjs",
+    "old": "ok(online === !cut,",
+    "new": "ok(online || cut,",
+    "expect": "تعرف حالَ شبكة الهاتف",
+    "why": "[T367] الصفحةُ تقول إنّها متّصلةٌ والهاتفُ بلا شبكة، والتجربةُ خضراء."
+  },
+  {
+    "id": "t367-smoke-publish-unseen",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "tests/android/smoke.mjs",
+    "old": " && await happens(\"عرضُ النشر\", async () => (await bar()).includes(\"انشر على GitHub\")),",
+    "new": ",",
+    "expect": "صار في Git",
+    "why": "[T367] لا يُعرض النشرُ بعد الإيداع والتجربةُ خضراء: كشفه المحاكي 2026-12-27."
+  },
+  {
+    "id": "t367-smoke-push-unseen",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "tests/android/smoke.mjs",
+    "old": "() => tip(hub) !== before && tip(hub) === tip(git), 30000);",
+    "new": "() => true, 30000);",
+    "expect": "أوصلا الإيداعَ إلى الخادم",
+    "why": "[T367] الزرُّ لُمس ولم يصل الخادمَ شيء، والتجربةُ خضراء."
+  },
+  {
+    "id": "t367-smoke-says-only",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "tests/android/smoke.mjs",
+    "old": "ok(saved && /^[0-9a-f]{40}$/m.test(",
+    "new": "ok(saved || /^[0-9a-f]{40}$/m.test(",
+    "expect": "صار في Git",
+    "why": "[T367] الشريطُ يقول «أُودع» ولا إيداعَ في Git، والتجربةُ خضراء."
+  },
+  {
+    "id": "t367-smoke-second-field",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "tests/android/smoke.mjs",
+    "old": "\"!document.querySelector('.scm-view .scm-input')\"",
+    "new": "\"true\"",
+    "expect": "ألّا حقلَ آخرَ",
+    "why": "[T367] حقلُ المنبع يعود ولا يُرى."
   },
   {
     "id": "t394-back-unmeasured",

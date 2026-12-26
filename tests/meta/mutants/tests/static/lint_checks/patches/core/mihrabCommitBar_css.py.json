@@ -1,0 +1,132 @@
+[
+  {
+    "id": "t367-branch-cut",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabCommitBar_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabCommitBar_css",
+    "file": "patches/core/mihrabCommitBar.css",
+    "old": "\twidth: auto;\n",
+    "new": "",
+    "expect": "اسمُ الفرع مقصوصٌ إلى حرف",
+    "why": "[T367] زرُّ الفرع بعرض أيقونة: قُرئ على المحاكي «m..» بدل main 2026-12-27."
+  },
+  {
+    "id": "t367-branch-icon-shrinks",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabCommitBar_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabCommitBar_css",
+    "file": "patches/core/mihrabCommitBar.css",
+    "old": "\tflex: none;\n\twidth: 20px;",
+    "new": "\tflex: none;",
+    "expect": "أيقونةُ الفرع تلاصق",
+    "why": "[T367] صندوقُ الأيقونة في المنبع 16 ورسمُها 20: لاصقت اسمَ المشروع على المحاكي 2026-12-27."
+  },
+  {
+    "id": "t367-button-small",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabCommitBar_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabCommitBar_css",
+    "file": "patches/core/mihrabCommitBar.css",
+    "old": "\tmin-height: 48px;\n\tpadding: 8px 12px;",
+    "new": "\tpadding: 8px 12px;",
+    "expect": "الزرُّ دون",
+    "why": "[T367] زرٌّ يصعب لمسُه."
+  },
+  {
+    "id": "t367-dim-unreadable",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabCommitBar_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabCommitBar_css",
+    "file": "patches/core/mihrabCommitBar.css",
+    "old": "\tbackground: none;\n\tcolor: inherit;\n}\n\n.mihrab-commit-bar > .step:active",
+    "new": "\topacity: 0.4;\n}\n\n.mihrab-commit-bar > .step:active",
+    "expect": "الخافتُ",
+    "why": "[T367] زرٌّ لا يُقرأ."
+  },
+  {
+    "id": "t367-field-small",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabCommitBar_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabCommitBar_css",
+    "file": "patches/core/mihrabCommitBar.css",
+    "old": "\tmin-height: 48px;\n\tpadding: 12px;",
+    "new": "\tpadding: 12px;",
+    "expect": "الحقلُ دون",
+    "why": "[T367] حقلٌ يصعب لمسُه."
+  },
+  {
+    "id": "t367-hidden-touched",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabCommitBar_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabCommitBar_css",
+    "file": "patches/core/mihrabCommitBar.css",
+    "old": "\tdisplay: none !important;",
+    "new": "\topacity: 0;",
+    "expect": "ما أُخفي",
+    "why": "[T367] زرٌّ لا يُرى ويُلمس."
+  },
+  {
+    "id": "t367-hint-faint",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabCommitBar_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabCommitBar_css",
+    "file": "patches/core/mihrabCommitBar.css",
+    "old": "currentColor 75%",
+    "new": "currentColor 45%",
+    "expect": "تلميحُ الحقل لا يُقرأ",
+    "why": "[T367] تباينٌ دون 4.5."
+  },
+  {
+    "id": "t367-hint-left",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabCommitBar_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabCommitBar_css",
+    "file": "patches/core/mihrabCommitBar.css",
+    "old": ":placeholder-shown {\n\tdirection: rtl;",
+    "new": ":placeholder-shown {\n\tdirection: ltr;",
+    "expect": "من اليسار",
+    "why": "[T367] تلميحٌ عربيٌّ يسارًا."
+  },
+  {
+    "id": "t367-icon-lost",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabCommitBar_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabCommitBar_css",
+    "file": "patches/core/mihrabCommitBar.css",
+    "old": "\tcolor: inherit;\n\tfont-size: 18px;\n}\n\n.mihrab-commit-bar > .note {",
+    "new": "\tfont-size: 18px;\n}\n\n.mihrab-commit-bar > .note {",
+    "expect": "أيقونةُ الزرّ",
+    "why": "[T367] أيقونةٌ بلون الخلفيّة."
+  },
+  {
+    "id": "t367-long-note",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabCommitBar_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabCommitBar_css",
+    "file": "patches/core/mihrabCommitBar.css",
+    "old": "\twhite-space: nowrap;\n",
+    "new": "",
+    "expect": "وصفٌ طويل",
+    "why": "[T367] سطرٌ يدفع الزرّ."
+  },
+  {
+    "id": "t367-name-above",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabCommitBar_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabCommitBar_css",
+    "file": "patches/core/mihrabCommitBar.css",
+    "old": ".monaco-icon-label {\n\talign-items: center;",
+    "new": ".monaco-icon-label {\n\talign-items: normal;",
+    "expect": "اسمُ الملفّ",
+    "why": "[T367] الصفُّ 48 والاسمُ في أعلاه: وقع على المحاكي 2026-12-27."
+  },
+  {
+    "id": "t367-row-action-small",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabCommitBar_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabCommitBar_css",
+    "file": "patches/core/mihrabCommitBar.css",
+    "old": "\twidth: 48px;\n",
+    "new": "\twidth: 22px;\n",
+    "expect": "زرُّ الصفّ",
+    "why": "[T367] زرُّ التجهيز 22."
+  },
+  {
+    "id": "t367-sash-over",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabCommitBar_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabCommitBar_css",
+    "file": "patches/core/mihrabCommitBar.css",
+    "old": "\tvisibility: hidden;\n}\n\n.mihrab-commit-bar .hidden",
+    "new": "\tz-index: 1;\n}\n\n.mihrab-commit-bar .hidden",
+    "expect": "مقبضُ العرض",
+    "why": "[T367] خطٌّ فوق الشريط."
+  }
+]

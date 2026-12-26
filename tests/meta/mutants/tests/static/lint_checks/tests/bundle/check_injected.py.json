@@ -820,6 +820,16 @@
     "why": "[T365] ‏L2 يمرّ والزرُّ في نسخة سطح المكتب."
   },
   {
+    "id": "t367-bundle-blind",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "        assert got == want, f\"شريطُ الإيداع في",
+    "new": "        assert True, f\"شريطُ الإيداع في",
+    "expect": "بلا شريط الإيداع",
+    "why": "[T367] نسخةٌ بلا الشريط تمرّ."
+  },
+  {
     "id": "t391-l2-any-count",
     "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
     "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",

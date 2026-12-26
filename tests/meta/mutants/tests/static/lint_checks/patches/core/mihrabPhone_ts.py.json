@@ -120,6 +120,26 @@
     "why": "[T364] قيمةٌ لا يعرفها المنبع: يبقى افتراضُه some، والإعداداتُ عائمة."
   },
   {
+    "id": "t367-unregistered-git",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhone_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhone_ts",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "'git.confirmSync': false",
+    "new": "'git.confirmsSync': false",
+    "expect": "لا يسجّلها المنبعُ إعداداتٍ",
+    "why": "[T367] مفتاحٌ لا تسجّله إضافةُ git: يبقى سؤالُ المزامنة على الهاتف"
+  },
+  {
+    "id": "t367-unregistered-scm",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhone_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhone_ts",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "'scm.alwaysShowActions': true",
+    "new": "'scm.alwaysShowAction': true",
+    "expect": "لا يسجّلها المنبعُ إعداداتٍ",
+    "why": "[T367] مفتاحٌ لا يسجّله المنبع: أزرارُ الملفّات تبقى للفأرة وحدها"
+  },
+  {
     "id": "t399-activitybar-bad-value",
     "guardFile": "tests/static/lint_checks/patches/core/mihrabPhone_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhone_ts",

@@ -139,6 +139,9 @@ patches/
 │  │        mihrabRunView.css
 │  │        mihrabPhoneFiles.ts          ← الملفّاتُ على الهاتف: زرُّ النقاط في الصفّ، و«تراجع» بعد حذف ملفّ، و«نقل إلى...» و«النسخ السابقة...» و«حذف» في قائمته [T401]
 │  │        mihrabPhoneRows.ts           ← صفوفُ المستكشف ورؤوسُ اللوحات 44، تُقرَّر عند الإقلاع؛ ويستورده المستكشفُ والواجهةُ الحديثة في النسختين [T401]
+│  │        mihrabCommit.ts              ← شريطُ الإيداع: ما يفعله زرُّه وما يقال [T367]
+│  │        mihrabCommitBar.ts
+│  │        mihrabCommitBar.css
 │  └─ identity/
 │     │  patch_sessions_identity.py      ← ورقةُ الهويّة في نافذة الوكلاء (حزمةٌ مستقلّة)
 │     │  patch_policy_links.py

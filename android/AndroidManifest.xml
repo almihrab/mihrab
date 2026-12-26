@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.mihrab.android.preview">
   <!-- رقمُ الإصدار ونسختا أندرويد يكتبها build_apk.py. -->
   <uses-permission android:name="android.permission.INTERNET"/>
+  <!-- بغيره تقول الصفحةُ دائمًا إنّها متّصلة، فلا يقول شريطُ الإيداع «لا اتصال». ولا يُسأل عنه أحد. -->
+  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>

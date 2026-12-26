@@ -44,6 +44,16 @@ export const PHONE_DEFAULTS: Readonly<Record<string, unknown>> = {
 	// وأزرارُ التخطيط الأربعة في شريط العنوان لا مكانَ لها على الهاتف.
 	// ويبقى شريطُ الحالة ومركزُ الأوامر: لا يُحذف شيءٌ قبل أن يظهر بديلُه. وشريطُ النشاط يحلّ محلَّه التنقّلُ السفليّ [T399].
 	'workbench.layoutControl.enabled': false,
+	// شاشةُ التغييرات [T367]: الوصفُ والزرُّ في شريط الإيداع (‏mihrabCommitBar.ts)، وأزرارُ الصفّ ظاهرةٌ بلا تحويم، وفتحُ الملفّ من فرقه.
+	// والوصفُ لا يُكتب في ملفّ، والمزامنةُ من القائمة لا تسأل: الزرُّ يقول ما يفعل. والفرقُ تُطوى فيه الأسطرُ البعيدةُ عن التغيير.
+	'scm.showActionButton': false,
+	'scm.alwaysShowActions': true,
+	'git.showInlineOpenFileAction': false,
+	'git.enableSmartCommit': true,
+	'git.useEditorAsCommitInput': false,
+	'git.confirmSync': false,
+	'git.openAfterClone': 'always',
+	'diffEditor.hideUnchangedRegions.enabled': true,
 	// شاشةٌ واحدةٌ في كلّ مرّة [T364]: الإعداداتُ والاختصاراتُ في المحرّر لا في نافذةٍ عائمة، والعائمةُ قِيست تغطّي
 	// الشاشةَ كلَّها (412×785). وصفحةُ الإضافة نثبّتها في المحرّر مع أنّ افتراضَ إعدادها false، لأنّه تجريبيٌّ قد تقلبه التجارب.
 	// واللوحةُ تُفتح مكبَّرةً فتأخذ مكانَ المحرّر (338×689)، وبلا الإعداد 242 تحت محرّرٍ بـ437.

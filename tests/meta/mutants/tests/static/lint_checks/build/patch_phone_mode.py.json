@@ -80,6 +80,26 @@
     "why": "[T365] ملفّاتٌ منسوخةٌ لا يستوردها أحد."
   },
   {
+    "id": "t367-not-imported",
+    "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",
+    "file": "build/patch_phone_mode.py",
+    "old": "import './contrib/mihrabCommit/browser/mihrabCommitBar.js';\\n",
+    "new": "",
+    "expect": "شريطَ الإيداع",
+    "why": "[T367] لا يبلغ الحزمة."
+  },
+  {
+    "id": "t367-row-short",
+    "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",
+    "file": "build/patch_phone_mode.py",
+    "old": "isPhone(isMobile, mainWindow.screen) ? 48 : ",
+    "new": "isPhone(isMobile, mainWindow.screen) ? 22 : ",
+    "expect": "ارتفاع الإصبع",
+    "why": "[T367] صفٌّ 22."
+  },
+  {
     "id": "t391-patcher-crlf",
     "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
     "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",

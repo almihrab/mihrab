@@ -37,6 +37,9 @@
 وينسخ لوحَ التلميح [T672]: ‏`mihrabSheet.ts` (منطقُ السحب) و`mihrabHoverSheet.ts` وورقتَه في نسخة المتصفّح وحدَها:
 بندُ «إظهار التلميح» في قائمة المحرّر (من «المزيد» في شريط التحديد) ولوحة الأوامر على الهاتف، ومحتواه من مشاركي تلميح المنبع في لوحٍ سفليّ.
 
+وينسخ شريطَ الإيداع [T367] إلى ‏`src/vs/workbench/contrib/mihrabCommit/browser` (‏`mihrabCommit.ts` و`mihrabCommitBar.ts` وورقتَه)، في
+نسخة المتصفّح وحدَها، ويجعل صفَّ «التغييرات» في ‏`scmViewPane.ts` بارتفاع الإصبع على الهاتف: ارتفاعُ الصفّ رقمٌ في الشيفرة، فلا تبلغه الأوراق.
+
 وينسخ شريطَ التحديد [T398] (‏`mihrabSelection.ts` و`mihrabSelectionStrip.ts` وورقتَه)، وزرَّ التشغيل وناتجَه [T365] إلى
 ‏`src/vs/workbench/contrib/mihrabRun/browser` (‏`mihrabRun.ts` و`mihrabRunner.ts` و`mihrabRunView.ts` وورقتَه)، في نسخة المتصفّح وحدَها.
 وينسخ ملفّاتِ الهاتف [T401] (‏`mihrabPhoneFiles.ts`: «تراجع» بعد الحذف، وفي قائمة الملفّ «نقل إلى...» و«النسخ السابقة...»
@@ -97,6 +100,9 @@ NEW_FILES = [
     ("mihrabRunView.css", "src/vs/workbench/contrib/mihrabRun/browser/media/mihrabRunView.css"),
     ("mihrabPhoneFiles.ts", "src/vs/workbench/contrib/mihrabPhoneFiles/browser/mihrabPhoneFiles.ts"),
     ("mihrabPhoneRows.ts", "src/vs/workbench/browser/mihrabPhoneRows.ts"),
+    ("mihrabCommit.ts", "src/vs/workbench/contrib/mihrabCommit/browser/mihrabCommit.ts"),
+    ("mihrabCommitBar.ts", "src/vs/workbench/contrib/mihrabCommit/browser/mihrabCommitBar.ts"),
+    ("mihrabCommitBar.css", "src/vs/workbench/contrib/mihrabCommit/browser/media/mihrabCommitBar.css"),
 ]
 
 _ANCHOR = "//#region --- workbench contributions\n"
@@ -105,6 +111,8 @@ _LAYOUT_PLATFORM = "isWeb, isIOS }"
 _CHAT_HIDDEN = "if (isWeb && !this.environmentService.remoteAuthority) {"
 _GRID_LAYOUT = "this.workbenchGrid.layout(this._mainContainerDimension.width, this._mainContainerDimension.height"
 _MENU_RESIZE = "this.delegate!.canRelayout === false && !("
+_SCM_IMPORT = "import { asCSSUrl } from '../../../../base/browser/cssValue.js';\n"
+_SCM_ROW = "FONT.sidebarSize28 + 8;\n\t\t} else {\n\t\t\treturn "
 _VIEWPORT = "width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no"
 _EXPLORER_IMPORT = "import { asCssVariable } from '../../../../../platform/theme/common/colorUtils.js';\n"
 _EXPLORER_STATIC_HEIGHT = "\tstatic getHeight(): number {\n\t\treturn FONT.sidebarSize22;\n"
@@ -145,7 +153,7 @@ FILES = [
         [
             (
                 _ANCHOR,
-                _ANCHOR + "\n// " + MARK + ": وضعُ الهاتف — في المتصفّح وحدَه\nimport './browser/mihrabPhoneMode.js';\nimport './browser/mihrabKeyRow.js';\nimport './browser/mihrabPhoneNav.js';\nimport './browser/mihrabHoverSheet.js';\nimport './browser/mihrabSelectionStrip.js';\nimport './contrib/mihrabRun/browser/mihrabRunView.js';\nimport './contrib/mihrabPhoneFiles/browser/mihrabPhoneFiles.js';\nimport './contrib/mihrabExport/browser/mihrabExport.js';\n",
+                _ANCHOR + "\n// " + MARK + ": وضعُ الهاتف — في المتصفّح وحدَه\nimport './browser/mihrabPhoneMode.js';\nimport './browser/mihrabKeyRow.js';\nimport './browser/mihrabPhoneNav.js';\nimport './browser/mihrabHoverSheet.js';\nimport './browser/mihrabSelectionStrip.js';\nimport './contrib/mihrabRun/browser/mihrabRunView.js';\nimport './contrib/mihrabPhoneFiles/browser/mihrabPhoneFiles.js';\nimport './contrib/mihrabExport/browser/mihrabExport.js';\nimport './contrib/mihrabCommit/browser/mihrabCommitBar.js';\n",
                 1,
             ),
         ],
@@ -236,6 +244,14 @@ FILES = [
         [
             (_VIEWPORT, _VIEWPORT + ", interactive-widget=resizes-content", 1),
             (_PAGE_ROOT, _PAGE_ROOT + _PAGE_LANGUAGE, 1),
+        ],
+    ),
+    (
+        "src/vs/workbench/contrib/scm/browser/scmViewPane.ts",
+        "mihrabPhone.js",
+        [
+            (_SCM_IMPORT, "import { mainWindow } from '../../../../base/browser/window.js';\nimport { isMobile } from '../../../../base/common/platform.js';\nimport { isPhone } from '../../../browser/mihrabPhone.js';\n" + _SCM_IMPORT, 1),
+            (_SCM_ROW, _SCM_ROW + "isPhone(isMobile, mainWindow.screen) ? 48 : ", 1),
         ],
     ),
     (

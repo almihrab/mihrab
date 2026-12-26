@@ -1519,6 +1519,21 @@ index 538acd3..18edb9e 100644
  	}
  
  	private createPartContainer(id: string, role: string, classes: string[]): HTMLElement {
+diff --git a/src/vs/workbench/api/common/extHostCommands.ts b/src/vs/workbench/api/common/extHostCommands.ts
+index 52ea831..698c35b 100644
+--- a/src/vs/workbench/api/common/extHostCommands.ts
++++ b/src/vs/workbench/api/common/extHostCommands.ts
+@@ -463,8 +463,8 @@ export class ApiCommandArgument<V, O = V> {
+ 
+ 	static readonly CallHierarchyItem = new ApiCommandArgument('item', 'A call hierarchy item', v => v instanceof extHostTypes.CallHierarchyItem, extHostTypeConverter.CallHierarchyItem.from);
+ 	static readonly TypeHierarchyItem = new ApiCommandArgument('item', 'A type hierarchy item', v => v instanceof extHostTypes.TypeHierarchyItem, extHostTypeConverter.TypeHierarchyItem.from);
+-	static readonly TestItem = new ApiCommandArgument('testItem', 'A VS Code TestItem', v => v instanceof TestItemImpl, extHostTypeConverter.TestItem.from);
+-	static readonly TestProfile = new ApiCommandArgument('testProfile', 'A VS Code test profile', v => v instanceof extHostTypes.TestRunProfileBase, extHostTypeConverter.TestRunProfile.from);
++	static readonly TestItem = new ApiCommandArgument('testItem', 'A VSCodium TestItem', v => v instanceof TestItemImpl, extHostTypeConverter.TestItem.from);
++	static readonly TestProfile = new ApiCommandArgument('testProfile', 'A VSCodium test profile', v => v instanceof extHostTypes.TestRunProfileBase, extHostTypeConverter.TestRunProfile.from);
+ 
+ 	constructor(
+ 		readonly name: string,
 diff --git a/src/vs/workbench/browser/actions/developerActions.ts b/src/vs/workbench/browser/actions/developerActions.ts
 index 431f2fe..03000db 100644
 --- a/src/vs/workbench/browser/actions/developerActions.ts
@@ -2634,6 +2649,18 @@ index 1310d16..1992855 100644
  			if (this.storageService.getBoolean(REMOTE_TUNNEL_EXTENSION_RECOMMENDED_KEY, StorageScope.APPLICATION)) {
  				return false;
  			}
+diff --git a/src/vs/workbench/contrib/scm/browser/scm.contribution.ts b/src/vs/workbench/contrib/scm/browser/scm.contribution.ts
+index 22920b5..990b9fe 100644
+--- a/src/vs/workbench/contrib/scm/browser/scm.contribution.ts
++++ b/src/vs/workbench/contrib/scm/browser/scm.contribution.ts
+@@ -678,6 +678,7 @@ registerAction2(class extends Action2 {
+ 			menu: {
+ 				id: MenuId.EditorContent,
+ 				when: ContextKeyExpr.and(
++					ContextKeyExpr.has('config.chat.disableAIFeatures').negate(),
+ 					ChatContextKeys.Setup.hidden.negate(),
+ 					ChatContextKeys.Setup.disabledInWorkspace.negate(),
+ 					ChatContextKeys.Setup.completed.negate(),
 diff --git a/src/vs/workbench/contrib/scm/browser/scmInput.ts b/src/vs/workbench/contrib/scm/browser/scmInput.ts
 index d73da82..bb828ea 100644
 --- a/src/vs/workbench/contrib/scm/browser/scmInput.ts
@@ -2646,6 +2673,84 @@ index d73da82..bb828ea 100644
  					ChatContextKeys.Setup.hidden.negate(),
  					ChatContextKeys.Setup.disabledInWorkspace.negate(),
  					ChatContextKeys.Setup.completed.negate(),
+diff --git a/src/vs/workbench/contrib/scm/browser/scmViewPane.ts b/src/vs/workbench/contrib/scm/browser/scmViewPane.ts
+index 25a5054..e01a763 100644
+--- a/src/vs/workbench/contrib/scm/browser/scmViewPane.ts
++++ b/src/vs/workbench/contrib/scm/browser/scmViewPane.ts
+@@ -75,6 +75,7 @@ import { AccessibilityVerbositySettingId } from '../../accessibility/browser/acc
+ import { IAccessibilityService } from '../../../../platform/accessibility/common/accessibility.js';
+ import { AccessibilityCommandId } from '../../accessibility/common/accessibilityCommands.js';
+ import { SCMInputWidget } from './scmInput.js';
++import { FONT } from '../../../../base/common/font.js';
+ 
+ type TreeElement = ISCMRepository | ISCMInput | ISCMActionButton | ISCMResourceGroup | ISCMResource | IResourceNode<ISCMResource, ISCMResourceGroup>;
+ 
+@@ -141,8 +142,6 @@ interface ActionButtonTemplate {
+ }
+ 
+ export class ActionButtonRenderer implements ICompressibleTreeRenderer<ISCMActionButton, FuzzyScore, ActionButtonTemplate> {
+-	static readonly DEFAULT_HEIGHT = 28;
+-
+ 	static readonly TEMPLATE_ID = 'actionButton';
+ 	get templateId(): string { return ActionButtonRenderer.TEMPLATE_ID; }
+ 
+@@ -259,8 +258,6 @@ interface InputTemplate {
+ 
+ class InputRenderer implements ICompressibleTreeRenderer<ISCMInput, FuzzyScore, InputTemplate> {
+ 
+-	static readonly DEFAULT_HEIGHT = 26;
+-
+ 	static readonly TEMPLATE_ID = 'input';
+ 	get templateId(): string { return InputRenderer.TEMPLATE_ID; }
+ 
+@@ -284,7 +281,7 @@ class InputRenderer implements ICompressibleTreeRenderer<ISCMInput, FuzzyScore,
+ 		const inputWidget = this.instantiationService.createInstance(SCMInputWidget, inputElement, this.overflowWidgetsDomNode);
+ 		templateDisposable.add(inputWidget);
+ 
+-		return { inputWidget, inputWidgetHeight: InputRenderer.DEFAULT_HEIGHT, elementDisposables: new DisposableStore(), templateDisposable };
++		return { inputWidget, inputWidgetHeight: FONT.sidebarSize26, elementDisposables: new DisposableStore(), templateDisposable };
+ 	}
+ 
+ 	renderElement(node: ITreeNode<ISCMInput, FuzzyScore>, index: number, templateData: InputTemplate): void {
+@@ -313,7 +310,7 @@ class InputRenderer implements ICompressibleTreeRenderer<ISCMInput, FuzzyScore,
+ 		}));
+ 
+ 		// Reset widget height so it's recalculated
+-		templateData.inputWidgetHeight = InputRenderer.DEFAULT_HEIGHT;
++		templateData.inputWidgetHeight = FONT.sidebarSize26;
+ 
+ 		// Rerender the element whenever the editor content height changes
+ 		const onDidChangeContentHeight = () => {
+@@ -321,7 +318,7 @@ class InputRenderer implements ICompressibleTreeRenderer<ISCMInput, FuzzyScore,
+ 			this.contentHeights.set(input, contentHeight);
+ 
+ 			if (templateData.inputWidgetHeight !== contentHeight) {
+-				this.updateHeight(input, contentHeight + 10);
++				this.updateHeight(input, contentHeight + FONT.sidebarSize8);
+ 				templateData.inputWidgetHeight = contentHeight;
+ 				templateData.inputWidget.layout();
+ 			}
+@@ -355,7 +352,7 @@ class InputRenderer implements ICompressibleTreeRenderer<ISCMInput, FuzzyScore,
+ 	}
+ 
+ 	getHeight(input: ISCMInput): number {
+-		return (this.contentHeights.get(input) ?? InputRenderer.DEFAULT_HEIGHT) + 10;
++		return (this.contentHeights.get(input) ?? FONT.sidebarSize26) + FONT.sidebarSize10;
+ 	}
+ 
+ 	getRenderedInputWidget(input: ISCMInput): SCMInputWidget | undefined {
+@@ -677,9 +674,9 @@ class ListDelegate implements IListVirtualDelegate<TreeElement> {
+ 		if (isSCMInput(element)) {
+ 			return this.inputRenderer.getHeight(element);
+ 		} else if (isSCMActionButton(element)) {
+-			return ActionButtonRenderer.DEFAULT_HEIGHT + 8;
++			return FONT.sidebarSize28 + 8;
+ 		} else {
+-			return 22;
++			return FONT.sidebarSize22;
+ 		}
+ 	}
+ 
 diff --git a/src/vs/workbench/contrib/tasks/browser/abstractTaskService.ts b/src/vs/workbench/contrib/tasks/browser/abstractTaskService.ts
 index a3079cd..d7161be 100644
 --- a/src/vs/workbench/contrib/tasks/browser/abstractTaskService.ts

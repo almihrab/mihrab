@@ -1,0 +1,167 @@
+/* شريطُ الإيداع أسفلَ «التغييرات» على الهاتف [T367]. يستورده mihrabCommitBar.ts، فلا يبلغ نسخةَ سطح المكتب. */
+
+.monaco-workbench > .mihrab-commit-bar {
+	position: absolute;
+	left: 0;
+	right: 0;
+	z-index: 36; /* فوق لوحات المنضدة ومقابضِها (35)، ودون القوائم ولوحة الأوامر */
+	box-sizing: border-box;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	padding: 8px 12px;
+	direction: rtl;
+	border-top: 1px solid var(--vscode-widget-border, var(--vscode-contrastBorder, color-mix(in srgb, currentColor 20%, transparent)));
+	background: var(--vscode-sideBar-background, var(--vscode-editor-background));
+	color: var(--vscode-foreground);
+	font-size: 15px;
+	-webkit-tap-highlight-color: transparent;
+}
+
+/* مقبضُ تغيير العرض (‏sash.css، ‏35) يُرسم فوقه. */
+.monaco-workbench:has(> .mihrab-commit-bar) .monaco-sash {
+	visibility: hidden;
+}
+
+.mihrab-commit-bar .hidden {
+	display: none !important;
+}
+
+.mihrab-commit-bar > .message {
+	box-sizing: border-box;
+	min-height: 48px;
+	padding: 12px;
+	resize: none;
+	border: 1px solid var(--vscode-input-border, var(--vscode-contrastBorder, color-mix(in srgb, currentColor 35%, transparent)));
+	border-radius: 6px;
+	outline: none;
+	background: var(--vscode-input-background);
+	color: var(--vscode-input-foreground, inherit);
+	font: inherit;
+	line-height: 22px;
+}
+
+/* بلا نصٍّ لا حرفَ يحدّد الاتّجاه، والتلميحُ عربيّ. */
+.mihrab-commit-bar > .message:placeholder-shown {
+	direction: rtl;
+}
+
+/* لا inputplaceholderForeground: تباينُه في السمتين دون 4.5. */
+.mihrab-commit-bar > .message::placeholder {
+	color: color-mix(in srgb, currentColor 75%, transparent);
+	opacity: 1;
+}
+
+.mihrab-commit-bar > .message:focus {
+	border-color: var(--vscode-focusBorder);
+}
+
+.mihrab-commit-bar > .step {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	min-height: 48px;
+	padding: 8px 12px;
+	border: 1px solid var(--vscode-button-border, transparent);
+	border-radius: 6px;
+	background: var(--vscode-button-background);
+	color: var(--vscode-button-foreground);
+	font: inherit;
+	font-weight: 600;
+	-webkit-user-select: none;
+	user-select: none;
+}
+
+.mihrab-commit-bar > .step.second {
+	border-color: var(--vscode-button-border, var(--vscode-contrastBorder, color-mix(in srgb, currentColor 35%, transparent)));
+	background: none;
+	color: inherit;
+}
+
+/* ينقصه شيء، ويقوله حين يُلمس: فهو زرٌّ يعمل لا زرٌّ معطَّل، ونصُّه يُقرأ. */
+.mihrab-commit-bar > .step.dim {
+	border-color: color-mix(in srgb, currentColor 35%, transparent);
+	background: none;
+	color: inherit;
+}
+
+.mihrab-commit-bar > .step:active {
+	filter: brightness(0.85);
+}
+
+.mihrab-commit-bar > .step .codicon[class] {
+	color: inherit;
+	font-size: 18px;
+}
+
+.mihrab-commit-bar > .note {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-height: 24px;
+	line-height: 22px;
+}
+
+.mihrab-commit-bar > .note .codicon[class] {
+	flex: none;
+	color: var(--vscode-testing-iconPassed, inherit);
+	font-size: 18px;
+}
+
+.mihrab-commit-bar > .note > .text {
+	flex: none;
+	max-width: 100%;
+}
+
+.mihrab-commit-bar > .note > .detail {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	opacity: 0.8;
+}
+
+/* لا مستودع: كلامُنا وزرّاه بدل كلام المنبع. */
+.mihrab-no-repository .part.sidebar .scm-view ~ .welcome-view,
+.mihrab-no-repository .part.sidebar .pane-body.welcome > .welcome-view {
+	visibility: hidden;
+}
+
+/* ---- القائمة: صفٌّ بارتفاع الإصبع وأزرارُه (الارتفاعُ في ‏scmViewPane.ts). ---- */
+
+/* الاسمُ في وسط الصفّ كأزراره، لا في أعلاه. */
+.mihrab-phone .scm-view .monaco-list-row .resource,
+.mihrab-phone .scm-view .monaco-list-row .resource > .name > .monaco-icon-label {
+	align-items: center;
+}
+
+.mihrab-phone .scm-view .monaco-list-row .monaco-action-bar .action-item {
+	margin: 0;
+}
+
+.mihrab-phone .scm-view .monaco-list-row .monaco-action-bar .action-item > .action-label {
+	box-sizing: border-box;
+	display: grid;
+	place-items: center;
+	width: 48px;
+	height: 48px;
+	padding: 0;
+	font-size: 20px;
+}
+
+/* وزرُّ الفرع فيه اسمٌ مع الأيقونة: بخطّ الصفّ، وما طال يُقصّ ولا يضيّق ما بعده. */
+.mihrab-phone .scm-view .monaco-list-row .monaco-action-bar .scm-status-bar-action > .action-label {
+	width: auto;
+	min-width: 48px;
+	max-width: 7em;
+	font-size: inherit;
+}
+
+.mihrab-phone .scm-view .monaco-list-row .monaco-action-bar .scm-status-bar-action > .action-label > .codicon {
+	flex: none;
+	width: 20px;
+	margin-inline-start: 4px;
+	font-size: 20px;
+}

@@ -6,7 +6,7 @@
 // ‎--again‎ يفشل إن لم يكن التطبيقُ مثبَّتًا من قبل. ويقيس: بقاءَ المشاريع بعد التحديث، وإقلاعَ المنضدة من اليمين
 // في وضع الهاتف [T391]، وأمرًا في الطرفيّة يشغّل Node وripgrep، ومراقبَ الملفّات، وما يُنشأ خارج المحرّر يظهر في المستكشف،
 // والبحثَ فيه، ولوحةَ المفاتيح وزرَّ الرجوع وخطَّ النظام [T394]، وإيقافَ أمرٍ من صفّ الطرفيّة [T396]، وزرَّ التشغيل والإيقاف [T365]،
-// وبطاقةَ الخطأ [T403]، وأنّ الخادمَ لا يفتح بلا رمز، وأنّ عمليّةً من عمليّاته لم تنهر، وأنّ المحرّرَ يعود حين يُقتل الخادم. خرج 0 = نجح · 1 = تأكيدٌ فشل · 2 = خطأٌ تشغيليّ.
+// وبطاقةَ الخطأ [T403]، والإيداعَ من شاشة التغييرات [T367]، وأنّ الخادمَ لا يفتح بلا رمز، وأنّ عمليّةً من عمليّاته لم تنهر، وأنّ المحرّرَ يعود حين يُقتل الخادم. خرج 0 = نجح · 1 = تأكيدٌ فشل · 2 = خطأٌ تشغيليّ.
 import { spawnSync } from "node:child_process";
 import { existsSync, statSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
@@ -440,6 +440,51 @@ s.listen(0, "127.0.0.1", () => spawn("git", ["ls-remote", "http://127.0.0.1:" + 
     ok(await happens("الدخول", () => /^smoke-user:smoke-pass$/m.test(said347()), 30000), `‏Git يسأل عن الاسم وكلمة السرّ في المحرّر، وتصلان الخادمَ (${said347().trim().split(/\r?\n/)[0]})`);
     inApp(`rm -rf ${PROJECTS}/${tools}`); // في بيئة venv روابطُ إلى خارج المشاريع لا تُصدَّر، فيقول التصديرُ بعدها إنّ النسخةَ ناقصة
 
+    // [T367] من «التغييرات» باللمس وحدَه: وصفٌ في أسفل الشاشة، وزرٌّ يودع. ثمّ يصير زرَّ النشر، ولمستان لا تنشران.
+    // وقبله مستودعٌ آخر: كان الإيداعُ في أوّلهما والملفُّ المفتوحُ من الثاني.
+    const depot = `0-git-${pid}`, git = `${PROJECTS}/${depot}/.git`;
+    for (const at of [`0-a-git-${pid}`, depot]) inApp(`mkdir -p ${PROJECTS}/${at}/.git/objects ${PROJECTS}/${at}/.git/refs/heads; echo "ref: refs/heads/main" > ${PROJECTS}/${at}/.git/HEAD; echo ${at} > ${PROJECTS}/${at}/${at}.txt`);
+    put(`${git}/config`, `[core]\n\trepositoryformatversion = 0\n[user]\n\tname = smoke\n\temail = smoke@example.com\n[remote "origin"]\n\turl = ../../remote-${pid}.git\n\tfetch = +refs/heads/*:refs/remotes/origin/*\n`); // وخادمُه مكتوبٌ من أوّل الأمر: زرُّ النشر قبل أن يُقرأ يفتح GitHub
+    await openFile(depot); // والمستودعُ المختارُ مستودعُ الملفّ المفتوح
+    await happens("الملفُّ في المحرّر", () => cdp.evaluate(`[...document.querySelectorAll('.editor-instance .view-line')].some(e => e.innerText.includes('${depot}'))`), 20000); // وفتحُه يغلق الشريط
+    await chord("G");
+    const bar = () => cdp.evaluate("document.querySelector('.mihrab-commit-bar')?.innerText ?? ''"), step = ".mihrab-commit-bar .step:not(.second)";
+    const offered = await happens("شريطُ الإيداع", () => cdp.evaluate(`!!document.querySelector('.mihrab-commit-bar .message')?.placeholder.includes('${depot}') && document.querySelector('${step}')?.innerText === 'إيداع'`), 40000);
+    ok(offered && await happens("حقلُ المنبع", () => cdp.evaluate("!document.querySelector('.scm-view .scm-input')"), 5000), "ولا حقلَ آخرَ في القائمة، ولو كثرت المستودعات");
+    const commit = async text => {
+      await touch(".mihrab-commit-bar .message");
+      await cdp.cmd("Input.insertText", { text });
+      if (shown()) { back(); await sleep(1500); }
+      await touch(step);
+      return happens("الإيداع", async () => (await bar()).includes("أُودع على الهاتف"), 30000);
+    };
+    const saved = offered && await commit("أوّلُ إيداع");
+    ok(saved && /^[0-9a-f]{40}$/m.test(inApp(`cat ${git}/refs/heads/main 2>/dev/null || true`)) && await happens("عرضُ النشر", async () => (await bar()).includes("انشر على GitHub")),
+      `الإيداعُ من شاشة التغييرات باللمس، ثمّ يعرض الزرُّ النشر (${(await bar()).replace(/\s+/g, " ")})`);
+    const least = await cdp.evaluate("Math.min(...[...document.querySelectorAll('.mihrab-commit-bar .step, .scm-view:not(.scm-history-view) .monaco-list-row')].filter(e => e.checkVisibility()).map(e => e.getBoundingClientRect().height))");
+    ok(least >= 48, `وكلُّ ما يُلمس في قائمة التغييرات بارتفاع الإصبع (${least})`);
+    // والزرُّ نفسُه يدفع إلى خادمٍ على الهاتف: أوّلَ مرّةٍ وهو «انشر»، ثمّ إيداعًا بعده وهو «دفع».
+    const hub = `files/home/remote-${pid}.git`, tip = at => inApp(`cat ${at}/refs/heads/main 2>/dev/null || true`).trim();
+    const arrived = async (label, before) => await happens(label, async () => (await bar()).includes(label), 30000) && (await sleep(1500), await touch(step), true)
+      && happens("وصولُ الإيداع إلى الخادم", () => tip(hub) !== before && tip(hub) === tip(git), 30000);
+    if (saved) {
+      inApp(`mkdir -p ${hub}/objects ${hub}/refs/heads; echo "ref: refs/heads/main" > ${hub}/HEAD`);
+      put(`${hub}/config`, "[core]\n\trepositoryformatversion = 0\n\tbare = true\n");
+    }
+    // وبلا شبكةٍ يقول إنّ الدفعَ ينتظر. وخادمُنا على الهاتف نفسِه، فتُجعل الصفحةُ متّصلةً لهذه الخطوة.
+    const online = await cdp.evaluate("navigator.onLine"), cut = adb(["shell", "dumpsys", "connectivity"]).includes("Active default network: none");
+    ok(online === !cut, `الصفحةُ تعرف حالَ الشبكة (${online ? "متّصلة" : "بلا شبكة"})`);
+    const network = on => cdp.evaluate(`Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => ${on} }); dispatchEvent(new Event('${on ? "online" : "offline"}'))`);
+    if (saved) { await network(false); await touch(step); }
+    ok(saved && await happens("لا اتصال", async () => (await bar()).includes("والدفع ينتظر الشبكة"), 5000) && !tip(hub), "وبلا شبكةٍ يقول الزرُّ إنّ الدفعَ ينتظرها");
+    await network(true);
+    const first = saved && await arrived("انشر على GitHub", ""), sent = tip(hub);
+    if (first) inApp(`echo more >> ${PROJECTS}/${depot}/${depot}.txt`);
+    const second = first && await happens("تغييرٌ جديد", () => cdp.evaluate(`document.querySelector('${step}')?.innerText === 'إيداع'`), 30000) && await commit("ثانٍ");
+    ok(second && await arrived("دفع إيداع واحد", sent), `والزرُّ نفسُه ينشر ثمّ يدفع، ويصل الإيداعان الخادمَ (${(await bar()).replace(/\s+/g, " ")})`);
+    await cdp.evaluate("delete navigator.onLine");
+    await press("rawKeyDown", { modifiers: 2, key: "b", code: "KeyB", windowsVirtualKeyCode: 66 });
+
     // [T402] التصديرُ من شاشة النظام نفسِها إلى ملفّات الهاتف. ويُقرأ ما كُتب هناك، ثمّ يُحذف وحدَه.
     const zips = () => adb(["shell", "find /sdcard/ -name '*.zip' 2>/dev/null"], { allowFail: true }).split(/\r?\n/).filter(Boolean);
     const had = zips();
@@ -526,7 +571,7 @@ s.listen(0, "127.0.0.1", () => spawn("git", ["ls-remote", "http://127.0.0.1:" + 
     ok(!/kept-/.test(await cdp.evaluate("localStorage.getItem('secrets.provider') ?? 'kept-'")), "ومحفوظٌ مُعمًّى");
   } finally {
     inApp(`rm -f ${KEPT} ${PROJECTS}/${loop} ${PROJECTS}/${broken} ${PROJECTS}/loop-${pid}.py; rm -rf ${fresh} files/home/smoke-${pid}.js.d`);
-    inApp(`rm -rf ${PROJECTS}/tools-${pid} files/home/tools-${pid}.txt ${KEEPER} files/home/secret-${pid}.txt`);
+    inApp(`rm -rf ${PROJECTS}/0-git-${pid} ${PROJECTS}/0-a-git-${pid} ${PROJECTS}/tools-${pid} files/home/tools-${pid}.txt ${KEEPER} files/home/secret-${pid}.txt files/home/remote-${pid}.git`);
     if (SHOT) writeFileSync(SHOT, adb(["exec-out", "screencap", "-p"], { binary: true, allowFail: true }) ?? "");
     cdp?.close();
     for (const p of [port, door]) adb(["forward", "--remove", `tcp:${p}`], { allowFail: true });

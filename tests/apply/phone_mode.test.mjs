@@ -91,12 +91,14 @@ test('خارجَ الوضع لا يمسّ السجلَّ', () => {
 	assert.equal(registry.events, 0);
 });
 
-test('الافتراضاتُ المعتمدة وحدَها: خطُّ المحرّر 13 والطرفيّةُ بحجمه، وشاشةُ المحرّر [T362]، وشريطُ النشاط مخفيٌّ للتنقّل السفليّ [T399]، وآخرُ سطرٍ وسطرُ المؤشّر فوق زرّ التشغيل [T365]', () =>
+test('الافتراضاتُ المعتمدة وحدَها: خطُّ المحرّر 13 والطرفيّةُ بحجمه، وشاشةُ المحرّر [T362]، وشريطُ النشاط مخفيٌّ للتنقّل السفليّ [T399]، وآخرُ سطرٍ وسطرُ المؤشّر فوق زرّ التشغيل [T365]، وشاشةُ التغييرات [T367]', () =>
 	assert.deepEqual(PHONE_DEFAULTS, {
 		'editor.fontSize': 13, 'terminal.integrated.fontSize': 13,
 		'editor.wordWrap': 'on', 'editor.wrappingIndent': 'indent', 'workbench.editor.showTabs': 'single', 'editor.glyphMargin': false, 'editor.folding': false,
 		'editor.minimap.enabled': false,
 		'workbench.layoutControl.enabled': false,
+		'scm.showActionButton': false, 'scm.alwaysShowActions': true, 'git.showInlineOpenFileAction': false, 'git.enableSmartCommit': true,
+		'git.useEditorAsCommitInput': false, 'git.confirmSync': false, 'git.openAfterClone': 'always', 'diffEditor.hideUnchangedRegions.enabled': true,
 		'workbench.editor.useModal': 'off', 'extensions.allowOpenInModalEditor': false, 'workbench.panel.opensMaximized': 'always',
 		'workbench.activityBar.location': 'hidden',
 		'editor.padding.bottom': 80, 'editor.cursorSurroundingLines': 3,

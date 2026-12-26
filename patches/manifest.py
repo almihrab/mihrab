@@ -543,6 +543,9 @@ REFERENCE_FILES = [
     "src/vs/workbench/contrib/files/browser/explorerService.ts",
     # ‏ويقيس منه أنّ «استعادة» بعد «النسخ السابقة…» على الهاتف أمرٌ في المنبع يجد النسخةَ بمعرّفها [T401].
     "src/vs/workbench/contrib/localHistory/browser/localHistoryCommands.ts",
+    # ‏ومنهما كذلك إعداداتُ شاشة التغييرات على الهاتف [T367].
+    "src/vs/editor/common/config/editorConfigurationSchema.ts",
+    "src/vs/workbench/contrib/scm/browser/scm.contribution.ts",
 ]
 
 # ‏**إعداداتُ المنبع الموسومة usesOnlineServices** [NET-SETTINGS]: لكلّ ملفٍّ ما يعرّفه منها، (المفتاحُ كما يُكتب في الملفّ،
@@ -1222,6 +1225,19 @@ UPSTREAM_CONTRACTS += [
      "\t\t\t// not inside a .code-workspace and web\n"
      "\t\t\tContextKeyExpr.and(WorkbenchStateContext.notEqualsTo('workspace'), IsWebContext)\n",
      "كتلةُ الزرّ في المستكشف الفارغ تظهر في المتصفّح [T417]"),
+]
+# ── الزرُّ المستعار [T367] (‏patches/core/mihrabCommit.ts، ‏commandName): أمرٌ له وسائطُ يصل من إضافة Git باسمٍ يبدأ بـ‏__vsc، واسمُه
+# الحقُّ أوّلُ وسائطه ومعه رقم. فإن تغيّرت إحدى الصيغتين في المنبع لم يُعرض النشرُ ولا الدفعُ على الهاتف، والبناءُ أخضر.
+UPSTREAM_CONTRACTS += [
+    ("src/vs/workbench/api/common/extHostCommands.ts",
+     "\treadonly delegatingCommandId: string = `__vsc${generateUuid()}`;",
+     "الأمرُ ذو الوسائط يصل باسمٍ مستعارٍ يبدأ بـ‏__vsc [T367]"),
+    ("src/vs/workbench/api/common/extHostCommands.ts",
+     "\t\t\tconst id = `${command.command} /${++this._cachIdPool}`;\n",
+     "واسمُه الحقُّ قبل « /رقم» [T367]"),
+    ("src/vs/workbench/api/common/extHostCommands.ts",
+     "\t\t\tresult.id = this.delegatingCommandId;\n\t\t\tresult.arguments = [id];\n",
+     "وهو أوّلُ وسائطه [T367]"),
 ]
 # ‏يقرؤه L0 (‏_type_acquisition_default) من اللقطة: تعريفُ المفتاحين ونطاقُهما؛ ليس ملفَّ عقد.
 REFERENCE_FILES.append("extensions/typescript-language-features/package.json")

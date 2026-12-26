@@ -1,0 +1,382 @@
+[
+  {
+    "id": "t367-borrowed-name",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabCommitBar_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabCommitBar_ts",
+    "file": "patches/core/mihrabCommitBar.ts",
+    "old": "command = button ? commandName(button.command.id, button.command.arguments) : '';",
+    "new": "command = button ? button.command.id : '';",
+    "expect": "باسمه المستعار",
+    "why": "[T367] من أودع لا يُعرض عليه النشرُ ولا الدفع أبدًا: وقع على المحاكي 2026-12-27."
+  },
+  {
+    "id": "t367-button-takes-focus",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabCommitBar_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabCommitBar_ts",
+    "file": "patches/core/mihrabCommitBar.ts",
+    "old": "e => e.preventDefault()",
+    "new": "() => { }",
+    "expect": "قبل اللمسة",
+    "why": "[T367] تُغلق لوحةُ المفاتيح فيتحرّك الزرّ."
+  },
+  {
+    "id": "t367-commit-pushes",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabCommitBar_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabCommitBar_ts",
+    "file": "patches/core/mihrabCommitBar.ts",
+    "old": "? 'mihrab.phoneGit.commit' :",
+    "new": "? 'mihrab.phoneGit.sync' :",
+    "expect": "من يريد الإيداع",
+    "why": "[T367] زرُّ الإيداع يدفع."
+  },
+  {
+    "id": "t367-covers-below",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabCommitBar_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabCommitBar_ts",
+    "file": "patches/core/mihrabCommitBar.ts",
+    "old": "`${others}px`",
+    "new": "'0px'",
+    "expect": "شريطًا تحته",
+    "why": "[T367] يغطّي التنقّلَ السفليّ."
+  },
+  {
+    "id": "t367-covers-list",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabCommitBar_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabCommitBar_ts",
+    "file": "patches/core/mihrabCommitBar.ts",
+    "old": "others + this.bar.offsetHeight",
+    "new": "others",
+    "expect": "آخرَ القائمة",
+    "why": "[T367] آخرُ ملفٍّ تحت الشريط."
+  },
+  {
+    "id": "t367-desktop-listeners",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabCommitBar_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabCommitBar_ts",
+    "file": "patches/core/mihrabCommitBar.ts",
+    "old": "\t\tif (!isMobile) {\n\t\t\treturn;\n\t\t}\n",
+    "new": "",
+    "expect": "على الحاسوب",
+    "why": "[T367] يعمل على الحاسوب."
+  },
+  {
+    "id": "t367-done-stays",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabCommitBar_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabCommitBar_ts",
+    "file": "patches/core/mihrabCommitBar.ts",
+    "old": "{ ...this.done, changes };",
+    "new": "this.done;",
+    "expect": "فوق تعديلٍ جديد",
+    "why": "[T367] من أودع ثلاثةَ ملفّاتٍ ثمّ عدّل ثلاثةً يقرأ أنّها أُودعت."
+  },
+  {
+    "id": "t367-double-tap",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabCommitBar_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabCommitBar_ts",
+    "file": "patches/core/mihrabCommitBar.ts",
+    "old": "this.doing || !this.tap.allowed(performance.now())",
+    "new": "this.doing",
+    "expect": "تدفعان",
+    "why": "[T367] لمستان تودعان وتدفعان."
+  },
+  {
+    "id": "t367-early-field",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabCommitBar_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabCommitBar_ts",
+    "file": "patches/core/mihrabCommitBar.ts",
+    "old": "\t\t\tthis.hideInput(repository);\n",
+    "new": "",
+    "expect": "كان قبله",
+    "why": "[T367] مستودعٌ اكتُشف قبل الشريط يبقى حقلُه."
+  },
+  {
+    "id": "t367-every-screen",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabCommitBar_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabCommitBar_ts",
+    "file": "patches/core/mihrabCommitBar.ts",
+    "old": " && this.panes.getActivePaneComposite(ViewContainerLocation.Sidebar)?.getId() === VIEWLET_ID",
+    "new": "",
+    "expect": "في غير «التغييرات»",
+    "why": "[T367] يظهر فوق المستكشف."
+  },
+  {
+    "id": "t367-false-done",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabCommitBar_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabCommitBar_ts",
+    "file": "patches/core/mihrabCommitBar.ts",
+    "old": "\t\t\t\treturn; // قالت الإضافةُ لماذا، أو ألغى صاحبُه",
+    "new": "",
+    "expect": "وما أُودع",
+    "why": "[T367] يقول «أُودع» بعد فشل."
+  },
+  {
+    "id": "t367-first-repository",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabCommitBar_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabCommitBar_ts",
+    "file": "patches/core/mihrabCommitBar.ts",
+    "old": "repository = file && this.scmService.getRepository(file);",
+    "new": "repository = file && [...this.scmService.repositories][0];",
+    "expect": "يختار غيرَ مستودع الملفّ",
+    "why": "[T367] يُختار أوّلُ مستودعٍ لا مستودعُ الملفّ."
+  },
+  {
+    "id": "t367-hidden-by-owner",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabCommitBar_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabCommitBar_ts",
+    "file": "patches/core/mihrabCommitBar.ts",
+    "old": "!phone && this.hidden.delete(input)",
+    "new": "!phone",
+    "expect": "أخفاه صاحبُه",
+    "why": "[T367] حقلٌ أُخفي بإعدادٍ يظهر على الجهاز اللوحيّ."
+  },
+  {
+    "id": "t367-late-repository",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabCommitBar_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabCommitBar_ts",
+    "file": "patches/core/mihrabCommitBar.ts",
+    "old": "\t\t\tif (added === this.opened) {\n\t\t\t\tthis.choose = 'always';\n\t\t\t} else if (",
+    "new": "\t\t\tif (",
+    "expect": "يبدّل المستودعَ تحت من يكتب",
+    "why": "[T367] مستودعٌ اكتُشف بعد فتح ملفّه لا يُختار."
+  },
+  {
+    "id": "t367-meaning-unknown",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabCommitBar_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabCommitBar_ts",
+    "file": "patches/core/mihrabCommitBar.ts",
+    "old": "\t\tthis.tap.means(now.step, performance.now());\n",
+    "new": "",
+    "expect": "معنى زرّه",
+    "why": "[T367] لمسةٌ تقع على زرٍّ تغيّر معناه."
+  },
+  {
+    "id": "t367-message-hidden",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabCommitBar_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabCommitBar_ts",
+    "file": "patches/core/mihrabCommitBar.ts",
+    "old": "\t\t\tthis.field.value = repository.input.value;",
+    "new": "",
+    "expect": "كُتب من قبل",
+    "why": "[T367] يختفي ما كُتب."
+  },
+  {
+    "id": "t367-message-not-sent",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabCommitBar_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabCommitBar_ts",
+    "file": "patches/core/mihrabCommitBar.ts",
+    "old": "\t\t\tthis.repository?.input.setValue(this.field.value, true);\n",
+    "new": "",
+    "expect": "إلى إضافة git",
+    "why": "[T367] يُودع بلا ما كُتب."
+  },
+  {
+    "id": "t367-middle-field",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabCommitBar_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabCommitBar_ts",
+    "file": "patches/core/mihrabCommitBar.ts",
+    "old": "\t\t\tthis.hideInput(added); // قبل أن يرسمه المنبع: يؤجّل رسمَه، وإن أُخفيت حقولٌ معًا لم يُعَد رسمُ أوسطِها\n",
+    "new": "",
+    "expect": "من عدّةِ مستودعات",
+    "why": "[T367] ثلاثةُ مستودعات: حقلُ الأوسط الإنجليزيُّ باقٍ في القائمة."
+  },
+  {
+    "id": "t367-missing-ignored",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabCommitBar_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabCommitBar_ts",
+    "file": "patches/core/mihrabCommitBar.ts",
+    "old": "\t\tif (now.missing) {\n\t\t\tstatus",
+    "new": "\t\tif (now.busy) {\n\t\t\tstatus",
+    "expect": "وفي الطلب نقص",
+    "why": "[T367] يُودع بلا وصف."
+  },
+  {
+    "id": "t367-name-reversed",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabCommitBar_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabCommitBar_ts",
+    "file": "patches/core/mihrabCommitBar.ts",
+    "old": "\\u2068${basename(several)}\\u2069",
+    "new": "${basename(several)}",
+    "expect": "يعكس اسمَ مشروعٍ",
+    "why": "[T367] «0-pub» يُقرأ «pub-0»: شوهد على المحاكي 2026-12-27."
+  },
+  {
+    "id": "t367-never-ends",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabCommitBar_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabCommitBar_ts",
+    "file": "patches/core/mihrabCommitBar.ts",
+    "old": " || !of('index', 'workingTree') && command === 'git.commit' && of('untracked') > 0 }",
+    "new": " }",
+    "expect": "ولا شيءَ يعمل",
+    "why": "[T367] ملفّاتٌ جديدةٌ وحدَها والزرُّ لا يُلمس أبدًا."
+  },
+  {
+    "id": "t367-new-project-hidden",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabCommitBar_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabCommitBar_ts",
+    "file": "patches/core/mihrabCommitBar.ts",
+    "old": "\t\t\tthis.scmViewService.toggleVisibility(opened, true);\n",
+    "new": "",
+    "expect": "يُخفي مشروعَ الملفّ",
+    "why": "[T367] مشروعٌ أُنشئ بعد الجلسة السابقة لا يظهر في «التغييرات»، والمختارُ غيرُه."
+  },
+  {
+    "id": "t367-no-focus",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabCommitBar_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabCommitBar_ts",
+    "file": "patches/core/mihrabCommitBar.ts",
+    "old": "\t\t\t\tthis.field.focus();",
+    "new": "",
+    "expect": "إلى الحقل",
+    "why": "[T367] يُقال ما ينقص ولا يُنقل إليه."
+  },
+  {
+    "id": "t367-offline-forever",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabCommitBar_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabCommitBar_ts",
+    "file": "patches/core/mihrabCommitBar.ts",
+    "old": "['online', 'offline']",
+    "new": "['offline']",
+    "expect": "حين تعود الشبكة",
+    "why": "[T367] يبقى «دفع» خافتًا والشبكةُ عادت."
+  },
+  {
+    "id": "t367-open-file-ignored",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabCommitBar_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabCommitBar_ts",
+    "file": "patches/core/mihrabCommitBar.ts",
+    "old": "this.scmViewService.activeRepository.get()?.repository, this",
+    "new": "this",
+    "expect": "لا يبدأ بمستودع الملفّ المفتوح",
+    "why": "[T367] مشروعان في مجلّدٍ واحد: يودع في غير الذي يُكتب فيه."
+  },
+  {
+    "id": "t367-projects-repo",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabCommitBar_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabCommitBar_ts",
+    "file": "patches/core/mihrabCommitBar.ts",
+    "old": ", `${this.home}/projects`",
+    "new": "",
+    "expect": "لكلّ المشاريع",
+    "why": "[T367] مستودعٌ واحدٌ لكلّ المشاريع."
+  },
+  {
+    "id": "t367-redrawn",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabCommitBar_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabCommitBar_ts",
+    "file": "patches/core/mihrabCommitBar.ts",
+    "old": "\t\tif (drawn === this.drawn) {\n\t\t\treturn; // لا يُعاد",
+    "new": "\t\tif (!drawn) {\n\t\t\treturn; // لا يُعاد",
+    "expect": "تحت الإصبع",
+    "why": "[T367] تضيع اللمسة."
+  },
+  {
+    "id": "t367-renamed",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabCommitBar_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabCommitBar_ts",
+    "file": "patches/core/mihrabCommitBar.ts",
+    "old": "'workbench.contrib.mihrabCommitBar'",
+    "new": "'workbench.contrib.mihrabCommits'",
+    "expect": "‏L2 يبحث",
+    "why": "[T367] فحصُ الحزمة يبحث عن اسمٍ قديم."
+  },
+  {
+    "id": "t367-says-pushed",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabCommitBar_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabCommitBar_ts",
+    "file": "patches/core/mihrabCommitBar.ts",
+    "old": "synced(now.step, title)",
+    "new": "synced('sync', title)",
+    "expect": "يقول غيرَ ما فعل",
+    "why": "[T367] من نشر أوّلَ مرّةٍ يقرأ أنّه دفع وسحب."
+  },
+  {
+    "id": "t367-stays-reserved",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabCommitBar_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabCommitBar_ts",
+    "file": "patches/core/mihrabCommitBar.ts",
+    "old": "\t\t\treservePhoneBar(this.layoutService, OWNER, 0);\n",
+    "new": "",
+    "expect": "محجوزًا",
+    "why": "[T367] فراغٌ أسفل المحرّر بعد غيابه."
+  },
+  {
+    "id": "t367-stuck",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabCommitBar_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabCommitBar_ts",
+    "file": "patches/core/mihrabCommitBar.ts",
+    "old": "\t\t\tthis.doing = undefined;\n",
+    "new": "",
+    "expect": "بعد الفشل",
+    "why": "[T367] زرٌّ معطَّلٌ إلى الأبد."
+  },
+  {
+    "id": "t367-switched-while-typing",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabCommitBar_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabCommitBar_ts",
+    "file": "patches/core/mihrabCommitBar.ts",
+    "old": "this.choose ??= 'hidden';",
+    "new": "this.choose = 'always';",
+    "expect": "يبدّل المستودعَ تحت من يكتب",
+    "why": "[T367] من اختار مشروعًا وكتب وصفَه ثمّ اكتُشف غيرُه أودع في مشروعٍ آخر."
+  },
+  {
+    "id": "t367-told-stays",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabCommitBar_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabCommitBar_ts",
+    "file": "patches/core/mihrabCommitBar.ts",
+    "old": "this.told !== now.missing",
+    "new": "this.told",
+    "expect": "وهو ما زال ناقصًا",
+    "why": "[T367] يُمحى السببُ فور قوله."
+  },
+  {
+    "id": "t367-trust-hidden",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabCommitBar_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabCommitBar_ts",
+    "file": "patches/core/mihrabCommitBar.ts",
+    "old": "'git.unsafeRepositoryCount', ",
+    "new": "",
+    "expect": "سؤال الثقة",
+    "why": "[T367] يخفي سؤالَ الثقة."
+  },
+  {
+    "id": "t367-two-fields",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabCommitBar_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabCommitBar_ts",
+    "file": "patches/core/mihrabCommitBar.ts",
+    "old": "\t\t\tinput.visible = false;",
+    "new": "\t\t\tinput.visible = true;",
+    "expect": "في موضعين",
+    "why": "[T367] حقلان للوصف."
+  },
+  {
+    "id": "t367-typing-shortcuts",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabCommitBar_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabCommitBar_ts",
+    "file": "patches/core/mihrabCommitBar.ts",
+    "old": "e => e.stopPropagation()",
+    "new": "() => { }",
+    "expect": "اختصاراتِ المنضدة",
+    "why": "[T367] كتابةٌ تشغّل اختصارًا."
+  },
+  {
+    "id": "t367-wrong-repository",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabCommitBar_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabCommitBar_ts",
+    "file": "patches/core/mihrabCommitBar.ts",
+    "old": "of.id === r?.id",
+    "new": "of === r",
+    "expect": "في غير مستودع الملفّ المفتوح",
+    "why": "[T367] في مجلّد المشاريع مستودعان: يودع في أوّلهما والمفتوحُ من الآخر."
+  },
+  {
+    "id": "t367-contract-dropped",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabCommitBar_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabCommitBar_ts",
+    "file": "patches/manifest.py",
+    "old": "\"واسمُه الحقُّ قبل « /رقم» [T367]\"",
+    "new": "\"واسمُه الحقُّ قبل « /رقم»\"",
+    "expect": "بلا عقودها الثلاثة",
+    "why": "[T367] تتغيّر صيغةُ الاسم في ترقية المنبع فيختفي النشرُ والدفع من الهاتف، وL1 أخضر."
+  }
+]

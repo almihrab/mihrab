@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """فحصُ `build/patch_phone_mode.py` [PHN-01 · T391]: المُرقِّعُ على لقطة L1.
 والوصلُ بالمنضدة في `patches/core/mihrabPhoneMode_ts.py` و`mihrabPhoneShell_ts.py` و`mihrabKeyRow_ts.py` و`mihrabSelectionStrip_ts.py`
-و`mihrabRunView_ts.py` و`mihrabRunner_ts.py` و`mihrabPhoneFiles_ts.py`، والمنطقُ نفسُه يقيسه `tests/apply/phone_mode.test.mjs` و`phone_shell.test.mjs` و`phone_keys.test.mjs`
-و`phone_selection.test.mjs` و`phone_run.test.mjs` و`phone_trace.test.mjs` و`phone_export.test.mjs`.
+و`mihrabRunView_ts.py` و`mihrabRunner_ts.py` و`mihrabPhoneFiles_ts.py` و`mihrabCommitBar_ts.py`، والمنطقُ نفسُه يقيسه `tests/apply/phone_mode.test.mjs` و`phone_shell.test.mjs` و`phone_keys.test.mjs`
+و`phone_selection.test.mjs` و`phone_run.test.mjs` و`phone_trace.test.mjs` و`phone_export.test.mjs` و`phone_commit.test.mjs`.
 
 يكتشفه L0 (‏`_discover`) بلا سطرِ استيراد.
 تشغيلُه وحدَه: ‏`python tests/static/lint_patchers.py --module build.patch_phone_mode` (نحو ثانية).
@@ -21,13 +21,14 @@ _HTML = "src/vs/code/browser/workbench/workbench.html"
 _MENU = "src/vs/base/browser/ui/contextview/contextview.ts"
 _PART = "src/vs/workbench/browser/parts/editor/editorPart.ts"
 _SNAP = "tests/apply/snapshot/"
+_SCM = "src/vs/workbench/contrib/scm/browser/scmViewPane.ts"
 _LAYOUT = "src/vs/workbench/browser/layout.ts"
 _EXPLORER = "src/vs/workbench/contrib/files/browser/views/explorerViewer.ts"
 _MODERN_UI = "src/vs/workbench/contrib/modernUI/browser/modernUI.contribution.ts"
 _FILE_MENU = "src/vs/workbench/contrib/files/browser/fileActions.contribution.ts"
 _FILE_ACTIONS = "src/vs/workbench/contrib/files/browser/fileActions.ts"
-# ملفّان يغيّرهما VSCodium قبلنا (‏FONT من رقعة الخطّ)، فيُرقَّعان كما يبنيهما البناءُ لا كما في اللقطة النقيّة [T401].
-_VSCODIUM = (_EXPLORER, _MODERN_UI)
+# ملفّاتٌ يغيّرها VSCodium قبلنا (‏FONT من رقعة الخطّ)، فتُرقَّع كما يبنيها البناءُ لا كما في اللقطة النقيّة [T401].
+_VSCODIUM = (_EXPLORER, _MODERN_UI, _SCM)
 _NEW = {n: "src/vs/workbench/browser/" + n for n in (
     "mihrabPhone.ts", "mihrabPhoneMode.ts", "mihrabShell.ts", "mihrabPhoneShell.ts", "mihrabPhoneBar.ts", "mihrabKeys.ts", "mihrabKeyRow.ts",
     "mihrabNav.ts", "mihrabPhoneNav.ts", "mihrabSheet.ts", "mihrabHoverSheet.ts", "mihrabSelection.ts", "mihrabSelectionStrip.ts")}
@@ -35,6 +36,8 @@ _NEW.update({n: "src/vs/workbench/contrib/mihrabRun/browser/" + n for n in ("mih
 _NEW["mihrabPhoneFiles.ts"] = "src/vs/workbench/contrib/mihrabPhoneFiles/browser/mihrabPhoneFiles.ts"
 _NEW["mihrabPhoneRows.ts"] = "src/vs/workbench/browser/mihrabPhoneRows.ts"
 _NEW["mihrabExport.ts"] = "src/vs/workbench/contrib/mihrabExport/browser/mihrabExport.ts"
+_NEW.update({n: "src/vs/workbench/contrib/mihrabCommit/browser/" + n for n in ("mihrabCommit.ts", "mihrabCommitBar.ts")})
+_NEW["mihrabCommitBar.css"] = "src/vs/workbench/contrib/mihrabCommit/browser/media/mihrabCommitBar.css"
 _NEW["mihrabRunView.css"] = "src/vs/workbench/contrib/mihrabRun/browser/media/mihrabRunView.css"
 _NEW["mihrabPhone.css"] = "src/vs/workbench/browser/media/mihrabPhone.css"
 _NEW["mihrabKeyRow.css"] = "src/vs/workbench/browser/media/mihrabKeyRow.css"
@@ -47,6 +50,7 @@ _PHONE_CLASS = re.compile(r"^export const PHONE_CLASS = '([^']+)';$", re.M)
 _EDITS = {
     _MAIN: ("//#region --- workbench contributions", (
         (r"import '\./contrib/mihrabPhoneFiles/browser/mihrabPhoneFiles\.js';\n", "", "مدخلُ المتصفّح لا يستورد ملفّاتِ الهاتف [T401]"),
+        (r"import '\./contrib/mihrabCommit/browser/mihrabCommitBar\.js';\n", "", "مدخلُ المتصفّح لا يستورد شريطَ الإيداع [T367]"),
         (r"import '\./contrib/mihrabRun/browser/mihrabRunView\.js';\n", "", "مدخلُ المتصفّح لا يستورد زرَّ التشغيل [T365]"),
         (r"import '\./contrib/mihrabExport/browser/mihrabExport\.js';\n", "", "مدخلُ المتصفّح لا يستورد تصديرَ المشروع [T402]"),
         (r"import '\./browser/mihrabSelectionStrip\.js';\n", "", "مدخلُ المتصفّح لا يستورد شريطَ التحديد [T398]"),
@@ -64,6 +68,10 @@ _EDITS = {
          "شريطُ المحادثة يفتح أوّلَ مرّةٍ على الهاتف فيختفي المحرّر [T363]"),
         (r"(?<=this\.workbenchGrid\.layout\(this\._mainContainerDimension\.width, this\._mainContainerDimension\.height) - phoneBarHeight\(\)(?=\);)", "",
          "صفُّ المفاتيح يغطّي آخرَ المحرّر [T363]"))),
+    _SCM: ("asCSSUrl } from '../../../../base/browser/cssValue.js'", (
+        (r"import \{ mainWindow \} from '\.\./\.\./\.\./\.\./base/browser/window\.js';\nimport \{ isMobile \} from '\.\./\.\./\.\./\.\./base/common/platform\.js';\nimport \{ isPhone \} from '\.\./\.\./\.\./browser/mihrabPhone\.js';\n",
+         "", "لا يستورد ما يستعمله [T367]"),
+        (r"(?<=\} else \{\n\t\t\treturn )isPhone\(isMobile, mainWindow\.screen\) \? 48 : (?=FONT\.sidebarSize22;)", "", "صفُّ «التغييرات» دون ارتفاع الإصبع [T367]"))),
     _HTML: ("user-scalable=no", (
         (r'(?<=user-scalable=no), interactive-widget=resizes-content(?=">)', "", "لوحةُ المفاتيح تغطّي آخرَ الصفحة [T345]"),
         (r"(?<=globalThis\._VSCODE_FILE_ROOT = baseUrl \+ '/out/';\n)\t\tglobalThis\._VSCODE_NLS_LANGUAGE = 'ar';\n", "", "الصفحةُ لا تعلن لغتَها، فرسائلُ Git إنجليزيّة [T636]"),

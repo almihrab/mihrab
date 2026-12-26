@@ -28,6 +28,9 @@ _REGISTRIES = (
     _SNAP + "src/vs/workbench/contrib/terminal/common/terminalConfiguration.ts",
     _EXTENSIONS,
     _FILES,
+    _SNAP + "src/vs/editor/common/config/editorConfigurationSchema.ts",
+    _SNAP + "src/vs/workbench/contrib/scm/browser/scm.contribution.ts",
+    _SNAP + "extensions/git/package.json",  # إعداداتُ شاشة التغييرات [T367]
 )
 _CONSTANTS = (
     _SNAP + "src/vs/workbench/services/layout/browser/layoutService.ts",
@@ -178,10 +181,10 @@ def phone_defaults(src=None):
 
 
 def setting_registered(registries, constants, key):
-    """أيسجّل أحدُ ملفّات التسجيل المفتاحَ (‏'key': {) أو ثابتًا يساويه (‏[Ns.NAME]: {)؟"""
+    """أيسجّل أحدُ ملفّات التسجيل المفتاحَ (‏'key': {، وفي package.json بمزدوجتين) أو ثابتًا يساويه (‏[Ns.NAME]: {)؟"""
     names = [n for c in constants for n in re.findall(r"^\s*(\w+) = '" + re.escape(key) + r"',?$", c, re.M)]
     for r in registries:
-        if re.search(r"^\s*'" + re.escape(key) + r"': \{", r, re.M):
+        if re.search(r"^\s*(['\"])" + re.escape(key) + r"\1: \{", r, re.M):
             return True
         if any(re.search(r"^\s*\[\w+\." + re.escape(n) + r"\]: \{", r, re.M) for n in names):
             return True

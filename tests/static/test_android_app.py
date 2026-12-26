@@ -238,7 +238,7 @@ report('.redirectOutput(ProcessBuilder.Redirect.appendTo(new File(root, "server.
 package = re.search(r'<manifest [^>]*package="([^"]+)"', manifest)[1]
 report(package.endswith(".preview"), "اسمُ الحزمة تجريبيّ: لم يُنشر التطبيقُ بعد", package)
 asked = sorted(e.get("{http://schemas.android.com/apk/res/android}name", "").removeprefix("android.permission.") for e in ElementTree.fromstring(manifest) if e.tag.startswith("uses-permission"))
-report(asked == ["FOREGROUND_SERVICE", "FOREGROUND_SERVICE_SPECIAL_USE", "INTERNET", "POST_NOTIFICATIONS"], "الأذوناتُ هذه لا غيرُها: زيادتُها قرارٌ يراه المستخدم")
+report(asked == ["ACCESS_NETWORK_STATE", "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_SPECIAL_USE", "INTERNET", "POST_NOTIFICATIONS"], "الأذوناتُ هذه لا غيرُها: زيادتُها قرارٌ يراه المستخدم")
 report(re.search(r'<service android:name="dev\.mihrab\.android\.ServerService" android:exported="false"', manifest) and 'android:allowBackup="false"' in manifest,
        "الخدمةُ لا يناديها تطبيقٌ آخر، ولا يُنسخ رمزُ الخادم احتياطيًّا")
 net = read("res/xml/net.xml")
@@ -375,6 +375,13 @@ report("ariaLabel === \"اذهب إلى الخطأ: NameError: name 'missing' is
 report("await cdp.evaluate(FEEL);\n      adb([\"shell\", \"input\", \"swipe\"," in smoke and "if (hold < 500 && ms >= 500) {" in smoke and "if (again) await touch(selector, hold, root, up, false);" in smoke,
        "ولمسةٌ أطالها الجهازُ تُعاد مرّةً واحدةً ويُقال، وما لم يصل لا يُعاد")
 report("() => secret() === `kept-${pid}`" in smoke and "/secret-${pid}.txt`); killServer(); anew = await editor(" in smoke and "ok(anew && await happens(\"السرُّ بعد إعادة الفتح\"," in smoke and "ok(!/kept-/.test(await cdp.evaluate(" in smoke and "localStorage.getItem('secrets.provider')" in smoke, "المُجرِّبُ يقيس أنّ سرًّا حُفظ يُقرأ بعد إعادة الفتح، ومُعمًّى في التخزين")
+report("""ok(offered && await happens("حقلُ المنبع", () => cdp.evaluate("!document.querySelector('.scm-view .scm-input')"), 5000),""" in smoke,
+       "المُجرِّبُ يقيس ألّا حقلَ آخرَ للوصف في قائمة التغييرات")
+report("ok(saved && /^[0-9a-f]{40}$/m.test(inApp(`cat ${git}/refs/heads/main " in smoke and 'await happens("عرضُ النشر", async () => (await bar()).includes("انشر على GitHub")),' in smoke and "ok(least >= 48," in smoke and ".placeholder.includes('${depot}') &&" in smoke and "for (const at of [`0-a-git-${pid}`, depot])" in smoke,
+       "المُجرِّبُ يقيس أنّ الإيداعَ من شاشة التغييرات صار في Git، وأنّ ما يُلمس فيها بارتفاع الإصبع")
+report("() => tip(hub) !== before && tip(hub) === tip(git), 30000);" in smoke and 'await arrived("انشر على GitHub", "")' in smoke and 'ok(second && await arrived("دفع إيداع واحد", sent),' in smoke,
+       "المُجرِّبُ يقيس أنّ زرَّ النشر ثمّ زرَّ الدفع أوصلا الإيداعَ إلى الخادم، لا أنّ الشريطَ قال ذلك")
+report('includes("Active default network: none");\n    ok(online === !cut,' in smoke and 'includes("والدفع ينتظر الشبكة"), 5000) && !tip(hub),' in smoke, "المُجرِّبُ يقيس أنّ الصفحةَ تعرف حالَ شبكة الهاتف، وأنّ الدفعَ ينتظرها")
 report("if (s.phone && !kept) ok(!await chat()," in smoke, "المُجرِّبُ يقيس أنّ المحادثةَ مغلقةٌ أوّلَ فتحٍ على الهاتف")
 report("""ok(await happens("حالةُ الامتداد", async () => (await cdp.evaluate(state)).includes('"mihrab.sessions"')),""" in smoke, "المُجرِّبُ يقيس أنّ إضافةَ محراب تعمل بمدخل الخادم [T651]")
 report("now.length === 1 && now[0].id === left" in smoke and "const left = at;" in smoke, "العودةُ إلى التطبيق تُقاس بصفحةٍ واحدةٍ هي التي تُركت")

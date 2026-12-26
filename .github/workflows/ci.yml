@@ -139,6 +139,9 @@ jobs:
       # ‏[PHN-01 · T403] الخطأُ من ناتج البرنامج: ‏patches/core/mihrabTrace.ts كما هو، على أثرٍ حقيقيٍّ محفوظ.
       - name: L1 — الخطأُ من ناتج البرنامج
         run: node --experimental-strip-types tests/apply/phone_trace.test.mjs
+      # ‏[PHN-01 · T367] شريطُ الإيداع على الهاتف: ‏patches/core/mihrabCommit.ts كما هو.
+      - name: L1 — شريطُ الإيداع على الهاتف
+        run: node --experimental-strip-types tests/apply/phone_commit.test.mjs
       # ‏[PHN-01 · T402] تصديرُ المشروع: يصرّف ‏android/src/…/Export.java بـJDK الآلة، ويقرأ ما كتبه.
       - name: L1 — تصديرُ المشروع من تطبيق أندرويد
         run: node --experimental-strip-types tests/apply/phone_export.test.mjs

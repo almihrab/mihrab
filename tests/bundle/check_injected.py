@@ -2784,6 +2784,8 @@ _NAV_ID = '"workbench.contrib.mihrabPhoneNav"'
 _STRIP_ID = '"workbench.contrib.mihrabSelectionStrip"'
 # وزرُّ التشغيل [T365]: معه حيث كان.
 _RUN_ID = '"workbench.contrib.mihrabRunView"'
+# وشريطُ الإيداع [T367]: معه حيث كان.
+_COMMIT_ID = '"workbench.contrib.mihrabCommitBar"'
 # وتصديرُ المشروع من تطبيق أندرويد [T402]: معه حيث كان.
 _EXPORT_ID = '"workbench.contrib.mihrabExport"'
 _BAR_ROOM = re.compile(r"\.workbenchGrid\.layout\(this\._mainContainerDimension\.width,this\._mainContainerDimension\.height-[\w$]+\(\)\)")
@@ -2815,6 +2817,8 @@ def _phone_mode_web_only():
         assert got == want, f"شريطُ التحديد في {os.path.basename(path)} ×{got} لا ×{want} [T398]"
         got = text.count(_RUN_ID)
         assert got == want, f"زرُّ التشغيل في {os.path.basename(path)} ×{got} لا ×{want} [T365]"
+        got = text.count(_COMMIT_ID)
+        assert got == want, f"شريطُ الإيداع في {os.path.basename(path)} ×{got} لا ×{want} [T367]"
         got = text.count(_EXPORT_ID)
         assert got == want, f"تصديرُ المشروع في {os.path.basename(path)} ×{got} لا ×{want} [T402]"
         assert not want or _BAR_ROOM.search(text), f"{os.path.basename(path)}: المنضدةُ لا تترك مكانًا لصفّ المفاتيح، فيغطّي آخرَ المحرّر [T363]"

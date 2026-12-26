@@ -1,0 +1,122 @@
+[
+  {
+    "id": "t367-any-argument",
+    "guardFile": "tests/apply/phone_commit.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_commit.test.mjs",
+    "file": "patches/core/mihrabCommit.ts",
+    "old": "id.startsWith('__vsc') && ",
+    "new": "",
+    "expect": "يصل باسمٍ مستعار",
+    "why": "[T367] أمرٌ باسمه الحقّ وله معاملٌ نصّيٌّ يُسمّى باسم معامله."
+  },
+  {
+    "id": "t367-blank-message",
+    "guardFile": "tests/apply/phone_commit.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_commit.test.mjs",
+    "file": "patches/core/mihrabCommit.ts",
+    "old": "now.message.trim()",
+    "new": "now.message",
+    "expect": "ما ينقص يقال",
+    "why": "[T367] وصفٌ من فراغ."
+  },
+  {
+    "id": "t367-busy-hidden",
+    "guardFile": "tests/apply/phone_commit.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_commit.test.mjs",
+    "file": "patches/core/mihrabCommit.ts",
+    "old": "!!button && !button.enabled",
+    "new": "false",
+    "expect": "قائمة المنبع",
+    "why": "[T367] يُبدأ العملُ مرّتين."
+  },
+  {
+    "id": "t367-command-renamed",
+    "guardFile": "tests/apply/phone_commit.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_commit.test.mjs",
+    "file": "patches/core/mihrabCommit.ts",
+    "old": "'mihrab.phoneGit.clone'",
+    "new": "'mihrab.phoneGit.cloneFrom'",
+    "expect": "مسجَّلٌ في إضافة",
+    "why": "[T367] زرٌّ ينادي أمرًا لا وجود له."
+  },
+  {
+    "id": "t367-conflict-commits",
+    "guardFile": "tests/apply/phone_commit.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_commit.test.mjs",
+    "file": "patches/core/mihrabCommit.ts",
+    "old": "missing: CONFLICTS",
+    "new": "missing: undefined",
+    "expect": "ما ينقص يقال",
+    "why": "[T367] يُودع وفيه علاماتُ تعارض."
+  },
+  {
+    "id": "t367-init-all",
+    "guardFile": "tests/apply/phone_commit.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_commit.test.mjs",
+    "file": "patches/core/mihrabCommit.ts",
+    "old": "[['افتح مشروعًا', 'workbench.action.files.openFolder'], CLONE]",
+    "new": "[['ابدأ السجل', 'mihrab.phoneGit.init'], CLONE]",
+    "expect": "مشروعٌ بلا سجلٍّ يبدؤه",
+    "why": "[T367] مستودعٌ واحدٌ لكلّ المشاريع."
+  },
+  {
+    "id": "t367-merge-stuck",
+    "guardFile": "tests/apply/phone_commit.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_commit.test.mjs",
+    "file": "patches/core/mihrabCommit.ts",
+    "old": " || button?.command === 'git.commit' && button.enabled",
+    "new": "",
+    "expect": "دمجٌ حُلَّ",
+    "why": "[T367] دمجٌ لا ينتهي."
+  },
+  {
+    "id": "t367-name-with-number",
+    "guardFile": "tests/apply/phone_commit.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_commit.test.mjs",
+    "file": "patches/core/mihrabCommit.ts",
+    "old": "first.replace(/ \\/\\d+$/, '')",
+    "new": "first",
+    "expect": "يصل باسمٍ مستعار",
+    "why": "[T367] «git.publish /12» ليس أمرًا يعرفه الشريط."
+  },
+  {
+    "id": "t367-offline-blocks-commit",
+    "guardFile": "tests/apply/phone_commit.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_commit.test.mjs",
+    "file": "patches/core/mihrabCommit.ts",
+    "old": "missing: now.message.trim() ? undefined : NO_MESSAGE",
+    "new": "missing: offline ?? (now.message.trim() ? undefined : NO_MESSAGE)",
+    "expect": "ما ينقص يقال",
+    "why": "[T367] انقطاعُ الشبكة يمنع الإيداع."
+  },
+  {
+    "id": "t367-publish-said-pull",
+    "guardFile": "tests/apply/phone_commit.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_commit.test.mjs",
+    "file": "patches/core/mihrabCommit.ts",
+    "old": "step === 'publish' || arrow(title, 'up')",
+    "new": "arrow(title, 'up')",
+    "expect": "يقال ما وصل",
+    "why": "[T367] دفع فرعَه أوّلَ مرّةٍ فقيل له: وصل الجديد إلى هاتفك."
+  },
+  {
+    "id": "t367-pull-said-push",
+    "guardFile": "tests/apply/phone_commit.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_commit.test.mjs",
+    "file": "patches/core/mihrabCommit.ts",
+    "old": "arrow(title, 'up') ? PUSHED : PULLED",
+    "new": "PUSHED",
+    "expect": "بعد المزامنة",
+    "why": "[T367] يقول «وصل عملك» وما دفع."
+  },
+  {
+    "id": "t367-staged-hidden",
+    "guardFile": "tests/apply/phone_commit.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_commit.test.mjs",
+    "file": "patches/core/mihrabCommit.ts",
+    "old": "now.staged > 0 && now.changed > 0",
+    "new": "false",
+    "expect": "زرٌّ واحد",
+    "why": "[T367] لا يقول إنّ بعضَ الملفّات لا يدخل."
+  }
+]
