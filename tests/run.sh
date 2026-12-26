@@ -66,6 +66,7 @@ echo
 "$PY" "$HERE/static/test_name_long_ui.py" || rc=1
 "$PY" "$HERE/static/test_trusted_label.py" || rc=1
 "$PY" "$HERE/static/test_android_app.py" || rc=1
+bash "$HERE/android/exec.test.sh" || rc=1  # [T347] على لينكس وحدَه
 echo
 
 # ── معجم عناوين الإعدادات: اختبارٌ سلوكيّ (يصرّف الوحدة ويستدعيها فعلًا) ──

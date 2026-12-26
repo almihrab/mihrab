@@ -1,0 +1,8 @@
+# إعدادُ Git في التطبيق [T347]، وما في ‎~/.gitconfig‎ يغلبه. من سحب وفي الطرفين جديدٌ يرفضه Git حتّى يختار طريقة، ولا ssh في التطبيق.
+[init]
+	defaultBranch = main
+[pull]
+	rebase = false
+[url "https://github.com/"]
+	insteadOf = git@github.com:
+	insteadOf = ssh://git@github.com/

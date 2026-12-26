@@ -52,17 +52,27 @@ UNSIGNED = "-unsigned.apk"
 # مفتاحُ البناء المحلّيّ: يُولَّد أوّلَ مرّة، ويبقى فيُثبَّت البناءُ التالي فوق السابق.
 LOCAL_KEY = os.path.join(os.path.expanduser("~"), ".android", "mihrab-debug.jks")
 # برامجُ الحزمة ⇐ اسمُها مكتبةً. ولا يستخرج أندرويدُ من lib/ إلّا ما كان lib*.so.
-PROGRAMS = {"bin/node": "libnode.so", "bin/bash": "libbash.so", "bin/rg": "libripgrep.so"}
-PACKAGES = ["bash", "c-ares", "libandroid-support", "libc++", "libiconv", "libicu", "libsqlite", "ncurses", "nodejs-lts",
-            "openssl", "pcre2", "readline", "ripgrep", "termux-licenses", "zlib"]
+PROGRAMS = {"bin/node": "libnode.so", "bin/bash": "libbash.so", "bin/rg": "libripgrep.so", "bin/git": "libgit.so",
+            "libexec/git-core/git-remote-http": "libgit-remote-http.so"}
+PACKAGES = ["bash", "c-ares", "git", "libandroid-posix-semaphore", "libandroid-support", "libbz2", "libc++", "libcurl", "libexpat", "libffi",
+            "libiconv", "libicu", "liblzma", "libnghttp2", "libnghttp3", "libngtcp2", "libsqlite", "libssh2", "ncurses", "nodejs-lts",
+            "npm", "openssl", "openssl3", "pcre2", "python", "python-ensurepip-wheels", "readline", "ripgrep", "termux-licenses", "zlib", "zstd"]
 SHARED = re.compile(r"lib/[^/]+\.so[^/]*$")
 NOT_NEEDED = re.compile(r"icu(?:test|tu)")
+# بايثون في مجلّد التطبيق لا مكتبةً (يشغّله native/exec.c): يعرف مكتبتَه وبيئاتِ ‏venv من موضعه. بلا اختباراته وواجهاته الرسوميّة.
+PYTHON = re.compile(r"bin/python(?:3(?:\.\d+)?)?$|lib/python3\.\d+/(?!(?:config-|idlelib|pydoc_data|test|tkinter|turtledemo)|.*__pycache__|lib-dynload/_(?:curses_panel|dbm|gdbm)\.).+")
+NPM = re.compile(r"bin/np[mx]$|lib/node_modules/npm/(?!(?:docs|man)/).+")
+# من سكربتات Git ما تحتاجه الوحداتُ الفرعيّة.
+GIT = re.compile(r"(?:share/git-core/templates/(?:description|info/.+)|libexec/git-core/git-(?:submodule|sh-setup|sh-i18n))$")
 TERMINFO = re.compile(r"share/terminfo/(?:x/xterm|x/xterm-256color|d/dumb|l/linux|v/vt100)$")
 # نصُّ رخصة الحزمة داخلها، أو رابطٌ إلى نصٍّ مشتركٍ في حزمة termux-licenses. ونصُّ libicu فيها «404: Not Found» (خطأٌ في
 # Termux)، ورخصةُ ICU نفسُها ضمن نصّ Node.
-LICENSE_TEXT = re.compile(r"share/doc/([^/]+)/(?:copyright|LICEN[CS]E)[^/]*$")
+LICENSE_TEXT = re.compile(r"share/doc/([^/]+)/(?:copyright|COPYING|LICEN[CS]E)[^/]*$")
 SHARED_LICENSE = re.compile(r"share/LICENSES/([^/]+)$")
 LICENSE_IN = {"libicu": "nodejs-lts"}
+# ورخصةُ pip ورخصُ ما ضمنه داخل حزمته نفسِها، ولا نصَّ لها في حزمة Termux.
+WHEEL = re.compile(r"/ensurepip/_bundled/pip-[^/]+\.whl$")
+WHEEL_LICENSE = re.compile(r"^[^/]+\.dist-info/licenses/.*(?:COPYING|LICEN[CS]E)[^/]*$")
 RECIPES = "https://github.com/termux/termux-packages/tree/master/packages/"
 WATCHER = {"sources": ["src/binding.cc", "src/Watcher.cc", "src/Backend.cc", "src/DirTree.cc", "src/Glob.cc", "src/Debounce.cc",
                        "src/watchman/BSER.cc", "src/watchman/WatchmanBackend.cc", "src/shared/BruteForceBackend.cc",
@@ -169,21 +179,33 @@ def deb_members(data):
 
 
 def is_runtime(rel):
-    return bool(SHARED.match(rel) and not NOT_NEEDED.search(rel) or TERMINFO.match(rel))
+    return bool(SHARED.match(rel) and not NOT_NEEDED.search(rel) or TERMINFO.match(rel) or PYTHON.match(rel) or NPM.match(rel) or GIT.match(rel))
 
 
 class Payload:
     """الأرشيفُ الذي يفكّه التطبيقُ عند أوّل تشغيل: ‏usr/ وmihrab/."""
 
     def __init__(self, path):
-        self.tar = tarfile.open(path, "w", format=tarfile.GNU_FORMAT)
+        self.tar, self.folders = tarfile.open(path, "w", format=tarfile.GNU_FORMAT), set()
 
-    def add(self, name, data):
+    def _folders(self, name):
+        """مجلّداتُ الملفّ قبله: ‏tar في أندرويد لا يُنشئ بعضَ المجلّدات المتداخلة إن لم تُذكر (‏gyp/pylib/gyp في npm)."""
+        parts = name.split("/")
+        for path in ("/".join(parts[:i]) for i in range(1, len(parts))):
+            if path not in self.folders:
+                self.folders.add(path)
+                m = tarfile.TarInfo(path)
+                m.type, m.mode = tarfile.DIRTYPE, 0o755
+                self.tar.addfile(m)
+
+    def add(self, name, data, mode=0o644):
+        self._folders(name)
         m = tarfile.TarInfo(name)
-        m.size, m.mode = len(data), 0o644
+        m.size, m.mode = len(data), mode
         self.tar.addfile(m, io.BytesIO(data))
 
     def link(self, name, target):
+        self._folders(name)
         m = tarfile.TarInfo(name)
         m.type, m.linkname = tarfile.SYMTYPE, target
         self.tar.addfile(m)
@@ -215,7 +237,7 @@ def add_runtime(payload, licenses, lock, arch, cache, work):
                     if m.issym():
                         payload.link("usr/" + rel, m.linkname)
                     elif m.isreg():
-                        payload.add("usr/" + rel, t.extractfile(m).read())
+                        payload.add("usr/" + rel, t.extractfile(m).read(), 0o755 if m.mode & 0o100 else 0o644)
     missing = set(PROGRAMS) - set(programs)
     if missing or not os.path.isfile(os.path.join(headers, "node_api.h")):
         die(f"حزمُ Termux ينقصها: {', '.join(sorted(missing)) or 'ترويساتُ Node'}")
@@ -240,6 +262,9 @@ class Licenses:
             text = os.path.basename(member.linkname) if member.issym() else archive.extractfile(member).read()
             if text != b"404: Not Found" and text not in self.texts.setdefault(m[1], []):
                 self.texts[m[1]].append(text)
+        if WHEEL.search(rel):
+            with zipfile.ZipFile(io.BytesIO(archive.extractfile(member).read())) as wheel:
+                self.texts["python-ensurepip-wheels"] = [wheel.read(n) for n in wheel.namelist() if WHEEL_LICENSE.match(n)]
 
     def write(self, payload, sources):
         """‏`sources`: اسمُ المحزوم ⇐ أسطرُ مصدره. وما لا نصَّ له يوقف البناء."""
@@ -285,6 +310,10 @@ def compile_modules(lock, server, arch, ndk, headers, cache, work):
         run([clang, f"--target={arch}-linux-android{MIN_SDK}", "-shared", "-fPIC", "-O2", "-std=c++20", "-fexceptions", "-static-libstdc++",
              "-Wl,-Bsymbolic", "-Wl,-z,max-page-size=16384", "-Wl,--strip-all", "-I", headers, "-I", addon_api, "-I", os.path.join(src, "src"),
              *(f"-D{d}" for d in spec["defines"]), *(os.path.join(src, s) for s in spec["sources"]), "-llog", "-o", out[file]])
+    # يُشغّل ما في مجلّد التطبيق من سكربتاتٍ وبرامج: native/exec.c. وهو في كلّ برنامج، فلا يطلب مكتبةً ليست في النظام: clang++ يربط
+    # libc++_shared.so ولو كانت الشيفرةُ C، فيسقط برنامجٌ شُغّل ببيئةٍ بلا LD_LIBRARY_PATH.
+    run([clang, "-x", "c", "-nostdlib++", f"--target={arch}-linux-android{MIN_SDK}", "-shared", "-fPIC", "-O2", "-Wall", "-Werror", "-fvisibility=hidden",
+         "-Wl,-z,max-page-size=16384", "-Wl,--strip-all", os.path.join(HERE, "native", "exec.c"), "-ldl", "-o", os.path.join(work, "jni", "libmihrab-exec.so")])
     return out
 
 
@@ -320,12 +349,14 @@ def add_server(payload, server, built):
         elif native_binary(rel):
             dropped.append(rel)
         elif not rel.endswith(".map"):
-            payload.add("mihrab/" + rel, pathlib.Path(server, rel).read_bytes())
+            # وإذنُ التشغيل كما في بناء المنبع: Git يطلب الدخولَ إلى GitHub بسكربت (askpass.sh).
+            payload.add("mihrab/" + rel, pathlib.Path(server, rel).read_bytes(), 0o755 if rel.endswith(".sh") else 0o644)
     if set(REPLACED) - replaced:
         die(f"تغيّر الخادم، ولا موضعَ لما يُستبدل: {', '.join(sorted(set(REPLACED) - replaced))}")
     for rel, file in BUILT.items():
         payload.add("mihrab/" + rel, pathlib.Path(built[file]).read_bytes())
     payload.add("mihrab/android-pre.js", pathlib.Path(HERE, "server", "android-pre.js").read_bytes())
+    payload.add("usr/etc/gitconfig", pathlib.Path(HERE, "server", "gitconfig").read_bytes())
     return dropped
 
 

@@ -431,7 +431,7 @@ export class MihrabRunView extends Disposable implements IWorkbenchContribution 
 		const folder = file ? this.workspaceService.getWorkspaceFolder(file)?.uri.path : this.run?.command.cwd;
 		const command = at && commandFor(at, folder);
 		if (!command) {
-			this.notificationService.error('هذه النسخة لا تشغّل هذا النوع من الملفات. تشغّل JavaScript وTypeScript وSh.'); // سُمّي الآن بامتدادٍ لا نعرفه
+			this.notificationService.error('هذا النوع لا يُشغَّل هنا. جرّب js أو ts أو py أو sh.'); // سُمّي الآن بامتدادٍ لا نعرفه
 			return;
 		}
 		this.origin = file ?? this.origin;

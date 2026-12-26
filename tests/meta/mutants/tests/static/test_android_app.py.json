@@ -252,8 +252,8 @@
   {
     "id": "android-lock-lacks-package",
     "file": "android/build_apk.py",
-    "old": "\"readline\", \"ripgrep\", \"termux-licenses\", \"zlib\"]",
-    "new": "\"readline\", \"ripgrep\", \"termux-licenses\", \"zlib\", \"git\"]",
+    "old": "\"termux-licenses\", \"zlib\", \"zstd\"]",
+    "new": "\"termux-licenses\", \"zlib\", \"zstd\", \"scalar\"]",
     "expect": "القفلُ فيه حزمُ",
     "why": "[T393 — تطبيقُ أندرويد] حزمةٌ طُلبت ولم تُقفَل: يسقط البناءُ في CI وحدَه.",
     "guardFile": "tests/static/test_android_app.py",
@@ -320,6 +320,96 @@
     "guard": "python tests/static/test_android_app.py"
   },
   {
+    "id": "t347-askpass-not-executable",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/build_apk.py",
+    "old": " 0o755 if rel.endswith(\".sh\") else 0o644)",
+    "new": " 0o644)",
+    "expect": "لا يطلب Git الدخولَ",
+    "why": "[T347] الدفعُ إلى GitHub يفشل ولا يسأل عن الدخول."
+  },
+  {
+    "id": "t347-no-pip",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/build_apk.py",
+    "old": "(?:config-|idlelib",
+    "new": "(?:config-|ensurepip|idlelib",
+    "expect": "بايثون بمكتبته وpip",
+    "why": "[T347] venv تفشل: لا pip."
+  },
+  {
+    "id": "t347-not-executable",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/build_apk.py",
+    "old": "0o755 if m.mode & 0o100 else 0o644",
+    "new": "0o644",
+    "expect": "من برامجَ وسكربتاتٍ يُشغَّل",
+    "why": "[T347] بايثون بلا إذن تشغيل."
+  },
+  {
+    "id": "t347-npm-docs",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/build_apk.py",
+    "old": "(?!(?:docs|man)/)",
+    "new": "",
+    "expect": "بايثون بمكتبته وpip",
+    "why": "[T347] وثائقُ npm في التطبيق."
+  },
+  {
+    "id": "t347-payload-no-folders",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/build_apk.py",
+    "old": "    def add(self, name, data, mode=0o644):\n        self._folders(name)\n",
+    "new": "    def add(self, name, data, mode=0o644):\n",
+    "expect": "كلُّ مجلّدٍ يُذكر",
+    "why": "[T347] بلا المجلّدات يفشل فكُّ npm على الهاتف، فلا يبدأ التطبيق."
+  },
+  {
+    "id": "t347-pip-license-dropped",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/build_apk.py",
+    "old": "        if WHEEL.search(rel):\n",
+    "new": "        if False:\n",
+    "expect": "python-ensurepip-wheels",
+    "why": "[T347] pip يُشحن في التطبيق، ونصُّ رخصته في حزمته وحدَها."
+  },
+  {
+    "id": "t347-pip-vendored-licenses-dropped",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/build_apk.py",
+    "old": "/licenses/.*(?:COPYING|LICEN[CS]E)[^/]*$",
+    "new": "/licenses/LICEN[CS]E[^/]*$",
+    "expect": "ورخصُ ما ضمنه",
+    "why": "[T347] في pip نحو عشرين مكتبةً لكلٍّ رخصتُها."
+  },
+  {
+    "id": "t347-shim-needs-cxx",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/build_apk.py",
+    "old": "\"-x\", \"c\", \"-nostdlib++\",",
+    "new": "\"-x\", \"c\",",
+    "expect": "لا يطلب libc++",
+    "why": "[T347] برنامجٌ يشغّله بايثون ببيئةٍ من عنده يسقط قبل أن يبدأ."
+  },
+  {
+    "id": "t347-shim-small-pages",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/build_apk.py",
+    "old": "\"-Wl,-z,max-page-size=16384\", \"-Wl,--strip-all\", os.path.join(HERE, \"native\"",
+    "new": "\"-Wl,--strip-all\", os.path.join(HERE, \"native\"",
+    "expect": "صفحاتُه 16",
+    "why": "[T347] هاتفٌ صفحاتُه 16 ك.ب لا يشتغل فيه شيء."
+  },
+  {
     "id": "android-cleartext-everywhere",
     "file": "android/res/xml/net.xml",
     "old": "<network-security-config>",
@@ -328,6 +418,26 @@
     "why": "[T393 — تطبيقُ أندرويد] التطبيقُ يتّصل بأيّ موقعٍ بلا تشفير.",
     "guardFile": "tests/static/test_android_app.py",
     "guard": "python tests/static/test_android_app.py"
+  },
+  {
+    "id": "t347-git-pull-asks",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/server/gitconfig",
+    "old": "\trebase = false\n",
+    "new": "",
+    "expect": "يُدمجان",
+    "why": "[T347] السحبُ يُرفض حتّى يختار صاحبُه طريقة."
+  },
+  {
+    "id": "t347-git-ssh-link",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/server/gitconfig",
+    "old": "\tinsteadOf = git@github.com:\n",
+    "new": "",
+    "expect": "يصير https",
+    "why": "[T347] رابطٌ يُنسخ من GitHub يطلب ssh، وليس في التطبيق."
   },
   {
     "id": "android-blank-forever",
@@ -480,6 +590,36 @@
     "why": "[T393] سقط الخادمُ والمحرّرُ ظاهر: يبقى مقطوعًا إلى أن يُغلَق التطبيق."
   },
   {
+    "id": "t347-closed-page-files-unanswered",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/MainActivity.java",
+    "old": "        chosen(null);\n        shell.pageEnded();",
+    "new": "        shell.pageEnded();",
+    "expect": "«تحميل…» تُجاب",
+    "why": "[T347] صفحةٌ أُغلقت وشاشةُ الاختيار مفتوحة: الجوابُ يُرسل بعدها إلى صفحةٍ ذهبت."
+  },
+  {
+    "id": "t347-one-file-of-many",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/MainActivity.java",
+    "old": "ClipData many = data.getClipData();",
+    "new": "ClipData many = null;",
+    "expect": "تدخل كلُّها",
+    "why": "[T347] اختار خمسةً فدخل واحد."
+  },
+  {
+    "id": "t347-upload-unanswered",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/MainActivity.java",
+    "old": "data != null ? uris(data) : null);",
+    "new": "data != null ? uris(data) : new Uri[0]);",
+    "expect": "تُجاب ولو لم يُختر شيء",
+    "why": "[T347] من رجع من شاشة الملفّات."
+  },
+  {
     "id": "t394-app-back-finishes",
     "guardFile": "tests/static/test_android_app.py",
     "guard": "python tests/static/test_android_app.py",
@@ -610,6 +750,106 @@
     "why": "[T393] كلُّ تحديثٍ يمحو مشاريعَ المستخدم."
   },
   {
+    "id": "t347-git-http-only",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/ServerService.java",
+    "old": "\"git-remote-http\", \"git-remote-https\"",
+    "new": "\"git-remote-http\"",
+    "expect": "لا http وحدَه",
+    "why": "[T347] لا استنساخَ من GitHub."
+  },
+  {
+    "id": "t347-git-https-gone",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/ServerService.java",
+    "old": "link(lib + \"/libgit-remote-http.so\", new File(root, \"usr/libexec/git-core/\" + n))",
+    "new": "link(lib + \"/libgit.so\", new File(root, \"usr/libexec/git-core/\" + n))",
+    "expect": "هو ما يحزمه الباني",
+    "why": "[T347] git clone بلا https."
+  },
+  {
+    "id": "t347-git-no-certs",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/ServerService.java",
+    "old": "e.put(\"GIT_SSL_CAINFO\", root + \"/usr/cacert.pem\"); ",
+    "new": "",
+    "expect": "شهاداتِ الهاتف",
+    "why": "[T347] git clone يرفض كلَّ خادم."
+  },
+  {
+    "id": "t347-git-other-side",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/ServerService.java",
+    "old": "new String[]{\"git-upload-pack\", \"git-receive-pack\"}",
+    "new": "new String[]{\"git-receive-pack\"}",
+    "expect": "Git يستنسخ من مجلّدٍ على الهاتف",
+    "why": "[T347] «git-upload-pack: not found» حين يُستنسخ مشروعٌ من مجلّدٍ بجواره: رُئي على المحاكي."
+  },
+  {
+    "id": "t347-git-settings-unread",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/ServerService.java",
+    "old": " e.put(\"GIT_CONFIG_SYSTEM\", root + \"/usr/etc/gitconfig\");",
+    "new": "",
+    "expect": "يقرأ إعدادَ التطبيق",
+    "why": "[T347] من سحب وفي الطرفين جديدٌ يُرفض برسالةٍ إنجليزيّة."
+  },
+  {
+    "id": "t347-global-lost",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/ServerService.java",
+    "old": "e.put(\"npm_config_prefix\", root + \"/home/.local\");",
+    "new": "",
+    "expect": "يبقى بعد التحديث",
+    "why": "[T347] npm install -g يكتب حيث لا يُكتب."
+  },
+  {
+    "id": "t347-local-not-in-path",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/ServerService.java",
+    "old": "root + \"/home/.local/bin:\" + ",
+    "new": "",
+    "expect": "يبقى بعد التحديث",
+    "why": "[T347] ما ثُبّت لا يوجد باسمه."
+  },
+  {
+    "id": "t347-pythonhome",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/ServerService.java",
+    "old": "e.put(\"GIT_PAGER\", \"cat\");",
+    "new": "e.put(\"GIT_PAGER\", \"cat\"); e.put(\"PYTHONHOME\", root + \"/usr\");",
+    "expect": "يُبطل بيئاتِ venv",
+    "why": "[T347] بايثونُ البيئة تقرأ مكتبةَ التطبيق."
+  },
+  {
+    "id": "t347-shim-not-loaded",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/ServerService.java",
+    "old": "e.put(\"LD_PRELOAD\", lib + \"/libmihrab-exec.so\");",
+    "new": "",
+    "expect": "من برامجَ وسكربتاتٍ يُشغَّل",
+    "why": "[T347] خطّافُ Git يرفضه أندرويد."
+  },
+  {
+    "id": "t347-unpack-error-lost",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/ServerService.java",
+    "old": ".appendTo(new File(root, \"server.log\"))",
+    "new": ".to(new File(\"/dev/null\"))",
+    "expect": "ما قاله tar",
+    "why": "[T347] فكٌّ فشل ولا يُعرف لماذا: السجلُّ فيه «tar» وحدَها."
+  },
+  {
     "id": "t394-app-back-unregistered",
     "guardFile": "tests/static/test_android_app.py",
     "guard": "python tests/static/test_android_app.py",
@@ -728,6 +968,66 @@
     "why": "[T393 — تطبيقُ أندرويد] يُجرَّب تطبيقٌ قديمٌ على الجهاز لا المبنيُّ الآن.",
     "guardFile": "tests/static/test_android_app.py",
     "guard": "python tests/static/test_android_app.py"
+  },
+  {
+    "id": "t347-smoke-bare-unread",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "tests/android/smoke.mjs",
+    "old": "ok(lines[5] === \"bare\",",
+    "new": "ok(true,",
+    "expect": "يقيس الأدوات",
+    "why": "[T347] التجربةُ تنجح وبرنامجٌ ببيئةٍ منقوصةٍ يسقط."
+  },
+  {
+    "id": "t347-smoke-hook-unread",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "tests/android/smoke.mjs",
+    "old": "ok(lines[0] === \"hook 42\" && lines[1] === \"1\",",
+    "new": "ok(true,",
+    "expect": "يقيس الأدوات",
+    "why": "[T347] التجربةُ تنجح ولا خطّافَ عمل."
+  },
+  {
+    "id": "t347-smoke-login-unread",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "tests/android/smoke.mjs",
+    "old": "/^smoke-user:smoke-pass$/m.test(said347())",
+    "new": "true",
+    "expect": "يقيس الأدوات",
+    "why": "[T347] التجربةُ تنجح وكلمةُ السرّ لم تصل."
+  },
+  {
+    "id": "t347-smoke-pull-unread",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "tests/android/smoke.mjs",
+    "old": "ok(lines[4] === \"4\",",
+    "new": "ok(true,",
+    "expect": "يقيس الأدوات",
+    "why": "[T347] التجربةُ تنجح والسحبُ لم يدمج."
+  },
+  {
+    "id": "t347-smoke-python-unread",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "tests/android/smoke.mjs",
+    "old": "    ok(bitten,",
+    "new": "    ok(true,",
+    "expect": "بطاقةَ خطئه",
+    "why": "[T347] التجربةُ تنجح وزرُّ التشغيل يعتذر لبايثون."
+  },
+  {
+    "id": "t347-smoke-venv-unread",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "tests/android/smoke.mjs",
+    "old": "ok(lines[2] === \"True\" &&",
+    "new": "ok(",
+    "expect": "يقيس الأدوات",
+    "why": "[T347] التجربةُ تنجح وبيئةُ venv لا تعمل."
   },
   {
     "id": "t363-first-open-unmeasured",

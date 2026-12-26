@@ -1,0 +1,178 @@
+[
+  {
+    "id": "t347-crlf-interpreter",
+    "guardFile": "tests/android/exec.test.sh",
+    "guard": "bash tests/android/exec.test.sh",
+    "file": "android/native/exec.c",
+    "old": "strchr(\" \\t\\r\", end[-1])",
+    "new": "strchr(\" \\t\", end[-1])",
+    "expect": "واحدٌ مهما كثرت",
+    "why": "[T347] سكربتٌ بأسطر ويندوز.",
+    "platform": "linux"
+  },
+  {
+    "id": "t347-elf-run-direct",
+    "guardFile": "tests/android/exec.test.sh",
+    "guard": "bash tests/android/exec.test.sh",
+    "file": "android/native/exec.c",
+    "old": "\t\treturn real(LINKER, next, env);",
+    "new": "\t\treturn real(path, argv, env);",
+    "expect": "يُسلَّم للمُحمِّل",
+    "why": "[T347] برنامجٌ في المشروع يرفضه أندرويد.",
+    "platform": "linux"
+  },
+  {
+    "id": "t347-endless-loop",
+    "guardFile": "tests/android/exec.test.sh",
+    "guard": "bash tests/android/exec.test.sh",
+    "file": "android/native/exec.c",
+    "old": "\tif (depth > 3) { errno = ELOOP; return -1; }\n",
+    "new": "",
+    "expect": "لا يدور إلى الأبد",
+    "why": "[T347] مُفسِّرٌ يشير إلى نفسه.",
+    "platform": "linux"
+  },
+  {
+    "id": "t347-env-not-found",
+    "guardFile": "tests/android/exec.test.sh",
+    "guard": "bash tests/android/exec.test.sh",
+    "file": "android/native/exec.c",
+    "old": "strncmp(path, \"/usr/\", 5) && ",
+    "new": "",
+    "expect": "يُوجد باسمه",
+    "why": "[T347] #!/usr/bin/env لا يعمل.",
+    "platform": "linux"
+  },
+  {
+    "id": "t347-everywhere",
+    "guardFile": "tests/android/exec.test.sh",
+    "guard": "bash tests/android/exec.test.sh",
+    "file": "android/native/exec.c",
+    "old": "if (*preload && prefix(env)) {",
+    "new": "if (*preload) {",
+    "expect": "لا يضيف نفسَه",
+    "why": "[T347] يتبع برنامجًا أُفرغت بيئتُه عمدًا.",
+    "platform": "linux"
+  },
+  {
+    "id": "t347-finds-anything",
+    "guardFile": "tests/android/exec.test.sh",
+    "guard": "bash tests/android/exec.test.sh",
+    "file": "android/native/exec.c",
+    "old": "if ((strncmp(path, \"/usr/\", 5) && strncmp(path, \"/bin/\", 5) && strncmp(path, \"/data/data/com.termux/\", 22)) || !access(path, F_OK)) return path;",
+    "new": "if (!access(path, F_OK)) return path;",
+    "expect": "المفقودُ مفقود",
+    "why": "[T347] مسارٌ خاطئٌ يشغّل برنامجًا آخر.",
+    "platform": "linux"
+  },
+  {
+    "id": "t347-folder-in-path",
+    "guardFile": "tests/android/exec.test.sh",
+    "guard": "bash tests/android/exec.test.sh",
+    "file": "android/native/exec.c",
+    "old": "if (errno == EISDIR) errno = EACCES; ",
+    "new": "",
+    "expect": "باسم البرنامج يُتخطّى",
+    "why": "[T347] مجلّدٌ في PATH يخفي البرنامجَ الذي بعده.",
+    "platform": "linux"
+  },
+  {
+    "id": "t347-last-line-open",
+    "guardFile": "tests/android/exec.test.sh",
+    "guard": "bash tests/android/exec.test.sh",
+    "file": "android/native/exec.c",
+    "old": "\tif (!end && got < (ssize_t) sizeof head - 1) end = head + got; /* one line, and no newline after it */\n",
+    "new": "",
+    "expect": "بلا آخر",
+    "why": "[T347] سكربتٌ من سطرٍ واحدٍ يُرفض.",
+    "platform": "linux"
+  },
+  {
+    "id": "t347-no-shell-for-script",
+    "guardFile": "tests/android/exec.test.sh",
+    "guard": "bash tests/android/exec.test.sh",
+    "file": "android/native/exec.c",
+    "old": "\tif (errno != ENOEXEC) return -1;\n\tsize_t n",
+    "new": "\treturn -1;\n\tsize_t n",
+    "expect": "غيرُ الصدفة",
+    "why": "[T347] سكربتٌ يشغّله Node ولا سطرَ أوّلَ له لا يعمل.",
+    "platform": "linux"
+  },
+  {
+    "id": "t347-not-passed-on",
+    "guardFile": "tests/android/exec.test.sh",
+    "guard": "bash tests/android/exec.test.sh",
+    "file": "android/native/exec.c",
+    "old": "\t\twith[k++] = preload;\n",
+    "new": "",
+    "expect": "وإن حذفه الأب",
+    "why": "[T347] ما يشغّله VS Code لا يشغّل سكربتًا.",
+    "platform": "linux"
+  },
+  {
+    "id": "t347-package-via-linker",
+    "guardFile": "tests/android/exec.test.sh",
+    "guard": "bash tests/android/exec.test.sh",
+    "file": "android/native/exec.c",
+    "old": " || !strncmp(real, PACKAGE, sizeof PACKAGE - 1)",
+    "new": "",
+    "expect": "يُشغَّل كما هو",
+    "why": "[T347] Node نفسُه عبر المُحمِّل.",
+    "platform": "linux"
+  },
+  {
+    "id": "t347-path-swapped",
+    "guardFile": "tests/android/exec.test.sh",
+    "guard": "bash tests/android/exec.test.sh",
+    "file": "android/native/exec.c",
+    "old": "if (!access(path, F_OK)) orshell(path, argv, env);",
+    "new": "execve(path, argv, env);",
+    "expect": "لا يُبدَّل بغيره",
+    "why": "[T347] برنامجُ venv يُستبدل ببرنامج التطبيق.",
+    "platform": "linux"
+  },
+  {
+    "id": "t347-relative-program",
+    "guardFile": "tests/android/exec.test.sh",
+    "guard": "bash tests/android/exec.test.sh",
+    "file": "android/native/exec.c",
+    "old": "if (*path != '/') {",
+    "new": "if (0) {",
+    "expect": "بمساره الكامل",
+    "why": "[T347] مُحمِّلُ أندرويد لا يقبل إلّا مسارًا كاملًا، فتسقط ‎v/bin/python‎.",
+    "platform": "linux"
+  },
+  {
+    "id": "t347-runs-unmarked",
+    "guardFile": "tests/android/exec.test.sh",
+    "guard": "bash tests/android/exec.test.sh",
+    "file": "android/native/exec.c",
+    "old": "\tif (access(path, X_OK)) return -1;\n",
+    "new": "",
+    "expect": "لا إذنَ بتشغيله",
+    "why": "[T347] ملفٌّ بلا إذنٍ يُشغَّل.",
+    "platform": "linux"
+  },
+  {
+    "id": "t347-script-args-lost",
+    "guardFile": "tests/android/exec.test.sh",
+    "guard": "bash tests/android/exec.test.sh",
+    "file": "android/native/exec.c",
+    "old": "\tfor (size_t i = 1; i < n; i++) next[k++] = argv[i];\n\tnext[k] = NULL;\n\treturn run(line",
+    "new": "\tnext[k] = NULL;\n\treturn run(line",
+    "expect": "يُسلَّم لمُفسِّره",
+    "why": "[T347] الخطّافُ بلا وسائطه.",
+    "platform": "linux"
+  },
+  {
+    "id": "t347-termux-not-found",
+    "guardFile": "tests/android/exec.test.sh",
+    "guard": "bash tests/android/exec.test.sh",
+    "file": "android/native/exec.c",
+    "old": " && strncmp(path, \"/data/data/com.termux/\", 22)",
+    "new": "",
+    "expect": "بمسار Termux",
+    "why": "[T347] Git لا يجد صدفتَه.",
+    "platform": "linux"
+  }
+]

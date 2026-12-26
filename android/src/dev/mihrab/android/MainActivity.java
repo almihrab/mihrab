@@ -1,6 +1,8 @@
 package dev.mihrab.android;
 
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.ClipData;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
@@ -18,6 +20,8 @@ public class MainActivity extends Activity {
     private final Handler ui = new Handler(Looper.getMainLooper());
     private FrameLayout root; private LinearLayout wait; private ProgressBar spinner; private TextView text; private Button retry;
     private WebView web; private Shell shell; private boolean asked, up; private long loading, patience = 15000;
+    private static final int FILES = 3; // beside Shell.EXPORT
+    private ValueCallback<Uri[]> files;
     /** The server the page was opened on, by its token; and where to open it again. */
     private String shown, address;
 
@@ -90,6 +94,7 @@ public class MainActivity extends Activity {
         // The folder that was open. The server moves the token from the address into a cookie; a page that never got that far still has it.
         String at = web.getUrl();
         if (at != null && at.startsWith(base())) address = at.replaceAll("&tkn=[^&]*$", "");
+        chosen(null);
         shell.pageEnded(); root.removeView(web); web.destroy(); shell = null; web = null; up = false;
     }
 
@@ -99,7 +104,19 @@ public class MainActivity extends Activity {
     // The notification that was posted before the permission is not shown by itself.
     @Override public void onRequestPermissionsResult(int code, String[] names, int[] results) { start(); }
 
+    /** The page waits for an answer, even when nothing was chosen: without one it never asks again. */
+    private void chosen(Uri[] uris) { ValueCallback<Uri[]> to = files; files = null; if (to != null) to.onReceiveValue(uris); }
+
+    private static Uri[] uris(Intent data) {
+        ClipData many = data.getClipData();
+        if (many == null) return data.getData() == null ? null : new Uri[]{data.getData()};
+        Uri[] all = new Uri[many.getItemCount()];
+        for (int i = 0; i < all.length; i++) all[i] = many.getItemAt(i).getUri();
+        return all;
+    }
+
     @Override protected void onActivityResult(int code, int result, Intent data) {
+        if (code == FILES) chosen(result == RESULT_OK && data != null ? uris(data) : null);
         if (code == Shell.EXPORT && shell != null) shell.exportTo(result == RESULT_OK && data != null ? data.getData() : null);
     }
 
@@ -112,7 +129,17 @@ public class MainActivity extends Activity {
         web = new WebView(this); web.setBackgroundColor(0xff0d1f1c);
         WebSettings w = web.getSettings(); w.setJavaScriptEnabled(true); w.setDomStorageEnabled(true); w.setTextZoom(100);
         final Shell page = shell = new Shell(this, web, base());
-        web.setWebChromeClient(new WebChromeClient());
+        // "Upload…" in the explorer. The system's own screen gives the files that were chosen and no others, so the app needs no permission to the rest.
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> answer, FileChooserParams p) {
+                chosen(null);
+                files = answer;
+                Intent ask = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+                    .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, p.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);
+                try { startActivityForResult(ask, FILES); } catch (ActivityNotFoundException e) { chosen(null); }
+                return true;
+            }
+        });
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 String u = r.getUrl().toString();

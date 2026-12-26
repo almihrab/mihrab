@@ -25,6 +25,7 @@ import sys
 import tarfile
 import tempfile
 import urllib.error
+import zipfile
 from xml.etree import ElementTree
 
 for _s in (sys.stdout, sys.stderr):
@@ -100,7 +101,7 @@ report(B.parse_index("Package: a\nVersion: 1\nFilename: pool/a.deb\nSHA256: ab\n
 # ── (٣) الخادم ──
 server = os.path.join(tmp, "server")
 FILES = ["out/server-main.js", "out/server-main.js.map", "node", "node.exe", "node_modules/x/build/Release/x.node", "node_modules/@vscode/ripgrep/bin/rg",
-         "node_modules/rgb/rgb.js", "node_modules/node-pty/build/Release/pty.node", "node_modules/node-pty/conpty.dll", *B.REPLACED]
+         "node_modules/rgb/rgb.js", "node_modules/node-pty/build/Release/pty.node", "node_modules/node-pty/conpty.dll", "extensions/git/dist/askpass.sh", *B.REPLACED]
 for rel in FILES:
     p = pathlib.Path(server, rel)
     p.parent.mkdir(parents=True, exist_ok=True)
@@ -118,16 +119,20 @@ def pack(name):
     finally:
         payload.close()
     with tarfile.open(os.path.join(tmp, name)) as t:
-        return dropped, {m.name: t.extractfile(m).read() for m in t}
+        members = t.getmembers()
+        return dropped, {m.name: t.extractfile(m).read() for m in members if m.isfile()}, [m.name + "/" * m.isdir() for m in members], [m.name for m in members if m.isfile() and m.mode & 0o100]
 
 
-dropped, got = pack("a.tar")
-report(sorted(got) == sorted("mihrab/" + r for r in ["out/server-main.js", "node_modules/rgb/rgb.js", "android-pre.js", *B.REPLACED, *B.BUILT]),
+dropped, got, order, runs = pack("a.tar")
+report(sorted(got) == sorted(["usr/etc/gitconfig"] + ["mihrab/" + r for r in ["out/server-main.js", "node_modules/rgb/rgb.js", "extensions/git/dist/askpass.sh", "android-pre.js", *B.REPLACED, *B.BUILT]]),
        "من الخادم ما ليس ثنائيًّا ولا خريطةَ مصدر، ومعه الوحداتُ الأربع", sorted(got))
 report(sorted(dropped) == sorted(["node", "node.exe", "node_modules/x/build/Release/x.node", "node_modules/@vscode/ripgrep/bin/rg",
                                   "node_modules/node-pty/build/Release/pty.node", "node_modules/node-pty/conpty.dll"]), "ثنائيّاتُ نظام البناء كلُّها متروكة", dropped)
 report(all(got["mihrab/" + r] == pathlib.Path(APP, f).read_bytes() for r, f in B.REPLACED.items()) and all(got["mihrab/" + r] == b"from ndk" for r in B.BUILT),
        "المستبدَلُ من ملفّاتنا وممّا صُرِّف، لا من الخادم")
+report(runs == ["mihrab/extensions/git/dist/askpass.sh"], "سكربتاتُ الخادم وحدَها بإذن التشغيل: بلا إذنٍ لا يطلب Git الدخولَ إلى GitHub", runs)
+report(len(order) == len(set(order)) and all(parent + "/" in order[:i] for i, n in enumerate(order) for parent in [os.path.dirname(n.rstrip("/"))] if parent),
+       "كلُّ مجلّدٍ يُذكر في الأرشيف قبل ما فيه، مرّةً: ‏tar في أندرويد يرفض بعضَ ما لم يُذكر مجلّدُه", order)
 real, linked = os.path.realpath, os.path.join(server, "out", "server-main.js")
 os.path.realpath = lambda f, **kw: "/etc/passwd" if f == linked else real(f, **kw)  # وصلةٌ رمزيّة: لا تُنشأ على ويندوز بلا إذن
 report("وصلةٌ في الخادم" in stops(lambda: pack("s.tar")), "وصلةٌ إلى خارج الخادم توقف البناء: لا يُحزَم ملفٌّ من جهاز البناء")
@@ -143,10 +148,11 @@ def deb(files):
     with tarfile.open(fileobj=buf, mode="w") as t:
         for name, body in files.items():
             m = tarfile.TarInfo(name)
-            if body.startswith("->"):
-                m.type, m.linkname = tarfile.SYMTYPE, body[2:]
-            m.size = 0 if body.startswith("->") else len(body)
-            t.addfile(m, None if m.issym() else io.BytesIO(body.encode()))
+            raw = body if isinstance(body, bytes) else body.encode()
+            if raw.startswith(b"->"):
+                m.type, m.linkname, raw = tarfile.SYMTYPE, body[2:], b""
+            m.size = len(raw)
+            t.addfile(m, None if m.issym() else io.BytesIO(raw))
     return tarfile.open(fileobj=io.BytesIO(buf.getvalue()))
 
 
@@ -160,7 +166,7 @@ def licensed(files, sources, name):
     finally:
         payload.close()
     with tarfile.open(os.path.join(tmp, name)) as t:
-        return {m.name: t.extractfile(m).read().decode() for m in t}
+        return {m.name: t.extractfile(m).read().decode() for m in t if m.isfile()}
 
 
 DOCS = {"share/doc/bash/copyright": "->../../LICENSES/GPL-3.0.txt", "share/LICENSES/GPL-3.0.txt": "GPL!", "share/doc/libicu/LICENSE": "404: Not Found",
@@ -171,6 +177,13 @@ report(set(sources) == {*B.PACKAGES, *lock["npm"]} - {"termux-licenses"} and all
 got = licensed(DOCS, {n: sources[n] for n in ("bash", "libicu")}, "l.tar")
 report("GPL!" in got["usr/share/licenses/bash.txt"] and B.RECIPES + "bash" in got["usr/share/licenses/bash.txt"] and "node and ICU" in got["usr/share/licenses/libicu.txt"],
        "نصُّ الرخصة المشتركُ يُؤخذ من رابطه، ونصُّ libicu من Node", got)
+wheel = io.BytesIO()
+with zipfile.ZipFile(wheel, "w") as z:
+    for n, body in (("pip/x.py", "code"), ("pip-1.dist-info/METADATA", "meta"), ("pip-1.dist-info/licenses/LICENSE.txt", "pip itself"),
+                    ("pip-1.dist-info/licenses/src/pip/_vendor/msgpack/COPYING", "inside pip")):
+        z.writestr(n, body)
+got = licensed({"lib/python3.14/ensurepip/_bundled/pip-1-py3-none-any.whl": wheel.getvalue()}, {"python-ensurepip-wheels": ["pip"]}, "w.tar")
+report(got["usr/share/licenses/python-ensurepip-wheels.txt"] == "pip\n\npip itself\n\ninside pip", "رخصةُ pip ورخصُ ما ضمنه تُؤخذ من حزمته نفسِها", got)
 report("zlib" in stops(lambda: licensed(DOCS, {"zlib": sources["zlib"]}, "m.tar")), "محزومٌ بلا نصّ رخصةٍ يوقف البناء باسمه")
 
 built, tools = [], os.path.join(tmp, "ndk")
@@ -182,8 +195,9 @@ real = B.run, B.npm_source, B.module_version
 B.run, B.npm_source, B.module_version = built.append, lambda lock, name, cache, work: os.path.join(tmp, name), lambda server, name: lock["npm"][name]["version"]
 B.compile_modules(lock, tmp, "x86_64", tools, tmp, tmp, tmp)
 B.run, B.npm_source, B.module_version = real
-report(len(built) == 2 and all("-static-libstdc++" in c and "-Wl,-Bsymbolic" in c for c in built),
-       "الوحدتان المصرَّفتان لا تأخذان من مكتبة C++ التي في Node: خلطُهما يُتلف الذاكرة", built)
+modules = [c for c in built if "-std=c++20" in c]
+report(len(modules) == 2 and all("-static-libstdc++" in c and "-Wl,-Bsymbolic" in c for c in modules),
+       "الوحدتان المصرَّفتان لا تأخذان من مكتبة C++ التي في Node: خلطُهما يُتلف الذاكرة", modules)
 
 # ── (٤) الإصدار ──
 order = ["1.99.99999", "1.143.18627", "1.143.18628", "1.144.1", "2.0.0", "20.999.99999"]
@@ -220,6 +234,7 @@ report(refuse and refuse.end() < flow.index("gh run download"), "لا يُوقَ
 
 # ── (٦) العقد ──
 manifest, service, activity = read("AndroidManifest.xml"), read("src/dev/mihrab/android/ServerService.java"), read("src/dev/mihrab/android/MainActivity.java")
+report('.redirectOutput(ProcessBuilder.Redirect.appendTo(new File(root, "server.log")))' in service, "ما قاله tar حين يفشل الفكُّ في سجلّ الخادم")
 package = re.search(r'<manifest [^>]*package="([^"]+)"', manifest)[1]
 report(package.endswith(".preview"), "اسمُ الحزمة تجريبيّ: لم يُنشر التطبيقُ بعد", package)
 asked = sorted(e.get("{http://schemas.android.com/apk/res/android}name", "").removeprefix("android.permission.") for e in ElementTree.fromstring(manifest) if e.tag.startswith("uses-permission"))
@@ -252,7 +267,33 @@ report("if (!failed && web != null && !up) look(web);" in activity and "else if 
 report('if (!"\\"complete\\"".equals(state)) loading = SystemClock.uptimeMillis();' in activity, "وما دامت تُحمَّل فلا تُقاطَع: أوّلُ فتحٍ على هاتفٍ بطيءٍ يطول")
 report('.appendQueryParameter("tkn", ServerService.token)' in activity and re.search(r"if \(!r\.isForMainFrame\(\) \|\| u\.startsWith\(base\(\)\)\) return false;", activity),
        "النافذةُ تفتح الخادمَ برمزه، وما عداه يُفتح في متصفّح الهاتف")
-report(sorted(re.findall(r'lib \+ "/(lib\w+\.so)"\)?, new File\(root, "usr/bin/', service)) == sorted(B.PROGRAMS.values()), "ما يربطه التطبيقُ في usr/bin هو ما يحزمه الباني")
+report(sorted(re.findall(r'lib \+ "/(lib\w+\.so)"\)?, new File\(root, "usr/bin/', service)) == sorted(v for k, v in B.PROGRAMS.items() if k.startswith("bin/"))
+       and 'link(lib + "/libgit-remote-http.so", new File(root, "usr/libexec/git-core/" + n))' in service, "ما يربطه التطبيقُ في usr هو ما يحزمه الباني")
+# [T347] Git وبايثون وnpm. وما يفعله المُشغِّلُ في tests/android/exec.test.sh، وعملُها معًا في المُجرِّب.
+taken = ["bin/python", "bin/python3", "bin/python3.14", "bin/npm", "bin/npx", "lib/python3.14/os.py", "lib/python3.14/ensurepip/_bundled/pip-26.3-py3-none-any.whl",
+         "lib/python3.14/lib-dynload/_ssl.cpython-314.so", "lib/node_modules/npm/bin/npm-cli.js", "libexec/git-core/git-submodule", "share/git-core/templates/info/exclude"]
+left = ["bin/python3.14-config", "bin/py3compile", "lib/python3.14/test/test_os.py", "lib/python3.14/__pycache__/os.cpython-314.pyc", "lib/python3.14/tkinter/__init__.py",
+        "lib/node_modules/npm/docs/output/x.html", "lib/node_modules/npm/man/man1/npm.1.gz", "libexec/git-core/git-svn", "bin/scalar"]
+report([f for f in taken if not B.is_runtime(f)] == [] and [f for f in left if B.is_runtime(f)] == [], "بايثون بمكتبته وpip، وnpm، ومن Git ما يلزم؛ بلا اختباراتها ووثائقها",
+       [f for f in taken if not B.is_runtime(f)] + [f for f in left if B.is_runtime(f)])
+report("0o755 if m.mode & 0o100 else 0o644" in builder and '"native", "exec.c"' in builder and '"jni", "libmihrab-exec.so"' in builder
+       and 'e.put("LD_PRELOAD", lib + "/libmihrab-exec.so");' in service and 'e.put("MIHRAB_USR", root + "/usr");' in service, "ما في مجلّد التطبيق من برامجَ وسكربتاتٍ يُشغَّل")
+report('run([clang, "-x", "c", "-nostdlib++", f"--target=' in builder and re.search(r'"-Wl,-z,max-page-size=16384", "-Wl,--strip-all", os\.path\.join\(HERE, "native", "exec\.c"\)', builder),
+       "والمُشغِّلُ لا يطلب libc++_shared.so، وهو في كلّ برنامج: ما شُغّل بلا LD_LIBRARY_PATH يسقط بها. ويُحمَّل في هاتفٍ صفحاتُه 16 ك.ب")
+report('for (String n : new String[]{"git-remote-http", "git-remote-https"}) link(lib + "/libgit-remote-http.so",' in service, "Git يصل https لا http وحدَه: به GitHub كلُّه")
+report('e.put("PYTHONHOME"' not in service, "بايثون تعرف مكانَها بنفسها: PYTHONHOME يُبطل بيئاتِ venv")
+report('e.put("npm_config_prefix", root + "/home/.local");' in service and 'e.put("PATH", root + "/home/.local/bin:" + root + "/usr/bin:/system/bin");' in service,
+       "ما يثبّته npm وpip يبقى بعد التحديث، ويوجد باسمه")
+report('for (String n : new String[]{"git-upload-pack", "git-receive-pack"}) link(lib + "/libgit.so", new File(root, "usr/libexec/git-core/" + n));' in service,
+       "Git يستنسخ من مجلّدٍ على الهاتف ويدفع إليه: ما يناديه في الطرف الآخر موجود")
+report('e.put("GIT_EXEC_PATH", root + "/usr/libexec/git-core");' in service and 'e.put("GIT_SSL_CAINFO", root + "/usr/cacert.pem");' in service, "Git يجد أجزاءَه وشهاداتِ الهاتف")
+report('e.put("GIT_CONFIG_SYSTEM", root + "/usr/etc/gitconfig");' in service, "Git يقرأ إعدادَ التطبيق")
+said = [subprocess.run(["git", *a], capture_output=True, text=True, cwd=tmp, env={**os.environ, "GIT_CONFIG_SYSTEM": os.path.join(APP, "server", "gitconfig"), "GIT_CONFIG_GLOBAL": os.devnull}).stdout.strip()
+        for a in (["ls-remote", "--get-url", "git@github.com:a/b.git"], ["ls-remote", "--get-url", "ssh://git@github.com/a/b.git"], ["config", "pull.rebase"], ["config", "init.defaultBranch"])]
+report(said == ["https://github.com/a/b.git"] * 2 + ["false", "main"], "رابطُ ssh إلى GitHub يصير https، ومن سحب وفي الطرفين جديدٌ يُدمجان", said)
+report("if (code == FILES) chosen(result == RESULT_OK && data != null ? uris(data) : null);" in activity and "        chosen(null);\n        shell.pageEnded();" in activity
+       and "catch (ActivityNotFoundException e) { chosen(null); }" in activity, "«تحميل…» تُجاب ولو لم يُختر شيء: بلا جوابٍ لا تسأل الصفحةُ ثانية")
+report("ClipData many = data.getClipData();" in activity and ".putExtra(Intent.EXTRA_ALLOW_MULTIPLE, p.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);" in activity, "ومن اختار ملفّاتٍ كثيرةً تدخل كلُّها")
 # [T394] الصفحةُ لا تعرف من هذا شيئًا إلّا إن أخبرها التطبيق. ويقيسه المُجرِّبُ حيًّا، وهذا يقوله قبل المحاكي.
 shell = read("src/dev/mihrab/android/Shell.java")
 report(all(n in activity for n in ("shell.setKeyboard(in.isVisible(WindowInsets.Type.ime()));", "shell.setKeyboard(in.getSystemWindowInsetBottom() > in.getStableInsetBottom());",
@@ -309,6 +350,10 @@ report("const card = other && await happens(" in smoke and "ariaLabel === 'اذ�
        and "ok(marked && !shown()," in smoke, "المُجرِّبُ يقيس بطاقةَ الخطأ، ولمستَها إلى السطر نفسِه ملوَّنًا، ولوحةُ المفاتيح مغلقة")
 report("return node && /enabled=\"true\"/.test(node) &&" in smoke and "const out = zips().filter(z => !had.includes(z));" in smoke
        and 'ok(told && packed.includes("missing(a);"),' in smoke, "المُجرِّبُ يقيس أنّ التصدير كتب في ملفّات الهاتف ZIP فيه المشروع")
+report('ok(lines[0] === "hook 42" && lines[1] === "1",' in smoke and 'ok(lines[2] === "True" && /^\\d+\\./.test(lines[3] ?? ""),' in smoke and 'ok(lines[4] === "4",' in smoke
+       and "env -u LD_LIBRARY_PATH date +bare\n" in smoke and 'ok(lines[5] === "bare",' in smoke and 'ok(await happens("الدخول", () => /^smoke-user:smoke-pass$/m.test(said347()), 30000),' in smoke,
+       "المُجرِّبُ يقيس الأدوات: خطّافٌ ببايثون، وvenv وnpm، وسحبٌ يدمج، وبرنامجٌ ببيئةٍ منقوصة، ودخولٌ يصل خادمَ Git")
+report("ariaLabel === \"اذهب إلى الخطأ: NameError: name 'missing' is not defined، ${py}، السطر 3\"`));\n    ok(bitten," in smoke, "وزرَّ التشغيل لملفّ بايثون، وبطاقةَ خطئه")
 report("await cdp.evaluate(FEEL);\n      adb([\"shell\", \"input\", \"swipe\"," in smoke and "if (hold < 500 && ms >= 500) {" in smoke and "if (again) await touch(selector, hold, root, up, false);" in smoke,
        "ولمسةٌ أطالها الجهازُ تُعاد مرّةً واحدةً ويُقال، وما لم يصل لا يُعاد")
 report("if (s.phone && !kept) ok(!await chat()," in smoke, "المُجرِّبُ يقيس أنّ المحادثةَ مغلقةٌ أوّلَ فتحٍ على الهاتف")

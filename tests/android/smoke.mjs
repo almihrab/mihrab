@@ -376,6 +376,16 @@ const PROJECTS = "files/home/projects", KEPT = `${PROJECTS}/.smoke-kept`;
       ok(over, `و«أوقف» ينهي برنامجًا يهمل Ctrl+C ولا يسكت${over ? "" : ` — ${felt}`}`);
     }
 
+    // [T347] وملفُّ بايثون كذلك: يُشغَّل، وبطاقتُه تقول السطر.
+    const py = `loop-${pid}.py`;
+    put(`${PROJECTS}/${py}`, 'a = 6\nprint("py", a * 7)\nmissing(a)\n');
+    await openFile(py);
+    const snake = await happens("زرُّ تشغيل ملفّ بايثون", () => cdp.evaluate(`document.querySelector('.mihrab-run-button')?.ariaLabel === 'شغّل ${py}'`));
+    if (snake) await touch(".mihrab-run-button");
+    const bitten = snake && await happens("بطاقةُ خطأ بايثون", () => cdp.evaluate(`document.querySelector('.mihrab-run-output button.error')?.ariaLabel === "اذهب إلى الخطأ: NameError: name 'missing' is not defined، ${py}، السطر 3"`));
+    ok(bitten, "وملفُّ بايثون يُشغَّل، وتقول بطاقتُه الخطأَ وسطرَه");
+    inApp(`rm -f ${PROJECTS}/${py}`);
+
     // [T403] خطأٌ في السطر الثالث: بطاقةٌ تقوله، ولمسةٌ عليها تفتح الملفَّ عنده بلا لوحة مفاتيح.
     put(`${PROJECTS}/${broken}`, 'let a = 1;\n\nmissing(a);\n');
     await openFile(broken);
@@ -389,6 +399,46 @@ const PROJECTS = "files/home/projects", KEPT = `${PROJECTS}/.smoke-kept`;
       return !document.querySelector('.mihrab-run-output') && number?.innerText === '3' && !!line && getComputedStyle(line).backgroundColor !== 'rgba(0, 0, 0, 0)';
     })()`));
     ok(marked && !shown(), "ولمسةٌ عليها تفتح السطرَ ملوَّنًا بلا لوحة مفاتيح");
+
+    // [T347] بلا شبكة: يودع في Git بخطّافٍ مكتوبٍ ببايثون، ويسحب وفي الطرفين جديد، ويشغّل ما في مجلّد المشروع.
+    const tools = `tools-${pid}`, said347 = () => inApp(`cat files/home/${tools}.txt 2>/dev/null || true`);
+    inApp(`mkdir -p ${PROJECTS}/${tools}/hooks`);
+    put(`${PROJECTS}/${tools}/hooks/pre-commit`, '#!/usr/bin/env python3\nprint("hook", 6 * 7)\n');
+    put(`${PROJECTS}/${tools}/go.sh`, `cd ~/projects/${tools} && chmod +x hooks/pre-commit && git init -q . && git config core.hooksPath hooks && git config user.name m && git config user.email m@example.invalid \\
+  && git add . && git commit -qm one && git log --oneline | wc -l && python -m venv v && v/bin/python -c 'import sys, pip; print(sys.prefix != sys.base_prefix)' && npm --version \\
+  && git clone -q . other && git -C other -c user.name=m -c user.email=m@example.invalid commit -q --allow-empty -m two && git commit -q --no-verify --allow-empty -m three \\
+  && git -C other -c user.name=m -c user.email=m@example.invalid pull -q --no-edit && git -C other log --oneline | wc -l
+env -u LD_LIBRARY_PATH date +bare
+echo end
+`);
+    // وخادمُ Git يطلب اسمًا وكلمةَ سرّ، وتسأل عنهما إضافةُ Git في المحرّر: هكذا يصل الدخولُ إلى GitHub.
+    put(`${PROJECTS}/${tools}/ask.js`, `const http = require("http"), { spawn } = require("child_process");
+const s = http.createServer((q, r) => { const a = q.headers.authorization; if (a) console.log(Buffer.from(a.slice(6), "base64") + ""); r.writeHead(a ? 403 : 401, { "WWW-Authenticate": "Basic realm=x" }); r.end(); });
+s.listen(0, "127.0.0.1", () => spawn("git", ["ls-remote", "http://127.0.0.1:" + s.address().port + "/x.git"], { stdio: "inherit" }).on("exit", () => { console.log("end"); process.exit(); }));
+`);
+    await press("rawKeyDown", { modifiers: 10, key: "~", code: "Backquote", windowsVirtualKeyCode: 192 });
+    await happens("الطرفيّة", () => cdp.evaluate("!!document.activeElement?.closest('.xterm')"));
+    let ran = 0;
+    await happens("الأدوات", async () => {
+      if (Date.now() - ran > 20000 && !said347()) { ran = Date.now(); await cdp.cmd("Input.insertText", { text: `bash ~/projects/${tools}/go.sh > ~/${tools}.txt 2>&1` }); await press("keyDown", { key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, text: "\r" }); }
+      return /^end$/m.test(said347());
+    }, 90000);
+    const lines = said347().trim().split(/\r?\n/);
+    ok(lines[0] === "hook 42" && lines[1] === "1", `‏Git يودع، وخطّافُه سكربتُ بايثون (${lines.slice(0, 2).join("، ")})`);
+    ok(lines[2] === "True" && /^\d+\./.test(lines[3] ?? ""), `بيئةُ venv من مجلّد المشروع، وnpm (${lines.slice(2, 4).join("، ")})`);
+    ok(lines[4] === "4", `والسحبُ يدمج ما في الطرفين (${lines[4]})`);
+    ok(lines[5] === "bare", `وبرنامجٌ شُغّل ببيئةٍ بلا LD_LIBRARY_PATH يعمل (${lines[5]})`);
+    inApp(`rm -f files/home/${tools}.txt`);
+    await cdp.cmd("Input.insertText", { text: `node ~/projects/${tools}/ask.js > ~/${tools}.txt 2>&1` });
+    await press("keyDown", { key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, text: "\r" });
+    const wants = kind => happens(kind, () => cdp.evaluate(`!!document.activeElement?.matches('.quick-input-widget input[type="${kind}"]')`), 30000);
+    for (const [kind, text] of [["text", "smoke-user"], ["password", "smoke-pass"]]) {
+      if (!await wants(kind)) break;
+      await cdp.cmd("Input.insertText", { text });
+      await press("keyDown", { key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, text: "\r" });
+    }
+    ok(await happens("الدخول", () => /^smoke-user:smoke-pass$/m.test(said347()), 30000), `‏Git يسأل عن الاسم وكلمة السرّ في المحرّر، وتصلان الخادمَ (${said347().trim().split(/\r?\n/)[0]})`);
+    inApp(`rm -rf ${PROJECTS}/${tools}`); // في بيئة venv روابطُ إلى خارج المشاريع لا تُصدَّر، فيقول التصديرُ بعدها إنّ النسخةَ ناقصة
 
     // [T402] التصديرُ من شاشة النظام نفسِها إلى ملفّات الهاتف. ويُقرأ ما كُتب هناك، ثمّ يُحذف وحدَه.
     const zips = () => adb(["shell", "find /sdcard/ -name '*.zip' 2>/dev/null"], { allowFail: true }).split(/\r?\n/).filter(Boolean);
@@ -465,7 +515,8 @@ const PROJECTS = "files/home/projects", KEPT = `${PROJECTS}/.smoke-kept`;
     const entered = Date.now();
     ok(stays && await happens("الاسمُ الجديد", () => inApp(`ls ${fresh}`).includes(`${word}new`), 60000), `ملفٌّ في أسفل المستكشف تُعاد تسميتُه بلوحة الشاشة (${name}${stays ? `، ${Math.round((Date.now() - entered) / 1000)} ث` : `، لوحةُ المفاتيح والحقل ${seen}`})`);
   } finally {
-    inApp(`rm -f ${KEPT} ${PROJECTS}/${loop} ${PROJECTS}/${broken}; rm -rf ${fresh} files/home/smoke-${pid}.js.d`);
+    inApp(`rm -f ${KEPT} ${PROJECTS}/${loop} ${PROJECTS}/${broken} ${PROJECTS}/loop-${pid}.py; rm -rf ${fresh} files/home/smoke-${pid}.js.d`);
+    inApp(`rm -rf ${PROJECTS}/tools-${pid} files/home/tools-${pid}.txt`);
     if (SHOT) writeFileSync(SHOT, adb(["exec-out", "screencap", "-p"], { binary: true, allowFail: true }) ?? "");
     cdp?.close();
     for (const p of [port, door]) adb(["forward", "--remove", `tcp:${p}`], { allowFail: true });

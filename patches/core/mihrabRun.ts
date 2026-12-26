@@ -21,7 +21,7 @@ const NO_START = 'تعذّر التشغيل.';
 const RUNNERS: { readonly [extension: string]: readonly [executable: string, missing: string] } = {
 	js: ['node', NO_START], mjs: ['node', NO_START], cjs: ['node', NO_START], ts: ['node', NO_START], mts: ['node', NO_START], cts: ['node', NO_START],
 	sh: ['bash', NO_START],
-	py: ['python', 'هذه النسخة بلا بايثون. تشغّل JavaScript وTypeScript وSh.'],
+	py: ['python', NO_START],
 	alif: ['alif', 'هذه النسخة لا تشغّل ملفات ألف بعد.'],
 };
 

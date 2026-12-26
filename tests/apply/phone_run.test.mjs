@@ -36,7 +36,6 @@ test('الأمرُ ما يكتبه صاحبُه في الطرفيّة: من مج
 	assert.deepEqual(at(`${HOME}/-e.js`, HOME), ['node', ['./-e.js'], HOME], 'اسمٌ يبدأ بشرطةٍ يُحسب خيارًا');
 	assert.equal(commandFor(`${HOME}/a.js`, HOME).path, `${HOME}/a.js`);
 	assert.equal(commandFor(`${HOME}/a.md`, HOME), undefined);
-	assert.match(commandFor('/a.py').missing, /بلا بايثون/);
 	assert.match(commandFor('/a.alif').missing, /ألف/);
 });
 

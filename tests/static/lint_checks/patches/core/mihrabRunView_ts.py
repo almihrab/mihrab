@@ -35,7 +35,7 @@ def _run_view_wiring():
         ("يبقى تحت الملفّات من طلب إظهارَه", "this.open = !!this.run; this.uncover(); this.later();"),
         ("يشغّل من لوحة الأوامر تحت الملفّات", "this.open = true; this.uncover();"),
         ("يسكت حين يتعذّر التشغيل", "} catch (error) { onUnexpectedError(error); this.notificationService.error('تعذّر التشغيل.'); } finally { this.busy = false; this.later(); }"),
-        ("يسكت عن ملفٍّ سُمّي الآن بامتدادٍ لا يُشغَّل", "if (!command) { this.notificationService.error('هذه النسخة لا تشغّل هذا النوع من الملفات. تشغّل JavaScript وTypeScript وSh.'); return; }"),
+        ("يسكت عن ملفٍّ سُمّي الآن بامتدادٍ لا يُشغَّل", "if (!command) { this.notificationService.error('هذا النوع لا يُشغَّل هنا. جرّب js أو ts أو py أو sh.'); return; }"),
         ("لا يمهل «أعد التشغيل»", "if (this.run && this.tap.allowed(performance.now())) { this.start(this.run.command.path); }"),
         ("يأخذ المؤشّرَ من المحرّر", "for (const type of [EventType.POINTER_DOWN, EventType.MOUSE_DOWN]) { this._register(addDisposableListener(node, type, e => e.preventDefault())); }"),
         ("يبقى فوق ملفٍّ فُتح الآن", "editorService.onDidActiveEditorChange(() => { this.open = false; later(); })"),

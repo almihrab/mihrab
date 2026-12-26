@@ -14,8 +14,8 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabExport_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabExport_ts",
     "file": "android/src/dev/mihrab/android/MainActivity.java",
-    "old": "result == RESULT_OK && data != null",
-    "new": "false",
+    "old": "shell.exportTo(result == RESULT_OK && data != null",
+    "new": "shell.exportTo(false",
     "expect": "ما اختاره",
     "why": "[T402] اختار المكانَ ولم يُكتب شيء."
   },

@@ -93,7 +93,8 @@ public class ServerService extends Service {
             for (File old : before) old.delete();
             // Only the app's own trees are replaced; home/ holds the user's projects and settings.
             exec("/system/bin/rm", "-rf", root + "/mihrab", root + "/usr");
-            Process p = new ProcessBuilder("/system/bin/tar", "-xf", "-", "-C", root.getPath()).redirectErrorStream(true).start();
+            Process p = new ProcessBuilder("/system/bin/tar", "-xf", "-", "-C", root.getPath()).redirectErrorStream(true)
+                .redirectOutput(ProcessBuilder.Redirect.appendTo(new File(root, "server.log"))).start();
             try (InputStream in = getAssets().open("payload.tar"); OutputStream out = p.getOutputStream()) {
                 byte[] b = new byte[1 << 16]; for (int r; (r = in.read(b)) > 0; ) out.write(b, 0, r);
             }
@@ -107,6 +108,9 @@ public class ServerService extends Service {
         link(lib + "/libnode.so", new File(root, "usr/bin/node"));
         link(lib + "/libbash.so", new File(root, "usr/bin/bash"));
         link(lib + "/libripgrep.so", new File(root, "usr/bin/rg"));
+        link(lib + "/libgit.so", new File(root, "usr/bin/git"));
+        for (String n : new String[]{"git-upload-pack", "git-receive-pack"}) link(lib + "/libgit.so", new File(root, "usr/libexec/git-core/" + n)); // the other side, when it is a folder on the phone
+        for (String n : new String[]{"git-remote-http", "git-remote-https"}) link(lib + "/libgit-remote-http.so", new File(root, "usr/libexec/git-core/" + n));
         for (String a : new String[]{"linux-x64", "linux-arm64"}) {
             File d = new File(root, "mihrab/node_modules/@vscode/ripgrep-universal/bin/" + a); d.mkdirs();
             link(lib + "/libripgrep.so", new File(d, "rg"));
@@ -133,9 +137,13 @@ public class ServerService extends Service {
             "--telemetry-level", "off", "--reconnection-grace-time", "300", "--server-data-dir", root + "/home/.mihrab-server");
         Map<String, String> e = b.environment();
         e.put("LD_LIBRARY_PATH", root + "/usr/lib"); e.put("HOME", root + "/home"); e.put("TMPDIR", root + "/tmp");
-        e.put("SHELL", root + "/usr/bin/bash"); e.put("PATH", root + "/usr/bin:/system/bin"); e.put("LANG", "C.UTF-8");
+        e.put("SHELL", root + "/usr/bin/bash"); e.put("PATH", root + "/home/.local/bin:" + root + "/usr/bin:/system/bin"); e.put("LANG", "C.UTF-8");
         e.put("SSL_CERT_FILE", root + "/usr/cacert.pem");
         e.put("TERMINFO", root + "/usr/share/terminfo");
+        e.put("MIHRAB_USR", root + "/usr"); e.put("LD_PRELOAD", lib + "/libmihrab-exec.so"); // native/exec.c
+        e.put("GIT_EXEC_PATH", root + "/usr/libexec/git-core"); e.put("GIT_TEMPLATE_DIR", root + "/usr/share/git-core/templates");
+        e.put("GIT_SSL_CAINFO", root + "/usr/cacert.pem"); e.put("GIT_PAGER", "cat"); e.put("GIT_CONFIG_SYSTEM", root + "/usr/etc/gitconfig");
+        e.put("npm_config_prefix", root + "/home/.local"); // "npm install -g" goes beside the projects: usr/ is replaced on every update.
         b.directory(new File(root, "home")).redirectErrorStream(true);
         final Process p;
         synchronized (ServerService.class) { if (stopped) return false; p = proc = b.start(); }

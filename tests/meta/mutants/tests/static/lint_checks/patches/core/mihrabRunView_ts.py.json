@@ -334,7 +334,7 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
     "file": "patches/core/mihrabRunView.ts",
-    "old": "\t\t\tthis.notificationService.error('هذه النسخة لا تشغّل هذا النوع من الملفات. تشغّل JavaScript وTypeScript وSh.'); // سُمّي الآن بامتدادٍ لا نعرفه\n",
+    "old": "\t\t\tthis.notificationService.error('هذا النوع لا يُشغَّل هنا. جرّب js أو ts أو py أو sh.'); // سُمّي الآن بامتدادٍ لا نعرفه\n",
     "new": "",
     "expect": "يسكت عن ملفٍّ",
     "why": "[T365] ملفٌّ جديدٌ يُسمّى ثمّ لا يحدث شيء."
