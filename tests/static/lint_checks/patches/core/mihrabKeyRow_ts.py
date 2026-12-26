@@ -16,7 +16,7 @@ def _key_row_wiring():
     flat = re.sub(r"\s+", " ", re.sub(r"//.*", "", re.sub(r"/\*.*?\*/", "", src, flags=re.S)))
     for what, needle in (
         ("يسجّل مستمعين على الحاسوب", "super(); if (!isMobile) { return; } const later"),
-        ("لا يسمع لوحةَ المفاتيح أو المؤشّر", "this._register(addDisposableListener(mainWindow, EventType.FOCUS_IN, later)); this._register(addDisposableListener(mainWindow, EventType.FOCUS_OUT, later)); this._register(shell.onDidChangeKeyboard(later));"),
+        ("لا يسمع لوحةَ المفاتيح أو المؤشّر", "this._register(addDisposableListener(mainWindow, EventType.FOCUS_IN, later)); this._register(addDisposableListener(mainWindow, EventType.FOCUS_OUT, later)); this._register(shell.onDidChangeKeyboard(later)); this._register(layoutService.onDidLayoutMainContainer(later)); this._register(layoutService.onDidChangePartVisibility(later));"),
         ("يأخذ المؤشّرَ من المحرّر بالضغط المطوّل فتُغلق اللوحة", "for (const type of [EventType.POINTER_DOWN, EventType.MOUSE_DOWN]) { this._register(addDisposableListener(this.element, type, e => e.preventDefault())); }"),
         ("يظهر بلا لوحة مفاتيح، أو على جهازٍ لوحيّ", "const phone = this.shell.keyboard && this.layoutService.mainContainer.classList.contains(PHONE_CLASS), active"),
         ("لا يظهر في المحرّر وحدَه بشرطه", "this.editor = phone && !this.terminal ? this.focusedEditor() : undefined;"),
@@ -25,7 +25,12 @@ def _key_row_wiring():
         ("يظهر فيما لا يُكتب فيه، أو لا يعرف محرّرًا داخل آخر", "const editor = this.codeEditorService.getFocusedCodeEditor(); return editor?.hasTextFocus() && !editor.getOption(EditorOption.readOnly) ? editor : undefined"),
         ("لا يحجز للصفّين مكانَهما", "reservePhoneBar(this.layoutService, OWNER, this.shown ? KEY_ROW_HEIGHT * (this.more ? 2 : 1) : 0);"),
         ("يدع المؤشّرَ وراء ما قصُر", "this.editor!.revealPositionInCenterIfOutsideViewport(position);"),
-        ("لا يحجز مكانَه حين يظهر ويختفي", "this.element.remove(); } this.reserve(); }"),
+        ("لا يحجز مكانَه حين يظهر ويختفي", "this.element.remove(); } this.cut(phone && isHTMLElement(active) ? active.closest<HTMLElement>('.part') : null); this.reserve(); }"),
+        ("يُخرج عن الشاشة شيئًا والهاتفُ بالطول، أو يُبقيه خارجها بعد إغلاق اللوحة [T409]", "const wide = !!part && isSideBySide(width, height), "),
+        ("يرفع المنضدةَ بلا نهاية وفيها محرّرٌ ولوحة، أو لا يرفعها لمن يكتب في المحرّر فوق اللوحة [T409]", "under = !!part?.classList.contains('panel') && this.layoutService.isVisible(Parts.EDITOR_PART, mainWindow); if (!grid || !part || !wide || under) { cutPhoneEdges(this.layoutService, 0, 0); if (wide && under) { this.layoutService.toggleMaximizedPanel(); } return; }"),
+        ("يُبقي بالعرض عنوانَ الملفّ أو شريطَ الحالة فوق لوحة المفاتيح [T409]", "end = topOf(part) + part.offsetHeight; cutPhoneEdges(this.layoutService, title ? topOf(title) + title.offsetHeight : topOf(part), status?.offsetHeight ? topOf(status) + status.offsetHeight - end : 0);"),
+        ("يدخل ما رُفع في قياسه، فيتذبذب التخطيط [T409]", "let top = 0; for (let at: Element | null = node; isHTMLElement(at) && at !== grid; at = at.offsetParent) { top += at.offsetTop; } return top;"),
+        ("يأخذ عنوانَ مجموعةٍ لا يُكتب فيها [T409]", "part?.querySelector<HTMLElement>(':scope > .title, .editor-group-container.active > .title');"),
         ("ينقصه صفٌّ أو يراكم مفاتيحَه", "this.drawn = key; this.keys.clear(); this.repeat.clear(); this.choices.clear(); clearNode(this.element); this.element.ariaLabel"),
         ("ينقصه صفُّه الأوّلُ أو الثاني، أو يخلط مفاتيحَ المحرّر والطرفيّة", "if (this.more) { this.drawRow('.keys.more', this.terminal ? terminalSecondRow() : secondRow(languageId, !!this.editor?.isSimpleWidget)); } this.drawRow('.keys', this.terminal ? terminalFirstRow() : firstRow(languageId)); }"),
         ("مفاتيحُه بلا نصّ", "} else { append(button, $('span', undefined, key.label));"),

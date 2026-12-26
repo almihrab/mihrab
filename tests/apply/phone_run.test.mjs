@@ -9,7 +9,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = (() => { for (let d = HERE; ; d = dirname(d)) { if (statSync(join(d, 'upstream.json'), { throwIfNoEntry: false })?.isFile()) return d; if (d === dirname(d)) throw new Error(`upstream.json غير موجود فوق ${HERE}`); } })();
-const { canRun, commandFor, commandLine, duration, endOf, isRunning, keepOutput, KEEP, lastLine, outputHeight, plainOutput, RUN_TITLE_HEIGHT, SETTLE, SettledTap, spokenStatus, statusText } =
+const { canRun, commandFor, commandLine, duration, endOf, isRunning, keepOutput, KEEP, lastLine, outputHeight, outputWidth, plainOutput, RUN_TITLE_HEIGHT, SETTLE, SettledTap, spokenStatus, statusText } =
 	await import(pathToFileURL(join(ROOT, 'patches', 'core', 'mihrabRun.ts')).href);
 const css = readFileSync(join(ROOT, 'patches', 'core', 'mihrabRunView.css'), 'utf8');
 
@@ -94,9 +94,11 @@ test('لمستان متتاليتان على «شغّل» لا توقفانه، 
 	assert.ok(!tap.allowed(2100));
 });
 
-test('الناتجُ نصفُ المحرّر تقريبًا، وكلُّه بالعرض، وعنوانُه في الورقة كما في الشيفرة', () => {
+test('الناتجُ نصفُ المحرّر تقريبًا، وكلُّه في نصف شاشةٍ قصير، وعنوانُه في الورقة كما في الشيفرة', () => {
 	assert.equal(outputHeight(730, 411, 914), 336);
-	assert.equal(outputHeight(300, 914, 411), 300);
+	assert.equal(outputHeight(300, 411, 400), 300);
+	assert.equal(outputWidth(914 - 64), 395, 'الشيفرةُ ليست أعرضَ من الناتج كما في النموذج [T409]');
+	assert.match(css, /\.mihrab-run-output\.beside \{\s*right: auto;\s*width: var\(--mihrab-phone-left\);/, 'الناتجُ بجانب الشيفرة بغير ما حُجز له [T409]');
 	assert.ok(css.includes(`grid-template-rows: ${RUN_TITLE_HEIGHT}px auto 1fr;`));
 	assert.match(css, /\.action \{\s*min-width: 48px;/, 'زرٌّ أضيقُ من إصبع');
 	for (const file of ['mihrabRunView.css', 'mihrabSelectionStrip.css', 'mihrabKeyRow.css']) {

@@ -7,6 +7,9 @@
 /** ارتفاعُ الشريط: 60 كما في المواصفة (‏ux/الهاتف). */
 export const NAV_HEIGHT = 60;
 
+/** عرضُه عمودًا والهاتفُ بالعرض [T409]. */
+export const NAV_SIDE_WIDTH = 64;
+
 export interface INavItem {
 	readonly id: string;
 	readonly label: string;

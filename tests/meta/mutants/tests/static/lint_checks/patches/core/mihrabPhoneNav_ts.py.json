@@ -54,8 +54,8 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneNav_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneNav_ts",
     "file": "patches/core/mihrabPhoneNav.ts",
-    "old": "reservePhoneBar(this.layoutService, OWNER, shown ? NAV_HEIGHT : 0);",
-    "new": "reservePhoneBar(this.layoutService, OWNER, NAV_HEIGHT);",
+    "old": "reservePhoneBar(this.layoutService, OWNER, shown ? side ? NAV_SIDE_WIDTH : NAV_HEIGHT : 0, side ? 'right' : 'bottom');",
+    "new": "reservePhoneBar(this.layoutService, OWNER, side ? NAV_SIDE_WIDTH : NAV_HEIGHT, side ? 'right' : 'bottom');",
     "expect": "لا يحجز مكانَه",
     "why": "[T399] يبقى المحجوزُ بعد أن يختفي الشريط."
   },
@@ -118,6 +118,36 @@
     "new": "$('nav.mihrab-phone-nav')",
     "expect": "بلا اسمٍ",
     "why": "[T399] قارئُ الشاشة يقرأ «تنقّل» بلا اسم."
+  },
+  {
+    "id": "t409-nav-cold-zero",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneNav_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneNav_ts",
+    "file": "patches/core/mihrabPhoneNav.ts",
+    "old": "box.width ? box : { width: mainWindow.innerWidth, height: mainWindow.innerHeight }",
+    "new": "box",
+    "expect": "يحجز من الأسفل عند الفتح والهاتفُ بالعرض",
+    "why": "[T409] من فتح التطبيقَ والهاتفُ بالعرض بقي محرّرُه تحت العمود حتّى يكتمل الترميم."
+  },
+  {
+    "id": "t409-nav-no-name",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneNav_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneNav_ts",
+    "file": "patches/core/mihrabPhoneNav.ts",
+    "old": "'aria-label': item.label, ",
+    "new": "",
+    "expect": "بلا اسمٍ لأزراره",
+    "why": "[T409] أيقونةٌ بلا اسمٍ لقارئ الشاشة."
+  },
+  {
+    "id": "t409-nav-stays-down",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneNav_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneNav_ts",
+    "file": "patches/core/mihrabPhoneNav.ts",
+    "old": "if (shown !== this.shown || side !== this.side) {",
+    "new": "if (shown !== this.shown) {",
+    "expect": "يبقى في الأسفل",
+    "why": "[T409] الإدارةُ لا تنقل التنقّل."
   },
   {
     "id": "t671-command-not-registered",

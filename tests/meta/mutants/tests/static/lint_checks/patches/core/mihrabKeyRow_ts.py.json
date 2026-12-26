@@ -164,8 +164,8 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
     "file": "patches/core/mihrabKeyRow.ts",
-    "old": "\t\tthis.reserve();\n\t}\n\n\tprivate get shown()",
-    "new": "\t}\n\n\tprivate get shown()",
+    "old": ": null);\n\t\tthis.reserve();\n",
+    "new": ": null);\n",
     "expect": "لا يحجز مكانَه حين يظهر",
     "why": "[T363] الصفُّ يغطّي المؤشّر، أو يبقى مكانُه فارغًا."
   },
@@ -838,6 +838,96 @@
     "new": "\t\t\tup();\n",
     "expect": "ضغطًا مطوّلًا",
     "why": "[T397] نقرةٌ على هاتفٍ مشغولٍ تفتح قائمة."
+  },
+  {
+    "id": "t409-cut-in-dialogs",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
+    "file": "patches/core/mihrabKeyRow.ts",
+    "old": "this.cut(phone && isHTMLElement(active) ? active.closest<HTMLElement>('.part') : null);\n",
+    "new": "this.cut(this.layoutService.mainContainer.querySelector<HTMLElement>('.part.editor'));\n",
+    "expect": "لا يحجز مكانَه حين يظهر",
+    "why": "[T409] من يكتب في لوحة الأوامر أو بلا لوحة مفاتيح ذهب عنه شريطُ العنوان."
+  },
+  {
+    "id": "t409-cut-keeps-title",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
+    "file": "patches/core/mihrabKeyRow.ts",
+    "old": "title ? topOf(title) + title.offsetHeight : topOf(part)",
+    "new": "topOf(part)",
+    "expect": "عنوانَ الملفّ أو شريطَ الحالة",
+    "why": "[T409] عنوانُ الملفّ يأخذ سطرين من أربعة."
+  },
+  {
+    "id": "t409-cut-measures-itself",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
+    "file": "patches/core/mihrabKeyRow.ts",
+    "old": "isHTMLElement(at) && at !== grid;",
+    "new": "isHTMLElement(at);",
+    "expect": "يدخل ما رُفع في قياسه",
+    "why": "[T409] ما رُفع يُقاس مع الشيفرة، فيتغيّر الرفعُ مع كلّ تخطيط."
+  },
+  {
+    "id": "t409-cut-never-back",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
+    "file": "patches/core/mihrabKeyRow.ts",
+    "old": "\t\t\tcutPhoneEdges(this.layoutService, 0, 0);\n",
+    "new": "",
+    "expect": "يرفع المنضدةَ بلا نهاية",
+    "why": "[T409] شريطُ العنوان يبقى خارج الشاشة بعد إغلاق اللوحة."
+  },
+  {
+    "id": "t409-cut-not-on-turn",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
+    "file": "patches/core/mihrabKeyRow.ts",
+    "old": "\t\tthis._register(layoutService.onDidLayoutMainContainer(later)); // أُدير الهاتفُ واللوحةُ مفتوحة\n",
+    "new": "",
+    "expect": "لا يسمع لوحةَ المفاتيح",
+    "why": "[T409] من أدار الهاتفَ واللوحةُ مفتوحةٌ بقي له من الشيفرة سطر."
+  },
+  {
+    "id": "t409-cut-runs-away",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
+    "file": "patches/core/mihrabKeyRow.ts",
+    "old": "!wide || under) {",
+    "new": "!wide) {",
+    "expect": "يرفع المنضدةَ بلا نهاية",
+    "why": "[T409] من يكتب في لوحةٍ غيرِ مكبَّرةٍ تختفي عنه وتعمل الصفحةُ بلا توقّف."
+  },
+  {
+    "id": "t409-cut-upright",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
+    "file": "patches/core/mihrabKeyRow.ts",
+    "old": "wide = !!part && isSideBySide(width, height),",
+    "new": "wide = !!part,",
+    "expect": "يُخرج عن الشاشة شيئًا والهاتفُ بالطول",
+    "why": "[T409] شريطُ العنوان يختفي لمن يكتب والهاتفُ بالطول."
+  },
+  {
+    "id": "t409-editor-over-panel",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
+    "file": "patches/core/mihrabKeyRow.ts",
+    "old": "under = !!part?.classList.contains('panel') && ",
+    "new": "under = !!part && this.layoutService.isVisible(Parts.PANEL_PART) && ",
+    "expect": "يرفع المنضدةَ بلا نهاية",
+    "why": "[T409] من يكتب في المحرّر وتحته لوحةٌ غيرُ مكبَّرةٍ لا يبقى له فوق صفّ المفاتيح سطر."
+  },
+  {
+    "id": "t409-field-under-title",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
+    "file": "patches/core/mihrabKeyRow.ts",
+    "old": "\t\tthis._register(layoutService.onDidChangePartVisibility(later)); // كُبِّرت اللوحةُ وفيها حقلٌ بلا صفّ مفاتيح، فلا يتغيّر بعدها حجمُ المنضدة\n",
+    "new": "",
+    "expect": "لا يسمع لوحةَ المفاتيح",
+    "why": "[T409] من يكتب في ترشيح المشكلات تُكبَّر له اللوحةُ ولا يخرج عنوانُها."
   },
   {
     "id": "t363-l2-other-name",

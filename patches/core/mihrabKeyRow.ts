@@ -27,10 +27,10 @@ import { IContextKeyService } from '../../platform/contextkey/common/contextkey.
 import { IKeybindingService } from '../../platform/keybinding/common/keybinding.js';
 import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase } from '../common/contributions.js';
 import { ITerminalService } from '../contrib/terminal/browser/terminal.js';
-import { IWorkbenchLayoutService } from '../services/layout/browser/layoutService.js';
+import { IWorkbenchLayoutService, Parts } from '../services/layout/browser/layoutService.js';
 import { arrowEntrance, arrowTarget, choicesLeft, chordOf, codeDigits, controlOf, firstRow, ICaretStop, IPhoneKey, KEY_ROW_HEIGHT, MovePad, secondRow, strokeOf, swipesUp, tabLeavesPair, terminalFirstRow, terminalSecondRow } from './mihrabKeys.js';
-import { PHONE_CLASS } from './mihrabPhone.js';
-import { reservePhoneBar } from './mihrabPhoneBar.js';
+import { isSideBySide, PHONE_CLASS } from './mihrabPhone.js';
+import { cutPhoneEdges, reservePhoneBar } from './mihrabPhoneBar.js';
 import { IMihrabShellService } from './mihrabPhoneShell.js';
 
 const OWNER = 'mihrabKeyRow';
@@ -102,6 +102,8 @@ export class MihrabKeyRow extends Disposable implements IWorkbenchContribution {
 		this._register(addDisposableListener(mainWindow, EventType.FOCUS_IN, later));
 		this._register(addDisposableListener(mainWindow, EventType.FOCUS_OUT, later));
 		this._register(shell.onDidChangeKeyboard(later));
+		this._register(layoutService.onDidLayoutMainContainer(later)); // أُدير الهاتفُ واللوحةُ مفتوحة
+		this._register(layoutService.onDidChangePartVisibility(later)); // كُبِّرت اللوحةُ وفيها حقلٌ بلا صفّ مفاتيح، فلا يتغيّر بعدها حجمُ المنضدة
 		// لوحةُ الشاشة تكتب الحرفَ بلا مفتاح، والموصولةُ تضغطه: أيُّهما جاء أخذه ‏Ctrl.
 		this._register(addDisposableListener(mainWindow, 'beforeinput', (e: InputEvent) => this.withCtrl(e, e.data), true));
 		this._register(addDisposableListener(mainWindow, EventType.KEY_DOWN, e => {
@@ -147,7 +149,35 @@ export class MihrabKeyRow extends Disposable implements IWorkbenchContribution {
 			this.repeat.clear(); // قد يختفي الصفُّ والإصبعُ على سهم، فلا يصل رفعُه
 			this.element.remove();
 		}
+		this.cut(phone && isHTMLElement(active) ? active.closest<HTMLElement>('.part') : null);
 		this.reserve();
+	}
+
+	/** بالعرض [T409]: لا يبقى فوق لوحة المفاتيح إلّا ما يُكتب فيه، وعنوانُه وشريطا العنوان والحالة خارج الشاشة. */
+	private cut(part: HTMLElement | null): void {
+		const { mainContainer } = this.layoutService, { width, height } = mainContainer.getBoundingClientRect();
+		// eslint-disable-next-line no-restricted-syntax
+		const grid = mainContainer.querySelector<HTMLElement>(':scope > .monaco-grid-view'), title = part?.querySelector<HTMLElement>(':scope > .title, .editor-group-container.active > .title');
+		// لوحةٌ فوقها المحرّر: كلُّ قصٍّ يطيله فتنزل، فيكبر القصُّ بلا نهاية. فمن يكتب فيها تُكبَّر له. ومن يكتب في المحرّر لا يتحرّك أعلاه.
+		const wide = !!part && isSideBySide(width, height), under = !!part?.classList.contains('panel') && this.layoutService.isVisible(Parts.EDITOR_PART, mainWindow);
+		if (!grid || !part || !wide || under) {
+			cutPhoneEdges(this.layoutService, 0, 0);
+			if (wide && under) {
+				this.layoutService.toggleMaximizedPanel();
+			}
+			return;
+		}
+		// ‏offsetTop لا ‏getBoundingClientRect: المتصفّحُ قد يمرّر جزءًا ليُظهر المؤشّر.
+		const topOf = (node: HTMLElement) => {
+			let top = 0;
+			for (let at: Element | null = node; isHTMLElement(at) && at !== grid; at = at.offsetParent) {
+				top += at.offsetTop;
+			}
+			return top;
+		};
+		// eslint-disable-next-line no-restricted-syntax
+		const status = grid.querySelector<HTMLElement>('.part.statusbar'), end = topOf(part) + part.offsetHeight;
+		cutPhoneEdges(this.layoutService, title ? topOf(title) + title.offsetHeight : topOf(part), status?.offsetHeight ? topOf(status) + status.offsetHeight - end : 0);
 	}
 
 	private get shown(): boolean {

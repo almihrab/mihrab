@@ -1670,6 +1670,16 @@
     "why": "[T408] زرُّ الاقتراح لا يكتب، ولا تراه التجربة."
   },
   {
+    "id": "t409-beside-unmeasured",
+    "file": "tests/android/smoke.mjs",
+    "old": "ok(beside, `",
+    "new": "ok(true, `",
+    "expect": "والهاتفَ بالعرض",
+    "why": "[T409] الناتجُ يغطّي الشيفرةَ ولا تراه التجربة.",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py"
+  },
+  {
     "id": "t409-restore-unmeasured",
     "guardFile": "tests/static/test_android_app.py",
     "guard": "python tests/static/test_android_app.py",
@@ -1678,6 +1688,46 @@
     "new": "ok(true,",
     "expect": "وسؤالَ المغادرة",
     "why": "[T409] المجلّدُ يضيع ولا تراه التجربة."
+  },
+  {
+    "id": "t409-rotation-left",
+    "file": "tests/android/smoke.mjs",
+    "old": "        set(\"user_rotation\", side);\n",
+    "new": "",
+    "expect": "ويعيد دورانَ الجهاز",
+    "why": "[T409] ما بعد التجربة يعمل بالعرض.",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py"
+  },
+  {
+    "id": "t409-typing-too-early",
+    "file": "tests/android/smoke.mjs",
+    "old": "seen[3] < full * 0.6 && ",
+    "new": "",
+    "expect": "والهاتفَ بالعرض",
+    "why": "[T409] تقيس التجربةُ قبل أن تقصر الصفحة، فتقول 13 سطرًا.",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py"
+  },
+  {
+    "id": "t409-typing-unmeasured",
+    "file": "tests/android/smoke.mjs",
+    "old": "ok(roomy && shown(), `",
+    "new": "ok(true, `",
+    "expect": "والهاتفَ بالعرض",
+    "why": "[T409] سطرٌ واحدٌ يبقى لمن يكتب بالعرض ولا تراه التجربة.",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py"
+  },
+  {
+    "id": "t409-typing-unsteady",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "tests/android/smoke.mjs",
+    "old": "String(seen) === was && ",
+    "new": "",
+    "expect": "والهاتفَ بالعرض",
+    "why": "[T409] تُقاس الأسطرُ ولوحةُ المفاتيح تصعد: قالت 13 سطرًا وهي 3، على المحاكي 2026-12-27."
   },
   {
     "id": "t633-smoke-old-page",

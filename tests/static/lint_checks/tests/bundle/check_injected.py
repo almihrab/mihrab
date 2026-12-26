@@ -1306,7 +1306,7 @@ def _l2_phone_mode_selftest():
             "globalThis._VSCODE_NLS_LANGUAGE = 'ar';settings.productConfiguration.builtInExtensionsLanguagePackUrlTemplate = baseUrl + '/extensions/language-pack-{language}';")
     copy = "this._configurationModel=this._configurationModel.merge(),this.updateConfigurationModel(e,this.getConfigurationProperties());"
     menu = "if(this.delegate.canRelayout===!1&&!((rd||mb)&&rb.pointerEvents)){this.hide();return}"
-    room = "this.workbenchGrid.layout(this._mainContainerDimension.width,this._mainContainerDimension.height-Bh());"
+    room = "this.workbenchGrid.layout(this._mainContainerDimension.width-Sw(),this._mainContainerDimension.height-Bh());"
     copy += menu + room
     good, desk = mode + copy, copy
     tmp = tempfile.mkdtemp()

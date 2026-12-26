@@ -128,5 +128,45 @@
     "new": "\tz-index: 1;\n}\n\n.mihrab-commit-bar .hidden",
     "expect": "مقبضُ العرض",
     "why": "[T367] خطٌّ فوق الشريط."
+  },
+  {
+    "id": "t409-commit-late",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabCommitBar_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabCommitBar_css",
+    "file": "patches/core/mihrabCommitBar.css",
+    "expect": "لا يبقى للملفّات",
+    "old": "@media (min-width: 560px) {",
+    "new": "@media (min-width: 640px) {",
+    "why": "[T409] هاتفٌ عرضُه 592 تنقّلُه عن اليمين وشريطُه صفّان."
+  },
+  {
+    "id": "t409-commit-narrow",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabCommitBar_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabCommitBar_css",
+    "file": "patches/core/mihrabCommitBar.css",
+    "expect": "لا يبقى للملفّات",
+    "old": "\t\tflex: 1;\n\t\tmin-width: 0;\n\t}\n}",
+    "new": "\t}\n}",
+    "why": "[T409] الحقلُ يبقى بعرض عشرين حرفًا ونصفُ الشاشة فارغ."
+  },
+  {
+    "id": "t409-commit-over-nav",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabCommitBar_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabCommitBar_css",
+    "file": "patches/core/mihrabCommitBar.css",
+    "old": "\tright: var(--mihrab-phone-right, 0px);\n",
+    "new": "\tright: 0;\n",
+    "expect": "الشريطُ يغطّي عمودَ التنقّل",
+    "why": "[T409] شريطُ الإيداع يغطّي آخرَ وجهة."
+  },
+  {
+    "id": "t409-commit-stacked",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabCommitBar_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabCommitBar_css",
+    "file": "patches/core/mihrabCommitBar.css",
+    "expect": "لا يبقى للملفّات",
+    "old": "\t\tflex-flow: row wrap;\n",
+    "new": "",
+    "why": "[T409] الحقلُ فوق الزرّ يأخذ مع الشريط ثلثَ شاشةٍ ارتفاعُها 363."
   }
 ]

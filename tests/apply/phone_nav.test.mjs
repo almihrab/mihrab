@@ -10,8 +10,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = (() => { for (let d = HERE; ; d = dirname(d)) { if (statSync(join(d, 'upstream.json'), { throwIfNoEntry: false })?.isFile()) return d; if (d === dirname(d)) throw new Error(`upstream.json غير موجود فوق ${HERE}`); } })();
 const core = name => join(ROOT, 'patches', 'core', name);
-const { MORE_COMMAND, MORE_PLACEHOLDER, NAV_HEIGHT, moreItems, morePicks, navAction, navActive, navItems } = await import(pathToFileURL(core('mihrabNav.ts')).href);
-const { phoneBarHeight, reservePhoneBar } = await import(pathToFileURL(core('mihrabPhoneBar.ts')).href);
+const { MORE_COMMAND, MORE_PLACEHOLDER, NAV_HEIGHT, NAV_SIDE_WIDTH, moreItems, morePicks, navAction, navActive, navItems } = await import(pathToFileURL(core('mihrabNav.ts')).href);
+const { cutPhoneEdges, phoneBarHeight, phoneSideWidth, phoneTakenHeight, reservePhoneBar } = await import(pathToFileURL(core('mihrabPhoneBar.ts')).href);
 const css = readFileSync(core('mihrabPhoneNav.css'), 'utf8');
 const ids = items => items.map(i => i?.id ?? null);
 
@@ -145,4 +145,56 @@ test('مكانُ الشريط: 60 من أسفل المنضدة، يتبادله 
 	assert.equal(phoneBarHeight(), 50);
 	reservePhoneBar(host, 'mihrabKeyRow', 0);
 	assert.equal(phoneBarHeight(), 0);
+});
+
+test('بالعرض: عمودٌ عن اليمين وناتجٌ عن اليسار يُطرحان من العرض وحدَه، ومن أُدير ترك مكانَه الأوّل [T409]', () => {
+	const vars = {}, seen = [], host = { mainContainer: { style: { setProperty: (name, value) => vars[name] = value } }, layout: () => seen.push([phoneBarHeight(), phoneSideWidth()]), isRestored: () => true, whenRestored: Promise.resolve() };
+	reservePhoneBar(host, 'mihrabPhoneNav', NAV_HEIGHT);
+	reservePhoneBar(host, 'mihrabPhoneNav', NAV_SIDE_WIDTH, 'right');
+	assert.deepEqual([phoneBarHeight(), phoneSideWidth()], [0, 64], 'بقي مكانُ الشريط السفليّ محجوزًا بعد الإدارة');
+	reservePhoneBar(host, 'mihrabRun', 395, 'left');
+	assert.deepEqual([phoneBarHeight(), phoneSideWidth(), phoneSideWidth('mihrabRun')], [0, 459, 64], 'الجانبان لا يُجمعان، أو يُحسب الناتجُ من عرض نفسِه');
+	assert.deepEqual(vars, { '--mihrab-phone-bar': '0px', '--mihrab-phone-right': '64px', '--mihrab-phone-left': '395px' });
+	assert.deepEqual(seen, [[60, 0], [0, 64], [0, 459]], 'خُطِّطت المنضدةُ أكثرَ من مرّةٍ للتغيير الواحد، أو قبل أن يتمّ');
+	reservePhoneBar(host, 'mihrabRun', 395, 'left');
+	assert.equal(seen.length, 3, 'خُطِّطت ولم يتغيّر شيء');
+	reservePhoneBar(host, 'mihrabRun', 0);
+	reservePhoneBar(host, 'mihrabPhoneNav', 0);
+	assert.deepEqual([phoneBarHeight(), phoneSideWidth()], [0, 0]);
+});
+
+test('من يكتب بالعرض: ما فوق الشيفرة وما تحتها خارج الشاشة والمنضدةُ أطولُ بقدرهما، ومن أغلق اللوحةَ عاد له كلُّ شيء [T409]', () => {
+	const vars = {}, seen = [], host = { mainContainer: { style: { setProperty: (name, value) => vars[name] = value } }, layout: () => seen.push(phoneTakenHeight()), isRestored: () => true, whenRestored: Promise.resolve() };
+	reservePhoneBar(host, 'mihrabKeyRow', 44);
+	cutPhoneEdges(host, 109, 38);
+	assert.deepEqual([phoneTakenHeight(), phoneBarHeight()], [44 - 109 - 38, 44], 'المنضدةُ لا تطول بقدر ما خرج، أو يُحسب خارجًا ما يقف فوقه صفُّ المفاتيح');
+	assert.equal(vars['--mihrab-phone-cut'], '109px', 'الورقةُ لا ترفع المنضدة');
+	cutPhoneEdges(host, 109, 38);
+	assert.equal(seen.length, 2, 'خُطِّطت ولم يتغيّر شيء، فلا ينتهي التخطيط');
+	cutPhoneEdges(host, 0, 0);
+	reservePhoneBar(host, 'mihrabKeyRow', 0);
+	assert.deepEqual([seen, vars['--mihrab-phone-cut']], [[44, -103, 44, 0], '0px']);
+	assert.match(css, /\.mihrab-phone > \.monaco-grid-view \{\s*height: calc\(100% \+ var\(--mihrab-phone-cut, 0px\)\);\s*margin-top: calc\(-1 \* var\(--mihrab-phone-cut, 0px\)\);/, 'الورقةُ لا ترفع المنضدة');
+});
+
+test('والمنضدةُ لم تُبنَ شبكتُها: لا عمودَ ولا رفعَ يخطّطها، وبعد الترميم مرّةً واحدة [T409]', async () => {
+	let layouts = 0, restored = false;
+	const whenRestored = Promise.resolve(), host = { mainContainer: { style: { setProperty() { } } }, layout: () => layouts++, isRestored: () => restored, whenRestored };
+	reservePhoneBar(host, 'mihrabPhoneNav', NAV_SIDE_WIDTH, 'right');
+	cutPhoneEdges(host, 109, 38);
+	assert.equal(layouts, 0, 'خُطِّطت المنضدةُ قبل أن تُبنى شبكتُها');
+	restored = true;
+	await whenRestored;
+	assert.equal(layouts, 1, 'لم تُخطَّط بعد الترميم مرّةً واحدة');
+	cutPhoneEdges(host, 0, 0);
+	reservePhoneBar(host, 'mihrabPhoneNav', 0);
+});
+
+test('ورقةُ العمود: عرضُه ما يُحجز له، وأزرارُه بارتفاع إصبعٍ في أقصر هاتف، والمنضدةُ بين العمودين في الاتّجاهين [T409]', () => {
+	assert.match(css, new RegExp(`\\.mihrab-phone-nav\\.side \\{\\s*top: 0;\\s*left: auto;[^}]*flex-direction: column;[^}]*width: ${NAV_SIDE_WIDTH}px;\\s*height: auto;`));
+	assert.match(css, /\.side > button \{\s*flex: 0 1 52px;\s*min-height: 48px;/);
+	assert.ok(navItems(true).length * 48 <= 288, 'الوجهاتُ لا يسعها أقصرُ هاتفٍ بالعرض');
+	assert.match(css, /\.mihrab-phone-nav\.side \.label \{\s*display: none;/);
+	assert.match(css, /\.mihrab-phone > \.monaco-grid-view \{\s*width: auto;\s*margin-right: var\(--mihrab-phone-right, 0px\);\s*margin-left: var\(--mihrab-phone-left, 0px\);/, 'المنضدةُ تحت أحد العمودين');
+	assert.match(css, /\.notifications-center\) \{\s*margin-right: var\(--mihrab-phone-right, 0px\);/, 'الإشعارُ يغطّي العمود');
 });

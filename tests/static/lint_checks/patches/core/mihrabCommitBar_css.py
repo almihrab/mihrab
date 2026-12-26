@@ -13,6 +13,7 @@ def _commit_sheet():
     css = re.sub(r"\s+", " ", re.sub(r"/\*.*?\*/", "", _read(os.path.join(ROOT, "patches", "core", "mihrabCommitBar.css")), flags=re.S))
     rule = lambda sel: re.search(re.escape(sel) + r" \{([^}]*)\}", css).group(1)  # noqa: E731
     for what, sel, needle in (
+        ("الشريطُ يغطّي عمودَ التنقّل والهاتفُ بالعرض [T409]", ".monaco-workbench > .mihrab-commit-bar", "right: var(--mihrab-phone-right, 0px);"),
         ("الحقلُ دون حجم الإصبع", ".mihrab-commit-bar > .message", "min-height: 48px;"),
         ("الزرُّ دون حجم الإصبع", ".mihrab-commit-bar > .step", "min-height: 48px;"),
         ("زرُّ الصفّ دون حجم الإصبع", ".mihrab-phone .scm-view .monaco-list-row .monaco-action-bar .action-item > .action-label", "width: 48px; height: 48px;"),
@@ -28,3 +29,6 @@ def _commit_sheet():
         ("مقبضُ العرض يُرسم فوقه", ".monaco-workbench:has(> .mihrab-commit-bar) .monaco-sash", "visibility: hidden;"),
     ):
         assert needle in rule(sel), what
+    side = re.search(r"SIDE_BY_SIDE_WIDTH = (\d+);", _read(os.path.join(ROOT, "patches", "core", "mihrabPhone.ts"))).group(1)
+    assert ("@media (min-width: " + side + "px) { .monaco-workbench > .mihrab-commit-bar { flex-flow: row wrap; align-items: flex-end; } "
+            ".mihrab-commit-bar > .note { flex: 0 0 100%; } .mihrab-commit-bar > .message { flex: 1; min-width: 0; } }") in css, "والهاتفُ بالعرض لا يبقى للملفّات إلّا صفّ [T409]"

@@ -2,11 +2,11 @@
 //
 //   node tests/android/smoke.mjs --apk <ملفّ> [--serial <جهاز>] [--shot <صورة>] [--again]
 //
-// يثبّت التطبيقَ فوق ما قبله ولا يحذفه، ولا يمسّ إلّا تطبيقَ محراب، إلّا حجمَ خطّ النظام: يغيّره على المحاكي وحدَه ثمّ يعيده. ومع
+// يثبّت التطبيقَ فوق ما قبله ولا يحذفه، ولا يمسّ إلّا تطبيقَ محراب، إلّا حجمَ خطّ النظام واتّجاهَ الشاشة: يغيّرهما على المحاكي وحدَه ثمّ يعيدهما. ومع
 // ‎--again‎ يفشل إن لم يكن التطبيقُ مثبَّتًا من قبل. ويقيس: بقاءَ المشاريع بعد التحديث، وإقلاعَ المنضدة من اليمين
 // في وضع الهاتف [T391]، وأمرًا في الطرفيّة يشغّل Node وripgrep، ومراقبَ الملفّات، وما يُنشأ خارج المحرّر يظهر في المستكشف،
 // والبحثَ فيه، ولوحةَ المفاتيح وزرَّ الرجوع وخطَّ النظام [T394]، وإيقافَ أمرٍ من صفّ الطرفيّة [T396]، وزرَّ التشغيل والإيقاف [T365]،
-// والتكبيرَ بإصبعين [T407]، وبطاقةَ الخطأ [T403]، والإيداعَ من شاشة التغييرات [T367]، وأنّ الخادمَ لا يفتح بلا رمز، وأنّ عمليّةً من عمليّاته لم تنهر، وأنّ المحرّرَ يعود حين يُقتل الخادم. خرج 0 = نجح · 1 = تأكيدٌ فشل · 2 = خطأٌ تشغيليّ.
+// والتكبيرَ بإصبعين [T407]، وبطاقةَ الخطأ [T403]، والهاتفَ بالعرض [T409]، والإيداعَ من شاشة التغييرات [T367]، وأنّ الخادمَ لا يفتح بلا رمز، وأنّ عمليّةً من عمليّاته لم تنهر، وأنّ المحرّرَ يعود حين يُقتل الخادم. خرج 0 = نجح · 1 = تأكيدٌ فشل · 2 = خطأٌ تشغيليّ.
 import { spawnSync } from "node:child_process";
 import { existsSync, statSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
@@ -324,7 +324,8 @@ const PROJECTS = "files/home/projects", KEPT = `${PROJECTS}/.smoke-kept`, KEEPER
       await until(open ? "فتحُ اللوحة" : "إغلاقُ اللوحة", async () => await seen() === open, 10000);
       await sleep(1000);
     };
-    if (adb(["shell", "getprop", "ro.boot.qemu"]).trim() === "1") {
+    const isEmulator = adb(["shell", "getprop", "ro.boot.qemu"]).trim() === "1"; // هاتفُ صاحبه لا تُغيَّر إعداداتُه
+    if (isEmulator) {
       // كلٌّ وهو ظاهر: ما خلف غيره لا يُرسم حتّى يظهر.
       const size = sel => cdp.evaluate(`parseFloat(getComputedStyle(document.querySelector('${sel}')).fontSize)`);
       const places = [[true, ".terminal-wrapper.active .xterm-rows"], [false, ".editor-instance .view-line"]];
@@ -441,6 +442,44 @@ const PROJECTS = "files/home/projects", KEPT = `${PROJECTS}/.smoke-kept`, KEEPER
       return !document.querySelector('.mihrab-run-output') && number?.innerText === '3' && !!line && getComputedStyle(line).backgroundColor !== 'rgba(0, 0, 0, 0)';
     })()`));
     ok(marked && !shown(), "ولمسةٌ عليها تفتح السطرَ ملوَّنًا بلا لوحة مفاتيح");
+
+    // [T409] الهاتفُ بالعرض: التنقّلُ عن اليمين والناتجُ عن اليسار والشيفرةُ بينهما، ولمسُ الخطأ لا يخفي الناتج. ثمّ يعود كما كان.
+    if (isEmulator) {
+      const click = selector => cdp.evaluate(`document.querySelector('${selector}')?.click()`);
+      const set = (key, value) => adb(["shell", "settings", ...(value === "null" ? ["delete", "system", key] : ["put", "system", key, value])]);
+      const [auto, side] = ["accelerometer_rotation", "user_rotation"].map(key => adb(["shell", "settings", "get", "system", key]).trim());
+      const edges = () => cdp.evaluate(`['.mihrab-run-output', '.part.editor', '.mihrab-phone-nav'].map(s => document.querySelector(s)?.getBoundingClientRect()).map(r => r && [r.left, r.right, r.bottom].map(Math.round)).concat([[innerWidth, innerHeight]])`);
+      let seen;
+      try {
+        set("accelerometer_rotation", "0");
+        set("user_rotation", "1");
+        await happens("الهاتفُ بالعرض", () => cdp.evaluate("innerWidth > innerHeight && !!document.querySelector('.mihrab-phone-nav.side')"));
+        await click(".mihrab-run-strip");
+        const beside = await happens("الناتجُ بجانب الشيفرة", async () => {
+          const [output, editor, nav, [width, height]] = seen = await edges();
+          return !!output && output[0] === 0 && output[1] <= editor[0] + 1 && editor[1] <= nav[0] + 1 && nav[1] === width && editor[2] > height - 60 && editor[1] - editor[0] > output[1];
+        });
+        ok(beside, `بالعرض: التنقّلُ عن اليمين، والناتجُ بجانب الشيفرة ولا يغطّيها${beside ? "" : ` — ${JSON.stringify(seen)}`}`);
+        await click(".mihrab-run-output button.error");
+        ok(await happens("السطرُ الملوَّن", () => cdp.evaluate("!!document.querySelector('.editor-instance .mihrab-run-error-line') && !!document.querySelector('.mihrab-run-output.beside')")), "ولمسُ الخطأ يفتح سطرَه والناتجُ باقٍ بجانبه");
+        // ومن يكتب: الشيفرةُ من أعلى الشاشة إلى صفّ المفاتيح، ولا شريطَ فوقها ولا تحتها ولا زرَّ عليها. وبإغلاق اللوحة يعود شريطُ العنوان.
+        const [top, bottom] = [".part.titlebar", ".mihrab-key-row"].map(s => () => cdp.evaluate(`document.querySelector('${s}')?.getBoundingClientRect().top ?? null`));
+        const lines = () => cdp.evaluate(`(() => { const [code, row, line] = ['.editor-group-container.active .editor-instance', '.mihrab-key-row', '.editor-instance .view-line'].map(s => document.querySelector(s)?.getBoundingClientRect()); return !row || document.querySelector('.mihrab-run-button') ? null : [code.top, code.bottom - row.top, (row.top - Math.max(code.top, 0)) / line.height, innerHeight].map(v => Math.round(v * 10) / 10); })()`);
+        const full = await cdp.evaluate("innerHeight");
+        await touch(".editor-instance .view-line > span");
+        // واللوحةُ تصعد على مهل: تُؤخذ القراءةُ حين تتكرّر، وإلّا قالت 13 سطرًا في وسط الطريق.
+        const roomy = await happens("الشيفرةُ وصفُّ المفاتيح وحدَهما", async () => { const was = String(seen); seen = await lines(); return !!seen && String(seen) === was && seen[3] < full * 0.6 && Math.abs(seen[0]) <= 1 && Math.abs(seen[1]) <= 2 && seen[2] >= 2.5; });
+        ok(roomy && shown(), `ومن يكتب بالعرض لا يرى إلّا الشيفرةَ وصفَّ المفاتيح (${seen?.[2]} أسطر)${roomy ? "" : ` — ${JSON.stringify(seen)}`}`);
+        if (shown()) back();
+        ok(await happens("شريطُ العنوان", async () => !shown() && await bottom() === null && await top() >= 0), "ومن أغلق اللوحةَ عاد له شريطُ العنوان");
+      } finally {
+        set("user_rotation", side);
+        set("accelerometer_rotation", auto);
+      }
+      const down = await happens("الهاتفُ بالطول", async () => { const [, editor, nav, [width, height]] = seen = await edges(); return width < height && nav?.[0] === 0 && nav[2] === height && editor[2] <= height - 60; });
+      ok(down, `ومن أعاده بالطول عاد التنقّلُ إلى أسفله${down ? "" : ` — ${JSON.stringify(seen)}`}`);
+      await click('.mihrab-run-output .action[aria-label="أخفِ الناتج"]');
+    }
 
     // [T347] بلا شبكة: يودع في Git بخطّافٍ مكتوبٍ ببايثون، ويسحب وفي الطرفين جديد، ويشغّل ما في مجلّد المشروع.
     const tools = `tools-${pid}`, said347 = () => inApp(`cat files/home/${tools}.txt 2>/dev/null || true`);

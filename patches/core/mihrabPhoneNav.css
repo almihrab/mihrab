@@ -81,3 +81,43 @@
 	fill: var(--vscode-editorCursor-foreground, currentColor);
 	stroke: none;
 }
+
+/* ---- بالعرض [T409]: عمودٌ عن اليمين، والتسمياتُ لقارئ الشاشة وحدَه (‏aria-label). ---- */
+
+.monaco-workbench > .mihrab-phone-nav.side {
+	top: 0;
+	left: auto;
+	flex-direction: column;
+	justify-content: space-around;
+	width: 64px;
+	height: auto;
+	padding: 0;
+	border-top: 0;
+	border-left: 1px solid var(--vscode-widget-border, var(--vscode-contrastBorder, transparent));
+}
+
+.mihrab-phone-nav.side > button {
+	flex: 0 1 52px;
+	min-height: 48px;
+}
+
+.mihrab-phone-nav.side .label {
+	display: none;
+}
+
+/* ما بقي بين العمودين. وما على المنضدة نفسِها يُزاح عنهما كذلك. */
+.monaco-workbench.mihrab-phone > .monaco-grid-view {
+	width: auto;
+	margin-right: var(--mihrab-phone-right, 0px);
+	margin-left: var(--mihrab-phone-left, 0px);
+}
+
+/* ومن يكتب وهو بالعرض: الشيفرةُ وصفُّ المفاتيح وحدَهما، وما فوقها وما تحتها خارج الشاشة (‏mihrabKeyRow.ts). */
+.monaco-workbench.mihrab-phone > .monaco-grid-view {
+	height: calc(100% + var(--mihrab-phone-cut, 0px));
+	margin-top: calc(-1 * var(--mihrab-phone-cut, 0px));
+}
+
+.mihrab-phone > :is(.notifications-toasts, .notifications-center) {
+	margin-right: var(--mihrab-phone-right, 0px);
+}

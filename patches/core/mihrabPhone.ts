@@ -69,6 +69,17 @@ export const PHONE_DEFAULTS: Readonly<Record<string, unknown>> = {
 	'workbench.activityBar.location': 'hidden',
 };
 
+/** أضيقُ منضدةٍ تتّسع للتنقّل عن يمينها وللشيفرة والناتج متجاورين. وأصغرُ الهواتف بالعرض 592. */
+const SIDE_BY_SIDE_WIDTH = 560;
+
+/**
+ * الهاتفُ بالعرض [T409]؟ يُقاس مكانُ المنضدة لا وضعُ الجهاز: بالطول ولوحةُ المفاتيح مفتوحةٌ أو الشاشةُ مقسومةٌ يزيد العرضُ على
+ * الارتفاع أيضًا، ولا مكانَ فيه لاثنين.
+ */
+export function isSideBySide(width: number, height: number): boolean {
+	return width > height && width >= SIDE_BY_SIDE_WIDTH;
+}
+
 /** حدّا ما يُتبَع من خطّ النظام: فوق 1.3 لا يبقى للسطر ما يُقرأ، ودون 0.85 لا يُقرأ الحرف. */
 const FONT_SCALE_MIN = 0.85, FONT_SCALE_MAX = 1.3;
 

@@ -1,5 +1,5 @@
 /*---------------------------------------------------------------------------------------------
- *  رُقعة نواة محراب — زرُّ التشغيل على الهاتف، والناتجُ تحت المحرّر (الطبقة 3) [PHN-01 · T365 · T403].
+ *  رُقعة نواة محراب — زرُّ التشغيل على الهاتف، والناتجُ تحت المحرّر أو بجانبه (الطبقة 3) [PHN-01 · T365 · T403 · T409].
  *
  *  الناتجُ سطحٌ لنا لا لوحةُ المنبع: عنوانٌ واحدٌ فيه الحالةُ و«أوقف»، وتحته طرفيّةُ البرنامج، ويحجز مكانَه كما يحجزه صفُّ
  *  المفاتيح (‏mihrabPhoneBar.ts). فلا تُخفى ألسنةُ اللوحة ولا أدواتُها، ولا تُصغَّر وصاحبُها يريدها كاملة. ويستورده
@@ -29,8 +29,8 @@ import { ContextKeyExpr, IContextKeyService, RawContextKey } from '../../../../p
 import { INotificationService } from '../../../../platform/notification/common/notification.js';
 import { IWorkspaceContextService } from '../../../../platform/workspace/common/workspace.js';
 import { IWorkspaceTrustRequestService } from '../../../../platform/workspace/common/workspaceTrust.js';
-import { PHONE_CLASS } from '../../../browser/mihrabPhone.js';
-import { phoneBarHeight, reservePhoneBar } from '../../../browser/mihrabPhoneBar.js';
+import { isSideBySide, PHONE_CLASS } from '../../../browser/mihrabPhone.js';
+import { phoneBarHeight, phoneSideWidth, reservePhoneBar } from '../../../browser/mihrabPhoneBar.js';
 import { MihrabPhoneContext } from '../../../browser/mihrabPhoneMode.js';
 import { IMihrabShellService } from '../../../browser/mihrabPhoneShell.js';
 import { BackRank, IBackEntry } from '../../../browser/mihrabShell.js';
@@ -38,7 +38,7 @@ import { getWorkbenchContribution, IWorkbenchContribution, registerWorkbenchCont
 import { EditorInputCapabilities, EditorResourceAccessor, SideBySideEditor } from '../../../common/editor.js';
 import { IEditorService } from '../../../services/editor/common/editorService.js';
 import { IWorkbenchLayoutService, Parts } from '../../../services/layout/browser/layoutService.js';
-import { canRun, commandFor, isRunning, outputHeight, RUN_TITLE_HEIGHT, RunState, SETTLE, SettledTap, spokenStatus, statusText } from './mihrabRun.js';
+import { canRun, commandFor, isRunning, outputHeight, outputWidth, RUN_TITLE_HEIGHT, RunState, SETTLE, SettledTap, spokenStatus, statusText } from './mihrabRun.js';
 import { IMihrabRun, IMihrabRunner } from './mihrabRunner.js';
 import { errorIn, fileName, IRunError } from './mihrabTrace.js';
 
@@ -89,7 +89,7 @@ export class MihrabRunView extends Disposable implements IWorkbenchContribution 
 	private open = false;
 	/** كبّره صاحبُه. */
 	private tall = false;
-	/** يملأ مكانَ المحرّر من غير أن يكبّره أحد، كما بالعرض: لا يُكبَّر ولا يُصغَّر. */
+	/** يملأ مكانَ المحرّر من غير أن يكبّره أحد، كما في نصف الشاشة: لا يُكبَّر ولا يُصغَّر. */
 	private whole = false;
 	/** لوحةُ المفاتيح مفتوحةٌ للبرنامج: يأخذ الناتجُ مكانَ المحرّر حتّى تُغلق. */
 	private typing = false;
@@ -133,7 +133,7 @@ export class MihrabRunView extends Disposable implements IWorkbenchContribution 
 		}
 		const later = () => this.later();
 		this._register(editorService.onDidActiveEditorChange(() => {
-			this.open = false; // فتحُ ملفٍّ يُراد به الملفّ
+			this.makeRoom(); // فتحُ ملفٍّ يُراد به الملفّ
 			later();
 		}));
 		this._register(runner.onDidChangeAvailable(later));
@@ -142,7 +142,7 @@ export class MihrabRunView extends Disposable implements IWorkbenchContribution 
 		this._register(addDisposableListener(mainWindow, EventType.FOCUS_IN, later));
 		this._register(shell.onDidChangeKeyboard(keyboard => {
 			this.typing = keyboard && this.output.contains(getActiveElement());
-			this.open &&= !keyboard || this.typing; // من يكتب في الملفّ يحتاج مكانَه
+			this.open &&= !keyboard || this.typing || this.wide; // من يكتب في الملفّ يحتاج مكانَه. وبالعرض يعود حين تُغلق
 			later();
 		}));
 		// ما يُفتح ولوحةُ المفاتيح مفتوحةٌ يسبقها إلى زرّ الرجوع، والنظامُ يغلقها أوّلًا.
@@ -153,6 +153,22 @@ export class MihrabRunView extends Disposable implements IWorkbenchContribution 
 			this._register(Event.once(runner.onDidChangeAvailable)(() => runner.endLeftover()));
 		}
 		later();
+	}
+
+	/** الهاتفُ بالعرض: الشيفرةُ والناتجُ متجاوران، ولا يغطّي أحدُهما الآخر. */
+	private get wide(): boolean {
+		const { width, height } = this.layoutService.mainContainer.getBoundingClientRect();
+		return isSideBySide(width, height);
+	}
+
+	private get beside(): boolean {
+		return this.wide && !this.tall && !this.typing;
+	}
+
+	/** يُظهر الملفّ: يخفي الناتجَ، وبالعرض يعيده إلى جانبه. */
+	private makeRoom(): void {
+		this.tall = false;
+		this.open &&= this.wide;
 	}
 
 	private action(icon: ThemeIcon, name: string, run: () => void): HTMLButtonElement {
@@ -181,10 +197,13 @@ export class MihrabRunView extends Disposable implements IWorkbenchContribution 
 		this.runnable.set(!!file);
 		// الملفّاتُ والبحثُ والطرفيّةُ شاشاتٌ غيرُ المحرّر.
 		const covered = !phone || this.layoutService.isVisible(Parts.SIDEBAR_PART) || this.layoutService.isVisible(Parts.PANEL_PART);
-		const open = this.open && !!run && !covered;
+		const open = this.open && !!run && !covered && !(this.beside && this.shell.keyboard);
 
 		this.tap.means(running ? 'stop' : 'run', performance.now());
-		this.place(this.button, !covered && !open && (running || !!file));
+		// وبجانب الناتج زرٌّ لملفٍّ غيرِ الذي شُغّل: «أعد التشغيل» لا يشغّله.
+		const other = this.beside && !running && !!file && file.path !== run?.command.path;
+		// ومن يكتب بالعرض لا يبقى له إلّا ثلاثةُ أسطر، فلا يغطّيها الزرّ.
+		this.place(this.button, !covered && !(this.wide && this.shell.keyboard) && (open ? other : running || !!file));
 		this.button.classList.toggle('stop', running);
 		const name = running ? `أوقف ${run.name}` : file ? `شغّل ${basename(file)}` : '';
 		if (this.button.ariaLabel !== name) {
@@ -283,7 +302,7 @@ export class MihrabRunView extends Disposable implements IWorkbenchContribution 
 			return;
 		}
 		const { path, line, column } = this.error;
-		this.hide();
+		this.makeRoom();
 		this.update(); // المحرّرُ بارتفاعه كلِّه قبل أن يُطلب السطرُ في وسطه
 		const selection = line === undefined ? undefined : { startLineNumber: line, startColumn: column ?? 1 };
 		const control = (await this.editorService.openEditor({ resource: this.origin.with({ path }), options: { selection, preserveFocus: true } }))?.getControl();
@@ -303,7 +322,7 @@ export class MihrabRunView extends Disposable implements IWorkbenchContribution 
 		}));
 	}
 
-	/** نصفُه تحت المحرّر ويقصر له، وكلُّه فوقه فلا يُحجز شيء. */
+	/** نصفُه تحت المحرّر ويقصر له، وكلُّه فوقه فلا يُحجز شيء. وبالعرض عن يساره بارتفاع الشاشة، ويضيق له المحرّر. */
 	private layout(open: boolean): void {
 		const { mainContainer } = this.layoutService, container = mainContainer.getBoundingClientRect(), others = phoneBarHeight(OWNER);
 		const editor = this.layoutService.getContainer(mainWindow, Parts.EDITOR_PART)?.getBoundingClientRect();
@@ -316,14 +335,27 @@ export class MihrabRunView extends Disposable implements IWorkbenchContribution 
 			this.run?.hide();
 			return;
 		}
+		const beside = this.beside;
+		this.output.classList.toggle('beside', beside);
+		if (beside) {
+			this.whole = false;
+			this.size(others, container.height - others);
+			reservePhoneBar(this.layoutService, OWNER, outputWidth(container.width - phoneSideWidth(OWNER)), 'left');
+			this.run!.show(this.host);
+			return;
+		}
 		const room = container.bottom - others - editor.top;
 		const half = outputHeight(room, container.width, container.height), height = this.tall || this.typing ? room : half;
-		this.whole = this.typing || half >= room;
-		this.output.style.bottom = `${others}px`;
-		this.output.style.height = `${height}px`;
-		this.host.style.height = `${height - RUN_TITLE_HEIGHT - this.card.offsetHeight}px`;
+		this.whole = this.typing || !this.wide && half >= room; // وبالعرض يُصغَّر إلى جانب الشيفرة
+		this.size(others, height);
 		reservePhoneBar(this.layoutService, OWNER, height < room ? others + height : 0);
 		this.run!.show(this.host);
+	}
+
+	private size(bottom: number, height: number): void {
+		this.output.style.bottom = `${bottom}px`;
+		this.output.style.height = `${height}px`;
+		this.host.style.height = `${height - RUN_TITLE_HEIGHT - this.card.offsetHeight}px`;
 	}
 
 	/** الزرُّ الدائريّ: يشغّل أو يوقف، بحسب ما يعرضه. */

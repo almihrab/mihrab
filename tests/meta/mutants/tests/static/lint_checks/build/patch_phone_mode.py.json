@@ -44,8 +44,8 @@
     "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
     "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",
     "file": "build/patch_phone_mode.py",
-    "old": "_GRID_LAYOUT + \" - phoneBarHeight());\"",
-    "new": "_GRID_LAYOUT + \" );\"",
+    "old": "this._mainContainerDimension.height - phoneTakenHeight());\"",
+    "new": "this._mainContainerDimension.height);\"",
     "expect": "يغطّي آخرَ المحرّر",
     "why": "[T363] آخرُ المحرّر تحت الصفّ، وفيه المؤشّر."
   },
@@ -248,6 +248,16 @@
     "new": "",
     "expect": "لا يستورد شريطَ الاقتراحات",
     "why": "[T408] الشيفرةُ في المصدر ولا تُبنى."
+  },
+  {
+    "id": "t409-grid-full-width",
+    "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",
+    "file": "build/patch_phone_mode.py",
+    "old": "_mainContainerDimension.width - phoneSideWidth(),",
+    "new": "_mainContainerDimension.width,",
+    "expect": "يغطّي طرفَ المحرّر",
+    "why": "[T409] المنبعُ يخطّط المنضدةَ بعرض الشاشة كلِّه."
   },
   {
     "id": "t636-pack-elsewhere",

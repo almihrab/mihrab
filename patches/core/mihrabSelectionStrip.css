@@ -2,8 +2,8 @@
 
 .monaco-workbench > .mihrab-selection-strip {
 	position: absolute;
-	left: 0;
-	right: 0;
+	left: var(--mihrab-phone-left, 0px);
+	right: var(--mihrab-phone-right, 0px);
 	z-index: 37; /* كصفّ المفاتيح: فوق لوحات المنضدة ومقابضِها، ودون القوائم ولوحة الأوامر */
 	display: flex;
 	direction: rtl;

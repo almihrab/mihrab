@@ -2792,7 +2792,7 @@ _RUN_ID = '"workbench.contrib.mihrabRunView"'
 _COMMIT_ID = '"workbench.contrib.mihrabCommitBar"'
 # وتصديرُ المشروع من تطبيق أندرويد [T402]: معه حيث كان.
 _EXPORT_ID = '"workbench.contrib.mihrabExport"'
-_BAR_ROOM = re.compile(r"\.workbenchGrid\.layout\(this\._mainContainerDimension\.width,this\._mainContainerDimension\.height-[\w$]+\(\)\)")
+_BAR_ROOM = re.compile(r"\.workbenchGrid\.layout\(this\._mainContainerDimension\.width-[\w$]+\(\),this\._mainContainerDimension\.height-[\w$]+\(\)\)")
 # والقائمةُ على أندرويد لا يغلقها إغلاقُ لوحة المفاتيح [T394]: شرطُ المنبع ‏`X&&` صار ‏`(X||Y)&&`.
 _MENU_KEPT = re.compile(r"\.canRelayout===!1&&!\(\([\w$]+\|\|[\w$]+\)&&")
 _WEB_PAGE = ("out", "vs", "code", "browser", "workbench", "workbench.html")

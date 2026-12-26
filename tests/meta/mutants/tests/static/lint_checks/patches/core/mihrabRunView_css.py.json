@@ -198,5 +198,35 @@
     "new": "",
     "expect": "الزرُّ نصفُه تحت شريط الاقتراحات",
     "why": "[T408] شريطُ الاقتراحات مكانَ شريط التحديد نفسِه، والزرُّ وراءه لا يرتفع عنه."
+  },
+  {
+    "id": "t409-button-off-screen",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_css",
+    "file": "patches/core/mihrabRunView.css",
+    "old": "@media (max-height: 240px)",
+    "new": "@media (max-height: 100px)",
+    "expect": "الزرُّ خارجَ الشاشة والهاتفُ بالعرض",
+    "why": "[T409] ارتفاعُ الشاشة فوق اللوحة نحو 126 بكسلًا، والزرُّ يحتاج 170 فوق صفّ المفاتيح والشريط."
+  },
+  {
+    "id": "t409-output-over-nav",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_css",
+    "file": "patches/core/mihrabRunView.css",
+    "old": ".monaco-workbench > .mihrab-run-output {\n\tleft: 0;\n\tright: var(--mihrab-phone-right, 0px);",
+    "new": ".monaco-workbench > .mihrab-run-output {\n\tleft: 0;\n\tright: 0;",
+    "expect": "الناتجُ أو شريطُه",
+    "why": "[T409] الناتجُ المكبَّرُ يغطّي التنقّل."
+  },
+  {
+    "id": "t409-strip-over-nav",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_css",
+    "file": "patches/core/mihrabRunView.css",
+    "old": ".monaco-workbench > .mihrab-run-strip {\n\tleft: 0;\n\tright: var(--mihrab-phone-right, 0px);",
+    "new": ".monaco-workbench > .mihrab-run-strip {\n\tleft: 0;\n\tright: 0;",
+    "expect": "شريطُ الناتج يغطّي",
+    "why": "[T409] الشريطُ يغطّي آخرَ وجهة."
   }
 ]

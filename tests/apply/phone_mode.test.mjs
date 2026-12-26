@@ -9,7 +9,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = (() => { for (let d = HERE; ; d = dirname(d)) { if (statSync(join(d, 'upstream.json'), { throwIfNoEntry: false })?.isFile()) return d; if (d === dirname(d)) throw new Error(`upstream.json غير موجود فوق ${HERE}`); } })();
-const { isPhone, PHONE_CLASS, PHONE_CONTEXT, PHONE_DEFAULTS, PHONE_SOURCE, PhoneDefaults, PhonePanels, wirePhoneBack, wirePhonePanels, wirePhoneDeleteUndo, deletedMessage, DELETE_UNDO_MAX_SIZE, PHONE_NOTIFICATION_ROW_HEIGHT, PhoneNotificationRow, PHONE_ROW_HEIGHT, PHONE_ROWS_CLASS, once, rowSize, wirePhoneRowMenu, ROW_MENU_SWALLOWED, PHONE_FILE_MENU, MOVE_FOLDERS_MAX, listFolders, phoneMoveTo, phonePreviousVersions, restorableBySize } = await import(pathToFileURL(join(ROOT, 'patches', 'core', 'mihrabPhone.ts')).href);
+const { isPhone, isSideBySide, PHONE_CLASS, PHONE_CONTEXT, PHONE_DEFAULTS, PHONE_SOURCE, PhoneDefaults, PhonePanels, wirePhoneBack, wirePhonePanels, wirePhoneDeleteUndo, deletedMessage, DELETE_UNDO_MAX_SIZE, PHONE_NOTIFICATION_ROW_HEIGHT, PhoneNotificationRow, PHONE_ROW_HEIGHT, PHONE_ROWS_CLASS, once, rowSize, wirePhoneRowMenu, ROW_MENU_SWALLOWED, PHONE_FILE_MENU, MOVE_FOLDERS_MAX, listFolders, phoneMoveTo, phonePreviousVersions, restorableBySize } = await import(pathToFileURL(join(ROOT, 'patches', 'core', 'mihrabPhone.ts')).href);
 const { BackActions, BackRank } = await import(pathToFileURL(join(ROOT, 'patches', 'core', 'mihrabShell.ts')).href);
 const { Pinch, PINCH_SLOP, storedZoom, ZOOM_MAX, ZOOM_MIN, zoomScale } = await import(pathToFileURL(join(ROOT, 'patches', 'core', 'mihrabPinch.ts')).href);
 
@@ -47,6 +47,15 @@ function setup() {
 	const extension = size => ({ overrides: { 'editor.fontSize': size } });
 	return { registry, phone, extension };
 }
+
+test('بالعرض يتجاوران: بمكان المنضدة لا بوضع الجهاز [T409]', () => {
+	for (const [name, width, height, expected] of [
+		['مُدارًا', 914, 387, true], ['مُدارًا ولوحةُ المفاتيح مفتوحة', 914, 150, true], ['أصغرُ هاتفٍ مُدارًا', 592, 336, true],
+		['بالطول', 411, 890, false], ['بالطول ولوحةُ المفاتيح مفتوحة', 411, 380, false], ['نصفُ الشاشة بالطول', 411, 400, false], ['مربّع', 700, 700, false],
+	]) {
+		assert.equal(isSideBySide(width, height), expected, name);
+	}
+});
 
 test('افتراضُ الهاتف يغلب إضافةً سجّلت قبله', () => {
 	const { registry, phone, extension } = setup();

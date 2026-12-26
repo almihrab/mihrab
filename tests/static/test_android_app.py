@@ -357,6 +357,10 @@ report("ok(stays && await happens(" in smoke and "const stays = typing && shown(
 report("!await commands(), 5000);\n      await sleep(1500);" in smoke, "المُجرِّبُ ينتظر لوحةَ المفاتيح بعد فتح الملفّ، فلا يخرج بـ«رجوع» من التطبيق")
 report("for (let was; was !== (was = shown());) await sleep(500);" in smoke, "ثمّ حتّى تستقرّ، فلا يتحرّك زرُّ التشغيل من تحت الإصبع")
 report("ok(warned && await happens(" in smoke and "ok(await happens(\"المجلّدُ بعد الإنهاء\"" in smoke and 'adb(["shell", "am", "force-stop", APP]);\n    adb(["shell", "am", "start"' in smoke.replace("\r\n", "\n"), "وسؤالَ المغادرة، والمجلّدَ المفتوحَ بعد أن يُنهى التطبيق")
+report(all(s in smoke for s in ('ok(beside, `', "document.querySelector('.editor-instance .mihrab-run-error-line') && !!document.querySelector('.mihrab-run-output.beside')\")), ", 'ok(roomy && shown(), `', "return !row || document.querySelector('.mihrab-run-button') ? null : [code.top, code.bottom - row.top,",
+                                  'String(seen) === was && seen[3] < full * 0.6 && Math.abs(seen[0]) <= 1 && Math.abs(seen[1]) <= 2 && seen[2] >= 2.5', "async () => !shown() && await bottom() === null && await top() >= 0)", 'ok(down, `')),
+       "والهاتفَ بالعرض: الناتجَ بجانب الشيفرة، والكتابةَ، والعودةَ إلى الطول")
+report('} finally {\n        set("user_rotation", side);\n        set("accelerometer_rotation", auto);\n' in smoke.replace("\r\n", "\n"), "ويعيد دورانَ الجهاز إلى ما كان وإن فشلت التجربة")
 report("ok(less && await happens(" in smoke and "await pull(-whole / 2);" in smoke, "ومقبضَ التحديد يُسحب فيضيق المحدَّدُ ويعود")
 report("ok(proposed && !covered && await happens(" in smoke and "if (proposed) await touch(offer);" in smoke, "والاقتراحَ في الشريط: يُكتب بلمسةٍ ونافذةُ المنبع مخفيّة")
 report('const offer = ".mihrab-suggest-strip > button[aria-current=true]";' in smoke and 'insertText", { text: word[0] });' in smoke, "ومن أوّل حرف: ما يقبله Tab ملوّن")

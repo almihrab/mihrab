@@ -22,6 +22,7 @@ test('الأزرارُ وترتيبُها من اليمين، وأوامرُها
 	const least = Number(css.match(/button \{\s*flex: 1 0 auto;\s*min-width: (\d+)px;/)[1]);
 	assert.ok(least >= 48 && STRIP_BUTTONS.length * least <= 360, 'على عرض 360 زرٌّ يخرج من الشاشة أو أضيقُ من إصبع');
 	assert.ok(css.includes(`height: ${STRIP_HEIGHT}px;`) && css.includes('overflow-x: auto;'), 'ارتفاعُ الشريط في الورقة غيرُ ما في الشيفرة، أو تُقصّ كلمةٌ بخطٍّ كبير');
+	assert.match(css, /\.mihrab-selection-strip \{[^}]*left: var\(--mihrab-phone-left, 0px\);\s*right: var\(--mihrab-phone-right, 0px\);/, 'الشريطُ يغطّي التنقّلَ أو الناتجَ والهاتفُ بالعرض [T409]');
 	assert.ok(css.indexOf('> button.told {') > css.indexOf('> button:disabled {') && /> button\.told \{\s*background-color: var\(--vscode-button-background\);/.test(css), '«نُسخ» لا يُرى، أو «قُصّ» بلون المعطَّل');
 });
 

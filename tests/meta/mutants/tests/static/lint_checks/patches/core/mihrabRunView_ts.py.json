@@ -124,7 +124,7 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
     "file": "patches/core/mihrabRunView.ts",
-    "old": "\t\t\tthis.open = false; // فتحُ ملفٍّ يُراد به الملفّ\n",
+    "old": "\t\t\tthis.makeRoom(); // فتحُ ملفٍّ يُراد به الملفّ\n",
     "new": "",
     "expect": "فوق ملفٍّ فُتح",
     "why": "[T365] الناتجُ يغطّي ما فُتح."
@@ -374,8 +374,8 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
     "file": "patches/core/mihrabRunView.ts",
-    "old": "!covered && !open && (running || !!file)",
-    "new": "!covered && !open && !!file",
+    "old": "(open ? other : running || !!file)",
+    "new": "(open ? other : !!file)",
     "expect": "وملفٌّ آخرُ ظاهر",
     "why": "[T365] خادمٌ يعمل ولا زرَّ يوقفه."
   },
@@ -464,7 +464,7 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
     "file": "patches/core/mihrabRunView.ts",
-    "old": "this.typing || half >= room;",
+    "old": "this.typing || !this.wide && half >= room;",
     "new": "false;",
     "expect": "يعرض تكبيرًا",
     "why": "[T365] بالعرض يملأ الناتجُ المكانَ وزرُّ التكبير باقٍ."
@@ -684,7 +684,7 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
     "file": "patches/core/mihrabRunView.ts",
-    "old": "} = this.error;\n\t\tthis.hide();\n\t\tthis.update();",
+    "old": "} = this.error;\n\t\tthis.makeRoom();\n\t\tthis.update();",
     "new": "} = this.error;\n\t\tthis.update();",
     "expect": "يغطّي السطرَ",
     "why": "[T403] الناتجُ فوق ما طُلب."
@@ -728,5 +728,95 @@
     "new": " };",
     "expect": "السطرَ في عنوانه",
     "why": "[T403] قارئُ الشاشة لا يسمع السطر."
+  },
+  {
+    "id": "t409-beside-half-height",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "this.size(others, container.height - others);",
+    "new": "this.size(others, outputHeight(container.height, container.width, container.height));",
+    "expect": "يبقى نصفَ الشاشة",
+    "why": "[T409] الناتجُ بالعرض بارتفاعٍ غير الشاشة."
+  },
+  {
+    "id": "t409-button-over-typing",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "!covered && !(this.wide && this.shell.keyboard) &&",
+    "new": "!covered &&",
+    "expect": "يختفي زرُّه والبرنامجُ يعمل",
+    "why": "[T409] الزرُّ يغطّي ثلاثةَ أسطرٍ لمن يكتب بالعرض."
+  },
+  {
+    "id": "t409-counts-itself",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "container.width - phoneSideWidth(OWNER)",
+    "new": "container.width - phoneSideWidth()",
+    "expect": "يُحسب التنقّلُ من عرضه",
+    "why": "[T409] يضيق الناتجُ مع كلّ تخطيط."
+  },
+  {
+    "id": "t409-file-hides-output",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "this.open &&= this.wide;",
+    "new": "this.open = false;",
+    "expect": "يخفي الناتجَ لمن فتح ملفًّا",
+    "why": "[T409] لمسُ الخطأ بالعرض يخفي الناتجَ الذي بجانبه."
+  },
+  {
+    "id": "t409-keyboard-forgets",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "this.typing || this.wide; //",
+    "new": "this.typing; //",
+    "expect": "يغطّي ما يُكتب",
+    "why": "[T409] الناتجُ لا يعود بعد الكتابة بالعرض."
+  },
+  {
+    "id": "t409-keyboard-four-lines",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": " && !(this.beside && this.shell.keyboard);",
+    "new": ";",
+    "expect": "فوق الملفّات والطرفيّة",
+    "why": "[T409] الناتجُ يبقى بجانب أربعة أسطرٍ ولوحةُ المفاتيح مفتوحة."
+  },
+  {
+    "id": "t409-tall-ignored",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "return this.wide && !this.tall && !this.typing;",
+    "new": "return this.wide && !this.typing;",
+    "expect": "يبقى فوق الشيفرة",
+    "why": "[T409] «كبّر الناتج» لا يفعل شيئًا بالعرض."
+  },
+  {
+    "id": "t409-tall-stuck",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "!this.wide && half >= room",
+    "new": "half >= room",
+    "expect": "لا يُصغَّر بالعرض بعد أن كُبِّر",
+    "why": "[T409] من كبّر الناتجَ بالعرض لا يعود إلى الشيفرة إلّا بإخفائه."
+  },
+  {
+    "id": "t409-two-buttons",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": " && file.path !== run?.command.path;",
+    "new": ";",
+    "expect": "بلا زرٍّ بالعرض",
+    "why": "[T409] زرّان يشغّلان الملفَّ نفسَه."
   }
 ]

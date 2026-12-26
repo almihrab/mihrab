@@ -65,11 +65,13 @@ _EDITS = {
         (r"\n\t// mihrab-phone-mode: .*\n\toverride get minimumWidth\(\): number \{ return this\.layoutService\.mainContainer\.classList\.contains\('@CLASS@'\) \? 0 : super\.minimumWidth; \}\n",
          "", "أقلُّ عرض المحرّر ليس صفرًا بصنف الهاتف وحدَه [T364]"),)),
     _LAYOUT: ("this.workbenchGrid.layout(this._mainContainerDimension.width", (
-        (r"import \{ isPhone \} from '\./mihrabPhone\.js';\nimport \{ phoneBarHeight \} from '\./mihrabPhoneBar\.js';\n", "", "لا يستورد ما يستعمله [T363]"),
+        (r"(?<=this\.workbenchGrid\.layout\(this\._mainContainerDimension\.width) - phoneSideWidth\(\)(?=, this\._mainContainerDimension\.height)", "",
+         "التنقّلُ أو الناتجُ يغطّي طرفَ المحرّر والهاتفُ بالعرض [T409]"),
+        (r"import \{ isPhone \} from '\./mihrabPhone\.js';\nimport \{ phoneSideWidth, phoneTakenHeight \} from '\./mihrabPhoneBar\.js';\n", "", "لا يستورد ما يستعمله [T363]"),
         (r"(?<=isWeb, isIOS), isMobile(?= \} from ')", "", "لا يستورد isMobile [T363]"),
         (r"\(!this\.environmentService\.remoteAuthority \|\| isPhone\(isMobile, mainWindow\.screen\)\)(?=\) \{\n\t+return true;)", "!this.environmentService.remoteAuthority",
          "شريطُ المحادثة يفتح أوّلَ مرّةٍ على الهاتف فيختفي المحرّر [T363]"),
-        (r"(?<=this\.workbenchGrid\.layout\(this\._mainContainerDimension\.width, this\._mainContainerDimension\.height) - phoneBarHeight\(\)(?=\);)", "",
+        (r"(?<=, this\._mainContainerDimension\.height) - phoneTakenHeight\(\)(?=\);)", "",
          "صفُّ المفاتيح يغطّي آخرَ المحرّر [T363]"))),
     _SCM: ("asCSSUrl } from '../../../../base/browser/cssValue.js'", (
         (r"import \{ mainWindow \} from '\.\./\.\./\.\./\.\./base/browser/window\.js';\nimport \{ isMobile \} from '\.\./\.\./\.\./\.\./base/common/platform\.js';\nimport \{ isPhone \} from '\.\./\.\./\.\./browser/mihrabPhone\.js';\n",

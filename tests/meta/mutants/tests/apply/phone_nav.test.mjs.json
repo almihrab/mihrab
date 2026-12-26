@@ -214,10 +214,70 @@
     "guardFile": "tests/apply/phone_nav.test.mjs",
     "guard": "node --experimental-strip-types tests/apply/phone_nav.test.mjs",
     "file": "patches/core/mihrabPhoneBar.ts",
-    "old": "return Math.max(0, ...[...reserved].filter(([owner]) => owner !== except).map(([, height]) => height));",
-    "new": "return [...reserved].filter(([owner]) => owner !== except).reduce((sum, [, height]) => sum + height, 0);",
+    "old": "return Math.max(0, ...[...reserved].filter(([owner, r]) => owner !== except && r.edge === edge).map(([, r]) => r.size));",
+    "new": "return [...reserved].filter(([owner, r]) => owner !== except && r.edge === edge).reduce((sum, [, r]) => sum + r.size, 0);",
     "expect": "مجموعٌ لا الأطول",
     "why": "[T399] الشريطان يتبادلان الموضعَ نفسه، فجمعُهما يحجز فراغًا فوق صفّ المفاتيح."
+  },
+  {
+    "id": "t409-cut-early",
+    "guardFile": "tests/apply/phone_nav.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_nav.test.mjs",
+    "file": "patches/core/mihrabPhoneBar.ts",
+    "old": "`${top}px`);\n\trelayout(host);",
+    "new": "`${top}px`);\n\thost.layout();",
+    "expect": "قبل أن تُبنى شبكتُها",
+    "why": "[T409] رفعُ المنضدة قبل أن تُبنى شبكتُها يرمي في التخطيط، كما كان في الحجز قبل T689."
+  },
+  {
+    "id": "t409-cut-loops",
+    "guardFile": "tests/apply/phone_nav.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_nav.test.mjs",
+    "file": "patches/core/mihrabPhoneBar.ts",
+    "old": "\tif (top === cut.top && bottom === cut.bottom) {\n\t\treturn;\n\t}\n",
+    "new": "",
+    "expect": "خُطِّطت ولم يتغيّر شيء",
+    "why": "[T409] كلُّ تخطيطٍ يطلب تخطيطًا بعده بلا نهاية."
+  },
+  {
+    "id": "t409-cut-not-taller",
+    "guardFile": "tests/apply/phone_nav.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_nav.test.mjs",
+    "file": "patches/core/mihrabPhoneBar.ts",
+    "old": "return reservedAt('bottom') - cut.top - cut.bottom;",
+    "new": "return reservedAt('bottom');",
+    "expect": "المنضدةُ لا تطول بقدر ما خرج",
+    "why": "[T409] المنضدةُ ترتفع ولا تطول، فأسفلُها فارغ."
+  },
+  {
+    "id": "t409-edge-stays",
+    "guardFile": "tests/apply/phone_nav.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_nav.test.mjs",
+    "file": "patches/core/mihrabPhoneBar.ts",
+    "old": "r.edge === edge)",
+    "new": "true)",
+    "expect": "بقي مكانُ الشريط السفليّ محجوزًا",
+    "why": "[T409] المحجوزُ من جانبٍ يُطرح من الأسفل أيضًا."
+  },
+  {
+    "id": "t409-layout-each",
+    "guardFile": "tests/apply/phone_nav.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_nav.test.mjs",
+    "file": "patches/core/mihrabPhoneBar.ts",
+    "old": "\t\thost.mainContainer.style.setProperty(EDGES[e], `${reservedAt(e)}px`);\n",
+    "new": "\t\thost.mainContainer.style.setProperty(EDGES[e], `${reservedAt(e)}px`);\n\t\thost.layout();\n",
+    "expect": "خُطِّطت المنضدةُ",
+    "why": "[T409] الإدارةُ تخطّط المنضدةَ مرّتين."
+  },
+  {
+    "id": "t409-one-side",
+    "guardFile": "tests/apply/phone_nav.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_nav.test.mjs",
+    "file": "patches/core/mihrabPhoneBar.ts",
+    "old": "return reservedAt('right', except) + reservedAt('left', except);",
+    "new": "return Math.max(reservedAt('right', except), reservedAt('left', except));",
+    "expect": "الجانبان لا يُجمعان",
+    "why": "[T409] المنضدةُ تحت أحد العمودين."
   },
   {
     "id": "t399-arch-shrunk",
@@ -248,5 +308,45 @@
     "new": "\tflex: 1 1 auto;\n\tmin-width: 48px;",
     "expect": "غيرُ متساوية",
     "why": "[T399] تتّسع الوجهةُ بطول اسمها فلا يبقى القوسُ في الوسط."
+  },
+  {
+    "id": "t409-cut-not-lifted",
+    "guardFile": "tests/apply/phone_nav.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_nav.test.mjs",
+    "file": "patches/core/mihrabPhoneNav.css",
+    "old": "\tmargin-top: calc(-1 * var(--mihrab-phone-cut, 0px));\n",
+    "new": "",
+    "expect": "الورقةُ لا ترفع المنضدة",
+    "why": "[T409] ما خرج هو آخرُ الشيفرة لا شريطُ العنوان."
+  },
+  {
+    "id": "t409-grid-under-nav",
+    "guardFile": "tests/apply/phone_nav.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_nav.test.mjs",
+    "file": "patches/core/mihrabPhoneNav.css",
+    "old": "\tmargin-right: var(--mihrab-phone-right, 0px);\n\tmargin-left",
+    "new": "\tmargin-inline-end: var(--mihrab-phone-right, 0px);\n\tmargin-left",
+    "expect": "المنضدةُ تحت أحد العمودين",
+    "why": "[T409] الهامشُ يتبع اتّجاهَ الصفحة، والعمودُ عن اليمين دائمًا."
+  },
+  {
+    "id": "t409-nav-labels",
+    "guardFile": "tests/apply/phone_nav.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_nav.test.mjs",
+    "file": "patches/core/mihrabPhoneNav.css",
+    "old": ".mihrab-phone-nav.side .label {\n\tdisplay: none;",
+    "new": ".mihrab-phone-nav.side .label {\n\tdisplay: block;",
+    "expect": "ورقةُ العمود",
+    "why": "[T409] التسمياتُ تطيل العمودَ عن الشاشة."
+  },
+  {
+    "id": "t409-toast-over-nav",
+    "guardFile": "tests/apply/phone_nav.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_nav.test.mjs",
+    "file": "patches/core/mihrabPhoneNav.css",
+    "old": ":is(.notifications-toasts, .notifications-center) {\n\tmargin-right: var(--mihrab-phone-right, 0px);",
+    "new": ":is(.notifications-toasts, .notifications-center) {\n\tmargin-right: 0;",
+    "expect": "الإشعارُ يغطّي العمود",
+    "why": "[T409] زرُّ الملفّات تحت الإشعار."
   }
 ]

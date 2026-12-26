@@ -150,7 +150,12 @@ export class SettledTap {
 /** عنوانُ الناتج، وحصّتُه من المحرّر. */
 export const RUN_TITLE_HEIGHT = 48, RUN_SHARE = 0.46;
 
-/** ارتفاعُ الناتج من ارتفاع المحرّر قبل أن يُقتطع منه. وبالعرض لا يتّسع نصفُه لشيءٍ فيُعطى كلَّه. */
+/** عرضُ الناتج بجانب الشيفرة ممّا بقي لهما [T409]: لها 1.15 ضعفِه كما في النموذج، فأسطرُها أطول. */
+export function outputWidth(available: number): number {
+	return Math.round(available / 2.15);
+}
+
+/** ارتفاعُ الناتج من ارتفاع المحرّر قبل أن يُقتطع منه. وفي نصف شاشةٍ أعرضَ من ارتفاعه لا يتّسع نصفُه لشيءٍ فيُعطى كلَّه. */
 export function outputHeight(editor: number, width: number, height: number): number {
 	return width > height ? editor : Math.round(editor * RUN_SHARE);
 }

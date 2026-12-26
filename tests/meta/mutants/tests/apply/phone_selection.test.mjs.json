@@ -238,5 +238,15 @@
     "new": "\theight: 40px;",
     "expect": "عند الحرف",
     "why": "[T406] المتصفّحُ يمرّر ولا يصل السحب."
+  },
+  {
+    "id": "t409-selection-over-output",
+    "guardFile": "tests/apply/phone_selection.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_selection.test.mjs",
+    "file": "patches/core/mihrabSelectionStrip.css",
+    "old": "\tleft: var(--mihrab-phone-left, 0px);\n",
+    "new": "\tleft: 0;\n",
+    "expect": "الشريطُ يغطّي التنقّلَ",
+    "why": "[T409] أزرارُ التحديد فوق الناتج."
   }
 ]

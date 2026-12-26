@@ -115,7 +115,7 @@ _ANCHOR = "//#region --- workbench contributions\n"
 _LAYOUT_IMPORT = "import { SidebarPart } from './parts/sidebar/sidebarPart.js';\n"
 _LAYOUT_PLATFORM = "isWeb, isIOS }"
 _CHAT_HIDDEN = "if (isWeb && !this.environmentService.remoteAuthority) {"
-_GRID_LAYOUT = "this.workbenchGrid.layout(this._mainContainerDimension.width, this._mainContainerDimension.height"
+_GRID_LAYOUT = "this.workbenchGrid.layout(this._mainContainerDimension.width, this._mainContainerDimension.height);"
 _MENU_RESIZE = "this.delegate!.canRelayout === false && !("
 _SCM_IMPORT = "import { asCSSUrl } from '../../../../base/browser/cssValue.js';\n"
 _SCM_ROW = "FONT.sidebarSize28 + 8;\n\t\t} else {\n\t\t\treturn "
@@ -185,10 +185,10 @@ FILES = [
         "src/vs/workbench/browser/layout.ts",
         "mihrabPhoneBar.js",
         [
-            (_LAYOUT_IMPORT, _LAYOUT_IMPORT + "import { isPhone } from './mihrabPhone.js';\nimport { phoneBarHeight } from './mihrabPhoneBar.js';\n", 1),
+            (_LAYOUT_IMPORT, _LAYOUT_IMPORT + "import { isPhone } from './mihrabPhone.js';\nimport { phoneSideWidth, phoneTakenHeight } from './mihrabPhoneBar.js';\n", 1),
             (_LAYOUT_PLATFORM, "isWeb, isIOS, isMobile }", 1),
             (_CHAT_HIDDEN, "if (isWeb && (!this.environmentService.remoteAuthority || isPhone(isMobile, mainWindow.screen))) {", 1),
-            (_GRID_LAYOUT + ");", _GRID_LAYOUT + " - phoneBarHeight());", 1),
+            (_GRID_LAYOUT, "this.workbenchGrid.layout(this._mainContainerDimension.width - phoneSideWidth(), this._mainContainerDimension.height - phoneTakenHeight());", 1),
         ],
     ),
     (

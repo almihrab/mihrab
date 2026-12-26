@@ -2,7 +2,7 @@
  *  رُقعة نواة محراب — التنقّلُ السفليّ على الهاتف (الطبقة 3) [PHN-01 · T399 · T671].
  *
  *  شريطٌ واحدٌ في الأسفل: تنقّلٌ حين تقرأ، وصفُّ المفاتيح حين تكتب (‏mihrabKeyRow.ts). فيُحجز مكانُه ولوحةُ الشاشة مغلقة،
- *  ويُترك بصفرٍ حين تُفتح (‏mihrabPhoneBar.ts). ويحلّ محلّ شريط النشاط، ويُخفيه افتراضٌ في ‏PHONE_DEFAULTS.
+ *  ويُترك بصفرٍ حين تُفتح (‏mihrabPhoneBar.ts). وبالعرض عمودٌ عن اليمين بأيقوناتٍ بلا تسميات [T409]: الارتفاعُ أضيقُ من أن يُؤخذ منه. ويحلّ محلّ شريط النشاط، ويُخفيه افتراضٌ في ‏PHONE_DEFAULTS.
  *  يستورده ‏workbench.web.main.ts وحدَه (‏build/patch_phone_mode.py). والوجهاتُ ومنطقُها في ‏mihrabNav.ts.
  *  والخامسةُ «المزيد» تفتح من هنا اختيارًا سريعًا ببنود ‏moreItems [T671].
  *--------------------------------------------------------------------------------------------*/
@@ -19,8 +19,8 @@ import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase 
 import { ViewContainerLocation } from '../common/views.js';
 import { IWorkbenchLayoutService, Parts } from '../services/layout/browser/layoutService.js';
 import { IPaneCompositePartService } from '../services/panecomposite/browser/panecomposite.js';
-import { IMorePick, INavItem, INavState, MORE_COMMAND, MORE_PLACEHOLDER, moreItems, morePicks, NAV_HEIGHT, navAction, navActive, navItems } from './mihrabNav.js';
-import { PHONE_CLASS } from './mihrabPhone.js';
+import { IMorePick, INavItem, INavState, MORE_COMMAND, MORE_PLACEHOLDER, moreItems, morePicks, NAV_HEIGHT, NAV_SIDE_WIDTH, navAction, navActive, navItems } from './mihrabNav.js';
+import { isSideBySide, PHONE_CLASS } from './mihrabPhone.js';
 import { reservePhoneBar } from './mihrabPhoneBar.js';
 import { IMihrabShellService } from './mihrabPhoneShell.js';
 
@@ -54,6 +54,8 @@ export class MihrabPhoneNav extends Disposable implements IWorkbenchContribution
 	private readonly buttons = this._register(new DisposableStore());
 	private items: readonly INavItem[] = [];
 	private shown = false;
+	/** عمودٌ عن اليمين، لا شريطٌ في الأسفل. */
+	private side = false;
 
 	constructor(
 		@IWorkbenchLayoutService private readonly layoutService: IWorkbenchLayoutService,
@@ -94,14 +96,19 @@ export class MihrabPhoneNav extends Disposable implements IWorkbenchContribution
 
 	private update(): void {
 		const shown = !this.shell.keyboard && this.layoutService.mainContainer.classList.contains(PHONE_CLASS);
-		if (shown !== this.shown) {
+		const box = this.layoutService.mainContainer.getBoundingClientRect();
+		// يُنشأ التنقّلُ قبل أن توضع المنضدةُ في الصفحة، ومقاسُها صفر: فمن فتح والهاتفُ بالعرض حُجز له من الأسفل، ولا يُصحَّح إلّا بعد الترميم (قيس: 5 إلى 8 ثوانٍ والمحرّرُ تحت العمود).
+		const { width, height } = box.width ? box : { width: mainWindow.innerWidth, height: mainWindow.innerHeight }, side = isSideBySide(width, height);
+		if (shown !== this.shown || side !== this.side) {
 			this.shown = shown;
+			this.side = side;
+			this.element.classList.toggle('side', side);
 			if (shown) {
 				append(this.layoutService.mainContainer, this.element);
 			} else {
 				this.element.remove();
 			}
-			reservePhoneBar(this.layoutService, OWNER, shown ? NAV_HEIGHT : 0);
+			reservePhoneBar(this.layoutService, OWNER, shown ? side ? NAV_SIDE_WIDTH : NAV_HEIGHT : 0, side ? 'right' : 'bottom');
 		}
 		if (shown) {
 			const active = navActive(this.items, this.state());
@@ -122,7 +129,7 @@ export class MihrabPhoneNav extends Disposable implements IWorkbenchContribution
 		this.buttons.clear();
 		clearNode(this.element);
 		for (const item of this.items) {
-			const button = append(this.element, $('button', { type: 'button', 'data-id': item.id, tabIndex: -1 }));
+			const button = append(this.element, $('button', { type: 'button', 'data-id': item.id, 'aria-label': item.label, tabIndex: -1 }));
 			button.classList.toggle('cmd', item.icon === 'arch');
 			const icon = append(button, $('span.icon'));
 			if (item.icon === 'arch') {

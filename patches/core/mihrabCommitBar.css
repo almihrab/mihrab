@@ -3,7 +3,7 @@
 .monaco-workbench > .mihrab-commit-bar {
 	position: absolute;
 	left: 0;
-	right: 0;
+	right: var(--mihrab-phone-right, 0px);
 	z-index: 36; /* فوق لوحات المنضدة ومقابضِها (35)، ودون القوائم ولوحة الأوامر */
 	box-sizing: border-box;
 	display: flex;
@@ -121,6 +121,23 @@
 	text-overflow: ellipsis;
 	white-space: nowrap;
 	opacity: 0.8;
+}
+
+/* والهاتفُ بالعرض: الوصفُ والزرُّ في صفٍّ واحد، وإلّا لم يبق للملفّات إلّا صفّ [T409]. والحدُّ حدُّ عمود التنقّل (‏SIDE_BY_SIDE_WIDTH). */
+@media (min-width: 560px) {
+	.monaco-workbench > .mihrab-commit-bar {
+		flex-flow: row wrap;
+		align-items: flex-end;
+	}
+
+	.mihrab-commit-bar > .note {
+		flex: 0 0 100%;
+	}
+
+	.mihrab-commit-bar > .message {
+		flex: 1;
+		min-width: 0;
+	}
 }
 
 /* لا مستودع: كلامُنا وزرّاه بدل كلام المنبع. */
