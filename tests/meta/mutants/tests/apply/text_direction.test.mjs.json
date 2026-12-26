@@ -1,0 +1,92 @@
+[
+  {
+    "id": "t439-first-press-rtl",
+    "guardFile": "tests/apply/text_direction.test.mjs",
+    "guard": "node tests/apply/text_direction.test.mjs",
+    "file": "patches/core/010-editor-text-direction.patch",
+    "old": "+\t\tconst next = editor.getOption(EditorOption.effectiveTextDirection) === 'rtl' ? 'ltr' : 'rtl';",
+    "new": "+\t\tconst next = readTransientState(editor.getModel(), codeEditorService)?.textDirectionOverride === 'rtl' ? 'ltr' : 'rtl';",
+    "expect": "ملفٌّ ضبطُه rtl والواجهة ar",
+    "why": "[T439] العطبُ نفسُه: البدايةُ من حالةٍ ثابتة لا ممّا يُرى، فلا أثرَ لأوّل ضغطةٍ في ملفٍّ يمينيّ."
+  },
+  {
+    "id": "t439-lazy-controller",
+    "guardFile": "tests/apply/text_direction.test.mjs",
+    "guard": "node tests/apply/text_direction.test.mjs",
+    "file": "patches/core/010-editor-text-direction.patch",
+    "old": "EditorContributionInstantiation.Eager); // eager",
+    "new": "EditorContributionInstantiation.Lazy); // eager",
+    "expect": "المتحكّمُ يُنشأ مع المحرّر",
+    "why": "[T439] المتحكّمُ يُنشأ متأخّرًا فيفوته أوّلُ ملفّ."
+  },
+  {
+    "id": "t439-model-switch",
+    "guardFile": "tests/apply/text_direction.test.mjs",
+    "guard": "node tests/apply/text_direction.test.mjs",
+    "file": "patches/core/010-editor-text-direction.patch",
+    "old": "+\t\tthis._register(_editor.onDidChangeModel(() => this._ensureTextDirection()));\n",
+    "new": "+\t\tthis._register(_editor.onDidChangeModel(() => { }));\n",
+    "expect": "المحرّرُ نفسُه يفتح ملفًّا آخر",
+    "why": "[T439] قلبُ ملفٍّ ينتقل إلى الملفّ التالي في المحرّر نفسِه."
+  },
+  {
+    "id": "t439-never-inherit",
+    "guardFile": "tests/apply/text_direction.test.mjs",
+    "guard": "node tests/apply/text_direction.test.mjs",
+    "file": "patches/core/010-editor-text-direction.patch",
+    "old": "next === configured ? null : { textDirectionOverride: next }",
+    "new": "{ textDirectionOverride: next }",
+    "expect": "وحين يعود إلى ضبطه rtl يتبعه",
+    "why": "[T439] التجاوزُ يبقى بعد العودة إلى ضبط اللغة، فلا يصل إلى الملفّ تغييرُه."
+  },
+  {
+    "id": "t439-no-controller",
+    "guardFile": "tests/apply/text_direction.test.mjs",
+    "guard": "node tests/apply/text_direction.test.mjs",
+    "file": "patches/core/010-editor-text-direction.patch",
+    "old": " || !editor.getContribution(ChangeTextDirectionController.ID)",
+    "new": "",
+    "expect": "محرّرٌ بلا المتحكّم",
+    "why": "[T439] قارئُ الشاشة يعلن قلبًا لم يقع."
+  },
+  {
+    "id": "t439-raw-setting",
+    "guardFile": "tests/apply/text_direction.test.mjs",
+    "guard": "node tests/apply/text_direction.test.mjs",
+    "file": "patches/core/010-editor-text-direction.patch",
+    "old": "const configured = resolveTextDirection(editor.getOption(EditorOption.textDirection));",
+    "new": "const configured = editor.getOption(EditorOption.textDirection);",
+    "expect": "وحين يعود إلى ضبطه uiLanguage يتبعه",
+    "why": "[T439] المقارنةُ بالضبط الخام: uiLanguage وauto لا يساويان اتّجاهًا، فلا يُمحى التجاوزُ ولا يصل تغييرُ الضبط."
+  },
+  {
+    "id": "t439-says-previous",
+    "guardFile": "tests/apply/text_direction.test.mjs",
+    "guard": "node tests/apply/text_direction.test.mjs",
+    "file": "patches/core/010-editor-text-direction.patch",
+    "old": "+\t\t\tnext === 'rtl'\n",
+    "new": "+\t\t\tnext === 'ltr'\n",
+    "expect": "قارئُ الشاشة يسمع",
+    "why": "[T439] قارئُ الشاشة يسمع الاتّجاهَ الذي تركه الملفّ لا الذي صار إليه."
+  },
+  {
+    "id": "t439-simple-widget",
+    "guardFile": "tests/apply/text_direction.test.mjs",
+    "guard": "node tests/apply/text_direction.test.mjs",
+    "file": "patches/core/010-editor-text-direction.patch",
+    "old": "+\tif (!editor || editor.isSimpleWidget) {",
+    "new": "+\tif (!editor) {",
+    "expect": "حقلُ إدخالٍ صغير: لا يمسّه",
+    "why": "[T439] الأمرُ يقلب حقلَ إدخالٍ كصندوق رسالة الالتزام."
+  },
+  {
+    "id": "t439-ui-language-ignored",
+    "guardFile": "tests/apply/text_direction.test.mjs",
+    "guard": "node tests/apply/text_direction.test.mjs",
+    "file": "patches/core/010-editor-text-direction.patch",
+    "old": "+\t\treturn isRtlLanguage(platform.language) ? 'rtl' : 'ltr';",
+    "new": "+\t\treturn 'ltr';",
+    "expect": "ملفٌّ ضبطُه uiLanguage والواجهة ar",
+    "why": "[T439] ضبطُ uiLanguage في واجهةٍ عربيّةٍ يُعطي اليسار."
+  }
+]

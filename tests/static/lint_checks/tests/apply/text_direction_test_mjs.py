@@ -1,0 +1,20 @@
+# -*- coding: utf-8 -*-
+"""‏`tests/apply/text_direction.test.mjs`: الاختبارُ السلوكيّ لأمر اتّجاه النصّ يجري في CI [RTL-15 · T439].
+تشغيلُه وحدَه: ‏`python tests/static/lint_patchers.py --module tests.apply.text_direction_test_mjs`.
+"""
+import os
+import re
+
+from lint_checks._framework import ROOT, _read, check
+
+_TEST = "node tests/apply/text_direction.test.mjs"
+
+
+@check("أمرُ اتّجاه النصّ: اختبارُه السلوكيّ خطوةٌ في CI تُفشِل السير [T439]",
+       subject="tests/apply/text_direction.test.mjs", reads=[".github/workflows/ci.yml"])
+def _text_direction_test_in_ci():
+    yml = _read(os.path.join(ROOT, ".github", "workflows", "ci.yml"))
+    steps = [s for s in re.split(r"\n(?=      - )", yml) if _TEST in s]
+    assert len(steps) == 1, f"الاختبارُ في {len(steps)} خطوةٍ من ci.yml لا واحدة"
+    lines = [l.strip() for l in steps[0].splitlines() if l.strip() and not l.strip().startswith("#")]
+    assert len(lines) == 2 and lines[0].startswith("- name:") and lines[1] == "run: " + _TEST, f"خطوةُ الاختبار ليست أمرًا واحدًا بلا شرط: {lines}"
