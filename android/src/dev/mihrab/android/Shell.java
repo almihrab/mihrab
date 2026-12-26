@@ -1,0 +1,83 @@
+package dev.mihrab.android;
+
+import android.app.Activity;
+import android.net.Uri;
+import android.os.*;
+import android.view.HapticFeedbackConstants;
+import android.webkit.*;
+import android.window.OnBackInvokedCallback;
+import android.window.OnBackInvokedDispatcher;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+/**
+ * What the page cannot see for itself, and what it cannot do. The other end is patches/core/mihrabPhoneShell.ts.
+ * To the page: {type:'state', keyboard, fontScale} and {type:'back'}. From it: {type:'ready'}, {type:'back', any} and {type:'tap'}.
+ * A message port reaches the main page only; a JavaScript interface would be visible to every frame, extension pages included.
+ */
+final class Shell {
+    private static final int RETRY_MS = 250;
+    private final Activity activity; private final WebView web; private final Uri origin;
+    private final Handler ui = new Handler(Looper.getMainLooper());
+    private WebMessagePort port; private boolean ready, keyboard, any; private int page; private float fontScale;
+    private Object callback; // OnBackInvokedCallback, absent before Android 13
+
+    Shell(Activity activity, WebView web, String origin) {
+        this.activity = activity; this.web = web; this.origin = Uri.parse(origin);
+        fontScale = activity.getResources().getConfiguration().fontScale;
+    }
+
+    /** Another page is loading, or the window closes this one: its port goes with it, and Back is the system's again. */
+    void pageEnded() { page++; ready = false; port = null; setAny(false); }
+
+    /** The page listens once the workbench runs, some time after it has loaded; the greeting is repeated until it answers, however long that takes, or until the page goes. */
+    void pageFinished() { greet(page); }
+
+    private void greet(int forPage) {
+        if (ready || forPage != page) return;
+        if (port != null) port.close();
+        WebMessagePort[] pair = web.createWebMessageChannel();
+        port = pair[0];
+        port.setWebMessageCallback(new WebMessagePort.WebMessageCallback() {
+            @Override public void onMessage(WebMessagePort p, WebMessage m) { if (forPage == page) receive(m.getData()); }
+        });
+        web.postWebMessage(new WebMessage("mihrab-shell", new WebMessagePort[]{pair[1]}), origin);
+        ui.postDelayed(() -> greet(forPage), RETRY_MS);
+    }
+
+    private void receive(String data) {
+        try {
+            JSONObject m = new JSONObject(data);
+            switch (m.getString("type")) {
+                case "ready": ready = true; sendState(); break;
+                case "back": setAny(m.getBoolean("any")); break;
+                case "tap": web.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP); break; // silent when the user turned touch feedback off
+            }
+        } catch (JSONException ignored) { }
+    }
+
+    void setKeyboard(boolean open) { if (open != keyboard) { keyboard = open; sendState(); } }
+    void setFontScale(float scale) { if (scale != fontScale) { fontScale = scale; sendState(); } }
+
+    private void sendState() {
+        try { send(new JSONObject().put("type", "state").put("keyboard", keyboard).put("fontScale", (double) fontScale)); } catch (JSONException ignored) { }
+    }
+    private void send(JSONObject m) { if (ready && port != null) port.postMessage(new WebMessage(m.toString())); }
+
+    /** Back closes what the page has open. With nothing open MainActivity's callback leaves the app, and the system previews that. */
+    private void setAny(boolean now) {
+        if (now == any) return;
+        any = now;
+        if (Build.VERSION.SDK_INT < 33) return;
+        OnBackInvokedDispatcher d = activity.getOnBackInvokedDispatcher();
+        if (callback == null) callback = (OnBackInvokedCallback) this::back;
+        if (any) d.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, (OnBackInvokedCallback) callback);
+        else d.unregisterOnBackInvokedCallback((OnBackInvokedCallback) callback);
+    }
+
+    /** False when there was nothing to close. */
+    boolean back() {
+        if (any) try { send(new JSONObject().put("type", "back")); } catch (JSONException ignored) { }
+        return any;
+    }
+}

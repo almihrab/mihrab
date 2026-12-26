@@ -18,6 +18,7 @@ import { EditorInput } from '../common/editor/editorInput.js';
 import { IEditorService } from '../services/editor/common/editorService.js';
 import { IWorkbenchLayoutService, Parts } from '../services/layout/browser/layoutService.js';
 import { isPhone, PHONE_CLASS, PHONE_CONTEXT, PhoneDefaults, wirePhonePanels } from './mihrabPhone.js';
+import { IMihrabShellService } from './mihrabPhoneShell.js';
 
 export const MihrabPhoneContext = new RawContextKey<boolean>(PHONE_CONTEXT, false, true);
 
@@ -34,6 +35,7 @@ export class MihrabPhoneMode extends Disposable implements IWorkbenchContributio
 		@IWorkbenchLayoutService private readonly layoutService: IWorkbenchLayoutService,
 		@IContextKeyService contextKeyService: IContextKeyService,
 		@IEditorService editorService: IEditorService,
+		@IMihrabShellService shell: IMihrabShellService,
 	) {
 		super();
 		const registry = Registry.as<IConfigurationRegistry>(Extensions.Configuration);
@@ -48,6 +50,8 @@ export class MihrabPhoneMode extends Disposable implements IWorkbenchContributio
 				this.defaults.keepLast();
 			}
 		}));
+		this.defaults.setFontScale(shell.fontScale);
+		this._register(shell.onDidChangeFontScale(scale => this.defaults.setFontScale(scale)));
 		// الطيُّ والتدويرُ يغيّران النافذةَ مع الشاشة، فيبلغنا التغييرُ من التخطيط.
 		this._register(layoutService.onDidLayoutMainContainer(() => this.set(isPhone(isMobile, mainWindow.screen))));
 		this.set(isPhone(isMobile, mainWindow.screen));

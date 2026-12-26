@@ -1292,8 +1292,12 @@ def _l2_phone_mode_selftest():
         "_mihrab_check_injected_t391", os.path.join(ROOT, "tests", "bundle", "check_injected.py"))
     L2 = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(L2)
-    mode = 'ue(gt,"ID","workbench.contrib.mihrabPhoneMode");'
-    copy = "this._configurationModel=this._configurationModel.merge(),this.updateConfigurationModel(e,this.getConfigurationProperties())"
+    mode = 'ue(gt,"ID","workbench.contrib.mihrabPhoneMode");ue(ht,"ID","workbench.contrib.mihrabPhoneShell");'
+    lone = 'ue(gt,"ID","workbench.contrib.mihrabPhoneMode");'
+    page = '<meta name="viewport" content="user-scalable=no, interactive-widget=resizes-content">'
+    copy = "this._configurationModel=this._configurationModel.merge(),this.updateConfigurationModel(e,this.getConfigurationProperties());"
+    menu = "if(this.delegate.canRelayout===!1&&!((rd||mb)&&rb.pointerEvents)){this.hide();return}"
+    copy += menu
     good, desk = mode + copy, copy
     tmp = tempfile.mkdtemp()
     try:
@@ -1301,6 +1305,7 @@ def _l2_phone_mode_selftest():
         paths = {"reh": os.path.join(reh, "out", "vs", "code", "browser", "workbench", "workbench.js"),
                  "static": os.path.join(static, "out", "vs", "workbench", "workbench.web.main.internal.js"),
                  "web_agents": os.path.join(static, "out", "vs", "sessions", "sessions.web.main.internal.js"),
+                 "page": os.path.join(reh, "out", "vs", "code", "browser", "workbench", "workbench.html"),
                  "desktop": os.path.join(tmp, "desktop.js"), "agents": os.path.join(tmp, "agents.js")}
         L2.JS, L2._AUX_SESSIONS_JS = paths["desktop"], paths["agents"]
         for p in paths.values():
@@ -1309,7 +1314,7 @@ def _l2_phone_mode_selftest():
         def result(trees=(reh, static), **texts):
             L2._web_dir, L2._static_dir = (lambda: trees[0]), (lambda: trees[1])
             for name, p in paths.items():
-                text = texts.get(name, good if name in ("reh", "static") else desk)
+                text = texts.get(name, page if name == "page" else good if name in ("reh", "static") else desk)
                 if os.path.exists(p):
                     os.remove(p)
                 if text is not None:
@@ -1329,8 +1334,12 @@ def _l2_phone_mode_selftest():
             ("بلا شجرةِ ويبٍ والوضعُ في سطح المكتب", "فشل", {"trees": (None, None), "desktop": good}),
             ("غائبٌ عن خادم الويب", "فشل", {"reh": copy}),
             ("غائبٌ عن الشجرة الثابتة", "فشل", {"static": copy}),
-            ("مكرَّر", "فشل", {"static": mode + good}),
-            ("ويبٌ بلا الرقعة 049", "فشل", {"static": mode}),
+            ("مكرَّر", "فشل", {"static": lone + good}),
+            ("ويبٌ بلا الرقعة 049", "فشل", {"static": good.replace("this._configurationModel=this._configurationModel.merge()", "")}),
+            ("بلا قناة التطبيق", "فشل", {"reh": lone + copy}),
+            ("قناةُ التطبيق في سطح المكتب", "فشل", {"desktop": mode.replace(lone, "") + copy}),
+            ("القائمةُ تُغلق مع لوحة المفاتيح", "فشل", {"static": good.replace("(rd||mb)", "rd")}),
+            ("لوحةُ المفاتيح تغطّي الصفحة", "فشل", {"page": page.replace(", interactive-widget=resizes-content", "")}),
             ("في سطح المكتب", "فشل", {"desktop": good}),
             ("في نافذة الوكلاء", "فشل", {"agents": good}),
             ("في نافذة الوكلاء بالمتصفّح", "فشل", {"web_agents": good}),

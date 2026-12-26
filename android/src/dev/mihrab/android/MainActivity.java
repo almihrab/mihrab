@@ -3,18 +3,21 @@ package dev.mihrab.android;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.res.ColorStateList;
+import android.content.res.Configuration;
 import android.graphics.*;
 import android.net.Uri;
 import android.os.*;
 import android.view.*;
 import android.webkit.*;
 import android.widget.*;
+import android.window.OnBackInvokedDispatcher;
+import android.window.SystemOnBackInvokedCallbacks;
 
 /** One window: Mihrab's own interface, served by the server inside this app. */
 public class MainActivity extends Activity {
     private final Handler ui = new Handler(Looper.getMainLooper());
     private FrameLayout root; private LinearLayout wait; private ProgressBar spinner; private TextView text; private Button retry;
-    private WebView web; private boolean keyboard, asked, up; private long loading, patience = 15000;
+    private WebView web; private Shell shell; private boolean asked, up; private long loading, patience = 15000;
     /** The server the page was opened on, by its token; and where to open it again. */
     private String shown, address;
 
@@ -25,11 +28,11 @@ public class MainActivity extends Activity {
             if (Build.VERSION.SDK_INT >= 30) {
                 Insets i = in.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.ime() | WindowInsets.Type.displayCutout());
                 v.setPadding(i.left, i.top, i.right, i.bottom);
-                boolean now = in.isVisible(WindowInsets.Type.ime());
-                // Leave the text field with the keyboard, or the next tap anywhere brings it back. The command list closes on blur, so it is left alone.
-                if (keyboard && !now && web != null) web.evaluateJavascript("(()=>{const e=document.activeElement;if(e&&!e.closest('.quick-input-widget'))e.blur()})()", null);
-                keyboard = now;
-            } else v.setPadding(in.getSystemWindowInsetLeft(), in.getSystemWindowInsetTop(), in.getSystemWindowInsetRight(), in.getSystemWindowInsetBottom());
+                if (shell != null) shell.setKeyboard(in.isVisible(WindowInsets.Type.ime()));
+            } else {
+                v.setPadding(in.getSystemWindowInsetLeft(), in.getSystemWindowInsetTop(), in.getSystemWindowInsetRight(), in.getSystemWindowInsetBottom());
+                if (shell != null) shell.setKeyboard(in.getSystemWindowInsetBottom() > in.getStableInsetBottom());
+            }
             return in;
         });
         text = new TextView(this); text.setTextColor(0xffd7e4e0); text.setTextSize(18); text.setGravity(Gravity.CENTER); text.setTextDirection(View.TEXT_DIRECTION_RTL);
@@ -44,6 +47,8 @@ public class MainActivity extends Activity {
             LinearLayout.LayoutParams at = new LinearLayout.LayoutParams(-2, -2); at.setMargins(0, gap / 2, 0, gap / 2); wait.addView(v, at);
         }
         root.addView(wait, new FrameLayout.LayoutParams(-1, -1)); setContentView(root);
+        // From Android 16 on Back would finish the window, and the page with it; this keeps both, as leaving with Home does. Shell's callback comes after it, so before it.
+        if (Build.VERSION.SDK_INT >= 36) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, SystemOnBackInvokedCallbacks.moveTaskToBackCallback(this));
         start();
     }
 
@@ -85,14 +90,14 @@ public class MainActivity extends Activity {
         // The folder that was open. The server moves the token from the address into a cookie; a page that never got that far still has it.
         String at = web.getUrl();
         if (at != null && at.startsWith(base())) address = at.replaceAll("&tkn=[^&]*$", "");
-        root.removeView(web); web.destroy(); web = null; up = false;
+        shell.pageEnded(); root.removeView(web); web.destroy(); shell = null; web = null; up = false;
     }
 
     // Out of sight nothing is opened again: the system may have taken the page to give its memory to another app.
     @Override protected void onStart() { super.onStart(); loading = SystemClock.uptimeMillis(); watch(); }
     @Override protected void onStop() { ui.removeCallbacksAndMessages(null); super.onStop(); }
     // The notification that was posted before the permission is not shown by itself.
-    @Override public void onRequestPermissionsResult(int code, String[] names, int[] results) { ServerService.start(this); }
+    @Override public void onRequestPermissionsResult(int code, String[] names, int[] results) { start(); }
 
     @Override protected void onDestroy() { ui.removeCallbacksAndMessages(null); closePage(); super.onDestroy(); }
 
@@ -102,6 +107,7 @@ public class MainActivity extends Activity {
         WebView.setWebContentsDebuggingEnabled(true);
         web = new WebView(this); web.setBackgroundColor(0xff0d1f1c);
         WebSettings w = web.getSettings(); w.setJavaScriptEnabled(true); w.setDomStorageEnabled(true); w.setTextZoom(100);
+        final Shell page = shell = new Shell(this, web, base());
         web.setWebChromeClient(new WebChromeClient());
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
@@ -111,6 +117,8 @@ public class MainActivity extends Activity {
                     try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(u))); } catch (Exception ignored) { }
                 return true;
             }
+            @Override public void onPageStarted(WebView v, String u, Bitmap icon) { page.pageEnded(); }
+            @Override public void onPageFinished(WebView v, String u) { page.pageFinished(); }
             // The system took the page's memory. Unhandled, it would end the app, and the server and terminals with it.
             @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
                 if (v == web) { closePage(); shown = null; }
@@ -122,5 +130,8 @@ public class MainActivity extends Activity {
         web.requestFocus(); loading = SystemClock.uptimeMillis();
     }
 
-    @Override public void onBackPressed() { moveTaskToBack(true); }
+    @Override public void onConfigurationChanged(Configuration c) { super.onConfigurationChanged(c); if (shell != null) shell.setFontScale(c.fontScale); }
+
+    // Before Android 16. From 16 on the system asks the registered callbacks; 13 to 15 would do so only with enableOnBackInvokedCallback in the manifest.
+    @Override public void onBackPressed() { if (shell == null || !shell.back()) moveTaskToBack(true); }
 }

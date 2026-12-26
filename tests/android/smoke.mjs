@@ -1,10 +1,12 @@
 // تجربةُ تطبيق أندرويد على محاكٍ أو هاتفٍ موصول [T393]: يُثبَّت، ويفتح الواجهة، وتعمل طرفيّتُه.
 //
-//   node tests/android/smoke.mjs --apk <ملفّ> [--serial <جهاز>] [--shot <صورة>]
+//   node tests/android/smoke.mjs --apk <ملفّ> [--serial <جهاز>] [--shot <صورة>] [--again]
 //
-// يثبّت التطبيقَ فوق ما قبله ولا يحذفه، ولا يمسّ إلّا تطبيقَ محراب. ويقيس: بقاءَ المشاريع بعد التحديث، وإقلاعَ المنضدة من اليمين
+// يثبّت التطبيقَ فوق ما قبله ولا يحذفه، ولا يمسّ إلّا تطبيقَ محراب، إلّا حجمَ خطّ النظام: يغيّره على المحاكي وحدَه ثمّ يعيده. ومع
+// ‎--again‎ يفشل إن لم يكن التطبيقُ مثبَّتًا من قبل. ويقيس: بقاءَ المشاريع بعد التحديث، وإقلاعَ المنضدة من اليمين
 // في وضع الهاتف [T391]، وأمرًا في الطرفيّة يشغّل Node وripgrep، ومراقبَ الملفّات، وما يُنشأ خارج المحرّر يظهر في المستكشف،
-// والبحثَ فيه، وأنّ الخادمَ لا يفتح بلا رمز، وأنّ عمليّةً من عمليّاته لم تنهر، وأنّ المحرّرَ يعود حين يُقتل الخادم. خرج 0 = نجح · 1 = تأكيدٌ فشل · 2 = خطأٌ تشغيليّ.
+// والبحثَ فيه، ولوحةَ المفاتيح وزرَّ الرجوع وخطَّ النظام [T394]، وأنّ الخادمَ لا يفتح بلا رمز، وأنّ عمليّةً من عمليّاته لم
+// تنهر، وأنّ المحرّرَ يعود حين يُقتل الخادم. خرج 0 = نجح · 1 = تأكيدٌ فشل · 2 = خطأٌ تشغيليّ.
 import { spawnSync } from "node:child_process";
 import { existsSync, statSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
@@ -101,7 +103,7 @@ const PROJECTS = "files/home/projects", KEPT = `${PROJECTS}/.smoke-kept`;
     const s = await cdp.evaluate(STATE);
     ok(s.dir === "rtl", `الواجهةُ من اليمين (${s.dir})`);
     if (s.width < 640) ok(s.phone, `وضعُ الهاتف يعمل بعرض ${s.width}`); else skip(`وضعُ الهاتف: الشاشةُ بعرض ${s.width}`);
-    if (kept) ok(inApp(`cat ${KEPT}`).trim() === "kept", "المشاريعُ باقيةٌ بعد التحديث"); else skip("بقاءُ المشاريع: التطبيقُ لم يكن مثبَّتًا");
+    if (kept) ok(inApp(`cat ${KEPT}`).trim() === "kept", "المشاريعُ باقيةٌ بعد التحديث"); else if (ARGV.includes("--again")) ok(false, "التطبيقُ مثبَّتٌ من قبل، فيُقاس بقاءُ المشاريع"); else skip("بقاءُ المشاريع: التطبيقُ لم يكن مثبَّتًا");
     // «طرفيّةٌ جديدة» (‏Ctrl+Shift+`) كما تصل من لوحة مفاتيح: ‏Ctrl+` وحدَها تُخفي لوحةً استُعيدت مفتوحة. وتُعاد حتّى تظهر: المنضدةُ
     // تُرسم قبل أن تعمل اختصاراتُها.
     const press = async (type, k) => { await cdp.cmd("Input.dispatchKeyEvent", { type, ...k }); await cdp.cmd("Input.dispatchKeyEvent", { ...k, type: "keyUp", text: undefined }); };
@@ -140,6 +142,8 @@ const PROJECTS = "files/home/projects", KEPT = `${PROJECTS}/.smoke-kept`;
     await chord("E");
     await until("المستكشف", () => cdp.evaluate("!!document.querySelector('.explorer-folders-view')"), 15000);
     await sleep(1000);
+    await press("rawKeyDown", { key: "Home", code: "Home", windowsVirtualKeyCode: 36 }); // المستكشفُ ينزل إلى الملفّ المفتوح من قبل، والجديدُ في أعلاه
+    await sleep(500);
     inApp(`mkdir ${fresh}; echo ${word} > ${fresh}/${word}.txt`);
     ok(await shows("الملفُّ في المستكشف", ".explorer-folders-view .monaco-list-row", 20000), "ما يُنشأ خارج المحرّر يظهر في المستكشف وحدَه");
     await chord("F");
@@ -148,17 +152,123 @@ const PROJECTS = "files/home/projects", KEPT = `${PROJECTS}/.smoke-kept`;
     await press("keyDown", { key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, text: "\r" });
     ok(await shows("نتيجةُ البحث", ".search-view .monaco-list-row", 20000), "البحثُ في المشروع يجد ما فيه");
 
+    // [T394] باللمس وزرِّ الرجوع من النظام نفسِه: ما يُرسَل إلى الصفحة وحدَها لا يفتح لوحةَ المفاتيح ولا يمرّ بالتطبيق.
+    const back = () => adb(["shell", "input", "keyevent", "KEYCODE_BACK"]);
+    const front = () => new RegExp(`topResumedActivity=.*${APP}/`).test(adb(["shell", "dumpsys", "activity", "activities"]));
+    const shown = () => adb(["shell", "dumpsys", "input_method"]).includes("mInputShown=true");
+    const known = () => cdp.evaluate("!!document.querySelector('.monaco-workbench.mihrab-keyboard')");
+    const commands = () => cdp.evaluate("[...document.querySelectorAll('.quick-input-widget')].some(e => e.style.display !== 'none')");
+    const happens = (what, read, timeout = 15000) => until(what, read, timeout).then(() => true, () => false);
+    await chord("P");
+    await happens("لوحةُ الأوامر", commands);
+    await press("rawKeyDown", { key: "Backspace", code: "Backspace", windowsVirtualKeyCode: 8 }); // بلا «<» تبحث في الملفّات
+    await cdp.cmd("Input.insertText", { text: word });
+    await until("الملفُّ في لوحة الأوامر", () => cdp.evaluate(`!!document.querySelector('.quick-input-list .monaco-list-row.focused')?.innerText.includes('${word}')`), 20000);
+    await press("keyDown", { key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, text: "\r" });
+    await until("الملفُّ في المحرّر", () => cdp.evaluate(`[...document.querySelectorAll('.editor-instance .view-line')].some(e => e.innerText.includes('${word}'))`), 20000);
+    if (shown()) { back(); await sleep(1500); }
+    // أوّلَ تشغيلٍ تأخذ المحادثةُ والمستكشفُ عرضَ الهاتف كلَّه، فلا يبقى للمحرّر والطرفيّة مكان.
+    const chat = () => cdp.evaluate("document.querySelector('.part.auxiliarybar')?.getBoundingClientRect().width > 0");
+    if (s.phone && await chat()) {
+      await press("rawKeyDown", { modifiers: 3, key: "b", code: "KeyB", windowsVirtualKeyCode: 66 });
+      await until("إغلاقُ المحادثة", async () => !await chat(), 10000);
+    }
+    // لمسةٌ على وسط العنصر. وما فوق الصفحة من شريط الحالة تقريبًا، ويُقاس واللوحةُ مغلقة: ما يُلمس أوسعُ من الخطأ فيه.
+    const tall = Number(/(\d+)x(\d+)\s*$/.exec(adb(["shell", "wm", "size"]).trim())[2]);
+    const above = (tall - await cdp.evaluate("innerHeight * devicePixelRatio")) / 2;
+    const touch = async (selector, hold = 50, root = "document") => {
+      const [x, y] = await cdp.evaluate(`(() => { const r = ${root}.querySelector('${selector}').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2].map(v => v * devicePixelRatio); })()`);
+      const at = [String(Math.round(x)), String(Math.round(y + above))];
+      adb(["shell", "input", "swipe", ...at, ...at, String(hold)]);
+    };
+    await touch(".editor-instance .editor-scrollable");
+    ok(await happens("لوحةُ المفاتيح", async () => shown() && await known()), "لمسةٌ على المحرّر تفتح لوحةَ المفاتيح، والصفحةُ تعرف");
+    const menu = "document.querySelector('.shadow-root-host')?.shadowRoot", copy = '.action-label[aria-label="نسخ"]';
+    await touch(".editor-instance .editor-scrollable", 900);
+    ok(await happens("القائمة", async () => await cdp.evaluate(`!!${menu}?.querySelector('${copy}')`) && !shown()), "ضغطةٌ مطوّلةٌ تفتح القائمةَ وتغلق لوحةَ المفاتيح");
+    await touch(copy, 50, menu);
+    ok(await happens("لوحةُ المفاتيح", async () => shown() && await known()), "ومن كان يكتب واختار من القائمة تعود إليه لوحةُ المفاتيح");
+    back();
+    ok(await happens("إغلاقُها", async () => !shown() && !await known()) && front(), "زرُّ الرجوع يغلق لوحةَ المفاتيح، والصفحةُ تعرف");
+    const backCloses = async () => {
+      await chord("P");
+      await happens("لوحةُ الأوامر", commands);
+      await sleep(1500);
+      if (shown()) { back(); await sleep(1500); } // لوحةُ المفاتيح أوّلًا، يغلقها النظام
+      const open = await commands();
+      back();
+      return open && await happens("إغلاقُ لوحة الأوامر", async () => !await commands()) && front();
+    };
+    ok(await backCloses(), "زرُّ الرجوع يغلق لوحةَ الأوامر ولا يخرج من التطبيق");
+    await sleep(1500);
+    ok(!shown(), "عودةُ المؤشّر إلى المحرّر لا تفتح لوحةَ المفاتيح");
+    const left = at;
+    back();
+    ok(await happens("الخروج", () => !front()), "ولا شيءَ مفتوح: زرُّ الرجوع يخرج من التطبيق");
+    adb(["shell", "am", "start", "-n", ACTIVITY]);
+    await happens("العودةُ إلى التطبيق", front);
+    await sleep(3000); // نافذةٌ أُغلقت تبقى صفحتُها لحظةً بعد أن تُفتح الجديدة
+    const now = await pages(), same = now.length === 1 && now[0].id === left;
+    ok(same && !shown(), "العودةُ إلى التطبيق تجد المحرّرَ كما تُرك، ولوحةَ المفاتيح مغلقة"); // والنظامُ يفتحها وحدَه لمن عاد إلى حقل كتابة
+    if (!same) await editor("الصفحةُ بعد العودة", 90000); // فيُقاس الباقي
+    // [T364] المحرّرُ والطرفيّةُ شاشتان على الهاتف، وفتحُ ملفٍّ يُغلق اللوحة: فتُفتح لما يقيسها، وتُغلق بعده.
+    const panel = async open => {
+      const seen = () => cdp.evaluate("document.querySelector('.part.panel').checkVisibility()");
+      if (await seen() === open) return;
+      await press("rawKeyDown", { modifiers: 2, key: "j", code: "KeyJ", windowsVirtualKeyCode: 74 });
+      await until(open ? "فتحُ اللوحة" : "إغلاقُ اللوحة", async () => await seen() === open, 10000);
+      await sleep(1000);
+    };
+    const terminal = ".terminal-wrapper.active"; // وقد تُفتح في أوّل تشغيلٍ اثنتان
+    if (adb(["shell", "getprop", "ro.boot.qemu"]).trim() === "1") {
+      // كلٌّ وهو ظاهر: ما خلف غيره لا يُرسم حتّى يظهر.
+      const size = sel => cdp.evaluate(`parseFloat(getComputedStyle(document.querySelector('${sel}')).fontSize)`);
+      const places = [[true, `${terminal} .xterm-rows`], [false, ".editor-instance .view-line"]];
+      const read = async (wanted = () => true) => {
+        const got = [];
+        for (const [open, sel] of places) {
+          await panel(open);
+          await happens("تغيّرُ الخطّ", async () => wanted(await size(sel), got.length));
+          got.push(await size(sel));
+        }
+        return got;
+      };
+      const was = adb(["shell", "settings", "get", "system", "font_scale"]).trim(), before = await read(), other = (v, i) => Math.abs(v - before[i]) > 1;
+      let after = [];
+      try {
+        adb(["shell", "settings", "put", "system", "font_scale", Number(was) > 1.2 ? "1.0" : "1.3"]);
+        after = await read(other);
+        ok(after.every(other), `خطُّ الطرفيّة والمحرّر يتبع خطَّ النظام (${before} ⇐ ${after})`);
+      } finally { adb(["shell", "settings", ...(was === "null" ? ["delete", "system", "font_scale"] : ["put", "system", "font_scale", was])]); }
+      const same = (v, i) => Math.abs(v - before[i]) < 0.5;
+      ok((await read(same)).every(same), "ويعود معه"); // وما يُلمس بعده لا يتحرّك
+    } else skip("خطُّ النظام: لا يُغيَّر على هاتفٍ حقيقيّ");
+    await panel(true);
+    // وسؤالُ أوّلِ تشغيلٍ عن الإصدارات يغطّي الطرفيّة.
+    await cdp.evaluate("[...document.querySelectorAll('.notifications-toasts .monaco-button')].find(b => b.innerText.startsWith('لا، شكرًا'))?.click()");
+    const closed = !shown(); // فتحُ لوحة الطرفيّة ليس لمسًا
+    await touch(`${terminal} .xterm-screen`);
+    ok(closed && await happens("لوحةُ المفاتيح", async () => shown() && await known()), "ولمسةٌ على الطرفيّة تفتح لوحةَ المفاتيح");
+
     const bare = (await fetch(`http://127.0.0.1:${door}/`, { redirect: "manual" })).status;
     ok(bare === 403, `الخادمُ لا يفتح بلا رمز (${bare})`);
     // الخادمُ يعيد تشغيلَ ما ينهار من عمليّاته، فلا يظهر الانهيارُ إلّا في سجلّه.
     const said = log(), crash = said.split("\n").find(l => / crashed with |signal: SIG(ABRT|SEGV|BUS|ILL)/.test(l)) ?? (born && said.startsWith(born) ? "" : "بدأ الخادمُ من جديد");
     ok(!crash, `لا عمليّةَ من عمليّات الخادم انهارت${crash ? ` — ${crash.trim()}` : ""}`);
+    if (shown()) { back(); await sleep(1500); }
+    await panel(false);
     // كما يقتله النظامُ حين تضيق الذاكرة. والصفحةُ الجديدةُ دليلُ العودة: القديمةُ تبقى ظاهرةً وهي مقطوعة.
     const server = inApp("ps -A -o PID,ARGS").split("\n").find(l => l.includes("/server-main.js"))?.trim().split(/\s+/)[0];
     inApp(`kill -9 ${server}`);
     const fell = Date.now();
-    const back = await editor("المنضدةُ بعد سقوط الخادم", 90000, at).catch(() => false);
-    ok(server && back && (await pages()).length === 1, `يُقتل الخادمُ فيعود المحرّرُ وحدَه (${Math.round((Date.now() - fell) / 1000)} ث)`);
+    const again = await editor("المنضدةُ بعد سقوط الخادم", 90000, at).catch(() => false);
+    ok(server && again && (await pages()).length === 1, `يُقتل الخادمُ فيعود المحرّرُ وحدَه (${Math.round((Date.now() - fell) / 1000)} ث)`);
+    // [T394] الصفحةُ الجديدةُ لها قناةٌ جديدة، ويقيسها الرجوعُ وحدَه: لوحةُ المفاتيح تخمّنها الصفحةُ بلا قناةٍ من قِصَر النافذة.
+    const written = again && await happens("الملفُّ في الصفحة الجديدة", () => cdp.evaluate("[...document.querySelectorAll('.editor-instance .view-line')].some(e => e.innerText.trim())"), 30000);
+    if (written) await touch(".editor-instance .editor-scrollable");
+    ok(written && await happens("لوحةُ المفاتيح", async () => shown() && await known()), "ولمسةٌ على المحرّر في الصفحة الجديدة تفتح لوحةَ المفاتيح");
+    if (shown()) { back(); await sleep(1500); }
+    ok(written && await backCloses(), "وزرُّ الرجوع يغلق فيها لوحةَ الأوامر ولا يخرج من التطبيق");
   } finally {
     inApp(`rm -f ${KEPT}; rm -rf ${fresh} files/home/smoke-${pid}.js.d`);
     if (SHOT) writeFileSync(SHOT, adb(["exec-out", "screencap", "-p"], { binary: true, allowFail: true }) ?? "");

@@ -112,6 +112,9 @@ jobs:
       # ‏[RTL-15 · T439] أمرُ اتّجاه الملفّ من رقعة 010: كلُّ ضغطةٍ تقلب ما يُرى. وL0 يشترط هذه الخطوة.
       - name: L1 — أمرُ اتّجاه النصّ (رقعة 010)
         run: node tests/apply/text_direction.test.mjs
+      # ‏[PHN-01 · T394] رسائلُ تطبيق أندرويد ولوحةُ المفاتيح والرجوع وخطُّ النظام: ‏patches/core/mihrabShell.ts كما هو.
+      - name: L1 — ما بين الصفحة وتطبيق أندرويد
+        run: node --experimental-strip-types tests/apply/phone_shell.test.mjs
       # ‏[BR-15 · T53] معجمُ عناوين الإعدادات سلوكيًّا: يصرّف patches/core/mihrabSettingsLexicon.ts ويستدعيه على أزواجٍ
       #      ذهبيّة. ولا شجرةَ منبعٍ هنا، فيُثبَّت المصرِّفُ بإصدار toolchain.typescript في upstream.json (مصرِّفُ المنبع
       #      المثبَّت، يقارنه L0 بقفل المنبع)، وغيابُه فشلٌ لا تخطٍّ. وL0 يشترط هذه الخطوة.

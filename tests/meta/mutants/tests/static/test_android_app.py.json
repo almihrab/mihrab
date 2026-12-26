@@ -110,6 +110,16 @@
     "guard": "python tests/static/test_android_app.py"
   },
   {
+    "id": "t394-keyboard-opens-on-return",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/AndroidManifest.xml",
+    "old": "stateUnchanged|adjustResize",
+    "new": "adjustResize",
+    "expect": "وهي مغلقة",
+    "why": "[T394] لوحةُ المفاتيح تنفتح وحدَها كلّما عاد المستخدمُ إلى التطبيق."
+  },
+  {
     "id": "android-404-no-hint",
     "file": "android/build_apk.py",
     "old": "شغّل ‎`python android/build_apk.py --update-lock`‎ وجرّب التطبيق",
@@ -470,6 +480,76 @@
     "why": "[T393] سقط الخادمُ والمحرّرُ ظاهر: يبقى مقطوعًا إلى أن يُغلَق التطبيق."
   },
   {
+    "id": "t394-app-back-finishes",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/MainActivity.java",
+    "old": "        if (Build.VERSION.SDK_INT >= 36) getOnBackInvokedDispatcher()",
+    "new": "        if (false) getOnBackInvokedDispatcher()",
+    "expect": "يُبقي النافذةَ",
+    "why": "[T394] في أندرويد 16 يغلق الرجوعُ النافذة، فيُعاد تحميلُ المحرّر عند العودة."
+  },
+  {
+    "id": "t394-app-back-leaves",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/MainActivity.java",
+    "old": "if (shell == null || !shell.back()) moveTaskToBack(true);",
+    "new": "moveTaskToBack(true);",
+    "expect": "قبل أن يخرج",
+    "why": "[T394] قبل أندرويد 16 يخرج الرجوعُ والقائمةُ مفتوحة."
+  },
+  {
+    "id": "t394-app-hides-font",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/MainActivity.java",
+    "old": "if (shell != null) shell.setFontScale(c.fontScale);",
+    "new": "",
+    "expect": "التطبيقُ يخبر الصفحةَ",
+    "why": "[T394] خطُّ المحرّر لا يتبع خطَّ النظام."
+  },
+  {
+    "id": "t394-app-hides-keyboard",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/MainActivity.java",
+    "old": "if (shell != null) shell.setKeyboard(in.isVisible(WindowInsets.Type.ime()));",
+    "new": "",
+    "expect": "التطبيقُ يخبر الصفحةَ",
+    "why": "[T394] الصفحةُ لا تعرف أنّ لوحةَ المفاتيح مفتوحة."
+  },
+  {
+    "id": "t394-app-no-greeting",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/MainActivity.java",
+    "old": " page.pageFinished(); ",
+    "new": "",
+    "expect": "يحيّي كلَّ صفحة",
+    "why": "[T394] القناةُ لا تُفتح."
+  },
+  {
+    "id": "t394-app-old-port",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/MainActivity.java",
+    "old": "            @Override public void onPageStarted(WebView v, String u, Bitmap icon) { page.pageEnded(); }\n",
+    "new": "",
+    "expect": "يحيّي كلَّ صفحة",
+    "why": "[T394] الصفحةُ إن أُعيد تحميلُها بقيت بلا قناة."
+  },
+  {
+    "id": "t394-closed-page-not-ended",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/MainActivity.java",
+    "old": "        shell.pageEnded(); root.removeView(web);",
+    "new": "        root.removeView(web);",
+    "expect": "صفحةٌ ذهبت",
+    "why": "[T394] تحيّةُ الصفحة القديمة تستمرّ بعد هدمها."
+  },
+  {
     "id": "android-program-not-linked",
     "file": "android/src/dev/mihrab/android/ServerService.java",
     "old": "        link(lib + \"/libripgrep.so\", new File(root, \"usr/bin/rg\"));\n",
@@ -530,6 +610,66 @@
     "why": "[T393] كلُّ تحديثٍ يمحو مشاريعَ المستخدم."
   },
   {
+    "id": "t394-app-back-unregistered",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/Shell.java",
+    "old": "if (any) d.registerOnBackInvokedCallback",
+    "new": "if (false) d.registerOnBackInvokedCallback",
+    "expect": "قبل أن يخرج",
+    "why": "[T394] في أندرويد 16 يخرج الرجوعُ والقائمةُ مفتوحة."
+  },
+  {
+    "id": "t394-app-late-state",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/Shell.java",
+    "old": "ready = true; sendState();",
+    "new": "ready = true;",
+    "expect": "يحيّي كلَّ صفحة",
+    "why": "[T394] الصفحةُ لا تعرف خطَّ النظام حتّى يتغيّر."
+  },
+  {
+    "id": "t394-greeting-gives-up",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/Shell.java",
+    "old": "if (ready || forPage != page) return;",
+    "new": "if (ready || forPage != page || SystemClock.uptimeMillis() > 60000) return;",
+    "expect": "التحيّةُ تُعاد",
+    "why": "[T394] محرّرٌ يظهر بعد دقيقةٍ يعمل بلا زرّ رجوع."
+  },
+  {
+    "id": "t394-greets-once",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/Shell.java",
+    "old": "        ui.postDelayed(() -> greet(forPage), RETRY_MS);\n",
+    "new": "",
+    "expect": "التحيّةُ تُعاد",
+    "why": "[T394] الصفحةُ لا تسمع إلّا بعد أن تبدأ المنضدة: تحيّةٌ واحدةٌ تضيع."
+  },
+  {
+    "id": "t394-old-greeting-lives",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/Shell.java",
+    "old": "{ page++; ready = false;",
+    "new": "{ ready = false;",
+    "expect": "صفحةٌ ذهبت",
+    "why": "[T394] تحيّةُ صفحةٍ أُغلقت تبلغها بعد إغلاقها."
+  },
+  {
+    "id": "t394-old-page-keeps-back",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/Shell.java",
+    "old": "port = null; setAny(false); }",
+    "new": "port = null; }",
+    "expect": "صفحةٌ ذهبت",
+    "why": "[T394] قائمةٌ كانت مفتوحةً حين سقط الخادم: الرجوعُ لا يخرج من التطبيق."
+  },
+  {
     "id": "android-smoke-online",
     "guardFile": "tests/static/test_android_app.py",
     "guard": "python tests/static/test_android_app.py",
@@ -538,6 +678,16 @@
     "new": "",
     "expect": "بلا شبكة",
     "why": "[T393] التطبيقُ صار يحتاج الشبكةَ والتجربةُ خضراء."
+  },
+  {
+    "id": "t394-second-run-blind",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "tests/android/emulator.sh",
+    "old": " $([[ $run == 1 ]] || echo --again)",
+    "new": "",
+    "expect": "إن لم تجد ما ثبّتته الأولى",
+    "why": "[T394] بقاءُ المشاريع بعد التحديث لا يُقاس، والتجربةُ خضراء."
   },
   {
     "id": "android-smoke-no-watcher",
@@ -558,5 +708,85 @@
     "why": "[T393 — تطبيقُ أندرويد] يُجرَّب تطبيقٌ قديمٌ على الجهاز لا المبنيُّ الآن.",
     "guardFile": "tests/static/test_android_app.py",
     "guard": "python tests/static/test_android_app.py"
+  },
+  {
+    "id": "t394-back-unmeasured",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "tests/android/smoke.mjs",
+    "old": "return open && await happens(\"إغلاقُ لوحة الأوامر\", async () => !await commands()) && front();",
+    "new": "return open;",
+    "expect": "وزرَّ الرجوع في الصفحة",
+    "why": "[T394] الرجوعُ يخرج من التطبيق ولوحةُ الأوامر مفتوحة، والتجربةُ خضراء."
+  },
+  {
+    "id": "t394-font-change-unmeasured",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "tests/android/smoke.mjs",
+    "old": "ok(after.every(other),",
+    "new": "(after.every(other),",
+    "expect": "تغيّرَ الخطّ",
+    "why": "[T394] خطُّ النظام لا يبلغ الطرفيّةَ والتجربةُ خضراء."
+  },
+  {
+    "id": "t394-font-return-any",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "tests/android/smoke.mjs",
+    "old": "Math.abs(v - before[i]) < 0.5;",
+    "new": "Math.abs(v - before[i]) < 50;",
+    "expect": "عودةَ الخطّ",
+    "why": "[T394] أيُّ خطٍّ يُعَدّ عودة."
+  },
+  {
+    "id": "t394-font-return-unmeasured",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "tests/android/smoke.mjs",
+    "old": "ok((await read(same)).every(same),",
+    "new": "((await read(same)).every(same),",
+    "expect": "عودةَ الخطّ",
+    "why": "[T394] الخطُّ يكبر مع النظام ولا يعود، والتجربةُ خضراء."
+  },
+  {
+    "id": "t394-new-page-unmeasured",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "tests/android/smoke.mjs",
+    "old": "ok(written && await backCloses(),",
+    "new": "ok(written,",
+    "expect": "وزرَّ الرجوع في الصفحة",
+    "why": "[T394] الصفحةُ بعد سقوط الخادم بلا قناة، والتجربةُ خضراء."
+  },
+  {
+    "id": "t394-return-keyboard-unmeasured",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "tests/android/smoke.mjs",
+    "old": "ok(same && !shown(),",
+    "new": "ok(same,",
+    "expect": "وهي مغلقة",
+    "why": "[T394] اللوحةُ تنفتح عند العودة والتجربةُ خضراء."
+  },
+  {
+    "id": "t394-return-unmeasured",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "tests/android/smoke.mjs",
+    "old": "now.length === 1 && now[0].id === left",
+    "new": "now.some(t => t.id === left)",
+    "expect": "بصفحةٍ واحدةٍ هي التي تُركت",
+    "why": "[T394] الصفحةُ القديمةُ تبقى لحظةً بعد إغلاق النافذة، فتنجح الخطوةُ والعيبُ قائم."
+  },
+  {
+    "id": "t394-terminal-touch-already-open",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "tests/android/smoke.mjs",
+    "old": "ok(closed && await happens(",
+    "new": "ok(await happens(",
+    "expect": "مغلقةٌ قبلها",
+    "why": "[T394] لوحةُ المفاتيح مفتوحةٌ قبل اللمسة، فلا تقيس اللمسةُ شيئًا."
   }
 ]

@@ -1,0 +1,182 @@
+[
+  {
+    "id": "t394-back-after-page-gone",
+    "guardFile": "tests/apply/phone_shell.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_shell.test.mjs",
+    "file": "android/src/dev/mihrab/android/MainActivity.java",
+    "old": "shell.pageEnded(); root.removeView(web);",
+    "new": "root.removeView(web);",
+    "expect": "الرجوعُ يبقى لها",
+    "why": "[T394] تسقط الصفحةُ ولوحةُ الأوامر مفتوحة، فلا يخرج الرجوعُ من التطبيق بعدها."
+  },
+  {
+    "id": "t394-app-ignores-tap",
+    "guardFile": "tests/apply/phone_shell.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_shell.test.mjs",
+    "file": "android/src/dev/mihrab/android/Shell.java",
+    "old": "                case \"tap\": ",
+    "new": "                case \"haptic\": ",
+    "expect": "ما ترسله الصفحةُ ليس",
+    "why": "[T394] المفاتيحُ بلا اهتزازٍ وبلا خطأ."
+  },
+  {
+    "id": "t394-greeting-differs",
+    "guardFile": "tests/apply/phone_shell.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_shell.test.mjs",
+    "file": "android/src/dev/mihrab/android/Shell.java",
+    "old": "new WebMessage(\"mihrab-shell\"",
+    "new": "new WebMessage(\"mihrab-app\"",
+    "expect": "تحيّةُ التطبيق ليست",
+    "why": "[T394] الصفحةُ لا تعرف التطبيقَ، فلا رجوعَ ولا اهتزاز."
+  },
+  {
+    "id": "t394-font-removes-new",
+    "guardFile": "tests/apply/phone_shell.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_shell.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "removedDefaults: [old], addedDefaults: [this.entry]",
+    "new": "removedDefaults: [this.entry], addedDefaults: [this.entry]",
+    "expect": "وتغييرُه والوضعُ يعمل",
+    "why": "[T394] كلُّ تغييرٍ للخطّ يترك تسجيلًا قديمًا في السجلّ."
+  },
+  {
+    "id": "t394-font-unbounded",
+    "guardFile": "tests/apply/phone_shell.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_shell.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "Math.min(FONT_SCALE_MAX, Math.max(FONT_SCALE_MIN, fontScale))",
+    "new": "fontScale",
+    "expect": "خطُّ النظام: يتبعه",
+    "why": "[T394] أكبرُ خطٍّ في النظام يملأ السطرَ بعشرين حرفًا."
+  },
+  {
+    "id": "t394-back-disposed-stays-open",
+    "guardFile": "tests/apply/phone_shell.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_shell.test.mjs",
+    "file": "patches/core/mihrabShell.ts",
+    "old": "\t\t\t\t\tthis.entries.splice(at, 1);\n\t\t\t\t\tthis.update();",
+    "new": "\t\t\t\t\tthis.entries.splice(at, 1);",
+    "expect": "لا يبقي التطبيقَ محبوسًا",
+    "why": "[T394] الرجوعُ لا يخرج من التطبيق ولا يغلق شيئًا."
+  },
+  {
+    "id": "t394-back-lowest-first",
+    "guardFile": "tests/apply/phone_shell.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_shell.test.mjs",
+    "file": "patches/core/mihrabShell.ts",
+    "old": "b.rank - a.rank",
+    "new": "a.rank - b.rank",
+    "expect": "الرجوع: يغلق أعلى",
+    "why": "[T394] الرجوعُ يغلق ما تحت الظاهر."
+  },
+  {
+    "id": "t394-back-tells-every-time",
+    "guardFile": "tests/apply/phone_shell.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_shell.test.mjs",
+    "file": "patches/core/mihrabShell.ts",
+    "old": "\t\tif (any !== this.any) {",
+    "new": "\t\tif (true) {",
+    "expect": "لا يُخبَر إلّا بالتغيّر",
+    "why": "[T394] التطبيقُ يُخبَر مع كلّ فتحٍ وإغلاق."
+  },
+  {
+    "id": "t394-commands-count-as-typing",
+    "guardFile": "tests/apply/phone_shell.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_shell.test.mjs",
+    "file": "patches/core/mihrabShell.ts",
+    "old": "this.typing = open && focus === 'text';",
+    "new": "this.typing = open;",
+    "expect": "بقيت بعد لوحة الأوامر",
+    "why": "[T394] بعد كلّ أمرٍ تغطّي اللوحةُ نصفَ الملفّ."
+  },
+  {
+    "id": "t394-elsewhere-noop",
+    "guardFile": "tests/apply/phone_shell.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_shell.test.mjs",
+    "file": "patches/core/mihrabShell.ts",
+    "old": "\telsewhere(): void {\n\t\tthis.typing = false;",
+    "new": "\telsewhere(): void {\n\t\tthis.typing ||= false;",
+    "expect": "للملفّ التالي",
+    "why": "[T394] من لمس لوحةَ الناتج ثمّ اختار ملفًّا انفتحت له لوحةُ المفاتيح."
+  },
+  {
+    "id": "t394-guess-address-bar",
+    "guardFile": "tests/apply/phone_shell.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_shell.test.mjs",
+    "file": "patches/core/mihrabShell.ts",
+    "old": "KEYBOARD_MIN_HEIGHT = 120",
+    "new": "KEYBOARD_MIN_HEIGHT = 40",
+    "expect": "شريطُ العنوان حُسب",
+    "why": "[T394] ظهورُ شريط العنوان يُحسب لوحةَ مفاتيح."
+  },
+  {
+    "id": "t394-guess-keeps-height",
+    "guardFile": "tests/apply/phone_shell.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_shell.test.mjs",
+    "file": "patches/core/mihrabShell.ts",
+    "old": "\t\t\tthis.tallest = 0;\n",
+    "new": "",
+    "expect": "التدويرُ حُسب",
+    "why": "[T394] بعد التدوير تبقى اللوحةُ «مفتوحة» والشاشةُ قصيرةٌ بطبعها."
+  },
+  {
+    "id": "t394-guess-without-field",
+    "guardFile": "tests/apply/phone_shell.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_shell.test.mjs",
+    "file": "patches/core/mihrabShell.ts",
+    "old": "return editing && ",
+    "new": "return ",
+    "expect": "النافذةُ قصيرةٌ ولا حقلَ",
+    "why": "[T394] قسمةُ الشاشة تُحسب لوحةَ مفاتيح ولو لم يُكتب شيء."
+  },
+  {
+    "id": "t394-long-press-types",
+    "guardFile": "tests/apply/phone_shell.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_shell.test.mjs",
+    "file": "patches/core/mihrabShell.ts",
+    "old": "ms <= TAP_MAX_MS && ",
+    "new": "",
+    "expect": "ضغطٌ مطوّلٌ أو تمريرٌ حُسب كتابة",
+    "why": "[T394] من ضغط مطوّلًا ليقرأ القائمةَ انفتحت له لوحةُ المفاتيح بعدها."
+  },
+  {
+    "id": "t394-menu-ends-typing",
+    "guardFile": "tests/apply/phone_shell.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_shell.test.mjs",
+    "file": "patches/core/mihrabShell.ts",
+    "old": "if (open || focus !== 'menu') {",
+    "new": "if (true) {",
+    "expect": "لم يعد إلى الكتابة",
+    "why": "[T394] من لصق من القائمة لمس المحرّرَ ثانيةً ليكمل."
+  },
+  {
+    "id": "t394-menu-under-commands",
+    "guardFile": "tests/apply/phone_shell.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_shell.test.mjs",
+    "file": "patches/core/mihrabShell.ts",
+    "old": "QuickInput: 90, Menu: 100",
+    "new": "QuickInput: 100, Menu: 90",
+    "expect": "القائمةُ تعلو",
+    "why": "[T394] الرجوعُ يغلق لوحةَ الأوامر والقائمةُ فوقها."
+  },
+  {
+    "id": "t394-message-guessed",
+    "guardFile": "tests/apply/phone_shell.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_shell.test.mjs",
+    "file": "patches/core/mihrabShell.ts",
+    "old": "typeof m.fontScale === 'number' && m.fontScale > 0",
+    "new": "true",
+    "expect": "الرسالة: ما اكتمل",
+    "why": "[T394] رسالةٌ ناقصةٌ تُقبل، فيصير خطُّ المحرّر بلا قيمة."
+  },
+  {
+    "id": "t394-tap-limits-drift",
+    "guardFile": "tests/apply/phone_shell.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_shell.test.mjs",
+    "file": "patches/core/mihrabShell.ts",
+    "old": "TAP_MAX_MS = 700, TAP_MAX_MOVE = 30",
+    "new": "TAP_MAX_MS = 420, TAP_MAX_MOVE = 10",
+    "expect": "غيرُ حدَّي المنبع",
+    "why": "[T394] لمسةٌ بطيئةٌ تنقل المؤشّرَ في المحرّر ولا تفتح لوحةَ المفاتيح."
+  }
+]

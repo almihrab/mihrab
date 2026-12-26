@@ -780,6 +780,16 @@
     "why": "[T343] وصفان لعرض الطرفيّة ويُقاس الأوّلُ وحده، فيمرّ الثاني بشرطٍ معطوب."
   },
   {
+    "id": "t345-l2-viewport",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "assert \"interactive-widget=resizes-content\" in",
+    "new": "assert True or \"\" in",
+    "expect": "«لوحةُ المفاتيح تغطّي الصفحة»",
+    "why": "[T394] [T345] ‏workbench.html بلا الخاصّيّة ولا يحمرّ L2."
+  },
+  {
     "id": "t391-l2-any-count",
     "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
     "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
@@ -818,6 +828,26 @@
     "new": "[]",
     "expect": "«في نافذة الوكلاء بالمتصفّح»",
     "why": "[T391] وضعُ الهاتف في نافذة الوكلاء بالمتصفّح بلا إنذار."
+  },
+  {
+    "id": "t394-l2-menu-unmeasured",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "assert not want or _MENU_KEPT.search(text), ",
+    "new": "assert True or _MENU_KEPT.search(text), ",
+    "expect": "القائمةُ تُغلق مع لوحة المفاتيح",
+    "why": "[T394] الشرطُ لم يصل الحزمةَ وL2 أخضر."
+  },
+  {
+    "id": "t394-l2-shell-any-count",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "assert got == want, f\"قناةُ تطبيق أندرويد",
+    "new": "assert True, f\"قناةُ تطبيق أندرويد",
+    "expect": "«بلا قناة التطبيق»",
+    "why": "[T394] القناةُ غائبةٌ عن الحزمة بلا إنذار."
   },
   {
     "id": "t417-l2-any-count",

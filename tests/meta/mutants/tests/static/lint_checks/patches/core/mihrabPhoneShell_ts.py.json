@@ -1,0 +1,332 @@
+[
+  {
+    "id": "t394-font-not-followed",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneShell_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneShell_ts",
+    "file": "patches/core/mihrabPhoneMode.ts",
+    "old": "\t\tthis._register(shell.onDidChangeFontScale(scale => this.defaults.setFontScale(scale)));\n",
+    "new": "",
+    "expect": "لا يتبع خطَّ النظام",
+    "why": "[T394] تكبيرُ الخطّ في إعدادات الهاتف لا يبلغ المحرّر."
+  },
+  {
+    "id": "t394-back-hides-menu-only",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneShell_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneShell_ts",
+    "file": "patches/core/mihrabPhoneShell.ts",
+    "old": "() => quickInputService.cancel()",
+    "new": "() => contextViewService.hideContextView(true)",
+    "expect": "لا تغلق بالرجوع لوحةَ الأوامر",
+    "why": "[T394] الرجوعُ لا يغلق لوحةَ الأوامر ولا يخرج."
+  },
+  {
+    "id": "t394-back-ignored",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneShell_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneShell_ts",
+    "file": "patches/core/mihrabPhoneShell.ts",
+    "old": "\t\t\tthis.back.run();\n",
+    "new": "",
+    "expect": "لا تنفّذ الرجوع",
+    "why": "[T394] زرُّ الرجوع لا يغلق شيئًا ولا يخرج."
+  },
+  {
+    "id": "t394-back-keeps-menu",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneShell_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneShell_ts",
+    "file": "patches/core/mihrabPhoneShell.ts",
+    "old": "() => contextViewService.hideContextView(true)",
+    "new": "() => undefined",
+    "expect": "لا تغلق بالرجوع القائمة",
+    "why": "[T394] الرجوعُ لا يغلق القائمةَ ولا يخرج."
+  },
+  {
+    "id": "t394-back-misses-hide",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneShell_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneShell_ts",
+    "file": "patches/core/mihrabPhoneShell.ts",
+    "old": "\t\tthis._register(quickInputService.onHide(() => quickInput.set(false)));\n",
+    "new": "",
+    "expect": "إغلاقَ لوحة الأوامر",
+    "why": "[T394] بعد أوّل أمرٍ لا يخرج الرجوعُ من التطبيق."
+  },
+  {
+    "id": "t394-browser-loses-focus",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneShell_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneShell_ts",
+    "file": "patches/core/mihrabPhoneShell.ts",
+    "old": "if (this.port && isHTMLElement(target)",
+    "new": "if (isHTMLElement(target)",
+    "expect": "تمنع لوحةَ المفاتيح في المتصفّح",
+    "why": "[T394] في المتصفّح لا يُعلم أفُتحت اللوحة، فتُمنع عمّن يكتب."
+  },
+  {
+    "id": "t394-browser-unmeasured",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneShell_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneShell_ts",
+    "file": "patches/core/mihrabPhoneShell.ts",
+    "old": "\t\tthis._register(addDisposableListener(mainWindow.visualViewport ?? mainWindow, EventType.RESIZE, measure));\n",
+    "new": "",
+    "expect": "لا تقيس في المتصفّح",
+    "why": "[T394] في المتصفّح لا تُعرف لوحةُ المفاتيح حين تُغلق والمؤشّرُ في مكانه."
+  },
+  {
+    "id": "t394-commands-close-with-keyboard",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneShell_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneShell_ts",
+    "file": "patches/core/mihrabPhoneShell.ts",
+    "old": " && !active.closest('.quick-input-widget')",
+    "new": "",
+    "expect": "تغلق لوحةَ الأوامر",
+    "why": "[T394] من أخفى اللوحةَ ليقرأ الأوامر أُغلقت الأوامر."
+  },
+  {
+    "id": "t394-copy-loses-editor",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneShell_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneShell_ts",
+    "file": "patches/core/mihrabPhoneShell.ts",
+    "old": "if (!open && !text && this.port",
+    "new": "if (!open && this.port",
+    "expect": "فلا يعمل فيه «نسخ»",
+    "why": "[T394] «نسخ» من لوحة الأوامر لا يفعل شيئًا بعد إغلاق لوحة المفاتيح."
+  },
+  {
+    "id": "t394-desktop-listens",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneShell_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneShell_ts",
+    "file": "patches/core/mihrabPhoneShell.ts",
+    "old": "\t\tthis.context = MihrabKeyboardContext.bindTo(contextKeyService);\n\t\tif (!isMobile) {",
+    "new": "\t\tthis.context = MihrabKeyboardContext.bindTo(contextKeyService);\n\t\tif (false) {",
+    "expect": "يسجّل مستمعين على الحاسوب",
+    "why": "[T394] مستمعو الهاتف يعملون في متصفّح الحاسوب."
+  },
+  {
+    "id": "t394-early-editor-forgotten",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneShell_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneShell_ts",
+    "file": "patches/core/mihrabPhoneShell.ts",
+    "old": "\t\tthis.allowKeyboard(getActiveElement()); // محرّرٌ",
+    "new": "\t\t// محرّرٌ",
+    "expect": "سبق التطبيقَ إلى المؤشّر",
+    "why": "[T394] ملفٌّ استُعيد في الإقلاع يفتح لوحةَ المفاتيح بلا لمسة."
+  },
+  {
+    "id": "t394-field-keeps-focus",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneShell_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneShell_ts",
+    "file": "patches/core/mihrabPhoneShell.ts",
+    "old": "\t\t\tactive.blur();\n",
+    "new": "",
+    "expect": "أُغلقت لوحتُه",
+    "why": "[T394] أيُّ لمسةٍ بعد إغلاق اللوحة في حقل البحث تعيد فتحَها."
+  },
+  {
+    "id": "t394-find-button-types",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneShell_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneShell_ts",
+    "file": "patches/core/mihrabPhoneShell.ts",
+    "old": "target?.closest(TEXT_AREA)",
+    "new": "target?.closest('.monaco-editor')",
+    "expect": "لمسَ ما فوق المحرّر",
+    "why": "[T394] زرُّ إغلاق البحث يفتح لوحةَ المفاتيح."
+  },
+  {
+    "id": "t394-focus-out-unwatched",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneShell_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneShell_ts",
+    "file": "patches/core/mihrabPhoneShell.ts",
+    "old": "\t\tthis._register(addDisposableListener(mainWindow, EventType.FOCUS_OUT, measure));\n",
+    "new": "",
+    "expect": "بعد أن يُترك الحقلُ",
+    "why": "[T394] في المتصفّح تبقى اللوحةُ محسوبةً مفتوحةً بعد مغادرة الحقل."
+  },
+  {
+    "id": "t394-focus-unwatched",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneShell_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneShell_ts",
+    "file": "patches/core/mihrabPhoneShell.ts",
+    "old": "\t\t\tthis.allowKeyboard(e.target);\n",
+    "new": "",
+    "expect": "تفتح لوحةَ المفاتيح بعد كلّ أمر",
+    "why": "[T394] إغلاقُ لوحة الأوامر يفتح لوحةَ المفاتيح."
+  },
+  {
+    "id": "t394-font-forgotten",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneShell_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneShell_ts",
+    "file": "patches/core/mihrabPhoneShell.ts",
+    "old": "Number(mainWindow.localStorage.getItem(FONT_SCALE_KEY)) || 1",
+    "new": "1",
+    "expect": "بغير خطّ النظام المحفوظ",
+    "why": "[T394] الخطُّ يقفز عند كلّ فتح."
+  },
+  {
+    "id": "t394-font-jumps",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneShell_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneShell_ts",
+    "file": "patches/core/mihrabPhoneShell.ts",
+    "old": "\t\t\t\tmainWindow.localStorage.setItem(FONT_SCALE_KEY, String(m.fontScale));\n",
+    "new": "",
+    "expect": "يقفز عند كلّ فتح",
+    "why": "[T394] خطُّ المحرّر يقفز بعد كلّ فتح."
+  },
+  {
+    "id": "t394-font-not-fired",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneShell_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneShell_ts",
+    "file": "patches/core/mihrabPhoneShell.ts",
+    "old": "\t\t\t\tthis._onDidChangeFontScale.fire(m.fontScale);\n",
+    "new": "",
+    "expect": "لا تنقل خطَّ النظام",
+    "why": "[T394] تغييرُ خطّ النظام لا يصل المحرّرَ حتّى يُعاد فتحُه."
+  },
+  {
+    "id": "t394-guess-over-app",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneShell_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneShell_ts",
+    "file": "patches/core/mihrabPhoneShell.ts",
+    "old": "\t\tif (this.port) {\n\t\t\treturn;",
+    "new": "\t\tif (false) {\n\t\t\treturn;",
+    "expect": "تقيس بالظنّ",
+    "why": "[T394] ظنُّ المتصفّح ينقض ما أخبر به التطبيق."
+  },
+  {
+    "id": "t394-keyboard-ignored",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneShell_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneShell_ts",
+    "file": "patches/core/mihrabPhoneShell.ts",
+    "old": "\t\t\tthis.setKeyboard(m.keyboard);\n",
+    "new": "",
+    "expect": "حالَ لوحة المفاتيح",
+    "why": "[T394] الصفحةُ لا تعرف أنّ لوحةَ المفاتيح مفتوحة."
+  },
+  {
+    "id": "t394-keyboard-not-fired",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneShell_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneShell_ts",
+    "file": "patches/core/mihrabPhoneShell.ts",
+    "old": "\t\tthis._onDidChangeKeyboard.fire(open);\n",
+    "new": "",
+    "expect": "لا تنقل حالَ لوحة المفاتيح",
+    "why": "[T394] المنضدةُ لا تعرف أنّ لوحةَ المفاتيح مفتوحة."
+  },
+  {
+    "id": "t394-keyboard-unheard",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneShell_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneShell_ts",
+    "file": "patches/core/mihrabPhoneShell.ts",
+    "old": "\t\tthis._register(shell.onDidChangeKeyboard(open => this.setKeyboard(open)));\n",
+    "new": "",
+    "expect": "لا تسمع تغيّرَ لوحة المفاتيح",
+    "why": "[T394] صنفُ اللوحة ومفتاحُ سياقها يبقيان على حال الإقلاع."
+  },
+  {
+    "id": "t394-late-app-misses-open",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneShell_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneShell_ts",
+    "file": "patches/core/mihrabPhoneShell.ts",
+    "old": "\t\tthis.send({ type: 'back', any: this.back.any });\n",
+    "new": "",
+    "expect": "لا تخبره بما فُتح قبله",
+    "why": "[T394] ما فُتح قبل اتّصال التطبيق لا يغلقه الرجوع، بل يخرج."
+  },
+  {
+    "id": "t394-menu-outside-loses-focus",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneShell_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneShell_ts",
+    "file": "patches/core/mihrabPhoneShell.ts",
+    "old": "\t\t\t\te.preventDefault();\n\t\t\t\tcontextViewService.hideContextView(true);\n",
+    "new": "\t\t\t\tcontextViewService.hideContextView(true);\n",
+    "expect": "إن لُمس ما حول القائمة",
+    "why": "[T394] من أغلق القائمةَ بلمسةٍ حولها لا تعود إليه لوحةُ المفاتيح."
+  },
+  {
+    "id": "t394-menu-tap-forgets",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneShell_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneShell_ts",
+    "file": "patches/core/mihrabPhoneShell.ts",
+    "old": " && !target?.closest(MENU)) {",
+    "new": ") {",
+    "expect": "من كان يكتب إن لمس القائمة",
+    "why": "[T394] من كان يكتب واختار «لصق» من القائمة لا تعود إليه لوحةُ المفاتيح."
+  },
+  {
+    "id": "t394-menu-types",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneShell_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneShell_ts",
+    "file": "patches/core/mihrabPhoneShell.ts",
+    "old": "\t\tthis._register(addDisposableListener(mainWindow, EventType.CONTEXT_MENU, () => { this.touch = undefined; }, true));\n",
+    "new": "",
+    "expect": "تعدّ فتحَ القائمة كتابة",
+    "why": "[T394] ضغطةٌ فتحت قائمةً قبل المهلة تفتح لوحةَ المفاتيح."
+  },
+  {
+    "id": "t394-menu-unknown",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneShell_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneShell_ts",
+    "file": "patches/core/mihrabPhoneShell.ts",
+    "old": "const MENU = '.context-view, .shadow-root-host';",
+    "new": "const MENU = '.context-view';",
+    "expect": "لا تعرف القائمة",
+    "why": "[T394] القائمةُ في ظلٍّ: من لمس بندًا فيها نُسي أنّه كان يكتب."
+  },
+  {
+    "id": "t394-output-tap-sticks",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneShell_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneShell_ts",
+    "file": "patches/core/mihrabPhoneShell.ts",
+    "old": "\t\t\t\tthis.intent.elsewhere();\n",
+    "new": "",
+    "expect": "بعد لمسِ ما لا يُكتب فيه",
+    "why": "[T394] من لمس لوحةَ الناتج ثمّ اختار ملفًّا انفتحت له لوحةُ المفاتيح."
+  },
+  {
+    "id": "t394-page-deaf",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneShell_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneShell_ts",
+    "file": "patches/core/mihrabPhoneShell.ts",
+    "old": "\t\tthis._register(addDisposableListener(mainWindow, 'message', (e: MessageEvent) => this.connect(e)));\n",
+    "new": "",
+    "expect": "لا تسمع التطبيق",
+    "why": "[T394] القناةُ كلُّها لا تُفتح."
+  },
+  {
+    "id": "t394-pinch-is-keyboard",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneShell_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneShell_ts",
+    "file": "patches/core/mihrabPhoneShell.ts",
+    "old": "viewport.height * viewport.scale",
+    "new": "viewport.height",
+    "expect": "التكبيرَ بإصبعين",
+    "why": "[T394] التكبيرُ بإصبعين يُحسب لوحةَ مفاتيح."
+  },
+  {
+    "id": "t394-port-from-frame",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneShell_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneShell_ts",
+    "file": "patches/core/mihrabPhoneShell.ts",
+    "old": " || e.origin !== ''",
+    "new": "",
+    "expect": "تقبل المنفذَ من أيّ إطار",
+    "why": "[T394] إطارُ إضافةٍ أرسل ثمّ أُزيل يصل بلا مُرسِل، فيتسمّى بالتطبيق."
+  },
+  {
+    "id": "t394-terminal-input-unknown",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneShell_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneShell_ts",
+    "file": "patches/core/mihrabPhoneShell.ts",
+    "old": ", .xterm-helper-textarea';",
+    "new": "';",
+    "expect": "ما يُكتب به",
+    "why": "[T394] لوحةُ المفاتيح تنفتح للطرفيّة بعد كلّ أمر."
+  },
+  {
+    "id": "t394-terminal-tap-unknown",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneShell_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneShell_ts",
+    "file": "patches/core/mihrabPhoneShell.ts",
+    "old": ", .xterm-screen';",
+    "new": "';",
+    "expect": "ما يُلمس في المحرّر أو الطرفيّة",
+    "why": "[T394] لمسةٌ على الطرفيّة لا تفتح لوحةَ المفاتيح."
+  }
+]

@@ -107,10 +107,12 @@ patches/
 │  │  │  patch_mac_traffic_lights.py     ← مكانُ إشارات المرور على ماك في جهتها [MAC-01]
 │  │  │  patch_agents_window_controls.py ← مكانُ أزرار النظام في نافذة الوكلاء [T289]
 │  │  │  patch_menu_tokens.py
-│  │  └─ phone_mode/                     ← وضعُ الهاتف في نسخة المتصفّح وحدَها: صنفٌ ومفتاحُ سياقٍ وافتراضات [T391]
+│  │  └─ phone_mode/                     ← وضعُ الهاتف في نسخة المتصفّح [T391]، ولوحةُ المفاتيح وما بين الصفحة وتطبيق أندرويد [T394]؛ وشرطُ ‏contextview.ts في النسختين
 │  │        patch_phone_mode.py
 │  │        mihrabPhone.ts
 │  │        mihrabPhoneMode.ts
+│  │        mihrabShell.ts
+│  │        mihrabPhoneShell.ts
 │  └─ identity/
 │     │  patch_sessions_identity.py      ← ورقةُ الهويّة في نافذة الوكلاء (حزمةٌ مستقلّة)
 │     │  patch_policy_links.py
