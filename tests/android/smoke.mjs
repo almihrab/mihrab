@@ -268,6 +268,10 @@ const PROJECTS = "files/home/projects", KEPT = `${PROJECTS}/.smoke-kept`;
     // الخادمُ يعيد تشغيلَ ما ينهار من عمليّاته، فلا يظهر الانهيارُ إلّا في سجلّه.
     const said = log(), crash = said.split("\n").find(l => / crashed with |signal: SIG(ABRT|SEGV|BUS|ILL)/.test(l)) ?? (born && said.startsWith(born) ? "" : "بدأ الخادمُ من جديد");
     ok(!crash, `لا عمليّةَ من عمليّات الخادم انهارت${crash ? ` — ${crash.trim()}` : ""}`);
+    // [T651] عدّادُ الجلسات لا يكتبه من الامتداد إلّا مدخلُ الخادم، ويبقى محفوظًا: فالتجربةُ الأولى على الجهاز وحدَها تقيس أوّلَ جلسة. ومدخلُ المتصفّح مكانَه: لا استيرادَ إعداداتٍ فيه ولا تصدير، وجولةُ الترحيب تُفتح ثانيةً بعد إعادة الفتح.
+    const state = `(async () => { const get = r => new Promise((yes, no) => { r.onsuccess = () => yes(r.result); r.onerror = () => no(r.error); });
+      const db = await get(indexedDB.open("vscode-web-state-db-global")); try { return String(await get(db.transaction("ItemTable").objectStore("ItemTable").get("mihrab.mihrab-welcome"))); } finally { db.close(); } })()`;
+    ok(await happens("حالةُ الامتداد", async () => (await cdp.evaluate(state)).includes('"mihrab.sessions"')), "إضافةُ محراب تعمل بمدخل الخادم من أوّل جلسة");
     if (shown()) { back(); await sleep(1500); }
     await panel(false);
     // كما يقتله النظامُ حين تضيق الذاكرة. والصفحةُ الجديدةُ دليلُ العودة: القديمةُ تبقى ظاهرةً وهي مقطوعة.

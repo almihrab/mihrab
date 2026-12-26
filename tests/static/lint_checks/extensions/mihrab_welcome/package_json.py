@@ -406,6 +406,21 @@ def _welcome_ext():
                     f"رابط أمر ميّت «{cmd}» في الخطوة {sid}")
 
 
+@check("امتداد الترحيب يعمل قبل الثقة بالمجلد، ولا يُطفأ تنبيهُه الأمنيُّ من مجلّدٍ لم يُوثَق به [T651]",
+       subject="extensions/mihrab-welcome/package.json", reads=[])
+def _untrusted_workspaces():
+    """بلا الإعلان يعطّل المنبعُ كلَّ امتدادٍ له `main` في الوضع المقيّد، ولو كان مدمجًا. فيغيب كاشفُ قلب الاتّجاه حيث يلزم أكثر،
+    وعلى الخادم تعمل بعد الثقة نسخةُ المتصفّح مكانَه إلى إعادة الفتح: لا أوامرَ عقدةٍ في أوّل جلسة، وجولةُ الترحيب تُفتح مرّتين."""
+    pkg = json.load(open(os.path.join(ROOT, "extensions", "mihrab-welcome", "package.json"), encoding="utf-8"))
+    trust = pkg.get("capabilities", {}).get("untrustedWorkspaces", {})
+    # ‏`limited` لا `true`: المنبعُ لا يقرأ `restrictedConfigurations` إلّا معها.
+    assert trust.get("supported") == "limited", (
+        "‏mihrab-welcome لا يُعلن أنّه يعمل قبل الثقة إلّا إعدادًا (`supported` = %r): بلا إعلانٍ يُعطَّل في الوضع المقيّد، ومع true يُطفئ المجلّدُ تنبيهَ اللصق [T651]" % (trust.get("supported"),))
+    assert "mihrab.clipboard.pasteNotice" in trust.get("restrictedConfigurations", []), (
+        "إعداداتُ مجلّدٍ لم يُوثَق به تُطفئ تنبيهَ اللصق [T651]")
+    assert trust.get("description", "").strip(), "المنبعُ يعرض `description` في صفحة الإضافة، وهو فارغ [T651]"
+
+
 @check("مداخلُ المتصفّح موصولةٌ وخاليةٌ من العقدة [WEB-06]",
        subject="extensions/mihrab-welcome/package.json", reads=["extensions/mihrab-welcome/extension.web.js", "build/patch_bundle_extensions.py"])
 def _web_extension_entries():

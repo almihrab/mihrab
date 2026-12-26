@@ -260,6 +260,36 @@
     "why": "[T417] الكتلةُ حاضرةٌ ولا تقول إنّ الملفّاتِ لا تُرفَع."
   },
   {
+    "id": "t651-no-reason",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_welcome/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_welcome.package_json",
+    "file": "extensions/mihrab-welcome/package.json",
+    "old": "\"description\": \"يعمل هذا الامتداد كاملًا قبل الثقة بالمجلّد. ولا يستطيع المجلّد أن يُطفئ تنبيه اللصق حتّى تثق به.\"",
+    "new": "\"description\": \"\"",
+    "expect": "وهو فارغ",
+    "why": "[T651] صفحةُ الإضافة تقول إنّها محدودةٌ ولا تقول فيمَ."
+  },
+  {
+    "id": "t651-notice-off-from-folder",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_welcome/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_welcome.package_json",
+    "file": "extensions/mihrab-welcome/package.json",
+    "old": "      \"restrictedConfigurations\": [\n        \"mihrab.clipboard.pasteNotice\"\n      ]",
+    "new": "      \"restrictedConfigurations\": []",
+    "expect": "تُطفئ تنبيهَ اللصق",
+    "why": "[T651] مجلّدٌ لم يُوثَق به يُسكت التحذيرَ من محارف قلب الاتّجاه."
+  },
+  {
+    "id": "t651-trust-undeclared",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_welcome/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_welcome.package_json",
+    "file": "extensions/mihrab-welcome/package.json",
+    "old": "\"supported\": \"limited\"",
+    "new": "\"supported\": false",
+    "expect": "لا يُعلن أنّه يعمل قبل الثقة إلّا إعدادًا",
+    "why": "[T651] في الوضع المقيّد لا كاشفَ لقلب الاتّجاه، وعلى الخادم تعمل نسخةُ المتصفّح في أوّل جلسة."
+  },
+  {
     "id": "tst04-welcome-help-unbound",
     "guardFile": "tests/static/lint_checks/extensions/mihrab_welcome/package_json.py",
     "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_welcome.package_json",

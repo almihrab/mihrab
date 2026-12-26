@@ -818,5 +818,15 @@
     "new": "ok(await happens(",
     "expect": "مغلقةٌ قبلها",
     "why": "[T394] لوحةُ المفاتيح مفتوحةٌ قبل اللمسة، فلا تقيس اللمسةُ شيئًا."
+  },
+  {
+    "id": "t651-entry-unmeasured",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "tests/android/smoke.mjs",
+    "old": "ok(await happens(\"حالةُ الامتداد\",",
+    "new": "ok(true || await happens(\"حالةُ الامتداد\",",
+    "expect": "تعمل بمدخل الخادم",
+    "why": "[T651] الإضافةُ تعمل بنسخة المتصفّح والتجربةُ خضراء."
   }
 ]
