@@ -14,8 +14,8 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabPhone_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhone_ts",
     "file": "patches/core/mihrabPhone.ts",
-    "old": "\t'workbench.panel.opensMaximized': 'always',\n};",
-    "new": "\t'workbench.panel.opensMaximized': 'always',\n\t'editor.lineDecorationsWidth': 4\n};",
+    "old": "\t'workbench.activityBar.location': 'hidden',\n};",
+    "new": "\t'workbench.activityBar.location': 'hidden',\n\t'editor.lineDecorationsWidth': 4\n};",
     "expect": "لا يسجّلها المنبعُ إعداداتٍ",
     "why": "[T362] المدخلُ الأخير بلا فاصلةٍ كان يُسقَط من القراءة بصمت."
   },
@@ -34,8 +34,8 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabPhone_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhone_ts",
     "file": "patches/core/mihrabPhone.ts",
-    "old": "\t'workbench.panel.opensMaximized': 'always',\n};",
-    "new": "\t'workbench.panel.opensMaximized': 'always',\n    'editor.lineDecorationsWidth': 4,\n};",
+    "old": "\t'workbench.activityBar.location': 'hidden',\n};",
+    "new": "\t'workbench.activityBar.location': 'hidden',\n    'editor.lineDecorationsWidth': 4,\n};",
     "expect": "لا يسجّلها المنبعُ إعداداتٍ",
     "why": "[T362] مدخلٌ مُزاحٌ بمسافاتٍ لا بجدولة كان يُسقَط من القراءة بصمت."
   },
@@ -44,8 +44,8 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabPhone_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhone_ts",
     "file": "patches/core/mihrabPhone.ts",
-    "old": "\t'workbench.panel.opensMaximized': 'always',\n};",
-    "new": "\t'workbench.panel.opensMaximized': 'always', 'editor.lineDecorationsWidth': 4,\n};",
+    "old": "\t'workbench.activityBar.location': 'hidden',\n};",
+    "new": "\t'workbench.activityBar.location': 'hidden', 'editor.lineDecorationsWidth': 4,\n};",
     "expect": "لا يسجّلها المنبعُ إعداداتٍ",
     "why": "[T362] مدخلٌ ثانٍ في سطرٍ واحد كان يُسقَط من القراءة بصمت."
   },
@@ -84,10 +84,10 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabPhone_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhone_ts",
     "file": "patches/core/mihrabPhone.ts",
-    "old": "\t'workbench.panel.opensMaximized': 'always',\n};",
-    "new": "\t'workbench.panel.opensMaximized': 'maximized'\n};",
+    "old": "\t'workbench.activityBar.location': 'hidden',\n};",
+    "new": "\t'workbench.activityBar.location': 'nowhere'\n};",
     "expect": "ليست من قيم المنبع",
-    "why": "[T364] قيمةٌ خارج قيم المنبع في مدخلٍ أخيرٍ بلا فاصلة: كان الفحصُ يقول إنّ المفتاحَ غائب."
+    "why": "[T364] قيمةٌ خارج قيم المنبع في مدخلٍ أخيرٍ بلا فاصلة (وهو اليوم سطرُ شريط النشاط [T399]): كان الفحصُ يقول إنّ المفتاحَ غائب."
   },
   {
     "id": "t364-modal-bad-key",
@@ -118,6 +118,16 @@
     "new": "'workbench.editor.useModal': 'none',",
     "expect": "ليست من قيم المنبع",
     "why": "[T364] قيمةٌ لا يعرفها المنبع: يبقى افتراضُه some، والإعداداتُ عائمة."
+  },
+  {
+    "id": "t399-activitybar-bad-value",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhone_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhone_ts",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "'workbench.activityBar.location': 'hidden',",
+    "new": "'workbench.activityBar.location': 'none',",
+    "expect": "ليست من قيم المنبع",
+    "why": "[T399] قيمةٌ لا يعرفها المنبعُ لشريط النشاط: يبقى ظاهرًا بجانب التنقّل السفليّ ولا يحمرّ اختبارٌ يقارن بنصّ الرقعة."
   },
   {
     "id": "t362-schemaless-class",
@@ -188,5 +198,15 @@
     "new": "    return json.loads(text.strip().replace(\"'\", '\"'))\n",
     "expect": "وضعُ الهاتف: قراءةُ قيم PHONE_DEFAULTS",
     "why": "[T364] قيمةٌ بـas const لا تُقرأ."
+  },
+  {
+    "id": "t399-schema-no-constant",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhone_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhone_ts",
+    "file": "tests/static/lint_checks/patches/core/mihrabPhone_ts.py",
+    "old": "    heads = [r\"'\" + re.escape(key) + r\"'\"] + [r\"\\[\\w+\\.\" + re.escape(n) + r\"\\]\" for n in names]\n",
+    "new": "    heads = [r\"'\" + re.escape(key) + r\"'\"]\n",
+    "expect": "لم يعد مسجَّلًا",
+    "why": "[T399] لا يُحلّ الثابتُ ‏[LayoutSettings.ACTIVITY_BAR_LOCATION]: يُقال إنّ المفتاحَ غيرُ مسجَّل، فيُحذف الفحصُ بدل أن يُقارن بالقيم."
   }
 ]

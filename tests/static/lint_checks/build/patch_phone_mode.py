@@ -22,13 +22,16 @@ _PART = "src/vs/workbench/browser/parts/editor/editorPart.ts"
 _SNAP = "tests/apply/snapshot/"
 _LAYOUT = "src/vs/workbench/browser/layout.ts"
 _NEW = {n: "src/vs/workbench/browser/" + n for n in (
-    "mihrabPhone.ts", "mihrabPhoneMode.ts", "mihrabShell.ts", "mihrabPhoneShell.ts", "mihrabPhoneBar.ts", "mihrabKeys.ts", "mihrabKeyRow.ts")}
+    "mihrabPhone.ts", "mihrabPhoneMode.ts", "mihrabShell.ts", "mihrabPhoneShell.ts", "mihrabPhoneBar.ts", "mihrabKeys.ts", "mihrabKeyRow.ts",
+    "mihrabNav.ts", "mihrabPhoneNav.ts")}
 _NEW["mihrabKeyRow.css"] = "src/vs/workbench/browser/media/mihrabKeyRow.css"
+_NEW["mihrabPhoneNav.css"] = "src/vs/workbench/browser/media/mihrabPhoneNav.css"
 # صنفُ الهاتف من ‏mihrabPhone.ts: يحلّ محلّ ‎@CLASS@‎ أدناه [T364].
 _PHONE_CLASS = re.compile(r"^export const PHONE_CLASS = '([^']+)';$", re.M)
 # الملفّ ← المرساة، ثمّ ما يضيفه المرقِّعُ (نمطًا) وما كان مكانَه، ثمّ ما يفسد إن غاب. وما سوى ذلك في الملفّ لا يتغيّر.
 _EDITS = {
     _MAIN: ("//#region --- workbench contributions", (
+        (r"import '\./browser/mihrabPhoneNav\.js';\n", "", "مدخلُ المتصفّح لا يستورد التنقّلَ السفليّ [T399]"),
         (r"import '\./browser/mihrabKeyRow\.js';\n", "", "مدخلُ المتصفّح لا يستورد صفَّ المفاتيح [T363]"),
         (r"\n// mihrab-phone-mode: .*\nimport '\./browser/mihrabPhoneMode\.js';\n", "", "مدخلُ المتصفّح لا يستورد وضعَ الهاتف مرّةً واحدة"))),
     _PART: ("mainWindow.vscodeWindowId, instantiationService, themeService", (
@@ -71,7 +74,7 @@ def _raw(path):
         return f.read()
 
 
-@check("وضعُ الهاتف: المُرقِّعُ يضيف ما قُصد وحدَه مرّةً في كلّ ملفٍّ يمسّه، ويُعيد التشغيلَ بلا أثر، وعلى CRLF، ويفشل إن غابت مرساةٌ أيًّا كانت [T391، T345، T394، T363]؛ "
+@check("وضعُ الهاتف: المُرقِّعُ يضيف ما قُصد وحدَه مرّةً في كلّ ملفٍّ يمسّه، ويُعيد التشغيلَ بلا أثر، وعلى CRLF، ويفشل إن غابت مرساةٌ أيًّا كانت [T391، T345، T394، T363، T399]؛ "
        "وأقلُّ عرض المحرّر الرئيس صفرٌ بصنف الهاتف وحدَه [T364]",
        subject="build/patch_phone_mode.py", reads=[*(_SNAP + f for f in _EDITS), "patches/manifest.py", *("patches/core/" + n for n in _NEW)])
 def _phone_mode_patcher():

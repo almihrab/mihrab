@@ -47,6 +47,9 @@ export interface IMihrabShellService {
 	readonly back: BackActions;
 	/** نقرةُ اهتزازٍ خفيفة، إن سمح بها النظام. */
 	tap(): void;
+	/** داخل التطبيق: وصلت قناتُه. ولا يُعرف إلّا بعد وصولها، فيُنتظر الحدث [T399]. */
+	readonly app: boolean;
+	readonly onDidConnect: Event<void>;
 }
 
 export class MihrabShellService extends Disposable implements IMihrabShellService {
@@ -57,6 +60,8 @@ export class MihrabShellService extends Disposable implements IMihrabShellServic
 	readonly onDidChangeKeyboard = this._onDidChangeKeyboard.event;
 	private readonly _onDidChangeFontScale = this._register(new Emitter<number>());
 	readonly onDidChangeFontScale = this._onDidChangeFontScale.event;
+	private readonly _onDidConnect = this._register(new Emitter<void>());
+	readonly onDidConnect = this._onDidConnect.event;
 
 	readonly back = new BackActions(any => this.send({ type: 'back', any }));
 	keyboard = false;
@@ -102,6 +107,10 @@ export class MihrabShellService extends Disposable implements IMihrabShellServic
 		measure();
 	}
 
+	get app(): boolean {
+		return !!this.port;
+	}
+
 	tap(): void {
 		this.send({ type: 'tap' }); // لا في المتصفّح: اهتزازُه لا يتبع إعدادَ النظام
 	}
@@ -117,6 +126,7 @@ export class MihrabShellService extends Disposable implements IMihrabShellServic
 		}
 		this.port?.close();
 		this.port = e.ports[0];
+		this._onDidConnect.fire(); // صار ‏app صادقًا: يرسم التنقّلُ وجهاتِ التطبيق [T399]
 		this.port.onmessage = m => this.receive(m.data);
 		this.send({ type: 'ready' });
 		this.send({ type: 'back', any: this.back.any });

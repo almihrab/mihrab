@@ -33,7 +33,7 @@ export const PHONE_DEFAULTS: Readonly<Record<string, unknown>> = {
 	'editor.folding': false,
 	'editor.minimap.enabled': false,
 	// وأزرارُ التخطيط الأربعة في شريط العنوان لا مكانَ لها على الهاتف.
-	// ويبقى شريطُ النشاط وشريطُ الحالة ومركزُ الأوامر: لا يُحذف شيءٌ قبل أن يظهر بديلُه (التنقّلُ السفليّ T399).
+	// ويبقى شريطُ الحالة ومركزُ الأوامر: لا يُحذف شيءٌ قبل أن يظهر بديلُه. وشريطُ النشاط يحلّ محلَّه التنقّلُ السفليّ [T399].
 	'workbench.layoutControl.enabled': false,
 	// شاشةٌ واحدةٌ في كلّ مرّة [T364]: الإعداداتُ والاختصاراتُ في المحرّر لا في نافذةٍ عائمة، والعائمةُ قِيست تغطّي
 	// الشاشةَ كلَّها (412×785). وصفحةُ الإضافة نثبّتها في المحرّر مع أنّ افتراضَ إعدادها false، لأنّه تجريبيٌّ قد تقلبه التجارب.
@@ -41,6 +41,8 @@ export const PHONE_DEFAULTS: Readonly<Record<string, unknown>> = {
 	'workbench.editor.useModal': 'off',
 	'extensions.allowOpenInModalEditor': false,
 	'workbench.panel.opensMaximized': 'always',
+	// التنقّلُ السفليّ (‏mihrabPhoneNav.ts) يحلّ محلّ شريط النشاط [T399]، وما لا وجهةَ له فيه في لوحة الأوامر.
+	'workbench.activityBar.location': 'hidden',
 };
 
 /** حدّا ما يُتبَع من خطّ النظام: فوق 1.3 لا يبقى للسطر ما يُقرأ، ودون 0.85 لا يُقرأ الحرف. */

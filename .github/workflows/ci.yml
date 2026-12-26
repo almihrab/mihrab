@@ -118,6 +118,9 @@ jobs:
       # ‏[PHN-01 · T363] صفُّ مفاتيح الشيفرة فوق لوحة الشاشة: ‏patches/core/mihrabKeys.ts وmihrabPhoneBar.ts كما هما.
       - name: L1 — صفُّ مفاتيح الشيفرة
         run: node --experimental-strip-types tests/apply/phone_keys.test.mjs
+      # ‏[PHN-01 · T399] التنقّلُ السفليّ على الهاتف: ‏patches/core/mihrabNav.ts وmihrabPhoneBar.ts كما هما.
+      - name: L1 — التنقّلُ السفليّ على الهاتف
+        run: node --experimental-strip-types tests/apply/phone_nav.test.mjs
       # ‏[BR-15 · T53] معجمُ عناوين الإعدادات سلوكيًّا: يصرّف patches/core/mihrabSettingsLexicon.ts ويستدعيه على أزواجٍ
       #      ذهبيّة. ولا شجرةَ منبعٍ هنا، فيُثبَّت المصرِّفُ بإصدار toolchain.typescript في upstream.json (مصرِّفُ المنبع
       #      المثبَّت، يقارنه L0 بقفل المنبع)، وغيابُه فشلٌ لا تخطٍّ. وL0 يشترط هذه الخطوة.

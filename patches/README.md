@@ -117,6 +117,9 @@ patches/
 │  │        mihrabKeys.ts                ← صفُّ مفاتيح الشيفرة فوق لوحة الشاشة: ما فيه ومنطقُه
 │  │        mihrabKeyRow.ts
 │  │        mihrabKeyRow.css
+│  │        mihrabNav.ts                 ← التنقّلُ السفليّ: وجهاتُه في التطبيق والمتصفّح ومنطقُه [T399]
+│  │        mihrabPhoneNav.ts
+│  │        mihrabPhoneNav.css
 │  └─ identity/
 │     │  patch_sessions_identity.py      ← ورقةُ الهويّة في نافذة الوكلاء (حزمةٌ مستقلّة)
 │     │  patch_policy_links.py

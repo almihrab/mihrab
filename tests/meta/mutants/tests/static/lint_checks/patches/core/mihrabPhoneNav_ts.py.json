@@ -1,0 +1,122 @@
+[
+  {
+    "id": "t399-activity-bar-stays",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneNav_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneNav_ts",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "\t'workbench.activityBar.location': 'hidden',\n",
+    "new": "",
+    "expect": "شريطُ النشاط",
+    "why": "[T399] شريطُ النشاط يأخذ عرضَ الهاتف بجانب التنقّل السفليّ."
+  },
+  {
+    "id": "t399-nav-app-not-redrawn",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneNav_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneNav_ts",
+    "file": "patches/core/mihrabPhoneNav.ts",
+    "old": "\t\tthis._register(shell.onDidConnect(() => { this.draw(); update(); }));\n",
+    "new": "",
+    "expect": "في التطبيق",
+    "why": "[T399] التطبيقُ يبقى على وجهات المتصفّح."
+  },
+  {
+    "id": "t399-nav-late",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneNav_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneNav_ts",
+    "file": "patches/core/mihrabPhoneNav.ts",
+    "old": "MihrabPhoneNav, WorkbenchPhase.BlockRestore);",
+    "new": "MihrabPhoneNav, WorkbenchPhase.Eventually);",
+    "expect": "الإقلاع",
+    "why": "[T399] الشريطُ يظهر بعد أن يُرسم المحرّر فيقفز."
+  },
+  {
+    "id": "t399-nav-no-haptic",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneNav_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneNav_ts",
+    "file": "patches/core/mihrabPhoneNav.ts",
+    "old": "\t\tthis.shell.tap();\n\t\tconst action",
+    "new": "\t\tconst action",
+    "expect": "لا يرتجّ",
+    "why": "[T399] اللمسُ في التطبيق بلا ارتجاجٍ كسائر الأزرار."
+  },
+  {
+    "id": "t399-nav-no-pill",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneNav_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneNav_ts",
+    "file": "patches/core/mihrabPhoneNav.ts",
+    "old": "\t\t\t\tbutton.classList.toggle('on', on);\n",
+    "new": "",
+    "expect": "للعين",
+    "why": "[T399] لا حبّةَ على الوجهة الظاهرة، فلا يُرى أين المستخدم."
+  },
+  {
+    "id": "t399-nav-no-release",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneNav_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneNav_ts",
+    "file": "patches/core/mihrabPhoneNav.ts",
+    "old": "reservePhoneBar(this.layoutService, OWNER, shown ? NAV_HEIGHT : 0);",
+    "new": "reservePhoneBar(this.layoutService, OWNER, NAV_HEIGHT);",
+    "expect": "لا يحجز مكانَه",
+    "why": "[T399] يبقى المحجوزُ بعد أن يختفي الشريط."
+  },
+  {
+    "id": "t399-nav-on-desktop",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneNav_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneNav_ts",
+    "file": "patches/core/mihrabPhoneNav.ts",
+    "old": "\t\tif (!isMobile) {\n\t\t\treturn;\n\t\t}\n",
+    "new": "",
+    "expect": "على الحاسوب",
+    "why": "[T399] شريطٌ ومستمعون في نسخة سطح المكتب."
+  },
+  {
+    "id": "t399-nav-over-keyboard",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneNav_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneNav_ts",
+    "file": "patches/core/mihrabPhoneNav.ts",
+    "old": "const shown = !this.shell.keyboard && this.layoutService",
+    "new": "const shown = this.layoutService",
+    "expect": "مع لوحة الشاشة",
+    "why": "[T399] الشريطُ ولوحةُ الشاشة معًا فلا يبقى للمحرّر مكان."
+  },
+  {
+    "id": "t399-nav-panel-reopens",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneNav_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneNav_ts",
+    "file": "patches/core/mihrabPhoneNav.ts",
+    "old": "\t\t\tthis.layoutService.setPartHidden(true, Parts.PANEL_PART);",
+    "new": "\t\t\tthis.commandService.executeCommand(item.command);",
+    "expect": "لا يُغلق ما فتحه",
+    "why": "[T399] لمسُ الطرفيّة الظاهرة لا يعيد المحرّر."
+  },
+  {
+    "id": "t399-nav-renamed",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneNav_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneNav_ts",
+    "file": "patches/core/mihrabPhoneNav.ts",
+    "old": "static readonly ID = 'workbench.contrib.mihrabPhoneNav';",
+    "new": "static readonly ID = 'workbench.contrib.mihrabBottomNav';",
+    "expect": "L2 يبحث",
+    "why": "[T399] L2 يعدّ اسمًا لم يعد في الحزمة."
+  },
+  {
+    "id": "t399-nav-takes-focus",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneNav_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneNav_ts",
+    "file": "patches/core/mihrabPhoneNav.ts",
+    "old": "\t\t\tthis._register(addDisposableListener(this.element, type, e => e.preventDefault()));\n",
+    "new": "",
+    "expect": "يأخذ المؤشّرَ",
+    "why": "[T399] لمسُ الشريط يغلق لوحةَ الشاشة أو يفتحها."
+  },
+  {
+    "id": "t399-nav-unnamed",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneNav_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneNav_ts",
+    "file": "patches/core/mihrabPhoneNav.ts",
+    "old": "$('nav.mihrab-phone-nav', { 'aria-label': 'التنقّل' })",
+    "new": "$('nav.mihrab-phone-nav')",
+    "expect": "بلا اسمٍ",
+    "why": "[T399] قارئُ الشاشة يقرأ «تنقّل» بلا اسم."
+  }
+]
