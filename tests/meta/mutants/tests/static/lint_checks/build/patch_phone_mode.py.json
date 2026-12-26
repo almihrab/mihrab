@@ -10,6 +10,46 @@
     "why": "[T394] [T345] المؤشّرُ تحت لوحة المفاتيح في كروم أندرويد."
   },
   {
+    "id": "t363-chat-first-open",
+    "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",
+    "file": "build/patch_phone_mode.py",
+    "old": " || isPhone(isMobile, mainWindow.screen)))",
+    "new": " || isMobile))",
+    "expect": "شريطُ المحادثة",
+    "why": "[T363] اللوحيُّ يُعامَل هاتفًا، أو الهاتفُ يُفتح بلا محرّر."
+  },
+  {
+    "id": "t363-css-not-copied",
+    "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",
+    "file": "build/patch_phone_mode.py",
+    "old": "    (\"mihrabKeyRow.css\", \"src/vs/workbench/browser/media/mihrabKeyRow.css\"),\n",
+    "new": "",
+    "expect": "mihrabKeyRow.css",
+    "why": "[T363] الاستيرادُ لا يُحلّ فيسقط البناء."
+  },
+  {
+    "id": "t363-patcher-no-row",
+    "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",
+    "file": "build/patch_phone_mode.py",
+    "old": "import './browser/mihrabKeyRow.js';\\n",
+    "new": "",
+    "expect": "لا يستورد صفَّ المفاتيح",
+    "why": "[T363] الملفّاتُ تُنسخ ولا صفَّ في الحزمة."
+  },
+  {
+    "id": "t363-row-covers-editor",
+    "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",
+    "file": "build/patch_phone_mode.py",
+    "old": "_GRID_LAYOUT + \" - phoneBarHeight());\"",
+    "new": "_GRID_LAYOUT + \" );\"",
+    "expect": "يغطّي آخرَ المحرّر",
+    "why": "[T363] آخرُ المحرّر تحت الصفّ، وفيه المؤشّر."
+  },
+  {
     "id": "t364-min-always-zero",
     "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
     "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",

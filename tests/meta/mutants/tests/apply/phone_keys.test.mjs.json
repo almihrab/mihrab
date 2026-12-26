@@ -1,0 +1,172 @@
+[
+  {
+    "id": "t363-hold-scrolls",
+    "guardFile": "tests/apply/phone_keys.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
+    "file": "patches/core/mihrabKeyRow.css",
+    "old": "\ttouch-action: none;",
+    "new": "\ttouch-action: auto;",
+    "expect": "يصيران تمريرًا",
+    "why": "[T363] السحبُ على مفتاح التحريك يمرّر الصفحة."
+  },
+  {
+    "id": "t363-last-key-cut",
+    "guardFile": "tests/apply/phone_keys.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
+    "file": "patches/core/mihrabKeyRow.css",
+    "old": "\tflex: 1 1 48px;\n\tmin-width: 40px;",
+    "new": "\tflex: 1 0 48px;\n\tmin-width: 40px;",
+    "expect": "شاشةٍ ضيّقة",
+    "why": "[T363] على عرض 360 يُقصّ «أكثر»، وهو بابُ الصفّ الثاني."
+  },
+  {
+    "id": "t363-row-taller",
+    "guardFile": "tests/apply/phone_keys.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
+    "file": "patches/core/mihrabKeyRow.css",
+    "old": ".mihrab-key-row .keys {\n\tdisplay: flex;\n\theight: 50px;",
+    "new": ".mihrab-key-row .keys {\n\tdisplay: flex;\n\theight: 58px;",
+    "expect": "ارتفاعُ الصفّ في الورقة",
+    "why": "[T363] الصفُّ يغطّي آخرَ سطر."
+  },
+  {
+    "id": "t363-row-turns-with-ui",
+    "guardFile": "tests/apply/phone_keys.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
+    "file": "patches/core/mihrabKeyRow.css",
+    "old": "\tdirection: ltr;",
+    "new": "\tdirection: rtl;",
+    "expect": "ينقلب مع الواجهة",
+    "why": "[T363] السهمُ الأيسرُ عن يمين الأيمن."
+  },
+  {
+    "id": "t363-toast-covers",
+    "guardFile": "tests/apply/phone_keys.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
+    "file": "patches/core/mihrabKeyRow.css",
+    "old": "var(--mihrab-phone-bar, 0px)",
+    "new": "0px",
+    "expect": "الإشعاراتُ تغطّي المفاتيح",
+    "why": "[T363] الإشعارُ فوق المفاتيح وصاحبُها يكتب."
+  },
+  {
+    "id": "t363-arrow-once",
+    "guardFile": "tests/apply/phone_keys.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
+    "file": "patches/core/mihrabKeys.ts",
+    "old": "'يسار', 'left', true)",
+    "new": "'يسار', 'left')",
+    "expect": "والثاني يكمله",
+    "why": "[T363] السهمُ لا يتكرّر: ثلاثون لمسةً إلى أوّل السطر."
+  },
+  {
+    "id": "t363-jitter-is-drag",
+    "guardFile": "tests/apply/phone_keys.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
+    "file": "patches/core/mihrabKeys.ts",
+    "old": "this.moved ||= steps.length > 0;",
+    "new": "this.moved = true;",
+    "expect": "رجفةُ الإصبع",
+    "why": "[T363] اللمسةُ لا تُظهر الأسهم."
+  },
+  {
+    "id": "t363-key-twice",
+    "guardFile": "tests/apply/phone_keys.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
+    "file": "patches/core/mihrabKeys.ts",
+    "old": "? SEMICOLON : COLON,",
+    "new": "? COLON : COLON,",
+    "expect": "مكرَّرٌ في python",
+    "why": "[T363] `:` في الصفّين و`;` في أيٍّ منهما."
+  },
+  {
+    "id": "t363-python-semicolon",
+    "guardFile": "tests/apply/phone_keys.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
+    "file": "patches/core/mihrabKeys.ts",
+    "old": "new Set(['python', 'alif',",
+    "new": "new Set(['alif',",
+    "expect": "python",
+    "why": "[T363] من يكتب بايثون يحتاج `:` في كلّ كتلة، وهو في الصفّ الثاني."
+  },
+  {
+    "id": "t363-slant-jumps",
+    "guardFile": "tests/apply/phone_keys.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
+    "file": "patches/core/mihrabKeys.ts",
+    "old": "\t\t\tif (steps.length) {\n\t\t\t\tthis.y = 0;\n\t\t\t}\n",
+    "new": "",
+    "expect": "سحبٌ أفقيٌّ مائلٌ",
+    "why": "[T363] سحبٌ في السطر ينقل المؤشّرَ إلى غيره."
+  },
+  {
+    "id": "t363-slow-drag-lost",
+    "guardFile": "tests/apply/phone_keys.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
+    "file": "patches/core/mihrabKeys.ts",
+    "old": "return value - count * step;",
+    "new": "return 0;",
+    "expect": "ضاع ما سُحب ببطء",
+    "why": "[T363] من يسحب ببطءٍ لا يتحرّك مؤشّرُه."
+  },
+  {
+    "id": "t363-symbol-missing",
+    "guardFile": "tests/apply/phone_keys.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
+    "file": "patches/core/mihrabKeys.ts",
+    "old": "\t\ttype('|', 'خطّ عموديّ'),\n",
+    "new": "",
+    "expect": "| ليس في",
+    "why": "[T363] رمزٌ لا يُكتب إلّا بعد صفحةٍ أو صفحتين في لوحة الهاتف."
+  },
+  {
+    "id": "t363-tab-indent-at-start",
+    "guardFile": "tests/apply/phone_keys.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
+    "file": "patches/core/mihrabKeys.ts",
+    "old": "if (!next || !before.trim()) {",
+    "new": "if (!next) {",
+    "expect": "|)",
+    "why": "[T363] ‏Tab في أوّل السطر يقفز ولا يُزيح."
+  },
+  {
+    "id": "t363-tab-into-string",
+    "guardFile": "tests/apply/phone_keys.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
+    "file": "patches/core/mihrabKeys.ts",
+    "old": " && before.split(next).length % 2 === 0)",
+    "new": ")",
+    "expect": "s = |\"نصّ\"",
+    "why": "[T363] ‏Tab قبل نصٍّ يقفز إلى داخله."
+  },
+  {
+    "id": "t363-bar-always-layout",
+    "guardFile": "tests/apply/phone_keys.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
+    "file": "patches/core/mihrabPhoneBar.ts",
+    "old": "if (now !== before) {",
+    "new": "if (now >= 0) {",
+    "expect": "ولم يُحجز شيء",
+    "why": "[T363] المنضدةُ تُخطَّط مع كلّ انتقالِ مؤشّر."
+  },
+  {
+    "id": "t363-bar-kept",
+    "guardFile": "tests/apply/phone_keys.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
+    "file": "patches/core/mihrabPhoneBar.ts",
+    "old": "\t\treserved.delete(owner);\n",
+    "new": "",
+    "expect": "مكانُ الشريط",
+    "why": "[T363] لوحةُ المفاتيح مغلقةٌ وأسفلُ المحرّر فارغ."
+  },
+  {
+    "id": "t363-bar-sums",
+    "guardFile": "tests/apply/phone_keys.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
+    "file": "patches/core/mihrabPhoneBar.ts",
+    "old": "Math.max(0, ...reserved.values())",
+    "new": "[...reserved.values()].reduce((a, b) => a + b, 0)",
+    "expect": "مكانُ الشريط",
+    "why": "[T363] فراغٌ فوق الصفّ بقدر شريط التنقّل المخفيّ."
+  }
+]

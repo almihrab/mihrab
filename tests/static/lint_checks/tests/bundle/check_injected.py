@@ -1292,12 +1292,14 @@ def _l2_phone_mode_selftest():
         "_mihrab_check_injected_t391", os.path.join(ROOT, "tests", "bundle", "check_injected.py"))
     L2 = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(L2)
-    mode = 'ue(gt,"ID","workbench.contrib.mihrabPhoneMode");ue(ht,"ID","workbench.contrib.mihrabPhoneShell");'
+    keys = 'ue(kr,"ID","workbench.contrib.mihrabKeyRow");'
+    mode = 'ue(gt,"ID","workbench.contrib.mihrabPhoneMode");ue(ht,"ID","workbench.contrib.mihrabPhoneShell");' + keys
     lone = 'ue(gt,"ID","workbench.contrib.mihrabPhoneMode");'
     page = '<meta name="viewport" content="user-scalable=no, interactive-widget=resizes-content">'
     copy = "this._configurationModel=this._configurationModel.merge(),this.updateConfigurationModel(e,this.getConfigurationProperties());"
     menu = "if(this.delegate.canRelayout===!1&&!((rd||mb)&&rb.pointerEvents)){this.hide();return}"
-    copy += menu
+    room = "this.workbenchGrid.layout(this._mainContainerDimension.width,this._mainContainerDimension.height-Bh());"
+    copy += menu + room
     good, desk = mode + copy, copy
     tmp = tempfile.mkdtemp()
     try:
@@ -1336,8 +1338,11 @@ def _l2_phone_mode_selftest():
             ("غائبٌ عن الشجرة الثابتة", "فشل", {"static": copy}),
             ("مكرَّر", "فشل", {"static": lone + good}),
             ("ويبٌ بلا الرقعة 049", "فشل", {"static": good.replace("this._configurationModel=this._configurationModel.merge()", "")}),
-            ("بلا قناة التطبيق", "فشل", {"reh": lone + copy}),
-            ("قناةُ التطبيق في سطح المكتب", "فشل", {"desktop": mode.replace(lone, "") + copy}),
+            ("بلا قناة التطبيق", "فشل", {"reh": lone + keys + copy}),
+            ("قناةُ التطبيق في سطح المكتب", "فشل", {"desktop": mode.replace(lone, "").replace(keys, "") + copy}),
+            ("بلا صفّ المفاتيح", "فشل", {"static": good.replace(keys, "")}),
+            ("صفُّ المفاتيح في سطح المكتب", "فشل", {"desktop": keys + copy}),
+            ("صفُّ المفاتيح يغطّي المحرّر", "فشل", {"reh": good.replace("-Bh()", "")}),
             ("القائمةُ تُغلق مع لوحة المفاتيح", "فشل", {"static": good.replace("(rd||mb)", "rd")}),
             ("لوحةُ المفاتيح تغطّي الصفحة", "فشل", {"page": page.replace(", interactive-widget=resizes-content", "")}),
             ("في سطح المكتب", "فشل", {"desktop": good}),

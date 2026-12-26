@@ -27,6 +27,10 @@
 ويستثني أندرويد في ‏`contextview.ts` من إغلاق القائمة حين يتغيّر قياسُ النافذة، والمنبعُ يستثني iOS [T394]: القائمةُ تأخذ
 المؤشّرَ، فتُغلق لوحةُ المفاتيح، فتطول النافذة، فتُغلق القائمةُ التي فُتحت لتوّها. ومن يكتب لا تُفتح له قائمةٌ أبدًا.
 
+وينسخ وحدات صفّ مفاتيح الشيفرة [T363]: ‏`mihrabKeys.ts` و`mihrabKeyRow.ts` وورقتَه في نسخة المتصفّح وحدَها. ويعدّل ‏`layout.ts`:
+تطرح المنضدةُ ما يحجزه ‏`mihrabPhoneBar.ts` في أسفلها، ويُغلق شريطُ المحادثة في أوّل فتحٍ على الهاتف. و‏`layout.ts` في النسختين،
+فيأخذ سطحُ المكتب منه ‏`mihrabPhone.ts` و`mihrabPhoneBar.ts` بلا أثر.
+
 idempotent عبر الوسم mihrab-phone-mode، وعبر النصّ المضاف نفسِه فيما عداه. كتابة ذرّيّة، وسلامةُ CRLF.
 الاستعمال: python patch_phone_mode.py <جذر مصدر vscode>
 """
@@ -50,9 +54,17 @@ NEW_FILES = [
     ("mihrabPhoneMode.ts", "src/vs/workbench/browser/mihrabPhoneMode.ts"),
     ("mihrabShell.ts", "src/vs/workbench/browser/mihrabShell.ts"),
     ("mihrabPhoneShell.ts", "src/vs/workbench/browser/mihrabPhoneShell.ts"),
+    ("mihrabPhoneBar.ts", "src/vs/workbench/browser/mihrabPhoneBar.ts"),
+    ("mihrabKeys.ts", "src/vs/workbench/browser/mihrabKeys.ts"),
+    ("mihrabKeyRow.ts", "src/vs/workbench/browser/mihrabKeyRow.ts"),
+    ("mihrabKeyRow.css", "src/vs/workbench/browser/media/mihrabKeyRow.css"),
 ]
 
 _ANCHOR = "//#region --- workbench contributions\n"
+_LAYOUT_IMPORT = "import { SidebarPart } from './parts/sidebar/sidebarPart.js';\n"
+_LAYOUT_PLATFORM = "isWeb, isIOS }"
+_CHAT_HIDDEN = "if (isWeb && !this.environmentService.remoteAuthority) {"
+_GRID_LAYOUT = "this.workbenchGrid.layout(this._mainContainerDimension.width, this._mainContainerDimension.height"
 _MENU_RESIZE = "this.delegate!.canRelayout === false && !("
 _VIEWPORT = "width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no"
 
@@ -68,7 +80,7 @@ FILES = [
         [
             (
                 _ANCHOR,
-                _ANCHOR + "\n// " + MARK + ": وضعُ الهاتف — في المتصفّح وحدَه\nimport './browser/mihrabPhoneMode.js';\n",
+                _ANCHOR + "\n// " + MARK + ": وضعُ الهاتف — في المتصفّح وحدَه\nimport './browser/mihrabPhoneMode.js';\nimport './browser/mihrabKeyRow.js';\n",
                 1,
             ),
         ],
@@ -88,6 +100,16 @@ FILES = [
                 + PHONE_CLASS + "') ? 0 : super.minimumWidth; }\n",
                 1,
             ),
+        ],
+    ),
+    (
+        "src/vs/workbench/browser/layout.ts",
+        "mihrabPhoneBar.js",
+        [
+            (_LAYOUT_IMPORT, _LAYOUT_IMPORT + "import { isPhone } from './mihrabPhone.js';\nimport { phoneBarHeight } from './mihrabPhoneBar.js';\n", 1),
+            (_LAYOUT_PLATFORM, "isWeb, isIOS, isMobile }", 1),
+            (_CHAT_HIDDEN, "if (isWeb && (!this.environmentService.remoteAuthority || isPhone(isMobile, mainWindow.screen))) {", 1),
+            (_GRID_LAYOUT + ");", _GRID_LAYOUT + " - phoneBarHeight());", 1),
         ],
     ),
     (

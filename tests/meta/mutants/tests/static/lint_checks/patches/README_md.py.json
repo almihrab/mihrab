@@ -50,6 +50,16 @@
     "why": "اسمٌ باقٍ في الشجرة بعد إعادة تسمية ملفّه يُرسِل المطوّرَ إلى ملفٍّ غير موجود — الخريطةُ الباليةُ كالناقصة."
   },
   {
+    "id": "t363-l3-tree-missing-sheet",
+    "guardFile": "tests/static/lint_checks/patches/README_md.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.README_md",
+    "file": "patches/README.md",
+    "old": "│  │        mihrabKeyRow.css\n",
+    "new": "",
+    "expect": "غائبةٌ عن شجرة",
+    "why": "[T363] ورقةُ وحدةٍ من وحداتنا غابت عن خريطة المطوّر."
+  },
+  {
     "id": "tst04-l3-tree-heading-renamed",
     "guardFile": "tests/static/lint_checks/patches/README_md.py",
     "guard": "python tests/static/lint_patchers.py --module patches.README_md",

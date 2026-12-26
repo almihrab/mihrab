@@ -1,0 +1,69 @@
+/* صفُّ مفاتيح الشيفرة فوق لوحة شاشة الهاتف [T363]. يستورده mihrabKeyRow.ts، فلا يبلغ نسخةَ سطح المكتب. */
+
+.monaco-workbench > .mihrab-key-row {
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	z-index: 30; /* فوق لوحات المنضدة، ودون القوائم ولوحة الأوامر */
+	direction: ltr; /* ترتيبُ المفاتيح ثابتٌ في كلّ لغة */
+	background: var(--vscode-sideBar-background, var(--vscode-editor-background));
+	color: var(--vscode-foreground);
+	-webkit-user-select: none;
+	user-select: none;
+	-webkit-touch-callout: none;
+}
+
+.mihrab-key-row .keys {
+	display: flex;
+	height: 50px;
+	border-top: 1px solid var(--vscode-widget-border, var(--vscode-contrastBorder, transparent));
+}
+
+.mihrab-key-row .key {
+	flex: 1 1 48px;
+	min-width: 40px; /* ثمانيةٌ يسعها عرضُ 320، وعلى 360 كلٌّ منها 45 */
+	height: 50px;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+	font-size: 17px;
+	white-space: nowrap;
+	touch-action: none; /* السحبُ والتكرارُ لنا، لا لتمرير الصفحة */
+	-webkit-tap-highlight-color: transparent;
+}
+
+.mihrab-key-row .key.word {
+	font-size: 13px;
+}
+
+.mihrab-key-row .key .codicon {
+	font-size: 20px;
+	vertical-align: middle;
+	color: inherit;
+}
+
+.mihrab-key-row .key.down,
+.mihrab-key-row .key[aria-pressed='true'] {
+	background: var(--vscode-toolbar-activeBackground, var(--vscode-list-hoverBackground));
+	color: var(--vscode-focusBorder);
+}
+
+/* الثاني أعرضُ من الشاشة: يُسحب أفقيًّا، ويطلّ منه نصفُ مفتاحٍ يقول إنّ بعده غيرَه. */
+.mihrab-key-row .keys.more {
+	overflow-x: auto;
+	scrollbar-width: none;
+	overscroll-behavior-x: contain;
+}
+
+.mihrab-key-row .keys.more .key {
+	flex: 0 0 48px;
+	touch-action: pan-x;
+}
+
+/* الإشعاراتُ فوق الصفّ لا عليه: وإلّا غطّت المفاتيحَ وصاحبُها يكتب. */
+.mihrab-phone > :is(.notifications-toasts, .notifications-center) {
+	margin-bottom: var(--mihrab-phone-bar, 0px); /* يضبطه mihrabPhoneBar.ts */
+}
