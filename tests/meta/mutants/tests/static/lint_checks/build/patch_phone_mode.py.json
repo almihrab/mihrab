@@ -100,6 +100,16 @@
     "why": "[T394] من يكتب على أندرويد لا تُفتح له قائمة."
   },
   {
+    "id": "t672-patcher-no-import",
+    "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",
+    "file": "build/patch_phone_mode.py",
+    "old": "import './browser/mihrabHoverSheet.js';\\n",
+    "new": "",
+    "expect": "لا يستورد لوحَ التلميح",
+    "why": "[T672] اللوحُ يُنسخ ولا يُستورد، فلا بندَ ولا تلميحَ على الهاتف."
+  },
+  {
     "id": "t391-patcher-step",
     "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
     "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",

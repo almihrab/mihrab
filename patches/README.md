@@ -120,6 +120,9 @@ patches/
 │  │        mihrabNav.ts                 ← التنقّلُ السفليّ: وجهاتُه في التطبيق والمتصفّح ومنطقُه [T399]
 │  │        mihrabPhoneNav.ts
 │  │        mihrabPhoneNav.css
+│  │        mihrabSheet.ts               ← لوحُ التلميح السفليّ: منطقُ السحب، واللوحُ يرسم بمشاركي تلميح المنبع [T672]
+│  │        mihrabHoverSheet.ts
+│  │        mihrabHoverSheet.css
 │  └─ identity/
 │     │  patch_sessions_identity.py      ← ورقةُ الهويّة في نافذة الوكلاء (حزمةٌ مستقلّة)
 │     │  patch_policy_links.py

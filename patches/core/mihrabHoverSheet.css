@@ -1,0 +1,96 @@
+/*---------------------------------------------------------------------------------------------
+ *  رُقعة نواة محراب — لوحُ التلميح السفليّ على الهاتف [PHN-01 · T672]. يستورده mihrabHoverSheet.ts.
+ *  أقصاه نصفُ الشاشة حين يُفتح، فتلميحٌ قصيرٌ لا يُفتح في لوحٍ أغلبُه فارغ، وكلُّها إلّا رأسَ المنضدة حين يُسحب. وفوق الشريط السفليّ وصفّ المفاتيح، ودون القوائم ولوحة الأوامر.
+ *--------------------------------------------------------------------------------------------*/
+
+.monaco-workbench > .mihrab-sheet-scrim {
+	position: absolute;
+	inset: 0;
+	z-index: 40;
+	background: rgba(0, 0, 0, 0.32);
+}
+
+.monaco-workbench > .mihrab-hover-sheet {
+	position: absolute;
+	inset-inline: 0;
+	bottom: 0;
+	z-index: 41;
+	display: flex;
+	flex-direction: column;
+	max-height: 50%;
+	box-sizing: border-box;
+	border-top: 1px solid var(--vscode-editorHoverWidget-border);
+	border-radius: 16px 16px 0 0;
+	background: var(--vscode-editorHoverWidget-background);
+	color: var(--vscode-editorHoverWidget-foreground);
+	outline: none;
+}
+
+.monaco-workbench > .mihrab-hover-sheet.full {
+	height: calc(100% - 48px);
+	max-height: calc(100% - 48px);
+}
+
+.mihrab-hover-sheet > .head {
+	display: flex;
+	align-items: center;
+	flex: none;
+	height: 48px; /* هدفُ لمسٍ 48 على الأقلّ */
+}
+
+.mihrab-hover-sheet > .head > .handle {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	flex: 1;
+	align-self: stretch;
+	touch-action: none;
+}
+
+.mihrab-hover-sheet > .head > .handle > .grip {
+	width: 32px;
+	height: 4px;
+	border-radius: 2px;
+	background: var(--vscode-editorHoverWidget-border);
+}
+
+/* زرُّ الإغلاق في بداية السطر: يمينًا في العربيّة، والمقبضُ بعده يملأ ما بقي. */
+.mihrab-hover-sheet > .head > .close {
+	order: -1;
+	width: 48px;
+	height: 48px;
+	border: none;
+	background: none;
+	color: inherit;
+}
+
+.mihrab-hover-sheet > .body {
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow: auto;
+	padding-bottom: 8px;
+}
+
+/* الشرحُ يتبع لغتَه سطرًا سطرًا، والشيفرةُ من اليسار. */
+.mihrab-hover-sheet > .body .hover-contents p,
+.mihrab-hover-sheet > .body .hover-contents li {
+	unicode-bidi: plaintext;
+	text-align: start;
+}
+
+.mihrab-hover-sheet > .body .hover-contents pre,
+.mihrab-hover-sheet > .body .hover-contents code {
+	direction: ltr;
+	unicode-bidi: isolate;
+}
+
+.mihrab-hover-sheet > .body .status-bar .action-container {
+	min-height: 48px;
+	display: flex;
+	align-items: center;
+}
+
+.mihrab-hover-sheet > .body > .empty {
+	padding: 12px 16px;
+	opacity: 0.8;
+}
