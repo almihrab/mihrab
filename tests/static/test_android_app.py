@@ -255,8 +255,13 @@ report('retry.setOnClickListener(v -> { if (stuck) { shown = null; patience = 30
 report("@Override protected void onDestroy() { ui.removeCallbacksAndMessages(null); closePage(); super.onDestroy(); }" in activity
        and re.search(r"onRenderProcessGone\([^)]*\) \{\s*if \(v == web\) \{ closePage\(\); shown = null; \}\s*return true;", activity),
        "النافذةُ إن أُغلقت أُغلقت صفحتُها، والصفحةُ إن أسقطها النظامُ لا تُسقط التطبيق")
+report("keep(web.getUrl());" in activity and "if (address == null) address = kept();" in activity
+       and re.search(r'void keep\(String at\) \{\s*if \(at == null \|\| !at\.startsWith\(base\(\) \+ "\?"\)\) return;\s*address = at\.replaceAll\("&tkn=\[\^&\]\*\$", ""\);\s*getPreferences\(MODE_PRIVATE\)\.edit\(\)\.putString\("address", address\)\.apply\(\);', activity),
+       "المجلّدُ المفتوحُ يُحفظ بلا رمز الخادم، فيُفتح هو بعد أن يُنهي النظامُ التطبيق")
+report('return at.startsWith(base() + "?") && (folder == null || new File(folder).isDirectory()) ? at :' in activity, "ومجلّدٌ حُذف لا يُفتح، بل مجلّدُ المشاريع")
+report(re.search(r"onJsBeforeUnload\([^)]*\) \{\s*new AlertDialog\.Builder.*?r\.cancel\(\)\).*?r\.confirm\(\)\)\.setOnCancelListener\(d -> r\.cancel\(\)\)\.show\(\);\s*return true;", activity, re.S), "سؤالُ مغادرة الصفحة بالعربيّة، ومن ألغاه بقي")
 report("if (!failed) ui.postDelayed(this::watch, up ? 1000 : 200);" in activity, "النافذةُ تتابع الخادمَ والمحرّرُ ظاهر: من سقط خادمُه عاد وحدَه")
-report("onPageFinished(WebView v, String u) { page.pageFinished(); }" in activity and '''"document.querySelector('.monaco-workbench')?'up':document.readyState", state''' in activity and activity.count("wait.setVisibility(View.GONE)") == 1 and "if (failed || !up) wait.setVisibility(View.VISIBLE);" in activity
+report("onPageFinished(WebView v, String u) { page.pageFinished(); keep(u); }" in activity and '''"document.querySelector('.monaco-workbench')?'up':document.readyState", state''' in activity and activity.count("wait.setVisibility(View.GONE)") == 1 and "if (failed || !up) wait.setVisibility(View.VISIBLE);" in activity
        and "web = null; up = stuck = false;" in activity and re.search(r'\.monaco-workbench.*?if \(page != web \|\| up \|\| ServerService\.failed\) return;[^\n]*\s*if \(!"\\"up\\""\.equals\(state\)\) \{.*?return;\s*\}[^\n]*\n[^\n]*\n\s*page\.postVisualStateCallback\(', activity, re.S),
        "شاشةُ الانتظار تذهب حين يظهر المحرّر، لا حين تنتهي صفحتُه: قد تنتهي ولا يبدأ")
 report(re.search(r"new WebView\.VisualStateCallback\(\) \{ @Override public void onComplete\(long id\) \{ drawn\(page\); \} \}\);", activity)
@@ -351,6 +356,7 @@ report("const answered = question && await happens(" in smoke and "async () => !
 report("ok(stays && await happens(" in smoke and "const stays = typing && shown() && await field();" in smoke and "list.height * 0.8" in smoke, "وإعادةَ تسمية ملفٍّ في أسفل المستكشف: تبقى لوحةُ المفاتيح والمؤشّرُ فيه")
 report("!await commands(), 5000);\n      await sleep(1500);" in smoke, "المُجرِّبُ ينتظر لوحةَ المفاتيح بعد فتح الملفّ، فلا يخرج بـ«رجوع» من التطبيق")
 report("for (let was; was !== (was = shown());) await sleep(500);" in smoke, "ثمّ حتّى تستقرّ، فلا يتحرّك زرُّ التشغيل من تحت الإصبع")
+report("ok(warned && await happens(" in smoke and "ok(await happens(\"المجلّدُ بعد الإنهاء\"" in smoke and 'adb(["shell", "am", "force-stop", APP]);\n    adb(["shell", "am", "start"' in smoke.replace("\r\n", "\n"), "وسؤالَ المغادرة، والمجلّدَ المفتوحَ بعد أن يُنهى التطبيق")
 report("ok(less && await happens(" in smoke and "await pull(-whole / 2);" in smoke, "ومقبضَ التحديد يُسحب فيضيق المحدَّدُ ويعود")
 report("ok(proposed && !covered && await happens(" in smoke and "if (proposed) await touch(offer);" in smoke, "والاقتراحَ في الشريط: يُكتب بلمسةٍ ونافذةُ المنبع مخفيّة")
 report('const offer = ".mihrab-suggest-strip > button[aria-current=true]";' in smoke and 'insertText", { text: word[0] });' in smoke, "ومن أوّل حرف: ما يقبله Tab ملوّن")

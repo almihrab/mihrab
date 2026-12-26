@@ -611,6 +611,29 @@ s.listen(0, "127.0.0.1", () => spawn("git", ["ls-remote", "http://127.0.0.1:" + 
     if (stored) { inApp(`rm -f files/home/secret-${pid}.txt`); killServer(); anew = await editor("المنضدةُ مرّةً ثانية", 90000, at).catch(() => false); }
     ok(anew && await happens("السرُّ بعد إعادة الفتح", () => secret() === `kept-${pid}`, 60000), "ما تحفظه إضافةٌ من أسرارٍ (كالدخول إلى GitHub) يبقى بعد إعادة فتح الصفحة");
     ok(!/kept-/.test(await cdp.evaluate("localStorage.getItem('secrets.provider') ?? 'kept-'")), "ومحفوظٌ مُعمًّى");
+
+    // [T409] السؤالُ قبل ترك الصفحة بالعربيّة، ومن تركها فُتح المجلّد. ثمّ يُنهى التطبيقُ كما ينهيه النظام، فيعود إليه لا إلى مجلّد المشاريع.
+    const folder = `0-${word}`, inFolder = () => cdp.evaluate(`new URLSearchParams(location.search).get('folder')?.endsWith('/${folder}') && document.title.includes('${folder}')`);
+    await happens("الملفُّ قبل المغادرة", () => cdp.evaluate("[...document.querySelectorAll('.editor-instance .view-line')].some(e => e.innerText.trim())"), 30000);
+    await touch(".editor-instance .editor-scrollable"); // ولا يُسأل من لم يلمس الصفحة
+    await happens("لوحةُ المفاتيح", shown);
+    if (shown()) { back(); await sleep(1500); }
+    await cdp.evaluate("addEventListener('beforeunload', e => e.preventDefault())");
+    await cdp.evaluate(`(setTimeout(() => { const next = new URLSearchParams(location.search).get('folder') + '/${folder}'; location.href = '/?folder=' + encodeURIComponent(next).replaceAll('%2F', '/'); }, 300), 1)`); // من الصفحة نفسِها: ما ينقله CDP لا يُسأل عنه
+    let leave;
+    const warned = await happens("سؤالُ المغادرة", () => (leave = /text="اتركها"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(adb(["exec-out", "uiautomator", "dump", "/dev/tty"], { allowFail: true }))));
+    if (warned) adb(["shell", "input", "tap", String((+leave[1] + +leave[3]) / 2), String((+leave[2] + +leave[4]) / 2)]);
+    ok(warned && await happens("فتحُ المجلّد", inFolder, 90000), "السؤالُ قبل ترك الصفحة بالعربيّة، ومن تركها فُتح المجلّد");
+    await sleep(3000);
+    adb(["shell", "am", "force-stop", APP]);
+    adb(["shell", "am", "start", "-n", ACTIVITY]);
+    const next = await until("فتحُ التطبيق من جديد", () => {
+      const p = adb(["shell", "pidof", APP], { allowFail: true }).trim();
+      return p && p !== pid && adb(["shell", "cat", "/proc/net/unix"]).includes(`webview_devtools_remote_${p}`) && p;
+    }, 120000);
+    adb(["forward", `tcp:${port}`, `localabstract:webview_devtools_remote_${next}`]);
+    await editor("المنضدةُ بعد الإنهاء", 120000);
+    ok(await happens("المجلّدُ بعد الإنهاء", inFolder, 30000), "أُنهي التطبيقُ وفُتح: عاد إلى المجلّد الذي كان مفتوحًا");
   } finally {
     inApp(`rm -f ${KEPT} ${PROJECTS}/${loop} ${PROJECTS}/${broken} ${PROJECTS}/loop-${pid}.py; rm -rf ${fresh} files/home/smoke-${pid}.js.d`);
     inApp(`rm -rf ${PROJECTS}/0-git-${pid} ${PROJECTS}/0-a-git-${pid} ${PROJECTS}/tools-${pid} files/home/tools-${pid}.txt ${KEEPER} files/home/secret-${pid}.txt files/home/remote-${pid}.git`);

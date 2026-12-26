@@ -700,6 +700,56 @@
     "why": "[T394] تحيّةُ الصفحة القديمة تستمرّ بعد هدمها."
   },
   {
+    "id": "t409-deleted-folder",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/MainActivity.java",
+    "old": "(folder == null || new File(folder).isDirectory())",
+    "new": "true",
+    "expect": "ومجلّدٌ حُذف",
+    "why": "[T409] التطبيقُ يفتح على مجلّدٍ لم يعد موجودًا كلَّ مرّة."
+  },
+  {
+    "id": "t409-folder-forgotten",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/MainActivity.java",
+    "old": "        getPreferences(MODE_PRIVATE).edit().putString(\"address\", address).apply();\n",
+    "new": "",
+    "expect": "المجلّدُ المفتوحُ يُحفظ",
+    "why": "[T409] من أنهى النظامُ تطبيقَه عاد إلى مجلّد المشاريع."
+  },
+  {
+    "id": "t409-leave-unanswered",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/MainActivity.java",
+    "old": ".setOnCancelListener(d -> r.cancel())",
+    "new": "",
+    "expect": "سؤالُ مغادرة",
+    "why": "[T409] من ألغى السؤالَ توقّفت صفحتُه تنتظر جوابَه."
+  },
+  {
+    "id": "t409-not-kept-while-open",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/MainActivity.java",
+    "old": "page.pageFinished(); keep(u); }",
+    "new": "page.pageFinished(); }",
+    "expect": "شاشةُ الانتظار",
+    "why": "[T409] يُحفظ حين تُغلق الصفحةُ وحده، والنظامُ لا يغلقها."
+  },
+  {
+    "id": "t409-token-kept",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/MainActivity.java",
+    "old": "at.replaceAll(\"&tkn=[^&]*$\", \"\")",
+    "new": "at",
+    "expect": "المجلّدُ المفتوحُ يُحفظ",
+    "why": "[T409] رمزُ الخادم يُكتب في ملفّ، وعنوانٌ برمزٍ قديمٍ لا يفتح."
+  },
+  {
     "id": "t613-editor-silent",
     "guardFile": "tests/static/test_android_app.py",
     "guard": "python tests/static/test_android_app.py",
@@ -1618,6 +1668,16 @@
     "new": "",
     "expect": "والاقتراحَ في الشريط",
     "why": "[T408] زرُّ الاقتراح لا يكتب، ولا تراه التجربة."
+  },
+  {
+    "id": "t409-restore-unmeasured",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "tests/android/smoke.mjs",
+    "old": "ok(await happens(\"المجلّدُ بعد الإنهاء\", inFolder, 30000),",
+    "new": "ok(true,",
+    "expect": "وسؤالَ المغادرة",
+    "why": "[T409] المجلّدُ يضيع ولا تراه التجربة."
   },
   {
     "id": "t633-smoke-old-page",

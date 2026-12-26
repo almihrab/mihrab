@@ -1,6 +1,6 @@
 package dev.mihrab.android;
 
-import android.app.Activity;
+import android.app.*;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.Intent;
@@ -14,6 +14,7 @@ import android.webkit.*;
 import android.widget.*;
 import android.window.OnBackInvokedDispatcher;
 import android.window.SystemOnBackInvokedCallbacks;
+import java.io.File;
 
 /** One window: Mihrab's own interface, served by the server inside this app. */
 public class MainActivity extends Activity {
@@ -99,11 +100,22 @@ public class MainActivity extends Activity {
 
     private static String base() { return "http://127.0.0.1:" + ServerService.PORT + "/"; }
 
+    /** The folder that is open, for the next page, and for the next start: the system ends an app it needs the memory of. The server moves the token from the address into a cookie; a page that never got that far still has it. */
+    private void keep(String at) {
+        if (at == null || !at.startsWith(base() + "?")) return;
+        address = at.replaceAll("&tkn=[^&]*$", "");
+        getPreferences(MODE_PRIVATE).edit().putString("address", address).apply();
+    }
+
+    /** Where the last page was, unless its folder is gone since. */
+    private String kept() {
+        String at = getPreferences(MODE_PRIVATE).getString("address", ""), folder = Uri.parse(at).getQueryParameter("folder");
+        return at.startsWith(base() + "?") && (folder == null || new File(folder).isDirectory()) ? at : base() + "?folder=" + Uri.encode(ServerService.projects(this).getPath(), "/");
+    }
+
     private void closePage() {
         if (web == null) return;
-        // The folder that was open. The server moves the token from the address into a cookie; a page that never got that far still has it.
-        String at = web.getUrl();
-        if (at != null && at.startsWith(base())) address = at.replaceAll("&tkn=[^&]*$", "");
+        keep(web.getUrl());
         chosen(null);
         shell.pageEnded(); root.removeView(web); web.destroy(); shell = null; web = null; up = stuck = false;
     }
@@ -134,13 +146,19 @@ public class MainActivity extends Activity {
 
     private void open() {
         closePage();
-        if (address == null) address = base() + "?folder=" + Uri.encode(ServerService.projects(this).getPath(), "/");
+        if (address == null) address = kept();
         WebView.setWebContentsDebuggingEnabled(true);
         web = new WebView(this); web.setBackgroundColor(0xff0d1f1c);
         WebSettings w = web.getSettings(); w.setJavaScriptEnabled(true); w.setDomStorageEnabled(true); w.setTextZoom(100);
         final Shell page = shell = new Shell(this, web, base());
         // "Upload…" in the explorer. The system's own screen gives the files that were chosen and no others, so the app needs no permission to the rest.
         web.setWebChromeClient(new WebChromeClient() {
+            // Android asks this in its own words, and in the phone's language. The page asks only when something it holds is not kept yet.
+            @Override public boolean onJsBeforeUnload(WebView v, String u, String m, JsResult r) {
+                new AlertDialog.Builder(MainActivity.this).setMessage("قد لا يكون كل ما كتبته محفوظًا. أتترك هذه الصفحة؟")
+                    .setPositiveButton("ابق فيها", (d, w) -> r.cancel()).setNegativeButton("اتركها", (d, w) -> r.confirm()).setOnCancelListener(d -> r.cancel()).show();
+                return true;
+            }
             @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> answer, FileChooserParams p) {
                 chosen(null);
                 files = answer;
@@ -160,7 +178,7 @@ public class MainActivity extends Activity {
             }
             @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) { return Secrets.answer(r, base()); }
             @Override public void onPageStarted(WebView v, String u, Bitmap icon) { page.pageEnded(); }
-            @Override public void onPageFinished(WebView v, String u) { page.pageFinished(); }
+            @Override public void onPageFinished(WebView v, String u) { page.pageFinished(); keep(u); }
             // The system took the page's memory. Unhandled, it would end the app, and the server and terminals with it.
             @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
                 if (v == web) { closePage(); shown = null; }
