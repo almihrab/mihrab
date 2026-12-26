@@ -109,6 +109,9 @@ jobs:
       # ‏[PHN-01 · T391] متى يعمل وضعُ الهاتف وأيُّ افتراضٍ يغلب: ‏patches/core/mihrabPhone.ts كما هو. وL0 يشترط هذه الخطوة.
       - name: L1 — وضعُ الهاتف
         run: node --experimental-strip-types tests/apply/phone_mode.test.mjs
+      # ‏[RTL-15 · T439] أمرُ اتّجاه الملفّ من رقعة 010: كلُّ ضغطةٍ تقلب ما يُرى. وL0 يشترط هذه الخطوة.
+      - name: L1 — أمرُ اتّجاه النصّ (رقعة 010)
+        run: node tests/apply/text_direction.test.mjs
       # ‏[BR-15 · T53] معجمُ عناوين الإعدادات سلوكيًّا: يصرّف patches/core/mihrabSettingsLexicon.ts ويستدعيه على أزواجٍ
       #      ذهبيّة. ولا شجرةَ منبعٍ هنا، فيُثبَّت المصرِّفُ بإصدار toolchain.typescript في upstream.json (مصرِّفُ المنبع
       #      المثبَّت، يقارنه L0 بقفل المنبع)، وغيابُه فشلٌ لا تخطٍّ. وL0 يشترط هذه الخطوة.

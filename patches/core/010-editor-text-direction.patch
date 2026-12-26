@@ -778,7 +778,7 @@ index 638055a055d..e3022f34cdb 100644
  	background-color: var(--vscode-editor-background);
  }
 diff --git a/src/vs/editor/common/config/editorOptions.ts b/src/vs/editor/common/config/editorOptions.ts
-index c89cdb4bee2..4277faf20eb 100644
+index c89cdb4bee2..ce26c07da20 100644
 --- a/src/vs/editor/common/config/editorOptions.ts
 +++ b/src/vs/editor/common/config/editorOptions.ts
 @@ -84,6 +84,25 @@ export interface IEditorOptions {
@@ -820,7 +820,7 @@ index c89cdb4bee2..4277faf20eb 100644
  		return classNames.join(' ');
  	}
  }
-@@ -2076,6 +2101,62 @@ class EffectiveCursorStyle extends ComputedEditorOption<EditorOption.effectiveCu
+@@ -2076,6 +2101,70 @@ class EffectiveCursorStyle extends ComputedEditorOption<EditorOption.effectiveCu
  
  //#endregion
  
@@ -855,6 +855,23 @@ index c89cdb4bee2..4277faf20eb 100644
 +	return RTL_LANGUAGE_SUBTAGS.includes(subtags[0]);
 +}
 +
++/**
++ * Resolves a `textDirection` value to the direction the editor is laid out in.
++ *
++ * @internal
++ */
++export function resolveTextDirection(textDirection: 'auto' | 'ltr' | 'rtl' | 'uiLanguage'): 'ltr' | 'rtl' {
++	if (textDirection === 'uiLanguage') {
++		return isRtlLanguage(platform.language) ? 'rtl' : 'ltr';
++	}
++	if (textDirection === 'auto') {
++		// 'auto' resolves to a left-to-right layout, which is what the editor did before this
++		// setting existed. Decorations still override it per line, as they do for every value.
++		return 'ltr';
++	}
++	return textDirection;
++}
++
 +class EffectiveTextDirection extends ComputedEditorOption<EditorOption.effectiveTextDirection, 'ltr' | 'rtl'> {
 +
 +	constructor() {
@@ -865,16 +882,7 @@ index c89cdb4bee2..4277faf20eb 100644
 +		// A per-file override set from the View menu wins over the setting, which expresses a lasting
 +		// preference for a language. It is never written to settings, so `inherit` is the usual value.
 +		const override = options.get(EditorOption.textDirectionOverride);
-+		const textDirection = override === 'inherit' ? options.get(EditorOption.textDirection) : override;
-+		if (textDirection === 'uiLanguage') {
-+			return isRtlLanguage(platform.language) ? 'rtl' : 'ltr';
-+		}
-+		if (textDirection === 'auto') {
-+			// 'auto' resolves to a left-to-right layout, which is what the editor did before this
-+			// setting existed. Decorations still override it per line, as they do for every value.
-+			return 'ltr';
-+		}
-+		return textDirection;
++		return resolveTextDirection(override === 'inherit' ? options.get(EditorOption.textDirection) : override);
 +	}
 +}
 +
@@ -883,7 +891,7 @@ index c89cdb4bee2..4277faf20eb 100644
  //#region effectiveExperimentalEditContext
  
  class EffectiveEditContextEnabled extends ComputedEditorOption<EditorOption.effectiveEditContext, boolean> {
-@@ -2659,6 +2740,7 @@ export interface IMinimapLayoutInput {
+@@ -2659,6 +2748,7 @@ export interface IMinimapLayoutInput {
  	readonly viewLineCount: number;
  	readonly remainingWidth: number;
  	readonly isViewportWrapping: boolean;
@@ -891,7 +899,7 @@ index c89cdb4bee2..4277faf20eb 100644
  }
  
  /**
-@@ -2902,7 +2984,10 @@ export class EditorLayoutInfoComputer extends ComputedEditorOption<EditorOption.
+@@ -2902,7 +2992,10 @@ export class EditorLayoutInfoComputer extends ComputedEditorOption<EditorOption.
  		minimapCanvasInnerWidth = Math.floor(minimapCanvasInnerWidth * minimapWidthMultiplier);
  
  		const renderMinimap = (minimapRenderCharacters ? RenderMinimap.Text : RenderMinimap.Blocks);
@@ -903,7 +911,7 @@ index c89cdb4bee2..4277faf20eb 100644
  
  		return {
  			renderMinimap,
-@@ -2943,6 +3028,7 @@ export class EditorLayoutInfoComputer extends ComputedEditorOption<EditorOption.
+@@ -2943,6 +3036,7 @@ export class EditorLayoutInfoComputer extends ComputedEditorOption<EditorOption.
  		const scrollBeyondLastLine = options.get(EditorOption.scrollBeyondLastLine);
  		const padding = options.get(EditorOption.padding);
  		const minimap = options.get(EditorOption.minimap);
@@ -911,7 +919,7 @@ index c89cdb4bee2..4277faf20eb 100644
  
  		const scrollbar = options.get(EditorOption.scrollbar);
  		const verticalScrollbarWidth = scrollbar.verticalScrollbarSize;
-@@ -3004,9 +3090,20 @@ export class EditorLayoutInfoComputer extends ComputedEditorOption<EditorOption.
+@@ -3004,9 +3098,20 @@ export class EditorLayoutInfoComputer extends ComputedEditorOption<EditorOption.
  			viewLineCount: viewLineCount,
  			remainingWidth: remainingWidth,
  			isViewportWrapping: isViewportWrapping,
@@ -933,7 +941,7 @@ index c89cdb4bee2..4277faf20eb 100644
  			// the minimap is rendered to the left, so move everything to the right
  			glyphMarginLeft += minimapLayout.minimapWidth;
  			lineNumbersLeft += minimapLayout.minimapWidth;
-@@ -3533,7 +3630,7 @@ class EditorMinimap extends BaseEditorOption<EditorOption.minimap, IEditorMinima
+@@ -3533,7 +3638,7 @@ class EditorMinimap extends BaseEditorOption<EditorOption.minimap, IEditorMinima
  					type: 'string',
  					enum: ['left', 'right'],
  					default: defaults.side,
@@ -942,7 +950,7 @@ index c89cdb4bee2..4277faf20eb 100644
  				},
  				'editor.minimap.showSlider': {
  					type: 'string',
-@@ -5987,6 +6084,8 @@ export const enum EditorOption {
+@@ -5987,6 +6092,8 @@ export const enum EditorOption {
  	suggestSelection,
  	tabCompletion,
  	tabIndex,
@@ -951,7 +959,7 @@ index c89cdb4bee2..4277faf20eb 100644
  	trimWhitespaceOnDelete,
  	unicodeHighlighting,
  	unusualLineTerminators,
-@@ -6010,6 +6109,7 @@ export const enum EditorOption {
+@@ -6010,6 +6117,7 @@ export const enum EditorOption {
  	wordWrapIndicator,
  	// Leave these at the end (because they have dependencies!)
  	effectiveCursorStyle,
@@ -959,7 +967,7 @@ index c89cdb4bee2..4277faf20eb 100644
  	editorClassName,
  	pixelRatio,
  	tabFocusMode,
-@@ -6832,6 +6932,26 @@ export const EditorOptions = {
+@@ -6832,6 +6940,25 @@ export const EditorOptions = {
  		EditorOption.tabIndex, 'tabIndex',
  		0, -1, Constants.MAX_SAFE_SMALL_INTEGER
  	)),
@@ -980,13 +988,12 @@ index c89cdb4bee2..4277faf20eb 100644
 +	textDirectionOverride: register(new EditorStringEnumOption(
 +		EditorOption.textDirectionOverride, 'textDirectionOverride',
 +		'inherit' as 'inherit' | 'auto' | 'ltr' | 'rtl',
-+		['inherit', 'auto', 'ltr', 'rtl'] as const,
-+		{ description: nls.localize('textDirectionOverride', "Overrides `editor.textDirection` for a single editor. Set by the Change Editor Text Direction command; not meant to be set in settings.") }
++		['inherit', 'auto', 'ltr', 'rtl'] as const
 +	)),
  	trimWhitespaceOnDelete: register(new EditorBooleanOption(
  		EditorOption.trimWhitespaceOnDelete, 'trimWhitespaceOnDelete', false,
  		{ description: nls.localize('trimWhitespaceOnDelete', "Controls whether the editor will also delete the next line's indentation whitespace when deleting a newline.") }
-@@ -6954,6 +7074,7 @@ export const EditorOptions = {
+@@ -6954,6 +7081,7 @@ export const EditorOptions = {
  
  	// Leave these at the end (because they have dependencies!)
  	effectiveCursorStyle: register(new EffectiveCursorStyle()),
@@ -1847,10 +1854,10 @@ index 525e69ca2c1..7f4f2b8adc3 100644
  		pixelRatio: IEditorOption<EditorOption.pixelRatio, number>;
 diff --git a/src/vs/workbench/contrib/codeEditor/browser/changeTextDirection.ts b/src/vs/workbench/contrib/codeEditor/browser/changeTextDirection.ts
 new file mode 100644
-index 00000000000..2fb712cf45f
+index 00000000000..7bb99024d1e
 --- /dev/null
 +++ b/src/vs/workbench/contrib/codeEditor/browser/changeTextDirection.ts
-@@ -0,0 +1,131 @@
+@@ -0,0 +1,122 @@
 +/*---------------------------------------------------------------------------------------------
 + *  Copyright (c) Microsoft Corporation. All rights reserved.
 + *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -1861,8 +1868,8 @@ index 00000000000..2fb712cf45f
 +import { IActiveCodeEditor, ICodeEditor } from '../../../../editor/browser/editorBrowser.js';
 +import { EditorAction, EditorContributionInstantiation, ServicesAccessor, registerEditorAction, registerEditorContribution } from '../../../../editor/browser/editorExtensions.js';
 +import { ICodeEditorService } from '../../../../editor/browser/services/codeEditorService.js';
++import { EditorOption, resolveTextDirection } from '../../../../editor/common/config/editorOptions.js';
 +import { IEditorContribution } from '../../../../editor/common/editorCommon.js';
-+import { ILanguageService } from '../../../../editor/common/languages/language.js';
 +import { ITextModel } from '../../../../editor/common/model.js';
 +import * as nls from '../../../../nls.js';
 +import { MenuId, MenuRegistry } from '../../../../platform/actions/common/actions.js';
@@ -1878,7 +1885,7 @@ index 00000000000..2fb712cf45f
 + * command never writes to it.
 + */
 +export interface ITextDirectionTransientState {
-+	readonly textDirectionOverride: 'auto' | 'ltr' | 'rtl';
++	readonly textDirectionOverride: 'ltr' | 'rtl';
 +}
 +
 +export function writeTransientState(model: ITextModel, state: ITextDirectionTransientState | null, codeEditorService: ICodeEditorService): void {
@@ -1899,41 +1906,32 @@ index 00000000000..2fb712cf45f
 +			label: nls.localize2('changeTextDirection', "View: Change Editor Text Direction"),
 +			precondition: undefined,
 +			metadata: {
-+				description: nls.localize2('changeTextDirection.description', "Cycle the direction of the active editor between the direction set for it, right-to-left, and left-to-right. The change applies to this file only and is not saved."),
++				description: nls.localize2('changeTextDirection.description', "Switch the active editor between right-to-left and left-to-right. The change applies to this file only and is not saved."),
 +			}
 +		});
 +	}
 +
 +	public run(accessor: ServicesAccessor, editor: ICodeEditor): void {
 +		const codeEditorService = accessor.get(ICodeEditorService);
-+		const languageService = accessor.get(ILanguageService);
 +
-+		if (!canChangeTextDirection(editor)) {
++		// Editors that leave the controller out, like the code blocks in chat, would not change.
++		if (!canChangeTextDirection(editor) || !editor.getContribution(ChangeTextDirectionController.ID)) {
 +			return;
 +		}
 +
-+		const model = editor.getModel();
-+		const current = readTransientState(model, codeEditorService);
++		// Flip the direction on screen, so that every run has a visible effect, including in a file
++		// that the settings already lay out right-to-left.
++		const next = editor.getOption(EditorOption.effectiveTextDirection) === 'rtl' ? 'ltr' : 'rtl';
 +
-+		// Three states, back to the start: whatever the settings say, then right-to-left, then
-+		// left-to-right. A cycle rather than a toggle because a file can want either direction
-+		// against its language, and because a toggle would quietly discard an explicit `ltr`.
-+		let next: ITextDirectionTransientState | null;
-+		switch (current?.textDirectionOverride) {
-+			case undefined: next = { textDirectionOverride: 'rtl' }; break;
-+			case 'rtl': next = { textDirectionOverride: 'ltr' }; break;
-+			default: next = null; break;
-+		}
++		// If that is the direction the settings give this file, clear the override instead of storing
++		// it, so that the file follows later changes to the settings.
++		const configured = resolveTextDirection(editor.getOption(EditorOption.textDirection));
++		writeTransientState(editor.getModel(), next === configured ? null : { textDirectionOverride: next }, codeEditorService);
 +
-+		writeTransientState(model, next, codeEditorService);
-+
-+		const languageName = languageService.getLanguageName(model.getLanguageId()) ?? model.getLanguageId();
 +		alert(
-+			next === null
-+				? nls.localize('changeTextDirection.inherit', "This file follows the direction set for {0}", languageName)
-+				: next.textDirectionOverride === 'rtl'
-+					? nls.localize('changeTextDirection.rtl', "This file is now laid out right-to-left")
-+					: nls.localize('changeTextDirection.ltr', "This file is now laid out left-to-right")
++			next === 'rtl'
++				? nls.localize('changeTextDirection.rtl', "This file is now laid out right-to-left")
++				: nls.localize('changeTextDirection.ltr', "This file is now laid out left-to-right")
 +		);
 +	}
 +}
