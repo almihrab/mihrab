@@ -173,6 +173,9 @@ APPLY_STEPS = [
     # مجلّد يعرض المستكشفُ «فتح ملفّ»، وأمرُ «فتح ملفّ» يختاره بلا حوار، والحوارُ لا يعرض «فتح بعيد» ولا بعيدَ، والحفظُ ينزّل الجديدَ باسمٍ له امتدادٌ ويقول
     # إنّه نُزِّل. وخطأُ نافذة الاختيار يُقال، والإلغاءُ يسكت. واسمُ المجلّد المفتوح يظهر بدل «بدون عنوان (مساحة العمل)».
     ("diff", "patches/core/056-web-local-files.patch", None),
+    # ‏057 ⇐ المقترح م-٨٩ [T656]: لوحةُ مفاتيح الهاتف تقصر القائمةَ حين يُفتح حقلٌ في صفٍّ منها، والصفُّ الذي يصير تحت الظاهر يُحذف
+    # ومعه الحقل. فتُمرَّر القائمةُ إليه وهي تقصر.
+    ("diff", "patches/core/057-list-edited-row-visible.patch", None),
     ("patcher", "build/patch_welcome_rtl.py",
      "src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.ts"),
     # ‏[SIGN-04] لوحُ الترحيب لا يطلب `announcements-extra.json` (شيفرةُ رقعة VSCodium ‏00-community-add-announcements)،
@@ -440,6 +443,7 @@ DIFF_PROPOSED_TO = {
     "patches/core/054-late-font-measurements.patch": PROPOSED_MICROSOFT,
     "patches/core/055-dialog-arrow-keys-rtl.patch": PROPOSED_MICROSOFT,
     "patches/core/056-web-local-files.patch": PROPOSED_MICROSOFT,
+    "patches/core/057-list-edited-row-visible.patch": PROPOSED_MICROSOFT,
 }
 
 # طبقة الأنماط (تُفحَص في L0/L2 لا L1):

@@ -276,6 +276,8 @@ report("ok(after.every(other)," in smoke and "const same = (v, i) => Math.abs(v 
 report("const closed = !shown();" in smoke and re.search(r"ok\(closed && await happens\([^\n]*ولمسةٌ على الطرفيّة", smoke), "لمسةُ الطرفيّة تُقاس ولوحةُ المفاتيح مغلقةٌ قبلها")
 report("ok(written && await backCloses()," in smoke and re.search(r"return open && await happens\([^\n]*!await commands\(\)\) && front\(\);", smoke),
        "وزرَّ الرجوع في الصفحة التي تُفتح بعد سقوط الخادم: لا يعمل فيها إلّا بالقناة")
+report("const answered = question && await happens(" in smoke and "async () => !await asks());" in smoke and "ok(answered && front()," in smoke, "وزرَّ الرجوع ونافذةُ السؤال مفتوحة: يلغيها ولا يخرج")
+report("ok(stays && await happens(" in smoke and "const stays = typing && shown() && await field();" in smoke and "list.height * 0.8" in smoke, "وإعادةَ تسمية ملفٍّ في أسفل المستكشف: تبقى لوحةُ المفاتيح والمؤشّرُ فيه")
 report('android:windowSoftInputMode="stateUnchanged|adjustResize"' in manifest and "ok(same && !shown()," in smoke,
        "من أغلق لوحةَ المفاتيح وخرج يعود وهي مغلقة: بلا stateUnchanged يفتحها النظام")
 report('[true, ".terminal-wrapper.active .xterm-rows"]' in smoke and 'touch(".terminal-wrapper.active .xterm-screen")' in smoke and 'touch(".xterm' not in smoke,

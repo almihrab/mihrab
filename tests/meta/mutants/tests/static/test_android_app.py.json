@@ -828,5 +828,25 @@
     "new": "ok(true || await happens(\"حالةُ الامتداد\",",
     "expect": "تعمل بمدخل الخادم",
     "why": "[T651] الإضافةُ تعمل بنسخة المتصفّح والتجربةُ خضراء."
+  },
+  {
+    "id": "t655-back-over-dialog-unmeasured",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "tests/android/smoke.mjs",
+    "old": "ok(answered && front(),",
+    "new": "ok(answered,",
+    "expect": "ونافذةُ السؤال مفتوحة",
+    "why": "[T655] الرجوعُ يخرج من التطبيق وسؤالٌ مفتوح، ولا تراه التجربة."
+  },
+  {
+    "id": "t656-rename-low-unmeasured",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "tests/android/smoke.mjs",
+    "old": "const stays = typing && shown() && await field();",
+    "new": "const stays = typing;",
+    "expect": "في أسفل المستكشف",
+    "why": "[T656] اللوحةُ تُغلق وتُفتح، ولا تراه التجربة."
   }
 ]

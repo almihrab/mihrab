@@ -214,6 +214,19 @@ const PROJECTS = "files/home/projects", KEPT = `${PROJECTS}/.smoke-kept`;
       return open && await happens("إغلاقُ لوحة الأوامر", async () => !await commands()) && front();
     };
     ok(await backCloses(), "زرُّ الرجوع يغلق لوحةَ الأوامر ولا يخرج من التطبيق");
+    // [T655] ونافذةُ السؤال: كان الرجوعُ يغلق ما تحتها، ثمّ يخرج من التطبيق وهي مفتوحة.
+    const asks = () => cdp.evaluate("!!document.querySelector('.monaco-dialog-box')");
+    await chord("P");
+    await happens("لوحةُ الأوامر", commands);
+    await cdp.cmd("Input.insertText", { text: "مساعدة: حول" });
+    await happens("أمرُ «حول»", () => cdp.evaluate("document.querySelector('.quick-input-list .monaco-list-row.focused')?.innerText.trim().startsWith('مساعدة: حول')"));
+    await press("keyDown", { key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, text: "\r" });
+    const question = await happens("نافذةُ السؤال", asks);
+    await sleep(1500); // ولوحةُ المفاتيح تُغلق معها وحدَها
+    if (shown()) { back(); await sleep(1500); }
+    back();
+    const answered = question && await happens("إغلاقُ نافذة السؤال", async () => !await asks());
+    ok(answered && front(), `زرُّ الرجوع يلغي نافذةَ السؤال ولا يخرج من التطبيق${question ? "" : " (لم تُفتح)"}`);
     await sleep(1500);
     ok(!shown(), "عودةُ المؤشّر إلى المحرّر لا تفتح لوحةَ المفاتيح");
     const left = at;
@@ -286,6 +299,30 @@ const PROJECTS = "files/home/projects", KEPT = `${PROJECTS}/.smoke-kept`;
     ok(written && await happens("لوحةُ المفاتيح", async () => shown() && await known()), "ولمسةٌ على المحرّر في الصفحة الجديدة تفتح لوحةَ المفاتيح");
     if (shown()) { back(); await sleep(1500); }
     ok(written && await backCloses(), "وزرُّ الرجوع يغلق فيها لوحةَ الأوامر ولا يخرج من التطبيق");
+
+    // [T656] إعادةُ التسمية في أسفل المستكشف: لوحةُ المفاتيح تقصر القائمة، فكان الصفُّ يُحذف ومعه الحقل، وتُغلق اللوحةُ وتُفتح بلا نهاية.
+    inApp(`for i in $(seq 101 160); do echo > ${fresh}/${word}z$i.txt; done`);
+    await chord("E");
+    const low = () => cdp.evaluate(`(() => { const list = document.querySelector('.explorer-folders-view .monaco-list')?.getBoundingClientRect(); if (!list) return "";
+      return [...document.querySelectorAll('.explorer-folders-view .monaco-list-row')].map(e => [e.getBoundingClientRect(), e.innerText.trim()]).filter(([r, name]) => name.startsWith('${word}z') && r.bottom <= list.bottom && r.bottom > list.top + list.height * 0.8).sort((a, b) => b[0].bottom - a[0].bottom)[0]?.[1] ?? ""; })()`);
+    await happens("آخرُ ملفٍّ ظاهرٍ في المستكشف", low, 20000);
+    await sleep(3000); // تصل الملفّاتُ الستّون دفعات، وكلُّ دفعةٍ تعيد رسمَ القائمة
+    const name = await low(), rename = '.context-view .action-label[aria-label^="إعادة تسمية"]', field = () => cdp.evaluate("(e => !!e?.closest('.explorer-folders-view .monaco-inputbox') && e === (globalThis.smokeField ??= e))(document.activeElement)"); // والحقلُ نفسُه: العطلُ يصنع حقلًا كلَّ مرّة
+    if (name) {
+      await touch(`.explorer-folders-view .monaco-list-row[aria-label^="${name}"]`, 900);
+      if (await happens("القائمة", () => cdp.evaluate(`!!document.querySelector('${rename}')`))) await touch(rename);
+    }
+    let seen; // وما رُئي آخرَ مرّةٍ يُقال إن فشلت
+    const typing = await happens("حقلُ الاسم", async () => { seen = [shown(), await field()]; return seen[0] && seen[1]; });
+    await sleep(3000); // وتبقى مفتوحةً والمؤشّرُ فيه
+    const stays = typing && shown() && await field();
+    if (stays) {
+      await cdp.cmd("Input.insertText", { text: `${word}new` });
+      await press("keyDown", { key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, text: "\r" });
+    }
+    // دقيقة: تُسأل الإضافاتُ قبل النقل، وجهازٌ مثقلٌ قِيس فيه «جارٍ إعادة تسمية» بعد 15 ثانية.
+    const entered = Date.now();
+    ok(stays && await happens("الاسمُ الجديد", () => inApp(`ls ${fresh}`).includes(`${word}new`), 60000), `ملفٌّ في أسفل المستكشف تُعاد تسميتُه بلوحة الشاشة (${name}${stays ? `، ${Math.round((Date.now() - entered) / 1000)} ث` : `، لوحةُ المفاتيح والحقل ${seen}`})`);
   } finally {
     inApp(`rm -f ${KEPT}; rm -rf ${fresh} files/home/smoke-${pid}.js.d`);
     if (SHOT) writeFileSync(SHOT, adb(["exec-out", "screencap", "-p"], { binary: true, allowFail: true }) ?? "");

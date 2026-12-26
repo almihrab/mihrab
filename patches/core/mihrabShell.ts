@@ -149,4 +149,4 @@ export class BackActions {
  * والشريطُ الجانبيّ واللوحةُ أدناها [T400]: شاشتان تملآن الهاتف (‏T364) لا تظهران معًا إلّا من جلسةٍ سابقةٍ قبل أن يُخفي T364
  * إحداهما، فتُغلق اللوحةُ أوّلًا، وما يُفتح فوقهما يُغلق قبلهما.
  */
-export const BackRank = { Sidebar: 20, Panel: 30, QuickInput: 90, Menu: 100 } as const;
+export const BackRank = { Sidebar: 20, Panel: 30, QuickInput: 90, Menu: 100, Dialog: 110 } as const;

@@ -81,7 +81,7 @@ test('والمسجَّلُ إذا تخلّص منه صاحبُه وهو مفتو
 	assert.deepEqual([told, back.run()], [[true, false], false]);
 });
 
-test('القائمةُ تعلو لوحةَ الأوامر: هي تُفتح فوقها', () => assert.ok(BackRank.Menu > BackRank.QuickInput));
+test('القائمةُ تعلو لوحةَ الأوامر، ونافذةُ السؤال تعلوهما: كلٌّ تُفتح فوق ما قبلها', () => assert.ok(BackRank.Dialog > BackRank.Menu && BackRank.Menu > BackRank.QuickInput));
 test('والشريطُ الجانبيّ واللوحةُ أدنى ما يُغلق: يُفتح غيرُهما فوقهما، واللوحةُ فوق الشريط [T400]', () =>
 	assert.ok(BackRank.Sidebar < BackRank.Panel && BackRank.Panel < BackRank.QuickInput));
 

@@ -1,0 +1,48 @@
+diff --git a/src/vs/base/browser/ui/list/listView.ts b/src/vs/base/browser/ui/list/listView.ts
+index 60b6235..71e61c4 100644
+--- a/src/vs/base/browser/ui/list/listView.ts
++++ b/src/vs/base/browser/ui/list/listView.ts
+@@ -889,6 +889,27 @@ export class ListView<T> implements IListView<T> {
+ 		return this.rangeMap.indexAfter(position);
+ 	}
+ 
++	/**
++	 * The on-screen keyboard shrinks the list as soon as an input inside a row is focused. A row that ends up
++	 * below the viewport is removed, the input loses focus, the keyboard closes and the list grows again.
++	 *
++	 * @returns where to scroll to so that the row of the focused input stays visible, if the list shrinks and it would not.
++	 */
++	private getEditedRowScrollTop(height: number): number | undefined {
++		const input = getActiveElement();
++		if (height >= this.renderHeight || !isHTMLElement(input) || input.tagName !== 'INPUT' || !isAncestor(input, this.rowsContainer)) {
++			return undefined;
++		}
++
++		const index = this.getItemIndexFromEventTarget(input);
++		if (index === undefined) {
++			return undefined;
++		}
++
++		const bottom = this.elementTop(index) + this.elementHeight(index);
++		return bottom > this.getScrollTop() + height && this.elementHeight(index) <= height ? bottom - height : undefined;
++	}
++
+ 	layout(height?: number, width?: number): void {
+ 		const scrollDimensions: INewScrollDimensions = {
+ 			height: typeof height === 'number' ? height : getContentHeight(this.domNode)
+@@ -900,7 +921,14 @@ export class ListView<T> implements IListView<T> {
+ 			scrollDimensions.scrollHeight = this.scrollHeight;
+ 		}
+ 
+-		this.scrollableElement.setScrollDimensions(scrollDimensions);
++		const editedRowScrollTop = this.getEditedRowScrollTop(Math.floor(scrollDimensions.height!));
++		if (editedRowScrollTop === undefined) {
++			this.scrollableElement.setScrollDimensions(scrollDimensions);
++		} else {
++			// The taller viewport may not reach that far yet: the scrollable remembers the position asked for.
++			this.scrollable.setScrollPositionNow({ scrollTop: editedRowScrollTop });
++			this.scrollable.setScrollDimensions(scrollDimensions, true);
++		}
+ 
+ 		if (typeof width !== 'undefined') {
+ 			this.renderWidth = width;
