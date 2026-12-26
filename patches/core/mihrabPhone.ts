@@ -65,6 +65,11 @@ export const PHONE_DEFAULTS: Readonly<Record<string, unknown>> = {
 	// فيُنقل ملفٌّ بلا قصد، والنقلُ من القائمة.
 	'workbench.view.alwaysShowHeaderActions': true,
 	'explorer.enableDragAndDrop': false,
+	// أحجامُ المنبع كما هي، ليكبّرها خطُّ النظام (‏phoneDefaults) [T410]: ومعها ترتفع صفوفُ الشريط الجانبيّ واللوحة.
+	'workbench.sideBar.experimental.fontSize': 13,
+	'workbench.bottomPane.experimental.fontSize': 13,
+	'workbench.tabs.experimental.fontSize': 13,
+	'workbench.statusBar.experimental.fontSize': 12,
 	// التنقّلُ السفليّ (‏mihrabPhoneNav.ts) يحلّ محلّ شريط النشاط [T399]، وما لا وجهةَ له فيه في لوحة الأوامر.
 	'workbench.activityBar.location': 'hidden',
 };
@@ -83,12 +88,26 @@ export function isSideBySide(width: number, height: number): boolean {
 /** حدّا ما يُتبَع من خطّ النظام: فوق 1.3 لا يبقى للسطر ما يُقرأ، ودون 0.85 لا يُقرأ الحرف. */
 const FONT_SCALE_MIN = 0.85, FONT_SCALE_MAX = 1.3;
 
+/** نصُّ الواجهة كلِّها بهذه النسبة [T410]، متغيّرَ CSS على حاوية المنضدة: تضرب فيه أوراقُنا أحجامَها. */
+export const TEXT_SCALE_VARIABLE = '--mihrab-text-scale';
+
+/** من كبّر فوق الحدّ يحتاج أيقونةً أوضحَ من كلمةٍ مقصوصة: تختفي أسماءُ التنقّل، وتبقى لقارئ الشاشة. */
+export const LARGE_TEXT_CLASS = 'mihrab-large-text';
+
+export function textScale(fontScale: number): number {
+	return Math.min(FONT_SCALE_MAX, Math.max(FONT_SCALE_MIN, fontScale));
+}
+
+export function isLargeText(fontScale: number): boolean {
+	return fontScale > FONT_SCALE_MAX;
+}
+
 /**
  * افتراضاتُ الهاتف والخطُّ بنسبة خطّ النظام [T394]: من كبّره في إعدادات هاتفه كبّره في كلّ تطبيق. وما كُبِّر بإصبعين [T407]
  * يكبّره المنبعُ في المحرّر وحدَه، فخطُّ الطرفيّة هنا.
  */
 export function phoneDefaults(fontScale: number, pinched = 1): Record<string, unknown> {
-	const scale = Math.min(FONT_SCALE_MAX, Math.max(FONT_SCALE_MIN, fontScale));
+	const scale = textScale(fontScale);
 	return Object.fromEntries(Object.entries(PHONE_DEFAULTS).map(([key, value]) =>
 		[key, key.endsWith('.fontSize') ? Math.round(Number(value) * scale * (key.startsWith('terminal.') ? pinched : 1)) : value]));
 }
@@ -155,7 +174,14 @@ export class PhoneDefaults {
 	}
 
 	keepLast(): void {
-		if (this.active && this.registry.getRegisteredDefaultConfigurations().at(-1) !== this.entry) {
+		if (this.registry.getRegisteredDefaultConfigurations().at(-1) !== this.entry) {
+			this.announce();
+		}
+	}
+
+	/** يسجّلها من جديد: بتغيّرها تعيد أجزاءُ المنضدة قراءةَ حجم نصّها [T410]. */
+	announce(): void {
+		if (this.active) {
 			this.registry.deltaConfiguration({ removedDefaults: [this.entry], addedDefaults: [this.entry] });
 		}
 	}

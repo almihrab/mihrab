@@ -349,6 +349,9 @@ emulator = pathlib.Path(ROOT, "tests", "android", "emulator.sh").read_text(encod
 cut = emulator.find("airplane-mode enable")
 report("ok(after.every(other)," in smoke and "const same = (v, i) => Math.abs(v - before[i]) < 0.5;" in smoke and "ok((await read(same)).every(same)," in smoke,
        "المُجرِّبُ يقيس تغيّرَ الخطّ وعودةَ الخطّ")
+report('[false, ".mihrab-phone-nav .label"], [false, ".part.titlebar .command-center .search-label"]];' in smoke and "ok(large, `" in smoke
+       and "evaluate(\"['.part.statusbar', " in smoke and "every((v, i) => v > [15, 15, 13][i])" in smoke, "ومعه نصَّ الواجهة، والتطبيقُ مفتوحٌ وحين يُفتح")
+report('  } finally {\n    if (scale) adb(["shell", "settings", ' in smoke.replace("\r\n", "\n"), "ويعيد خطَّ الجهاز إلى ما كان وإن فشلت التجربة")
 report("const closed = !shown();" in smoke and re.search(r"ok\(closed && await happens\([^\n]*ولمسةٌ على الطرفيّة", smoke), "لمسةُ الطرفيّة تُقاس ولوحةُ المفاتيح مغلقةٌ قبلها")
 report("ok(written && await backCloses()," in smoke and re.search(r"return open && await happens\([^\n]*!await commands\(\)\) && front\(\);", smoke),
        "وزرَّ الرجوع في الصفحة التي تُفتح بعد سقوط الخادم: لا يعمل فيها إلّا بالقناة")

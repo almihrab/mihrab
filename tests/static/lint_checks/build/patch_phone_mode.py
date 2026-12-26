@@ -19,6 +19,7 @@ from lint_checks._framework import M, ROOT, _read, check
 _MAIN = "src/vs/workbench/workbench.web.main.ts"
 _HTML = "src/vs/code/browser/workbench/workbench.html"
 _MENU = "src/vs/base/browser/ui/contextview/contextview.ts"
+_MENU_FONT = "src/vs/base/browser/ui/menu/menu.ts"
 _PART = "src/vs/workbench/browser/parts/editor/editorPart.ts"
 _SNAP = "tests/apply/snapshot/"
 _SCM = "src/vs/workbench/contrib/scm/browser/scmViewPane.ts"
@@ -117,6 +118,8 @@ _EDITS = {
         (r"(?<=\t\t\tdetailMessage = )await deleteDetail\(\)(?=;\n)", "deleteDetail", "حوارُ فشل سلّة المهملات لا ينتظر نصَّه [T733]"),
         (r"(?<=stats, true), false, false, accessor\.get\(IFileService\)(?=\);)", "", "«نقل إلى سلّة المهملات» لا يعرف أحجامَ الملفّات [T733]"),
         (r"(?<=stats, false), false, false, accessor\.get\(IFileService\)(?=\);)", "", "«حذف» لا يعرف أحجامَ الملفّات [T733]"))),
+    _MENU_FONT: (".monaco-menu {\n\tfont-size: 13px;", (
+        (r"(?<=\n\.monaco-menu \{\n\tfont-size: )calc\(13px \* var\(--mihrab-text-scale, 1\)\)(?=;)", "13px", "القوائمُ لا تتبع خطَّ النظام [T410]"),)),
 }
 
 

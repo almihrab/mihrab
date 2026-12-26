@@ -80,7 +80,7 @@ const PROJECTS = "files/home/projects", KEPT = `${PROJECTS}/.smoke-kept`, KEEPER
   adb(["forward", `tcp:${port}`, `localabstract:webview_devtools_remote_${pid}`]);
   adb(["forward", `tcp:${door}`, `tcp:${PORT}`]);
   const pages = async () => (await fetch(`http://127.0.0.1:${port}/json/list`).then(r => r.json())).filter(t => t.type === "page" && t.url.startsWith(`http://127.0.0.1:${PORT}/`));
-  let cdp, at;
+  let cdp, at, scale;
   const attach = async page => {
     cdp?.close();
     cdp = new CDP(page.webSocketDebuggerUrl);
@@ -328,7 +328,7 @@ const PROJECTS = "files/home/projects", KEPT = `${PROJECTS}/.smoke-kept`, KEEPER
     if (isEmulator) {
       // كلٌّ وهو ظاهر: ما خلف غيره لا يُرسم حتّى يظهر.
       const size = sel => cdp.evaluate(`parseFloat(getComputedStyle(document.querySelector('${sel}')).fontSize)`);
-      const places = [[true, ".terminal-wrapper.active .xterm-rows"], [false, ".editor-instance .view-line"]];
+      const places = [[true, ".terminal-wrapper.active .xterm-rows"], [false, ".editor-instance .view-line"], [false, ".mihrab-phone-nav .label"], [false, ".part.titlebar .command-center .search-label"]];
       const read = async (wanted = () => true) => {
         const got = [];
         for (const [open, sel] of places) {
@@ -343,7 +343,7 @@ const PROJECTS = "files/home/projects", KEPT = `${PROJECTS}/.smoke-kept`, KEEPER
       try {
         adb(["shell", "settings", "put", "system", "font_scale", Number(was) > 1.2 ? "1.0" : "1.3"]);
         after = await read(other);
-        ok(after.every(other), `خطُّ الطرفيّة والمحرّر يتبع خطَّ النظام (${before} ⇐ ${after})`);
+        ok(after.every(other), `خطُّ الطرفيّة والمحرّر ونصُّ الواجهة [T410] يتبع خطَّ النظام (${before} ⇐ ${after})`);
       } finally { adb(["shell", "settings", ...(was === "null" ? ["delete", "system", "font_scale"] : ["put", "system", "font_scale", was])]); }
       const same = (v, i) => Math.abs(v - before[i]) < 0.5;
       ok((await read(same)).every(same), "ويعود معه"); // وما يُلمس بعده لا يتحرّك
@@ -664,6 +664,9 @@ s.listen(0, "127.0.0.1", () => spawn("git", ["ls-remote", "http://127.0.0.1:" + 
     if (warned) adb(["shell", "input", "tap", String((+leave[1] + +leave[3]) / 2), String((+leave[2] + +leave[4]) / 2)]);
     ok(warned && await happens("فتحُ المجلّد", inFolder, 90000), "السؤالُ قبل ترك الصفحة بالعربيّة، ومن تركها فُتح المجلّد");
     await sleep(3000);
+    // [T410] ويُفتح والخطُّ مكبَّر: المنبعُ يعيد حجمَ النصّ في الإقلاع، وما يتغيّر والتطبيقُ مفتوحٌ لا يكشف ذلك.
+    scale = isEmulator && adb(["shell", "settings", "get", "system", "font_scale"]).trim();
+    if (scale) adb(["shell", "settings", "put", "system", "font_scale", "1.3"]);
     adb(["shell", "am", "force-stop", APP]);
     adb(["shell", "am", "start", "-n", ACTIVITY]);
     const next = await until("فتحُ التطبيق من جديد", () => {
@@ -673,7 +676,13 @@ s.listen(0, "127.0.0.1", () => spawn("git", ["ls-remote", "http://127.0.0.1:" + 
     adb(["forward", `tcp:${port}`, `localabstract:webview_devtools_remote_${next}`]);
     await editor("المنضدةُ بعد الإنهاء", 120000);
     ok(await happens("المجلّدُ بعد الإنهاء", inFolder, 30000), "أُنهي التطبيقُ وفُتح: عاد إلى المجلّد الذي كان مفتوحًا");
+    if (scale) {
+      let sizes;
+      const large = await happens("النصُّ المكبَّر", async () => (sizes = await cdp.evaluate("['.part.statusbar', '.part.titlebar .command-center .search-label', '.mihrab-phone-nav .label'].map(s => parseFloat(getComputedStyle(document.querySelector(s)).fontSize))")).every((v, i) => v > [15, 15, 13][i]));
+      ok(large, `ومن خطُّ نظامه مكبَّرٌ فُتح له بنصٍّ مكبَّر (${sizes})`);
+    }
   } finally {
+    if (scale) adb(["shell", "settings", ...(scale === "null" ? ["delete", "system", "font_scale"] : ["put", "system", "font_scale", scale])]);
     inApp(`rm -f ${KEPT} ${PROJECTS}/${loop} ${PROJECTS}/${broken} ${PROJECTS}/loop-${pid}.py; rm -rf ${fresh} files/home/smoke-${pid}.js.d`);
     inApp(`rm -rf ${PROJECTS}/0-git-${pid} ${PROJECTS}/0-a-git-${pid} ${PROJECTS}/tools-${pid} files/home/tools-${pid}.txt ${KEEPER} files/home/secret-${pid}.txt files/home/remote-${pid}.git`);
     if (SHOT) writeFileSync(SHOT, adb(["exec-out", "screencap", "-p"], { binary: true, allowFail: true }) ?? "");

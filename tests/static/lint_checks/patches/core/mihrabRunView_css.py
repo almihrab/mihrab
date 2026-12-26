@@ -31,7 +31,7 @@ def _run_sheet():
         ("الناتجُ أو شريطُه يغطّي عمودَ التنقّل والهاتفُ بالعرض [T409]", ".monaco-workbench > .mihrab-run-output { left: 0; right: var(--mihrab-phone-right, 0px);"),
         ("شريطُ الناتج يغطّي عمودَ التنقّل والهاتفُ بالعرض [T409]", ".monaco-workbench > .mihrab-run-strip { left: 0; right: var(--mihrab-phone-right, 0px);"),
         ("أيقونةُ الزرّ لا تُرى على لونه", ".mihrab-run-button .codicon[class] { color: inherit;"),
-        ("السطورُ الصغيرةُ لا تُقرأ", ".mihrab-run-output .detail, .mihrab-run-strip .line { font-size: 13px; color: color-mix(in srgb, var(--vscode-foreground) 90%, transparent); }"),
+        ("السطورُ الصغيرةُ لا تُقرأ", ".mihrab-run-output .detail, .mihrab-run-strip .line { font-size: calc(13px * var(--mihrab-text-scale, 1)); color: color-mix(in srgb, var(--vscode-foreground) 90%, transparent); }"),
         ("موضعُ الخطأ لا يُقرأ", "white-space: nowrap; color: var(--vscode-foreground); }"),
         ("سطرُ الخطأ بلا لون، أو لونُه يطمس شيفرتَه", ".monaco-editor .mihrab-run-error-line { background: color-mix(in srgb, var(--vscode-errorForeground) 8%, transparent); }"),
         ("رقمُ سطر الخطأ كغيره", ".monaco-editor .margin .line-numbers.mihrab-run-error-number { color: var(--vscode-errorForeground);"),

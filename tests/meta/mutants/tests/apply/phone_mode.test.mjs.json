@@ -1180,6 +1180,46 @@
     "why": "[T409] هاتفٌ صغيرٌ بالعرض يبقى بشريطٍ في أسفله."
   },
   {
+    "id": "t410-announce-nothing",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "\tannounce(): void {\n\t\tif (this.active) {\n",
+    "new": "\tannounce(): void {\n\t\tif (false) {\n",
+    "expect": "من أعاد المنبعُ حجمَ نصّه",
+    "why": "[T410] لا تعلم الأجزاءُ أنّ حجمَها تغيّر."
+  },
+  {
+    "id": "t410-large-at-limit",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "return fontScale > FONT_SCALE_MAX;",
+    "new": "return fontScale >= FONT_SCALE_MAX;",
+    "expect": "نصُّ الواجهة يتبع",
+    "why": "[T410] أسماءُ التنقّل تغيب عند 1.3 وهي تسعها."
+  },
+  {
+    "id": "t410-scale-unbounded",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "return Math.min(FONT_SCALE_MAX, Math.max(FONT_SCALE_MIN, fontScale));",
+    "new": "return fontScale;",
+    "expect": "نصُّ الواجهة يتبع",
+    "why": "[T410] خطٌّ بضعفين يُخرج النصَّ من أماكنه."
+  },
+  {
+    "id": "t410-sidebar-static",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "\t'workbench.sideBar.experimental.fontSize': 13,\n",
+    "new": "",
+    "expect": "الافتراضاتُ المعتمدة",
+    "why": "[T410] صفوفُ المستكشف لا تكبر."
+  },
+  {
     "id": "t733-size-edge",
     "guardFile": "tests/apply/phone_mode.test.mjs",
     "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
@@ -1210,6 +1250,36 @@
     "why": "[T733] تعذّرُ قراءة الحجم يغيّر وعدَ المنبع."
   },
   {
+    "id": "t410-dialog-fixed",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhoneNav.css",
+    "old": ".mihrab-phone .monaco-dialog-box,\n",
+    "new": "",
+    "expect": "نصُّ الواجهة يتبع",
+    "why": "[T410] نصُّ الحوار لا يكبر."
+  },
+  {
+    "id": "t410-label-clipped",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhoneNav.css",
+    "old": ".mihrab-large-text .mihrab-phone-nav .label {\n\tdisplay: none;\n}\n",
+    "new": "",
+    "expect": "نصُّ الواجهة يتبع",
+    "why": "[T410] أسماءُ التنقّل مقصوصةٌ بخطٍّ كبير."
+  },
+  {
+    "id": "t410-titles-fixed",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhoneNav.css",
+    "old": "calc(12px * var(--mihrab-text-scale, 1)) !important;\n}\n\n.mihrab-phone .part.titlebar",
+    "new": "calc(12px * var(--mihrab-text-scale, 1));\n}\n\n.mihrab-phone .part.titlebar",
+    "expect": "نصُّ الواجهة يتبع",
+    "why": "[T410] المنبعُ يغلب بمحدّدٍ أخصّ، فيبقى عنوانُ الشريط الجانبيّ صغيرًا."
+  },
+  {
     "id": "t407-jumps",
     "guardFile": "tests/apply/phone_mode.test.mjs",
     "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
@@ -1238,5 +1308,15 @@
     "new": "true",
     "expect": "بنسبة ما بين الإصبعين",
     "why": "[T407] إصبعان يسحبان يغيّران الخطّ."
+  },
+  {
+    "id": "t410-strip-fixed",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabSelectionStrip.css",
+    "old": "\tfont-size: calc(14px * var(--mihrab-text-scale, 1));\n\twhite-space: nowrap;",
+    "new": "\tfont-size: 14px;\n\twhite-space: nowrap;",
+    "expect": "نصُّ الواجهة يتبع",
+    "why": "[T410] شريطُ التحديد لا يتبع خطَّ النظام."
   }
 ]

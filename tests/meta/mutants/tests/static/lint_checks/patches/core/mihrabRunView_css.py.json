@@ -44,8 +44,8 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_css.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_css",
     "file": "patches/core/mihrabRunView.css",
-    "old": "font-size: 13px;\n\tcolor: color-mix(in srgb, var(--vscode-foreground) 90%, transparent)",
-    "new": "font-size: 13px;\n\tcolor: var(--vscode-descriptionForeground)",
+    "old": "font-size: calc(13px * var(--mihrab-text-scale, 1));\n\tcolor: color-mix(in srgb, var(--vscode-foreground) 90%, transparent)",
+    "new": "font-size: calc(13px * var(--mihrab-text-scale, 1));\n\tcolor: var(--vscode-descriptionForeground)",
     "expect": "السطورُ الصغيرةُ",
     "why": "[T365] تباينُ المدّة والسطر الأخير دون 4.5."
   },

@@ -151,7 +151,7 @@
 }
 
 :is(.mihrab-run-output, .mihrab-run-strip) .state {
-	font-size: 15px;
+	font-size: calc(15px * var(--mihrab-text-scale, 1));
 	font-weight: 600;
 }
 
@@ -163,7 +163,7 @@
 /* لا descriptionForeground: تباينُه في السمتين دون 4.5، وهذا نصٌّ صغير. */
 .mihrab-run-output .detail,
 .mihrab-run-strip .line {
-	font-size: 13px;
+	font-size: calc(13px * var(--mihrab-text-scale, 1));
 	color: color-mix(in srgb, var(--vscode-foreground) 90%, transparent);
 }
 
@@ -197,7 +197,7 @@
 	background: color-mix(in srgb, var(--vscode-errorForeground) 10%, transparent);
 	color: inherit;
 	font: inherit;
-	font-size: 13px;
+	font-size: calc(13px * var(--mihrab-text-scale, 1));
 	text-align: start;
 }
 

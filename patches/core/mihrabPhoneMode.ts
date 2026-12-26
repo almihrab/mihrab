@@ -8,10 +8,11 @@
 import './media/mihrabPhone.css';
 import { mainWindow } from '../../base/browser/window.js';
 import { RunOnceScheduler } from '../../base/common/async.js';
-import { FONT } from '../../base/common/font.js';
+import { FONT, getFontSize, updateDefaultSize } from '../../base/common/font.js';
 import { Disposable } from '../../base/common/lifecycle.js';
 import { isMobile } from '../../base/common/platform.js';
 import { EditorZoom } from '../../editor/common/config/editorZoom.js';
+import { IConfigurationService } from '../../platform/configuration/common/configuration.js';
 import { Extensions, IConfigurationRegistry } from '../../platform/configuration/common/configurationRegistry.js';
 import { IContextKey, IContextKeyService, RawContextKey } from '../../platform/contextkey/common/contextkey.js';
 import { Registry } from '../../platform/registry/common/platform.js';
@@ -20,12 +21,15 @@ import { EditorCloseContext } from '../common/editor.js';
 import { EditorInput } from '../common/editor/editorInput.js';
 import { IEditorService } from '../services/editor/common/editorService.js';
 import { IWorkbenchLayoutService, Parts } from '../services/layout/browser/layoutService.js';
-import { isPhone, PHONE_CLASS, PHONE_CONTEXT, PHONE_ROWS_CLASS, PhoneDefaults, PhoneNotificationRow, wirePhoneBack, wirePhonePanels } from './mihrabPhone.js';
+import { isLargeText, isPhone, LARGE_TEXT_CLASS, PHONE_CLASS, PHONE_CONTEXT, PHONE_ROWS_CLASS, PhoneDefaults, PhoneNotificationRow, TEXT_SCALE_VARIABLE, textScale, wirePhoneBack, wirePhonePanels } from './mihrabPhone.js';
 import { phoneAtStartup } from './mihrabPhoneRows.js';
 import { IMihrabShellService } from './mihrabPhoneShell.js';
 import { storedZoom, ZOOM_KEY, zoomScale } from './mihrabPinch.js';
 import { BackRank } from './mihrabShell.js';
 import { onDidChangeNotificationRowHeight, setNotificationRowHeight } from './parts/notifications/notificationsViewer.js';
+
+/** حجمُ خطّ الواجهة في المنبع. لا يقرأ منه إلّا ما كتبه المستخدم، فلا ينفعه افتراضٌ في ‏PHONE_DEFAULTS. */
+const TEXT_SIZE = 'workbench.experimental.fontSize', TEXT_SIZE_VARIABLE = '--vscode-workbench-font-size', TEXT_SIZE_DEFAULT = 13;
 
 export const MihrabPhoneContext = new RawContextKey<boolean>(PHONE_CONTEXT, false, true);
 
@@ -50,7 +54,8 @@ export class MihrabPhoneMode extends Disposable implements IWorkbenchContributio
 		@IWorkbenchLayoutService private readonly layoutService: IWorkbenchLayoutService,
 		@IContextKeyService contextKeyService: IContextKeyService,
 		@IEditorService editorService: IEditorService,
-		@IMihrabShellService shell: IMihrabShellService,
+		@IMihrabShellService private readonly shell: IMihrabShellService,
+		@IConfigurationService private readonly configurationService: IConfigurationService,
 	) {
 		super();
 		const registry = Registry.as<IConfigurationRegistry>(Extensions.Configuration);
@@ -67,9 +72,18 @@ export class MihrabPhoneMode extends Disposable implements IWorkbenchContributio
 		}));
 		// صفوفُ المستكشف ورؤوسُ اللوحات 44 [T401]: تُقرَّر عند الإقلاع ولا تُنزع (‏PHONE_ROW_HEIGHT في mihrabPhone.ts).
 		layoutService.mainContainer.classList.toggle(PHONE_ROWS_CLASS, phoneAtStartup());
+		this._register(configurationService.onDidChangeConfiguration(e => {
+			if (e.affectsConfiguration(TEXT_SIZE)) {
+				this.scaleText(); // ومن كتب حجمًا فهو كما كتبه
+			}
+		}));
 		// ما كُبِّر بإصبعين [T407] يبقى بعد إعادة الفتح، على هذا الجهاز وحدَه. ومن أيّ بابٍ تغيّر: أوامرُ التكبير في المنبع كذلك.
 		EditorZoom.setZoomLevel(storedZoom(mainWindow.localStorage.getItem(ZOOM_KEY)));
-		const fonts = () => this.defaults.setFontScale(shell.fontScale, zoomScale(EditorZoom.getZoomLevel()));
+		// حجمُ النصّ قبل الافتراضات: بتغيّرها تعيد الأجزاءُ قراءةَ حجمها.
+		const fonts = () => {
+			this.scaleText();
+			this.defaults.setFontScale(shell.fontScale, zoomScale(EditorZoom.getZoomLevel()));
+		};
 		fonts();
 		this._register(shell.onDidChangeFontScale(fonts));
 		const zoomed = this._register(new RunOnceScheduler(() => { mainWindow.localStorage.setItem(ZOOM_KEY, String(EditorZoom.getZoomLevel())); fonts(); }, 200));
@@ -99,12 +113,26 @@ export class MihrabPhoneMode extends Disposable implements IWorkbenchContributio
 		// ولا يُنزَع الوضعُ عند التخلّص: المنضدةُ تتخلّص من مساهماتها قبل إعادة التحميل والصفحةُ ما زالت ظاهرة، فيقفز شكلُها.
 	}
 
+	/** نصُّ الواجهة يتبع خطَّ النظام [T410]، على الهاتف وحدَه. */
+	private scaleText(): void {
+		const { mainContainer } = this.layoutService, scale = this.phone ? textScale(this.shell.fontScale) : 1;
+		const size = getFontSize(this.configurationService, TEXT_SIZE, TEXT_SIZE_DEFAULT * scale), lost = FONT.defaultSize !== size;
+		updateDefaultSize(size);
+		mainContainer.style.setProperty(TEXT_SIZE_VARIABLE, `${size}px`);
+		mainContainer.style.setProperty(TEXT_SCALE_VARIABLE, String(scale));
+		mainContainer.classList.toggle(LARGE_TEXT_CLASS, this.phone && isLargeText(this.shell.fontScale));
+		if (lost) {
+			this.defaults.announce(); // المنبعُ يعيد الحجمَ إلى 13 بعدنا في الإقلاع (‏workbench.ts: updateFontSize)، والأجزاءُ قرأته
+		}
+	}
+
 	private set(phone: boolean): void {
 		// ‏من هاتفٍ إلى غيره (فتحُ جهازٍ يُطوى): الشبكةُ رُتّبت وأقلُّ عرض المحرّر صفر، فيُعاد ترتيبُها بعد نزع الصنف.
 		const left = this.phone && !phone;
 		this.phone = phone;
 		this.layoutService.mainContainer.classList.toggle(PHONE_CLASS, phone);
 		this.context.set(phone);
+		this.scaleText();
 		this.defaults.set(phone);
 		this.notificationRow.set(phone);
 		if (left) {

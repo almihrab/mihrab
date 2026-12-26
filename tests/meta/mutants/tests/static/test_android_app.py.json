@@ -1730,6 +1730,46 @@
     "why": "[T409] تُقاس الأسطرُ ولوحةُ المفاتيح تصعد: قالت 13 سطرًا وهي 3، على المحاكي 2026-12-27."
   },
   {
+    "id": "t410-font-left",
+    "file": "tests/android/smoke.mjs",
+    "old": "    if (scale) adb([\"shell\", \"settings\", ...(",
+    "new": "    if (false) adb([\"shell\", \"settings\", ...(",
+    "expect": "ويعيد خطَّ الجهاز",
+    "why": "[T410] ما بعد التجربة يعمل بخطٍّ مكبَّر.",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py"
+  },
+  {
+    "id": "t410-labels-unmeasured",
+    "file": "tests/android/smoke.mjs",
+    "old": ", [false, \".mihrab-phone-nav .label\"], [false, \".part.titlebar .command-center .search-label\"]];",
+    "new": "];",
+    "expect": "ومعه نصَّ الواجهة",
+    "why": "[T410] تقول التجربةُ إنّ نصَّ الواجهة يتبع الخطَّ ولا تقيسه.",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py"
+  },
+  {
+    "id": "t410-start-own-scale",
+    "file": "tests/android/smoke.mjs",
+    "old": "evaluate(\"['.part.statusbar', '.part.titlebar",
+    "new": "evaluate(\"['.part.titlebar .command-center .search-label', '.part.titlebar",
+    "expect": "ومعه نصَّ الواجهة",
+    "why": "[T410] شريطُ الحالة وحدَه يقرأ حجمَ المنبع؛ وغيرُه يقرأ نسبتَنا، فلا يكشف حجمًا ضاع في الإقلاع.",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py"
+  },
+  {
+    "id": "t410-start-unmeasured",
+    "file": "tests/android/smoke.mjs",
+    "old": "ok(large, `",
+    "new": "ok(true, `",
+    "expect": "ومعه نصَّ الواجهة",
+    "why": "[T410] حجمٌ يضيع في الإقلاع لا تراه التجربة.",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py"
+  },
+  {
     "id": "t633-smoke-old-page",
     "guardFile": "tests/static/test_android_app.py",
     "guard": "python tests/static/test_android_app.py",

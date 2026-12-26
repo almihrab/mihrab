@@ -260,6 +260,16 @@
     "why": "[T409] المنبعُ يخطّط المنضدةَ بعرض الشاشة كلِّه."
   },
   {
+    "id": "t410-menu-fixed",
+    "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",
+    "file": "build/patch_phone_mode.py",
+    "old": "_MENU_FONT.replace(\"13px\", \"calc(13px * var(--mihrab-text-scale, 1))\")",
+    "new": "_MENU_FONT.replace(\"13px\", \"14px\")",
+    "expect": "القوائمُ لا تتبع خطَّ النظام",
+    "why": "[T410] القوائمُ لا تتبع خطَّ النظام."
+  },
+  {
     "id": "t636-pack-elsewhere",
     "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
     "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",

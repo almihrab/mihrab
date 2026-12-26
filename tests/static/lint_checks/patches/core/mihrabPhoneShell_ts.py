@@ -73,7 +73,7 @@ def _phone_shell_wiring():
     ):
         assert needle in flat, f"قناةُ التطبيق {what}"
     mode = re.sub(r"\s+", " ", _read(os.path.join(ROOT, "patches", "core", "mihrabPhoneMode.ts")))
-    assert "const fonts = () => this.defaults.setFontScale(shell.fontScale, zoomScale(EditorZoom.getZoomLevel())); fonts(); this._register(shell.onDidChangeFontScale(fonts));" in mode, (
+    assert "const fonts = () => { this.scaleText(); this.defaults.setFontScale(shell.fontScale, zoomScale(EditorZoom.getZoomLevel())); }; fonts(); this._register(shell.onDidChangeFontScale(fonts));" in mode, (
         "وضعُ الهاتف لا يتبع خطَّ النظام")
     ident = re.search(r"static readonly ID = '([^']+)'", flat).group(1)
     l2 = re.search(r"^_SHELL_ID = '\"([^\"]+)\"'$", _read(os.path.join(ROOT, "tests", "bundle", "check_injected.py")), re.M)

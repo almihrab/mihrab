@@ -9,7 +9,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = (() => { for (let d = HERE; ; d = dirname(d)) { if (statSync(join(d, 'upstream.json'), { throwIfNoEntry: false })?.isFile()) return d; if (d === dirname(d)) throw new Error(`upstream.json غير موجود فوق ${HERE}`); } })();
-const { isPhone, isSideBySide, PHONE_CLASS, PHONE_CONTEXT, PHONE_DEFAULTS, PHONE_SOURCE, PhoneDefaults, PhonePanels, wirePhoneBack, wirePhonePanels, wirePhoneDeleteUndo, deletedMessage, DELETE_UNDO_MAX_SIZE, PHONE_NOTIFICATION_ROW_HEIGHT, PhoneNotificationRow, PHONE_ROW_HEIGHT, PHONE_ROWS_CLASS, once, rowSize, wirePhoneRowMenu, ROW_MENU_SWALLOWED, PHONE_FILE_MENU, MOVE_FOLDERS_MAX, listFolders, phoneMoveTo, phonePreviousVersions, restorableBySize } = await import(pathToFileURL(join(ROOT, 'patches', 'core', 'mihrabPhone.ts')).href);
+const { isLargeText, isPhone, isSideBySide, LARGE_TEXT_CLASS, phoneDefaults, PHONE_CLASS, PHONE_CONTEXT, PHONE_DEFAULTS, PHONE_SOURCE, PhoneDefaults, PhonePanels, TEXT_SCALE_VARIABLE, textScale, wirePhoneBack, wirePhonePanels, wirePhoneDeleteUndo, deletedMessage, DELETE_UNDO_MAX_SIZE, PHONE_NOTIFICATION_ROW_HEIGHT, PhoneNotificationRow, PHONE_ROW_HEIGHT, PHONE_ROWS_CLASS, once, rowSize, wirePhoneRowMenu, ROW_MENU_SWALLOWED, PHONE_FILE_MENU, MOVE_FOLDERS_MAX, listFolders, phoneMoveTo, phonePreviousVersions, restorableBySize } = await import(pathToFileURL(join(ROOT, 'patches', 'core', 'mihrabPhone.ts')).href);
 const { BackActions, BackRank } = await import(pathToFileURL(join(ROOT, 'patches', 'core', 'mihrabShell.ts')).href);
 const { Pinch, PINCH_SLOP, storedZoom, ZOOM_MAX, ZOOM_MIN, zoomScale } = await import(pathToFileURL(join(ROOT, 'patches', 'core', 'mihrabPinch.ts')).href);
 
@@ -98,7 +98,17 @@ test('خارجَ الوضع لا يمسّ السجلَّ', () => {
 	const { registry, phone } = setup();
 	phone.set(false);
 	phone.keepLast();
+	phone.announce();
 	assert.equal(registry.events, 0);
+});
+
+test('من أعاد المنبعُ حجمَ نصّه: تُسجَّل الافتراضاتُ ثانيةً مرّةً واحدة، وتبقى الأخيرة [T410]', () => {
+	const { registry, phone, extension } = setup();
+	phone.set(true);
+	registry.deltaConfiguration({ addedDefaults: [extension(20)] });
+	const { events } = registry, { length } = registry.list;
+	phone.announce();
+	assert.deepEqual([registry.events - events, registry.list.length, registry.value('editor.fontSize')], [1, length, 13]);
 });
 
 test('الافتراضاتُ المعتمدة وحدَها: خطُّ المحرّر 13 والطرفيّةُ بحجمه، وشاشةُ المحرّر [T362]، وشريطُ النشاط مخفيٌّ للتنقّل السفليّ [T399]، وآخرُ سطرٍ وسطرُ المؤشّر فوق زرّ التشغيل [T365]، وشاشةُ التغييرات [T367]', () =>
@@ -113,13 +123,34 @@ test('الافتراضاتُ المعتمدة وحدَها: خطُّ المحر�
 		'workbench.activityBar.location': 'hidden',
 		'editor.padding.bottom': 80, 'editor.cursorSurroundingLines': 3,
 		'workbench.view.alwaysShowHeaderActions': true, 'explorer.enableDragAndDrop': false, // إدارةُ الملفّات [T401]
+		'workbench.sideBar.experimental.fontSize': 13, 'workbench.bottomPane.experimental.fontSize': 13, 'workbench.tabs.experimental.fontSize': 13, 'workbench.statusBar.experimental.fontSize': 12,
 	}));
 
 test('ولا يُخفي الوضعُ ما لم يظهر بديلُه بعد: شريطُ الحالة ومركزُ الأوامر [T362]، وشريطُ النشاط يُخفى وحدَه لأنّ التنقّلَ السفليّ بديلُه [T399]', () => {
-	const hiding = Object.keys(PHONE_DEFAULTS).filter(k => /^(workbench\.statusBar\.|window\.commandCenter)/.test(k));
+	const hiding = Object.keys(PHONE_DEFAULTS).filter(k => k !== 'workbench.statusBar.experimental.fontSize' && /^(workbench\.statusBar\.|window\.commandCenter)/.test(k));
 	assert.deepEqual(hiding, [], 'مفتاحٌ يخفي جزءًا قبل بديله');
 	const activity = Object.entries(PHONE_DEFAULTS).filter(([k]) => /^workbench\.activityBar\./.test(k));
 	assert.deepEqual(activity, [['workbench.activityBar.location', 'hidden']], 'شريطُ النشاط يُغيَّر بغير إخفائه للتنقّل السفليّ');
+});
+
+test('نصُّ الواجهة يتبع خطَّ النظام بين 0.85 و1.3، وفوقه تغيب أسماءُ التنقّل [T410]', () => {
+	assert.deepEqual([0.5, 1, 1.15, 1.3, 2].map(textScale), [0.85, 1, 1.15, 1.3, 1.3]);
+	assert.deepEqual([1, 1.3, 1.31, 2].map(isLargeText), [false, false, true, true]);
+	const big = phoneDefaults(2);
+	assert.deepEqual(['sideBar', 'bottomPane', 'tabs', 'statusBar'].map(part => big[`workbench.${part}.experimental.fontSize`]), [17, 17, 17, 16], 'أجزاءُ المنضدة لا تعيد قراءةَ حجمها');
+	const css = name => readFileSync(join(ROOT, 'patches', 'core', name), 'utf8');
+	// كلُّ نصٍّ في أوراقنا يُضرب، وما بقي بمقاسٍ ثابتٍ أيقونات.
+	for (const name of ['mihrabPhoneNav.css', 'mihrabKeyRow.css', 'mihrabSelectionStrip.css', 'mihrabSuggestStrip.css', 'mihrabRunView.css', 'mihrabCommitBar.css']) {
+		for (const [rule, selector] of css(name).matchAll(/([^{}]*)\{[^{}]*font-size: \d+px;/g)) {
+			assert.match(selector, /codicon|action-label/, `نصٌّ بحجمٍ ثابتٍ في ${name}: ${rule.trim().slice(0, 90)}`);
+		}
+	}
+	assert.ok(css('mihrabRunView.css').includes(`* var(${TEXT_SCALE_VARIABLE}, 1))`));
+	assert.match(css('mihrabPhoneNav.css'), new RegExp(`\\.${LARGE_TEXT_CLASS} \\.mihrab-phone-nav \\.label \\{\\s*display: none;`), 'اسمٌ مقصوصٌ تحت أيقونته');
+	for (const [px, parts] of [[12, ['.part.banner', '.title-label h2', '.dialog-buttons .monaco-button']], [13, ['.search-label', '.label-container', '.context-view.fixed', '.notification-list-item', '.monaco-dialog-box', '.dialog-message']]]) {
+		const [, selectors] = css('mihrabPhoneNav.css').match(new RegExp(`((?:\\.mihrab-phone [^{},]*,\\s*)*\\.mihrab-phone [^{},]*)\\{\\s*font-size: calc\\(${px}px \\* var\\(${TEXT_SCALE_VARIABLE}, 1\\)\\) !important;`)) ?? [];
+		assert.deepEqual(parts.filter(part => !selectors?.split(',').some(selector => selector.trim().endsWith(part))), [], 'نصٌّ في المنبع لا يتبع خطَّ النظام');
+	}
 });
 
 test('ومصدرُها في صفحة الإعدادات «وضع الهاتف»', () => {

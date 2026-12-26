@@ -117,6 +117,7 @@ _LAYOUT_PLATFORM = "isWeb, isIOS }"
 _CHAT_HIDDEN = "if (isWeb && !this.environmentService.remoteAuthority) {"
 _GRID_LAYOUT = "this.workbenchGrid.layout(this._mainContainerDimension.width, this._mainContainerDimension.height);"
 _MENU_RESIZE = "this.delegate!.canRelayout === false && !("
+_MENU_FONT = ".monaco-menu {\n\tfont-size: 13px;"
 _SCM_IMPORT = "import { asCSSUrl } from '../../../../base/browser/cssValue.js';\n"
 _SCM_ROW = "FONT.sidebarSize28 + 8;\n\t\t} else {\n\t\t\treturn "
 _VIEWPORT = "width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no"
@@ -264,6 +265,12 @@ FILES = [
         "src/vs/base/browser/ui/contextview/contextview.ts",
         "platform.isMobile",
         [(_MENU_RESIZE + "platform.isIOS && ", _MENU_RESIZE + "(platform.isIOS || platform.isMobile) && ", 1)],
+    ),
+    (
+        # القائمةُ في ‏shadow DOM: لا تبلغها أوراقُنا، ويبلغها المتغيّر. وبلا وضع الهاتف واحد [T410]
+        "src/vs/base/browser/ui/menu/menu.ts",
+        "--mihrab-text-scale",
+        [(_MENU_FONT, _MENU_FONT.replace("13px", "calc(13px * var(--mihrab-text-scale, 1))"), 1)],
     ),
 ]
 

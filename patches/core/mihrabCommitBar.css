@@ -14,7 +14,7 @@
 	border-top: 1px solid var(--vscode-widget-border, var(--vscode-contrastBorder, color-mix(in srgb, currentColor 20%, transparent)));
 	background: var(--vscode-sideBar-background, var(--vscode-editor-background));
 	color: var(--vscode-foreground);
-	font-size: 15px;
+	font-size: calc(15px * var(--mihrab-text-scale, 1));
 	-webkit-tap-highlight-color: transparent;
 }
 

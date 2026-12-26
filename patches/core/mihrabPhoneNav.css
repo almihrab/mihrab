@@ -33,7 +33,7 @@
 	background: none;
 	color: var(--vscode-descriptionForeground);
 	font: inherit;
-	font-size: 12px;
+	font-size: calc(12px * var(--mihrab-text-scale, 1));
 	line-height: 1.4;
 	-webkit-tap-highlight-color: transparent;
 }
@@ -82,6 +82,15 @@
 	stroke: none;
 }
 
+/* من كبّر خطَّ النظام فوق 1.3 [T410]: كلمةٌ بهذا الحجم لا يسعها خُمسُ الشاشة، فتبقى الأيقونةُ أكبر. والاسمُ لقارئ الشاشة (‏aria-label). */
+.mihrab-large-text .mihrab-phone-nav .label {
+	display: none;
+}
+
+.mihrab-large-text .mihrab-phone-nav .icon .codicon {
+	font-size: 28px;
+}
+
 /* ---- بالعرض [T409]: عمودٌ عن اليمين، والتسمياتُ لقارئ الشاشة وحدَه (‏aria-label). ---- */
 
 .monaco-workbench > .mihrab-phone-nav.side {
@@ -120,4 +129,21 @@
 
 .mihrab-phone > :is(.notifications-toasts, .notifications-center) {
 	margin-right: var(--mihrab-phone-right, 0px);
+}
+
+/* القوائمُ والإشعاراتُ والحوارُ والعناوينُ أحجامُها ثابتةٌ في المنبع [T410]، وبعضُها بمحدّدٍ أخصَّ من هذا. وصفوفُ لوحة الأوامر ارتفاعُها ثابتٌ
+   في شيفرته، فلا يكبر نصُّها وحدَه. */
+.mihrab-phone .part.banner,
+.mihrab-phone .part > .title > .title-label h2,
+.mihrab-phone .monaco-dialog-box .dialog-buttons .monaco-button {
+	font-size: calc(12px * var(--mihrab-text-scale, 1)) !important;
+}
+
+.mihrab-phone .part.titlebar .command-center .search-label,
+.mihrab-phone .part.editor .editor-group-container > .title .label-container,
+.mihrab-phone .context-view.fixed,
+.mihrab-phone .notifications-list-container .notification-list-item,
+.mihrab-phone .monaco-dialog-box,
+.mihrab-phone .monaco-dialog-box .dialog-message {
+	font-size: calc(13px * var(--mihrab-text-scale, 1)) !important;
 }

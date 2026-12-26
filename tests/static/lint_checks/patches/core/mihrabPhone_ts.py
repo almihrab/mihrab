@@ -31,6 +31,7 @@ _REGISTRIES = (
     _SNAP + "src/vs/editor/common/config/editorConfigurationSchema.ts",
     _SNAP + "src/vs/workbench/contrib/scm/browser/scm.contribution.ts",
     _SNAP + "extensions/git/package.json",  # إعداداتُ شاشة التغييرات [T367]
+    _SNAP + "vscodium/linux.patch",  # أحجامُ خطّ الأجزاء تضيفها VSCodium لا مايكروسوفت [T410]، وما يُبنى للهاتف من نسخة لينكس
 )
 _CONSTANTS = (
     _SNAP + "src/vs/workbench/services/layout/browser/layoutService.ts",
@@ -184,7 +185,7 @@ def setting_registered(registries, constants, key):
     """أيسجّل أحدُ ملفّات التسجيل المفتاحَ (‏'key': {، وفي package.json بمزدوجتين) أو ثابتًا يساويه (‏[Ns.NAME]: {)؟"""
     names = [n for c in constants for n in re.findall(r"^\s*(\w+) = '" + re.escape(key) + r"',?$", c, re.M)]
     for r in registries:
-        if re.search(r"^\s*(['\"])" + re.escape(key) + r"\1: \{", r, re.M):
+        if re.search(r"^\+?\s*(['\"])" + re.escape(key) + r"\1: \{", r, re.M):
             return True
         if any(re.search(r"^\s*\[\w+\." + re.escape(n) + r"\]: \{", r, re.M) for n in names):
             return True

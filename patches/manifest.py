@@ -248,6 +248,7 @@ APPLY_STEPS = [
     # مرّةٍ على الهاتف في ‏layout.ts، وهو في نسخة سطح المكتب بلا أثر: لا أحدَ يحجز فيها، وليست هاتفًا.
     # وشريطُ الاقتراحات [T408]: ما في نافذة المنبع فوق صفّ المفاتيح، ومنطقُه في `tests/apply/phone_suggest.test.mjs`.
     # وشريطُ التحديد [T398] ومقبضاه [T406]: النسخُ واللصقُ والتحديدُ بأزرارٍ وبالسحب، ومنطقُه في `tests/apply/phone_selection.test.mjs`.
+    # ونصُّ الواجهة يتبع خطَّ النظام [T410]: حجمُ القوائم في ‏menu.ts متغيّرٌ لا يعطيه إلّا الهاتف.
     # وتشغيلُ الملفّ وناتجُه [T365] في ‏contrib/mihrabRun، ومنطقُه في `tests/apply/phone_run.test.mjs`،
     # وقراءةُ الخطأ من ناتجه [T403] في `tests/apply/phone_trace.test.mjs`.
     # وتصديرُ المشروع [T402] في ‏contrib/mihrabExport، وما يكتبه التطبيقُ في `tests/apply/phone_export.test.mjs`.

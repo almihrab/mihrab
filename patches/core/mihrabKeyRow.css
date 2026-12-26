@@ -29,7 +29,7 @@
 	background: none;
 	color: inherit;
 	font: inherit;
-	font-size: 17px;
+	font-size: calc(17px * var(--mihrab-text-scale, 1));
 	white-space: nowrap;
 	touch-action: none; /* السحبُ والتكرارُ لنا، لا لتمرير الصفحة */
 	-webkit-tap-highlight-color: transparent;
@@ -44,7 +44,7 @@
 	position: absolute;
 	top: 3px;
 	right: 6px;
-	font-size: 11px;
+	font-size: calc(11px * var(--mihrab-text-scale, 1));
 	line-height: 1;
 	color: color-mix(in srgb, var(--vscode-foreground) 85%, transparent);
 }
@@ -55,7 +55,7 @@
 
 .mihrab-key-row .key.swiped .up {
 	inset: 0;
-	font-size: 17px;
+	font-size: calc(17px * var(--mihrab-text-scale, 1));
 	line-height: 50px;
 	color: inherit;
 }
@@ -79,7 +79,7 @@
 }
 
 .mihrab-key-row .key.word {
-	font-size: 13px;
+	font-size: calc(13px * var(--mihrab-text-scale, 1));
 }
 
 .mihrab-key-row .key .codicon {

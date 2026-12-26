@@ -60,6 +60,18 @@ def _phone_mode_wiring():
     assert flat.index("onDidLayoutMainContainer(() => this.set(isPhone(") < flat.index("wirePhonePanels<"), (
         "الملءُ يسبق القياس: يُملأ الشريطُ والمحرّرُ لم يعرف الهاتفَ بعد [T364]")
     assert "this.set(false)" not in flat and "dispose()" not in flat, "وضعُ الهاتف يُنزَع عند التخلّص: تقفز الصفحةُ قبل كلّ إعادة تحميل"
+    # ‏T410: نصُّ الواجهة يتبع خطَّ النظام. النسبةُ في ‏mihrabPhone.ts؛ وهنا متى تُطبَّق وعلى ماذا.
+    for what, needle in (
+        ("تعيد الأجزاءُ قراءةَ حجمها قبل أن يتغيّر", "const fonts = () => { this.scaleText(); this.defaults.setFontScale("),
+        ("لا يقيس النصَّ حين يعرف الهاتف، أو بعد أن غيّر الافتراضات", "this.context.set(phone); this.scaleText(); this.defaults.set(phone);"),
+        ("ينسى خطَّ النظام إن كتب المستخدمُ حجمًا ثمّ حذفه", "if (e.affectsConfiguration(TEXT_SIZE)) { this.scaleText(); }"),
+        ("يكبّر نصَّ الحاسوب والشاشة الواسعة", "scale = this.phone ? textScale(this.shell.fontScale) : 1;"),
+        ("يغلب ما كتبه المستخدم", "const size = getFontSize(this.configurationService, TEXT_SIZE, TEXT_SIZE_DEFAULT * scale), lost = FONT.defaultSize !== size; updateDefaultSize(size); mainContainer.style.setProperty(TEXT_SIZE_VARIABLE, `${size}px`);"),
+        ("لا يعطي النسبةَ لأوراقنا", "mainContainer.style.setProperty(TEXT_SCALE_VARIABLE, String(scale));"),
+        ("لا يُخفي أسماءَ التنقّل المقصوصة، أو يُخفيها على شاشةٍ واسعة", "mainContainer.classList.toggle(LARGE_TEXT_CLASS, this.phone && isLargeText(this.shell.fontScale));"),
+        ("يُبقي الأجزاءَ على الحجم الذي أعاده المنبعُ في الإقلاع", "if (lost) { this.defaults.announce(); }"),
+    ):
+        assert needle in flat, f"وضعُ الهاتف {what} [T410]"
     ident = re.search(r"static readonly ID = '([^']+)'", code).group(1)
     l2 = re.search(r"^_PHONE_ID = '\"([^\"]+)\"'$", _read(os.path.join(ROOT, "tests", "bundle", "check_injected.py")), re.M)
     assert l2 and l2.group(1) == ident, f"‏L2 يبحث عن غير اسم المساهمة «{ident}»"

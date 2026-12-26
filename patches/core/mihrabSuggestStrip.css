@@ -33,7 +33,7 @@
 	background: none;
 	color: inherit;
 	font-family: ui-monospace, monospace; /* خطُّ المنضدة يقع في أندرويد على «Courier New» */
-	font-size: 14px;
+	font-size: calc(14px * var(--mihrab-text-scale, 1));
 	direction: ltr; /* اسمٌ في الشيفرة: الأيقونةُ ثمّ الاسمُ ثمّ تتمّتُه */
 	unicode-bidi: isolate;
 	-webkit-tap-highlight-color: transparent;
@@ -41,7 +41,7 @@
 
 .mihrab-suggest-strip > button > .codicon {
 	margin-right: 6px;
-	font-size: 14px;
+	font-size: calc(14px * var(--mihrab-text-scale, 1));
 	vertical-align: middle;
 }
 

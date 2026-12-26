@@ -270,6 +270,96 @@
     "why": "[T407] الحجمُ يضيع حين يُغلق التطبيق."
   },
   {
+    "id": "t410-desktop-scaled",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneMode_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneMode_ts",
+    "file": "patches/core/mihrabPhoneMode.ts",
+    "old": "this.phone ? textScale(this.shell.fontScale) : 1;",
+    "new": "textScale(this.shell.fontScale);",
+    "expect": "يكبّر نصَّ الحاسوب",
+    "why": "[T410] نصُّ اللوح والشاشة الواسعة يتغيّر."
+  },
+  {
+    "id": "t410-large-everywhere",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneMode_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneMode_ts",
+    "file": "patches/core/mihrabPhoneMode.ts",
+    "old": "LARGE_TEXT_CLASS, this.phone && isLargeText",
+    "new": "LARGE_TEXT_CLASS, isLargeText",
+    "expect": "لا يُخفي أسماءَ التنقّل",
+    "why": "[T410] الصنفُ على شاشةٍ واسعة."
+  },
+  {
+    "id": "t410-lost-at-start",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneMode_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneMode_ts",
+    "file": "patches/core/mihrabPhoneMode.ts",
+    "old": "\t\tif (lost) {\n\t\t\tthis.defaults.announce();",
+    "new": "\t\tif (false) {\n\t\t\tthis.defaults.announce();",
+    "expect": "يُبقي الأجزاءَ على الحجم",
+    "why": "[T410] التطبيقُ يفتح بنصٍّ 13 مهما كبر خطُّ النظام."
+  },
+  {
+    "id": "t410-lost-read-late",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneMode_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneMode_ts",
+    "file": "patches/core/mihrabPhoneMode.ts",
+    "old": ", lost = FONT.defaultSize !== size;\n\t\tupdateDefaultSize(size);",
+    "new": ";\n\t\tupdateDefaultSize(size);\n\t\tconst lost = FONT.defaultSize !== size;",
+    "expect": "يغلب ما كتبه",
+    "why": "[T410] يُقارَن الحجمُ بعد أن كُتب، فلا يُعرف أنّه ضاع."
+  },
+  {
+    "id": "t410-not-on-measure",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneMode_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneMode_ts",
+    "file": "patches/core/mihrabPhoneMode.ts",
+    "old": "\t\tthis.scaleText();\n\t\tthis.defaults.set(phone);",
+    "new": "\t\tthis.defaults.set(phone);",
+    "expect": "لا يقيس النصَّ",
+    "why": "[T410] يُفتح التطبيقُ بنصٍّ لا يتبع خطَّ النظام."
+  },
+  {
+    "id": "t410-overrides-user",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneMode_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneMode_ts",
+    "file": "patches/core/mihrabPhoneMode.ts",
+    "old": "const size = getFontSize(this.configurationService, TEXT_SIZE, TEXT_SIZE_DEFAULT * scale),",
+    "new": "const size = TEXT_SIZE_DEFAULT * scale,",
+    "expect": "يغلب ما كتبه",
+    "why": "[T410] حجمٌ كتبه المستخدمُ يضيع."
+  },
+  {
+    "id": "t410-parts-read-early",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneMode_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneMode_ts",
+    "file": "patches/core/mihrabPhoneMode.ts",
+    "old": "\t\t\tthis.scaleText();\n\t\t\tthis.defaults.setFontScale",
+    "new": "\t\t\tthis.defaults.setFontScale",
+    "expect": "تعيد الأجزاءُ قراءةَ",
+    "why": "[T410] من غيّر خطَّ النظام والتطبيقُ مفتوحٌ بقيت الواجهةُ على حجمها."
+  },
+  {
+    "id": "t410-sheets-fixed",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneMode_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneMode_ts",
+    "file": "patches/core/mihrabPhoneMode.ts",
+    "old": "\t\tmainContainer.style.setProperty(TEXT_SCALE_VARIABLE, String(scale));\n",
+    "new": "",
+    "expect": "لا يعطي النسبةَ",
+    "why": "[T410] المنبعُ يكبر وصفُّ المفاتيح والتنقّلُ لا يكبران."
+  },
+  {
+    "id": "t410-user-size-late",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneMode_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneMode_ts",
+    "file": "patches/core/mihrabPhoneMode.ts",
+    "old": "\t\t\t\tthis.scaleText(); // ومن كتب حجمًا فهو كما كتبه\n",
+    "new": "",
+    "expect": "إن كتب المستخدمُ حجمًا",
+    "why": "[T410] حجمٌ كتبه المستخدمُ لا يُرى حتّى يعيد الفتح."
+  },
+  {
     "id": "t689-defaults-in-contribution",
     "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneMode_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneMode_ts",
