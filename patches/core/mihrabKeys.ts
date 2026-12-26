@@ -194,6 +194,47 @@ export function strokeOf(name: string, ctrlKey: boolean): { key: string; code: s
 	return { key, code: key, keyCode, ctrlKey, bubbles: true, cancelable: true };
 }
 
+/** موضعُ مؤشّرٍ في سطر: عمودُه، ومكانُه على الشاشة. والسطرُ الملتفُّ صفوفٌ يفرّقها `y`. */
+export interface ICaretStop {
+	readonly column: number;
+	readonly x: number;
+	readonly y: number;
+}
+
+/** صفُّ المواضع كما تُرى من اليسار. وموضعان في مكانٍ واحد (حدُّ العربيّة واللاتينيّة) بترتيب النصّ، فلا يُتخطّى أحدُهما. */
+function seen(stops: readonly ICaretStop[], y: number, rtl: boolean): ICaretStop[] {
+	return stops.filter(stop => stop.y === y).sort((a, b) => a.x - b.x || (rtl ? b.column - a.column : a.column - b.column));
+}
+
+/**
+ * أين يذهب السهمُ كما يراه من يضغطه [T368]: اليمينُ إلى يمين الشاشة، ولو كان السطرُ عربيًّا فيه شيفرة، أو شيفرةً فيها تعليقٌ عربيّ. والمنبعُ
+ * يعكس السهمَ للسطر كلِّه، فيسير في الكلمة المخالفة إلى الجهة الأخرى.
+ *
+ * ⇒ عمودٌ في السطر نفسِه، أو `undefined` إن انتهى السطرُ من تلك الجهة. والمواضعُ كلُّها تُزار، ولا يعود إلى موضعٍ زاره.
+ */
+export function arrowTarget(stops: readonly ICaretStop[], column: number, right: boolean, rtl: boolean): number | undefined {
+	const here = stops.find(stop => stop.column === column);
+	if (!here) {
+		return undefined;
+	}
+	const row = seen(stops, here.y, rtl), next = row[row.indexOf(here) + (right ? 1 : -1)];
+	if (next) {
+		return next.column;
+	}
+	const rows = [...new Set(stops.map(stop => stop.y))].sort((a, b) => a - b), y = rows[rows.indexOf(here.y) + (right === rtl ? -1 : 1)];
+	return y === undefined ? undefined : entrance(stops, y, right, rtl);
+}
+
+function entrance(stops: readonly ICaretStop[], y: number, right: boolean, rtl: boolean): number {
+	return seen(stops, y, rtl).at(right ? 0 : -1)!.column;
+}
+
+/** من خرج من سطرٍ من اليمين يدخل جارَه من اليسار، وبالعكس: من أوّله إن نزل، ومن آخر صفوفه إن صعد. */
+export function arrowEntrance(stops: readonly ICaretStop[], right: boolean, rtl: boolean): number {
+	const rows = stops.map(stop => stop.y);
+	return entrance(stops, right === rtl ? Math.max(...rows) : Math.min(...rows), right, rtl);
+}
+
 const CLOSERS = ')]}', QUOTES = '"\'`';
 
 /**

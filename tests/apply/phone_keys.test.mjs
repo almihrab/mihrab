@@ -1,4 +1,4 @@
-// ‏[PHN-01 · T363] صفُّ مفاتيح الشيفرة فوق لوحة الشاشة سلوكيًّا: ما فيه، ومتى يخرج Tab من القوس، وكيف يصير السحبُ حركة، ومكانُ الشريط.
+// ‏[PHN-01 · T363] صفُّ مفاتيح الشيفرة فوق لوحة الشاشة سلوكيًّا: ما فيه، ومتى يخرج Tab من القوس، وكيف يصير السحبُ حركة، وأين يذهب السهم، ومكانُ الشريط.
 // يشغّل patches/core/mihrabKeys.ts وmihrabPhoneBar.ts أنفسَهما (بلا استيراد، فلا يلزمهما بناء):
 //   node --experimental-strip-types tests/apply/phone_keys.test.mjs
 import assert from 'node:assert/strict';
@@ -10,7 +10,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = (() => { for (let d = HERE; ; d = dirname(d)) { if (statSync(join(d, 'upstream.json'), { throwIfNoEntry: false })?.isFile()) return d; if (d === dirname(d)) throw new Error(`upstream.json غير موجود فوق ${HERE}`); } })();
 const load = name => import(pathToFileURL(join(ROOT, 'patches', 'core', name)).href);
-const { choicesLeft, chordOf, codeDigits, controlOf, firstRow, KEY_ROW_HEIGHT, MOVE_X, MOVE_Y, MovePad, secondRow, strokeOf, SWIPE_UP, swipesUp, tabLeavesPair, terminalFirstRow, terminalSecondRow } = await load('mihrabKeys.ts');
+const { arrowEntrance, arrowTarget, choicesLeft, chordOf, codeDigits, controlOf, firstRow, KEY_ROW_HEIGHT, MOVE_X, MOVE_Y, MovePad, secondRow, strokeOf, SWIPE_UP, swipesUp, tabLeavesPair, terminalFirstRow, terminalSecondRow } = await load('mihrabKeys.ts');
 const { PHONE_BAR_VARIABLE, phoneBarHeight, reservePhoneBar } = await load('mihrabPhoneBar.ts');
 const css = readFileSync(join(ROOT, 'patches', 'core', 'mihrabKeyRow.css'), 'utf8');
 const does = k => k.type ?? k.press ?? k.act;
@@ -133,6 +133,34 @@ test('Tab يخرج من القوس وعلامة التنصيص، ويُزيح ف
 	for (const at of ['|)', '    |}', 'foo|', 'foo(|a)', 's = |"نصّ"', '"a" + |"b"', 'x |= 1']) {
 		assert.equal(tabLeavesPair(...at.split('|')), false, at);
 	}
+});
+
+/** سطرٌ مرسومٌ من اليسار: أعمدتُه كما تُرى، صفًّا صفًّا. والعمودان بين قوسين في مكانٍ واحد. */
+const drawn = (...rows) => rows.flatMap((row, y) => row.flatMap((at, x) => [at].flat().map(column => ({ column, x: x * 8, y: y * 20 })))).sort((a, b) => a.column - b.column);
+const walk = (stops, column, right, rtl) => { const path = []; for (let at = column; at !== undefined && path.length <= stops.length; at = arrowTarget(stops, at, right, rtl)) { path.push(at); } return path; };
+
+test('[T368] السهمُ إلى حيث يشير في السطر المختلط، ويزور كلَّ موضعٍ مرّة', () => {
+	const comment = drawn([1, 2, 3, [4, 7], 6, 5, 8, 9]); // شيفرةٌ من اليسار فيها كلمةٌ عربيّة: أعمدتُها 4–7 معكوسة
+	const prose = drawn([10, 9, 8, [4, 7], 5, 6, 3, 2, 1]); // كلامٌ عربيٌّ فيه كلمةٌ لاتينيّة
+	const code = drawn([1, 2, 3, 4]); // شيفرةٌ كلُّها لاتينيّةٌ في محرّرٍ من اليمين
+	for (const [name, stops, rtl, first, last] of [['شيفرة', comment, false, 1, 9], ['كلام', prose, true, 10, 1], ['لاتينيّ', code, true, 1, 4]]) {
+		const x = column => stops.find(stop => stop.column === column).x, right = walk(stops, first, true, rtl);
+		assert.equal(right.at(-1), last, `${name}: لم يبلغ يمينَ السطر`);
+		assert.equal(new Set(right).size, stops.length, `${name}: موضعٌ لا يُبلَغ أو يُزار مرّتين`);
+		assert.ok(right.every((at, i) => !i || x(at) >= x(right[i - 1])), `${name}: سهمُ اليمين رجع إلى اليسار`);
+		assert.deepEqual(walk(stops, last, false, rtl), right.toReversed(), `${name}: اليسارُ لا يعود من حيث جاء اليمين`);
+	}
+	assert.equal(arrowTarget(comment, 99, true, false), undefined, 'مؤشّرٌ في غير موضع');
+});
+
+test('[T368] ومن طرف الصفّ إلى الصفّ التالي في السطر الملتفّ، ومن طرف السطر إلى جاره', () => {
+	const code = drawn([1, 2, 3], [4, 5, 6]), prose = drawn([3, 2, 1], [6, 5, 4]);
+	assert.deepEqual([arrowTarget(code, 3, true, false), arrowTarget(code, 4, false, false)], [4, 3]);
+	assert.deepEqual([arrowTarget(prose, 3, false, true), arrowTarget(prose, 4, true, true)], [4, 3], 'في العربيّة ينزل السهمُ الأيسر');
+	assert.deepEqual([arrowTarget(code, 6, true, false), arrowTarget(code, 1, false, false), arrowTarget(prose, 1, true, true), arrowTarget(prose, 6, false, true)], [undefined, undefined, undefined, undefined], 'خرج من السطر في داخله');
+	assert.deepEqual([arrowEntrance(code, true, false), arrowEntrance(code, false, false)], [1, 6], 'ينزل إلى أوّل الجار، ويصعد إلى آخره');
+	assert.deepEqual([arrowEntrance(prose, false, true), arrowEntrance(prose, true, true)], [1, 6]);
+	assert.equal(arrowEntrance(drawn([1, 2, 3, 4]), true, true), 1, 'جارٌ لاتينيٌّ في محرّرٍ من اليمين يُدخل من يساره');
 });
 
 test('السحبُ حركة: حرفٌ لكلّ خطوة، والبطيءُ لا يضيع، والميلُ لا يقفز سطرًا', () => {

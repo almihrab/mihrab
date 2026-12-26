@@ -382,6 +382,7 @@ report("ok(saved && /^[0-9a-f]{40}$/m.test(inApp(`cat ${git}/refs/heads/main " i
 report("() => tip(hub) !== before && tip(hub) === tip(git), 30000);" in smoke and 'await arrived("انشر على GitHub", "")' in smoke and 'ok(second && await arrived("دفع إيداع واحد", sent),' in smoke,
        "المُجرِّبُ يقيس أنّ زرَّ النشر ثمّ زرَّ الدفع أوصلا الإيداعَ إلى الخادم، لا أنّ الشريطَ قال ذلك")
 report('includes("Active default network: none");\n    ok(online === !cut,' in smoke and 'includes("والدفع ينتظر الشبكة"), 5000) && !tip(hub),' in smoke, "المُجرِّبُ يقيس أنّ الصفحةَ تعرف حالَ شبكة الهاتف، وأنّ الدفعَ ينتظرها")
+report("ok(new Set(rightward).size >= 5 && rightward.every((x, i) => !i || x >= rightward[i - 1]) && String(leftward) === String(rightward.toReversed())," in smoke, "المُجرِّبُ يقيس أنّ السهمين في سطرٍ مختلطٍ إلى حيث يشيران، ذهابًا وعودة")
 report("if (s.phone && !kept) ok(!await chat()," in smoke, "المُجرِّبُ يقيس أنّ المحادثةَ مغلقةٌ أوّلَ فتحٍ على الهاتف")
 report("""ok(await happens("حالةُ الامتداد", async () => (await cdp.evaluate(state)).includes('"mihrab.sessions"')),""" in smoke, "المُجرِّبُ يقيس أنّ إضافةَ محراب تعمل بمدخل الخادم [T651]")
 report("now.length === 1 && now[0].id === left" in smoke and "const left = at;" in smoke, "العودةُ إلى التطبيق تُقاس بصفحةٍ واحدةٍ هي التي تُركت")

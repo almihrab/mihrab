@@ -280,6 +280,116 @@
     "why": "[T363] القوسُ يأتي بلا زوجه."
   },
   {
+    "id": "t368-cursors-merged",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
+    "file": "patches/core/mihrabKeyRow.ts",
+    "old": "|| selections?.length !== 1",
+    "new": "",
+    "expect": "يجمع المؤشّرات",
+    "why": "[T368] مؤشّراتٌ عدّةٌ تصير واحدًا."
+  },
+  {
+    "id": "t368-end-of-file-jumps",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
+    "file": "patches/core/mihrabKeyRow.ts",
+    "old": "\t\t\tgo(lineNumber, from.column);\n",
+    "new": "",
+    "expect": "في أوّل الملفّ وآخره",
+    "why": "[T368] السهمُ في آخر الملفّ يقفز بالمؤشّر."
+  },
+  {
+    "id": "t368-inside-diacritic",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
+    "file": "patches/core/mihrabKeyRow.ts",
+    "old": "at += nextCharLength(text, at)",
+    "new": "at++",
+    "expect": "بين الحرف وحركته",
+    "why": "[T368] السهمُ يقف بين الحرف وحركته فلا يُرى له أثر."
+  },
+  {
+    "id": "t368-inside-swallowed",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
+    "file": "patches/core/mihrabKeyRow.ts",
+    "old": "\t\tif (column !== undefined) {\n\t\t\tgo(from.lineNumber, column);\n",
+    "new": "\t\tif (column !== undefined) {\n",
+    "expect": "يبتلع السهم",
+    "why": "[T368] السهمُ لا يفعل شيئًا."
+  },
+  {
+    "id": "t368-latin-taken",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
+    "file": "patches/core/mihrabKeyRow.ts",
+    "old": "!(always || containsRTL(text))",
+    "new": "false",
+    "expect": "يأخذ سهمَ ما لا عربيَّ فيه",
+    "why": "[T368] كلُّ سهمٍ في شيفرةٍ لاتينيّةٍ يقيس السطرَ كلَّه."
+  },
+  {
+    "id": "t368-leaves-from-inside",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
+    "file": "patches/core/mihrabKeyRow.ts",
+    "old": "right === rtl ? 1 : editor.getModel()!",
+    "new": "right ? 1 : editor.getModel()!",
+    "expect": "من غير طرف السطر",
+    "why": "[T368] في سطرٍ من اليسار يقفز إلى أوّله ولا ينزل."
+  },
+  {
+    "id": "t368-line-reversed",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
+    "file": "patches/core/mihrabKeyRow.ts",
+    "old": "(name === 'left' || name === 'right') && this.moveSeen(name === 'right')",
+    "new": "false",
+    "expect": "يعكس السهمَ",
+    "why": "[T368] كما كان: السهمُ يرجع في الكلمة المخالفة."
+  },
+  {
+    "id": "t368-lost-in-diacritic",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
+    "file": "patches/core/mihrabKeyRow.ts",
+    "old": "!stops?.some(stop => stop.column === from.column)",
+    "new": "!stops",
+    "expect": "بين حرفٍ وحركته",
+    "why": "[T368] بحثٌ يضع المؤشّرَ قبل الشدّة، والسهمُ يقفز إلى طرف السطر."
+  },
+  {
+    "id": "t368-opens-suggestions",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
+    "file": "patches/core/mihrabKeyRow.ts",
+    "old": "'keyboard', CursorChangeReason.Explicit, [",
+    "new": "'keyboard', CursorChangeReason.NotSet, [",
+    "expect": "يفتح الاقتراحات",
+    "why": "[T368] قائمةٌ تظهر مع كلّ سهم وتغطّي السطر."
+  },
+  {
+    "id": "t368-rows-mixed",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
+    "file": "patches/core/mihrabKeyRow.ts",
+    "old": "y: editor.getTopForPosition(lineNumber, at + 1)",
+    "new": "y: 0",
+    "expect": "الملتفّ",
+    "why": "[T368] السهمُ يقفز بين صفوف السطر الملتفّ."
+  },
+  {
+    "id": "t368-selection-wrong-end",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
+    "file": "patches/core/mihrabKeyRow.ts",
+    "old": "(ends[0].x > ends[1].x) === right ? 0 : 1",
+    "new": "right ? 1 : 0",
+    "expect": "من غير الجهة",
+    "why": "[T368] السهمُ الأيمنُ يترك المحدَّدَ العربيَّ من يساره."
+  },
+  {
     "id": "t396-ctrl-dropped-early",
     "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",

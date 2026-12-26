@@ -1410,6 +1410,16 @@
     "why": "[T367] حقلُ المنبع يعود ولا يُرى."
   },
   {
+    "id": "t368-smoke-one-way",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "tests/android/smoke.mjs",
+    "old": " && String(leftward) === String(rightward.toReversed())",
+    "new": "",
+    "expect": "السهمين في سطرٍ مختلط",
+    "why": "[T368] سهمٌ أيسرُ لا يتحرّك والتجربةُ خضراء."
+  },
+  {
     "id": "t394-back-unmeasured",
     "guardFile": "tests/static/test_android_app.py",
     "guard": "python tests/static/test_android_app.py",

@@ -150,6 +150,46 @@
     "why": "[T363] ‏Tab قبل نصٍّ يقفز إلى داخله."
   },
   {
+    "id": "t368-by-text-order",
+    "guardFile": "tests/apply/phone_keys.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
+    "file": "patches/core/mihrabKeys.ts",
+    "old": "sort((a, b) => a.x - b.x || (rtl",
+    "new": "sort((a, b) => (rtl",
+    "expect": "في السطر المختلط",
+    "why": "[T368] السهمُ بترتيب النصّ كما في المنبع."
+  },
+  {
+    "id": "t368-enters-from-same-side",
+    "guardFile": "tests/apply/phone_keys.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
+    "file": "patches/core/mihrabKeys.ts",
+    "old": ".at(right ? 0 : -1)!",
+    "new": ".at(right ? -1 : 0)!",
+    "expect": "من طرف الصفّ",
+    "why": "[T368] يخرج من اليمين فيدخل الجارَ من اليمين."
+  },
+  {
+    "id": "t368-neighbour-other-row",
+    "guardFile": "tests/apply/phone_keys.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
+    "file": "patches/core/mihrabKeys.ts",
+    "old": "right === rtl ? Math.max(...rows) : Math.min(...rows)",
+    "new": "right === rtl ? Math.min(...rows) : Math.max(...rows)",
+    "expect": "من طرف الصفّ",
+    "why": "[T368] ينزل إلى آخر صفوف الجار."
+  },
+  {
+    "id": "t368-row-left-wrong-way",
+    "guardFile": "tests/apply/phone_keys.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
+    "file": "patches/core/mihrabKeys.ts",
+    "old": "rows.indexOf(here.y) + (right === rtl ? -1 : 1)",
+    "new": "rows.indexOf(here.y) + (right ? 1 : -1)",
+    "expect": "من طرف الصفّ",
+    "why": "[T368] في سطرٍ عربيٍّ ملتفٍّ يصعد السهمُ حيث ينزل الكلام."
+  },
+  {
     "id": "t396-arabic-ctrl-dead",
     "guardFile": "tests/apply/phone_keys.test.mjs",
     "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",

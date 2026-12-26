@@ -12,11 +12,14 @@ import { disposableTimeout } from '../../base/common/async.js';
 import { Disposable, DisposableStore, IDisposable, MutableDisposable, toDisposable } from '../../base/common/lifecycle.js';
 import { observableValue } from '../../base/common/observable.js';
 import { isMobile } from '../../base/common/platform.js';
+import { containsRTL, nextCharLength } from '../../base/common/strings.js';
 import { ICodeEditor } from '../../editor/browser/editorBrowser.js';
 import { ICodeEditorService } from '../../editor/browser/services/codeEditorService.js';
 import { EditorOption } from '../../editor/common/config/editorOptions.js';
 import { Range } from '../../editor/common/core/range.js';
 import { Selection } from '../../editor/common/core/selection.js';
+import { CursorState } from '../../editor/common/cursorCommon.js';
+import { CursorChangeReason } from '../../editor/common/cursorEvents.js';
 import { StandardTokenType } from '../../editor/common/encodedTokenAttributes.js';
 import { Handler } from '../../editor/common/editorCommon.js';
 import { CommandsRegistry, ICommandService } from '../../platform/commands/common/commands.js';
@@ -25,7 +28,7 @@ import { IKeybindingService } from '../../platform/keybinding/common/keybinding.
 import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase } from '../common/contributions.js';
 import { ITerminalService } from '../contrib/terminal/browser/terminal.js';
 import { IWorkbenchLayoutService } from '../services/layout/browser/layoutService.js';
-import { choicesLeft, chordOf, codeDigits, controlOf, firstRow, IPhoneKey, KEY_ROW_HEIGHT, MovePad, secondRow, strokeOf, swipesUp, tabLeavesPair, terminalFirstRow, terminalSecondRow } from './mihrabKeys.js';
+import { arrowEntrance, arrowTarget, choicesLeft, chordOf, codeDigits, controlOf, firstRow, ICaretStop, IPhoneKey, KEY_ROW_HEIGHT, MovePad, secondRow, strokeOf, swipesUp, tabLeavesPair, terminalFirstRow, terminalSecondRow } from './mihrabKeys.js';
 import { PHONE_CLASS } from './mihrabPhone.js';
 import { reservePhoneBar } from './mihrabPhoneBar.js';
 import { IMihrabShellService } from './mihrabPhoneShell.js';
@@ -500,8 +503,70 @@ export class MihrabKeyRow extends Disposable implements IWorkbenchContribution {
 			// بترتيب النصّ لا بسهم: السهمُ الأيمنُ في سطرٍ من اليمين يرجع حرفًا.
 			this.editor!.setSelections(this.editor!.getSelections()!.map(s => Selection.fromPositions(s.getPosition().delta(0, 1))));
 			return;
+		} else if ((name === 'left' || name === 'right') && this.moveSeen(name === 'right')) {
+			return;
 		}
 		this.keybindingService.dispatchByUserSettingsLabel(name, target);
+	}
+
+	/** ⇒ هل حُرّك المؤشّرُ كما يُرى. وما لا يُقاس (سطرٌ طويلٌ أو خارجَ الشاشة) وما كلُّه لاتينيٌّ من اليسار: سهمُ المنبع. */
+	private moveSeen(right: boolean): boolean {
+		const editor = this.editor, selections = editor?.getSelections(), from = editor?.getPosition();
+		if (!editor || !from || selections?.length !== 1) {
+			return false;
+		}
+		const rtl = editor.getOption(EditorOption.effectiveTextDirection) === 'rtl', stops = this.caretStops(from.lineNumber, rtl);
+		if (!stops?.some(stop => stop.column === from.column)) {
+			return false; // ومنه مؤشّرٌ بين حرفٍ وحركته: يضعه البحثُ لا الإصبع
+		}
+		const go = (lineNumber: number, column: number) => {
+			// ‏`Explicit`: وبلا سببٍ يحسبها المنبعُ كتابةً فيفتح الاقتراحات.
+			editor._getViewModel()?.setCursorStates('keyboard', CursorChangeReason.Explicit, [CursorState.fromModelSelection(Selection.fromPositions({ lineNumber, column }))]);
+			editor.revealPosition({ lineNumber, column });
+		};
+		const range = selections[0];
+		if (!range.isEmpty()) {
+			// تحديدٌ في سطرٍ واحد: يُترك من الجهة التي يشير إليها السهم.
+			const ends = stops.filter(stop => stop.column === range.startColumn || stop.column === range.endColumn);
+			if (range.startLineNumber !== range.endLineNumber || ends.length !== 2 || ends[0].y !== ends[1].y) {
+				return false;
+			}
+			go(from.lineNumber, ends[(ends[0].x > ends[1].x) === right ? 0 : 1].column);
+			return true;
+		}
+		const column = arrowTarget(stops, from.column, right, rtl);
+		if (column !== undefined) {
+			go(from.lineNumber, column);
+			return true;
+		}
+		// إلى السطر الجار بأمر المنبع من طرف السطر: يعرف المطويَّ وحدودَ الملفّ.
+		go(from.lineNumber, right === rtl ? 1 : editor.getModel()!.getLineMaxColumn(from.lineNumber));
+		editor.trigger('keyboard', right ? 'cursorRight' : 'cursorLeft', undefined);
+		const { lineNumber } = editor.getPosition()!, there = lineNumber === from.lineNumber ? undefined : this.caretStops(lineNumber, true);
+		if (lineNumber === from.lineNumber) {
+			go(lineNumber, from.column);
+		} else if (there) {
+			go(lineNumber, arrowEntrance(there, right, rtl));
+		}
+		return true;
+	}
+
+	/** مواضعُ المؤشّر في السطر: بين الحروف كما تُرى لا بين رموزها، فالحركةُ مع حرفها. */
+	private caretStops(lineNumber: number, always: boolean): ICaretStop[] | undefined {
+		const editor = this.editor!, text = editor.getModel()!.getLineContent(lineNumber), stops: ICaretStop[] = [];
+		if (text.length > 1000 || !(always || containsRTL(text))) {
+			return undefined;
+		}
+		for (let at = 0; ; at += nextCharLength(text, at)) {
+			const x = editor.getOffsetForColumn(lineNumber, at + 1);
+			if (x < 0) {
+				return undefined;
+			}
+			stops.push({ column: at + 1, x, y: editor.getTopForPosition(lineNumber, at + 1) });
+			if (at >= text.length) {
+				return stops;
+			}
+		}
 	}
 
 	private leavePair(target: Element): boolean {

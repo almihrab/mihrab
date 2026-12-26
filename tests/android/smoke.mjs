@@ -250,6 +250,14 @@ const PROJECTS = "files/home/projects", KEPT = `${PROJECTS}/.smoke-kept`, KEEPER
     await happens("ضغطُ Ctrl", () => cdp.evaluate(`document.querySelector('${key("تحكّم، مع المفتاح التالي وحدَه")}').getAttribute('aria-pressed') === 'true'`), 5000);
     await cdp.cmd("Input.insertText", { text: "z" });
     ok(await happens("التراجع", async () => (await wrote()).length <= before.length, 5000), "‏Ctrl ثمّ z في المحرّر يتراجع، ولا يُكتب الحرف");
+    // [T368] سطرٌ من اليمين فيه كلمةٌ لاتينيّة: السهمُ إلى حيث يشير في الكلمتين. والمنبعُ يعكسه للسطر كلِّه، فيرجع في اللاتينيّة.
+    await press("rawKeyDown", { modifiers: 2, key: "End", code: "End", windowsVirtualKeyCode: 35 }); // آخرَ الملفّ: السهمُ في طرف السطر يدخل ما بعده
+    await press("rawKeyDown", { key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
+    await cdp.cmd("Input.insertText", { text: "قل hi" });
+    const taps = async name => { const xs = [Math.round(await caret())]; for (let i = 0; i < 5; i++) { await touch(key(name)); await sleep(400); xs.push(Math.round(await caret())); } return xs; };
+    await taps("يسار");
+    const rightward = await taps("يمين"), leftward = await taps("يسار");
+    ok(new Set(rightward).size >= 5 && rightward.every((x, i) => !i || x >= rightward[i - 1]) && String(leftward) === String(rightward.toReversed()), `السهمان في سطرٍ مختلطٍ إلى حيث يشيران (${rightward} ثمّ ${leftward})`);
     await touch(key("مفاتيح أكثر"));
     await happens("إخفاءُ الصفّ الثاني", () => cdp.evaluate("!document.querySelector('.mihrab-key-row .more')"), 5000);
     await sleep(1000); // النظامُ يهمل رجوعًا يأتي مع رفع الإصبع

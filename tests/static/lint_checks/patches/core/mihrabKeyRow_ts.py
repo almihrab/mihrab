@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""فحصُ `patches/core/mihrabKeyRow.ts` [PHN-01 · T363، T396، T397]: وصلُ صفّ المفاتيح بالمحرّر والطرفيّة، بقراءة نصّه: لا متصفّحَ في L0.
+"""فحصُ `patches/core/mihrabKeyRow.ts` [PHN-01 · T363، T368، T396، T397]: وصلُ صفّ المفاتيح بالمحرّر والطرفيّة، بقراءة نصّه: لا متصفّحَ في L0.
 والمفاتيحُ ومنطقُها في ‏mihrabKeys.ts وmihrabPhoneBar.ts، يشغّلهما `tests/apply/phone_keys.test.mjs`.
 تشغيلُه وحدَه: ‏`python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts`.
 """
@@ -102,6 +102,17 @@ def _key_row_wiring():
         ("يبقى يكرّر بعد أن يختفي", "} else { this.repeat.clear(); this.element.remove(); }"),
         ("يبقى يكرّر بفعلٍ أخفاه", "store.add(disposableTimeout(again, REPEAT_EVERY)); this.run(key);"),
         ("يبقى يكرّر بعد أن يُسحب الصفّ", "'pointercancel', () => { pad = undefined; up(); }"),
+        ("يعكس السهمَ للسطر كلِّه، فيرجع في الكلمة المخالفة [T368]", "} else if ((name === 'left' || name === 'right') && this.moveSeen(name === 'right')) { return; } this.keybindingService"),
+        ("يفتح الاقتراحات كلّما تحرّك المؤشّر", "editor._getViewModel()?.setCursorStates('keyboard', CursorChangeReason.Explicit, [CursorState.fromModelSelection(Selection.fromPositions({ lineNumber, column }))]); editor.revealPosition({ lineNumber, column });"),
+        ("يجمع المؤشّرات في واحد، أو يحرّك ما لم يُقَس", "if (!editor || !from || selections?.length !== 1) { return false; } const rtl = editor.getOption(EditorOption.effectiveTextDirection) === 'rtl', stops = this.caretStops(from.lineNumber, rtl);"),
+        ("يقفز إلى طرف السطر من مؤشّرٍ بين حرفٍ وحركته", "if (!stops?.some(stop => stop.column === from.column)) { return false; }"),
+        ("يترك المحدَّدَ من غير الجهة التي يشير إليها السهم", "go(from.lineNumber, ends[(ends[0].x > ends[1].x) === right ? 0 : 1].column); return true;"),
+        ("يبتلع السهمَ في داخل السطر", "const column = arrowTarget(stops, from.column, right, rtl); if (column !== undefined) { go(from.lineNumber, column); return true; }"),
+        ("يخرج من غير طرف السطر", "go(from.lineNumber, right === rtl ? 1 : editor.getModel()!.getLineMaxColumn(from.lineNumber)); editor.trigger('keyboard', right ? 'cursorRight' : 'cursorLeft', undefined);"),
+        ("يقفز إلى طرفٍ آخرَ في أوّل الملفّ وآخره", "if (lineNumber === from.lineNumber) { go(lineNumber, from.column); } else if (there) { go(lineNumber, arrowEntrance(there, right, rtl)); }"),
+        ("يبطئ في سطرٍ طويل، أو يأخذ سهمَ ما لا عربيَّ فيه", "if (text.length > 1000 || !(always || containsRTL(text))) { return undefined; }"),
+        ("يقف بين الحرف وحركته", "for (let at = 0; ; at += nextCharLength(text, at)) { const x = editor.getOffsetForColumn(lineNumber, at + 1);"),
+        ("يخلط صفوفَ السطر الملتفّ", "stops.push({ column: at + 1, x, y: editor.getTopForPosition(lineNumber, at + 1) });"),
         ("لا يُسجَّل في الإقلاع", "registerWorkbenchContribution2(MihrabKeyRow.ID, MihrabKeyRow, WorkbenchPhase.BlockRestore);"),
     ):
         assert needle in flat, f"صفُّ المفاتيح {what}"
