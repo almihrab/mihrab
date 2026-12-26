@@ -275,6 +275,12 @@ report("if (!failed && web != null && !up) look(web);" in activity and "else if 
 report('if (!"\\"complete\\"".equals(state)) loading = SystemClock.uptimeMillis();' in activity, "وما دامت تُحمَّل فلا تُقاطَع: أوّلُ فتحٍ على هاتفٍ بطيءٍ يطول")
 report('.appendQueryParameter("tkn", ServerService.token)' in activity and re.search(r"if \(!r\.isForMainFrame\(\) \|\| u\.startsWith\(base\(\)\)\) return false;", activity),
        "النافذةُ تفتح الخادمَ برمزه، وما عداه يُفتح في متصفّح الهاتف")
+secrets = read("src/dev/mihrab/android/Secrets.java")
+report("shouldInterceptRequest(WebView v, WebResourceRequest r) { return Secrets.answer(r, base()); }" in activity and re.search(r"Secrets\.offer\(base\(\)\);\s*web\.loadUrl\(", activity)
+       and '"vscode-secret-key-path=/" + PATH + "; path=/; ' in secrets, "الدخولُ إلى GitHub يبقى بعد إعادة الفتح: الصفحةُ تعرف من أين تأخذ مفتاحَ أسرارها قبل أن تُفتح [T633]")
+report("if (!r.getUrl().toString().equals(base + PATH)) return null;" in secrets and 'if ("POST".equals(r.getMethod())) key = key(); else {' in secrets, "والمفتاحُ لطلب صفحتنا وحدَه")
+report('KeyStore.getInstance("AndroidKeyStore")' in secrets and 'KEY_ALGORITHM_HMAC_SHA256, "AndroidKeyStore")' in secrets and "if (!store.containsAlias(PATH)) {" in secrets
+       and "catch (GeneralSecurityException | IOException | RuntimeException e) { code = 500;" in secrets, "ومفتاحُه في مخزن مفاتيح أندرويد يُولَّد مرّةً واحدة، وتعذُّرُه خطأٌ لا مفتاحٌ آخر: المفتاحُ الآخرُ يمحو ما حُفظ")
 report(sorted(re.findall(r'lib \+ "/(lib\w+\.so)"\)?, new File\(root, "usr/bin/', service)) == sorted(v for k, v in B.PROGRAMS.items() if k.startswith("bin/"))
        and 'link(lib + "/libgit-remote-http.so", new File(root, "usr/libexec/git-core/" + n))' in service, "ما يربطه التطبيقُ في usr هو ما يحزمه الباني")
 # [T347] Git وبايثون وnpm. وما يفعله المُشغِّلُ في tests/android/exec.test.sh، وعملُها معًا في المُجرِّب.
@@ -368,6 +374,7 @@ report('ok(lines[0] === "hook 42" && lines[1] === "1",' in smoke and 'ok(lines[2
 report("ariaLabel === \"اذهب إلى الخطأ: NameError: name 'missing' is not defined، ${py}، السطر 3\"`));\n    ok(bitten," in smoke, "وزرَّ التشغيل لملفّ بايثون، وبطاقةَ خطئه")
 report("await cdp.evaluate(FEEL);\n      adb([\"shell\", \"input\", \"swipe\"," in smoke and "if (hold < 500 && ms >= 500) {" in smoke and "if (again) await touch(selector, hold, root, up, false);" in smoke,
        "ولمسةٌ أطالها الجهازُ تُعاد مرّةً واحدةً ويُقال، وما لم يصل لا يُعاد")
+report("() => secret() === `kept-${pid}`" in smoke and "/secret-${pid}.txt`); killServer(); anew = await editor(" in smoke and "ok(anew && await happens(\"السرُّ بعد إعادة الفتح\"," in smoke and "ok(!/kept-/.test(await cdp.evaluate(" in smoke and "localStorage.getItem('secrets.provider')" in smoke, "المُجرِّبُ يقيس أنّ سرًّا حُفظ يُقرأ بعد إعادة الفتح، ومُعمًّى في التخزين")
 report("if (s.phone && !kept) ok(!await chat()," in smoke, "المُجرِّبُ يقيس أنّ المحادثةَ مغلقةٌ أوّلَ فتحٍ على الهاتف")
 report("""ok(await happens("حالةُ الامتداد", async () => (await cdp.evaluate(state)).includes('"mihrab.sessions"')),""" in smoke, "المُجرِّبُ يقيس أنّ إضافةَ محراب تعمل بمدخل الخادم [T651]")
 report("now.length === 1 && now[0].id === left" in smoke and "const left = at;" in smoke, "العودةُ إلى التطبيق تُقاس بصفحةٍ واحدةٍ هي التي تُركت")

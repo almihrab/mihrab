@@ -790,6 +790,86 @@
     "why": "[T613] دائرةُ انتظارٍ بلا نهاية: محرّرٌ لا يظهر أبدًا في WebView قديم، ولا سببَ يُقال."
   },
   {
+    "id": "t633-secret-unanswered",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/MainActivity.java",
+    "old": "return Secrets.answer(r, base());",
+    "new": "return null;",
+    "expect": "الدخولُ إلى GitHub يبقى",
+    "why": "[T633] الصفحةُ تطلب مفتاحها فلا تجده، ولا يُحفظ سرّ."
+  },
+  {
+    "id": "t633-secret-unoffered",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/MainActivity.java",
+    "old": "        Secrets.offer(base());\n",
+    "new": "",
+    "expect": "الدخولُ إلى GitHub يبقى",
+    "why": "[T633] بلا كعكةٍ تبقى الأسرارُ في الذاكرة، ويضيع الدخولُ مع كلّ فتح."
+  },
+  {
+    "id": "t633-secret-any-address",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/Secrets.java",
+    "old": "if (!r.getUrl().toString().equals(base + PATH)) return null;",
+    "new": "if (!r.getUrl().toString().endsWith(PATH)) return null;",
+    "expect": "والمفتاحُ لطلب صفحتنا",
+    "why": "[T633] صفحةٌ أخرى تطلب المفتاحَ من عنوانها فتأخذه."
+  },
+  {
+    "id": "t633-secret-any-method",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/Secrets.java",
+    "old": "if (\"POST\".equals(r.getMethod())) key = key(); else {",
+    "new": "if (r.getMethod() != null) key = key(); else {",
+    "expect": "والمفتاحُ لطلب صفحتنا",
+    "why": "[T633] المفتاحُ يُعرض لمن فتح عنوانه."
+  },
+  {
+    "id": "t633-secret-closes-app",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/Secrets.java",
+    "old": " | RuntimeException e)",
+    "new": " e)",
+    "expect": "ومفتاحُه في مخزن",
+    "why": "[T633] مخزنُ مفاتيحَ معطوبٌ يغلق التطبيقَ كلَّما فُتح."
+  },
+  {
+    "id": "t633-secret-error-is-key",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/Secrets.java",
+    "old": "{ code = 500;",
+    "new": "{ key = new byte[32];",
+    "expect": "ومفتاحُه في مخزن",
+    "why": "[T633] مفتاحٌ من أصفار: لا تعمية."
+  },
+  {
+    "id": "t633-secret-new-key",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/Secrets.java",
+    "old": "if (!store.containsAlias(PATH)) {",
+    "new": "if (store.getKey(PATH, null) != null || true) {",
+    "expect": "ومفتاحُه في مخزن",
+    "why": "[T633] مفتاحٌ جديدٌ في كلّ فتح: يُمحى ما حُفظ."
+  },
+  {
+    "id": "t633-secret-other-cookie",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/Secrets.java",
+    "old": "vscode-secret-key-path=/",
+    "new": "vscode-secret-path=/",
+    "expect": "الدخولُ إلى GitHub يبقى",
+    "why": "[T633] اسمُ الكعكة ما يقرؤه workbench.ts."
+  },
+  {
     "id": "android-program-not-linked",
     "file": "android/src/dev/mihrab/android/ServerService.java",
     "old": "        link(lib + \"/libripgrep.so\", new File(root, \"usr/bin/rg\"));\n",
@@ -1408,6 +1488,46 @@
     "new": "",
     "expect": "بطاقةَ الخطأ",
     "why": "[T403] لا تُلمس البطاقة."
+  },
+  {
+    "id": "t633-smoke-old-page",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "tests/android/smoke.mjs",
+    "old": "ok(anew && await",
+    "new": "ok(stored && await",
+    "expect": "المُجرِّبُ يقيس أنّ سرًّا",
+    "why": "[T633] الصفحةُ لم تُفتح من جديد، والسرُّ في ذاكرتها."
+  },
+  {
+    "id": "t633-smoke-plain-secret",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "tests/android/smoke.mjs",
+    "old": "ok(!/kept-/.test(",
+    "new": "ok(true || /kept-/.test(",
+    "expect": "المُجرِّبُ يقيس أنّ سرًّا",
+    "why": "[T633] السرُّ على القرص كما هو، والتجربةُ تنجح."
+  },
+  {
+    "id": "t633-smoke-secret-no-reload",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "tests/android/smoke.mjs",
+    "old": "/secret-${pid}.txt`); killServer(); anew = await editor(",
+    "new": "/secret-${pid}.txt`); anew = await editor(",
+    "expect": "المُجرِّبُ يقيس أنّ سرًّا",
+    "why": "[T633] بلا إعادة فتحٍ لا يُقاس البقاء."
+  },
+  {
+    "id": "t633-smoke-secret-unread",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "tests/android/smoke.mjs",
+    "old": "() => secret() === `kept-${pid}`",
+    "new": "() => !!secret()",
+    "expect": "المُجرِّبُ يقيس أنّ سرًّا",
+    "why": "[T633] يُقبل «none»: السرُّ ضاع والتجربةُ خضراء."
   },
   {
     "id": "t651-entry-unmeasured",

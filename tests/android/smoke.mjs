@@ -59,7 +59,7 @@ fs.mkdirSync(dir, { recursive: true });
 const o = { backend: "inotify", ignoreGlobs: ["^(?:(?:^|.*\/)\.git\/objects(?:\/.*|$))$", "^(?:.*\/node_modules\/[^/]*\/(?:a|b|c)+)$", "^(?!\.)(?=.)[^/]*?\.tmp$"] }, f = () => {};
 (async () => { for (let i = 0; i < 400; i++) { await w.subscribe(dir, f, o); await w.unsubscribe(dir, f, o); } fs.rmdirSync(dir); console.log("watched 400"); process.exit(); })();`;
 const put = (path, text) => inApp(`echo ${Buffer.from(text).toString("base64")} | base64 -d > ${path}`); // بلا تنصيصٍ يفسده الأمرُ من حوله
-const PROJECTS = "files/home/projects", KEPT = `${PROJECTS}/.smoke-kept`;
+const PROJECTS = "files/home/projects", KEPT = `${PROJECTS}/.smoke-kept`, KEEPER = "files/mihrab/extensions/smoke-keeper";
 
 (async () => {
   const kept = inApp(`echo kept > ${KEPT}`, `cat ${KEPT}`).trim() === "kept";
@@ -474,8 +474,12 @@ s.listen(0, "127.0.0.1", () => spawn("git", ["ls-remote", "http://127.0.0.1:" + 
     if (shown()) { back(); await sleep(1500); }
     await panel(false);
     // كما يقتله النظامُ حين تضيق الذاكرة. والصفحةُ الجديدةُ دليلُ العودة: القديمةُ تبقى ظاهرةً وهي مقطوعة.
-    const server = inApp("ps -A -o PID,ARGS").split("\n").find(l => l.includes("/server-main.js"))?.trim().split(/\s+/)[0];
-    inApp(`kill -9 ${server}`);
+    // [T633] وإضافةٌ تحفظ سرًّا وتكتب ما وجدته من قبل: يقرؤها الخادمُ حين يعود.
+    inApp(`mkdir -p ${KEEPER} && rm -f files/home/secret-${pid}.txt`);
+    put(`${KEEPER}/package.json`, JSON.stringify({ name: "smoke-keeper", publisher: "mihrab", version: "1.0.0", engines: { vscode: "*" }, main: "./k.js", activationEvents: ["*"] }));
+    put(`${KEEPER}/k.js`, `exports.activate = async c => { const had = await c.secrets.get("k"); await c.secrets.store("k", "kept-${pid}"); require("fs").writeFileSync(require("os").homedir() + "/secret-${pid}.txt", had || "none"); };`);
+    const killServer = () => { const n = inApp("ps -A -o PID,ARGS").split("\n").find(l => l.includes("/server-main.js"))?.trim().split(/\s+/)[0]; inApp(`kill -9 ${n}`); return n; };
+    const server = killServer();
     const fell = Date.now();
     const again = await editor("المنضدةُ بعد سقوط الخادم", 90000, at).catch(() => false);
     ok(server && again && (await pages()).length === 1, `يُقتل الخادمُ فيعود المحرّرُ وحدَه (${Math.round((Date.now() - fell) / 1000)} ث)`);
@@ -514,9 +518,15 @@ s.listen(0, "127.0.0.1", () => spawn("git", ["ls-remote", "http://127.0.0.1:" + 
     // دقيقة: تُسأل الإضافاتُ قبل النقل، وجهازٌ مثقلٌ قِيس فيه «جارٍ إعادة تسمية» بعد 15 ثانية.
     const entered = Date.now();
     ok(stays && await happens("الاسمُ الجديد", () => inApp(`ls ${fresh}`).includes(`${word}new`), 60000), `ملفٌّ في أسفل المستكشف تُعاد تسميتُه بلوحة الشاشة (${name}${stays ? `، ${Math.round((Date.now() - entered) / 1000)} ث` : `، لوحةُ المفاتيح والحقل ${seen}`})`);
+    const secret = () => inApp(`cat files/home/secret-${pid}.txt 2>/dev/null || true`).trim();
+    const stored = again && await happens("السرُّ الأوّل", () => /^(none|kept-)/.test(secret()), 60000);
+    let anew = false;
+    if (stored) { inApp(`rm -f files/home/secret-${pid}.txt`); killServer(); anew = await editor("المنضدةُ مرّةً ثانية", 90000, at).catch(() => false); }
+    ok(anew && await happens("السرُّ بعد إعادة الفتح", () => secret() === `kept-${pid}`, 60000), "ما تحفظه إضافةٌ من أسرارٍ (كالدخول إلى GitHub) يبقى بعد إعادة فتح الصفحة");
+    ok(!/kept-/.test(await cdp.evaluate("localStorage.getItem('secrets.provider') ?? 'kept-'")), "ومحفوظٌ مُعمًّى");
   } finally {
     inApp(`rm -f ${KEPT} ${PROJECTS}/${loop} ${PROJECTS}/${broken} ${PROJECTS}/loop-${pid}.py; rm -rf ${fresh} files/home/smoke-${pid}.js.d`);
-    inApp(`rm -rf ${PROJECTS}/tools-${pid} files/home/tools-${pid}.txt`);
+    inApp(`rm -rf ${PROJECTS}/tools-${pid} files/home/tools-${pid}.txt ${KEEPER} files/home/secret-${pid}.txt`);
     if (SHOT) writeFileSync(SHOT, adb(["exec-out", "screencap", "-p"], { binary: true, allowFail: true }) ?? "");
     cdp?.close();
     for (const p of [port, door]) adb(["forward", "--remove", `tcp:${p}`], { allowFail: true });
