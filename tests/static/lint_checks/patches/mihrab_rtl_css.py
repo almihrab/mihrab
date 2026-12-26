@@ -2,7 +2,8 @@
 """فحوصُ ورقة الاتّجاه `patches/mihrab-rtl.css`: كلُّ قاعدةٍ مقصورةٌ على `[dir="rtl"]` ولا صنفَ هويّةٍ فيها [VA-05]،
 وانعكاسُ محرّر الدمج لا يُردّ بيد [SC-02]، وقواعدُ شريط ماك حول إشارات المرور [MAC-01] وعرضُها على macOS 26 [MAC-04]،
 وأيقوناتُ حقلَي بحث الإضافات والإعدادات وسهمُ قوائم الإعدادات في آخرها لا فوق نصّها [RTL-6]، وقيمُ قوائم الإعدادات
-والشيفرةُ في أوصافها باتّجاه محتواها [RTL-7]، وزرُّ إغلاق الحوار في آخره [RTL-9]، وعنوانُ بطاقة الجولة يلتفّ [RTL-12]،
+والشيفرةُ في أوصافها باتّجاه محتواها [RTL-7]، وزرُّ إغلاق الحوار في آخره [RTL-9]،
+وعرضُه على الشاشة الضيّقة [T602]، وعنوانُ بطاقة الجولة يلتفّ [RTL-12]،
 وتسميةُ مركز الأوامر بعيدةٌ عن حافّته [RTL-14]، ومكدّسُ الخطّ العربيّ للمنصّات الثلاث (القاعدة 20) [AR-03]، والقواعدُ 21
 إلى 31 (المحايداتُ في القشرة واللوحات والقوائم والإشعارات والتلميحات وشريط العنوان وودجات المحرّر، والأسهمُ الاتّجاهيّة،
 وحشواتُ تسمية الأيقونة)، وكتالوجُ الأيقونات الاتّجاهيّة ‏`patches/directional-icons.json` بالاتّجاهين [DR-06].
@@ -213,7 +214,8 @@ def _dialog_errors(css):
         last = re.split(r"[\s>+~]+", re.sub(r":(?:has|not)\([^()]*\)", "", s))[-1]
         side = sorted(k for k in d if _SIDE.match(k))
         shared = "monaco-checkbox" in last and not _DIALOG_SCOPE.search(s)
-        if _DIALOG_PARTS.search(last) and not shared and (s not in _DIALOG or ctx) and side:
+        # فراغُ الأزرار على الشاشة الضيّقة (القسم 60) يحكم فحصُ [T602] على قيمته.
+        if _DIALOG_PARTS.search(last) and not shared and (s not in _DIALOG or ctx) and side and not (ctx == _NARROW_CTX and s in _NARROW):
             errs.append(f"قاعدةٌ أخرى تنقل إغلاقَ الحوار أو رسالتَه ({', '.join(side)}): «{s}»")
     return errs
 
@@ -227,6 +229,7 @@ def _dialog_close_at_end():
     for what, extra in (("تعيد الإغلاقَ يمينًا", _RTL + ".monaco-dialog-box .dialog-toolbar-row { right: 8px; }"),
                         ("تعيد حشوةَ الرسالة", ".monaco-dialog-box .dialog-message-row .dialog-message-container { padding: 0 20px 0 8px; }"),
                         ("تعيد المحدِّدَ داخل @media", f"@media print {{ {_DLG} .dialog-toolbar-row {{ right: 0; }} }}"),
+                        ("تعيد المحدِّدَ على الشاشة الضيّقة", f"{_NARROW_CTX[0]} {{ {_DLG} .dialog-toolbar-row {{ right: 0; }} }}"),
                         ("تعيد فراغَ خانة الحوار", ".monaco-dialog-box .dialog-checkbox-row .monaco-checkbox { margin: 0 9px 0 0; }"),
                         ("تعيد هامشَ الأزرار", _RTL + ".monaco-dialog-box > .dialog-buttons-row > .dialog-buttons { margin-left: 67px; }")):
         assert _dialog_errors(css + "\n" + extra + "\n"), f"الفحصُ لا يرى قاعدةً {what} [RTL-9]"
@@ -234,6 +237,70 @@ def _dialog_close_at_end():
         "الفحصُ يعدّ خانةَ الاختيار السريع خانةَ الحوار [RTL-9]")
     missing = _unpinned("[RTL-9]", _DIALOG_UPSTREAM)
     assert not missing, f"لا عقدَ [RTL-9] في UPSTREAM_CONTRACTS على {' · '.join(missing)} — لو غيّره المنبعُ بقيت القاعدةُ بلا معنى"
+
+
+# ── [T602] الحوارُ بعرض شاشة الهاتف لا أعرضَ منها، وأزرارُه لا تُقصّ (القسم 60).
+_NARROW_AT = 500
+_NARROW_CTX = [f"@media (max-width: {_NARROW_AT}px)"]
+_NARROW_BUTTONS = 'html[dir="rtl"] .monaco-dialog-box:not(.align-vertical) > .dialog-buttons-row > .dialog-buttons'
+_NARROW = {
+    'html[dir="rtl"] .monaco-dialog-box': {"width": "90vw", "min-width": "0"},
+    _NARROW_BUTTONS: {"flex-wrap": "wrap", "margin-right": "0"},
+}
+_ANY_WIDTH = {'html[dir="rtl"] .monaco-dialog-box > .dialog-buttons-row': {"flex-shrink": "0"}}
+_NARROW_PARTS = re.compile(r"\.(?:monaco-dialog-box|dialog-buttons-row|dialog-buttons)(?![\w-])")
+_NARROW_SIZE = re.compile(r"(?:min-|max-)?(?:width|inline-size)$|flex(?:$|-)|overflow|white-space$|display$|all$")
+_NARROW_UPSTREAM = [
+    ("dialog/dialog.css", "\tmin-width: 480px;\n\tmax-width: 90vw;"),
+    ("media/notificationsDialogs.css", "\tmin-width: 440px;"),
+    ("dialog/dialog.css", ".monaco-dialog-box > .dialog-buttons-row {")]
+
+
+def _narrow_errors(sheets):
+    errs = []
+    for name, css in sheets.items():
+        rules = _rules(css)
+        if name == M.CSS_PATCH:
+            for wanted, where in ((_NARROW, _NARROW_CTX), (_ANY_WIDTH, [])):
+                for sel, want in wanted.items():
+                    got = [d for s, d, ctx in rules if s == sel and ctx == where]
+                    if got != [want]:
+                        errs.append(f"«{sel}» في {where[0] if where else 'كلّ عرض'} = {got} لا [{want}]")
+            # المحدِّدُ واحدٌ في القسمين 54 و60، فالأخيرُ يغلب.
+            at = [ctx for s, d, ctx in rules if s == _NARROW_BUTTONS]
+            if at != [[], _NARROW_CTX]:
+                errs.append(f"فراغُ الأزرار على الشاشة الضيّقة ليس بعد أصله في القسم 54: {at}")
+        for s, d, ctx in rules:
+            last = re.split(r"[\s>+~]+", re.sub(r":(?:has|not)\([^()]*(?:\([^()]*\)[^()]*)*\)", "", s))[-1]
+            size = sorted(k for k in d if _NARROW_SIZE.match(k))
+            ours = name == M.CSS_PATCH and ((s in _NARROW and ctx == _NARROW_CTX) or (s in _ANY_WIDTH and not ctx))
+            if _NARROW_PARTS.search(last) and size and not ours:
+                errs.append(f"{name}: قاعدةٌ أخرى تمسّ عرضَ الحوار أو صفَّ أزراره ({', '.join(size)}): «{s}»")
+    return errs
+
+
+@check("الحوارُ لا يتجاوز شاشةَ الهاتف، وأزرارُه تلتفّ ولا تُقصّ [T602]",
+       subject="patches/mihrab-rtl.css", reads=["patches/manifest.py", "patches/mihrab-glass.css", "patches/mihrab-identity.css"])
+def _dialog_fits_narrow_screen():
+    sheets = {p: _read(os.path.join(ROOT, p)) for p in (M.CSS_PATCH, "patches/mihrab-glass.css", "patches/mihrab-identity.css")}
+    errs = _narrow_errors(sheets)
+    assert not errs, "القسم 60 [T602]: " + " · ".join(errs)
+    for what, extra in (("تعيد الحدَّ الأدنى", ".modern-ui-notifications-dialogs .monaco-dialog-box { min-width: 440px; }"),
+                        ("تعيده في الشاشة الضيّقة", _NARROW_CTX[0] + ' { html[dir="rtl"] .monaco-dialog-box { min-width: 440px; } }'),
+                        ("تعمّ كلَّ عرض", 'html[dir="rtl"] .monaco-dialog-box { width: 90vw; min-width: 0; }'),
+                        ("بشرطٍ متداخل", ".monaco-dialog-box:has(> .a:not(.b)) { width: 480px; }"),
+                        ("تعيد انكماشَ الصفّ", _NARROW_CTX[0] + ' { html[dir="rtl"] .monaco-dialog-box > .dialog-buttons-row { flex-shrink: 1; } }'),
+                        ("تمنع الالتفاف", _RTL + ".monaco-dialog-box .dialog-buttons { flex-flow: row nowrap; }")):
+        for name in sheets:
+            assert _narrow_errors({**sheets, name: sheets[name] + "\n" + extra + "\n"}), f"الفحصُ لا يرى قاعدةً {what} في {name} [T602]"
+    last = sheets[M.CSS_PATCH] + "\n" + _NARROW_BUTTONS + " { margin-right: 67px; }\n"
+    assert _narrow_errors({**sheets, M.CSS_PATCH: last}), "الفحصُ لا يرى فراغَ الأزرار يعود بعد القسم 60 فيغلبه [T602]"
+    missing = _unpinned("[T602]", _NARROW_UPSTREAM)
+    assert not missing, f"لا عقدَ [T602] في UPSTREAM_CONTRACTS على {' · '.join(missing)} — لو غيّره المنبعُ عاد الحوارُ أعرضَ من الشاشة أو قُصّت أزرارُه"
+    # أكبرُ حدٍّ أدنى في المنبع مع الحشوة من الجانبين: فوقه لا يتجاوز الحوارُ الشاشة، فالحدُّ عنده أو بعده.
+    pinned = "\n".join(n for _, n, why in M.UPSTREAM_CONTRACTS if "[T602]" in why)
+    need = max(map(int, re.findall(r"min-width: (\d+)px", pinned))) + 2 * int(re.search(r"\tpadding: (\d+)px", pinned)[1])
+    assert _NARROW_AT >= need, f"حدُّ الشاشة الضيّقة {_NARROW_AT} دون {need}: بينهما يبقى الحوارُ أعرضَ من الشاشة [T602]"
 
 
 # ── [RTL-12] عنوانُ بطاقة الجولة يلتفّ ولا يُقصّ (القسم 55).

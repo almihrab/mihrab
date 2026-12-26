@@ -1040,6 +1040,20 @@ UPSTREAM_CONTRACTS += [
      "\t\t\t\t\t\t\tcontainer.classList.toggle('compact-mode', isCompactMode);",
      "مركزُ الأوامر مختصرٌ افتراضًا [RTL-14]"),
 ]
+# ── الحوارُ على الشاشة الضيّقة [T602] (القسم 60): القاعدةُ تُبطل الحدَّ الأدنى في المنبع حتّى ‎500‎ نقطة؛ فلو كبّره المنبعُ
+# فوق هذا الحدّ عاد الحوارُ أعرضَ من الشاشة، ولو أزاله بقيت القاعدةُ بلا معنى. والعقدُ الثالث لصفّ الأزرار: ‏`overflow: hidden`
+# فيه يقصّها إن انكمش تحت رسالةٍ طويلة.
+UPSTREAM_CONTRACTS += [
+    ("src/vs/base/browser/ui/dialog/dialog.css",
+     "\twidth: min-content;\n\tmin-width: 480px;\n\tmax-width: 90vw;\n\tmax-height: 90vh;\n\tmin-height: 75px;\n\tpadding: 8px;",
+     "أدنى عرض الحوار يغلب أقصاه [T602]"),
+    ("src/vs/workbench/contrib/modernUI/browser/media/notificationsDialogs.css",
+     ".modern-ui-notifications-dialogs .monaco-dialog-box {\n\tpadding: var(--vscode-spacing-size40);\n\tmin-width: 440px;",
+     "أدنى عرض الحوار في الواجهة الحديثة [T602]"),
+    ("src/vs/base/browser/ui/dialog/dialog.css",
+     ".monaco-dialog-box > .dialog-buttons-row {\n\tdisplay: flex;\n\talign-items: center;\n\tpadding-right: 1px;\n\toverflow: hidden;",
+     "صفُّ أزرار الحوار ينكمش ويقصّ [T602]"),
+]
 # ── قوائمُ السياق على ماك [MAC-05] (‏build/patch_menu_style.py): مرساةُ المُرقِّع تحرس سطرَ الافتراض، وهذان يحرسان
 # معناه — أنّ 'native' صريحةً تبقى قائمةَ النظام، وأنّ 'custom' يعني قائمةَ محراب حتّى على ماك، وأنّ شريطَ القوائم العلويّ
 # في ماك أصليٌّ لا يقرأ الإعداد. وفحصُ ‏build/patch_menu_style.py يفرض الثلاثة.
