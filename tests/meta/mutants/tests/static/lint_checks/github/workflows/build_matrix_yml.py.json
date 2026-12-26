@@ -1,5 +1,45 @@
 [
   {
+    "id": "ci-phone-probe-disabled",
+    "file": ".github/workflows/build-matrix.yml",
+    "old": "        id: phoneprobe\n        if: runner.os == 'Linux' && matrix.native\n",
+    "new": "        id: phoneprobe\n        if: runner.os == 'Linux' && matrix.native && github.event_name == 'push'\n",
+    "expect": "شرطُ خطوة مِجَسّ الهاتف تغيّر",
+    "why": "[T392 — مِجَسّ الهاتف في CI] المِجَسُّ لا يعمل في طلبات الدمج.",
+    "guardFile": "tests/static/lint_checks/github/workflows/build_matrix_yml.py",
+    "guard": "python tests/static/lint_patchers.py --module github.workflows.build_matrix_yml"
+  },
+  {
+    "id": "ci-phone-probe-dropped",
+    "file": ".github/workflows/build-matrix.yml",
+    "old": "            node tests/runtime/phone_web.live.mjs --server .upstream/vscode-reh-web-linux-${{ matrix.arch }}",
+    "new": "            echo # node  tests/runtime/phone_web.live.mjs --server .upstream/vscode-reh-web-linux-${{ matrix.arch }}",
+    "expect": "وضعُ الهاتف لا يُقاس في CI",
+    "why": "[T392 — مِجَسّ الهاتف في CI] الخطوةُ لا تشغّل المِجَسّ.",
+    "guardFile": "tests/static/lint_checks/github/workflows/build_matrix_yml.py",
+    "guard": "python tests/static/lint_patchers.py --module github.workflows.build_matrix_yml"
+  },
+  {
+    "id": "ci-phone-probe-failure-ignored",
+    "file": ".github/workflows/build-matrix.yml",
+    "old": "المحاولةُ الأولى لم تُقرأ (خرج 2) — تُعاد مرّةً واحدة\"\n              continue\n            fi\n            exit $rc\n          done\n      - name: صورُ مِجَسّ الهاتف",
+    "new": "المحاولةُ الأولى لم تُقرأ (خرج 2) — تُعاد مرّةً واحدة\"\n              continue\n            fi\n            break\n          done\n      - name: صورُ مِجَسّ الهاتف",
+    "expect": "فشلُ مِجَسّ الهاتف لا يُفشِل البناء",
+    "why": "[T392 — مِجَسّ الهاتف في CI] حكمُ المِجَسّ يضيع والبناءُ أخضر.",
+    "guardFile": "tests/static/lint_checks/github/workflows/build_matrix_yml.py",
+    "guard": "python tests/static/lint_patchers.py --module github.workflows.build_matrix_yml"
+  },
+  {
+    "id": "ci-phone-probe-one-case",
+    "file": ".github/workflows/build-matrix.yml",
+    "old": "phone_web.live.mjs --server .upstream/vscode-reh-web-linux-${{ matrix.arch }} --shots",
+    "new": "phone_web.live.mjs --server .upstream/vscode-reh-web-linux-${{ matrix.arch }} --only phone --shots",
+    "expect": "يقيس بعضَ الحالات",
+    "why": "[T392 — مِجَسّ الهاتف في CI] حالةٌ واحدةٌ تُقاس، والتسرّبُ إلى اللوحيّ والحاسوب لا يُرى.",
+    "guardFile": "tests/static/lint_checks/github/workflows/build_matrix_yml.py",
+    "guard": "python tests/static/lint_patchers.py --module github.workflows.build_matrix_yml"
+  },
+  {
     "id": "t361-build-waits",
     "guardFile": "tests/static/lint_checks/github/workflows/build_matrix_yml.py",
     "guard": "python tests/static/lint_patchers.py --module github.workflows.build_matrix_yml",

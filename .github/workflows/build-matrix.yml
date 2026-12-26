@@ -98,6 +98,7 @@ jobs:
           node --test tests/runtime/ports.test.mjs
           node --test tests/runtime/network_verdict.test.mjs
           node --test tests/runtime/icon_picker_rules.test.mjs
+          node --test tests/runtime/phone_web_rules.test.mjs
           node --test tests/journeys/journal.test.mjs
 
       # ‏[PKG-02] غلافُ curl لتغليف لينكس: بلا هذا لا يُرى يعمل إلّا في بناء لينكس بعد ساعة.
@@ -324,6 +325,7 @@ jobs:
           node --test tests/runtime/ports.test.mjs
           node --test tests/runtime/network_verdict.test.mjs
           node --test tests/runtime/icon_picker_rules.test.mjs
+          node --test tests/runtime/phone_web_rules.test.mjs
           node --test tests/journeys/journal.test.mjs
 
       - name: بنيةُ الموقع
@@ -679,7 +681,7 @@ jobs:
       # ‏off يزرع تخزينَ التطبيق بـnode:sqlite (Node 22.13 فأحدث)، ونودُ العدّاء الافتراضيّ أقدم: ‏build.sh يُنزّل نودَه
       # المحمولَ لنفسه ولا يضعه في PATH.
       - name: Node للمِجَسّ
-        if: runner.os == 'Windows' && matrix.native
+        if: (runner.os == 'Windows' || runner.os == 'Linux') && matrix.native
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4
         with:
           node-version: "24"
@@ -712,6 +714,32 @@ jobs:
         with:
           name: netprobe-evidence
           path: ${{ runner.temp }}/netprobe
+          retention-days: 7
+          if-no-files-found: ignore
+
+      # ── مِجَسُّ الهاتف [T392] ──
+      # خادمُ محراب المتصفّح المبنيُّ نفسُه، وكروم العدّاء بمقاس هاتفٍ وجهازٍ لوحيٍّ وحاسوب. على لينكس وحدَه: منه تُحزَم نسخةُ
+      # الويب، والشيفرةُ واحدةٌ في المنصّات. وبعد رفع الحزم، والخروجُ كمِجَسّ الشبكة: 1 حكمٌ فاشلٌ لا يُعاد، و2 يُعاد مرّة.
+      - name: مِجَسُّ الهاتف (محراب المتصفّح)
+        id: phoneprobe
+        if: runner.os == 'Linux' && matrix.native
+        timeout-minutes: 15
+        run: |
+          for try in 1 2; do
+            node tests/runtime/phone_web.live.mjs --server .upstream/vscode-reh-web-linux-${{ matrix.arch }} --shots "$RUNNER_TEMP/phoneprobe" && exit 0
+            rc=$?
+            if [[ $rc -eq 2 && $try -eq 1 ]]; then
+              echo "::warning title=مِجَسُّ الهاتف::المحاولةُ الأولى لم تُقرأ (خرج 2) — تُعاد مرّةً واحدة"
+              continue
+            fi
+            exit $rc
+          done
+      - name: صورُ مِجَسّ الهاتف
+        if: failure() && steps.phoneprobe.outcome == 'failure'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
+        with:
+          name: phoneprobe-evidence
+          path: ${{ runner.temp }}/phoneprobe
           retention-days: 7
           if-no-files-found: ignore
 

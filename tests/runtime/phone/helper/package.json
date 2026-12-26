@@ -1,0 +1,15 @@
+{
+  "name": "phone-probe-helper",
+  "publisher": "mihrab-tests",
+  "version": "0.0.1",
+  "private": true,
+  "description": "مُعينُ مِجَسّ الهاتف [T392]: ينفّذ ما يطلبه المِجَسّ داخل محراب المتصفّح، ويعرّف لغةَ ألف، ولا يسجّل افتراضًا",
+  "engines": { "vscode": "^1.90.0" },
+  "main": "./extension.js",
+  "activationEvents": ["onStartupFinished"],
+  "contributes": {
+    "languages": [{ "id": "alif", "extensions": [".alif"] }],
+    "commands": [{ "command": "phoneProbe.key", "title": "phone probe key" }],
+    "keybindings": [{ "command": "phoneProbe.key", "key": "ctrl+alt+shift+f9", "when": "mihrabPhone" }]
+  }
+}

@@ -1,0 +1,82 @@
+[
+  {
+    "id": "phone-probe-late-font-equals-phone",
+    "file": "tests/runtime/phone/late/package.json",
+    "old": "\"editor.fontSize\": 21",
+    "new": "\"editor.fontSize\": 13",
+    "expect": "الإضافةُ المتأخّرة",
+    "why": "[T392 — مِجَسّ الهاتف] الإضافةُ تسجّل خطَّ الهاتف نفسَه: غلبتُها عليه لا تُرى.",
+    "guardFile": "tests/runtime/phone_web_rules.test.mjs",
+    "guard": "node --test tests/runtime/phone_web_rules.test.mjs"
+  },
+  {
+    "id": "phone-probe-desktop-expects-phone",
+    "file": "tests/runtime/phone_web_rules.mjs",
+    "old": "{ name: \"لا أثرَ للهاتف\", do: { terminal: true }, see: { ...NOT_PHONE, term: DESKTOP_FONT } }",
+    "new": "{ name: \"لا أثرَ للهاتف\", do: { terminal: true }, see: { ...PHONE, term: PHONE_FONT } }",
+    "expect": "desktop: ينتظر",
+    "why": "[T392 — مِجَسّ الهاتف] الحاسوبُ يُنتظر منه وضعُ الهاتف: التسرّبُ إليه ينجح.",
+    "guardFile": "tests/runtime/phone_web_rules.test.mjs",
+    "guard": "node --test tests/runtime/phone_web_rules.test.mjs"
+  },
+  {
+    "id": "phone-probe-desktop-key-unmeasured",
+    "file": "tests/runtime/phone_web_rules.mjs",
+    "old": "{ name: \"لا أثرَ للهاتف\", do: { terminal: true }, see: { ...NOT_PHONE, term: DESKTOP_FONT } },\n    { name: \"ولا يعمل اختصارُه\", do: { key: true }, see: { keys: 0 } },",
+    "new": "{ name: \"لا أثرَ للهاتف\", do: { terminal: true }, see: { ...NOT_PHONE, term: DESKTOP_FONT } },",
+    "expect": "keys: لا يُقاس على حاسوب",
+    "why": "[T392 — مِجَسّ الهاتف] مفتاحُ السياق لا يُقاس على حاسوب: اختصارُ الهاتف يعمل فيه ولا يُرى.",
+    "guardFile": "tests/runtime/phone_web_rules.test.mjs",
+    "guard": "node --test tests/runtime/phone_web_rules.test.mjs"
+  },
+  {
+    "id": "phone-probe-one-read",
+    "file": "tests/runtime/phone_web_rules.mjs",
+    "old": "if (good === 2) return \"\";",
+    "new": "if (good === 1) return \"\";",
+    "expect": "قيمةٌ عابرةٌ نجحت",
+    "why": "[T392 — مِجَسّ الهاتف] قراءةٌ واحدةٌ تكفي: خطُّ الهاتف يمرّ لحظةً ثمّ يغلبه غيرُه، والحكمُ نجاح.",
+    "guardFile": "tests/runtime/phone_web_rules.test.mjs",
+    "guard": "node --test tests/runtime/phone_web_rules.test.mjs"
+  },
+  {
+    "id": "phone-probe-reads-not-consecutive",
+    "file": "tests/runtime/phone_web_rules.mjs",
+    "old": "good = bad ? 0 : good + 1;",
+    "new": "good = bad ? good : good + 1;",
+    "expect": "الاستقرار: قراءتان متتاليتان",
+    "why": "[T392 — مِجَسّ الهاتف] قراءتان متفرّقتان تكفيان: قيمةٌ تتذبذب تنجح.",
+    "guardFile": "tests/runtime/phone_web_rules.test.mjs",
+    "guard": "node --test tests/runtime/phone_web_rules.test.mjs"
+  },
+  {
+    "id": "phone-probe-tablet-key-unmeasured",
+    "file": "tests/runtime/phone_web_rules.mjs",
+    "old": "{ name: \"طولًا\", do: { terminal: true }, see: { ...NOT_PHONE, term: DESKTOP_FONT } },\n    { name: \"ولا يعمل اختصارُه\", do: { key: true }, see: { keys: 0 } },",
+    "new": "{ name: \"طولًا\", do: { terminal: true }, see: { ...NOT_PHONE, term: DESKTOP_FONT } },",
+    "expect": "keys: لا يُقاس على جهازٍ لوحيّ",
+    "why": "[T392 — مِجَسّ الهاتف] مفتاحُ السياق لا يُقاس على جهازٍ لوحيّ: ما شرطُه المفتاحُ يظهر فيه والمِجَسُّ أخضر.",
+    "guardFile": "tests/runtime/phone_web_rules.test.mjs",
+    "guard": "node --test tests/runtime/phone_web_rules.test.mjs"
+  },
+  {
+    "id": "phone-probe-unfolded-key-unmeasured",
+    "file": "tests/runtime/phone_web_rules.mjs",
+    "old": "\n    { name: \"وهو مفتوحٌ لا يعمل اختصارُه\", do: { key: true }, see: { keys: 0 } },",
+    "new": "",
+    "expect": "keys: لا يُقاس زوالُه",
+    "why": "[T392 — مِجَسّ الهاتف] مفتاحُ السياق لا يُقاس والمطويُّ مفتوح: يبقى صحيحًا بعد أن زال الوضعُ ولا يُرى.",
+    "guardFile": "tests/runtime/phone_web_rules.test.mjs",
+    "guard": "node --test tests/runtime/phone_web_rules.test.mjs"
+  },
+  {
+    "id": "phone-probe-unread-key-passes",
+    "file": "tests/runtime/phone_web_rules.mjs",
+    "old": "Object.entries(see).filter(([k, v]) => !Object.is(got?.[k], v))",
+    "new": "Object.entries(see).filter(([k, v]) => got?.[k] !== undefined && !Object.is(got[k], v))",
+    "expect": "المخالفة: تُسمّي المفتاحَ",
+    "why": "[T392 — مِجَسّ الهاتف] مفتاحٌ لم يُقَس يُعدّ مطابقًا: مُنتقٍ تغيّر في المنبع يجعل المِجَسَّ أخضرَ وهو لا يقرأ شيئًا.",
+    "guardFile": "tests/runtime/phone_web_rules.test.mjs",
+    "guard": "node --test tests/runtime/phone_web_rules.test.mjs"
+  }
+]

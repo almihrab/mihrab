@@ -1,0 +1,12 @@
+{
+  "name": "phone-probe-late",
+  "publisher": "mihrab-tests",
+  "version": "0.0.1",
+  "private": true,
+  "description": "إضافةٌ تُثبَّت والواجهةُ مفتوحة وتسجّل افتراضًا لحجم الخطّ [T392]: وضعُ الهاتف يغلبها، وما ليس هاتفًا يأخذ قيمتَها",
+  "engines": { "vscode": "^1.90.0" },
+  "contributes": {
+    "configuration": { "properties": { "phoneProbeLate.registered": { "type": "boolean", "default": true, "description": "phone probe" } } },
+    "configurationDefaults": { "editor.fontSize": 21, "terminal.integrated.fontSize": 21 }
+  }
+}
