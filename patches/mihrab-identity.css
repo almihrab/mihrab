@@ -44,6 +44,14 @@
 	background: center / contain no-repeat url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAxMDAgMTI4Jz48cGF0aCBkPSdNMjIgMTE2IEwyMiA1OCBBNTYgNTYgMCAwIDEgNTAgOCBBNTYgNTYgMCAwIDEgNzggNTggTDc4IDExNicgZmlsbD0nbm9uZScgc3Ryb2tlPScjMzFBNzk2JyBzdHJva2Utd2lkdGg9JzYuNScgc3Ryb2tlLWxpbmVjYXA9J3JvdW5kJy8+PHBhdGggZD0nTTM1IDExNiBMMzUgNzQgQTI4IDI4IDAgMCAxIDUwIDUwIEEyOCAyOCAwIDAgMSA2NSA3NCBMNjUgMTE2JyBmaWxsPSdub25lJyBzdHJva2U9JyMzMUE3OTYnIHN0cm9rZS13aWR0aD0nNCcgc3Ryb2tlLWxpbmVjYXA9J3JvdW5kJyBvcGFjaXR5PScwLjQyJy8+PHJlY3QgeD0nNDcnIHk9JzgyJyB3aWR0aD0nNicgaGVpZ2h0PSczMCcgcng9JzMnIGZpbGw9JyNFM0JFNjgnLz48L3N2Zz4=");
 }
 
+/* ── 17ب) صفُّ الترويسة يتّسع للشعار [T462]. المنبعُ (‏gettingStarted.css) يعطي الترويسةَ ربعَ ارتفاع الصفحة (‏`25%`) ويحاذيها إلى
+   أسفله ويقصّ ما زاد. وترويستُه بلا شعار، فإن قصرت النافذةُ (‎1200×800‎) زادت ترويستُنا على الربع فقُصّ أعلى القوس.
+   فأدنى الصفّ ارتفاعُ محتواه، والربعُ أقصاه، وما زاد على الصفحة يُمرَّر كما في المنبع.
+   والصفحةُ الضيّقة أو القصيرة (‏width-/height-constrained) تُخفي الترويسةَ وتبدّل الصفوف، فلا تمسّها القاعدة. ── */
+.monaco-workbench .part.editor > .content .gettingStartedContainer:not(.width-constrained):not(.height-constrained) .gettingStartedSlideCategories > .gettingStartedCategoriesContainer:has(> .header > .mihrab-welcome-mark) {
+	grid-template-rows: minmax(min-content, 25%) minmax(min-content, auto) min-content;
+}
+
 /* ── 19) زخرفة نجميّة إسلاميّة محيطيّة خلف ترويسة صفحة الترحيب. رُقعة النواة patch_welcome_rtl
    تحقن `.mihrab-welcome-pattern` كأوّل ابن للترويسة؛ هنا نجعله شريطًا خافتًا (بلاطة نجمة
    ثمانيّة متكرّرة، فيروزيّ #31A796) بشفافيّة 0.06 — نبرةُ زخرفةٍ تُحَسّ ولا تُقرأ.

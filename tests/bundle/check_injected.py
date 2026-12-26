@@ -423,6 +423,8 @@ BUNDLE_MARKERS = [
     ("السهمان يتبعان اتّجاهَ العنصر (063) [T240]", JS, "===15?17:15}", 1),
     # قواعدُ القوائم اليمينيّة [T426]: محدِّداتُها الخمسةُ (في أربع قواعد) كلُّها بـ‎:dir(rtl)‎، والمنبعُ لا يكتبه (عُدَّت 0 في 1.143.18655).
     ("القوائمُ اليمينيّة في كلّ متصفّح [T426]", JS, ".monaco-menu.monaco-menu:dir(rtl) .monaco-action-bar.vertical", 5),
+    # رقعةُ 058 [T461]: خطوةُ الجولة المفتوحة تُمرَّر حتّى تظهر كلُّها. والمنبعُ لا ينادي `closest` بهذا الصنف.
+    ("خطوةُ الجولة تظهر كلُّها حين تُفتح (058) [T461]", JS, '.closest(".getting-started-detail-container")', 1),
     # القسم 53 [RTL-7]: قيمُ قوائم الإعدادات والشيفرةُ في وصفها باتّجاه محتواها.
     ("CSS53: قيمُ قوائم الإعدادات باتّجاه محتواها [RTL-7]", CSS,
      "html[dir=rtl] .monaco-workbench .settings-editor .setting-item-list .setting-list-object-row:not(.setting-item-bool)>.setting-list-object-value{unicode-bidi:plaintext;text-align:right}", 1),
@@ -465,6 +467,16 @@ BUNDLE_MARKERS = [
      ".monaco-workbench[dir=rtl] .simple-find-part .button{margin-left:0;margin-right:3px}", 1),
     ("ورقةُ الهويّة: مقبضُ مربّع بحث المحرّر بلا خطٍّ ساكنًا [THM-01l]", CSS,
      "-color-theme-json .monaco-editor .find-widget .monaco-sash{background-color:var(--vscode-editorWidget-resizeBorder, transparent)}", 1),
+    # القسم 61 [T461]: بطاقةُ خطوة الجولة لا تُقصّ من يسارها.
+    ("CSS61: محتوى بطاقة الخطوة لا يتجاوزها [T461]", CSS,
+     ".monaco-workbench[dir=rtl] .part.editor>.content .gettingStartedContainer .gettingStartedSlideDetails .getting-started-step"
+     " .step-container{min-width:0}", 1),
+    ("CSS61: سطرُ الاختصار يلتفّ [T461]", CSS,
+     ".monaco-workbench[dir=rtl] .part.editor>.content .gettingStartedContainer .gettingStartedSlideDetails .getting-started-step"
+     " .shortcut-message{flex-wrap:wrap;row-gap:6px;white-space:pre-wrap}", 1),
+    # القسم 17ب في ورقة الهويّة [T462]: صفُّ الترويسة يتّسع للشعار.
+    ("CSS [هويّة]: صفُّ ترويسة الترحيب يتّسع للشعار [T462]", CSS,
+     ":has(>.header>.mihrab-welcome-mark){grid-template-rows:minmax(min-content,25%) minmax(min-content,auto) min-content}", 1),
     # القسم 60 [T602]: الحوارُ بعرض الشاشة الضيّقة، وأزرارُه لا تُقصّ. ما داخل ‎@media‎ لا يدمجه المصغِّرُ بما خارجها.
     ("CSS60: الحوارُ بعرض الشاشة الضيّقة [T602]", CSS, "@media(max-width:500px){html[dir=rtl] .monaco-dialog-box{width:90vw;min-width:0}", 1),
     ("CSS60: صفُّ أزرار الحوار لا ينكمش [T602]", CSS, "html[dir=rtl] .monaco-dialog-box>.dialog-buttons-row{flex-shrink:0}", 1),

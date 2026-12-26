@@ -50,6 +50,96 @@
     "why": "[T431] وسمٌ جديدٌ في أمر الصفحة لا تنزعه الرحلة، كما في #318."
   },
   {
+    "id": "journeys-cut-bottom-unseen",
+    "guardFile": "tests/journeys/journal.test.mjs",
+    "guard": "node --test tests/journeys/journal.test.mjs",
+    "file": "tests/journeys/app.mjs",
+    "old": "tall ? 0 : b[3] - c[3]",
+    "new": "0",
+    "expect": "المقصوص [T461",
+    "why": "[T461] الاختصارُ تحت آخر القائمة والخطوةُ خضراء."
+  },
+  {
+    "id": "journeys-cut-card-ignored",
+    "guardFile": "tests/journeys/journal.test.mjs",
+    "guard": "node --test tests/journeys/journal.test.mjs",
+    "file": "tests/journeys/app.mjs",
+    "old": "card: at(within && e.closest(within) || e)",
+    "new": "card: at(e)",
+    "expect": "المقصوص [T461",
+    "why": "[T461] المفتاحُ القصيرُ يُسأل عن طوله لا عن طول بطاقته، فتفشل رحلةٌ سليمة."
+  },
+  {
+    "id": "journeys-cut-left-unseen",
+    "guardFile": "tests/journeys/journal.test.mjs",
+    "guard": "node --test tests/journeys/journal.test.mjs",
+    "file": "tests/journeys/app.mjs",
+    "old": "[\"يسارًا\", c[0] - b[0]], ",
+    "new": "",
+    "expect": "المقصوص [T461",
+    "why": "[T461] القصُّ من اليسار، وهو العيبُ نفسُه، لا يُرى."
+  },
+  {
+    "id": "journeys-cut-not-thrown",
+    "guardFile": "tests/journeys/journal.test.mjs",
+    "guard": "node --test tests/journeys/journal.test.mjs",
+    "file": "tests/journeys/app.mjs",
+    "old": "if (cuts.length) throw new Error(cuts.join(\" · \"));",
+    "new": "",
+    "expect": "المقصوص [T461",
+    "why": "المقصوصُ يُعَدّ ولا يُفشل. [T461]"
+  },
+  {
+    "id": "journeys-cut-nothing-measured",
+    "guardFile": "tests/journeys/journal.test.mjs",
+    "guard": "node --test tests/journeys/journal.test.mjs",
+    "file": "tests/journeys/app.mjs",
+    "old": "if (missing.length || !items) throw",
+    "new": "if (!items) throw",
+    "expect": "المقصوص [T461",
+    "why": "[T461] تغيّر اسمُ صنف المفتاح فلم يُقَس، والعنوانُ حاضرٌ فالخطوةُ خضراء."
+  },
+  {
+    "id": "journeys-cut-parent-only",
+    "guardFile": "tests/journeys/journal.test.mjs",
+    "guard": "node --test tests/journeys/journal.test.mjs",
+    "file": "tests/journeys/app.mjs",
+    "old": "x; x = x.parentElement) if (getComputedStyle(x).overflow !== \"visible\") clips.push",
+    "new": "x; x = null) if (getComputedStyle(x).overflow !== \"visible\") clips.push",
+    "expect": "المقصوص [T461",
+    "why": "[T461] يُسأل الأبُ وحدَه، والذي يقصّ جدٌّ فوقه."
+  },
+  {
+    "id": "journeys-cut-tall-fails",
+    "guardFile": "tests/journeys/journal.test.mjs",
+    "guard": "node --test tests/journeys/journal.test.mjs",
+    "file": "tests/journeys/app.mjs",
+    "old": "tall ? 0 : b[3] - c[3]",
+    "new": "b[3] - c[3]",
+    "expect": "المقصوص [T461",
+    "why": "[T461] بطاقةٌ أطولُ من قائمةٍ قصيرةٍ تُفشل الرحلةَ على شاشةٍ صغيرة ولا علاجَ لها."
+  },
+  {
+    "id": "journeys-cut-tall-per-clip",
+    "guardFile": "tests/journeys/journal.test.mjs",
+    "guard": "node --test tests/journeys/journal.test.mjs",
+    "file": "tests/journeys/app.mjs",
+    "old": "const tall = card.clips.some(",
+    "new": "const tall = card.clips.every(",
+    "expect": "المقصوص [T461",
+    "why": "[T461] حاويةٌ أكبرُ حول القائمة تُفشل البطاقةَ الطويلةَ نفسَها."
+  },
+  {
+    "id": "journeys-cut-top-unseen",
+    "guardFile": "tests/journeys/journal.test.mjs",
+    "guard": "node --test tests/journeys/journal.test.mjs",
+    "file": "tests/journeys/app.mjs",
+    "old": "[\"من أعلاه\", c[1] - b[1]], ",
+    "new": "",
+    "expect": "المقصوص [T461",
+    "why": "[T462] قصُّ أعلى الشعار لا يُرى."
+  },
+  {
     "id": "journeys-hover-moved-away",
     "guardFile": "tests/journeys/journal.test.mjs",
     "guard": "node --test tests/journeys/journal.test.mjs",
@@ -118,6 +208,16 @@
     "new": "if (Date.now() > end) return true; if (0) throw new Error(",
     "expect": "‏until: ينجح",
     "why": "كلُّ انتظارٍ ينجح عند مهلته، فتخضرّ كلُّ خطوة. [UXJ-01]"
+  },
+  {
+    "id": "journeys-whole-never-throws",
+    "guardFile": "tests/journeys/journal.test.mjs",
+    "guard": "node --test tests/journeys/journal.test.mjs",
+    "file": "tests/journeys/app.mjs",
+    "old": "return uncut(await this.cdp.evaluate(cutsIn(sels, within)));",
+    "new": "return (await this.cdp.evaluate(cutsIn(sels, within))).items;",
+    "expect": "ملفّاتُ الرحلات والمشغّلُ",
+    "why": "[T461] تقيس الرحلةُ القصَّ وتكتبه ولا تفشل به."
   },
   {
     "id": "journeys-arabic-keys-shifted",
@@ -518,6 +618,66 @@
     "new": "  // if (wrong) throw new Error(wrong);",
     "expect": "خبرُ الإصدار بعد القبول",
     "why": "خبرٌ كاذبٌ يمرّ والخطوةُ خضراء: كان الفحصُ في الرحلة بعد علامة تعليق، فلم يعمل قطّ. [UXJ-01]"
+  },
+  {
+    "id": "journeys-button-not-measured",
+    "guardFile": "tests/journeys/journal.test.mjs",
+    "guard": "node --test tests/journeys/journal.test.mjs",
+    "file": "tests/journeys/r02-first-open.mjs",
+    "old": "\"اختصاراتك تعمل بالعربية\", \".monaco-button\"]",
+    "new": "\"اختصاراتك تعمل بالعربية\"]",
+    "expect": "ملفّاتُ الرحلات والمشغّلُ",
+    "why": "[T461] زرُّ الخطوة الأولى لا يُقاس."
+  },
+  {
+    "id": "journeys-card-not-measured",
+    "guardFile": "tests/journeys/journal.test.mjs",
+    "guard": "node --test tests/journeys/journal.test.mjs",
+    "file": "tests/journeys/r02-first-open.mjs",
+    "old": "    s.did(`بلا قصّ: ",
+    "new": "    // s.did(`بلا قصّ: ",
+    "expect": "ملفّاتُ الرحلات والمشغّلُ",
+    "why": "[T461] قياسُ البطاقة معطَّلٌ بتعليق."
+  },
+  {
+    "id": "journeys-card-not-passed",
+    "guardFile": "tests/journeys/journal.test.mjs",
+    "guard": "node --test tests/journeys/journal.test.mjs",
+    "file": "tests/journeys/r02-first-open.mjs",
+    "old": ", \".getting-started-step\")}`);",
+    "new": ")}`);",
+    "expect": "ملفّاتُ الرحلات والمشغّلُ",
+    "why": "[T461] بطاقةٌ أطولُ من قائمتها تُفشل رحلةً سليمةً على نافذةٍ قصيرة."
+  },
+  {
+    "id": "journeys-done-link-not-measured",
+    "guardFile": "tests/journeys/journal.test.mjs",
+    "guard": "node --test tests/journeys/journal.test.mjs",
+    "file": "tests/journeys/r02-first-open.mjs",
+    "old": "if (id === STEPS.at(-1)[0]) s.did(",
+    "new": "if (false) s.did(",
+    "expect": "ملفّاتُ الرحلات والمشغّلُ",
+    "why": "[T461] رابطُ «تعليم كمكتمل» يُقصّ تحت الخطوة الأخيرة ولا يُقاس."
+  },
+  {
+    "id": "journeys-keys-not-measured",
+    "guardFile": "tests/journeys/journal.test.mjs",
+    "guard": "node --test tests/journeys/journal.test.mjs",
+    "file": "tests/journeys/r02-first-open.mjs",
+    "old": "\"انسخ شيفرتك\", \".monaco-button\", \".monaco-keybinding-key\"]",
+    "new": "\"انسخ شيفرتك\", \".monaco-button\"]",
+    "expect": "ملفّاتُ الرحلات والمشغّلُ",
+    "why": "[T461] مفتاحُ Ctrl، وهو المقصوصُ في العيب، لا يُقاس."
+  },
+  {
+    "id": "journeys-mark-not-measured",
+    "guardFile": "tests/journeys/journal.test.mjs",
+    "guard": "node --test tests/journeys/journal.test.mjs",
+    "file": "tests/journeys/r02-first-open.mjs",
+    "old": "s.did(hidden ? \"الشعارُ",
+    "new": "s.did(true ? \"الشعارُ",
+    "expect": "ملفّاتُ الرحلات والمشغّلُ",
+    "why": "[T462] الشعارُ لا يُقاس في أيّ نافذة."
   },
   {
     "id": "journeys-offer-any-installed",

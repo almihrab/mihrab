@@ -3,7 +3,8 @@ import { sleep } from "./harness.mjs";
 import { basename } from "node:path";
 import { App, until } from "./app.mjs";
 
-const STEPS = [["mihrab.step.shortcuts", "اختصاراتك تعمل بالعربية"], ["mihrab.step.arabic", "محرابك عربي"], ["mihrab.step.fontSize", "حجم الخط عندك"], ["mihrab.step.share", "انسخ شيفرتك"]];
+/** خطواتُ الجولة، وما يلزم أن يظهر غيرَ مقصوصٍ في بطاقة كلٍّ منها، زيادةً على عنوانها ووصفها [T461]. */
+const STEPS = [["mihrab.step.shortcuts", "اختصاراتك تعمل بالعربية", ".monaco-button"], ["mihrab.step.arabic", "محرابك عربي"], ["mihrab.step.fontSize", "حجم الخط عندك"], ["mihrab.step.share", "انسخ شيفرتك", ".monaco-button", ".monaco-keybinding-key"]];
 const VIEWS = [["explorer", "المستكشف", "explorer-view-icon"], ["search", "البحث", "search-view-icon"], ["scm", "التحكّم بالمصدر", "source-control-view-icon"], ["debug", "التشغيل", "run-view-icon"], ["extensions", "الإضافات", "extensions-view-icon"]];
 const TOAST = ".notifications-toasts .notification-toast", ASK = "أتأذن لمحراب";
 
@@ -37,14 +38,20 @@ export default async function (step, { desktop, installer, installed }) {
     for (let i = 1; i <= 8; i++) { s.did(`الصورة ${i} بعد ${Date.now() - t}ms`); await s.shot(); await sleep(250); }
     app = await App.attach(desktop); await app.see(".gettingStartedContainer", "", 30000); await sleep(3000);
   });
-  for (const [id, title] of STEPS) await step(`tour-${id.split(".").pop().toLowerCase()}`, { goal: "أن تتعلّم من جولة العربيّة", expect: `خطوةُ «${title}» مفتوحة، وشرحُها مقروءٌ بجانبها` }, async s => {
+  for (const [id, title, ...more] of STEPS) await step(`tour-${id.split(".").pop().toLowerCase()}`, { goal: "أن تتعلّم من جولة العربيّة", expect: `خطوةُ «${title}» مفتوحة، وشرحُها مقروءٌ بجانبها` }, async s => {
     s.did(`نقرُ الخطوة «${title}»`);
     const at = `.gettingStartedContainer .getting-started-step[data-step-id$="${id}"]`;
     if (!await app.count(`${at}.expanded`)) await app.click(at);
     await app.see(`${at}.expanded`); await sleep(1500);
+    s.did(`بلا قصّ: ${await app.whole([".step-title", ".step-container", ...more].map(c => `${at} ${c}`), ".getting-started-step")}`);
+    // الرابطُ تحت الخطوة الأخيرة يظهر معها، إلّا في صفحةٍ قصيرةٍ قد لا تتّسع لهما.
+    if (id === STEPS.at(-1)[0]) s.did(await app.count(".gettingStartedContainer.height-constrained") ? "الرابطُ لم يُقَس: الصفحةُ قصيرة" : `الرابطُ بلا قصّ: ${await app.whole([".gettingStartedContainer .done-next-container .all-done"])}`);
   });
   await step("welcome-home", { goal: "أن ترى بقيّةَ صفحة الترحيب", expect: "بدءٌ وجولاتٌ بالعربيّة، وأوضحُ زرٍّ هو ما تحتاجه" }, async s => {
     s.did("«رجوع»"); await app.click(".gettingStartedContainer .prev-button"); await app.see(".gettingStartedContainer .gettingStartedSlideCategories .getting-started-category"); await sleep(1500);
+    // الصفحةُ القصيرةُ أو الضيّقةُ تُخفي الترويسةَ كلَّها، فلا شعارَ يُقاس [T462].
+    const hidden = await app.count(".gettingStartedContainer.height-constrained, .gettingStartedContainer.width-constrained");
+    s.did(hidden ? "الشعارُ لم يُقَس: الصفحةُ قصيرةٌ أو ضيّقة" : `الشعارُ بلا قصّ: ${await app.whole([".gettingStartedContainer .mihrab-welcome-mark"])}`);
   });
   for (const [id, title, icon] of VIEWS) await step(`view-${id}`, { goal: "أن تعرف ما في الشريط الجانبيّ", expect: `لوحةُ ${title} مفتوحةٌ يمينًا، وفيها ما يقول ماذا تفعل وهي فارغة` }, async s => {
     s.did(`نقرُ أيقونة ${title}`);

@@ -1,0 +1,26 @@
+diff --git a/src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.ts b/src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.ts
+index 322ec1a..8842962 100644
+--- a/src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.ts
++++ b/src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.ts
+@@ -856,6 +856,21 @@ export class GettingStartedPage extends EditorPane {
+ 			if (step) {
+ 				stepElement.setAttribute('aria-label', `${this.provideScreenReaderUpdate()} ${step.title}`);
+ 			}
++
++			// The list does not follow the step that expands: its button or its shortcut can end up below the visible part,
++			// or its title above it. Scroll just enough to show the whole step, with the links below the last one, and never past the top of the step.
++			const stepsList = stepElement.closest<HTMLElement>('.getting-started-detail-container');
++			if (stepsList) {
++				// Collapsing the previous step can shorten the list: let the scrollbar settle before measuring.
++				this.detailsScrollbar.value?.scanDomNode();
++				const visible = stepsList.getBoundingClientRect();
++				const expanded = stepElement.getBoundingClientRect();
++				// eslint-disable-next-line no-restricted-syntax
++				const links = stepElement.nextElementSibling ? undefined : stepsList.querySelector('.done-next-container');
++				const end = (links ?? stepElement).getBoundingClientRect();
++				const margin = 8;
++				stepsList.scrollTop += Math.min(expanded.top - visible.top, Math.max(0, end.bottom + margin - visible.bottom));
++			}
+ 		} else {
+ 			this.editorInput.selectedStep = undefined;
+ 		}

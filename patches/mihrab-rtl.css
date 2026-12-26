@@ -1481,6 +1481,19 @@ html[dir="rtl"] .monaco-dialog-box > .dialog-buttons-row {
 	}
 }
 
+/* ── 61. بطاقةُ خطوة الجولة لا تُقصّ من يسارها [T461]. تحت زرّ الخطوة سطرٌ «نصيحة: استخدم اختصار لوحة المفاتيح Ctrl + Alt + C»،
+   والمنبعُ (‏gettingStarted.css) يمنع التفافَه (‏`white-space: pre` في صفٍّ مرن)، فأدنى عرضٍ للبطاقة عرضُ السطر كلِّه. وبالعربيّة هو أعرضُ
+   من البطاقة، فيتّسع محتواها كلُّه وتقصّه ‏`overflow: hidden` من آخره: الاختصارُ صار «rl + Alt + C»، والوصفُ فقد أواخرَ أسطره.
+   فالاختصارُ ينزل إلى سطرٍ ثانٍ إن ضاق الأوّل، والمحتوى لا يتجاوز بطاقتَه. ── */
+.monaco-workbench[dir="rtl"] .part.editor > .content .gettingStartedContainer .gettingStartedSlideDetails .getting-started-step .step-container {
+	min-width: 0;
+}
+.monaco-workbench[dir="rtl"] .part.editor > .content .gettingStartedContainer .gettingStartedSlideDetails .getting-started-step .shortcut-message {
+	flex-wrap: wrap;
+	row-gap: 6px;
+	white-space: pre-wrap;
+}
+
 /* ── 62. ما يُعلَن لقارئ الشاشة خارجَ الشاشة من يمينها لا من يسارها [T735]. المنبعُ يضع حاويتَه عند ‏`left: -999em`. وفي صفحةٍ من
    اليمين ما خرج من اليسار يُمرَّر إليه، وما خرج من اليمين لا: فكان في الواجهة ‎13‎ ألفَ نقطةٍ تُمرَّر ولا تُرى. وحين يطلب المتصفّحُ
    إظهارَ موضع الكتابة تنزاح الواجهةُ كلُّها ولا تعود (قِيس ‎205‎ على هاتفٍ بالعرض)، والمنبعُ يعيد ‏`scrollTop` وحدَه. ── */

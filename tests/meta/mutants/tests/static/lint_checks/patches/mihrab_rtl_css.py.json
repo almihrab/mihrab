@@ -300,6 +300,26 @@
     "why": "[THM-01l] عقدُ مقبض المحرّر يسقط عند ترقية المنبع بلا صوت."
   },
   {
+    "id": "tour-step-contract-dropped",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/manifest.py",
+    "old": "\"سطرُ الاختصار في خطوة الجولة لا يلتفّ [T461]\"",
+    "new": "\"سطرُ الاختصار في خطوة الجولة لا يلتفّ\"",
+    "expect": "لا عقدَ [T461]",
+    "why": "[T461] المنبعُ يغيّر سطرَ الاختصار ولا يعرف أحد."
+  },
+  {
+    "id": "tour-step-list-contract-dropped",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/manifest.py",
+    "old": "\"قائمةُ الخطوات بصنفها، تمرّرها الرقعة 058 [T461]\"",
+    "new": "\"قائمةُ الخطوات بصنفها، تمرّرها الرقعة 058\"",
+    "expect": "لا عقدَ [T461]",
+    "why": "[T461] المنبعُ يغيّر صنفَ القائمة فتخمد الرقعة 058 بصمت."
+  },
+  {
     "id": "mac04-glass-tahoe-width-mirrored",
     "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
     "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
@@ -1048,6 +1068,36 @@
     "new": ".simple-find-part .matchesCount {\n\tpadding-left: 0;\n\tpadding-right: 0;",
     "expect": "القسم 59 [THM-01l]",
     "why": "[THM-01l] العدّادُ يلتصق بحقل البحث."
+  },
+  {
+    "id": "tour-step-content-wider",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": ".getting-started-step .step-container {\n\tmin-width: 0;",
+    "new": ".getting-started-step .step-container {\n\tmin-width: auto;",
+    "expect": "القسم 61 [T461]",
+    "why": "[T461] كلمةٌ عريضةٌ توسّع البطاقةَ كلَّها فيُقصّ وصفُها."
+  },
+  {
+    "id": "tour-step-rule-ltr",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": ".monaco-workbench[dir=\"rtl\"] .part.editor > .content .gettingStartedContainer .gettingStartedSlideDetails .getting-started-step .shortcut-message",
+    "new": ".monaco-workbench[dir=\"rtl\"] .getting-started-step .shortcut-message",
+    "expect": "القسم 61 [T461]",
+    "why": "[T461] محدِّدٌ أضعفُ من محدِّد المنبع: القاعدةُ مكتوبةٌ ولا تُطبَّق."
+  },
+  {
+    "id": "tour-step-tip-one-line",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": "\tflex-wrap: wrap;\n\trow-gap: 6px;\n\twhite-space: pre-wrap;",
+    "new": "\trow-gap: 6px;\n\twhite-space: pre-wrap;",
+    "expect": "القسم 61 [T461]",
+    "why": "[T461] الاختصارُ يعود إلى السطر نفسِه فيُقصّ أوّلُه."
   },
   {
     "id": "tst04-ar03-arabic-face-dropped",

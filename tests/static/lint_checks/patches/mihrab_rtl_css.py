@@ -4,6 +4,7 @@
 وأيقوناتُ حقلَي بحث الإضافات والإعدادات وسهمُ قوائم الإعدادات في آخرها لا فوق نصّها [RTL-6]، وقيمُ قوائم الإعدادات
 والشيفرةُ في أوصافها باتّجاه محتواها [RTL-7]، وزرُّ إغلاق الحوار في آخره [RTL-9]،
 وعرضُه على الشاشة الضيّقة [T602]، وعنوانُ بطاقة الجولة يلتفّ [RTL-12]،
+وبطاقةُ خطوتها لا تُقصّ [T461]،
 وتسميةُ مركز الأوامر بعيدةٌ عن حافّته [RTL-14]، وشاراتُ الإعداد بعد عنوانه [RTL-17]، وشاشةُ الطرفيّة قبل شريط التمرير [RTL-16]، وعدّادُ مربّع بحث الطرفيّة بعيدٌ عن حقله [THM-01l]، ومكدّسُ الخطّ العربيّ للمنصّات الثلاث (القاعدة 20) [AR-03]، والقواعدُ 21
 إلى 31 (المحايداتُ في القشرة واللوحات والقوائم والإشعارات والتلميحات وشريط العنوان وودجات المحرّر، والأسهمُ الاتّجاهيّة،
 وحشواتُ تسمية الأيقونة)، وكتالوجُ الأيقونات الاتّجاهيّة ‏`patches/directional-icons.json` بالاتّجاهين [DR-06].
@@ -371,6 +372,47 @@ def _welcome_title_wraps():
         assert _welcome_title_errors(css + "\n" + extra + "\n"), f"الفحصُ لا يرى قاعدةً {what} [RTL-12]"
     missing = _unpinned("[RTL-12]", _WT_UPSTREAM)
     assert not missing, f"لا عقدَ [RTL-12] في UPSTREAM_CONTRACTS على {' · '.join(missing)} — لو كفّ المنبعُ عن القصّ بقيت القاعدةُ بلا معنى"
+
+
+# ── [T461] بطاقةُ خطوة الجولة لا تُقصّ من يسارها (القسم 61).
+_STEP = ('.monaco-workbench[dir="rtl"] .part.editor > .content .gettingStartedContainer'
+         ' .gettingStartedSlideDetails .getting-started-step ')
+_STEP_WANT = {_STEP + ".step-container": {"min-width": "0"},
+              _STEP + ".shortcut-message": {"flex-wrap": "wrap", "row-gap": "6px", "white-space": "pre-wrap"}}
+_STEP_UPSTREAM = [("media/gettingStarted.css", "\tmargin-top: 12px;\n\twhite-space: pre;"),
+                  ("media/gettingStarted.css", ".getting-started-step {\n\tdisplay: flex;\n\twidth: 100%;\n\toverflow: hidden;"),
+                  ("gettingStarted.ts", "$('.step-container'"),
+                  ("gettingStarted.ts", "'.getting-started-detail-container', {"),
+                  ("gettingStarted.ts", "new DomScrollableElement(stepsContainer,"),
+                  ("gettingStarted.ts", "$('.done-next-container', {")]
+_STEP_PARTS = re.compile(r"\.(?:step-container|shortcut-message)(?![\w-])")
+_STEP_SIZE = re.compile(r"(?:min-)?(?:width|inline-size)$|flex(?:$|-)|white-space|text-wrap|display$|all$")
+
+
+def _step_card_errors(css):
+    rules = _rules(css)
+    errs = [f"«{sel}» = {got} لا [{want}]" for sel, want in _STEP_WANT.items()
+            if (got := [d for s, d, ctx in rules if s == sel and not ctx]) != [want]]
+    for s, d, ctx in rules:
+        last = re.split(r"[\s>+~]+", re.sub(r":(?:has|not)\([^()]*\)", "", s))[-1]
+        size = sorted(k for k in d if _STEP_SIZE.match(k))
+        if _STEP_PARTS.search(last) and size and (s not in _STEP_WANT or ctx):
+            errs.append(f"قاعدةٌ أخرى تمسّ عرضَ البطاقة أو التفافَ سطرها ({', '.join(size)}): «{s}»")
+    return errs
+
+
+@check("بطاقةُ خطوة الجولة لا تُقصّ من يسارها، واختصارُها ينزل إلى سطرٍ ثانٍ [T461]",
+       subject="patches/mihrab-rtl.css", reads=["patches/manifest.py"])
+def _step_card_fits():
+    css = _read(os.path.join(ROOT, M.CSS_PATCH))
+    errs = _step_card_errors(css)
+    assert not errs, f"{M.CSS_PATCH}، القسم 61 [T461]: " + " · ".join(errs)
+    for what, extra in (("تعيد السطرَ الواحد", _RTL + ".shortcut-message { white-space: pre; }"),
+                        ("تعيدها داخل @media", f"@media print {{ {_STEP}.shortcut-message {{ flex-wrap: nowrap; }} }}"),
+                        ("تعيد أدنى العرض", _RTL + ".getting-started-step > .step-container { min-width: max-content; }")):
+        assert _step_card_errors(css + "\n" + extra + "\n"), f"الفحصُ لا يرى قاعدةً {what} [T461]"
+    missing = _unpinned("[T461]", _STEP_UPSTREAM)
+    assert not missing, f"لا عقدَ [T461] في UPSTREAM_CONTRACTS على {' · '.join(missing)} — لو كفّ المنبعُ عن المنع بقيت القاعدةُ بلا معنى"
 
 
 # ── [RTL-14] تسميةُ مركز الأوامر («بحث»، أو اسمُ مساحة العمل) بعيدةٌ عن حافّته (القسم 56).

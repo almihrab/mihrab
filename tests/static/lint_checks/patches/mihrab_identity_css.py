@@ -8,6 +8,8 @@
 34). مسارُ القوس من `assets/branding/sessions/mihrab-sessions-icon.svg`.
 وحافّةُ مربّعَي البحث في سمتَي محراب (القسم 36) [THM-01k]، ومقبضُ عرض مربّع المحرّر بلا خطٍّ ساكنًا [THM-01l].
 
+وصفُّ ترويسة الترحيب يتّسع للشعار فلا يُقصّ أعلاه حين تقصر النافذة [T462] (القسم 17ب).
+
 منقولٌ من css_layer.py كما هو، وفحصا القوس من نقطة الدخول [TST-04]؛ يكتشفه L0 (‏`_discover`) بلا سطرِ استيراد.
 تشغيلُه وحدَه: ‏`python tests/static/lint_patchers.py --module patches.mihrab_identity_css` (ثوانٍ)،
 و`--where patches/mihrab-identity.css` يسرده.
@@ -415,3 +417,38 @@ def _sessions_header_hint():
     m = re.fullmatch(r"@container \(max-width: (\d+)px\)", " · ".join(hint[0][1]))
     assert m, f"إخفاءُ الاختصار بلا شرطِ عرض الصفّ: {hint[0][1]} [T610]"
     assert 177 <= int(m.group(1)) <= 220, f"العتبةُ {m.group(1)}px: دون 177 يُقصّ العنوان، وفوق 220 يغيب الاختصارُ والمكانُ يسعه [T610]"
+
+
+# ── [T462] صفُّ ترويسة الترحيب يتّسع لشعار القوس (القسم 17ب).
+_HEAD_ROW = (".monaco-workbench .part.editor > .content .gettingStartedContainer:not(.width-constrained):not(.height-constrained)"
+             " .gettingStartedSlideCategories > .gettingStartedCategoriesContainer:has(> .header > .mihrab-welcome-mark)")
+_HEAD_WANT = {"grid-template-rows": "minmax(min-content, 25%) minmax(min-content, auto) min-content"}
+_HEAD_PINS = ("grid-template-rows: 25% minmax(min-content, auto) min-content;", "\tgrid-area: header;\n\talign-self: end;",
+              "classList.toggle('height-constrained'")
+
+_MARK_IN_HEADER = (r""""\t\tconst header = $('.header', {},\n"
+    "\t\t\t$('.mihrab-welcome-pattern', { 'aria-hidden': 'true' }),\n"
+    "\t\t\t$('.mihrab-welcome-mark', {""")
+
+
+def _head_row_errors(css):
+    got = [(s, p) for s, p in _css_rules(css, nested=True) if any(k.startswith("grid") or k == "all" for k in p)]
+    return [] if got == [(_HEAD_ROW, _HEAD_WANT)] and (_HEAD_ROW, _HEAD_WANT) in _css_rules(css) else [f"قواعدُ الشبكة = {got}"]
+
+
+@check("ترويسةُ الترحيب لا يُقصّ شعارُها حين تقصر النافذة [T462]",
+       subject="patches/mihrab-identity.css", reads=["patches/manifest.py", "build/patch_welcome_rtl.py"])
+def _welcome_mark_fits():
+    css = _read(os.path.join(ROOT, M.IDENTITY_CSS))
+    errs = _head_row_errors(css)
+    assert not errs, f"{M.IDENTITY_CSS}، القسم 17ب [T462]: " + " · ".join(errs) + f" لا [({_HEAD_ROW!r}, {_HEAD_WANT})]"
+    for what, bad in (("تعيد الربعَ الثابت", css + "\n.gettingStartedCategoriesContainer:has(.mihrab-welcome-mark) { grid-template-rows: 25% auto auto; }\n"),
+                      ("مشروطةً بـ@media", css.replace(_HEAD_ROW + " {", "@media print {\n" + _HEAD_ROW + " {", 1).replace(
+                          "auto) min-content;\n}", "auto) min-content;\n}\n}", 1))):
+        assert bad != css and _head_row_errors(bad), f"الفحصُ لا يرى القاعدةَ {what} [T462]"
+    # المحدِّدُ يشترط `> .header > .mihrab-welcome-mark`: لو لُفّ الشعارُ بعنصرٍ لم تطابق القاعدةُ شيئًا.
+    built = _read(os.path.join(ROOT, "build", "patch_welcome_rtl.py"))
+    assert _MARK_IN_HEADER in built, f"الشعارُ ليس ابنًا مباشرًا للترويسة في build/patch_welcome_rtl.py، فلا تطابقه القاعدة [T462]"
+    pinned = [n for _r, n, why in M.UPSTREAM_CONTRACTS if "[T462]" in why]
+    missing = [p for p in _HEAD_PINS if not any(p in n for n in pinned)]
+    assert not missing, f"لا عقدَ [T462] في UPSTREAM_CONTRACTS على {missing} — لو غيّر المنبعُ صفوفَه بقيت القاعدةُ بلا معنى"

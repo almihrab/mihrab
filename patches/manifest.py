@@ -188,6 +188,9 @@ APPLY_STEPS = [
     # ‏057 ⇐ المقترح م-٨٩ [T656]: لوحةُ مفاتيح الهاتف تقصر القائمةَ حين يُفتح حقلٌ في صفٍّ منها، والصفُّ الذي يصير تحت الظاهر يُحذف
     # ومعه الحقل. فتُمرَّر القائمةُ إليه وهي تقصر.
     ("diff", "patches/core/057-list-edited-row-visible.patch", None),
+    # ‏058 ⇐ المقترح م-٩٠ [T461]: خطوةُ الجولة حين تُفتح قد ينزل أسفلُها، وفيه زرُّها أو اختصارُها، عن الظاهر من القائمة، أو يعلو عنوانُها عليه،
+    # ولا يمرّرها المنبع. فتُمرَّر بقدر ما تظهر كلُّها، ولا يفوت أعلاها. قبل مرقِّع الترحيب أدناه: كلاهما في gettingStarted.ts.
+    ("diff", "patches/core/058-walkthrough-step-visible.patch", None),
     # ‏063 ⇐ المقترح م-٩٧ [T240 · T248]: السهمان الأيمنُ والأيسر في القوائم وأشرطة الأدوات والتبويبات معكوسان في القشرة اليمينيّة. المنبعُ
     # يربط الأيمنَ بالتالي وبفتح القائمة الفرعيّة، وكلاهما يسارًا. فيُقرأ اتّجاهُ العنصر المحسوب، وما هو من اليسار يبقى على حاله.
     ("diff", "patches/core/063-arrow-keys-in-direction.patch", None),
@@ -476,6 +479,7 @@ DIFF_PROPOSED_TO = {
     "patches/core/055-dialog-arrow-keys-rtl.patch": PROPOSED_MICROSOFT,
     "patches/core/056-web-local-files.patch": PROPOSED_MICROSOFT,
     "patches/core/057-list-edited-row-visible.patch": PROPOSED_MICROSOFT,
+    "patches/core/058-walkthrough-step-visible.patch": PROPOSED_MICROSOFT,
     "patches/core/063-arrow-keys-in-direction.patch": PROPOSED_MICROSOFT,
 }
 
@@ -1252,6 +1256,32 @@ UPSTREAM_CONTRACTS += [
      "عنوانُ بطاقة الجولة يُقصّ في سطرٍ واحد [RTL-12]"),
     ("src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.ts",
      "$('h3.category-title.max-lines-3'", "سقفُ العنوان ثلاثةُ أسطرٍ بصنفه [RTL-12]"),
+]
+# ── بطاقةُ خطوة الجولة [T461] (القسم 61) وترويسةُ الترحيب [T462] (القسم 17ب في ورقة الهويّة): القاعدتان تُبطلان قصًّا يفرضه
+# المنبعُ بهذه القيم؛ فلو غيّرها بقيتا تُصلحان ما لم يعد، أو عاد القصُّ من حيث لا تراه.
+UPSTREAM_CONTRACTS += [
+    ("src/vs/workbench/contrib/welcomeGettingStarted/browser/media/gettingStarted.css",
+     ".getting-started-step .shortcut-message {\n\tdisplay: flex;\n\tcolor: var(--vscode-descriptionForeground);\n"
+     "\tfont-size: 12px;\n\tmargin-top: 12px;\n\twhite-space: pre;",
+     "سطرُ الاختصار في خطوة الجولة لا يلتفّ [T461]"),
+    ("src/vs/workbench/contrib/welcomeGettingStarted/browser/media/gettingStarted.css",
+     ".getting-started-step {\n\tdisplay: flex;\n\twidth: 100%;\n\toverflow: hidden;", "بطاقةُ الخطوة تقصّ ما زاد [T461]"),
+    ("src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.ts",
+     "const stepDescription = $('.step-container', {},", "محتوى بطاقة الخطوة بصنفه [T461]"),
+    # الرقعةُ 058 تجد القائمةَ بصنفها البعيد عن سياقها، وتسكت إن لم تجدها.
+    ("src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.ts",
+     "'.getting-started-detail-container', { 'role': 'list' },", "قائمةُ الخطوات بصنفها، تمرّرها الرقعة 058 [T461]"),
+    ("src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.ts",
+     "this.detailsScrollbar.value = new DomScrollableElement(stepsContainer,", "القائمةُ نفسُها هي التي تُمرَّر [T461]"),
+    ("src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.ts",
+     "stepListContainer,\n\t\t\t$('.done-next-container', {},", "روابطُ آخر القائمة بصنفها، تُظهرها الرقعة 058 مع الخطوة الأخيرة [T461]"),
+    ("src/vs/workbench/contrib/welcomeGettingStarted/browser/media/gettingStarted.css",
+     "grid-template-rows: 25% minmax(min-content, auto) min-content;", "صفُّ ترويسة الترحيب ربعُ الصفحة [T462]"),
+    ("src/vs/workbench/contrib/welcomeGettingStarted/browser/media/gettingStarted.css",
+     ".gettingStartedCategoriesContainer > .header {\n\tgrid-area: header;\n\talign-self: end;",
+     "ترويسةُ الترحيب في أسفل صفّها [T462]"),
+    ("src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.ts",
+     "this.container.classList.toggle('height-constrained', size.height <= 600);", "الصفحةُ القصيرةُ بصنفها [T462]"),
 ]
 # ── تسميةُ مركز الأوامر [RTL-14] (القسم 56): القاعدةُ تنقل حشوةَ الوضع المختصر إلى جهة البداية؛ فلو غيّر المنبعُ
 # قيمتَها أو جهتَها، أو كفّ عن جعل الوضع المختصر افتراضًا، بقيت تعكس ما لم يعد.

@@ -9,7 +9,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
 import { createJournal, unusedLimits, verdict } from "./journal.mjs";
-import { collisionsIn, measuredIn, overlaps, spread, until } from "./app.mjs";
+import { collisionsIn, cuts, cutsIn, measuredIn, overlaps, spread, uncut, until } from "./app.mjs";
 import { LIMITS } from "./limits.mjs";
 import { arabicKeycodes, parseControls, retryCrash, run as command, XTERM_FONT, xtermArgs } from "./desktop.mjs";
 import r01, { INSTALLING, pageCommands } from "./r01-install.mjs";
@@ -132,6 +132,11 @@ test("ملفّاتُ الرحلات والمشغّلُ سليمةُ الصياغ
   for (const [file, line] of [["run.mjs", "JOURNEYS = { r01, r02, r06, m9 }"], ["app.mjs", "if (this.menuOpen || this.hovering) return;"], ["app.mjs", 'some(e => e.contains(a))) return ""'],
     ["m9-interaction.mjs", 'await until("النصّ الطويل في الحقل", async () => (await app.focused(field))?.includes("English words"), 5000)'], ["m9-interaction.mjs", "if (grew < 80) throw"],
     ["r02-first-open.mjs", "s.did(`الجواب: ${answer(notice, version)}`);"],
+    ["r02-first-open.mjs", 's.did(`بلا قصّ: ${await app.whole([".step-title", ".step-container", ...more].map(c => `${at} ${c}`), ".getting-started-step")}`);'], ["r02-first-open.mjs", '"اختصاراتك تعمل بالعربية", ".monaco-button"]'], ["r02-first-open.mjs", '"انسخ شيفرتك", ".monaco-button", ".monaco-keybinding-key"]'],
+    ["r02-first-open.mjs", 'if (id === STEPS.at(-1)[0]) s.did(await app.count(".gettingStartedContainer.height-constrained") ? "الرابطُ لم يُقَس: الصفحةُ قصيرة" : `الرابطُ بلا قصّ: ${await app.whole([".gettingStartedContainer .done-next-container .all-done"])}`);'],
+    ["r02-first-open.mjs", 'const hidden = await app.count(".gettingStartedContainer.height-constrained, .gettingStartedContainer.width-constrained");'],
+    ["r02-first-open.mjs", 's.did(hidden ? "الشعارُ لم يُقَس: الصفحةُ قصيرةٌ أو ضيّقة" : `الشعارُ بلا قصّ: ${await app.whole([".gettingStartedContainer .mihrab-welcome-mark"])'],
+    ["app.mjs", "return uncut(await this.cdp.evaluate(cutsIn(sels, within)));"],
     ["desktop.mjs", 'return retryCrash(a[0], () => run("pwsh",'],
     // نافذةُ WSL من محراب تُفشل فتحَه [T458]، ومنعُ wsl.exe عن حسابات العدّاء لا يشمل حسابَ محراب.
     ["desktop.mjs", "if (wsl()) { await sleep(2000); if (wsl()) throw new Error("], ["os/windows.ps1", "/deny '*S-1-5-32-544:(X)' '*S-1-5-18:(X)' '*S-1-5-19:(X)' '*S-1-5-20:(X)' |"]])
@@ -249,6 +254,36 @@ test("ما لم يوجد لم يُقَس: ‏null لا قائمةٌ فارغة. 
   assert.equal(JSON.stringify(runInNewContext(collisionsIn(".غائب"), page)), '{"items":0,"overlaps":null}');
   const two = [{ name: "أ", box: [0, 0, 20, 20], id: 1, of: [] }, { name: "ب", box: [10, 0, 30, 20], id: 2, of: [] }];
   assert.equal(JSON.stringify(runInNewContext(`${overlaps} ${measuredIn} measuredIn([${JSON.stringify(two)}])`)), '{"items":2,"overlaps":["أ × ب (10×20)"]}');
+});
+
+test("المقصوص [T461 · T462]: يُذكر بجهته وقدره، وبطاقةٌ أطولُ من مكانها لا يُحكم على أسفلها، وما لم يوجد خطأ", () => {
+  const room = [0, 0, 100, 100], cut = (box, clips = [room], card = { box, clips }) => cuts([{ name: "«Ctrl»", box, clips, card }]);
+  assert.deepEqual(cut([10, 10, 40, 30]), []);
+  assert.deepEqual(cut([-12, 10, 40, 30]), ["«Ctrl» مقصوصٌ يسارًا 12"]);
+  assert.deepEqual(cut([10, 10, 105, 30]), ["«Ctrl» مقصوصٌ يمينًا 5"]);
+  assert.deepEqual(cut([10, -24, 40, 30]), ["«Ctrl» مقصوصٌ من أعلاه 24"]);
+  assert.deepEqual(cut([10, 90, 40, 110]), ["«Ctrl» مقصوصٌ من أسفله 10"]);
+  assert.deepEqual(cut([-1, 10, 40, 30]), [], "نقطةٌ من التقريب");
+  assert.deepEqual(cut([-12, 10, 40, 30], [[-50, 0, 100, 100], room]), ["«Ctrl» مقصوصٌ يسارًا 12"], "كلُّ أبٍ يقصّ لا أقربُها");
+  // نافذةٌ قصيرة: البطاقةُ 150 والقائمةُ 100 وحولها حاويةٌ 160 ينزل المفتاحُ عنها أيضًا.
+  const outer = [0, -50, 100, 110], tall = { box: [0, 0, 100, 150], clips: [room, outer] };
+  assert.deepEqual(cut([10, 120, 40, 140], [room, outer], tall), [], "مفتاحٌ في آخر بطاقةٍ أطولَ من قائمتها");
+  assert.deepEqual(cut([-12, -20, 40, 0], [room], tall), ["«Ctrl» مقصوصٌ يسارًا 12", "«Ctrl» مقصوصٌ من أعلاه 20"], "ولا تُعفى من غير الأسفل");
+  assert.deepEqual(cut([10, 25, 40, 45], [[0, 0, 100, 30], room], { box: [0, 0, 100, 90], clips: [room] }), ["«Ctrl» مقصوصٌ من أسفله 15"], "ما يقصّه شيءٌ داخل بطاقةٍ يتّسع لها مكانُها");
+  assert.equal(uncut({ items: 3, missing: [], cuts: [] }), 3);
+  assert.throws(() => uncut({ items: 1, missing: [], cuts: ["أ", "ب"] }), /أ · ب/);
+  assert.throws(() => uncut({ items: 2, missing: [".غائب"], cuts: [] }), /لا شيءَ يُقاس قصُّه: \.غائب/, "وُجد غيرُه وغاب هو");
+  assert.throws(() => uncut({ items: 0, missing: [], cuts: [] }), /لا شيءَ/);
+  // ما يُحقن في الصفحة، على شجرةٍ وهميّة: أبٌ لا يقصّ ثمّ جدٌّ يقصّ، والبطاقةُ هي الأب.
+  const el = (box, overflow, parentElement) => ({ textContent: "Ctrl", classList: [], parentElement, overflow, getAttribute: () => null, closest: s => s === ".card" ? parentElement : null,
+    getBoundingClientRect: () => ({ left: box[0], top: box[1], right: box[2], bottom: box[3], width: box[2] - box[0], height: box[3] - box[1] }) });
+  const seen = (box, card, ...a) => {
+    const key = el(box, "visible", el(card, "visible", el(room, "hidden", null)));
+    return JSON.stringify(runInNewContext(cutsIn(...a), { document: { querySelectorAll: s => s === ".x" ? [key] : [] }, getComputedStyle: e => ({ overflow: e.overflow, visibility: "visible" }) }));
+  };
+  assert.equal(seen([-12, 10, 40, 30], [-20, 0, 100, 100], [".x", ".y"]), '{"items":1,"missing":[".y"],"cuts":["«Ctrl» مقصوصٌ يسارًا 12"]}');
+  assert.equal(seen([10, 120, 40, 140], [0, 0, 100, 150], [".x"], ".card"), '{"items":1,"missing":[],"cuts":[]}');
+  assert.equal(seen([10, 120, 40, 140], [0, 0, 100, 150], [".x"]), '{"items":1,"missing":[],"cuts":["«Ctrl» مقصوصٌ من أسفله 40"]}');
 });
 
 test("لقطاتٌ متباعدة: فيها الأولى والأخيرة، وما قلّ يبقى كلُّه", () => {

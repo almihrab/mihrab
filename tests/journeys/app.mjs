@@ -37,6 +37,34 @@ export function measuredIn(groups) {
 /** ما يُسأل عنه المتصفّحُ لقياس التراكب داخل كلّ ما يطابق `root`. */
 export const collisionsIn = root => ask(`${BOXES} ${overlaps} ${measuredIn} return measuredIn(find(${args(root)}).map(boxes));`);
 
+/**
+ * ما يقصّه ما حوله ⇒ ‏`["«Ctrl» مقصوصٌ يسارًا 12"]`. وبطاقةٌ أطولُ من مكانها لا يُحكم على أسفل ما فيها: يكفي أن يظهر أعلاها. تُحقن مثلَ `overlaps`.
+ * @param {{ name: string, box: number[], clips: number[][], card: { box: number[], clips: number[][] } }[]} items ‏`clips` صناديقُ ما يقصّ من آباء العنصر، و`card` البطاقةُ التي هو فيها، أو هو نفسُه.
+ */
+export function cuts(items, slack = 2) {
+  const found = [];
+  for (const { name, box: b, clips, card } of items) {
+    const tall = card.clips.some(c => card.box[3] - card.box[1] > c[3] - c[1] + slack);
+    for (const c of clips) for (const [side, by] of [["يسارًا", c[0] - b[0]], ["يمينًا", b[2] - c[2]], ["من أعلاه", c[1] - b[1]], ["من أسفله", tall ? 0 : b[3] - c[3]]]) if (by > slack) found.push(`${name} مقصوصٌ ${side} ${Math.round(by)}`);
+  }
+  return [...new Set(found)];
+}
+/** ما يُسأل عنه المتصفّحُ ليُعرف أيُّ ما يطابق `sels` مقصوص، وأيُّ محدِّدٍ لم يطابق شيئًا. و`within` البطاقةُ التي يُحكم بطولها. */
+export const cutsIn = (sels, within = "") => ask(`${cuts} const box = e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }, missing = [], items = [];
+const at = e => { const clips = []; for (let x = e.parentElement; x; x = x.parentElement) if (getComputedStyle(x).overflow !== "visible") clips.push(box(x)); return { box: box(e), clips }; };
+for (const sel of ${JSON.stringify(sels)}) {
+  const all = find(sel), within = ${JSON.stringify(within)};
+  if (!all.length) missing.push(sel);
+  for (const e of all) items.push({ name: "«" + (clean(e.textContent) || e.classList[0] || e.tagName).slice(0, 40) + "»", ...at(e), card: at(within && e.closest(within) || e) });
+}
+return { items: items.length, missing, cuts: cuts(items) };`);
+/** ‏`cutsIn` ⇒ عددُ ما قِيس، وترمي إن قُصّ شيءٌ أو غاب محدِّدٌ واحد: الغائبُ لم يُقَس. */
+export function uncut({ items, missing, cuts }) {
+  if (missing.length || !items) throw new Error(`لا شيءَ يُقاس قصُّه: ${missing.join(" · ")}`);
+  if (cuts.length) throw new Error(cuts.join(" · "));
+  return items;
+}
+
 /** لقطاتٌ متباعدةٌ بالتساوي، فيها الأولى والأخيرة. */
 export function spread(frames, n) {
   if (frames.length <= n) return frames;
@@ -140,6 +168,8 @@ export class App {
   }
   /** النصوصُ والأيقوناتُ المتقاطعةُ داخل كلّ ما يطابق `root`. قراءةٌ لا تغيّر شيئًا. */
   collisions(root) { return this.cdp.evaluate(collisionsIn(root)); }
+  /** ترمي إن قُصّ شيءٌ ممّا يطابق، أو غاب محدِّدٌ من `sels`. */
+  async whole(sels, within) { return uncut(await this.cdp.evaluate(cutsIn(sels, within))); }
   /** مراكزُ كلّ ما يطابق، بأسمائها. */
   places(sel) {
     return this.cdp.evaluate(ask(`return find(${args(sel)}).map(e => { const r = e.getBoundingClientRect(); return { name: clean(e.getAttribute("aria-label") || e.textContent || e.querySelector("[aria-label]")?.getAttribute("aria-label")).slice(0, 60), x: r.x + r.width / 2, y: r.y + r.height / 2, box: [r.left, r.top, r.right, r.bottom].map(Math.round) }; })`));
