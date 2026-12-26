@@ -90,8 +90,18 @@ test('خارجَ الوضع لا يمسّ السجلَّ', () => {
 	assert.equal(registry.events, 0);
 });
 
-test('الافتراضاتُ المعتمدة وحدَها: خطُّ المحرّر 13 والطرفيّةُ بحجمه', () =>
-	assert.deepEqual(PHONE_DEFAULTS, { 'editor.fontSize': 13, 'terminal.integrated.fontSize': 13 }));
+test('الافتراضاتُ المعتمدة وحدَها: خطُّ المحرّر 13 والطرفيّةُ بحجمه، وشاشةُ المحرّر [T362]', () =>
+	assert.deepEqual(PHONE_DEFAULTS, {
+		'editor.fontSize': 13, 'terminal.integrated.fontSize': 13,
+		'editor.wordWrap': 'on', 'editor.wrappingIndent': 'indent', 'workbench.editor.showTabs': 'single', 'editor.glyphMargin': false, 'editor.folding': false,
+		'editor.minimap.enabled': false,
+		'workbench.layoutControl.enabled': false,
+	}));
+
+test('ولا يُخفي الوضعُ ما لم يظهر بديلُه بعد: شريطُ النشاط وشريطُ الحالة ومركزُ الأوامر [T362]', () => {
+	const hiding = Object.keys(PHONE_DEFAULTS).filter(k => /^(workbench\.activityBar\.|workbench\.statusBar\.|window\.commandCenter)/.test(k));
+	assert.deepEqual(hiding, [], 'مفتاحٌ يخفي جزءًا قبل التنقّل السفليّ');
+});
 
 test('ومصدرُها في صفحة الإعدادات «وضع الهاتف»', () => {
 	const { registry, phone } = setup();

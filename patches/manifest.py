@@ -495,6 +495,9 @@ REFERENCE_FILES = [
     # ‏يعدّ منهما L0 أزرارَ قائمة التخطيط في النافذة المساعدة [LAY-01]، ولا يرقّعهما مرقِّع.
     "src/vs/workbench/browser/parts/editor/auxiliaryEditorPart.ts",
     "src/vs/workbench/electron-browser/actions/windowActions.ts",
+    # ‏يقيس منهما L0 أنّ افتراضَ الطرفيّة في وضع الهاتف (‏PHONE_DEFAULTS) إعدادٌ يسجّله المنبع [T362].
+    "src/vs/platform/terminal/common/terminal.ts",
+    "src/vs/workbench/contrib/terminal/common/terminalConfiguration.ts",
 ]
 
 # ‏**إعداداتُ المنبع الموسومة usesOnlineServices** [NET-SETTINGS]: لكلّ ملفٍّ ما يعرّفه منها، (المفتاحُ كما يُكتب في الملفّ،

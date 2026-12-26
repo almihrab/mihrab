@@ -22,6 +22,19 @@ export const PHONE_DEFAULTS: Readonly<Record<string, unknown>> = {
 	// قرارُ التصميم: 13 لا 15، ليتّسع السطرُ لحروفٍ أكثر على الشاشة الضيّقة. والطرفيّةُ بحجم المحرّر كما في سطح المكتب [VA-04].
 	'editor.fontSize': 13,
 	'terminal.integrated.fontSize': 13,
+	// شاشةُ المحرّر [T362]، قِيست في كروم بمحاكاة هاتفٍ بعرض 412: السطرُ يلتفّ وبقيّتُه مُزاحة، وملفٌّ واحدٌ في الأعلى
+	// بلا شريط ألسنة، وعمودُ الأرقام 37 بدل 89 من عرض المحرّر 338 (بلا هامش الرموز ولا الطيّ)، ولا خريطةَ مصغّرة.
+	// ولا يضيق أكثر بافتراض: editor.lineNumbersMinChars وeditor.lineDecorationsWidth خياران بلا schema في المنبع،
+	// فلا يُطبَّق افتراضُهما (قِيس على بناء الطلب، والحارسُ في lint_checks/patches/core/mihrabPhone_ts.py).
+	'editor.wordWrap': 'on',
+	'editor.wrappingIndent': 'indent',
+	'workbench.editor.showTabs': 'single',
+	'editor.glyphMargin': false,
+	'editor.folding': false,
+	'editor.minimap.enabled': false,
+	// وأزرارُ التخطيط الأربعة في شريط العنوان لا مكانَ لها على الهاتف.
+	// ويبقى شريطُ النشاط وشريطُ الحالة ومركزُ الأوامر: لا يُحذف شيءٌ قبل أن يظهر بديلُه (التنقّلُ السفليّ T399).
+	'workbench.layoutControl.enabled': false,
 };
 
 /**

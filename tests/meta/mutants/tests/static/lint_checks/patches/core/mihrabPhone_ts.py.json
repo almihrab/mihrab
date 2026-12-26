@@ -1,0 +1,142 @@
+[
+  {
+    "id": "t362-double-quote",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhone_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhone_ts",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "\t'editor.minimap.enabled': false,\n",
+    "new": "\t'editor.minimap.enabled': false,\n\t\"editor.lineDecorationsWidth\": 4,\n",
+    "expect": "لا يسجّلها المنبعُ إعداداتٍ",
+    "why": "[T362] مفتاحٌ بتنصيصٍ مزدوجٍ كان يُسقَط من القراءة بصمت."
+  },
+  {
+    "id": "t362-last-no-comma",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhone_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhone_ts",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "\t'workbench.layoutControl.enabled': false,\n};",
+    "new": "\t'workbench.layoutControl.enabled': false,\n\t'editor.lineDecorationsWidth': 4\n};",
+    "expect": "لا يسجّلها المنبعُ إعداداتٍ",
+    "why": "[T362] المدخلُ الأخير بلا فاصلةٍ كان يُسقَط من القراءة بصمت."
+  },
+  {
+    "id": "t362-object-option",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhone_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhone_ts",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "\t'editor.minimap.enabled': false,\n",
+    "new": "\t'editor.minimap': {\n\t\tenabled: false,\n\t},\n",
+    "expect": "لا يسجّلها المنبعُ إعداداتٍ",
+    "why": "[T362] الكائنُ editor.minimap ليس إعدادًا، مفاتيحُه الفرعيّة هي الإعدادات: افتراضُه بلا أثر."
+  },
+  {
+    "id": "t362-space-indent",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhone_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhone_ts",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "\t'workbench.layoutControl.enabled': false,\n};",
+    "new": "\t'workbench.layoutControl.enabled': false,\n    'editor.lineDecorationsWidth': 4,\n};",
+    "expect": "لا يسجّلها المنبعُ إعداداتٍ",
+    "why": "[T362] مدخلٌ مُزاحٌ بمسافاتٍ لا بجدولة كان يُسقَط من القراءة بصمت."
+  },
+  {
+    "id": "t362-two-per-line",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhone_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhone_ts",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "\t'workbench.layoutControl.enabled': false,\n};",
+    "new": "\t'workbench.layoutControl.enabled': false, 'editor.lineDecorationsWidth': 4,\n};",
+    "expect": "لا يسجّلها المنبعُ إعداداتٍ",
+    "why": "[T362] مدخلٌ ثانٍ في سطرٍ واحد كان يُسقَط من القراءة بصمت."
+  },
+  {
+    "id": "t362-unregistered-editor",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhone_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhone_ts",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "\t'editor.minimap.enabled': false,\n",
+    "new": "\t'editor.minimap.enabled': false,\n\t'editor.lineDecorationsWidth': 4,\n",
+    "expect": "لا يسجّلها المنبعُ إعداداتٍ",
+    "why": "[T362] خيارُ محرّرٍ بلا schema: افتراضُه لا يُطبَّق، والعمودُ يبقى 37."
+  },
+  {
+    "id": "t362-unregistered-terminal",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhone_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhone_ts",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "'terminal.integrated.fontSize': 13,",
+    "new": "'terminal.integrated.fontSizes': 13,",
+    "expect": "لا يسجّلها المنبعُ إعداداتٍ",
+    "why": "[T362] مفتاحٌ لا يسجّله المنبع: الطرفيّةُ بخطّ الحاسوب."
+  },
+  {
+    "id": "t362-unregistered-workbench",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhone_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhone_ts",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "'workbench.layoutControl.enabled': false,",
+    "new": "'workbench.layoutControls.enabled': false,",
+    "expect": "لا يسجّلها المنبعُ إعداداتٍ",
+    "why": "[T362] مفتاحٌ لا يسجّله المنبع: أزرارُ التخطيط تبقى على الهاتف."
+  },
+  {
+    "id": "t362-schemaless-class",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhone_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhone_ts",
+    "file": "tests/apply/snapshot/src/vs/editor/common/config/editorOptions.ts",
+    "old": "\t\t\t\ttype: 'number',\n\t\t\t\tminimum: 6,\n\t\t\t\tmaximum: 100,\n\t\t\t\tdefault: EDITOR_FONT_DEFAULTS.fontSize,\n",
+    "new": "",
+    "expect": "لا يسجّلها المنبعُ إعداداتٍ",
+    "why": "[T362] صنفٌ خاصّ يمرّر schema بلا type: ليس إعدادًا واحدًا في المنبع."
+  },
+  {
+    "id": "t362-schemaless-upstream",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhone_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhone_ts",
+    "file": "tests/apply/snapshot/src/vs/editor/common/config/editorOptions.ts",
+    "old": "\t\tEditorOption.glyphMargin, 'glyphMargin', true,\n\t\t{ description: nls.localize('glyphMargin', \"Controls whether the editor should render the vertical glyph margin. Glyph margin is mostly used for debugging.\") }\n",
+    "new": "\t\tEditorOption.glyphMargin, 'glyphMargin', true\n",
+    "expect": "لا يسجّلها المنبعُ إعداداتٍ",
+    "why": "[T362] المنبعُ يُسقط schema الخيار فيصير افتراضُنا بلا أثر، ولا يحمرّ شيء."
+  },
+  {
+    "id": "t362-computed-keys",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhone_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhone_ts",
+    "file": "tests/static/lint_checks/patches/core/mihrabPhone_ts.py",
+    "old": "            found[m.group(1) + \".\" + k] = v\n",
+    "new": "            pass\n",
+    "expect": "لا يُحلّ",
+    "why": "[T362] مفتاحٌ ثابتٌ (‏[unicodeHighlightConfigKeys.nonBasicASCII]) لا يُحلّ إلى اسم الإعداد."
+  },
+  {
+    "id": "t362-table-inherit",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhone_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhone_ts",
+    "file": "tests/static/lint_checks/patches/core/mihrabPhone_ts.py",
+    "old": "    grew = True\n",
+    "new": "    grew = False\n",
+    "expect": "وضعُ الهاتف: قراءةُ خيارات المحرّر",
+    "why": "[T362] صنفٌ يرث EditorFloatOption (‏lineHeight) يُرفض وهو إعداد."
+  },
+  {
+    "id": "t362-table-nested-type",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhone_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhone_ts",
+    "file": "tests/static/lint_checks/patches/core/mihrabPhone_ts.py",
+    "old": "        if cls in typed or \"type\" in keys or \"anyOf\" in keys:\n",
+    "new": "        if cls in typed or re.search(r\"\\b(type|anyOf)\\s*:\", blank(r)):\n",
+    "expect": "وضعُ الهاتف: قراءةُ خيارات المحرّر",
+    "why": "[T362] type في schema فرعيٍّ يجعل الكائنَ (‏editor.unicodeHighlight) إعدادًا واحدًا، وتُرفض مفاتيحُه السبعة."
+  },
+  {
+    "id": "t362-table-object",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhone_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhone_ts",
+    "file": "tests/static/lint_checks/patches/core/mihrabPhone_ts.py",
+    "old": "            settings.update(k for k in keys if k.startswith(\"editor.\"))\n",
+    "new": "            pass\n",
+    "expect": "وضعُ الهاتف: قراءةُ خيارات المحرّر",
+    "why": "[T362] الكائنُ يُعدّ إعدادًا بنفسه ومفاتيحُه الفرعيّة لا."
+  }
+]
