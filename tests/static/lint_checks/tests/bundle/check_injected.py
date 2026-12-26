@@ -1360,12 +1360,49 @@ def _l2_phone_mode_selftest():
         _sh.rmtree(tmp, ignore_errors=True)
 
 
+def _judge_web_bundles(L2, probe, name, good, cases):
+    """يضع كلَّ حالةٍ في حزمة خادم الويب ثمّ في حزمة الشجرة الثابتة، والأخرى سليمة، ويقيس حكمَ `probe`. ‏`cases`: ‏[(الاسم، أيُقبل، النصّ)]."""
+    import shutil
+    import tempfile
+    tmp = tempfile.mkdtemp()
+    try:
+        web, static = os.path.join(tmp, "web"), os.path.join(tmp, "static")
+        bundles = {"خادم الويب": os.path.join(web, "out", "vs", "code", "browser", "workbench", "workbench.js"),
+                   "الشجرة الثابتة": os.path.join(static, "out", "vs", "workbench", "workbench.web.main.internal.js")}
+
+        def put(path, text):
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "w", encoding="utf-8", newline="") as f:
+                f.write("x();" + text + "y();")
+
+        def verdict():
+            try:
+                probe()
+                return True
+            except L2._Skip:
+                return "تخطٍّ"
+            except AssertionError:
+                return False
+        L2._web_dir, L2._static_dir = (lambda: web), (lambda: static)
+        for path in bundles.values():
+            put(path, good)
+        for where, path in bundles.items():
+            for label, want, text in cases:
+                put(path, text)
+                assert verdict() is want, f"مِجَسُّ L2 ({name}) {'يرفض' if want else 'يقبل'} حالةَ «{label}» في {where}"
+            os.remove(path)
+            assert verdict() is False, f"مِجَسُّ L2 ({name}) يقبل شجرةً بلا حزمة: {where}"
+            put(path, good)
+        L2._web_dir = L2._static_dir = lambda: None
+        assert verdict() == "تخطٍّ", f"مِجَسُّ L2 ({name}) لا يتخطّى حين لا شجرةَ ويبٍ مبنيّة"
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 @check("مِجَسُّ L2 لفتح المجلّد في المتصفّح يعضّ على حزمٍ وهميّة (مرقَّعة · منبعيّة · كلُّ جزءٍ ساقطٌ وحدَه · لا حزمة) [T417]",
        subject="tests/bundle/check_injected.py")
 def _l2_web_open_folder_selftest():
     import importlib.util
-    import shutil
-    import tempfile
     spec = importlib.util.spec_from_file_location(
         "_mihrab_check_injected_t417", os.path.join(ROOT, "tests", "bundle", "check_injected.py"))
     L2 = importlib.util.module_from_spec(spec)
@@ -1423,36 +1460,51 @@ def _l2_web_open_folder_selftest():
         for label, text in bad.items():
             assert text != ok, f"حالةُ «{part}: {label}» لا تغيّر المقطع"
             cases.append((f"{part}: {label}", False, bundle(part, text)))
-    tmp = tempfile.mkdtemp()
-    try:
-        web, static = os.path.join(tmp, "web"), os.path.join(tmp, "static")
-        bundles = {"خادم الويب": os.path.join(web, "out", "vs", "code", "browser", "workbench", "workbench.js"),
-                   "الشجرة الثابتة": os.path.join(static, "out", "vs", "workbench", "workbench.web.main.internal.js")}
+    _judge_web_bundles(L2, L2._web_open_folder_shipped, "فتح المجلّد", good, cases)
 
-        def put(path, text):
-            os.makedirs(os.path.dirname(path), exist_ok=True)
-            with open(path, "w", encoding="utf-8", newline="") as f:
-                f.write("x();" + text + "y();")
 
-        def verdict():
-            try:
-                L2._web_open_folder_shipped()
-                return True
-            except L2._Skip:
-                return "تخطٍّ"
-            except AssertionError:
-                return False
-        L2._web_dir, L2._static_dir = (lambda: web), (lambda: static)
-        for path in bundles.values():
-            put(path, good)
-        for where, path in bundles.items():
-            for label, want, text in cases:
-                put(path, text)
-                assert verdict() is want, f"مِجَسُّ L2 لفتح المجلّد {'يرفض' if want else 'يقبل'} حالةَ «{label}» في {where}"
-            os.remove(path)
-            assert verdict() is False, f"مِجَسُّ L2 لفتح المجلّد يقبل شجرةً بلا حزمة: {where}"
-            put(path, good)
-        L2._web_dir = L2._static_dir = lambda: None
-        assert verdict() == "تخطٍّ", "مِجَسُّ L2 لفتح المجلّد لا يتخطّى حين لا شجرةَ ويبٍ مبنيّة"
-    finally:
-        shutil.rmtree(tmp, ignore_errors=True)
+@check("مِجَسُّ L2 لملفّات الجهاز في المتصفّح يعضّ على حزمٍ وهميّة (مرقَّعة · منبعيّة · كلُّ جزءٍ ساقطٌ وحدَه · لا حزمة) [T423]",
+       subject="tests/bundle/check_injected.py")
+def _l2_web_local_files_selftest():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        "_mihrab_check_injected_t423", os.path.join(ROOT, "tests", "bundle", "check_injected.py"))
+    L2 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(L2)
+    # المقاطعُ من ملفّات الرقعة 056 مصغَّرةً بـesbuild المنبع: ‏{الجزء: (بالرقعة، {حالة: ما يُرفض})}، و«المنبع» كما هو بلا رقعة.
+    pick = ('const t=c();if(!d.supported(t))return this.uploadAndOpenFiles();let r;try{[r]=await t.showOpenFilePicker({multiple:!1})}'
+            'catch(o){return this.onPickerError(o)}')
+    save = 'let o;try{o=await n.showSaveFilePicker({types:x,suggestedName:m(e),startIn:l})}catch(g){return this.onPickerError(g)}'
+    ask = 'let r;try{r=await t.showSaveFilePicker({types:x,startIn:n})}catch(o){return this.onPickerError(o)}'
+    show = 'else{const o=await t.showDirectoryPicker({startIn:n});r=await this.fileSystemProvider.registerDirectoryHandle(o)}}catch(o){this.onPickerError(o)}'
+    down = 'const l=o?.getModel();if(l)return void this.downloadTextModel(l)}}'
+    name = ('getWorkspaceLabel(e,t){if(N(e)){if(oe&&!this.environmentService.remoteAuthority&&e.folders.length===1&&e.configuration&&'
+            'x(e.configuration,this.environmentService))return this.doGetSingleFolderWorkspaceLabel(e.folders[0].uri,t);const r=j(e);')
+    head = 'this._register(this.contextService.onDidChangeWorkspaceFolders(()=>{r(),this.updateWorkspaceTitleCase()})),'
+    empty = 'when:D.and(HW.toNegated(),gF.toNegated()),group:"2_open",order:1});'
+    parts = {
+        "pick": (pick, {"المنبع": 'const t=c();if(!d.supported(t))return this.showUnsupportedBrowserWarning("open");let r;try{[r]=await t.showOpenFilePicker({multiple:!1})}catch{return}',
+                        "«فتح ملفّ» يفتح الحوار": pick.replace("this.uploadAndOpenFiles()", 'this.showUnsupportedBrowserWarning("open")'),
+                        "رفضُ الفتح يُبتلع": pick.replace("(o){return this.onPickerError(o)}", "{return}")}),
+        "save": (save, {"المنبع": save.replace("(g){return this.onPickerError(g)}", "{return}")}),
+        "ask": (ask, {"المنبع": ask.replace("(o){return this.onPickerError(o)}", "{return}"),
+                      "يُقرأ خطأٌ آخر": ask.replace("onPickerError(o)", "onPickerError(r)")}),
+        "show": (show, {"المنبع": show.replace("(o){this.onPickerError(o)}", "{}")}),
+        "down": (down, {"المنبع": down.replace("return void this.downloadTextModel(l)", "{U(E.fromString(l.getValue()).buffer,m(l.uri));return}")}),
+        "name": (name, {"المنبع": 'getWorkspaceLabel(e,t){if(N(e)){const r=j(e);',
+                        "الاسمُ مع خادمٍ أيضًا": name.replace("!this.environmentService.remoteAuthority&&", ""),
+                        "اسمُ أوّلِ مجلّدٍ من مجلّدات": name.replace("e.folders.length===1", "e.folders.length>0")}),
+        "head": (head, {"المنبع": "", "الرأسُ يتبدّل وحالةُ الأحرف لا": head.replace(",this.updateWorkspaceTitleCase()", "")}),
+        "empty": (empty, {"المنبع": "", "الزرُّ حيث يُفتح المجلّد": empty.replace("HW.toNegated()", "HW")}),
+    }
+
+    def bundle(part=None, bad=""):
+        return "".join(bad if key == part else ok for key, (ok, _bad) in parts.items())
+    good = bundle()
+    cases = [("مرقَّعة", True, good), ("منبعيّة", False, "".join(bad["المنبع"] for _ok, bad in parts.values())),
+             ("مكرَّرة", False, good + down)]
+    for part, (ok, bad) in parts.items():
+        for label, text in bad.items():
+            assert text != ok, f"حالةُ «{part}: {label}» لا تغيّر المقطع"
+            cases.append((f"{part}: {label}", False, bundle(part, text)))
+    _judge_web_bundles(L2, L2._web_local_files_shipped, "ملفّات الجهاز", good, cases)

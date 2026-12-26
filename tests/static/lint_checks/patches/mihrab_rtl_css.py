@@ -861,7 +861,6 @@ def _bidi_panels():
         # «‎ESLint: unable to resolve configuration...‎» عند ‎198‎ ورأسُه عند ‎207‎ ⇒ النقاط
         # تسبق الرأس بصريًّا؛ وبعد الإصلاح ‎315‎ مقابل ‎95‎ ⇒ تتبعه.
         ".notification-list-item-message",
-        ".notification-list-item-message *",             # الرسالة تُصيَّر Markdown في span
         ".notification-list-item-source",                # اسم الامتداد — لاتينيٌّ في صفٍّ عربيّ
         # القاعدة 27 — تلميح التبويب. مقيس: رأسُ المسار ‎C‎ عند ‎732‎ وذيلُه عند ‎685‎ ⇒
         # المسار **مقلوبٌ كلَّه**؛ وبعد الإصلاح ‎522‎ مقابل ‎1007‎.
@@ -887,6 +886,11 @@ def _bidi_panels():
         ".zone-widget .peekview-title .dirname",
         ".zone-widget .descriptioncontainer .message div",
     )
+    # القاعدة 26: عزلُ أبناء الرسالة يُخفي حروفَها عن حساب اتّجاه السطر، فيُقصّ أوّلُ الرسالة العربيّة الطويلة [T657].
+    assert not re.search(r"\.notification-list-item-message\s*>?\s*(?:\*|span)[^{}]*\{[^}]*unicode-bidi:\s*(?:plaintext|isolate)", css), (
+        f"القاعدة 26 في {M.CSS_PATCH} تعزل أبناءَ رسالة الإشعار — يُقصّ أوّلُ الرسالة العربيّة الطويلة [T657]")
+    assert re.search(r"\.notification-list-item-message a \{\s*unicode-bidi: isolate;", css), (
+        f"رابطُ الإشعار بلا عزلٍ في {M.CSS_PATCH} — رسالةٌ عربيّةٌ أوّلُها رابطٌ لاتينيّ تُعرض من اليسار [T657]")
     assert "unicode-bidi: plaintext" in css, (
         f"لا `unicode-bidi: plaintext` في {M.CSS_PATCH} — القاعدة 24 سقطت")
     # ⚠️ **الاحتواءُ النصّيُّ وحده حارسٌ كاذب.** كشفه اختبارُ نفيٍ للقاعدة 29: غيّرنا

@@ -234,8 +234,8 @@
     "guardFile": "tests/static/lint_checks/extensions/mihrab_welcome/package_json.py",
     "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_welcome.package_json",
     "file": "extensions/mihrab-welcome/package.json",
-    "old": "\"view\": \"workbench.explorer.emptyView\",\n        \"when\": \"isWeb && !remoteName\"",
-    "new": "\"view\": \"workbench.explorer.emptyView\",\n        \"when\": \"!isWeb && !remoteName\"",
+    "old": "\"view\": \"workbench.explorer.emptyView\",\n        \"when\": \"isWeb && !remoteName && hasWebFileSystemAccess\"",
+    "new": "\"view\": \"workbench.explorer.emptyView\",\n        \"when\": \"!isWeb && !remoteName && hasWebFileSystemAccess\"",
     "expect": "لا كتلةَ للمستكشف الفارغ",
     "why": "[T417] الكتلةُ حاضرةٌ ولا تظهر في المتصفّح."
   },
@@ -244,8 +244,8 @@
     "guardFile": "tests/static/lint_checks/extensions/mihrab_welcome/package_json.py",
     "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_welcome.package_json",
     "file": "extensions/mihrab-welcome/package.json",
-    "old": "\"view\": \"workbench.explorer.emptyView\",\n        \"when\": \"isWeb && !remoteName\"",
-    "new": "\"view\": \"workbench.explorer.emptyView2\",\n        \"when\": \"isWeb && !remoteName\"",
+    "old": "\"view\": \"workbench.explorer.emptyView\",\n        \"when\": \"isWeb && !remoteName && hasWebFileSystemAccess\"",
+    "new": "\"view\": \"workbench.explorer.emptyView2\",\n        \"when\": \"isWeb && !remoteName && hasWebFileSystemAccess\"",
     "expect": "لا كتلةَ للمستكشف الفارغ",
     "why": "[T417] يغيب عن المستكشف أنّ الملفّاتِ تبقى على الجهاز."
   },
@@ -258,6 +258,16 @@
     "new": "تختار المجلّد بنفسك.\"\n      }",
     "expect": "لا كتلةَ للمستكشف الفارغ",
     "why": "[T417] الكتلةُ حاضرةٌ ولا تقول إنّ الملفّاتِ لا تُرفَع."
+  },
+  {
+    "id": "t422-explorer-text-no-fs-gone",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_welcome/package_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_welcome.package_json",
+    "file": "extensions/mihrab-welcome/package.json",
+    "old": "\"when\": \"isWeb && !remoteName && !hasWebFileSystemAccess\"",
+    "new": "\"when\": \"isWeb && !remoteName && hasWebFileSystemAccess\"",
+    "expect": "لا كتلةَ للمستكشف الفارغ",
+    "why": "[T422] سفاري وفايرفوكس بلا وعد «لا شيءَ يُرفَع»."
   },
   {
     "id": "t651-no-reason",

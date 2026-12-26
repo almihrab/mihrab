@@ -25,10 +25,10 @@ from lint_checks._source import _code
 # لا بقاعدةٍ عامّة: `workbench.*` كان سيُمرِّر خطأً مطبعيًّا في اسمٍ لا نملكه.
 UPSTREAM_CMDS_IN_WALKTHROUGH = (
     "workbench.action.openSettings",
-    # [WEB-06] فتحُ مجلّدٍ في المتصفّح: `addRootFolder` لا `openFolder` — الأوّلُ يفتحه بلا رقعة، والثاني بالرقعة 050
-    # وحدَها [T417]، وهو نفسُ اختيار `patch_welcome_web_entries.py` لبند لوح الترحيب. المعرّفُ متحقَّقٌ منه في المنبع
-    # المثبَّت: `workspaceActions.ts` ⇐ `AddRootFolderAction.ID`.
-    "workbench.action.addRootFolder",
+    # [WEB-06] فتحُ مجلّدٍ في المتصفّح (بالرقعة 050 [T417])، وهو أمرُ بند لوح الترحيب نفسُه في `patch_welcome_web_entries.py` [T459]؛
+    # وفتحُ ملفٍّ حيث لا يفتح المتصفّحُ مجلّدًا [T422]. المعرّفان من `workspaceActions.ts` في المنبع المثبَّت.
+    "workbench.action.files.openFolder",
+    "workbench.action.files.openFile",
 )
 
 
@@ -522,7 +522,8 @@ def _explorer_single_open_button():
     pkg = json.loads(_read(os.path.join(ROOT, "extensions", "mihrab-welcome", "package.json")))
     # الاسمان لعرضٍ واحد: المنبعُ يحوّل ‏`explorer` (الاسمَ الموثَّق) إلى ‏`workbench.explorer.emptyView` (‏viewsWelcomeExtensionPoint.ts).
     views = [v for v in pkg["contributes"]["viewsWelcome"] if v["view"] in ("explorer", "workbench.explorer.emptyView")]
-    assert any(v.get("when") == "isWeb && !remoteName" and "ولا شيءَ يُرفَع" in v["contents"] for v in views), (
+    assert {v.get("when") for v in views if "ولا شيءَ يُرفَع" in v["contents"]} >= {
+            "isWeb && !remoteName && hasWebFileSystemAccess", "isWeb && !remoteName && !hasWebFileSystemAccess"}, (
         "لا كتلةَ للمستكشف الفارغ في المتصفّح تقول «ولا شيءَ يُرفَع» — ومنها وحدَها يعرف الزائرُ أنّ ملفّاتِه لا تُرفَع [WEB-06]")
     # سطرٌ كلُّه رابطٌ يرسمه المنبعُ زرًّا، وقد يكون للرابط عنوانٌ فيه قوس (‏linkedText.ts).
     dup = [ln for v in views for ln in v["contents"].split("\n") if re.fullmatch(r"\s*\[[^\]]+\]\([^)\s]+(?: ([\"']).+?\1)?\)\s*", ln)]

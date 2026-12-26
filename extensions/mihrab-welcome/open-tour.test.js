@@ -46,6 +46,20 @@ test("[T346] ما يقول «محرابٌ في متصفّحك» لا يظهر و
   // «بلا خادم»، وقولُ المستكشف «يحرّر ملفّاتِ جهازك»، لا يصحّان هناك.
   const { viewsWelcome, walkthroughs } = require("./package.json").contributes;
   const browser = [...viewsWelcome, ...walkthroughs].filter((c) => /متصفّحك/.test(`${c.title ?? ""}${c.contents ?? ""}`));
-  assert.strictEqual(browser.length, 2, "المتوقَّع: ترحيبُ المستكشف وجولةُ المتصفّح");
-  for (const c of browser) assert.strictEqual(c.when, "isWeb && !remoteName", `شرطُ ${c.id ?? c.view}`);
+  // ترحيبُ المستكشف كتلتان [T422]: حيث يفتح المتصفّحُ المجلّدات وحيث لا يفتحها.
+  assert.deepStrictEqual(browser.map((c) => [c.id ?? c.view, c.when]), [
+    ["workbench.explorer.emptyView", "isWeb && !remoteName && hasWebFileSystemAccess"],
+    ["workbench.explorer.emptyView", "isWeb && !remoteName && !hasWebFileSystemAccess"],
+    ["mihrab.web", "isWeb && !remoteName"],
+  ]);
+});
+
+test("[T422] الجولةُ في المتصفّح: خطوةُ المجلّد حيث يُفتح مجلّد، وخطوةُ الملفّ حيث لا يُفتح، وكلٌّ تكتمل بزرّها", () => {
+  const { steps } = require("./package.json").contributes.walkthroughs.find((w) => w.id === "mihrab.web");
+  const got = steps.filter((s) => /web(Single)?Files$/.test(s.id)).map((s) => [s.id, s.when, /\(command:([^)]+)\)/.exec(s.description)?.[1], s.completionEvents]);
+  const step = (id, when, cmd) => [id, when, cmd, [`onCommand:${cmd}`]];
+  assert.deepStrictEqual(got, [
+    step("mihrab.step.webFiles", "hasWebFileSystemAccess", "workbench.action.files.openFolder"),
+    step("mihrab.step.webSingleFiles", "!hasWebFileSystemAccess", "workbench.action.files.openFile"),
+  ]);
 });

@@ -50,6 +50,26 @@
     "why": "أخطاءُ الموارد — وسمُ `<script>` يرجع 404 أو نوعَ MIME خاطئًا — **لا تصعد** إلى `window`؛ تُرى في طور الالتقاط وحدَه. وهذا وقع فعلًا: نُقلت آلةُ الحالة إلى الصفحة خصّيصًا لالتقاط فشلِ تحميل الحزمة، ثمّ لم تلتقطه، فبقي الزائرُ أمام شريطٍ يدور ١٢٠ ثانيةً على نشرٍ ناقص. حرفٌ واحدٌ يفصل بين إصلاحٍ حقيقيٍّ وإصلاحٍ شكليّ. ‏**وانتقل المُصابُ مع شيفرته**: أخرج [WEB-09] كتلةَ الإقلاع من `index.html` إلى `boot-early.js` كي تستغني السياسةُ عن `'unsafe-inline'`، فبقي المُصابُ يزرع في ملفٍّ لم يعد فيه المِرساة — و«الوسمُ ورد 0 مرّةً» تعني **مُصابًا لا يُقاس به**، أي حارسًا بلا شاهد."
   },
   {
+    "id": "t422-every-mac-is-ipad",
+    "guardFile": "tests/static/lint_checks/web/index_html.py",
+    "guard": "python tests/static/lint_patchers.py --module web.index_html",
+    "file": "web/boot.js",
+    "old": ".test(navigator.userAgent) && navigator.maxTouchPoints > 1);",
+    "new": ".test(navigator.userAgent) || navigator.maxTouchPoints > 1);",
+    "expect": "يُعَدّ كلُّ ماكٍ آيباد",
+    "why": "[T422] صاحبُ ماكٍ يُقال له إنّ متصفّحات آيفون لا تفتح المجلّدات، وكروم عنده يفتحها."
+  },
+  {
+    "id": "t422-ios-chrome-advice",
+    "guardFile": "tests/static/lint_checks/web/index_html.py",
+    "guard": "python tests/static/lint_patchers.py --module web.index_html",
+    "file": "web/boot.js",
+    "old": "navigator.maxTouchPoints > 1",
+    "new": "navigator.maxTouchPoints > 99",
+    "expect": "على آيفون وآيباد",
+    "why": "[T422] آيباد يعرّف نفسَه ماك، فيُنصح بـChrome."
+  },
+  {
     "id": "tst04-web-product-key-literal",
     "guardFile": "tests/static/lint_checks/web/index_html.py",
     "guard": "python tests/static/lint_patchers.py --module web.index_html",

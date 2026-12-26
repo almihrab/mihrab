@@ -1,0 +1,182 @@
+[
+  {
+    "id": "t423-text-untranslated",
+    "guardFile": "tests/static/lint_checks/patches/core/web_local_files.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.web_local_files",
+    "file": "build/mihrab_ar_supplement.json",
+    "old": "\"This browser cannot open folders. You can open single files.\\n{0}\"",
+    "new": "\"This browser cannot open folders.\\n{0}\"",
+    "expect": "بلا ترجمة",
+    "why": "[T422] النصُّ تغيّر في موضعٍ واحد، فيظهر بالإنجليزيّة."
+  },
+  {
+    "id": "t422-explorer-button-all-browsers",
+    "guardFile": "tests/static/lint_checks/patches/core/web_local_files.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.web_local_files",
+    "file": "patches/core/056-web-local-files.patch",
+    "old": "+\t\tContextKeyExpr.or(HasWebFileSystemAccess, OpenFolderWorkspaceSupportContext)",
+    "new": "+\t\tContextKeyExpr.or(IsWebContext, OpenFolderWorkspaceSupportContext)",
+    "expect": "يعرض «فتح المجلد» في متصفّحٍ لا يفتحه",
+    "why": "[T422] الشرطُ صحيحٌ في كلّ متصفّح."
+  },
+  {
+    "id": "t422-explorer-file-button-everywhere",
+    "guardFile": "tests/static/lint_checks/patches/core/web_local_files.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.web_local_files",
+    "file": "patches/core/056-web-local-files.patch",
+    "old": "+\t\tHasWebFileSystemAccess.toNegated(),",
+    "new": "+\t\t// HasWebFileSystemAccess.toNegated(),",
+    "expect": "بلا زرٍّ حيث لا يُفتح مجلّد",
+    "why": "[T422] الكتلتان معًا حيث تُفتح المجلّدات."
+  },
+  {
+    "id": "t422-file-button-opens-folder",
+    "guardFile": "tests/static/lint_checks/patches/core/web_local_files.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.web_local_files",
+    "file": "patches/core/056-web-local-files.patch",
+    "old": "](command:${OpenFileAction.ID})",
+    "new": "](command:${OpenFolderAction.ID})",
+    "expect": "زرُّ «فتح ملفّ» يشغّل أمرًا آخر",
+    "why": "[T422] الزرُّ يطلب مجلّدًا في متصفّحٍ لا يفتحه."
+  },
+  {
+    "id": "t422-open-file-warns",
+    "guardFile": "tests/static/lint_checks/patches/core/web_local_files.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.web_local_files",
+    "file": "patches/core/056-web-local-files.patch",
+    "old": "+\t\t\treturn this.uploadAndOpenFiles(); //",
+    "new": "+\t\t\treturn this.showUnsupportedBrowserWarning('open'); //",
+    "expect": "«فتح ملفّ» يعرض حوارَ المجلّدات",
+    "why": "[T422] «فتح ملفّ» يعود إلى حوارٍ عن المجلّدات."
+  },
+  {
+    "id": "t422-watermark-folder-always",
+    "guardFile": "tests/static/lint_checks/patches/core/web_local_files.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.web_local_files",
+    "file": "patches/core/056-web-local-files.patch",
+    "old": "+\t...(isMacintosh && !isWeb ? [openFileOrFolder] : [openFile, openFolderIfSupported]),",
+    "new": "+\t...(isMacintosh && !isWeb ? [openFileOrFolder] : [openFile, openFolder]),",
+    "expect": "الصفحةُ الفارغة تعرض «فتح مجلد»",
+    "why": "[T422] الاختصارُ معروضٌ ولا يفعل شيئًا."
+  },
+  {
+    "id": "t423-any-dirty-file",
+    "guardFile": "tests/static/lint_checks/patches/core/web_local_files.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.web_local_files",
+    "file": "patches/core/056-web-local-files.patch",
+    "old": ".isDirty(model.uri);",
+    "new": ".hasDirty;",
+    "expect": "يقول عن محفوظٍ إنّه غيرُ محفوظ",
+    "why": "[T423] ملفٌّ آخرُ معلَّمٌ يكفي ليُقال عن هذا إنّه غيرُ محفوظ."
+  },
+  {
+    "id": "t423-download-no-extension",
+    "guardFile": "tests/static/lint_checks/patches/core/web_local_files.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.web_local_files",
+    "file": "patches/core/056-web-local-files.patch",
+    "old": "?? PLAINTEXT_EXTENSION;",
+    "new": "?? '';",
+    "expect": "الملفُّ الجديد ينزل بلا امتداد",
+    "why": "[T423] لغةٌ بلا امتدادٍ معروف تُنزَّل بلا امتداد."
+  },
+  {
+    "id": "t423-download-silent",
+    "guardFile": "tests/static/lint_checks/patches/core/web_local_files.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.web_local_files",
+    "file": "patches/core/056-web-local-files.patch",
+    "old": "+\t\tthis.instantiationService.invokeFunction(accessor => accessor.get(INotificationService)).info(",
+    "new": "+\t\tthis.logService.info(",
+    "expect": "ينزّل ولا يقول",
+    "why": "[T423] الحفظُ ينزّل والسجلُّ وحدَه يعرف."
+  },
+  {
+    "id": "t423-named-file-renamed",
+    "guardFile": "tests/static/lint_checks/patches/core/web_local_files.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.web_local_files",
+    "file": "patches/core/056-web-local-files.patch",
+    "old": "if (/^Untitled-\\d+$/.test(name)) {",
+    "new": "if (!extname(name)) {",
+    "expect": "يتغيّر اسمٌ اختاره صاحبُه",
+    "why": "[T423] ‏Makefile ينزل Makefile.mak."
+  },
+  {
+    "id": "t441-detail-names-remote",
+    "guardFile": "tests/static/lint_checks/patches/core/web_local_files.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.web_local_files",
+    "file": "patches/core/056-web-local-files.patch",
+    "old": "detail: canOpenRemote ?",
+    "new": "detail: !canOpenRemote ?",
+    "expect": "يذكر مستودعًا بعيدًا بلا زرٍّ له",
+    "why": "[T441] النصُّ والأزرارُ لا يتّفقان."
+  },
+  {
+    "id": "t441-remote-button-always",
+    "guardFile": "tests/static/lint_checks/patches/core/web_local_files.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.web_local_files",
+    "file": "patches/core/056-web-local-files.patch",
+    "old": "+\t\tif (canOpenRemote) {",
+    "new": "+\t\tif (true) {",
+    "expect": "«فتح بعيد» ولا بعيدَ",
+    "why": "[T441] الزرُّ يعود لكلّ زائر."
+  },
+  {
+    "id": "t593-cancel-shown",
+    "guardFile": "tests/static/lint_checks/patches/core/web_local_files.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.web_local_files",
+    "file": "patches/core/056-web-local-files.patch",
+    "old": "?.name === 'AbortError') {",
+    "new": "?.name === 'NotAllowedError') {",
+    "expect": "إلغاءُ الاختيار يُعرَض خطأً",
+    "why": "[T593] كلُّ إلغاءٍ يُظهر رسالة."
+  },
+  {
+    "id": "t593-one-picker-swallows",
+    "guardFile": "tests/static/lint_checks/patches/core/web_local_files.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.web_local_files",
+    "file": "patches/core/056-web-local-files.patch",
+    "old": "+\t\t\tthis.onPickerError(error);\n",
+    "new": "+\t\t\t// this.onPickerError(error);\n",
+    "expect": "الباقي يبتلعه",
+    "why": "[T593] رفضُ المجلّد وحدَه يسكت، وهو العيبُ الأوّل."
+  },
+  {
+    "id": "t594-header-stale",
+    "guardFile": "tests/static/lint_checks/patches/core/web_local_files.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.web_local_files",
+    "file": "patches/core/056-web-local-files.patch",
+    "old": "+\t\t\tsetHeader();\n+\t\t\tthis.updateWorkspaceTitleCase();\n",
+    "new": "+\t\t\tthis.updateWorkspaceTitleCase();\n",
+    "expect": "باسم المجلّد السابق",
+    "why": "[T594] الاسمُ لا يتبع المجلّدَ الثاني."
+  },
+  {
+    "id": "t594-label-any-workspace",
+    "guardFile": "tests/static/lint_checks/patches/core/web_local_files.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.web_local_files",
+    "file": "patches/core/056-web-local-files.patch",
+    "old": " && isUntitledWorkspace(workspace.configuration, this.environmentService)) {",
+    "new": ") {",
+    "expect": "يضيع اسمُ المساحة",
+    "why": "[T594] مساحةُ عملٍ محفوظةٌ فيها مجلّدٌ واحد تفقد اسمَها."
+  },
+  {
+    "id": "t594-name-recased",
+    "guardFile": "tests/static/lint_checks/patches/core/web_local_files.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.web_local_files",
+    "file": "patches/core/056-web-local-files.patch",
+    "old": "showsFolderName || shouldPreserve",
+    "new": "shouldPreserve",
+    "expect": "بأحرفٍ أولى كبيرة",
+    "why": "[T594] ‏project-b يظهر Project-B."
+  },
+  {
+    "id": "t422-patch-not-applied",
+    "guardFile": "tests/static/lint_checks/patches/core/web_local_files.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.web_local_files",
+    "file": "patches/manifest.py",
+    "old": "    (\"diff\", \"patches/core/056-web-local-files.patch\", None),\n",
+    "new": "",
+    "expect": "ليست في APPLY_STEPS",
+    "why": "[T422] الرقعةُ في المستودع ولا تُطبَّق."
+  }
+]

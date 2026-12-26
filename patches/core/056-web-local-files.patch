@@ -1,0 +1,314 @@
+diff --git a/src/vs/workbench/browser/parts/editor/editorGroupWatermark.ts b/src/vs/workbench/browser/parts/editor/editorGroupWatermark.ts
+index a63f37c..ea685a4 100644
+--- a/src/vs/workbench/browser/parts/editor/editorGroupWatermark.ts
++++ b/src/vs/workbench/browser/parts/editor/editorGroupWatermark.ts
+@@ -19,6 +19,7 @@ import { IKeybindingService } from '../../../../platform/keybinding/common/keybi
+ import { IStorageService, StorageScope, StorageTarget, WillSaveStateReason } from '../../../../platform/storage/common/storage.js';
+ import { defaultKeybindingLabelStyles } from '../../../../platform/theme/browser/defaultStyles.js';
+ import { IWorkspaceContextService, WorkbenchState } from '../../../../platform/workspace/common/workspace.js';
++import { HasWebFileSystemAccess, OpenFolderWorkspaceSupportContext } from '../../../common/contextkeys.js';
+ 
+ interface WatermarkEntry {
+ 	readonly id: string;
+@@ -36,6 +37,7 @@ const showCommands: WatermarkEntry = { text: localize('watermark.showCommands',
+ const gotoFile: WatermarkEntry = { text: localize('watermark.quickAccess', "Go to File"), id: 'workbench.action.quickOpen' };
+ const openFile: WatermarkEntry = { text: localize('watermark.openFile', "Open File"), id: 'workbench.action.files.openFile' };
+ const openFolder: WatermarkEntry = { text: localize('watermark.openFolder', "Open Folder"), id: 'workbench.action.files.openFolder' };
++const openFolderIfSupported: WatermarkEntry = { ...openFolder, when: { web: ContextKeyExpr.or(HasWebFileSystemAccess, OpenFolderWorkspaceSupportContext) } };
+ const openFileOrFolder: WatermarkEntry = { text: localize('watermark.openFileFolder', "Open File or Folder"), id: 'workbench.action.files.openFileFolder' };
+ const openRecent: WatermarkEntry = { text: localize('watermark.openRecent', "Open Recent"), id: 'workbench.action.openRecent' };
+ const newUntitledFile: WatermarkEntry = { text: localize('watermark.newUntitledFile', "New Untitled Text File"), id: 'workbench.action.files.newUntitledFile' };
+@@ -52,7 +54,7 @@ const baseEntries: WatermarkEntry[] = [
+ const emptyWindowEntries: WatermarkEntry[] = coalesce([
+ 	...baseEntries,
+ 	openRecent,
+-	...(isMacintosh && !isWeb ? [openFileOrFolder] : [openFile, openFolder]),
++	...(isMacintosh && !isWeb ? [openFileOrFolder] : [openFile, openFolderIfSupported]),
+ 	isMacintosh && !isWeb ? newUntitledFile : undefined, // fill in one more on macOS to get to 5 entries
+ ]);
+ 
+diff --git a/src/vs/workbench/contrib/files/browser/explorerViewlet.ts b/src/vs/workbench/contrib/files/browser/explorerViewlet.ts
+index 3b1d292..0b9e54f 100644
+--- a/src/vs/workbench/contrib/files/browser/explorerViewlet.ts
++++ b/src/vs/workbench/contrib/files/browser/explorerViewlet.ts
+@@ -30,9 +30,9 @@ import { KeyChord, KeyMod, KeyCode } from '../../../../base/common/keyCodes.js';
+ import { Registry } from '../../../../platform/registry/common/platform.js';
+ import { IProgressService, ProgressLocation } from '../../../../platform/progress/common/progress.js';
+ import { SyncDescriptor } from '../../../../platform/instantiation/common/descriptors.js';
+-import { WorkbenchStateContext, RemoteNameContext, OpenFolderWorkspaceSupportContext } from '../../../common/contextkeys.js';
++import { WorkbenchStateContext, RemoteNameContext, OpenFolderWorkspaceSupportContext, HasWebFileSystemAccess } from '../../../common/contextkeys.js';
+ import { IsWebContext } from '../../../../platform/contextkey/common/contextkeys.js';
+-import { AddRootFolderAction, OpenFolderAction, OpenFolderViaWorkspaceAction } from '../../../browser/actions/workspaceActions.js';
++import { AddRootFolderAction, OpenFolderAction, OpenFolderViaWorkspaceAction, OpenFileAction } from '../../../browser/actions/workspaceActions.js';
+ import { OpenRecentAction } from '../../../browser/actions/windowActions.js';
+ import { Codicon } from '../../../../base/common/codicons.js';
+ import { registerIcon } from '../../../../platform/theme/common/iconRegistry.js';
+@@ -281,6 +281,8 @@ const addRootFolderButton = `[${openFolder}](command:${AddRootFolderAction.ID})`
+ const addAFolderButton = `[${addAFolder}](command:${AddRootFolderAction.ID})`;
+ const openFolderButton = `[${openFolder}](command:${OpenFolderAction.ID})`;
+ const openFolderViaWorkspaceButton = `[${openFolder}](command:${OpenFolderViaWorkspaceAction.ID})`;
++const openFile = localize('openFile', "Open File");
++const openFileButton = `[${openFile}](command:${OpenFileAction.ID})`;
+ const openRecentButton = `[${openRecent}](command:${OpenRecentAction.ID})`;
+ 
+ const viewsRegistry = Registry.as<IViewsRegistry>(Extensions.ViewsRegistry);
+@@ -354,7 +356,21 @@ viewsRegistry.registerViewWelcomeContent(EmptyView.ID, {
+ 			ContextKeyExpr.and(WorkbenchStateContext.notEqualsTo('workspace'), RemoteNameContext.isEqualTo('')),
+ 			// not inside a .code-workspace and web
+ 			ContextKeyExpr.and(WorkbenchStateContext.notEqualsTo('workspace'), IsWebContext)
+-		)
++		),
++		// the browser can pick a folder, or there is no need to
++		ContextKeyExpr.or(HasWebFileSystemAccess, OpenFolderWorkspaceSupportContext)
++	),
++	group: ViewContentGroups.Open,
++	order: 1
++});
++
++viewsRegistry.registerViewWelcomeContent(EmptyView.ID, {
++	content: localize({ key: 'noFolderSupportHelp', comment: ['Please do not translate the word "command", it is part of our internal syntax which must not change'] },
++		"This browser cannot open folders. You can open single files.\n{0}", openFileButton),
++	when: ContextKeyExpr.and(
++		// web serverless, in a browser that cannot pick a folder
++		HasWebFileSystemAccess.toNegated(),
++		OpenFolderWorkspaceSupportContext.toNegated()
+ 	),
+ 	group: ViewContentGroups.Open,
+ 	order: 1
+diff --git a/src/vs/workbench/contrib/files/browser/views/explorerView.ts b/src/vs/workbench/contrib/files/browser/views/explorerView.ts
+index cf95db6..b4aacfd 100644
+--- a/src/vs/workbench/contrib/files/browser/views/explorerView.ts
++++ b/src/vs/workbench/contrib/files/browser/views/explorerView.ts
+@@ -334,6 +334,10 @@ export class ExplorerView extends ViewPane implements IExplorerView {
+ 			this.updateWorkspaceTitleCase();
+ 		}));
+ 		this._register(this.contextService.onDidChangeWorkbenchState(() => this.updateWorkspaceTitleCase()));
++		this._register(this.contextService.onDidChangeWorkspaceFolders(() => { // the name can be that of the only folder
++			setHeader();
++			this.updateWorkspaceTitleCase();
++		}));
+ 		this._register(this.labelService.onDidChangeFormatters(setHeader));
+ 		setHeader();
+ 	}
+@@ -353,7 +357,9 @@ export class ExplorerView extends ViewPane implements IExplorerView {
+ 	}
+ 
+ 	private updateWorkspaceTitleCase(): void {
+-		const preserveWorkspaceNameCase = shouldPreserveWorkspaceNameCase(this.contextService.getWorkbenchState(), this.contextService.getWorkspace(), this.environmentService);
++		const workspace = this.contextService.getWorkspace();
++		const showsFolderName = workspace.folders.length === 1 && workspace.folders[0].name === this.name;
++		const preserveWorkspaceNameCase = showsFolderName || shouldPreserveWorkspaceNameCase(this.contextService.getWorkbenchState(), workspace, this.environmentService);
+ 		this.element.classList.toggle(PRESERVE_WORKSPACE_NAME_CASE_CLASS, preserveWorkspaceNameCase);
+ 		this.workspaceTitleContainer?.classList.toggle(PRESERVE_MERGED_WORKSPACE_NAME_CASE_CLASS, preserveWorkspaceNameCase && this.isVisible() && !this.headerVisible);
+ 	}
+diff --git a/src/vs/workbench/services/dialogs/browser/fileDialogService.ts b/src/vs/workbench/services/dialogs/browser/fileDialogService.ts
+index 1811a7b..b25f100 100644
+--- a/src/vs/workbench/services/dialogs/browser/fileDialogService.ts
++++ b/src/vs/workbench/services/dialogs/browser/fileDialogService.ts
+@@ -19,8 +19,14 @@ import { VSBuffer } from '../../../../base/common/buffer.js';
+ import { extractFileListData } from '../../../../platform/dnd/browser/dnd.js';
+ import { Iterable } from '../../../../base/common/iterator.js';
+ import { WebFileSystemAccess } from '../../../../platform/files/browser/webFileSystemAccess.js';
++import { ITextModel } from '../../../../editor/common/model.js';
+ import { EmbeddedCodeEditorWidget } from '../../../../editor/browser/widget/codeEditor/embeddedCodeEditorWidget.js';
+ import { getErrorMessage } from '../../../../base/common/errors.js';
++import { ILanguageService } from '../../../../editor/common/languages/language.js';
++import { PLAINTEXT_EXTENSION } from '../../../../editor/common/languages/modesRegistry.js';
++import { IWorkingCopyService } from '../../workingCopy/common/workingCopyService.js';
++import { INotificationService } from '../../../../platform/notification/common/notification.js';
++import { IProductService } from '../../../../platform/product/common/productService.js';
+ 
+ export class FileDialogService extends AbstractFileDialogService implements IFileDialogService {
+ 
+@@ -61,14 +67,14 @@ export class FileDialogService extends AbstractFileDialogService implements IFil
+ 
+ 		const activeWindow = getActiveWindow();
+ 		if (!WebFileSystemAccess.supported(activeWindow)) {
+-			return this.showUnsupportedBrowserWarning('open');
++			return this.uploadAndOpenFiles(); // single files can be opened in any browser
+ 		}
+ 
+ 		let fileHandle: FileSystemHandle | undefined = undefined;
+ 		try {
+ 			([fileHandle] = await activeWindow.showOpenFilePicker({ multiple: false }));
+ 		} catch (error) {
+-			return; // `showOpenFilePicker` will throw an error when the user cancels
++			return this.onPickerError(error);
+ 		}
+ 
+ 		if (!WebFileSystemAccess.isFileSystemFileHandle(fileHandle)) {
+@@ -136,7 +142,7 @@ export class FileDialogService extends AbstractFileDialogService implements IFil
+ 		try {
+ 			fileHandle = await activeWindow.showSaveFilePicker({ types: this.getFilePickerTypes(options.filters), ...{ suggestedName: basename(defaultUri), startIn } });
+ 		} catch (error) {
+-			return; // `showSaveFilePicker` will throw an error when the user cancels
++			return this.onPickerError(error);
+ 		}
+ 
+ 		if (!WebFileSystemAccess.isFileSystemFileHandle(fileHandle)) {
+@@ -178,7 +184,7 @@ export class FileDialogService extends AbstractFileDialogService implements IFil
+ 		try {
+ 			fileHandle = await activeWindow.showSaveFilePicker({ types: this.getFilePickerTypes(options.filters), ...options.defaultUri ? { suggestedName: basename(options.defaultUri) } : undefined, ...{ startIn } });
+ 		} catch (error) {
+-			return undefined; // `showSaveFilePicker` will throw an error when the user cancels
++			return this.onPickerError(error);
+ 		}
+ 
+ 		if (!WebFileSystemAccess.isFileSystemFileHandle(fileHandle)) {
+@@ -214,7 +220,7 @@ export class FileDialogService extends AbstractFileDialogService implements IFil
+ 				uri = await this.fileSystemProvider.registerDirectoryHandle(handle);
+ 			}
+ 		} catch (error) {
+-			// ignore - `showOpenFilePicker` / `showDirectoryPicker` will throw an error when the user cancels
++			this.onPickerError(error);
+ 		}
+ 
+ 		return uri ? [uri] : undefined;
+@@ -235,6 +241,49 @@ export class FileDialogService extends AbstractFileDialogService implements IFil
+ 		return Iterable.first(this.fileSystemProvider.directories);
+ 	}
+ 
++	private onPickerError(error: unknown): undefined {
++		if ((error as Error | undefined)?.name === 'AbortError') {
++			return undefined; // the pickers throw this error when the user cancels
++		}
++
++		this.logService.error('[FileDialogService] The browser did not open or save the picked file or folder', error);
++		this.instantiationService.invokeFunction(accessor => accessor.get(INotificationService)).error(localize('pickerError', "The browser could not open or save what you picked."));
++
++		return undefined;
++	}
++
++	private async uploadAndOpenFiles(): Promise<void> {
++		const files = await triggerUpload();
++		if (files) {
++			const filesData = (await this.instantiationService.invokeFunction(accessor => extractFileListData(accessor, files))).filter(fileData => !fileData.isDirectory);
++			if (filesData.length > 0) {
++				this.editorService.openEditors(filesData.map(fileData => {
++					return {
++						resource: fileData.resource,
++						contents: fileData.contents?.toString(),
++						options: { pinned: true }
++					};
++				}));
++			}
++		}
++	}
++
++	private downloadTextModel(model: ITextModel): void {
++		let name = basename(model.uri);
++		if (/^Untitled-\d+$/.test(name)) { // a file that the user named keeps its name
++			const languageService = this.instantiationService.invokeFunction(accessor => accessor.get(ILanguageService));
++			name += languageService.getExtensions(model.getLanguageId()).at(0) ?? PLAINTEXT_EXTENSION;
++		}
++
++		triggerDownload(VSBuffer.fromString(model.getValue()).buffer, name);
++
++		// The editor stays dirty because there is no file to save to: tell the user
++		const isDirty = this.instantiationService.invokeFunction(accessor => accessor.get(IWorkingCopyService)).isDirty(model.uri);
++		this.instantiationService.invokeFunction(accessor => accessor.get(INotificationService)).info(isDirty ?
++			localize('downloadedStaysUnsaved', "'{0}' was downloaded. It still shows as unsaved here.", name) :
++			localize('downloaded', "'{0}' was downloaded.", name));
++	}
++
+ 	private async showUnsupportedBrowserWarning(context: 'save' | 'open'): Promise<undefined> {
+ 
+ 		// When saving, try to just download the contents
+@@ -244,49 +293,42 @@ export class FileDialogService extends AbstractFileDialogService implements IFil
+ 			if (!(activeCodeEditor instanceof EmbeddedCodeEditorWidget)) {
+ 				const activeTextModel = activeCodeEditor?.getModel();
+ 				if (activeTextModel) {
+-					triggerDownload(VSBuffer.fromString(activeTextModel.getValue()).buffer, basename(activeTextModel.uri));
+-					return;
++					return void this.downloadTextModel(activeTextModel);
+ 				}
+ 			}
+ 		}
+ 
+ 		// Otherwise inform the user about options
+ 
+-		const buttons: IPromptButton<void>[] = [
+-			{
+-				label: localize({ key: 'openRemote', comment: ['&& denotes a mnemonic'] }, "&&Open Remote..."),
+-				run: async () => { await this.commandService.executeCommand('workbench.action.remote.showMenu'); }
+-			},
+-			{
+-				label: localize({ key: 'learnMore', comment: ['&& denotes a mnemonic'] }, "&&Learn More"),
+-				run: async () => { await this.openerService.open('https://aka.ms/VSCodeWebLocalFileSystemAccess'); }
+-			}
+-		];
++		const buttons: IPromptButton<void>[] = [];
+ 		if (context === 'open') {
+ 			buttons.push({
+ 				label: localize({ key: 'openFiles', comment: ['&& denotes a mnemonic'] }, "Open &&Files..."),
+-				run: async () => {
+-					const files = await triggerUpload();
+-					if (files) {
+-						const filesData = (await this.instantiationService.invokeFunction(accessor => extractFileListData(accessor, files))).filter(fileData => !fileData.isDirectory);
+-						if (filesData.length > 0) {
+-							this.editorService.openEditors(filesData.map(fileData => {
+-								return {
+-									resource: fileData.resource,
+-									contents: fileData.contents?.toString(),
+-									options: { pinned: true }
+-								};
+-							}));
+-						}
+-					}
+-				}
++				run: () => this.uploadAndOpenFiles()
++			});
++		}
++
++		// Without known remote extensions, the remote menu has no repository to open
++		const { remoteExtensionTips, virtualWorkspaceExtensionTips } = this.instantiationService.invokeFunction(accessor => accessor.get(IProductService));
++		const canOpenRemote = !!remoteExtensionTips || !!virtualWorkspaceExtensionTips;
++		if (canOpenRemote) {
++			buttons.push({
++				label: localize({ key: 'openRemote', comment: ['&& denotes a mnemonic'] }, "&&Open Remote..."),
++				run: async () => { await this.commandService.executeCommand('workbench.action.remote.showMenu'); }
+ 			});
+ 		}
+ 
++		buttons.push({
++			label: localize({ key: 'learnMore', comment: ['&& denotes a mnemonic'] }, "&&Learn More"),
++			run: async () => { await this.openerService.open('https://aka.ms/VSCodeWebLocalFileSystemAccess'); }
++		});
++
+ 		await this.dialogService.prompt({
+ 			type: Severity.Warning,
+ 			message: localize('unsupportedBrowserMessage', "Opening Local Folders is Unsupported"),
+-			detail: localize('unsupportedBrowserDetail', "Your browser doesn't support opening local folders.\nYou can either open single files or open a remote repository."),
++			detail: canOpenRemote ?
++				localize('unsupportedBrowserDetail', "Your browser doesn't support opening local folders.\nYou can either open single files or open a remote repository.") :
++				localize('unsupportedBrowserDetailNoRemote', "Your browser doesn't support opening local folders.\nYou can open single files instead."),
+ 			buttons
+ 		});
+ 
+diff --git a/src/vs/workbench/services/label/common/labelService.ts b/src/vs/workbench/services/label/common/labelService.ts
+index a694dc1..5d47274 100644
+--- a/src/vs/workbench/services/label/common/labelService.ts
++++ b/src/vs/workbench/services/label/common/labelService.ts
+@@ -21,7 +21,7 @@ import { ILifecycleService, LifecyclePhase } from '../../lifecycle/common/lifecy
+ import { InstantiationType, registerSingleton } from '../../../../platform/instantiation/common/extensions.js';
+ import { IPathService } from '../../path/common/pathService.js';
+ import { isProposedApiEnabled } from '../../extensions/common/extensions.js';
+-import { OperatingSystem, OS } from '../../../../base/common/platform.js';
++import { isWeb, OperatingSystem, OS } from '../../../../base/common/platform.js';
+ import { IRemoteAgentService } from '../../remote/common/remoteAgentService.js';
+ import { Schemas } from '../../../../base/common/network.js';
+ import { IStorageService, StorageScope, StorageTarget } from '../../../../platform/storage/common/storage.js';
+@@ -404,6 +404,13 @@ export class LabelService extends Disposable implements ILabelService {
+ 
+ 	getWorkspaceLabel(workspace: IWorkspace | IWorkspaceIdentifier | ISingleFolderWorkspaceIdentifier | URI, options?: { verbose: Verbosity }): string {
+ 		if (isWorkspace(workspace)) {
++
++			// In web without a remote, a folder is opened by putting it into an untitled workspace
++			// that the user never asked for: show the name of the folder
++			if (isWeb && !this.environmentService.remoteAuthority && workspace.folders.length === 1 && workspace.configuration && isUntitledWorkspace(workspace.configuration, this.environmentService)) {
++				return this.doGetSingleFolderWorkspaceLabel(workspace.folders[0].uri, options);
++			}
++
+ 			const identifier = toWorkspaceIdentifier(workspace);
+ 			if (isSingleFolderWorkspaceIdentifier(identifier) || isWorkspaceIdentifier(identifier)) {
+ 				return this.getWorkspaceLabel(identifier, options);

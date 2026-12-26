@@ -4,8 +4,8 @@
     "guardFile": "tests/static/lint_checks/build/patch_welcome_web_entries.py",
     "guard": "python tests/static/lint_patchers.py --module build.patch_welcome_web_entries",
     "file": "build/patch_welcome_web_entries.py",
-    "old": "when: 'isWeb && hasWebFileSystemAccess && !remoteName',",
-    "new": "when: 'hasWebFileSystemAccess && !remoteName',",
+    "old": "when: 'isWeb && hasWebFileSystemAccess && !remoteName && workbenchState != \\\\'workspace\\\\'',",
+    "new": "when: 'hasWebFileSystemAccess && !remoteName && workbenchState != \\\\'workspace\\\\'',",
     "expect": "سطح المكتب، ويندوز ولينكس: ['topLevelOpenFolder', 'mihrabOpenFolderWeb']",
     "why": "[T346] بندُ «من جهازك» يظهر في سطح المكتب بجانب «فتح مجلد...»، كما قِيس في ويندوز."
   },
@@ -14,8 +14,8 @@
     "guardFile": "tests/static/lint_checks/build/patch_welcome_web_entries.py",
     "guard": "python tests/static/lint_patchers.py --module build.patch_welcome_web_entries",
     "file": "build/patch_welcome_web_entries.py",
-    "old": "when: 'isWeb && hasWebFileSystemAccess && !remoteName',",
-    "new": "when: 'isWeb && hasWebFileSystemAccess',",
+    "old": "when: 'isWeb && hasWebFileSystemAccess && !remoteName && workbenchState != \\\\'workspace\\\\'',",
+    "new": "when: 'isWeb && hasWebFileSystemAccess && workbenchState != \\\\'workspace\\\\'',",
     "expect": "بنودُ «بدء» لفتح مجلّد",
     "why": "[T346] «اختر مجلّداً من جهازك، لا يُرفَع شيء» يظهر والمجلّداتُ على خادم: وعدُ خصوصيّةٍ غيرُ صحيح."
   },
@@ -60,14 +60,24 @@
     "why": "[T346] شجرةٌ رقّعتها نسخةٌ أقدم تُبنى بالشرط القديم والسجلُّ يقول «موجودٌ سلفًا»."
   },
   {
-    "id": "t346-entry-open-folder-command",
+    "id": "t459-entry-adds-folder",
     "guardFile": "tests/static/lint_checks/build/patch_welcome_web_entries.py",
     "guard": "python tests/static/lint_patchers.py --module build.patch_welcome_web_entries",
     "file": "build/patch_welcome_web_entries.py",
-    "old": "command: 'command:workbench.action.addRootFolder'",
-    "new": "command: 'command:workbench.action.files.openFolder'",
+    "old": "command: 'command:workbench.action.files.openFolder'",
+    "new": "command: 'command:workbench.action.addRootFolder'",
     "expect": "أمرُ بندنا",
-    "why": "[م-٢٨] ‏openFolder في متصفّحٍ بلا خادم لا يفتح مجلّدًا إلّا بالرقعة 050، وaddRootFolder يفتحه بلاها."
+    "why": "[T459] ‏addRootFolder يضيف مجلّدًا إلى المفتوح، والبندُ يقول «افتح»."
+  },
+  {
+    "id": "t459-entry-twice",
+    "guardFile": "tests/static/lint_checks/build/patch_welcome_web_entries.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_welcome_web_entries",
+    "file": "build/patch_welcome_web_entries.py",
+    "old": "!remoteName && workbenchState != \\\\'workspace\\\\'',",
+    "new": "!remoteName',",
+    "expect": "بنودُ فتح المجلّد",
+    "why": "[T459] بعد أوّل مجلّدٍ يظهر بندان لفتح مجلّد."
   },
   {
     "id": "t346-entry-step-old-name",

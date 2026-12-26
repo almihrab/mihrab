@@ -2636,6 +2636,19 @@ index 7ddb915..bbf9d9f 100644
  		this.header!.style.height = `${headerHeight}px`;
  		super.layout(new Dimension(dimension.width, dimension.height - headerHeight));
  	}
+diff --git a/src/vs/workbench/contrib/files/browser/views/explorerView.ts b/src/vs/workbench/contrib/files/browser/views/explorerView.ts
+index cf95db6..bc8476b 100644
+--- a/src/vs/workbench/contrib/files/browser/views/explorerView.ts
++++ b/src/vs/workbench/contrib/files/browser/views/explorerView.ts
+@@ -573,7 +573,7 @@ export class ExplorerView extends ViewPane implements IExplorerView {
+ 				}
+ 				return false;
+ 			},
+-			paddingBottom: ExplorerDelegate.ITEM_HEIGHT,
++			paddingBottom: ExplorerDelegate.getHeight(),
+ 			overrideStyles: this.getLocationBasedColors().listOverrideStyles,
+ 			findProvider: this.findProvider,
+ 		});
 diff --git a/src/vs/workbench/contrib/preferences/common/preferencesContribution.ts b/src/vs/workbench/contrib/preferences/common/preferencesContribution.ts
 index e5cec6f..9c9e169 100644
 --- a/src/vs/workbench/contrib/preferences/common/preferencesContribution.ts

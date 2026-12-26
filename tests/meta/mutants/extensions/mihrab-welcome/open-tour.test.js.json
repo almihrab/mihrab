@@ -44,8 +44,8 @@
     "guardFile": "extensions/mihrab-welcome/open-tour.test.js",
     "guard": "node --test extensions/mihrab-welcome/open-tour.test.js",
     "file": "extensions/mihrab-welcome/package.json",
-    "old": "        \"view\": \"workbench.explorer.emptyView\",\n        \"when\": \"isWeb && !remoteName\",",
-    "new": "        \"view\": \"workbench.explorer.emptyView\",\n        \"when\": \"isWeb\",",
+    "old": "        \"view\": \"workbench.explorer.emptyView\",\n        \"when\": \"isWeb && !remoteName && hasWeb",
+    "new": "        \"view\": \"workbench.explorer.emptyView\",\n        \"when\": \"isWeb && hasWeb",
     "expect": "[T346] ما يقول «محرابٌ في متصفّحك» لا يظهر وخلف الصفحة خادم",
     "why": "[T346] المستكشفُ يقول «يحرّر ملفّاتِ جهازك، ولا شيءَ يُرفَع» والمجلّداتُ على خادم."
   },
@@ -58,5 +58,25 @@
     "new": "        \"id\": \"mihrab.web\",\n        \"when\": \"isWeb\",",
     "expect": "[T346] ما يقول «محرابٌ في متصفّحك» لا يظهر وخلف الصفحة خادم",
     "why": "[T346] جولةُ المتصفّح تظهر وخلف الصفحة خادم، فتقول «بلا خادم» والطرفيّةُ مفتوحةٌ تحتها."
+  },
+  {
+    "id": "t422-tour-file-step-never-done",
+    "guardFile": "extensions/mihrab-welcome/open-tour.test.js",
+    "guard": "node --test extensions/mihrab-welcome/open-tour.test.js",
+    "file": "extensions/mihrab-welcome/package.json",
+    "old": "\"onCommand:workbench.action.files.openFile\"",
+    "new": "\"onCommand:workbench.action.files.openFileFolder\"",
+    "expect": "[T422] الجولةُ في المتصفّح",
+    "why": "[T422] من فتح ملفًّا لا تكتمل خطوتُه."
+  },
+  {
+    "id": "t422-tour-folder-step-everywhere",
+    "guardFile": "extensions/mihrab-welcome/open-tour.test.js",
+    "guard": "node --test extensions/mihrab-welcome/open-tour.test.js",
+    "file": "extensions/mihrab-welcome/package.json",
+    "old": "            \"when\": \"hasWebFileSystemAccess\",\n",
+    "new": "",
+    "expect": "[T422] الجولةُ في المتصفّح",
+    "why": "[T422] الجولةُ تعرض «افتح مجلّدًا» في فايرفوكس وسفاري."
   }
 ]

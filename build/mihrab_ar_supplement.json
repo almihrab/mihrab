@@ -2571,5 +2571,10 @@
  "{0}m {1}s": "{0}د {1}ث",
  "{0}s": "{0}ث",
  "⌥+Click": "⌥+نقر",
- "The update was rejected because it did not pass a safety check.": "رُفض التحديث لأنّه لم يجتز فحص الأمان."
+ "The update was rejected because it did not pass a safety check.": "رُفض التحديث لأنّه لم يجتز فحص الأمان.",
+ "The browser could not open or save what you picked.": "تعذّر على المتصفّح فتحُ ما اخترتَه أو حفظُه.",
+ "'{0}' was downloaded. It still shows as unsaved here.": "نُزِّل «⁨{0}⁩» إلى تنزيلاتك، ويبقى هنا كأنّه غير محفوظ.",
+ "'{0}' was downloaded.": "نُزِّل «⁨{0}⁩» إلى تنزيلاتك.",
+ "Your browser doesn't support opening local folders.\nYou can open single files instead.": "متصفّحك لا يدعم فتح المجلّدات المحلّيّة.\nيمكنك فتح ملفّات مفردة بدلًا منها.",
+ "This browser cannot open folders. You can open single files.\n{0}": "هذا المتصفّح لا يفتح المجلّدات، ويمكنك فتح ملفّات مفردة.\n{0}"
 }

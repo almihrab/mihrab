@@ -18,8 +18,8 @@ from lint_checks._framework import ROOT, _read, check
 _REL = "src/vs/workbench/contrib/welcomeGettingStarted/common/gettingStartedContent.ts"
 _STEP = "extensions/mihrab-welcome/media/step-web-files.md"
 _FOLDER = ("topLevelOpenMac", "topLevelOpenFolder", "topLevelOpenFolderWeb", "mihrabOpenFolderWeb", "topLevelGitOpen")
-# حالةُ السياق ⇒ ما يظهر من بنود فتح المجلّد. ‏`addRootFolder` في بندنا يفتح مجلّدًا من جهاز الزائر بلا خادم،
-# ومن الخادم إن وُجد، فلا يصحّ وصفُه «من جهازك» مع الخادم. و`openFolder` يعمل في المتصفّح مع الخادم، وبلا خادمٍ بالرقعة 050 وحدَها [T417].
+# حالةُ السياق ⇒ ما يظهر من بنود فتح المجلّد: بندٌ واحدٌ على الأكثر. بندُنا «من جهازك»، فلا يصحّ مع خادم. و`openFolder` يعمل في المتصفّح مع
+# الخادم، وبلا خادمٍ بالرقعة 050 [T417]. وبعد أوّل مجلّدٍ يظهر بندُ المنبع بأمر `openFolderViaWorkspace`، فيغيب بندُنا [T459].
 # و`hasWebFileSystemAccess` صحيحٌ في سطح المكتب أيضًا (قِيس في ويندوز): يسأل عن `showDirectoryPicker`، وهي في Electron.
 _WEBWORKER = "workspacePlatform == 'webworker'"  # شرطُ ‏topLevelGitOpen في المنبع، صحيحٌ في متصفّحٍ بلا خادم
 _CASES = (
@@ -27,6 +27,7 @@ _CASES = (
     ("سطح المكتب، ماك", {"isMac", "hasWebFileSystemAccess"}, ["topLevelOpenMac"]),
     ("سطح المكتب، ماك، وخادمٌ بعيد", {"isMac", "hasWebFileSystemAccess", "remoteName"}, ["topLevelOpenMac"]),
     ("متصفّحٌ بلا خادم", {"isWeb", "hasWebFileSystemAccess", _WEBWORKER}, ["mihrabOpenFolderWeb"]),
+    ("متصفّحٌ بلا خادم بعد أوّل مجلّد", {"isWeb", "hasWebFileSystemAccess", _WEBWORKER, "workbenchState == 'workspace'"}, ["topLevelOpenFolderWeb"]),
     ("متصفّحٌ بلا خادم ولا وصولٍ إلى الملفّات", {"isWeb", _WEBWORKER}, []),
     ("متصفّحٌ وخادم", {"isWeb", "hasWebFileSystemAccess", "remoteName", "openFolderWorkspaceSupport"}, ["topLevelOpenFolder"]),
     ("متصفّحٌ على ماك وخادم", {"isWeb", "isMac", "remoteName", "openFolderWorkspaceSupport"}, ["topLevelOpenFolder"]),
@@ -45,6 +46,8 @@ def _holds(when, on):
         t = t.strip()
         if t in ("true", "false"):
             return t == "true"
+        if "!=" in t:
+            return t.replace("\\", "").replace("!=", "==") not in on
         if "==" in t:
             return t.replace("\\", "") in on
         assert re.fullmatch(r"!?[\w.]+", t), f"شرطٌ لا يقرؤه الفحص: {t!r}"
@@ -79,7 +82,7 @@ def _welcome_folder_entries():
         assert not wrong, "بنودُ فتح المجلّد في صفحة الترحيب: " + "؛ ".join(wrong)
         ours = after[after.index("id: 'mihrabOpenFolderWeb'"):]
         cmd = re.search(r"command: '([^']+)'", ours).group(1)
-        assert cmd == "command:workbench.action.addRootFolder", f"أمرُ بندنا {cmd} لا addRootFolder — و`openFolder` لا يفتح مجلّدًا في متصفّحٍ بلا خادم إن سقطت الرقعة 050 [T417]"
+        assert cmd == "command:workbench.action.files.openFolder", f"أمرُ بندنا {cmd} لا openFolder — و`addRootFolder` يضيف إلى المفتوح، والبندُ اسمُه «افتح» [T459]"
         title = re.search(r"localize\('mihrab\.openFolderWeb\.title', \"([^\"]+)\"\)", after).group(1)
         assert f"«{title}» في صفحة الترحيب" in _read(os.path.join(ROOT, _STEP)), f"{_STEP} لا يسمّي البندَ باسمه «{title}»"
         code, out = _run(tmp)
@@ -91,7 +94,7 @@ def _welcome_folder_entries():
             crlf = f.read()
         assert code == 0 and crlf == after.replace("\n", "\r\n"), f"المُرقِّعُ على CRLF ليس كما على LF: {out}"
         # بندُنا بصيغةٍ أقدم، ثمّ شرطٌ تغيّر في المنبع: فشلٌ صريحٌ والملفُّ كما هو.
-        older = after.replace("when: 'isWeb && hasWebFileSystemAccess && !remoteName'", "when: 'hasWebFileSystemAccess'")
+        older = after.replace("when: 'isWeb && hasWebFileSystemAccess && !remoteName && workbenchState != \\'workspace\\''", "when: 'hasWebFileSystemAccess'")
         assert older != after, "شرطُ بندنا في المُرقِّع ليس كما يفترضه الفحص"
         with open(dst, "w", encoding="utf-8", newline="") as f:
             f.write(older)

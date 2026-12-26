@@ -61,7 +61,7 @@ def _patch_added_ui_strings_have_arabic():
                 continue
             for key, text in CALL.findall(line[1:]):
                 checked += 1
-                english = text.replace(chr(92) + chr(34), chr(34)).replace(chr(92) * 2, chr(92))
+                english = _json.loads('"%s"' % text.replace(chr(92) + "'", "'"))  # ومنها ‎\n‎: مفتاحُ الملحق سطرٌ حقيقيّ
                 if english in supplement:
                     continue
                 # ترجمةٌ منبعيّةٌ **بالمفتاح نفسِه** لا تكفي إن كان النصُّ قد تغيّر: هي

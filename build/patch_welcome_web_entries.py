@@ -64,17 +64,17 @@ DONE = re.compile(r"id:\s*'topLevelGitOpen',[^{}]*?when:\s*'false'")
 # Chrome/Edge ولا يراه زائرُ فايرفوكس — وهو **بعينه** الانقسامُ الذي يشرحه الشريط.
 # لا وعدَ كاذبًا في أيٍّ من الحالتين.
 #
-# و`addRootFolder` لا `openFolder`: الثاني كان يرمي في المتصفّح خطأً لا يراه الزائر، وصار يعمل
-# بالرقعة 050 [T417]. ويبقى الأوّلُ لأنّه يفتح المجلّدَ ولو سقطت الرقعة (ومعه الحوارُ الكاذب).
+# و`openFolder` لا `addRootFolder` [T459]: الثاني يضيف مجلّدًا إلى المفتوح واسمُ البند «افتح». والأوّلُ يعمل في المتصفّح
+# بالرقعة 050 [T417]. وبعد أوّل مجلّدٍ يظهر بندُ المنبع «فتح مجلد...» (‏`topLevelOpenFolderWeb`)، فيغيب بندُنا: بندٌ واحدٌ في كلّ حال.
 NEW_ENTRY = """	{
 		id: 'mihrabOpenFolderWeb',
 		title: localize('mihrab.openFolderWeb.title', "افتح مجلّداً…"),
 		description: localize('mihrab.openFolderWeb.description', "اختر مجلّداً من جهازك. لا يُرفَع شيء — يبقى عندك."),
-		when: 'isWeb && hasWebFileSystemAccess && !remoteName',
+		when: 'isWeb && hasWebFileSystemAccess && !remoteName && workbenchState != \\'workspace\\'',
 		icon: Codicon.folderOpened,
 		content: {
 			type: 'startEntry',
-			command: 'command:workbench.action.addRootFolder',
+			command: 'command:workbench.action.files.openFolder',
 		}
 	},
 """

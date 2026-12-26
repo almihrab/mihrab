@@ -2918,8 +2918,8 @@ _WEB_OPEN_FOLDER_USES = (
 )
 
 
-@check("فتحُ المجلّد في المتصفّح (050): كلُّ مدخلٍ يفتحه، ويُظهره المستكشف، ولا نافذةَ تُطلب [WEB-06] [T417]")
-def _web_open_folder_shipped():
+def _web_bundle_texts():
+    """‏[(المسار، النصّ)] لحزمة المحرّر في خادم الويب وفي الشجرة الثابتة، ما بُني منهما؛ ولا شجرةَ = تخطٍّ."""
     web, static = _web_dir(), _static_dir()
     bundles = ([os.path.join(web, "out", "vs", "code", "browser", "workbench", "workbench.js")] if web else []) + (
         [os.path.join(static, "out", "vs", "workbench", "workbench.web.main.internal.js")] if static else [])
@@ -2927,12 +2927,37 @@ def _web_open_folder_shipped():
         raise _Skip("لا شجرةَ ويبٍ مبنيّة — غيابُها يقيسه [WEB-01] و[WEB-03]")
     for path in bundles:
         assert os.path.isfile(path), f"لا شيفرةَ مجمَّعة: {path}"
-        js = _readtext(path)
+    return [(path, _readtext(path)) for path in bundles]
+
+
+@check("فتحُ المجلّد في المتصفّح (050): كلُّ مدخلٍ يفتحه، ويُظهره المستكشف، ولا نافذةَ تُطلب [WEB-06] [T417]")
+def _web_open_folder_shipped():
+    for path, js in _web_bundle_texts():
         names = re.findall(_WEB_OPEN_FOLDER_WHEN, js)
         name = re.escape(names[0]) if len(names) == 1 else r"(?!)"
         for what, pat in _WEB_OPEN_FOLDER + tuple((w, p % name) for w, p in _WEB_OPEN_FOLDER_USES):
             n = len(re.findall(pat, js))
             assert n == 1, f"{what}: وُجد {n} مرّةً لا مرّةً في {os.path.basename(path)} — سقطت 050، أو تغيّر شكلُ التصغير [T417]"
+
+
+# ‏[T422 · T423 · T593 · T594] الرقعةُ 056 كما يُخرجها المصغِّر (قِيست على ملفّاتها مصغَّرةً وحدَها): أسماءُ الدوالّ والخصائص باقية.
+_WEB_LOCAL_FILES = (
+    ("«فتح ملفّ» يفتح نافذةَ الاختيار بلا حوار", r'\.supported\([\w$]+\)\)return this\.uploadAndOpenFiles\(\);', 1),
+    ("كلُّ نافذةِ اختيارٍ تقول ما رفضه المتصفّح", r'catch\((?P<e>[\w$]+)\)\{(?:return )?this\.onPickerError\((?P=e)\)\}', 4),
+    ("الحفظُ بالتنزيل باسمٍ له امتدادٌ ورسالة", r'return void this\.downloadTextModel\([\w$]+\)', 1),
+    ("المجلّدُ المفتوح باسمه", r'!this\.environmentService\.remoteAuthority&&(?P<w>[\w$]+)\.folders\.length===1&&(?P=w)\.configuration&&', 1),
+    ("اسمُ المجلّد يتبع المجلّدات", r'\.onDidChangeWorkspaceFolders\(\(\)=>\{[\w$]+\(\),this\.updateWorkspaceTitleCase\(\)\}\)', 1),
+    ("المستكشفُ الفارغ بزرّ «فتح ملفّ» حيث لا يُفتح مجلّد",
+     r'when:[\w$]+\.and\([\w$]+\.toNegated\(\),[\w$]+\.toNegated\(\)\),group:"2_open"', 1),
+)
+
+
+@check("ملفّاتُ الجهاز في المتصفّح (056): «فتح ملفّ» والحفظُ بالتنزيل ورسائلُهما، واسمُ المجلّد المفتوح [T422] [T423]")
+def _web_local_files_shipped():
+    for path, js in _web_bundle_texts():
+        for what, pat, want in _WEB_LOCAL_FILES:
+            n = len(re.findall(pat, js))
+            assert n == want, f"{what}: وُجد {n} مرّةً لا {want} في {os.path.basename(path)} — سقطت 056، أو تغيّر شكلُ التصغير [T423]"
 
 
 # ‏[T171] فرعُ ‏auto في ‏updateSystemColorTheme كما يُخرجه المصغِّر (‏mainImpl.js في 1.143.18245): الثوابتُ مدمَجةٌ سلاسل

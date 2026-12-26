@@ -89,6 +89,10 @@ def _web_host_page_contract():
 
     # (د) الاسمُ الصحيحُ للخيار: `workspaceTrustEnabled` ليس في الـAPI فيُتجاهَل صامتًا،
     #     والنتيجةُ كانت تتحقّق بالمصادفة لا بالقرار.
+    # آيفون وآيباد [T422]: كروم وإدج عليهما محرّكُ سفاري، فلا يفتحان مجلّدًا. والماكُ بلا لمسٍ ليس آيباد.
+    assert re.search(r"\? \(ios \? '[^']*آيفون وآيباد[^']*' : '[^']*Chrome أو Edge[^']*'\)", boot) and re.search(
+        r"const ios = /iPhone\|iPad\|iPod/\.test\(navigator\.userAgent\)\s*\|\| \(/Macintosh/\.test\(navigator\.userAgent\) && navigator\.maxTouchPoints > 1\);", boot), (
+        "الشريطُ ينصح بـChrome أو Edge على آيفون وآيباد أيضًا، ولا يفتحان مجلّدًا هناك، أو يُعَدّ كلُّ ماكٍ آيباد [T422]")
     assert "workspaceTrustEnabled:" not in boot, \
         "‏workspaceTrustEnabled ليس في IWorkbenchConstructionOptions — الاسمُ enableWorkspaceTrust"
     # ونفيُ الخطأ لا يُثبِت الصواب: حذفُ المفتاح كلِّه كان يمرّ، والنتيجةُ تعود

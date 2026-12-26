@@ -166,6 +166,10 @@ APPLY_STEPS = [
     # ‏055 ⇐ المقترح م-٨٧ [T608]: السهمان بين أزرار الحوار معكوسان في القشرة اليمينيّة. المنبعُ يجعل الأيمنَ للتالي مهما كان الاتّجاه،
     # والتالي يسارًا: فالأيسرُ من أوّل زرٍّ يقفز إلى آخرها. وTab على حاله.
     ("diff", "patches/core/055-dialog-arrow-keys-rtl.patch", None),
+    # ‏056 ⇐ المقترح م-٨٨ [T422 · T423 · T441 · T593 · T594]: بعد 050، ما بقي من فتح ملفّات الجهاز وحفظِها في متصفّحٍ بلا خادم. حيث لا يُفتح
+    # مجلّد يعرض المستكشفُ «فتح ملفّ»، وأمرُ «فتح ملفّ» يختاره بلا حوار، والحوارُ لا يعرض «فتح بعيد» ولا بعيدَ، والحفظُ ينزّل الجديدَ باسمٍ له امتدادٌ ويقول
+    # إنّه نُزِّل. وخطأُ نافذة الاختيار يُقال، والإلغاءُ يسكت. واسمُ المجلّد المفتوح يظهر بدل «بدون عنوان (مساحة العمل)».
+    ("diff", "patches/core/056-web-local-files.patch", None),
     ("patcher", "build/patch_welcome_rtl.py",
      "src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.ts"),
     # ‏[SIGN-04] لوحُ الترحيب لا يطلب `announcements-extra.json` (شيفرةُ رقعة VSCodium ‏00-community-add-announcements)،
@@ -431,6 +435,7 @@ DIFF_PROPOSED_TO = {
     "patches/core/052-terminal-wsl-prompt.patch": PROPOSED_MICROSOFT,
     "patches/core/054-late-font-measurements.patch": PROPOSED_MICROSOFT,
     "patches/core/055-dialog-arrow-keys-rtl.patch": PROPOSED_MICROSOFT,
+    "patches/core/056-web-local-files.patch": PROPOSED_MICROSOFT,
 }
 
 # طبقة الأنماط (تُفحَص في L0/L2 لا L1):
