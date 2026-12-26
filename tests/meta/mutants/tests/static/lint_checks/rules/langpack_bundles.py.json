@@ -1,0 +1,192 @@
+[
+  {
+    "id": "t635-icon-dropped",
+    "guardFile": "tests/static/lint_checks/rules/langpack_bundles.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.langpack_bundles",
+    "file": "extensions/language-pack-ar/translations/extensions/vscode.git.i18n.json",
+    "old": "\"$(info) لا وسوم في هذا المستودع.\"",
+    "new": "\"لا وسوم في هذا المستودع.\"",
+    "expect": "اختلّت الحواملُ أو الأيقوناتُ أو الروابطُ أو الأسطر",
+    "why": "[T635] أيقونةٌ سقطت من الترجمة."
+  },
+  {
+    "id": "t635-isolate-open",
+    "guardFile": "tests/static/lint_checks/rules/langpack_bundles.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.langpack_bundles",
+    "file": "extensions/language-pack-ar/translations/extensions/vscode.git.i18n.json",
+    "old": "\"Git: ⁨{0}⁩\"",
+    "new": "\"Git: ⁨{0}\"",
+    "expect": "عزلٌ اتّجاهيٌّ لا يُغلَق",
+    "why": "[T635] عزلٌ بلا إغلاق: يمتدّ إلى آخر السطر فينقلب ترتيبُه."
+  },
+  {
+    "id": "t635-link-broken",
+    "guardFile": "tests/static/lint_checks/rules/langpack_bundles.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.langpack_bundles",
+    "file": "extensions/language-pack-ar/translations/extensions/vscode.git.i18n.json",
+    "old": "من حين إلى آخر]({1})",
+    "new": "من حين إلى آخر] ({1})",
+    "expect": "اختلّت الحواملُ أو الأيقوناتُ أو الروابطُ أو الأسطر",
+    "why": "[T635] مسافةٌ بين نصّ الرابط وعنوانه: يظهر العنوانُ نصًّا ولا يُضغط."
+  },
+  {
+    "id": "t635-locked-word-other",
+    "guardFile": "tests/static/lint_checks/rules/langpack_bundles.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.langpack_bundles",
+    "file": "extensions/language-pack-ar/translations/extensions/vscode.git.i18n.json",
+    "old": "\"يُنشر الفرع…\"",
+    "new": "\"يُنشر الغصن…\"",
+    "expect": "كلمةٌ مقفلةٌ في المنبع (Locked)",
+    "why": "[T635] كلمةٌ مقفلةٌ بغير لفظها عندنا."
+  },
+  {
+    "id": "t635-placeholder-added",
+    "guardFile": "tests/static/lint_checks/rules/langpack_bundles.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.langpack_bundles",
+    "file": "extensions/language-pack-ar/translations/extensions/vscode.git.i18n.json",
+    "old": "\"التراجع عن إيداع الدمج\"",
+    "new": "\"التراجع عن إيداع الدمج {0}\"",
+    "expect": "اختلّت الحواملُ أو الأيقوناتُ أو الروابطُ أو الأسطر",
+    "why": "[T635] حاملٌ ليس في المفتاح: يرى المستخدمُ «{0}» كما هي."
+  },
+  {
+    "id": "t635-placeholder-dropped",
+    "guardFile": "tests/static/lint_checks/rules/langpack_bundles.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.langpack_bundles",
+    "file": "extensions/language-pack-ar/translations/extensions/vscode.git.i18n.json",
+    "old": "\"{0} ↔ {1}\": \"{0} ↔ {1}\"",
+    "new": "\"{0} ↔ {1}\": \"{0} ↔\"",
+    "expect": "اختلّت الحواملُ أو الأيقوناتُ أو الروابطُ أو الأسطر",
+    "why": "[T635] حاملٌ ضاع من الترجمة: يختفي من الرسالة اسمُ الفرع أو الملفّ."
+  },
+  {
+    "id": "t635-ssh-answer-translated",
+    "guardFile": "tests/static/lint_checks/rules/langpack_bundles.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.langpack_bundles",
+    "file": "extensions/language-pack-ar/translations/extensions/vscode.git.i18n.json",
+    "old": "\"yes\": \"yes\"",
+    "new": "\"yes\": \"نعم\"",
+    "expect": "تُرجم ويجب أن يبقى كما هو",
+    "why": "[T635] جوابُ ssh يعود إليه كما في الزرّ، وهو لا يقبل «نعم»: يفشل الاتصال."
+  },
+  {
+    "id": "t635-stale-reshaped",
+    "guardFile": "tests/static/lint_checks/rules/langpack_bundles.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.langpack_bundles",
+    "file": "extensions/language-pack-ar/translations/extensions/vscode.git.i18n.json",
+    "old": "\"\\n وملفات أخرى عددها {0}…\"",
+    "new": "\"\\n وملفات أخرى عددها {0}{1}…\"",
+    "expect": "استثناءٌ بائتٌ في RESHAPED",
+    "why": "[T635] ترجمةٌ عادت تطابق مفتاحَها والاستثناءُ باقٍ."
+  },
+  {
+    "id": "t635-isolate-inside-link",
+    "guardFile": "tests/static/lint_checks/rules/langpack_bundles.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.langpack_bundles",
+    "file": "extensions/language-pack-ar/translations/extensions/vscode.github-authentication.i18n.json",
+    "old": "[افتح الصفحة]({0})",
+    "new": "[افتح الصفحة](⁨{0}⁩)",
+    "expect": "والمأذونُ نقصُه في RESHAPED",
+    "why": "[T635] عزلٌ داخل الرابط: لا يفتح صفحةَ الرمز."
+  },
+  {
+    "id": "t635-login-code-dropped",
+    "guardFile": "tests/static/lint_checks/rules/langpack_bundles.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.langpack_bundles",
+    "file": "extensions/language-pack-ar/translations/extensions/vscode.github-authentication.i18n.json",
+    "old": "الرمز: ⁨{1}⁩",
+    "new": "الرمز",
+    "expect": "والمأذونُ نقصُه في RESHAPED",
+    "why": "[T635] يُطلب الرمزُ ولا يُكتب، فلا دخولَ إلى GitHub."
+  },
+  {
+    "id": "t635-reshaped-foreign-placeholder",
+    "guardFile": "tests/static/lint_checks/rules/langpack_bundles.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.langpack_bundles",
+    "file": "extensions/language-pack-ar/translations/extensions/vscode.github-authentication.i18n.json",
+    "old": "[افتح الصفحة]({0})",
+    "new": "[افتح الصفحة]({2})",
+    "expect": "والمأذونُ نقصُه في RESHAPED",
+    "why": "[T635] المستثنى من مطابقة البنية لا يُعفى من حاملٍ لا قيمةَ له: رابطُ الدخول لا يفتح."
+  },
+  {
+    "id": "t635-bundle-gone",
+    "guardFile": "tests/static/lint_checks/rules/langpack_bundles.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.langpack_bundles",
+    "file": "extensions/language-pack-ar/translations/extensions/vscode.merge-conflict.i18n.json",
+    "old": "\"bundle\": {",
+    "new": "\"bundles\": {",
+    "expect": "امتداداتٌ بلا قسم bundle",
+    "why": "[T635] قسمٌ باسمٍ لا يقرؤه المنبع: رسائلُ الامتداد كلُّها إنجليزيّة."
+  },
+  {
+    "id": "t635-entry-empty",
+    "guardFile": "tests/static/lint_checks/rules/langpack_bundles.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.langpack_bundles",
+    "file": "extensions/language-pack-ar/translations/extensions/vscode.merge-conflict.i18n.json",
+    "old": "\"قبول كليهما\"",
+    "new": "\"\"",
+    "expect": "ترجمةٌ فارغة",
+    "why": "[T635] ترجمةٌ فارغة: تعود الرسالةُ إنجليزيّة."
+  },
+  {
+    "id": "t635-entry-left-english",
+    "guardFile": "tests/static/lint_checks/rules/langpack_bundles.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.langpack_bundles",
+    "file": "extensions/language-pack-ar/translations/extensions/vscode.merge-conflict.i18n.json",
+    "old": "\"Accept Incoming Change\": \"قبول الوارد\"",
+    "new": "\"Accept Incoming Change\": \"Accept Incoming Change\"",
+    "expect": "متروكٌ بالإنجليزيّة",
+    "why": "[T635] نصٌّ نُسخ كما هو ولم يُترجم."
+  },
+  {
+    "id": "t635-coverage-one-sided",
+    "guardFile": "tests/static/lint_checks/rules/langpack_bundles.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.langpack_bundles",
+    "file": "tests/static/lint_checks/rules/langpack_bundles.py",
+    "old": "for k in sorted(set(bundle) - code)]",
+    "new": "for k in sorted(code & set())]",
+    "expect": "مقارنةُ المفاتيح لا ترى ناقصًا أو زائدًا",
+    "why": "[T635] مقارنةٌ في جهةٍ واحدة: ترجمةٌ تغيّر مفتاحُها في المنبع لا تُرى."
+  },
+  {
+    "id": "t635-extractor-comment",
+    "guardFile": "tests/static/lint_checks/rules/langpack_bundles.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.langpack_bundles",
+    "file": "tests/static/lint_checks/rules/langpack_bundles.py",
+    "old": "+ (f\"/{comment}\" if comment else \"\")",
+    "new": "+ (f\"/{comment}\" if 0 else \"\")",
+    "expect": "قارئُ l10n.t أخطأ العيّنة",
+    "why": "[T635] قارئُ الشيفرة يُسقط تعليقَ المنبع، وهو جزءٌ من المفتاح."
+  },
+  {
+    "id": "t635-extractor-escape",
+    "guardFile": "tests/static/lint_checks/rules/langpack_bundles.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.langpack_bundles",
+    "file": "tests/static/lint_checks/rules/langpack_bundles.py",
+    "old": "chr(int(m[1] or m[2], 16))",
+    "new": "(m[1] or m[2])",
+    "expect": "قارئُ l10n.t أخطأ العيّنة",
+    "why": "[T635] قارئُ الشيفرة لا يفكّ \\u2194: مفتاحُ السهم يظهر ناقصًا وزائدًا."
+  },
+  {
+    "id": "t635-pattern-blind",
+    "guardFile": "tests/static/lint_checks/rules/langpack_bundles.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.langpack_bundles",
+    "file": "tests/static/lint_checks/rules/langpack_bundles.py",
+    "old": "translations/extensions/*.i18n.json\"",
+    "new": "translations/extension/*.i18n.json\"",
+    "expect": "يطابق أقلَّ من ملفّين",
+    "why": "[T635] نمطٌ لا يطابق شيئًا: فحصٌ أخضرُ لا يقيس."
+  },
+  {
+    "id": "t635-stale-same",
+    "guardFile": "tests/static/lint_checks/rules/langpack_bundles.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.langpack_bundles",
+    "file": "tests/static/lint_checks/rules/langpack_bundles.py",
+    "old": "    (\"vscode.git-base\", \"URL\"):",
+    "new": "    (\"vscode.git-base\", \"URI\"):",
+    "expect": "استثناءٌ في SAME أو RESHAPED لا مفتاحَ له",
+    "why": "[T635] استثناءٌ لا يقابله مفتاح: يبقى بعد رحيل صاحبه."
+  }
+]

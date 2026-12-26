@@ -1,5 +1,19 @@
 {
   "contents": {
+    "bundle": {
+      "(Current Change)": "(التغيير الحالي)",
+      "(Incoming Change)": "(التغيير الوارد)",
+      "Accept Both Changes": "قبول كليهما",
+      "Accept Current Change": "قبول الحالي",
+      "Accept Incoming Change": "قبول الوارد",
+      "Compare Changes": "مقارنة التغييرين",
+      "Editor cursor is not within a merge conflict": "المؤشر ليس داخل تعارض دمج",
+      "Editor cursor is within the common ancestors block, please move it to either the \"current\" or \"incoming\" block": "المؤشر داخل كتلة الأصل المشترك. انقله إلى كتلة «الحالي» أو «الوارد»",
+      "Editor cursor is within the merge conflict splitter, please move it to either the \"current\" or \"incoming\" block": "المؤشر على الخط الفاصل في تعارض الدمج. انقله إلى كتلة «الحالي» أو «الوارد»",
+      "No merge conflicts found in this file": "لا تعارضات دمج في هذا الملف",
+      "No other merge conflicts within this file": "لا تعارضات دمج أخرى في هذا الملف",
+      "{0}: Current Changes ↔ Incoming Changes": "⁨{0}⁩: التغييرات الحالية ↔ التغييرات الواردة"
+    },
     "dist/mergeConflictMain": {
       "mergeConflict.accept.current": "قبول التغيير الحالي",
       "mergeConflict.accept.incoming": "قبول التغيير الوارد",
