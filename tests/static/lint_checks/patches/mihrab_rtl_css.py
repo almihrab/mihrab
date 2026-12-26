@@ -303,6 +303,33 @@ def _dialog_fits_narrow_screen():
     assert _NARROW_AT >= need, f"حدُّ الشاشة الضيّقة {_NARROW_AT} دون {need}: بينهما يبقى الحوارُ أعرضَ من الشاشة [T602]"
 
 
+# ── [T629] أقصى ارتفاع الحوار من الظاهر، لا من الشاشة وشريطُ عنوان المتصفّح مخفيّ (القسم 60).
+_NESTED = re.compile(r":(?:has|not)\([^()]*(?:\([^()]*\)[^()]*)*\)")  # شرطٌ فيه محدِّد: الصندوقُ قبله هو المقصود
+_TALL_SEL = 'html[dir="rtl"] .monaco-dialog-modal-block .monaco-dialog-box'
+
+
+def _tall_errors(sheets):
+    got = [(name, s, ctx, {k: v for k, v in d.items() if re.match(r"(?:min-|max-)?(?:height|block-size)$|all$", k)})
+           for name, css in sheets.items() for s, d, ctx in _rules(css) if re.search(r"\.monaco-dialog-box(?![\w-])[^\s>+~]*$", _NESTED.sub("", s))]
+    got = [g for g in got if g[3]]
+    want = [(M.CSS_PATCH, _TALL_SEL, [], {"max-height": "90dvh"})]
+    return [] if got == want else [f"قواعدُ ارتفاع الحوار {got} لا {want}"]
+
+
+@check("الحوارُ الطويل لا يتجاوز الظاهرَ على هاتفٍ مُدار [T629]",
+       subject="patches/mihrab-rtl.css", reads=["patches/manifest.py", "patches/mihrab-glass.css", "patches/mihrab-identity.css"])
+def _dialog_fits_short_screen():
+    sheets = {p: _read(os.path.join(ROOT, p)) for p in (M.CSS_PATCH, "patches/mihrab-glass.css", "patches/mihrab-identity.css")}
+    errs = _tall_errors(sheets)
+    assert not errs, "القسم 60 [T629]: " + " · ".join(errs)
+    for name in sheets:
+        for cond in (":not(.a)", ":has(> .dialog-buttons-row)"):
+            extra = f"\n.modern-ui .monaco-dialog-box{cond} {{ max-height: 90vh; }}\n"
+            assert _tall_errors({**sheets, name: sheets[name] + extra}), f"الفحصُ لا يرى ارتفاعًا آخرَ في {name} بشرط {cond} [T629]"
+    missing = _unpinned("[T629]", [("dialog/dialog.css", "\tmax-height: 90vh;")])
+    assert not missing, f"لا عقدَ [T629] في UPSTREAM_CONTRACTS على {' · '.join(missing)} — لو غيّره المنبعُ بقيت القاعدةُ بلا معنى"
+
+
 # ── [RTL-12] عنوانُ بطاقة الجولة يلتفّ ولا يُقصّ (القسم 55).
 _WT_SEL = ('.monaco-workbench[dir="rtl"] .part.editor > .content .gettingStartedContainer'
            ' .gettingStartedSlideCategories .category-title')

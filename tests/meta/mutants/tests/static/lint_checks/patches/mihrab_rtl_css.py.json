@@ -170,6 +170,16 @@
     "why": "[T602] عقدُ المنبع يسقط ويبقى الحارسُ أخضر."
   },
   {
+    "id": "t629-contract-unpinned",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/manifest.py",
+    "old": "وشريطُ العنوان مخفيّ [T629]",
+    "new": "وشريطُ العنوان مخفيّ",
+    "expect": "لا عقدَ [T629]",
+    "why": "[T629] عقدُ المنبع بلا وسمه."
+  },
+  {
     "id": "mac04-glass-tahoe-width-mirrored",
     "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
     "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
@@ -560,6 +570,26 @@
     "why": "[T602] رسالةٌ طويلةٌ تقصّ الأزرار."
   },
   {
+    "id": "t629-only-narrow",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": "html[dir=\"rtl\"] .monaco-dialog-modal-block .monaco-dialog-box {\n\tmax-height: 90dvh;\n}",
+    "new": "@media (max-width: 500px) {\n\thtml[dir=\"rtl\"] .monaco-dialog-modal-block .monaco-dialog-box {\n\t\tmax-height: 90dvh;\n\t}\n}",
+    "expect": "قواعدُ ارتفاع الحوار",
+    "why": "[T629] في الشاشة الضيّقة وحدَها: الهاتفُ المُدار عرضُه فوق 700."
+  },
+  {
+    "id": "t629-vh-back",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": "max-height: 90dvh;",
+    "new": "max-height: 90vh;",
+    "expect": "قواعدُ ارتفاع الحوار",
+    "why": "[T629] الارتفاعُ يعود من الشاشة وشريطُ العنوان مخفيّ."
+  },
+  {
     "id": "tst04-ar03-arabic-face-dropped",
     "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
     "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
@@ -848,5 +878,15 @@
     "new": "            size = []\n",
     "expect": "الفحصُ لا يرى قاعدةً تعيد الحدَّ الأدنى",
     "why": "[T602] الفحصُ لا يرى قاعدةً أخرى تعيد الحدَّ الأدنى."
+  },
+  {
+    "id": "t629-guard-our-sheet-only",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "old": "           for name, css in sheets.items() for s, d, ctx in _rules(css) if re.search(r\"\\.monaco-dialog-box(?!",
+    "new": "           for name, css in list(sheets.items())[:1] for s, d, ctx in _rules(css) if re.search(r\"\\.monaco-dialog-box(?!",
+    "expect": "الفحصُ لا يرى ارتفاعًا آخرَ",
+    "why": "[T629] الفحصُ يقرأ ورقتَنا الأولى وحدَها."
   }
 ]

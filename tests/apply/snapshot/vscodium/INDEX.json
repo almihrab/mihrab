@@ -39,6 +39,7 @@
   "src/vs/base/browser/dom.ts",
   "src/vs/base/browser/ui/contextview/contextview.ts",
   "src/vs/base/browser/ui/dialog/dialog.css",
+  "src/vs/base/browser/ui/dialog/dialog.ts",
   "src/vs/base/browser/ui/grid/gridview.ts",
   "src/vs/base/browser/ui/iconLabel/iconLabel.ts",
   "src/vs/base/browser/ui/icons/iconSelectBox.ts",

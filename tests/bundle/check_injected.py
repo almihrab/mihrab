@@ -406,6 +406,11 @@ BUNDLE_MARKERS = [
     # ولا يمحو مواضعَ أعمدة السطر الطويل.
     ("وصولُ الخطّ يعيد قياسَه (054) [T359]", JS, '.getMassagedFontFamily()}`;try{if(', 1),
     ("مواضعُ أعمدة السطر الطويل تُنسى مع عرضه (054) [T359]", JS, "this._keyColumnPixelOffsetCache?.fill(-1)", 1),
+    # رقعةُ 055 [T608]: السهمُ إلى الزرّ التالي في الحوار باتّجاهه. ‏15 و17 السهمان الأيسر والأيمن، ولا تكتب الحزمةُ بلا الرقعة هذا
+    # الاختيار (عُدَّت 0 في 1.143.18655).
+    ("سهما الحوار باتّجاهه (055) [T608]", JS, "?15:17)", 1),
+    # قواعدُ القوائم اليمينيّة [T426]: محدِّداتُها الخمسةُ (في أربع قواعد) كلُّها بـ‎:dir(rtl)‎، والمنبعُ لا يكتبه (عُدَّت 0 في 1.143.18655).
+    ("القوائمُ اليمينيّة في كلّ متصفّح [T426]", JS, ".monaco-menu.monaco-menu:dir(rtl) .monaco-action-bar.vertical", 5),
     # القسم 53 [RTL-7]: قيمُ قوائم الإعدادات والشيفرةُ في وصفها باتّجاه محتواها.
     ("CSS53: قيمُ قوائم الإعدادات باتّجاه محتواها [RTL-7]", CSS,
      "html[dir=rtl] .monaco-workbench .settings-editor .setting-item-list .setting-list-object-row:not(.setting-item-bool)>.setting-list-object-value{unicode-bidi:plaintext;text-align:right}", 1),
@@ -436,6 +441,7 @@ BUNDLE_MARKERS = [
     ("CSS60: صفُّ أزرار الحوار لا ينكمش [T602]", CSS, "html[dir=rtl] .monaco-dialog-box>.dialog-buttons-row{flex-shrink:0}", 1),
     ("CSS60: أزرارُ الحوار تلتفّ بلا فراغ [T602]", CSS,
      "html[dir=rtl] .monaco-dialog-box:not(.align-vertical)>.dialog-buttons-row>.dialog-buttons{flex-wrap:wrap;margin-right:0}", 1),
+    ("CSS60: ارتفاعُ الحوار من الظاهر [T629]", CSS, "html[dir=rtl] .monaco-dialog-modal-block .monaco-dialog-box{max-height:90dvh}", 1),
     # إشاراتُ المرور على ماك [MAC-01]: الجهةُ من getTextInfo (لا يذكرها المنبعُ في القشرة)، وإزاحةُ شريط الأدوات معكوسة.
     ("جهةُ إشارات المرور من getTextInfo [MAC-01]", JS, ".getTextInfo?.()", 1),
     ("CSS50: شريطُ الأدوات داخل النافذة على ماك [MAC-01]", CSS,

@@ -1,0 +1,17 @@
+diff --git a/src/vs/base/browser/ui/dialog/dialog.ts b/src/vs/base/browser/ui/dialog/dialog.ts
+index 34d22b5..0238278 100644
+--- a/src/vs/base/browser/ui/dialog/dialog.ts
++++ b/src/vs/base/browser/ui/dialog/dialog.ts
+@@ -471,8 +471,10 @@ export class Dialog extends Disposable {
+ 						}
+ 					}
+ 
+-					// Focus next element (with wrapping)
+-					if (evt.equals(KeyCode.Tab) || evt.equals(KeyCode.RightArrow)) {
++					// Focus next element (with wrapping). The buttons are laid out along the text
++					// direction: with a right-to-left one the next button is to the left.
++					const isRTL = getWindow(this.element).getComputedStyle(this.element).direction === 'rtl';
++					if (evt.equals(KeyCode.Tab) || evt.equals(isRTL ? KeyCode.LeftArrow : KeyCode.RightArrow)) {
+ 						const newFocusedIndex = (focusedIndex + 1) % focusableElements.length;
+ 						focusableElements[newFocusedIndex].focus();
+ 					}

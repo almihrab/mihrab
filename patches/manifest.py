@@ -163,6 +163,9 @@ APPLY_STEPS = [
     # ‏054 ⇐ المقترح م-٨٥ [T359]: المحرّرُ يقيس الخطَّ المشحون قبل أن يصل، فيحفظ قياسَ البديل: خطوطُ المسافة البادئة في غير موضعها طوالَ الجلسة
     # الأولى على سطح المكتب. وإن تأخّر عن أوّل سطرٍ أخطأ التلميحُ، والمؤشّرُ والنقرُ في السطر اللاتينيّ. فيُنتظر خطُّ المحرّر، وحين يصل يُعاد القياسُ ويُنسى العرضُ المحفوظ.
     ("diff", "patches/core/054-late-font-measurements.patch", None),
+    # ‏055 ⇐ المقترح م-٨٧ [T608]: السهمان بين أزرار الحوار معكوسان في القشرة اليمينيّة. المنبعُ يجعل الأيمنَ للتالي مهما كان الاتّجاه،
+    # والتالي يسارًا: فالأيسرُ من أوّل زرٍّ يقفز إلى آخرها. وTab على حاله.
+    ("diff", "patches/core/055-dialog-arrow-keys-rtl.patch", None),
     ("patcher", "build/patch_welcome_rtl.py",
      "src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.ts"),
     # ‏[SIGN-04] لوحُ الترحيب لا يطلب `announcements-extra.json` (شيفرةُ رقعة VSCodium ‏00-community-add-announcements)،
@@ -427,6 +430,7 @@ DIFF_PROPOSED_TO = {
     "patches/core/050-web-open-folder.patch": PROPOSED_MICROSOFT,
     "patches/core/052-terminal-wsl-prompt.patch": PROPOSED_MICROSOFT,
     "patches/core/054-late-font-measurements.patch": PROPOSED_MICROSOFT,
+    "patches/core/055-dialog-arrow-keys-rtl.patch": PROPOSED_MICROSOFT,
 }
 
 # طبقة الأنماط (تُفحَص في L0/L2 لا L1):
@@ -1061,6 +1065,10 @@ UPSTREAM_CONTRACTS += [
     ("src/vs/base/browser/ui/dialog/dialog.css",
      ".monaco-dialog-box > .dialog-buttons-row {\n\tdisplay: flex;\n\talign-items: center;\n\tpadding-right: 1px;\n\toverflow: hidden;",
      "صفُّ أزرار الحوار ينكمش ويقصّ [T602]"),
+    # وارتفاعُه [T629]: ‏`90vh` هي التي تتجاوز الظاهرَ على هاتفٍ مُدار، فلو غيّرها المنبعُ راجعنا قاعدتَنا.
+    ("src/vs/base/browser/ui/dialog/dialog.css",
+     "\tmax-width: 90vw;\n\tmax-height: 90vh;",
+     "أقصى ارتفاع الحوار من الشاشة وشريطُ العنوان مخفيّ [T629]"),
 ]
 # ── قوائمُ السياق على ماك [MAC-05] (‏build/patch_menu_style.py): مرساةُ المُرقِّع تحرس سطرَ الافتراض، وهذان يحرسان
 # معناه — أنّ 'native' صريحةً تبقى قائمةَ النظام، وأنّ 'custom' يعني قائمةَ محراب حتّى على ماك، وأنّ شريطَ القوائم العلويّ

@@ -1,0 +1,42 @@
+[
+  {
+    "id": "t426-arrow-not-flipped",
+    "guardFile": "tests/static/lint_checks/build/patch_menu_rtl.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_menu_rtl",
+    "file": "build/patch_menu_rtl.py",
+    "old": "\"\\ttransform: scaleX(-1);\\n\"",
+    "new": "\"\\ttransform: none;\\n\"",
+    "expect": "قواعدُ القوائم",
+    "why": "[T426] سهمُ القائمة الفرعيّة لا يُقلَب."
+  },
+  {
+    "id": "t426-check-side",
+    "guardFile": "tests/static/lint_checks/build/patch_menu_rtl.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_menu_rtl",
+    "file": "build/patch_menu_rtl.py",
+    "old": "            '.monaco-menu.monaco-menu:dir(rtl) .monaco-action-bar.vertical .menu-item-check {\\n'\n",
+    "new": "            '.monaco-menu.monaco-menu[dir=\"rtl\"] .monaco-action-bar.vertical .menu-item-check {\\n'\n",
+    "expect": "قواعدُ القوائم",
+    "why": "[T426] علامةُ الاختيار بمحدِّدٍ لا يصيب القائمة: لا أحدَ يضع dir عليها."
+  },
+  {
+    "id": "t426-host-context-back",
+    "guardFile": "tests/static/lint_checks/build/patch_menu_rtl.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_menu_rtl",
+    "file": "build/patch_menu_rtl.py",
+    "old": "            '.monaco-menu.monaco-menu:dir(rtl) .monaco-action-bar.vertical .submenu-indicator.codicon::before {\\n'\n",
+    "new": "            ':host-context([dir=\"rtl\"]) .monaco-menu .submenu-indicator,\\n'\n            '.monaco-menu.monaco-menu:dir(rtl) .monaco-action-bar.vertical .submenu-indicator.codicon::before {\\n'\n",
+    "expect": "host-context",
+    "why": "[T426] المحدِّدُ المجهولُ يعود إلى القائمة: تسقط القاعدةُ في سفاري وفايرفوكس."
+  },
+  {
+    "id": "t426-submenu-opens-right",
+    "guardFile": "tests/static/lint_checks/build/patch_menu_rtl.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_menu_rtl",
+    "file": "build/patch_menu_rtl.py",
+    "old": "? { horizontal: HorizontalDirection.Left, vertical: this.expandDirection.vertical }",
+    "new": "? { horizontal: HorizontalDirection.Right, vertical: this.expandDirection.vertical }",
+    "expect": "القائمةُ الفرعيّة لا تُفتح يسارًا",
+    "why": "[T426] السهمُ يشير يسارًا والقائمةُ تُفتح يمينًا."
+  }
+]

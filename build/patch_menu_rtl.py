@@ -9,9 +9,11 @@
 (2) قواعد CSS للاتّجاه داخل مولّد `getMenuWidgetCSS` (mihrab-rtl-menu-css): السبب الجذريّ
     أنّ القوائم السياقيّة تُصيَّر في **Shadow DOM**، فقواعد CSS على مستوى المستند (mihrab-rtl.css)
     لا تخترق الظلّ. لكنّ ناتج `getMenuWidgetCSS` يُحقَن **داخل** الظلّ (وفي الضوء أيضًا). نحقن
-    قواعد RTL هناك بمحدِّد مزدوج على نمط `:host-context(.hc-black)` في المصدر: `:host-context([dir=rtl])`
-    للظلّ (يفحص سمة مضيف الظلّ وأسلافه) و`.monaco-workbench[dir=rtl]` للضوء؛ مع `direction:rtl`
-    صريحة لعكس ترتيب flex: النصّ يمين، الاختصار/المؤشّر الفرعيّ يسارًا، سهم الفرعيّة مقلوب، الصحّ يمينًا.
+    قواعد RTL هناك بـ`:dir(rtl)`: يقرأ الاتّجاهَ الموروث في `dir`، ويعبر الظلَّ من مضيفه، فمحدِّدٌ واحدٌ
+    للضوء والظلّ. **ولا `:host-context`** [T426]: سفاري وفايرفوكس لا يعرفانه، ومحدِّدٌ مجهولٌ في القائمة
+    يُسقط القاعدةَ كلَّها، فكانت القوائمُ فيهما بأسهمٍ إلى اليمين واختصاراتٍ محاذاةٍ يمينًا. وتكرارُ `.monaco-menu`
+    يُبقي وزنَ المحدِّد كما كان. مع `direction:rtl` صريحة لعكس ترتيب flex:
+    النصّ يمين، الاختصار/المؤشّر الفرعيّ يسارًا، سهم الفرعيّة مقلوب، الصحّ يمينًا.
 
 لماذا تعذّرت طبقة أدنى: (1) منطق JS؛ (2) CSS في الظلّ لا يصله المستند — لا سبيل من mihrab-rtl.css.
 
@@ -55,30 +57,24 @@ EDITS = [
         (
             ".monaco-menu .action-item {\n\tcursor: default;\n}\n\n"
             "/* mihrab-rtl-menu-css: اتّجاه عناصر القائمة في RTL. تُحقَن ضمن مولّد CSS القائمة كي\n"
-            "   تصل حتى القوائم في Shadow DOM (السياقيّة). محدِّد مزدوج على نمط :host-context(.hc-black)\n"
-            "   في المصدر: :host-context([dir=rtl]) للظلّ (يفحص سمة مضيف الظلّ وأسلافه) و\n"
-            "   .monaco-workbench[dir=rtl] للضوء. نضبط direction:rtl صراحةً لضمان انعكاس ترتيب flex\n"
+            "   تصل حتى القوائم في Shadow DOM (السياقيّة). ‏:dir(rtl) يعبر الظلَّ، ويعرفه سفاري وفايرفوكس\n"
+            "   ولا يعرفان host-context [T426]. نضبط direction:rtl صراحةً لضمان انعكاس ترتيب flex\n"
             "   (label/keybinding) لا مجرّد المحاذاة؛ ثمّ النصّ يمين، الاختصار/المؤشّر يسارًا،\n"
             "   السهم مقلوب، الصحّ يمينًا. */\n"
-            ':host-context([dir="rtl"]) .monaco-menu .monaco-action-bar.vertical,\n'
-            '.monaco-workbench[dir="rtl"] .monaco-menu .monaco-action-bar.vertical {\n'
+            '.monaco-menu.monaco-menu:dir(rtl) .monaco-action-bar.vertical {\n'
             "\tdirection: rtl;\n"
             "\ttext-align: right;\n"
             "}\n"
-            ':host-context([dir="rtl"]) .monaco-menu .monaco-action-bar.vertical .keybinding,\n'
-            ':host-context([dir="rtl"]) .monaco-menu .monaco-action-bar.vertical .submenu-indicator,\n'
-            '.monaco-workbench[dir="rtl"] .monaco-menu .monaco-action-bar.vertical .keybinding,\n'
-            '.monaco-workbench[dir="rtl"] .monaco-menu .monaco-action-bar.vertical .submenu-indicator {\n'
+            '.monaco-menu.monaco-menu:dir(rtl) .monaco-action-bar.vertical .keybinding,\n'
+            '.monaco-menu.monaco-menu:dir(rtl) .monaco-action-bar.vertical .submenu-indicator {\n'
             "\ttext-align: left;\n"
             "}\n"
-            ':host-context([dir="rtl"]) .monaco-menu .monaco-action-bar.vertical .submenu-indicator.codicon::before,\n'
-            '.monaco-workbench[dir="rtl"] .monaco-menu .monaco-action-bar.vertical .submenu-indicator.codicon::before {\n'
+            '.monaco-menu.monaco-menu:dir(rtl) .monaco-action-bar.vertical .submenu-indicator.codicon::before {\n'
             "\tmargin-left: -20px;\n"
             "\tmargin-right: auto;\n"
             "\ttransform: scaleX(-1);\n"
             "}\n"
-            ':host-context([dir="rtl"]) .monaco-menu .monaco-action-bar.vertical .menu-item-check,\n'
-            '.monaco-workbench[dir="rtl"] .monaco-menu .monaco-action-bar.vertical .menu-item-check {\n'
+            '.monaco-menu.monaco-menu:dir(rtl) .monaco-action-bar.vertical .menu-item-check {\n'
             "\tleft: auto;\n"
             "\tright: 0;\n"
             "}`;"
