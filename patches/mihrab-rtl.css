@@ -1401,3 +1401,24 @@ html[dir="rtl"] .monaco-dialog-box:not(.align-vertical) > .dialog-buttons-row > 
 .monaco-workbench[dir="rtl"] .monaco-icon-label.mihrab-rtl-title .label-name {
 	unicode-bidi: isolate;
 }
+
+/* ── 60. الحوارُ على الشاشة الضيّقة بعرضها لا أعرضَ منها، وأزرارُه لا تُقصّ [T602 · T378]. المنبعُ يحدّه بـ‏`max-width: 90vw`،
+   ثمّ يفرض له حدًّا أدنى ‏`480px` (‏`440px` في الواجهة الحديثة)، والأدنى يغلب الأقصى: على شاشةٍ عرضُها ‎393‎ يخرج من جانبيها،
+   فيغيب زرُّ إغلاقه وتُقصّ أيقونتُه. ومنذ نُقل فراغُ أزراره (‎67px‎) إلى جهة الأيقونة (القسم 54) خرج آخرُها أيضًا. فحتّى ‎500‎ نقطة
+   (أدنى المنبع مع حشوته ‎496‎) عرضُه ‏`90vw` (وحشوتُه فوقه)، وأزرارُه بلا ذلك الفراغ، وتنزل إلى سطرٍ ثانٍ إن ضاقت.
+   وصفُّ الأزرار لا ينكمش على أيّ عرض: كان ينكمش تحت رسالةٍ طويلة فتُقصّ أزرارُه، والآن تُمرَّر الرسالةُ وحدها.
+   والمقياسُ عرضُ النافذة لا نوعُ الجهاز (فلا ‏`.mihrab-phone`): نافذةُ الحاسوب إن ضاقت (أدناها ‎400‎) يصيبها العيبُ نفسُه.
+   والالتفافُ للأفقيّ وحده: الرأسيُّ (‏`align-vertical`) أزرارُه عمود. ── */
+html[dir="rtl"] .monaco-dialog-box > .dialog-buttons-row {
+	flex-shrink: 0;
+}
+@media (max-width: 500px) {
+	html[dir="rtl"] .monaco-dialog-box {
+		width: 90vw;
+		min-width: 0;
+	}
+	html[dir="rtl"] .monaco-dialog-box:not(.align-vertical) > .dialog-buttons-row > .dialog-buttons {
+		flex-wrap: wrap;
+		margin-right: 0;
+	}
+}

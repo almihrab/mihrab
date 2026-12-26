@@ -140,6 +140,36 @@
     "why": "[RTL-9] عقدُ المنبع على موضع الإغلاق يسقط ويبقى الحارسُ أخضر."
   },
   {
+    "id": "t602-breakpoint-below-upstream",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/manifest.py",
+    "old": "\\tmin-height: 75px;\\n\\tpadding: 8px;",
+    "new": "\\tmin-height: 75px;\\n\\tpadding: 16px;",
+    "expect": "دون 512",
+    "why": "[T602] حدُّ الشاشة دون أدنى المنبع مع حشوته."
+  },
+  {
+    "id": "t602-contract-min-grows",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/manifest.py",
+    "old": "\\tmin-width: 480px;\\n\\tmax-width: 90vw;",
+    "new": "\\tmin-width: 520px;\\n\\tmax-width: 90vw;",
+    "expect": "لا عقدَ [T602]",
+    "why": "[T602] حدُّ المنبع الأدنى في العقد غيرُ ما بُنيت عليه القاعدة."
+  },
+  {
+    "id": "t602-contract-unpinned",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/manifest.py",
+    "old": "\"أدنى عرض الحوار في الواجهة الحديثة [T602]\"",
+    "new": "\"أدنى عرض الحوار في الواجهة الحديثة\"",
+    "expect": "لا عقدَ [T602]",
+    "why": "[T602] عقدُ المنبع يسقط ويبقى الحارسُ أخضر."
+  },
+  {
     "id": "mac04-glass-tahoe-width-mirrored",
     "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
     "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
@@ -148,6 +178,16 @@
     "new": ".monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact).mac.macos-tahoe:not(.web) .part.titlebar.mihrab-titlebar-card > .titlebar-container .window-controls-container {\n\t\t\twidth: 78px;\n\t\t}\n\n\t\t/* ‏macOS 26: إشاراتٌ أكبر، فالحجزُ ‎78px‎ كعرض حاويتها (ورقةُ الاتّجاه، القاعدة 50 و) [MAC-04]. */",
     "expect": "تغيّر عرضَ حاوية الإشارات",
     "why": "[MAC-04] الاستثناءُ لقاعدة ورقة الاتّجاه بمحدِّدها وحدَه: لو نُسخ عرضُ macOS 26 إلى ورقة الزجاج بمحدِّدٍ آخر لم يغطّه الاستثناء."
+  },
+  {
+    "id": "t602-other-sheet",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-glass.css",
+    "old": "@media (forced-colors: none) {",
+    "new": ".monaco-dialog-box { min-width: 440px; }\n@media (forced-colors: none) {",
+    "expect": "patches/mihrab-glass.css: قاعدةٌ أخرى تمسّ عرضَ الحوار",
+    "why": "[T602] ورقةٌ أخرى تعيد الحدَّ الأدنى."
   },
   {
     "id": "mac-lights-aux-window-missed",
@@ -470,6 +510,56 @@
     "why": "[RTL-9] الرسالةُ تحت الإغلاق."
   },
   {
+    "id": "t602-breakpoint-lower",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": "@media (max-width: 500px) {",
+    "new": "@media (max-width: 380px) {",
+    "expect": "في @media (max-width: 500px)",
+    "why": "[T602] الهاتفُ بعرض 393 خارج القاعدة."
+  },
+  {
+    "id": "t602-buttons-gap-back",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": "\t\tflex-wrap: wrap;\n\t\tmargin-right: 0;\n",
+    "new": "\t\tflex-wrap: wrap;\n",
+    "expect": "margin-right",
+    "why": "[T602] زرٌّ ينزل وحده إلى سطرٍ ثانٍ وبجانبه فراغ."
+  },
+  {
+    "id": "t602-min-width-back",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": "\t\twidth: 90vw;\n\t\tmin-width: 0;\n",
+    "new": "\t\twidth: 90vw;\n",
+    "expect": "«html[dir=\"rtl\"] .monaco-dialog-box» في",
+    "why": "[T602] حدُّ المنبع الأدنى يعود، والحوارُ أعرضُ من الشاشة."
+  },
+  {
+    "id": "t602-no-wrap",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": "\t\tflex-wrap: wrap;\n",
+    "new": "\t\tflex-wrap: nowrap;\n",
+    "expect": "flex-wrap",
+    "why": "[T602] أزرارٌ طويلةٌ يُقصّ آخرُها على شاشةٍ عرضُها 320."
+  },
+  {
+    "id": "t602-row-shrinks",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": "\tflex-shrink: 0;\n",
+    "new": "\tflex-shrink: 1;\n",
+    "expect": "flex-shrink",
+    "why": "[T602] رسالةٌ طويلةٌ تقصّ الأزرار."
+  },
+  {
     "id": "tst04-ar03-arabic-face-dropped",
     "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
     "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
@@ -718,5 +808,45 @@
     "new": "            moved = []\n",
     "expect": "الفحصُ لا يرى قاعدةً تصفّر حشوتَها",
     "why": "[RTL-14] الفحصُ لا يرى قاعدةً أخرى تصفّر الحشوة."
+  },
+  {
+    "id": "t602-guard-any-context",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "old": "(s in _NARROW and ctx == _NARROW_CTX)",
+    "new": "(s in _NARROW)",
+    "expect": "الفحصُ لا يرى قاعدةً تعمّ كلَّ عرض",
+    "why": "[T602] الفحصُ يقبل عرضَ الهاتف على شاشة الحاسوب."
+  },
+  {
+    "id": "t602-guard-order-skipped",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "old": "            if at != [[], _NARROW_CTX]:\n",
+    "new": "            if False:\n",
+    "expect": "الفحصُ لا يرى فراغَ الأزرار يعود",
+    "why": "[T602] قاعدةٌ بعد القسم 60 تعيد الفراغَ ولا يراها الفحص."
+  },
+  {
+    "id": "t602-guard-rtl9-exempts-all",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "old": " and not (ctx == _NARROW_CTX and s in _NARROW):",
+    "new": " and not (ctx == _NARROW_CTX):",
+    "expect": "تعيد المحدِّدَ على الشاشة الضيّقة",
+    "why": "[T602] استثناءُ الشاشة الضيّقة يُعمي فحصَ [RTL-9] عن زرّ الإغلاق."
+  },
+  {
+    "id": "t602-guard-skips-other-rules",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "old": "            size = sorted(k for k in d if _NARROW_SIZE.match(k))\n",
+    "new": "            size = []\n",
+    "expect": "الفحصُ لا يرى قاعدةً تعيد الحدَّ الأدنى",
+    "why": "[T602] الفحصُ لا يرى قاعدةً أخرى تعيد الحدَّ الأدنى."
   }
 ]

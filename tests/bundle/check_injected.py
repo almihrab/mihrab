@@ -204,7 +204,7 @@ BUNDLE_MARKERS = [
      ".setting-item-label{unicode-bidi:isolate}", 1),
     # ‏[T170] لوحةُ الأوامر: الصنفُ في آخر مصفوفة iconClasses قبل فرع «لا عربيّة» (‏`]:`)، فلا تشهد له سلسلةٌ في
     # مكانٍ آخر؛ والقاعدةُ 57 بعد التصغير بلا فراغٍ قبل القوس. كلاهما بلا عربيّةٍ حرفيّة فينجو من التهريب. والمصغِّرُ يدمج
-    # قاعدتين متجاورتين بتصريحٍ واحد: القسمُ 57 آخرُ الورقة اليوم، فإن تلته قاعدةٌ بـunicode-bidi:isolate صار بعد
+    # قاعدتين متجاورتين بتصريحٍ واحد: فإن تلت القسمَ 57 قاعدةٌ بـunicode-bidi:isolate خارج ‎@media‎ صار بعد
     # ‎.label-name‎ فاصلةٌ لا قوس، فتحمرّ الإبرةُ كذبًا (لا تخضرّ).
     ("لوحةُ الأوامر: صنفُ التسمية العربيّة على أمرها [T170]", JS, ',"mihrab-rtl-title"]:', 1),
     ("CSS57: اسمُ الأمر بالصنف معزولٌ لا plaintext [T170]", CSS,
@@ -427,6 +427,11 @@ BUNDLE_MARKERS = [
     ("CSS56: تسميةُ مركز الأوامر بعيدةٌ عن حافّته [RTL-14]", CSS,
      ".monaco-workbench[dir=rtl] .part.titlebar>.titlebar-container>.titlebar-center>.window-title>.command-center"
      " .action-item.command-center-center .action-item.command-center-quick-pick.compact-mode{padding-left:0;padding-right:8px}", 1),
+    # القسم 60 [T602]: الحوارُ بعرض الشاشة الضيّقة، وأزرارُه لا تُقصّ. ما داخل ‎@media‎ لا يدمجه المصغِّرُ بما خارجها.
+    ("CSS60: الحوارُ بعرض الشاشة الضيّقة [T602]", CSS, "@media(max-width:500px){html[dir=rtl] .monaco-dialog-box{width:90vw;min-width:0}", 1),
+    ("CSS60: صفُّ أزرار الحوار لا ينكمش [T602]", CSS, "html[dir=rtl] .monaco-dialog-box>.dialog-buttons-row{flex-shrink:0}", 1),
+    ("CSS60: أزرارُ الحوار تلتفّ بلا فراغ [T602]", CSS,
+     "html[dir=rtl] .monaco-dialog-box:not(.align-vertical)>.dialog-buttons-row>.dialog-buttons{flex-wrap:wrap;margin-right:0}", 1),
     # إشاراتُ المرور على ماك [MAC-01]: الجهةُ من getTextInfo (لا يذكرها المنبعُ في القشرة)، وإزاحةُ شريط الأدوات معكوسة.
     ("جهةُ إشارات المرور من getTextInfo [MAC-01]", JS, ".getTextInfo?.()", 1),
     ("CSS50: شريطُ الأدوات داخل النافذة على ماك [MAC-01]", CSS,
