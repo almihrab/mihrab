@@ -1,0 +1,562 @@
+[
+  {
+    "id": "android-artifact-renamed",
+    "file": ".github/workflows/android.yml",
+    "old": "-n server-web-linux-x64 ",
+    "new": "-n server-linux-x64 ",
+    "expect": "أثرُ الخادم في البناء",
+    "why": "[T393 — تطبيقُ أندرويد] سيرُ أندرويد يطلب أثرًا لا يرفعه البناء.",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py"
+  },
+  {
+    "id": "android-flow-key-left",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": ".github/workflows/android.yml",
+    "old": "          trap 'rm -f \"$MIHRAB_ANDROID_KEY\"' EXIT\n",
+    "new": "",
+    "expect": "ويُحذف بعدها",
+    "why": "[T393] ملفُّ المفتاح يبقى للخطوات بعده."
+  },
+  {
+    "id": "android-flow-key-unchecked",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": ".github/workflows/android.yml",
+    "old": "(‏android/README.md)\"; exit 1; }",
+    "new": "(‏android/README.md)\"; }",
+    "expect": "غيابُه يوقفها",
+    "why": "[T393] سرٌّ غائبٌ والبناءُ يمضي إلى فشلٍ لا يقول السبب."
+  },
+  {
+    "id": "android-flow-key-while-building",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": ".github/workflows/android.yml",
+    "old": "          JAVA_HOME=\"$JAVA_HOME_17_X64\" python android/build_apk.py --sign unsigned/*-unsigned.apk --out dist\n",
+    "new": "          JAVA_HOME=\"$JAVA_HOME_17_X64\" python android/build_apk.py --server server --abi ${{ matrix.abi }} --out dist\n",
+    "expect": "المفتاحُ في خطوة التوقيع وحدَها",
+    "why": "[T393] كلُّ أداةٍ في البناء ترث كلمةَ المفتاح."
+  },
+  {
+    "id": "android-flow-signs-fork",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": ".github/workflows/android.yml",
+    "old": "          [[ \"$from\" == \"$GITHUB_REPOSITORY\" ]] || ",
+    "new": "          [[ -n \"$from\" ]] || ",
+    "expect": "بُني في نسخةٍ متفرّعة",
+    "why": "[T393] شيفرةُ غيرنا موقَّعةً بمفتاحنا: يقبلها الهاتفُ تحديثًا لمحراب."
+  },
+  {
+    "id": "android-workflow-tag",
+    "file": ".github/workflows/android.yml",
+    "old": "actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+    "new": "actions/setup-node@v4",
+    "expect": "إجراءاتُ سير أندرويد",
+    "why": "[T393 — تطبيقُ أندرويد] إجراءٌ بوسمٍ يتغيّر تحته ما يُبنى به التطبيق.",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py"
+  },
+  {
+    "id": "android-artifact-breaks-linux",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": ".github/workflows/build-matrix.yml",
+    "old": "        if: runner.os == 'Linux' && matrix.native\n        continue-on-error: true\n        with:",
+    "new": "        if: runner.os == 'Linux' && matrix.native\n        with:",
+    "expect": "لا يُسقط بناءَ لينكس",
+    "why": "[T393] عطلُ رفعٍ يخصّ أندرويد يُسقط بناءَ لينكس."
+  },
+  {
+    "id": "android-extra-permission",
+    "file": "android/AndroidManifest.xml",
+    "old": "  <uses-permission android:name=\"android.permission.INTERNET\"/>\n",
+    "new": "  <uses-permission android:name=\"android.permission.INTERNET\"/>\n  <uses-permission android:name=\"android.permission.READ_CONTACTS\"/>\n",
+    "expect": "الأذوناتُ هذه",
+    "why": "[T393 — تطبيقُ أندرويد] إذنٌ زاد بلا قرار.",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py"
+  },
+  {
+    "id": "android-permission-other-form",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/AndroidManifest.xml",
+    "old": "  <uses-permission android:name=\"android.permission.INTERNET\"/>\n",
+    "new": "  <uses-permission android:name=\"android.permission.INTERNET\"/>\n  <uses-permission-sdk-23 android:name=\"android.permission.READ_CONTACTS\"/>\n",
+    "expect": "الأذوناتُ هذه",
+    "why": "[T393] إذنٌ بصيغةٍ أخرى يراه المستخدمُ ولا يراه الفحص."
+  },
+  {
+    "id": "android-release-name-on-preview",
+    "file": "android/AndroidManifest.xml",
+    "old": "package=\"dev.mihrab.android.preview\"",
+    "new": "package=\"dev.mihrab.android\"",
+    "expect": "اسمُ الحزمة تجريبيّ",
+    "why": "[T393] نسخةُ تجربةٍ تأخذ اسمَ النشر: من ثبّتها لا يُثبَّت عنده المنشورُ بمفتاحٍ آخر إلّا بحذف مشاريعه.",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py"
+  },
+  {
+    "id": "android-service-exported",
+    "file": "android/AndroidManifest.xml",
+    "old": "ServerService\" android:exported=\"false\"",
+    "new": "ServerService\" android:exported=\"true\"",
+    "expect": "الخدمةُ لا يناديها",
+    "why": "[T393 — تطبيقُ أندرويد] تطبيقٌ آخر يُشغّل الخادمَ ويوقفه.",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py"
+  },
+  {
+    "id": "android-404-no-hint",
+    "file": "android/build_apk.py",
+    "old": "شغّل ‎`python android/build_apk.py --update-lock`‎ وجرّب التطبيق",
+    "new": "حدِّثه",
+    "expect": "‏404 من Termux",
+    "why": "[T393 — تطبيقُ أندرويد] فشلٌ منتظَرٌ كلّ مدّةٍ لا يقول كيف يُصلَح.",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py"
+  },
+  {
+    "id": "android-cache-trusted",
+    "file": "android/build_apk.py",
+    "old": "        if digest_ok(data, want):\n            return data\n",
+    "new": "        return data\n",
+    "expect": "مخبأٌ عُدِّل",
+    "why": "[T393 — تطبيقُ أندرويد] ما في المخبأ يُؤخذ بلا بصمة.",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py"
+  },
+  {
+    "id": "android-digest-ignored",
+    "file": "android/build_apk.py",
+    "old": "    if not digest_ok(data, want):\n        die(",
+    "new": "    if False:\n        die(",
+    "expect": "ما خالف بصمتَه",
+    "why": "[T393 — تطبيقُ أندرويد] ملفٌّ غيرُ المقفَل يدخل التطبيق: مستودعٌ مخترَقٌ يصل إلى هواتف المستخدمين.",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py"
+  },
+  {
+    "id": "android-digest-kind",
+    "file": "android/build_apk.py",
+    "old": "        return base64.b64encode(hashlib.sha512(data).digest()).decode() == want[7:]\n    return False",
+    "new": "        return base64.b64encode(hashlib.sha512(data).digest()).decode() == want[7:]\n    return True",
+    "expect": "بصمةٌ بنوعٍ آخر",
+    "why": "[T393 — تطبيقُ أندرويد] بصمةٌ بنوعٍ لا نعرفه تُقبل بلا حساب.",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py"
+  },
+  {
+    "id": "android-foreign-binary",
+    "file": "android/build_apk.py",
+    "old": "rel == \"node\" or rel.endswith((\".node\", \".exe\", \".dll\", \".pdb\"))",
+    "new": "rel == \"node\" or rel.endswith((\".exe\", \".dll\", \".pdb\"))",
+    "expect": "ثنائيّاتُ نظام البناء كلُّها",
+    "why": "[T393 — تطبيقُ أندرويد] وحدةٌ مصرَّفةٌ للينكس المكتبيّ تدخل التطبيق.",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py"
+  },
+  {
+    "id": "android-key-file-missing",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/build_apk.py",
+    "old": "key and password and os.path.isfile(key)",
+    "new": "key and password",
+    "expect": "مفتاحٌ لا ملفَّ له",
+    "why": "[T393] مسارٌ خطأٌ يبلغ apksigner بلا كلمةٍ مفهومة."
+  },
+  {
+    "id": "android-key-half-given",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/build_apk.py",
+    "old": "    if key or password:\n        if not (key and password and",
+    "new": "    if key and password:\n        if not (key and password and",
+    "expect": "كلمةٌ بلا مفتاحٍ توقف البناء",
+    "why": "[T393] نُسي أحدُ السرّين فوُقّع بمفتاحٍ مؤقّتٍ بلا كلمة."
+  },
+  {
+    "id": "android-key-in-repo",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/build_apk.py",
+    "old": "os.path.join(os.path.expanduser(\"~\"), \".android\", \"mihrab-debug.jks\")",
+    "new": "os.path.join(HERE, \"mihrab-debug.jks\")",
+    "expect": "المفتاحُ المحلّيُّ خارج المستودع",
+    "why": "[T393] المفتاحُ يُولَّد في المستودع فيُودَع."
+  },
+  {
+    "id": "android-key-pass-in-command",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/build_apk.py",
+    "old": "\"--ks-pass\", \"env:MIHRAB_ANDROID_KEY_PASS\",",
+    "new": "\"--ks-pass\", \"pass:\" + env[\"MIHRAB_ANDROID_KEY_PASS\"],",
+    "expect": "لا تُكتب في أمرٍ",
+    "why": "[T393] كلمةُ المفتاح في أمرٍ تراه عمليّاتُ الجهاز وسجلُّ الفشل."
+  },
+  {
+    "id": "android-key-regenerated",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/build_apk.py",
+    "old": "    if not os.path.isfile(LOCAL_KEY):\n",
+    "new": "    if True:\n",
+    "expect": "مفتاحُ الجهاز يُولَّد مرّةً",
+    "why": "[T393] مفتاحٌ جديدٌ في كلّ بناء: لا يُثبَّت فوق سابقه إلّا بحذف المشاريع."
+  },
+  {
+    "id": "android-license-404-kept",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/build_apk.py",
+    "old": "LICENSE_IN.get(name, name)",
+    "new": "name",
+    "expect": "لا نصَّ رخصةٍ لـlibicu",
+    "why": "[T393 — تطبيقُ أندرويد] رخصةُ ICU في الحزمة نصُّ خطأٍ من خادم."
+  },
+  {
+    "id": "android-license-missing-passes",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/build_apk.py",
+    "old": "            if not texts or None in texts:\n",
+    "new": "            if None in texts:\n",
+    "expect": "محزومٌ بلا نصّ رخصةٍ",
+    "why": "[T393 — تطبيقُ أندرويد] برنامجٌ يُشحن بلا رخصته ولا يقول أحد."
+  },
+  {
+    "id": "android-license-no-source",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/build_apk.py",
+    "old": ", f\"Source and build recipe: {RECIPES}{n}\"",
+    "new": "",
+    "expect": "يُذكر مصدرُ شيفرته",
+    "why": "[T393 — تطبيقُ أندرويد] ‏bash بلا مصدر شيفرته، وGPL يشترطه."
+  },
+  {
+    "id": "android-lock-lacks-package",
+    "file": "android/build_apk.py",
+    "old": "\"readline\", \"ripgrep\", \"termux-licenses\", \"zlib\"]",
+    "new": "\"readline\", \"ripgrep\", \"termux-licenses\", \"zlib\", \"git\"]",
+    "expect": "القفلُ فيه حزمُ",
+    "why": "[T393 — تطبيقُ أندرويد] حزمةٌ طُلبت ولم تُقفَل: يسقط البناءُ في CI وحدَه.",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py"
+  },
+  {
+    "id": "android-module-shares-node-cxx",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/build_apk.py",
+    "old": "\"-Wl,-Bsymbolic\", ",
+    "new": "",
+    "expect": "لا تأخذان من مكتبة C++",
+    "why": "[T393] مراقبُ الملفّات ينهار (SIGABRT): عُقَدُ std::regex من نسختين."
+  },
+  {
+    "id": "android-replaced-from-server",
+    "file": "android/build_apk.py",
+    "old": "pathlib.Path(HERE, REPLACED[rel]).read_bytes()",
+    "new": "pathlib.Path(server, rel).read_bytes()",
+    "expect": "المستبدَلُ من ملفّاتنا",
+    "why": "[T393 — تطبيقُ أندرويد] الأصلُ الذي لا يعمل على أندرويد يبقى مكانَه.",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py"
+  },
+  {
+    "id": "android-replaced-missing-passes",
+    "file": "android/build_apk.py",
+    "old": "    if set(REPLACED) - replaced:",
+    "new": "    if False:",
+    "expect": "وحدةٌ تُستبدل غابت",
+    "why": "[T393 — تطبيقُ أندرويد] نُقلت الوحدةُ في المنبع، فيُحمَل أصلُها الذي لا يعمل ولا يقف البناء.",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py"
+  },
+  {
+    "id": "android-rg-by-prefix",
+    "file": "android/build_apk.py",
+    "old": "(?:^|/)(?:rg|tgrep)$",
+    "new": "(?:^|/)(?:rg|tgrep)",
+    "expect": "من الخادم ما ليس ثنائيًّا",
+    "why": "[T393 — تطبيقُ أندرويد] ملفّاتٌ يبدأ اسمُها بـrg تسقط من الخادم.",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py"
+  },
+  {
+    "id": "android-server-link-followed",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/build_apk.py",
+    "old": "                die(f\"وصلةٌ في الخادم",
+    "new": "                print(f\"وصلةٌ في الخادم",
+    "expect": "وصلةٌ إلى خارج الخادم",
+    "why": "[T393] وصلةٌ في الأثر تضع ملفًّا من عدّاء البناء في التطبيق."
+  },
+  {
+    "id": "android-version-overlaps",
+    "file": "android/build_apk.py",
+    "old": "int(m[2]) * 100_000",
+    "new": "int(m[2]) * 10_000",
+    "expect": "رقمُ الإصدار يزيد",
+    "why": "[T393 — تطبيقُ أندرويد] نسخةٌ أحدثُ رقمُها أصغر: يرفض أندرويد تثبيتها فوق القديمة.",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py"
+  },
+  {
+    "id": "android-cleartext-everywhere",
+    "file": "android/res/xml/net.xml",
+    "old": "<network-security-config>",
+    "new": "<network-security-config><base-config cleartextTrafficPermitted=\"true\"/>",
+    "expect": "بلا تشفيرٍ إلى",
+    "why": "[T393 — تطبيقُ أندرويد] التطبيقُ يتّصل بأيّ موقعٍ بلا تشفير.",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py"
+  },
+  {
+    "id": "android-blank-forever",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/MainActivity.java",
+    "old": "{ patience *= 2; shown = null; }",
+    "new": "{ patience *= 2; }",
+    "expect": "تُفتح من جديد",
+    "why": "[T393] صفحةٌ لم يبدأ محرّرُها تبقى كذلك إلى أن يُغلَق التطبيق."
+  },
+  {
+    "id": "android-failure-hidden",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/MainActivity.java",
+    "old": "if (!failed && web != null",
+    "new": "if (web != null",
+    "expect": "يبقى سببُه وزرُّ",
+    "why": "[T393] عاد المستخدمُ والخادمُ واقفٌ نهائيًّا: يظهر الزرُّ لحظةً ثمّ يختفي، ويبقى محرّرٌ بلا خادم."
+  },
+  {
+    "id": "android-failure-hidden-late",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/MainActivity.java",
+    "old": " || up || ServerService.failed) return;",
+    "new": " || up) return;",
+    "expect": "يبقى سببُه وزرُّ",
+    "why": "[T393] جوابُ الصفحة قد يصل بعد الفشل فيخفي الزرّ."
+  },
+  {
+    "id": "android-foreign-page-inside",
+    "file": "android/src/dev/mihrab/android/MainActivity.java",
+    "old": "if (!r.isForMainFrame() || u.startsWith(base())) return false;",
+    "new": "if (true) return false;",
+    "expect": "النافذةُ تفتح الخادمَ",
+    "why": "[T393 — تطبيقُ أندرويد] موقعٌ خارجيٌّ يُفتح مكانَ المحرّر، ولا طريقَ إلى الرجوع.",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py"
+  },
+  {
+    "id": "android-loading-interrupted",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/MainActivity.java",
+    "old": "if (!\"\\\"complete\\\"\".equals(state)) loading = SystemClock.uptimeMillis();\n                else if",
+    "new": "if",
+    "expect": "فلا تُقاطَع",
+    "why": "[T393] أوّلُ فتحٍ بعد التثبيت أخذ 15 ثانيةً على المحاكي: صفحةٌ سليمةٌ تُعاد من أوّلها."
+  },
+  {
+    "id": "android-page-crash-ends-app",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/MainActivity.java",
+    "old": "closePage(); shown = null; }\n                return true;",
+    "new": "closePage(); shown = null; }\n                return false;",
+    "expect": "لا تُسقط التطبيق",
+    "why": "[T393] ضيقُ الذاكرة يُنهي الخادمَ والطرفيّات مع الصفحة."
+  },
+  {
+    "id": "android-page-done-is-up",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/MainActivity.java",
+    "old": "?'up':document.readyState",
+    "new": "?'up':document.readyState=='complete'?'up':''",
+    "expect": "شاشةُ الانتظار تذهب حين يظهر المحرّر",
+    "why": "[T393] اكتمالُ الصفحة يُحسب ظهورًا للمحرّر، وهو العيبُ نفسُه."
+  },
+  {
+    "id": "android-page-outlives-window",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/MainActivity.java",
+    "old": "ui.removeCallbacksAndMessages(null); closePage(); super.onDestroy();",
+    "new": "super.onDestroy();",
+    "expect": "النافذةُ إن أُغلقت",
+    "why": "[T393] صفحتان حيّتان بعد إزالة التطبيق من القائمة وفتحه."
+  },
+  {
+    "id": "android-patience-kept",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/MainActivity.java",
+    "old": "up = true; patience = 15000;",
+    "new": "up = true;",
+    "expect": "شاشةُ الانتظار تذهب حين يظهر المحرّر",
+    "why": "[T393] من تعثّر مرّةً ينتظر ضعفَ المدّة في المرّة التالية."
+  },
+  {
+    "id": "android-patience-ten-times",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/MainActivity.java",
+    "old": "patience = 15000;\n",
+    "new": "patience = 150000;\n",
+    "expect": "تُفتح من جديد",
+    "why": "[T393] شاشةُ انتظارٍ دقيقتين ونصفًا بلا سبب."
+  },
+  {
+    "id": "android-return-reopens",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/MainActivity.java",
+    "old": "loading = SystemClock.uptimeMillis(); watch();",
+    "new": "watch();",
+    "expect": "تُفتح من جديد",
+    "why": "[T393] من عاد إلى التطبيق بعد 15 ثانيةً والمحرّرُ لم يظهر تُعاد صفحتُه من أوّلها."
+  },
+  {
+    "id": "android-slow-phone-loops",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/MainActivity.java",
+    "old": "{ patience *= 2; shown = null; }",
+    "new": "{ shown = null; }",
+    "expect": "تُفتح من جديد",
+    "why": "[T393] هاتفٌ بطيءٌ يُعاد فتحُ صفحته كلَّ 15 ثانيةً قبل أن يبدأ محرّرُها، بلا نهاية."
+  },
+  {
+    "id": "android-wait-ends-early",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/MainActivity.java",
+    "old": "if (!\"\\\"up\\\"\".equals(state)) {",
+    "new": "if (web == null) {",
+    "expect": "شاشةُ الانتظار تذهب حين يظهر المحرّر",
+    "why": "[T393] شاشةٌ فارغةٌ داكنةٌ بعد سقوط الخادم، لا يُعرف أيعمل التطبيقُ أم وقف."
+  },
+  {
+    "id": "android-wait-not-back",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/MainActivity.java",
+    "old": "if (failed || !up) wait",
+    "new": "if (failed) wait",
+    "expect": "شاشةُ الانتظار تذهب حين يظهر المحرّر",
+    "why": "[T393] والعودةُ بعد سقوط الخادم بلا شاشة انتظار."
+  },
+  {
+    "id": "android-watch-stops",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/MainActivity.java",
+    "old": "if (!failed) ui.postDelayed(this::watch, up ? 1000 : 200);",
+    "new": "if (!failed && !up) ui.postDelayed(this::watch, 200);",
+    "expect": "من سقط خادمُه عاد",
+    "why": "[T393] سقط الخادمُ والمحرّرُ ظاهر: يبقى مقطوعًا إلى أن يُغلَق التطبيق."
+  },
+  {
+    "id": "android-program-not-linked",
+    "file": "android/src/dev/mihrab/android/ServerService.java",
+    "old": "        link(lib + \"/libripgrep.so\", new File(root, \"usr/bin/rg\"));\n",
+    "new": "",
+    "expect": "ما يربطه التطبيقُ",
+    "why": "[T393 — تطبيقُ أندرويد] ‏rg يُحزَم ولا يوجد في الطرفيّة.",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py"
+  },
+  {
+    "id": "android-retry-keeps-failure",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/ServerService.java",
+    "old": "if (failed) { status = STARTING; failed = false; }",
+    "new": "",
+    "expect": "يعيد المحاولةَ",
+    "why": "[T393] الزرُّ يُضغط ولا يحدث شيء."
+  },
+  {
+    "id": "android-server-no-token",
+    "file": "android/src/dev/mihrab/android/ServerService.java",
+    "old": "\"--connection-token\", secret",
+    "new": "\"--without-connection-token\"",
+    "expect": "الخادمُ على 127.0.0.1",
+    "why": "[T393 — تطبيقُ أندرويد] أيُّ تطبيقٍ على الهاتف يدخل الخادمَ ويقرأ المشاريع.",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py"
+  },
+  {
+    "id": "android-server-on-network",
+    "file": "android/src/dev/mihrab/android/ServerService.java",
+    "old": "\"--host\", \"127.0.0.1\"",
+    "new": "\"--host\", \"0.0.0.0\"",
+    "expect": "الخادمُ على 127.0.0.1",
+    "why": "[T393 — تطبيقُ أندرويد] طرفيّةُ الهاتف مفتوحةٌ لكلّ من على الشبكة.",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py"
+  },
+  {
+    "id": "android-token-before-listening",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/ServerService.java",
+    "old": "if (l.equals(\"Extension host agent listening on \" + PORT)) {",
+    "new": "if (l.length() > 0) {",
+    "expect": "إلّا بعد أن يقول خادمُنا",
+    "why": "[T393] من سبق إلى المنفذ يبلغه رمزُ الدخول."
+  },
+  {
+    "id": "android-update-erases-projects",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/ServerService.java",
+    "old": "\"-rf\", root + \"/mihrab\"",
+    "new": "\"-rf\", root + \"/home\", root + \"/mihrab\"",
+    "expect": "لا المشاريع",
+    "why": "[T393] كلُّ تحديثٍ يمحو مشاريعَ المستخدم."
+  },
+  {
+    "id": "android-smoke-online",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "tests/android/emulator.sh",
+    "old": "adb shell cmd connectivity airplane-mode enable\n",
+    "new": "",
+    "expect": "بلا شبكة",
+    "why": "[T393] التطبيقُ صار يحتاج الشبكةَ والتجربةُ خضراء."
+  },
+  {
+    "id": "android-smoke-no-watcher",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "tests/android/smoke.mjs",
+    "old": "await w.subscribe(dir, f, o); await w.unsubscribe(dir, f, o);",
+    "new": "",
+    "expect": "والمُجرِّبُ يشغّل مراقبَ",
+    "why": "[T393] يعود انهيارُ المراقب ولا تراه التجربة."
+  },
+  {
+    "id": "android-smoke-other-app",
+    "file": "tests/android/smoke.mjs",
+    "old": "const APP = \"dev.mihrab.android.preview\"",
+    "new": "const APP = \"dev.mihrab.android.proto\"",
+    "expect": "المُجرِّبُ يقصد",
+    "why": "[T393 — تطبيقُ أندرويد] يُجرَّب تطبيقٌ قديمٌ على الجهاز لا المبنيُّ الآن.",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py"
+  }
+]

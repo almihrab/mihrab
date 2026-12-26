@@ -1,0 +1,126 @@
+package dev.mihrab.android;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.content.res.ColorStateList;
+import android.graphics.*;
+import android.net.Uri;
+import android.os.*;
+import android.view.*;
+import android.webkit.*;
+import android.widget.*;
+
+/** One window: Mihrab's own interface, served by the server inside this app. */
+public class MainActivity extends Activity {
+    private final Handler ui = new Handler(Looper.getMainLooper());
+    private FrameLayout root; private LinearLayout wait; private ProgressBar spinner; private TextView text; private Button retry;
+    private WebView web; private boolean keyboard, asked, up; private long loading, patience = 15000;
+    /** The server the page was opened on, by its token; and where to open it again. */
+    private String shown, address;
+
+    @Override protected void onCreate(Bundle s) {
+        super.onCreate(s);
+        root = new FrameLayout(this); root.setBackgroundColor(0xff0d1f1c);
+        root.setOnApplyWindowInsetsListener((v, in) -> {
+            if (Build.VERSION.SDK_INT >= 30) {
+                Insets i = in.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.ime() | WindowInsets.Type.displayCutout());
+                v.setPadding(i.left, i.top, i.right, i.bottom);
+                boolean now = in.isVisible(WindowInsets.Type.ime());
+                // Leave the text field with the keyboard, or the next tap anywhere brings it back. The command list closes on blur, so it is left alone.
+                if (keyboard && !now && web != null) web.evaluateJavascript("(()=>{const e=document.activeElement;if(e&&!e.closest('.quick-input-widget'))e.blur()})()", null);
+                keyboard = now;
+            } else v.setPadding(in.getSystemWindowInsetLeft(), in.getSystemWindowInsetTop(), in.getSystemWindowInsetRight(), in.getSystemWindowInsetBottom());
+            return in;
+        });
+        text = new TextView(this); text.setTextColor(0xffd7e4e0); text.setTextSize(18); text.setGravity(Gravity.CENTER); text.setTextDirection(View.TEXT_DIRECTION_RTL);
+        text.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        spinner = new ProgressBar(this);
+        retry = new Button(this); retry.setText("أعد المحاولة"); retry.setOnClickListener(v -> start());
+        retry.setBackgroundTintList(ColorStateList.valueOf(0xff31a796)); retry.setTextColor(0xff062420); // The dark theme's button colours.
+        int gap = Math.round(24 * getResources().getDisplayMetrics().density);
+        wait = new LinearLayout(this); wait.setOrientation(LinearLayout.VERTICAL); wait.setGravity(Gravity.CENTER); wait.setPadding(gap, gap, gap, gap);
+        wait.setBackgroundColor(0xff0d1f1c); wait.setClickable(true);
+        for (View v : new View[]{spinner, text, retry}) {
+            LinearLayout.LayoutParams at = new LinearLayout.LayoutParams(-2, -2); at.setMargins(0, gap / 2, 0, gap / 2); wait.addView(v, at);
+        }
+        root.addView(wait, new FrameLayout.LayoutParams(-1, -1)); setContentView(root);
+        start();
+    }
+
+    private void start() { ServerService.start(this); watch(); }
+
+    /** Follows the server while the window is on screen: opens the page, opens it again on a server that replaced a fallen one, or says what went wrong. */
+    private void watch() {
+        ui.removeCallbacksAndMessages(null);
+        boolean failed = ServerService.failed;
+        String token = ServerService.token;
+        if (ServerService.ready && !token.equals(shown)) { shown = token; open(); }
+        if (failed || !up) wait.setVisibility(View.VISIBLE);
+        if (!ServerService.status.contentEquals(text.getText())) text.setText(ServerService.status);
+        spinner.setVisibility(failed ? View.GONE : View.VISIBLE); retry.setVisibility(failed ? View.VISIBLE : View.GONE);
+        if (!failed) ui.postDelayed(this::watch, up ? 1000 : 200);
+        if (!failed && web != null && !up) look(web);
+    }
+
+    /** The wait ends when the editor is there, not when its page is: a page may finish and its editor never start. Then the page is opened again. A page that is still loading is left alone: the first time takes long on a slow phone. */
+    private void look(WebView page) {
+        page.evaluateJavascript("document.querySelector('.monaco-workbench')?'up':document.readyState", state -> {
+            if (page != web || up || ServerService.failed) return; // The reason and the retry button stay.
+            if (!"\"up\"".equals(state)) {
+                if (!"\"complete\"".equals(state)) loading = SystemClock.uptimeMillis();
+                else if (SystemClock.uptimeMillis() - loading > patience) { patience *= 2; shown = null; }
+                return;
+            }
+            up = true; patience = 15000; wait.setVisibility(View.GONE);
+            // Asked over the editor, not over the wait; without it the server works and its notification is hidden.
+            if (!asked && Build.VERSION.SDK_INT >= 33) requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1);
+            asked = true;
+        });
+    }
+
+    private static String base() { return "http://127.0.0.1:" + ServerService.PORT + "/"; }
+
+    private void closePage() {
+        if (web == null) return;
+        // The folder that was open. The server moves the token from the address into a cookie; a page that never got that far still has it.
+        String at = web.getUrl();
+        if (at != null && at.startsWith(base())) address = at.replaceAll("&tkn=[^&]*$", "");
+        root.removeView(web); web.destroy(); web = null; up = false;
+    }
+
+    // Out of sight nothing is opened again: the system may have taken the page to give its memory to another app.
+    @Override protected void onStart() { super.onStart(); loading = SystemClock.uptimeMillis(); watch(); }
+    @Override protected void onStop() { ui.removeCallbacksAndMessages(null); super.onStop(); }
+    // The notification that was posted before the permission is not shown by itself.
+    @Override public void onRequestPermissionsResult(int code, String[] names, int[] results) { ServerService.start(this); }
+
+    @Override protected void onDestroy() { ui.removeCallbacksAndMessages(null); closePage(); super.onDestroy(); }
+
+    private void open() {
+        closePage();
+        if (address == null) address = base() + "?folder=" + Uri.encode(ServerService.projects(this).getPath(), "/");
+        WebView.setWebContentsDebuggingEnabled(true);
+        web = new WebView(this); web.setBackgroundColor(0xff0d1f1c);
+        WebSettings w = web.getSettings(); w.setJavaScriptEnabled(true); w.setDomStorageEnabled(true); w.setTextZoom(100);
+        web.setWebChromeClient(new WebChromeClient());
+        web.setWebViewClient(new WebViewClient() {
+            @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                String u = r.getUrl().toString();
+                if (!r.isForMainFrame() || u.startsWith(base())) return false;
+                if (u.startsWith("https:") || u.startsWith("http:") || u.startsWith("mailto:"))
+                    try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(u))); } catch (Exception ignored) { }
+                return true;
+            }
+            // The system took the page's memory. Unhandled, it would end the app, and the server and terminals with it.
+            @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
+                if (v == web) { closePage(); shown = null; }
+                return true;
+            }
+        });
+        root.addView(web, 0, new FrameLayout.LayoutParams(-1, -1));
+        web.loadUrl(Uri.parse(address).buildUpon().appendQueryParameter("tkn", ServerService.token).toString());
+        web.requestFocus(); loading = SystemClock.uptimeMillis();
+    }
+
+    @Override public void onBackPressed() { moveTaskToBack(true); }
+}

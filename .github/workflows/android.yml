@@ -1,0 +1,83 @@
+# تطبيقُ محراب على أندرويد [PHN-01 · T393]: يُبنى من خادم الويب الذي بنته تشغيلةُ «بناء — المنصّات الثلاث»، ثمّ يُجرَّب على محاكٍ.
+# يُشغَّل برقم تشغيلة البناء:  gh workflow run android.yml -f run_id=<رقم>
+# ولا يجري على كلّ طلب دمج: برامجُه من مستودع Termux، وهو يحذف الإصدارَ القديمَ حين يصدر أحدث (‏404)، فكان سيُسقط طلباتٍ لا
+# شأنَ لها به. وما لا يحتاج شبكةً من الباني يُختبر في كلّ طلب: tests/static/test_android_app.py.
+name: تطبيق أندرويد
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: رقم تشغيلة «بناء — المنصّات الثلاث» التي يُؤخذ منها الخادم
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+jobs:
+  apk:
+    name: ${{ matrix.abi }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        # ‏arm64 للهواتف، وx86_64 للمحاكي على العدّاء.
+        include:
+          - { abi: arm64-v8a, emulator: false }
+          - { abi: x86_64, emulator: true }
+    env:
+      RUN_ID: ${{ inputs.run_id }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4
+        with:
+          node-version: "24"
+      - name: خادمُ الويب من تشغيلة البناء
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          build="$(gh run view "$RUN_ID" -R "$GITHUB_REPOSITORY" --json databaseId,workflowName,event,headBranch,headSha,conclusion)"
+          [[ "$build" == *'"workflowName":"بناء — المنصّات الثلاث"'* ]] || { echo "❌ ليست تشغيلةَ بناء: $build"; exit 1; }
+          echo "البناء: $build"
+          from="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" --jq .head_repository.full_name)"
+          [[ "$from" == "$GITHUB_REPOSITORY" ]] || { echo "❌ التشغيلةُ من «$from»: لا يُوقَّع بمفتاحنا ما بُني خارج المستودع"; exit 1; }
+          gh run download "$RUN_ID" -R "$GITHUB_REPOSITORY" -n server-web-linux-x64 -D server-files
+          mkdir server && tar -xf server-files/server.tar.zst -C server --strip-components=1
+      - name: بناءُ التطبيق
+        run: JAVA_HOME="$JAVA_HOME_17_X64" python android/build_apk.py --server server --abi ${{ matrix.abi }} --unsigned --out unsigned
+      # مفتاحُ التوقيع في أسرار المستودع، ويُكتب ملفًّا في هذه الخطوة وحدَها. وكيف يُنشأ: android/README.md.
+      - name: توقيعُ التطبيق
+        env:
+          KEY: ${{ secrets.MIHRAB_ANDROID_KEY_BASE64 }}
+          MIHRAB_ANDROID_KEY_PASS: ${{ secrets.MIHRAB_ANDROID_KEY_PASS }}
+          MIHRAB_ANDROID_KEY: ${{ runner.temp }}/mihrab-android.jks
+        run: |
+          [[ -n "$KEY" && -n "$MIHRAB_ANDROID_KEY_PASS" ]] || { echo "❌ لا مفتاحَ توقيع: السرّان MIHRAB_ANDROID_KEY_BASE64 وMIHRAB_ANDROID_KEY_PASS (‏android/README.md)"; exit 1; }
+          trap 'rm -f "$MIHRAB_ANDROID_KEY"' EXIT
+          (umask 077 && base64 -d <<< "$KEY" > "$MIHRAB_ANDROID_KEY")
+          unset KEY
+          JAVA_HOME="$JAVA_HOME_17_X64" python android/build_apk.py --sign unsigned/*-unsigned.apk --out dist
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
+        with:
+          name: mihrab-android-${{ matrix.abi }}
+          path: dist/*.apk
+          retention-days: 14
+          compression-level: 0
+          if-no-files-found: error
+      # يثبّت التطبيقَ على محاكٍ بأندرويد 16 ويفتحه: الواجهةُ بالعربيّة، ووضعُ الهاتف، وNode وripgrep في الطرفيّة.
+      - name: التجربةُ على المحاكي
+        if: matrix.emulator
+        timeout-minutes: 25
+        run: bash tests/android/emulator.sh dist/*.apk out
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
+        if: always() && matrix.emulator
+        with:
+          name: android-smoke
+          path: out
+          retention-days: 14
+          if-no-files-found: ignore

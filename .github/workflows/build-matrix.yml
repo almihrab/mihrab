@@ -137,6 +137,10 @@ jobs:
       - name: ثنائيّاتُ الأطراف الأخرى كما وصلت
         run: python tests/static/test_thirdparty_bins.py
 
+      # ‏[T393] تطبيقُ أندرويد: ما في الباني بلا شبكةٍ ولا SDK (البصمات، وما يُحمَل من الخادم، وعقدُ التطبيق مع مُجرِّبه).
+      - name: باني تطبيق أندرويد
+        run: python tests/static/test_android_app.py
+
       # ‏[TAR-01] أرشيفُ لينكس المحمول: مالكُ أعضائه المديرُ رقمًا وبلا عضوِ `./`، وصفحةُ التنزيل تقول كيف يُوضع في ‎/opt‎.
       - name: أرشيفُ لينكس المحمول
         run: python tests/static/test_linux_tar.py
@@ -667,6 +671,21 @@ jobs:
           path: dist/*
           retention-days: 14
           compression-level: 0   # مضغوطٌ سلفًا؛ إعادةُ الضغط دقائقُ بلا مكسب
+
+      # ‏[T393] خادمُ الويب كما بُني: منه يُبنى تطبيقُ أندرويد (‏android.yml). ونسخةُ الويب في dist ثابتةٌ بلا خادم. وفشلُ الخطوتين
+      # لا يُسقط بناءَ لينكس: لا يحتاج إلى الأثر إلّا سيرُ أندرويد، وهو يقف إن لم يجده.
+      - name: خادمُ الويب لتطبيق أندرويد
+        if: runner.os == 'Linux' && matrix.native
+        continue-on-error: true
+        run: tar -C .upstream --zstd -cf "$RUNNER_TEMP/server.tar.zst" vscode-reh-web-linux-${{ matrix.arch }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
+        if: runner.os == 'Linux' && matrix.native
+        continue-on-error: true
+        with:
+          name: server-web-linux-${{ matrix.arch }}
+          path: ${{ runner.temp }}/server.tar.zst
+          retention-days: 14
+          compression-level: 0
 
       # ── مِجَسُّ الشبكة [NET-PROBE] ──
       # الحزمةُ المبنيّة نفسُها، بملفّ تعريفٍ معزول، خلف وكيلٍ يسجّل كلَّ وجهة: ‏`default` (ما يتّصل به كما يُشحن

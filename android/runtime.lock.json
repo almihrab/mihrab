@@ -1,0 +1,146 @@
+{
+  "_comment": "ما يُنزَّل لبناء التطبيق ببصمته. ‏termux: برامجُ أندرويد ومكتباتُها. ‏npm: مصدرُ الوحدات المصرَّفة، وإصدارُها إصدارُ ما في الخادم. يحدِّث ‏`python android/build_apk.py --update-lock` قسمَ termux وحدَه.",
+  "termux": {
+    "aarch64": {
+      "bash": {
+        "file": "pool/main/b/bash/bash_5.3.20_aarch64.deb",
+        "digest": "sha256:26b5b3ab5b0ac0e3b372ac1e7ddd89270519c1eb25b88fe4175485c2de8086b2"
+      },
+      "c-ares": {
+        "file": "pool/main/c/c-ares/c-ares_1.34.9_aarch64.deb",
+        "digest": "sha256:623d84855e176f3f2a415d24c0e1d2f529356f4b5439bb3313e6d7ff0da4585c"
+      },
+      "libandroid-support": {
+        "file": "pool/main/liba/libandroid-support/libandroid-support_29-1_aarch64.deb",
+        "digest": "sha256:f2f145d6135ad4843ac9670153be3e3944dc1e6f1736d46d2306c28f2b86f517"
+      },
+      "libc++": {
+        "file": "pool/main/libc/libc++/libc++_30_aarch64.deb",
+        "digest": "sha256:53d0b84a7ba7459024257cb94d5b136fe13ef858567f65a8064b35950799f2ca"
+      },
+      "libiconv": {
+        "file": "pool/main/libi/libiconv/libiconv_1.19.1_aarch64.deb",
+        "digest": "sha256:a1c6323eff4f660e16ae6f5832356444b3269c19a4f61146355a49e7c4be5ed1"
+      },
+      "libicu": {
+        "file": "pool/main/libi/libicu/libicu_79.1_aarch64.deb",
+        "digest": "sha256:83c980a010e957738e3567127801d66a1b9bd7e404a4fda98788048ee57d606c"
+      },
+      "libsqlite": {
+        "file": "pool/main/libs/libsqlite/libsqlite_3.55.0_aarch64.deb",
+        "digest": "sha256:0c8374c392f60b43eb61437dae1b30d1a45807960a6b80f356a398b6b722ea3a"
+      },
+      "ncurses": {
+        "file": "pool/main/n/ncurses/ncurses_6.6.20260307+really6.5.20250830_aarch64.deb",
+        "digest": "sha256:f44bbfdc3d42ec0217bffa978309390e59cea5a48a9a83226d4a496c42ad0b99"
+      },
+      "nodejs-lts": {
+        "file": "pool/main/n/nodejs-lts/nodejs-lts_24.24.0-1_aarch64.deb",
+        "digest": "sha256:b7c171b8f490714933be33d522877fd933c49383e75646bb362019b2154a8678"
+      },
+      "openssl": {
+        "file": "pool/main/o/openssl/openssl_1:4.1.1_aarch64.deb",
+        "digest": "sha256:7fc9cc8ce4e8212cabb70d782dbfdebffab1a42a5f9aee15b706be19e51a5368"
+      },
+      "pcre2": {
+        "file": "pool/main/p/pcre2/pcre2_10.50_aarch64.deb",
+        "digest": "sha256:969ac071b689f7b18aff3443270be8ad87d10c55378de7d0acae86399fb292ee"
+      },
+      "readline": {
+        "file": "pool/main/r/readline/readline_8.3.6_aarch64.deb",
+        "digest": "sha256:616cc73009bc0223f61caed8dd09455714455aa5ea5e180126e2f69c4c775136"
+      },
+      "ripgrep": {
+        "file": "pool/main/r/ripgrep/ripgrep_16.0.0_aarch64.deb",
+        "digest": "sha256:b24d44fd66baf62aeee78c12fabe9dcac6424add0daa271645312d4276be9f59"
+      },
+      "termux-licenses": {
+        "file": "pool/main/t/termux-licenses/termux-licenses_2.2_all.deb",
+        "digest": "sha256:a3265cd1cf7d04754f2fb683eaf5b21918263792fd714457127900c1d6d9bcd9"
+      },
+      "zlib": {
+        "file": "pool/main/z/zlib/zlib_1.4_aarch64.deb",
+        "digest": "sha256:e3027565ae50bcd8ba5113c988b589754ae192c9cc3e6afbe3e4ed7c06b2598e"
+      }
+    },
+    "x86_64": {
+      "bash": {
+        "file": "pool/main/b/bash/bash_5.3.20_x86_64.deb",
+        "digest": "sha256:f8c984e68269df3df2efae9f2835a9d9af381a8f80d08b34160772bc16cd0910"
+      },
+      "c-ares": {
+        "file": "pool/main/c/c-ares/c-ares_1.34.9_x86_64.deb",
+        "digest": "sha256:ac96c37fcc9181d1a7095f60485457fe6c3d784a83b0e8e6e7af9b3bfceda237"
+      },
+      "libandroid-support": {
+        "file": "pool/main/liba/libandroid-support/libandroid-support_29-1_x86_64.deb",
+        "digest": "sha256:665900760c05959ec076082a0941f05bd452f301e5a70bdfa7383fd3404d44d5"
+      },
+      "libc++": {
+        "file": "pool/main/libc/libc++/libc++_30_x86_64.deb",
+        "digest": "sha256:c9bcd9a8067a19c9c0e4893a72d314a2e37d6b67ce8dd05c67b9bbacad044b4f"
+      },
+      "libiconv": {
+        "file": "pool/main/libi/libiconv/libiconv_1.19.1_x86_64.deb",
+        "digest": "sha256:3eb0c454676ad24d26c79601721b2eb3f9485c611ad0179fb86b17229344f46d"
+      },
+      "libicu": {
+        "file": "pool/main/libi/libicu/libicu_79.1_x86_64.deb",
+        "digest": "sha256:541410d7b425ebde5d4027c86218081925b15dc1e5cffaa45449bdc4b2256251"
+      },
+      "libsqlite": {
+        "file": "pool/main/libs/libsqlite/libsqlite_3.55.0_x86_64.deb",
+        "digest": "sha256:442ae4df82e7777b04f04678de190a63dad8bed5ba8fde07bfa1cfdd55c419a9"
+      },
+      "ncurses": {
+        "file": "pool/main/n/ncurses/ncurses_6.6.20260307+really6.5.20250830_x86_64.deb",
+        "digest": "sha256:3f30f53c6a41c8450d146d4d42611a44be6ba0a8de1e8bb4dc903109a5fc3ff1"
+      },
+      "nodejs-lts": {
+        "file": "pool/main/n/nodejs-lts/nodejs-lts_24.24.0-1_x86_64.deb",
+        "digest": "sha256:5ab4f9fc2fd971f2e9648c285c0b8399cd96e10bbfdd9efa61c5e6e35d6d1374"
+      },
+      "openssl": {
+        "file": "pool/main/o/openssl/openssl_1:4.1.1_x86_64.deb",
+        "digest": "sha256:df37942cf8c626a925392607e920c1ba4e2afd6ff7a38c9b601bbce30c4e240c"
+      },
+      "pcre2": {
+        "file": "pool/main/p/pcre2/pcre2_10.50_x86_64.deb",
+        "digest": "sha256:8e56597a60a92cd0074d3b55f548bc82032f915bf6b0f96d608a9a90844f0396"
+      },
+      "readline": {
+        "file": "pool/main/r/readline/readline_8.3.6_x86_64.deb",
+        "digest": "sha256:e9684798d13ede05f785315f68d3ff739563db2abef0e73db4dc9b8e17ded368"
+      },
+      "ripgrep": {
+        "file": "pool/main/r/ripgrep/ripgrep_16.0.0_x86_64.deb",
+        "digest": "sha256:b7cdac7b0d739a2d27777b6f33aae0c11c331424f98e99ff3ca3c09c82f5a56d"
+      },
+      "termux-licenses": {
+        "file": "pool/main/t/termux-licenses/termux-licenses_2.2_all.deb",
+        "digest": "sha256:a3265cd1cf7d04754f2fb683eaf5b21918263792fd714457127900c1d6d9bcd9"
+      },
+      "zlib": {
+        "file": "pool/main/z/zlib/zlib_1.4_x86_64.deb",
+        "digest": "sha256:55ab8f16e492d6ed03c2e2bf701af52cf54a313442dd7adedd3d6f3e3eba2e4f"
+      }
+    }
+  },
+  "npm": {
+    "node-pty": {
+      "version": "1.2.0-beta.15",
+      "url": "https://registry.npmjs.org/node-pty/-/node-pty-1.2.0-beta.15.tgz",
+      "integrity": "sha512-vORSzHXi4Ofl7HemVWpuudLqCPdaQb4LfpRCUpE5HPxhp4JYscl8zZwxh11p26v2wvW24WMwnMfLjhRLixrfxA=="
+    },
+    "@parcel/watcher": {
+      "version": "2.5.6",
+      "url": "https://registry.npmjs.org/@parcel/watcher/-/watcher-2.5.6.tgz",
+      "integrity": "sha512-tmmZ3lQxAe/k/+rNnXQRawJ4NjxO2hqiOLTHvWchtGZULp4RyFeh6aU4XdOYBFe2KE1oShQTv4AblOs2iOrNnQ=="
+    },
+    "node-addon-api": {
+      "version": "7.1.1",
+      "url": "https://registry.npmjs.org/node-addon-api/-/node-addon-api-7.1.1.tgz",
+      "integrity": "sha512-5m3bsyrjFWE1xf7nz7YXdN4udnVtXK6/Yfgn5qnahL6bCkf2yKt4k3nuTKAtT4r3IG8JNR2ncsIMdZuAzJjHQQ=="
+    }
+  }
+}
