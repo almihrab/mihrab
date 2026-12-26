@@ -233,6 +233,11 @@ _ONE_SCREEN = {
     "workbench.panel.opensMaximized": _WORKBENCH,
     "extensions.allowOpenInModalEditor": _EXTENSIONS,
 }
+# ‏وشريطُ النشاط يُخفى لأنّ التنقّلَ السفليّ بديلُه [T399]: مسجَّلٌ بثابتٍ ‏(‏[LayoutSettings.ACTIVITY_BAR_LOCATION]) وقيمُه نصوص، فتُقارَن كذلك.
+_NAV_REPLACES = {
+    "workbench.activityBar.location": _WORKBENCH,
+}
+_CHECKED = {**_ONE_SCREEN, **_NAV_REPLACES}
 
 
 def value(text):
@@ -241,24 +246,30 @@ def value(text):
 
 
 def _values(src=None):
-    """قيمُ مفاتيح الشاشة الواحدة، بالمحلّل نفسه (‏phone_entries)."""
-    return {k: value(v) for k, v in phone_entries(src) if k in _ONE_SCREEN}
+    """قيمُ المفاتيح المحروسة قيمُها، بالمحلّل نفسه (‏phone_entries)."""
+    return {k: value(v) for k, v in phone_entries(src) if k in _CHECKED}
 
 
-def _schema(text, key):
-    """جسمُ تسجيل المفتاح: من ‏`'key': {` إلى قوسه المُغلق."""
-    m = re.search(r"^(\t+)'" + re.escape(key) + r"': \{\n(.*?)^\1\},", text, re.M | re.S)
-    return m and m.group(2)
+def _schema(text, key, constants=()):
+    """جسمُ تسجيل المفتاح: من ‏`'key': {` أو ثابتٍ يساويه ‏(`[Ns.NAME]: {`) إلى قوسه المُغلق، كما في setting_registered."""
+    names = [n for c in constants for n in re.findall(r"^\s*(\w+) = '" + re.escape(key) + r"',?$", c, re.M)]
+    heads = [r"'" + re.escape(key) + r"'"] + [r"\[\w+\." + re.escape(n) + r"\]" for n in names]
+    for head in heads:
+        m = re.search(r"^(\t+)" + head + r": \{\n(.*?)^\1\},", text, re.M | re.S)
+        if m:
+            return m.group(2)
+    return None
 
 
-@check("وضعُ الهاتف: افتراضاتُ الشاشة الواحدة مفاتيحُ يسجّلها المنبعُ، وقيمُها من قيمه [T364]",
-       subject="patches/core/mihrabPhone.ts", reads=sorted(set(_ONE_SCREEN.values())))
+@check("وضعُ الهاتف: افتراضاتُ الشاشة الواحدة [T364] وإخفاءُ شريط النشاط [T399] مفاتيحُ يسجّلها المنبعُ، وقيمُها من قيمه",
+       subject="patches/core/mihrabPhone.ts", reads=sorted({*_CHECKED.values(), *_CONSTANTS}))
 def _phone_defaults_known_upstream():
     defaults = _values()
-    missing = sorted(set(_ONE_SCREEN) - set(defaults))
+    missing = sorted(set(_CHECKED) - set(defaults))
     assert not missing, f"مفتاحٌ يحرسه الفحصُ ليس في PHONE_DEFAULTS: {missing}"
-    for key, rel in _ONE_SCREEN.items():
-        schema = _schema(_text(rel), key)
+    constants = [_text(c) for c in _CONSTANTS]
+    for key, rel in _CHECKED.items():
+        schema = _schema(_text(rel), key, constants)
         assert schema, f"«{key}» لم يعد مسجَّلًا في {rel}: الافتراضُ بلا أثر"
         value = defaults[key]
         enum = re.search(r"^\s*'?enum'?: \[([^\]]*)\]", schema, re.M)
@@ -278,10 +289,12 @@ def _phone_values_table():
            "\t'editor.fontFamily': 'Kawkab Mono, monospace',\n"
            "\t'workbench.editor.useModal': 'off' as const,\n"
            "\t'extensions.allowOpenInModalEditor': false, 'x.y': 1,\n"
-           "\t'workbench.panel.opensMaximized': 'always'\n"
+           "\t'workbench.panel.opensMaximized': 'always',\n"
+           "\t'workbench.activityBar.location': 'hidden'\n"
            "};\n")
     got = dict((k, value(v)) for k, v in phone_entries(src))
     expected = {"editor.fontFamily": "Kawkab Mono, monospace", "workbench.editor.useModal": "off",
-                "extensions.allowOpenInModalEditor": False, "x.y": 1, "workbench.panel.opensMaximized": "always"}
+                "extensions.allowOpenInModalEditor": False, "x.y": 1, "workbench.panel.opensMaximized": "always",
+                "workbench.activityBar.location": "hidden"}
     assert got == expected, f"قراءةُ PHONE_DEFAULTS تخالف المتوقَّع: {got}"
-    assert _values(src) == {k: expected[k] for k in _ONE_SCREEN}, f"قيمُ الشاشة الواحدة: {_values(src)}"
+    assert _values(src) == {k: expected[k] for k in _CHECKED}, f"قيمُ الشاشة الواحدة: {_values(src)}"

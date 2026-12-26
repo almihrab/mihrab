@@ -58,6 +58,9 @@ NEW_FILES = [
     ("mihrabKeys.ts", "src/vs/workbench/browser/mihrabKeys.ts"),
     ("mihrabKeyRow.ts", "src/vs/workbench/browser/mihrabKeyRow.ts"),
     ("mihrabKeyRow.css", "src/vs/workbench/browser/media/mihrabKeyRow.css"),
+    ("mihrabNav.ts", "src/vs/workbench/browser/mihrabNav.ts"),
+    ("mihrabPhoneNav.ts", "src/vs/workbench/browser/mihrabPhoneNav.ts"),
+    ("mihrabPhoneNav.css", "src/vs/workbench/browser/media/mihrabPhoneNav.css"),
 ]
 
 _ANCHOR = "//#region --- workbench contributions\n"
@@ -80,7 +83,7 @@ FILES = [
         [
             (
                 _ANCHOR,
-                _ANCHOR + "\n// " + MARK + ": وضعُ الهاتف — في المتصفّح وحدَه\nimport './browser/mihrabPhoneMode.js';\nimport './browser/mihrabKeyRow.js';\n",
+                _ANCHOR + "\n// " + MARK + ": وضعُ الهاتف — في المتصفّح وحدَه\nimport './browser/mihrabPhoneMode.js';\nimport './browser/mihrabKeyRow.js';\nimport './browser/mihrabPhoneNav.js';\n",
                 1,
             ),
         ],

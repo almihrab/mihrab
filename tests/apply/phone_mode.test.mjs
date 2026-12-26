@@ -90,18 +90,21 @@ test('خارجَ الوضع لا يمسّ السجلَّ', () => {
 	assert.equal(registry.events, 0);
 });
 
-test('الافتراضاتُ المعتمدة وحدَها: خطُّ المحرّر 13 والطرفيّةُ بحجمه، وشاشةُ المحرّر [T362]', () =>
+test('الافتراضاتُ المعتمدة وحدَها: خطُّ المحرّر 13 والطرفيّةُ بحجمه، وشاشةُ المحرّر [T362]، وشريطُ النشاط مخفيٌّ للتنقّل السفليّ [T399]', () =>
 	assert.deepEqual(PHONE_DEFAULTS, {
 		'editor.fontSize': 13, 'terminal.integrated.fontSize': 13,
 		'editor.wordWrap': 'on', 'editor.wrappingIndent': 'indent', 'workbench.editor.showTabs': 'single', 'editor.glyphMargin': false, 'editor.folding': false,
 		'editor.minimap.enabled': false,
 		'workbench.layoutControl.enabled': false,
 		'workbench.editor.useModal': 'off', 'extensions.allowOpenInModalEditor': false, 'workbench.panel.opensMaximized': 'always',
+		'workbench.activityBar.location': 'hidden',
 	}));
 
-test('ولا يُخفي الوضعُ ما لم يظهر بديلُه بعد: شريطُ النشاط وشريطُ الحالة ومركزُ الأوامر [T362]', () => {
-	const hiding = Object.keys(PHONE_DEFAULTS).filter(k => /^(workbench\.activityBar\.|workbench\.statusBar\.|window\.commandCenter)/.test(k));
-	assert.deepEqual(hiding, [], 'مفتاحٌ يخفي جزءًا قبل التنقّل السفليّ');
+test('ولا يُخفي الوضعُ ما لم يظهر بديلُه بعد: شريطُ الحالة ومركزُ الأوامر [T362]، وشريطُ النشاط يُخفى وحدَه لأنّ التنقّلَ السفليّ بديلُه [T399]', () => {
+	const hiding = Object.keys(PHONE_DEFAULTS).filter(k => /^(workbench\.statusBar\.|window\.commandCenter)/.test(k));
+	assert.deepEqual(hiding, [], 'مفتاحٌ يخفي جزءًا قبل بديله');
+	const activity = Object.entries(PHONE_DEFAULTS).filter(([k]) => /^workbench\.activityBar\./.test(k));
+	assert.deepEqual(activity, [['workbench.activityBar.location', 'hidden']], 'شريطُ النشاط يُغيَّر بغير إخفائه للتنقّل السفليّ');
 });
 
 test('ومصدرُها في صفحة الإعدادات «وضع الهاتف»', () => {

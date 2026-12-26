@@ -1,0 +1,84 @@
+/* التنقّلُ السفليّ على الهاتف [T399]. يستورده mihrabPhoneNav.ts، فلا يبلغ نسخةَ سطح المكتب.
+   المقاساتُ من النموذج المرئيّ: الشريطُ 60، والتسميةُ 12 تحت الأيقونة، والظاهرُ في حبّةٍ بلون التمييز. */
+
+.monaco-workbench > .mihrab-phone-nav {
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	z-index: 30; /* كصفّ المفاتيح: فوق لوحات المنضدة، ودون القوائم ولوحة الأوامر */
+	display: flex;
+	height: 60px;
+	padding: 0 2px;
+	background: var(--vscode-sideBar-background, var(--vscode-editor-background));
+	border-top: 1px solid var(--vscode-widget-border, var(--vscode-contrastBorder, transparent));
+	-webkit-user-select: none;
+	user-select: none;
+	-webkit-touch-callout: none;
+}
+
+.mihrab-phone-nav > button,
+.mihrab-phone-nav > .slot {
+	flex: 1 1 0;
+	min-width: 48px; /* هدفُ لمسٍ 48 على الأقلّ */
+}
+
+.mihrab-phone-nav > button {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 1px;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--vscode-descriptionForeground);
+	font: inherit;
+	font-size: 12px;
+	line-height: 1.4;
+	-webkit-tap-highlight-color: transparent;
+}
+
+.mihrab-phone-nav .icon {
+	display: grid;
+	place-items: center;
+	height: 28px;
+	padding: 0 14px;
+	border-radius: 14px;
+}
+
+.mihrab-phone-nav .icon .codicon {
+	font-size: 22px;
+	color: inherit;
+}
+
+.mihrab-phone-nav > button.on {
+	color: var(--vscode-foreground);
+	font-weight: 600;
+}
+
+.mihrab-phone-nav > button.on .icon {
+	background: color-mix(in srgb, var(--vscode-focusBorder) 30%, transparent);
+}
+
+/* الأوامرُ في الوسط بقوس محراب، وقنديلُه بلون المؤشّر، وتسميتُها أوضحُ من جيرانها وإن لم تكن ظاهرة. */
+.mihrab-phone-nav > button.cmd {
+	color: var(--vscode-foreground);
+}
+
+.mihrab-phone-nav > button.cmd .icon {
+	width: 44px;
+	padding: 0;
+	color: var(--vscode-focusBorder);
+}
+
+/* القوسُ أطولُ من الحبّة عمدًا، كما في النموذج: يعلو على جيرانه فيصير علامةَ الشريط. */
+.mihrab-phone-nav > button.cmd svg {
+	width: 26px;
+	height: 33px;
+}
+
+.mihrab-phone-nav > button.cmd .lamp {
+	fill: var(--vscode-editorCursor-foreground, currentColor);
+	stroke: none;
+}

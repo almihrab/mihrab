@@ -870,6 +870,16 @@
     "why": "[T394] القناةُ غائبةٌ عن الحزمة بلا إنذار."
   },
   {
+    "id": "t399-l2-no-nav-count",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "        got = text.count(_NAV_ID)\n        assert got == want, f\"التنقّلُ السفليّ في {os.path.basename(path)} ×{got} لا ×{want} [T399]\"\n",
+    "new": "",
+    "expect": "«بلا التنقّل السفليّ»",
+    "why": "[T399] حزمةٌ بلا التنقّل أو بتنقّلين تمرّ في L2."
+  },
+  {
     "id": "t417-l2-any-count",
     "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
     "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",

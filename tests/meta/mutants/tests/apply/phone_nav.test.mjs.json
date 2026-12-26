@@ -1,0 +1,112 @@
+[
+  {
+    "id": "t399-active-any-sidebar",
+    "guardFile": "tests/apply/phone_nav.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_nav.test.mjs",
+    "file": "patches/core/mihrabNav.ts",
+    "old": "items.find(i => i?.view && i.view === state.sidebar)?.id",
+    "new": "items.find(i => i?.view)?.id",
+    "expect": "الظاهرة",
+    "why": "[T399] الملفّاتُ تُعلَّم ظاهرةً أيًّا كان المفتوح."
+  },
+  {
+    "id": "t399-active-panel-under-sidebar",
+    "guardFile": "tests/apply/phone_nav.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_nav.test.mjs",
+    "file": "patches/core/mihrabNav.ts",
+    "old": "state.panel && !state.sidebar ?",
+    "new": "state.panel ?",
+    "expect": "الطرفيّةُ تحت شريطٍ جانبيٍّ لا تُعلَّم",
+    "why": "[T399] تُعلَّم الطرفيّةُ ظاهرةً وهي تحت شريط التصحيح."
+  },
+  {
+    "id": "t399-changes-wrong-command",
+    "guardFile": "tests/apply/phone_nav.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_nav.test.mjs",
+    "file": "patches/core/mihrabNav.ts",
+    "old": "icon: 'source-control', command: 'workbench.view.scm'",
+    "new": "icon: 'source-control', command: 'workbench.scm.action.focusNextInput'",
+    "expect": "الأمرُ لا يفتح الوجهةَ",
+    "why": "[T399] اللمسةُ لا تُظهر الوجهةَ التي يُعلَّم بها الزرّ."
+  },
+  {
+    "id": "t399-commands-off-centre",
+    "guardFile": "tests/apply/phone_nav.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_nav.test.mjs",
+    "file": "patches/core/mihrabNav.ts",
+    "old": "return app ? [FILES, SEARCH, COMMANDS, TERMINAL, CHANGES]",
+    "new": "return app ? [FILES, COMMANDS, SEARCH, TERMINAL, CHANGES]",
+    "expect": "خمسُ وجهاتٍ من اليمين",
+    "why": "[T399] قوسُ الأوامر يترك الوسطَ فيتبدّل موضعُ الوجهات بين التطبيق والمتصفّح."
+  },
+  {
+    "id": "t399-height-js",
+    "guardFile": "tests/apply/phone_nav.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_nav.test.mjs",
+    "file": "patches/core/mihrabNav.ts",
+    "old": "export const NAV_HEIGHT = 60;",
+    "new": "export const NAV_HEIGHT = 56;",
+    "expect": "مكانُ الشريط",
+    "why": "[T399] المحجوزُ أقصرُ من الشريط فيغطّي آخرَ سطر."
+  },
+  {
+    "id": "t399-terminal-closes-under-sidebar",
+    "guardFile": "tests/apply/phone_nav.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_nav.test.mjs",
+    "file": "patches/core/mihrabNav.ts",
+    "old": "if (item.panel && state.panel && !state.sidebar) {",
+    "new": "if (item.panel && state.panel) {",
+    "expect": "تحت الشريط فتُظهَر",
+    "why": "[T399] لمسُ الطرفيّة والشريطُ فوقها يُغلقها ولا يراها المستخدم."
+  },
+  {
+    "id": "t399-web-slot-dropped",
+    "guardFile": "tests/apply/phone_nav.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_nav.test.mjs",
+    "file": "patches/core/mihrabNav.ts",
+    "old": "[FILES, SEARCH, COMMANDS, EXTENSIONS, undefined]",
+    "new": "[FILES, SEARCH, COMMANDS, EXTENSIONS]",
+    "expect": "خمسُ وجهاتٍ من اليمين",
+    "why": "[T399] بلا موضع الإعدادات الفارغ تتّسع الأربعُ وينتقل القوسُ عن الوسط."
+  },
+  {
+    "id": "t399-bar-sum",
+    "guardFile": "tests/apply/phone_nav.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_nav.test.mjs",
+    "file": "patches/core/mihrabPhoneBar.ts",
+    "old": "return Math.max(0, ...reserved.values());",
+    "new": "return [...reserved.values()].reduce((a, b) => a + b, 0);",
+    "expect": "مجموعٌ لا الأطول",
+    "why": "[T399] الشريطان يتبادلان الموضعَ نفسه، فجمعُهما يحجز فراغًا فوق صفّ المفاتيح."
+  },
+  {
+    "id": "t399-arch-shrunk",
+    "guardFile": "tests/apply/phone_nav.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_nav.test.mjs",
+    "file": "patches/core/mihrabPhoneNav.css",
+    "old": "\twidth: 26px;\n\theight: 33px;",
+    "new": "\twidth: 22px;\n\theight: 28px;",
+    "expect": "القوسُ بحجم أيقونةٍ عاديّة",
+    "why": "[T399] قوسُ الأوامر بحجم جيرانه فيضيع وسطُ الشريط."
+  },
+  {
+    "id": "t399-height-css",
+    "guardFile": "tests/apply/phone_nav.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_nav.test.mjs",
+    "file": "patches/core/mihrabPhoneNav.css",
+    "old": "\tdisplay: flex;\n\theight: 60px;",
+    "new": "\tdisplay: flex;\n\theight: 64px;",
+    "expect": "بغير ارتفاعه",
+    "why": "[T399] الشريطُ أطولُ من المحجوز فيغطّي آخرَ سطر."
+  },
+  {
+    "id": "t399-items-unequal",
+    "guardFile": "tests/apply/phone_nav.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_nav.test.mjs",
+    "file": "patches/core/mihrabPhoneNav.css",
+    "old": "\tflex: 1 1 0;\n\tmin-width: 48px;",
+    "new": "\tflex: 1 1 auto;\n\tmin-width: 48px;",
+    "expect": "غيرُ متساوية",
+    "why": "[T399] تتّسع الوجهةُ بطول اسمها فلا يبقى القوسُ في الوسط."
+  }
+]
