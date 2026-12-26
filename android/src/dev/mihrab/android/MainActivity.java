@@ -19,7 +19,8 @@ import android.window.SystemOnBackInvokedCallbacks;
 public class MainActivity extends Activity {
     private final Handler ui = new Handler(Looper.getMainLooper());
     private FrameLayout root; private LinearLayout wait; private ProgressBar spinner; private TextView text; private Button retry;
-    private WebView web; private Shell shell; private boolean asked, up; private long loading, patience = 15000;
+    private WebView web; private Shell shell; private boolean asked, up, stuck; private long loading, patience = 15000;
+    private static final String STUCK = "لم يظهر المحرر. أعد المحاولة، فإن تكرر ذلك فحدّث تطبيق Android System WebView من متجر التطبيقات.";
     private static final int FILES = 3; // beside Shell.EXPORT
     private ValueCallback<Uri[]> files;
     /** The server the page was opened on, by its token; and where to open it again. */
@@ -42,7 +43,7 @@ public class MainActivity extends Activity {
         text = new TextView(this); text.setTextColor(0xffd7e4e0); text.setTextSize(18); text.setGravity(Gravity.CENTER); text.setTextDirection(View.TEXT_DIRECTION_RTL);
         text.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         spinner = new ProgressBar(this);
-        retry = new Button(this); retry.setText("أعد المحاولة"); retry.setOnClickListener(v -> start());
+        retry = new Button(this); retry.setText("أعد المحاولة"); retry.setOnClickListener(v -> { if (stuck) { shown = null; patience = 30000; } start(); });
         retry.setBackgroundTintList(ColorStateList.valueOf(0xff31a796)); retry.setTextColor(0xff062420); // The dark theme's button colours.
         int gap = Math.round(24 * getResources().getDisplayMetrics().density);
         wait = new LinearLayout(this); wait.setOrientation(LinearLayout.VERTICAL); wait.setGravity(Gravity.CENTER); wait.setPadding(gap, gap, gap, gap);
@@ -65,26 +66,35 @@ public class MainActivity extends Activity {
         String token = ServerService.token;
         if (ServerService.ready && !token.equals(shown)) { shown = token; open(); }
         if (failed || !up) wait.setVisibility(View.VISIBLE);
-        if (!ServerService.status.contentEquals(text.getText())) text.setText(ServerService.status);
-        spinner.setVisibility(failed ? View.GONE : View.VISIBLE); retry.setVisibility(failed ? View.VISIBLE : View.GONE);
+        // A screen reader hears the wait, not the page behind it.
+        if (web != null) web.setImportantForAccessibility(failed || !up ? View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS : View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
+        boolean ask = failed || stuck; String say = stuck && !failed ? STUCK : ServerService.status;
+        if (!say.contentEquals(text.getText())) text.setText(say);
+        spinner.setVisibility(ask ? View.GONE : View.VISIBLE); retry.setVisibility(ask ? View.VISIBLE : View.GONE);
         if (!failed) ui.postDelayed(this::watch, up ? 1000 : 200);
         if (!failed && web != null && !up) look(web);
     }
 
-    /** The wait ends when the editor is there, not when its page is: a page may finish and its editor never start. Then the page is opened again. A page that is still loading is left alone: the first time takes long on a slow phone. */
+    /** The wait ends when the editor is there, not when its page is: a page may finish and its editor never start. Then the page is opened again, once; after that the user is told, and a page that is only slow may still end the wait. A page that is still loading is left alone: the first time takes long on a slow phone. */
     private void look(WebView page) {
         page.evaluateJavascript("document.querySelector('.monaco-workbench')?'up':document.readyState", state -> {
             if (page != web || up || ServerService.failed) return; // The reason and the retry button stay.
             if (!"\"up\"".equals(state)) {
                 if (!"\"complete\"".equals(state)) loading = SystemClock.uptimeMillis();
-                else if (SystemClock.uptimeMillis() - loading > patience) { patience *= 2; shown = null; }
+                else if (!stuck && SystemClock.uptimeMillis() - loading > patience) { if (patience > 15000) stuck = true; else shown = null; patience *= 2; }
                 return;
             }
-            up = true; patience = 15000; wait.setVisibility(View.GONE);
-            // Asked over the editor, not over the wait; without it the server works and its notification is hidden.
-            if (!asked && Build.VERSION.SDK_INT >= 33) requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1);
-            asked = true;
+            // In the page is not yet on the screen: a slow phone shows neither the wait nor the editor in between.
+            page.postVisualStateCallback(0, new WebView.VisualStateCallback() { @Override public void onComplete(long id) { drawn(page); } });
         });
+    }
+
+    private void drawn(WebView page) {
+        if (page != web || up || ServerService.failed) return;
+        up = true; stuck = false; patience = 15000; wait.setVisibility(View.GONE);
+        // Asked over the editor, not over the wait; without it the server works and its notification is hidden.
+        if (!asked && Build.VERSION.SDK_INT >= 33) requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1);
+        asked = true;
     }
 
     private static String base() { return "http://127.0.0.1:" + ServerService.PORT + "/"; }
@@ -95,12 +105,12 @@ public class MainActivity extends Activity {
         String at = web.getUrl();
         if (at != null && at.startsWith(base())) address = at.replaceAll("&tkn=[^&]*$", "");
         chosen(null);
-        shell.pageEnded(); root.removeView(web); web.destroy(); shell = null; web = null; up = false;
+        shell.pageEnded(); root.removeView(web); web.destroy(); shell = null; web = null; up = stuck = false;
     }
 
     // Out of sight nothing is opened again: the system may have taken the page to give its memory to another app.
-    @Override protected void onStart() { super.onStart(); loading = SystemClock.uptimeMillis(); watch(); }
-    @Override protected void onStop() { ui.removeCallbacksAndMessages(null); super.onStop(); }
+    @Override protected void onStart() { super.onStart(); loading = SystemClock.uptimeMillis(); if (shell != null) shell.setVisible(true); watch(); }
+    @Override protected void onStop() { ui.removeCallbacksAndMessages(null); if (shell != null) shell.setVisible(false); super.onStop(); }
     // The notification that was posted before the permission is not shown by itself.
     @Override public void onRequestPermissionsResult(int code, String[] names, int[] results) { start(); }
 

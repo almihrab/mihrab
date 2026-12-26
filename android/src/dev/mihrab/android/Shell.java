@@ -26,12 +26,13 @@ import org.json.JSONObject;
  * A message port reaches the main page only; a JavaScript interface would be visible to every frame, extension pages included.
  */
 final class Shell {
-    private static final int RETRY_MS = 250;
+    private static final int RETRY_MS = 250, LATER_MS = 5000, MINUTE = 60000 / RETRY_MS;
     static final int EXPORT = 2;
     private final Activity activity; private final WebView web; private final Uri origin;
     private final Handler ui = new Handler(Looper.getMainLooper());
-    private WebMessagePort port; private boolean ready, keyboard, any; private int page; private float fontScale;
+    private WebMessagePort port; private boolean loaded, visible = true, ready, keyboard, any; private int page, greetings; private float fontScale;
     private static JSONObject export; // waits for the user to choose where; the system may take the page meanwhile, and the copy is still wanted
+    private final Runnable greeting = this::greet;
     private Object callback; // OnBackInvokedCallback, absent before Android 13
 
     Shell(Activity activity, WebView web, String origin) {
@@ -40,13 +41,16 @@ final class Shell {
     }
 
     /** Another page is loading, or the window closes this one: its port goes with it, and Back is the system's again. */
-    void pageEnded() { page++; ready = false; port = null; setAny(false); }
+    void pageEnded() { page++; loaded = ready = false; port = null; setAny(false); }
 
-    /** The page listens once the workbench runs, some time after it has loaded; the greeting is repeated until it answers, however long that takes, or until the page goes. */
-    void pageFinished() { greet(page); }
+    /** The page listens once the workbench runs, some time after it has loaded; the greeting is repeated until it answers, however long that takes, or until the page goes. A page that takes itself for a computer never answers: after a minute it is asked seldom, and never while out of sight. */
+    void pageFinished() { loaded = true; greetings = 0; greet(); }
+    void setVisible(boolean now) { visible = now; greet(); }
 
-    private void greet(int forPage) {
-        if (ready || forPage != page) return;
+    private void greet() {
+        ui.removeCallbacks(greeting);
+        if (!loaded || !visible || ready) return;
+        final int forPage = page;
         if (port != null) port.close();
         WebMessagePort[] pair = web.createWebMessageChannel();
         port = pair[0];
@@ -54,7 +58,7 @@ final class Shell {
             @Override public void onMessage(WebMessagePort p, WebMessage m) { if (forPage == page) receive(m.getData()); }
         });
         web.postWebMessage(new WebMessage("mihrab-shell", new WebMessagePort[]{pair[1]}), origin);
-        ui.postDelayed(() -> greet(forPage), RETRY_MS);
+        ui.postDelayed(greeting, ++greetings < MINUTE ? RETRY_MS : LATER_MS);
     }
 
     private void receive(String data) {

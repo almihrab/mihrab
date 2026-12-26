@@ -250,20 +250,28 @@ listening = re.search(r'if \(l\.equals\("Extension host agent listening on " \+ 
 report(listening and service.count("setReady(true)") == 1 and not re.search(r"\bready = true", service) and "HttpURLConnection" not in service,
        "الصفحةُ لا تُفتح برمزها إلّا بعد أن يقول خادمُنا إنّه يستمع: المنفذُ قد يسبقه إليه تطبيقٌ آخر")
 report(re.findall(r'exec\("/system/bin/rm", "-rf", (.+?)\);', service) == ['root + "/mihrab", root + "/usr"'] and service.count('"-rf"') == 1, "التحديثُ يمحو ملفّاتِ التطبيق وحدَها، لا المشاريع")
-report('retry.setOnClickListener(v -> start());' in activity and "if (failed) { status = STARTING; failed = false; }" in service
+report('retry.setOnClickListener(v -> { if (stuck) { shown = null; patience = 30000; } start(); });' in activity and "if (failed) { status = STARTING; failed = false; }" in service
        and re.search(r"private void start\(\) \{ ServerService\.start\(this\); watch\(\); \}", activity), "من فشل عنده الخادمُ يعيد المحاولةَ فتبدأ من جديد")
 report("@Override protected void onDestroy() { ui.removeCallbacksAndMessages(null); closePage(); super.onDestroy(); }" in activity
        and re.search(r"onRenderProcessGone\([^)]*\) \{\s*if \(v == web\) \{ closePage\(\); shown = null; \}\s*return true;", activity),
        "النافذةُ إن أُغلقت أُغلقت صفحتُها، والصفحةُ إن أسقطها النظامُ لا تُسقط التطبيق")
 report("if (!failed) ui.postDelayed(this::watch, up ? 1000 : 200);" in activity, "النافذةُ تتابع الخادمَ والمحرّرُ ظاهر: من سقط خادمُه عاد وحدَه")
 report("onPageFinished(WebView v, String u) { page.pageFinished(); }" in activity and '''"document.querySelector('.monaco-workbench')?'up':document.readyState", state''' in activity and activity.count("wait.setVisibility(View.GONE)") == 1 and "if (failed || !up) wait.setVisibility(View.VISIBLE);" in activity
-       and "web = null; up = false;" in activity and re.search(r'\.monaco-workbench.*?if \(page != web \|\| up \|\| ServerService\.failed\) return;[^\n]*\s*if \(!"\\"up\\""\.equals\(state\)\) \{.*?up = true; patience = 15000; wait\.setVisibility\(View\.GONE\);', activity, re.S),
+       and "web = null; up = stuck = false;" in activity and re.search(r'\.monaco-workbench.*?if \(page != web \|\| up \|\| ServerService\.failed\) return;[^\n]*\s*if \(!"\\"up\\""\.equals\(state\)\) \{.*?return;\s*\}[^\n]*\n[^\n]*\n\s*page\.postVisualStateCallback\(', activity, re.S),
        "شاشةُ الانتظار تذهب حين يظهر المحرّر، لا حين تنتهي صفحتُه: قد تنتهي ولا يبدأ")
-report(re.search(r"if \(!failed && web != null && !up\) look\(web\);", activity) and "|| up || ServerService.failed) return;" in activity,
+report(re.search(r"new WebView\.VisualStateCallback\(\) \{ @Override public void onComplete\(long id\) \{ drawn\(page\); \} \}\);", activity)
+       and re.search(r"void drawn\(WebView page\) \{\s*if \(page != web \|\| up \|\| ServerService\.failed\) return;\s*up = true; stuck = false; patience = 15000; wait\.setVisibility\(View\.GONE\);", activity),
+       "وتذهب حين يُرسم المحرّرُ لا حين يوجد في الصفحة: بينهما لحظةٌ داكنةٌ لا انتظارَ فيها ولا محرّر")
+report("boolean ask = failed || stuck; String say = stuck && !failed ? STUCK : ServerService.status;" in activity and "if (!say.contentEquals(text.getText())) text.setText(say);" in activity
+       and "spinner.setVisibility(ask ? View.GONE : View.VISIBLE); retry.setVisibility(ask ? View.VISIBLE : View.GONE);" in activity,
+       "محرّرٌ لم يظهر بعد محاولتين: يُقال ما يُفعل ومعه زرُّ «أعد المحاولة»، لا دائرةٌ بلا نهاية")
+report("if (web != null) web.setImportantForAccessibility(failed || !up ? View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS : View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);" in activity,
+       "قارئُ الشاشة يسمع شاشةَ الانتظار لا الصفحةَ خلفها، ويسمع المحرّرَ حين يظهر")
+report(re.search(r"if \(!failed && web != null && !up\) look\(web\);", activity) and activity.count("|| up || ServerService.failed) return;") == 2,
        "خادمٌ وقف نهائيًّا يبقى سببُه وزرُّ «أعد المحاولة»، ولو ظهر المحرّرُ بعده")
-report("if (!failed && web != null && !up) look(web);" in activity and "else if (SystemClock.uptimeMillis() - loading > patience) { patience *= 2; shown = null; }" in activity
-       and "web.requestFocus(); loading = SystemClock.uptimeMillis();" in activity and "private long loading, patience = 15000;" in activity
-       and "super.onStart(); loading = SystemClock.uptimeMillis(); watch();" in activity, "صفحةٌ لم يبدأ محرّرُها تُفتح من جديد، وتطول المهلةُ كلَّ مرّة")
+report("if (!failed && web != null && !up) look(web);" in activity and "else if (!stuck && SystemClock.uptimeMillis() - loading > patience) { if (patience > 15000) stuck = true; else shown = null; patience *= 2; }" in activity
+       and "web.requestFocus(); loading = SystemClock.uptimeMillis();" in activity and "private boolean asked, up, stuck; private long loading, patience = 15000;" in activity
+       and re.search(r"super\.onStart\(\); loading = SystemClock\.uptimeMillis\(\);[^\n]* watch\(\); \}", activity), "صفحةٌ لم يبدأ محرّرُها تُفتح من جديد، وتطول المهلةُ كلَّ مرّة")
 report('if (!"\\"complete\\"".equals(state)) loading = SystemClock.uptimeMillis();' in activity, "وما دامت تُحمَّل فلا تُقاطَع: أوّلُ فتحٍ على هاتفٍ بطيءٍ يطول")
 report('.appendQueryParameter("tkn", ServerService.token)' in activity and re.search(r"if \(!r\.isForMainFrame\(\) \|\| u\.startsWith\(base\(\)\)\) return false;", activity),
        "النافذةُ تفتح الخادمَ برمزه، وما عداه يُفتح في متصفّح الهاتف")
@@ -300,9 +308,13 @@ report(all(n in activity for n in ("shell.setKeyboard(in.isVisible(WindowInsets.
                                    "if (shell != null) shell.setFontScale(c.fontScale);")), "التطبيقُ يخبر الصفحةَ بلوحة المفاتيح وخطّ النظام")
 report("onPageStarted(WebView v, String u, Bitmap icon) { page.pageEnded(); }" in activity and re.search(r"onPageFinished\([^)]*\) \{[^}]*page\.pageFinished\(\);", activity)
        and 'case "ready": ready = true; sendState(); break;' in shell, "التطبيقُ يحيّي كلَّ صفحةٍ حتّى تجيب، ثمّ يخبرها بالحال")
-report("        if (ready || forPage != page) return;" in shell and "ui.postDelayed(() -> greet(forPage), RETRY_MS);" in shell,
+report("        if (!loaded || !visible || ready) return;" in shell and "ui.postDelayed(greeting, ++greetings < MINUTE ? RETRY_MS : LATER_MS);" in shell
+       and "void pageFinished() { loaded = true; greetings = 0; greet(); }" in shell,
        "والتحيّةُ تُعاد حتّى تجيب الصفحةُ ولو طال: محرّرٌ يظهر متأخّرًا لا يبقى بلا قناة")
-report("void pageEnded() { page++; ready = false; port = null; setAny(false); }" in shell and "        shell.pageEnded(); root.removeView(web);" in activity,
+report("void setVisible(boolean now) { visible = now; greet(); }" in shell and "        ui.removeCallbacks(greeting);\n" in shell and "RETRY_MS = 250, LATER_MS = 5000, MINUTE = 60000 / RETRY_MS;" in shell
+       and "if (shell != null) shell.setVisible(true); watch(); }" in activity and "if (shell != null) shell.setVisible(false); super.onStop(); }" in activity,
+       "وصفحةٌ لا تجيب أبدًا (لوحيٌّ يعرف نفسَه حاسوبًا) تُسأل قليلًا بعد دقيقة، ولا تُسأل والتطبيقُ في الخلفيّة")
+report("void pageEnded() { page++; loaded = ready = false; port = null; setAny(false); }" in shell and "        shell.pageEnded(); root.removeView(web);" in activity,
        "صفحةٌ ذهبت تذهب معها قناتُها وتحيّتُها وحقُّها في زرّ الرجوع")
 report("if (shell == null || !shell.back()) moveTaskToBack(true);" in activity and "if (any) d.registerOnBackInvokedCallback(" in shell and "else d.unregisterOnBackInvokedCallback(" in shell,
        "الرجوعُ يغلق ما في الصفحة قبل أن يخرج، في إصدارات أندرويد كلّها")

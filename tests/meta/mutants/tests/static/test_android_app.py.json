@@ -444,8 +444,8 @@
     "guardFile": "tests/static/test_android_app.py",
     "guard": "python tests/static/test_android_app.py",
     "file": "android/src/dev/mihrab/android/MainActivity.java",
-    "old": "{ patience *= 2; shown = null; }",
-    "new": "{ patience *= 2; }",
+    "old": "{ if (patience > 15000) stuck = true; else shown = null; patience *= 2; }",
+    "new": "{ if (patience > 15000) stuck = true; patience *= 2; }",
     "expect": "تُفتح من جديد",
     "why": "[T393] صفحةٌ لم يبدأ محرّرُها تبقى كذلك إلى أن يُغلَق التطبيق."
   },
@@ -464,8 +464,8 @@
     "guardFile": "tests/static/test_android_app.py",
     "guard": "python tests/static/test_android_app.py",
     "file": "android/src/dev/mihrab/android/MainActivity.java",
-    "old": " || up || ServerService.failed) return;",
-    "new": " || up) return;",
+    "old": " || up || ServerService.failed) return; // The reason",
+    "new": " || up) return; // The reason",
     "expect": "يبقى سببُه وزرُّ",
     "why": "[T393] جوابُ الصفحة قد يصل بعد الفشل فيخفي الزرّ."
   },
@@ -524,9 +524,9 @@
     "guardFile": "tests/static/test_android_app.py",
     "guard": "python tests/static/test_android_app.py",
     "file": "android/src/dev/mihrab/android/MainActivity.java",
-    "old": "up = true; patience = 15000;",
-    "new": "up = true;",
-    "expect": "شاشةُ الانتظار تذهب حين يظهر المحرّر",
+    "old": "stuck = false; patience = 15000;",
+    "new": "stuck = false;",
+    "expect": "وتذهب حين يُرسم المحرّر",
     "why": "[T393] من تعثّر مرّةً ينتظر ضعفَ المدّة في المرّة التالية."
   },
   {
@@ -544,8 +544,8 @@
     "guardFile": "tests/static/test_android_app.py",
     "guard": "python tests/static/test_android_app.py",
     "file": "android/src/dev/mihrab/android/MainActivity.java",
-    "old": "loading = SystemClock.uptimeMillis(); watch();",
-    "new": "watch();",
+    "old": "super.onStart(); loading = SystemClock.uptimeMillis();",
+    "new": "super.onStart();",
     "expect": "تُفتح من جديد",
     "why": "[T393] من عاد إلى التطبيق بعد 15 ثانيةً والمحرّرُ لم يظهر تُعاد صفحتُه من أوّلها."
   },
@@ -554,8 +554,8 @@
     "guardFile": "tests/static/test_android_app.py",
     "guard": "python tests/static/test_android_app.py",
     "file": "android/src/dev/mihrab/android/MainActivity.java",
-    "old": "{ patience *= 2; shown = null; }",
-    "new": "{ shown = null; }",
+    "old": "{ if (patience > 15000) stuck = true; else shown = null; patience *= 2; }",
+    "new": "{ if (patience > 15000) stuck = true; else shown = null; }",
     "expect": "تُفتح من جديد",
     "why": "[T393] هاتفٌ بطيءٌ يُعاد فتحُ صفحته كلَّ 15 ثانيةً قبل أن يبدأ محرّرُها، بلا نهاية."
   },
@@ -688,6 +688,106 @@
     "new": "        root.removeView(web);",
     "expect": "صفحةٌ ذهبت",
     "why": "[T394] تحيّةُ الصفحة القديمة تستمرّ بعد هدمها."
+  },
+  {
+    "id": "t613-editor-silent",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/MainActivity.java",
+    "expect": "قارئُ الشاشة يسمع",
+    "old": ": View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);",
+    "new": ": View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);",
+    "why": "[T613] المحرّرُ ظهر، وقارئُ الشاشة لا يسمع منه شيئًا."
+  },
+  {
+    "id": "t613-greeting-not-resumed",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/MainActivity.java",
+    "old": "if (shell != null) shell.setVisible(true); ",
+    "new": "",
+    "expect": "في الخلفيّة",
+    "why": "[T613] من خرج قبل أن يظهر المحرّرُ عاد إليه بلا قناة."
+  },
+  {
+    "id": "t613-greets-in-background",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/MainActivity.java",
+    "old": "if (shell != null) shell.setVisible(false); ",
+    "new": "",
+    "expect": "في الخلفيّة",
+    "why": "[T613] التحيّةُ توقظ الهاتفَ والشاشةُ مطفأة."
+  },
+  {
+    "id": "t613-hidden-undrawn",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/MainActivity.java",
+    "old": "page.postVisualStateCallback(0, new WebView.VisualStateCallback() { @Override public void onComplete(long id) { drawn(page); } });",
+    "new": "drawn(page);",
+    "expect": "حين يُرسم",
+    "why": "[T613] شاشةٌ داكنةٌ بين شاشة الانتظار والمحرّر."
+  },
+  {
+    "id": "t613-longer-each-retry",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/MainActivity.java",
+    "old": "{ shown = null; patience = 30000; }",
+    "new": "{ shown = null; }",
+    "expect": "يعيد المحاولةَ",
+    "why": "[T613] من يعيد مرارًا ينتظر دقيقةً ثمّ اثنتين ثمّ أربعًا قبل أن يُقال له شيء."
+  },
+  {
+    "id": "t613-never-stuck",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/MainActivity.java",
+    "old": "if (patience > 15000) stuck = true; else shown = null;",
+    "new": "shown = null;",
+    "expect": "تُفتح من جديد",
+    "why": "[T613] الصفحةُ تُفتح وتُفتح، ولا يُقال شيء."
+  },
+  {
+    "id": "t613-old-page-ends-wait",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/MainActivity.java",
+    "old": "if (page != web || up || ServerService.failed) return;\n        up = true;",
+    "new": "if (up || ServerService.failed) return;\n        up = true;",
+    "expect": "حين يُرسم",
+    "why": "[T613] صفحةٌ أُغلقت تُذهب شاشةَ الانتظار عن التي بعدها."
+  },
+  {
+    "id": "t613-reader-hears-behind",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/MainActivity.java",
+    "expect": "قارئُ الشاشة يسمع",
+    "old": "View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS :",
+    "new": "View.IMPORTANT_FOR_ACCESSIBILITY_AUTO :",
+    "why": "[T613] خلف الانتظار صفحةُ خطأٍ إنجليزيّة، ويقرؤها قارئُ الشاشة قبل السبب والزرّ."
+  },
+  {
+    "id": "t613-retry-does-nothing",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/MainActivity.java",
+    "old": "if (stuck) { shown = null; patience = 30000; } start();",
+    "new": "start();",
+    "expect": "يعيد المحاولة",
+    "why": "[T613] «أعد المحاولة» لا تفتح الصفحةَ من جديد: الخادمُ يعمل، والصفحةُ هي هي."
+  },
+  {
+    "id": "t613-stuck-not-said",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/MainActivity.java",
+    "old": "ask = failed || stuck;",
+    "new": "ask = failed;",
+    "expect": "بعد محاولتين",
+    "why": "[T613] دائرةُ انتظارٍ بلا نهاية: محرّرٌ لا يظهر أبدًا في WebView قديم، ولا سببَ يُقال."
   },
   {
     "id": "android-program-not-linked",
@@ -874,8 +974,8 @@
     "guardFile": "tests/static/test_android_app.py",
     "guard": "python tests/static/test_android_app.py",
     "file": "android/src/dev/mihrab/android/Shell.java",
-    "old": "if (ready || forPage != page) return;",
-    "new": "if (ready || forPage != page || SystemClock.uptimeMillis() > 60000) return;",
+    "old": "if (!loaded || !visible || ready) return;",
+    "new": "if (!loaded || !visible || ready || greetings > MINUTE) return;",
     "expect": "التحيّةُ تُعاد",
     "why": "[T394] محرّرٌ يظهر بعد دقيقةٍ يعمل بلا زرّ رجوع."
   },
@@ -884,7 +984,7 @@
     "guardFile": "tests/static/test_android_app.py",
     "guard": "python tests/static/test_android_app.py",
     "file": "android/src/dev/mihrab/android/Shell.java",
-    "old": "        ui.postDelayed(() -> greet(forPage), RETRY_MS);\n",
+    "old": "        ui.postDelayed(greeting, ++greetings < MINUTE ? RETRY_MS : LATER_MS);\n",
     "new": "",
     "expect": "التحيّةُ تُعاد",
     "why": "[T394] الصفحةُ لا تسمع إلّا بعد أن تبدأ المنضدة: تحيّةٌ واحدةٌ تضيع."
@@ -894,8 +994,8 @@
     "guardFile": "tests/static/test_android_app.py",
     "guard": "python tests/static/test_android_app.py",
     "file": "android/src/dev/mihrab/android/Shell.java",
-    "old": "{ page++; ready = false;",
-    "new": "{ ready = false;",
+    "old": "{ page++; loaded = ready = false;",
+    "new": "{ loaded = ready = false;",
     "expect": "صفحةٌ ذهبت",
     "why": "[T394] تحيّةُ صفحةٍ أُغلقت تبلغها بعد إغلاقها."
   },
@@ -928,6 +1028,26 @@
     "new": "getItemAt(0).coerceToText(activity)",
     "expect": "ونصًّا لا ملفًّا",
     "why": "[T398] محتوى ملفٍّ نُسخ في تطبيقٍ آخر يُقرأ ويُلصق."
+  },
+  {
+    "id": "t613-greetings-pile-up",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/Shell.java",
+    "old": "        ui.removeCallbacks(greeting);\n",
+    "new": "",
+    "expect": "في الخلفيّة",
+    "why": "[T613] كلُّ عودةٍ تزيد تحيّةً تتكرّر مع التي قبلها."
+  },
+  {
+    "id": "t613-greets-fast-forever",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/Shell.java",
+    "old": "++greetings < MINUTE ? RETRY_MS : LATER_MS",
+    "new": "RETRY_MS",
+    "expect": "التحيّةُ تُعاد",
+    "why": "[T613] لوحيٌّ يعرف نفسَه حاسوبًا تُنشأ له أربعُ قنواتٍ كلَّ ثانية."
   },
   {
     "id": "android-smoke-online",
