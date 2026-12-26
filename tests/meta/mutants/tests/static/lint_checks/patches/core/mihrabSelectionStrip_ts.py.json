@@ -170,6 +170,16 @@
     "why": "[T398] فأرةٌ موصولةٌ تسحب فيُحدَّد غيرُ ما سُحب."
   },
   {
+    "id": "t398-names-not-read",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSelectionStrip_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSelectionStrip_ts",
+    "file": "patches/core/mihrabSelectionStrip.ts",
+    "old": ", 'aria-label': button.name }",
+    "new": " }",
+    "expect": "يقرأ قارئُ الشاشة",
+    "why": "[T398] «سطر» بلا فعل."
+  },
+  {
     "id": "t398-never-shown",
     "guardFile": "tests/static/lint_checks/patches/core/mihrabSelectionStrip_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSelectionStrip_ts",
@@ -178,6 +188,16 @@
     "new": "",
     "expect": "لا يُرسم",
     "why": "[T398] لا شريطَ أبدًا."
+  },
+  {
+    "id": "t398-never-updated",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSelectionStrip_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSelectionStrip_ts",
+    "file": "patches/core/mihrabSelectionStrip.ts",
+    "old": "{ this.frame.value = scheduleAtNextAnimationFrame(mainWindow, () => this.update()); }",
+    "new": "{ }",
+    "expect": "لا يُعاد حسابُه",
+    "why": "[T398] الشريطُ لا يتبع الكتابةَ ولا الصفَّ الثاني."
   },
   {
     "id": "t398-peek-under",

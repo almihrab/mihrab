@@ -91,7 +91,7 @@ test('خارجَ الوضع لا يمسّ السجلَّ', () => {
 	assert.equal(registry.events, 0);
 });
 
-test('الافتراضاتُ المعتمدة وحدَها: خطُّ المحرّر 13 والطرفيّةُ بحجمه، وشاشةُ المحرّر [T362]، وشريطُ النشاط مخفيٌّ للتنقّل السفليّ [T399]', () =>
+test('الافتراضاتُ المعتمدة وحدَها: خطُّ المحرّر 13 والطرفيّةُ بحجمه، وشاشةُ المحرّر [T362]، وشريطُ النشاط مخفيٌّ للتنقّل السفليّ [T399]، وآخرُ سطرٍ وسطرُ المؤشّر فوق زرّ التشغيل [T365]', () =>
 	assert.deepEqual(PHONE_DEFAULTS, {
 		'editor.fontSize': 13, 'terminal.integrated.fontSize': 13,
 		'editor.wordWrap': 'on', 'editor.wrappingIndent': 'indent', 'workbench.editor.showTabs': 'single', 'editor.glyphMargin': false, 'editor.folding': false,
@@ -99,6 +99,7 @@ test('الافتراضاتُ المعتمدة وحدَها: خطُّ المحر�
 		'workbench.layoutControl.enabled': false,
 		'workbench.editor.useModal': 'off', 'extensions.allowOpenInModalEditor': false, 'workbench.panel.opensMaximized': 'always',
 		'workbench.activityBar.location': 'hidden',
+		'editor.padding.bottom': 80, 'editor.cursorSurroundingLines': 3,
 	}));
 
 test('ولا يُخفي الوضعُ ما لم يظهر بديلُه بعد: شريطُ الحالة ومركزُ الأوامر [T362]، وشريطُ النشاط يُخفى وحدَه لأنّ التنقّلَ السفليّ بديلُه [T399]', () => {

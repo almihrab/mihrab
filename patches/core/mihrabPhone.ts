@@ -32,6 +32,9 @@ export const PHONE_DEFAULTS: Readonly<Record<string, unknown>> = {
 	'editor.glyphMargin': false,
 	'editor.folding': false,
 	'editor.minimap.enabled': false,
+	// زرُّ التشغيل [T365] فوق ركن المحرّر: آخرُ سطرٍ يُسحب إلى ما فوقه، وسطرُ المؤشّر لا ينزل تحته لمن يكتب.
+	'editor.padding.bottom': 80,
+	'editor.cursorSurroundingLines': 3,
 	// وأزرارُ التخطيط الأربعة في شريط العنوان لا مكانَ لها على الهاتف.
 	// ويبقى شريطُ الحالة ومركزُ الأوامر: لا يُحذف شيءٌ قبل أن يظهر بديلُه. وشريطُ النشاط يحلّ محلَّه التنقّلُ السفليّ [T399].
 	'workbench.layoutControl.enabled': false,

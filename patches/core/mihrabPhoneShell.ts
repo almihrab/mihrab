@@ -54,6 +54,8 @@ export interface IMihrabShellService {
 	readonly onDidConnect: Event<void>;
 	/** أُجيب ضغطٌ مطوّلٌ على النصّ: رفعُ الإصبع بعده لا يفتح لوحةَ المفاتيح. */
 	held(): void;
+	/** زرٌّ يُلمس ليُكتب بعده: يؤذن للوحة المفاتيح أن تُفتح لما سيأخذ المؤشّر. */
+	type(): void;
 }
 
 export class MihrabShellService extends Disposable implements IMihrabShellService {
@@ -124,6 +126,11 @@ export class MihrabShellService extends Disposable implements IMihrabShellServic
 
 	held(): void {
 		this.touch = undefined;
+	}
+
+	type(): void {
+		this.intent.typing = true;
+		this.allowKeyboard(getActiveElement());
 	}
 
 	private send(message: object): void {

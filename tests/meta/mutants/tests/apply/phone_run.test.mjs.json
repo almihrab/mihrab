@@ -1,0 +1,102 @@
+[
+  {
+    "id": "t365-dash-is-option",
+    "guardFile": "tests/apply/phone_run.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_run.test.mjs",
+    "file": "patches/core/mihrabRun.ts",
+    "old": "relative.startsWith('-') ? `./${relative}` : relative",
+    "new": "relative",
+    "expect": "يُحسب خيارًا",
+    "why": "[T365] ملفٌّ يبدأ بشرطة."
+  },
+  {
+    "id": "t365-echo-in-strip",
+    "guardFile": "tests/apply/phone_run.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_run.test.mjs",
+    "file": "patches/core/mihrabRun.ts",
+    "old": "part.replace(/\\^C/g, '').trim()",
+    "new": "part.trim()",
+    "expect": "صدى Ctrl+C",
+    "why": "[T365] الشريطُ يقول ^C بدل آخر ما قاله البرنامج."
+  },
+  {
+    "id": "t365-first-tap-waits",
+    "guardFile": "tests/apply/phone_run.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_run.test.mjs",
+    "file": "patches/core/mihrabRun.ts",
+    "old": "this.meaning ? now : -Infinity",
+    "new": "now",
+    "expect": "أوّلُ لمسةٍ لا تنتظر",
+    "why": "[T365] أوّلُ لمسةٍ بلا أثر."
+  },
+  {
+    "id": "t365-interrupted-is-error",
+    "guardFile": "tests/apply/phone_run.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_run.test.mjs",
+    "file": "patches/core/mihrabRun.ts",
+    "old": " || exitCode === INTERRUPTED ?",
+    "new": " ?",
+    "expect": "لوحة المفاتيح إيقاف",
+    "why": "[T365] «توقف بخطأ» لمن أوقفه بيده."
+  },
+  {
+    "id": "t365-keeps-everything",
+    "guardFile": "tests/apply/phone_run.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_run.test.mjs",
+    "file": "patches/core/mihrabRun.ts",
+    "old": "all.length > KEEP * 2 ? all.slice(-KEEP) : all",
+    "new": "all",
+    "expect": "لا يملأ الذاكرة",
+    "why": "[T365] ناتجٌ لا ينتهي يملأ الذاكرة."
+  },
+  {
+    "id": "t365-prefix-folder",
+    "guardFile": "tests/apply/phone_run.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_run.test.mjs",
+    "file": "patches/core/mihrabRun.ts",
+    "old": "folder.replace(/\\/?$/, '/')",
+    "new": "folder",
+    "expect": "يبدأ اسمُه باسم المشروع",
+    "why": "[T365] مجلّدٌ خارج المشروع."
+  },
+  {
+    "id": "t365-settle-reset",
+    "guardFile": "tests/apply/phone_run.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_run.test.mjs",
+    "file": "patches/core/mihrabRun.ts",
+    "old": "\t\tif (meaning !== this.meaning) {",
+    "new": "\t\t{",
+    "expect": "لمستان متتاليتان",
+    "why": "[T365] رسمٌ جديدٌ يمدّ المهلة."
+  },
+  {
+    "id": "t365-narrow-action",
+    "guardFile": "tests/apply/phone_run.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_run.test.mjs",
+    "file": "patches/core/mihrabRunView.css",
+    "old": "\tmin-width: 48px;\n\tpadding: 0;",
+    "new": "\tmin-width: 32px;\n\tpadding: 0;",
+    "expect": "أضيقُ من إصبع",
+    "why": "[T365] زرٌّ يُخطئه الإصبع."
+  },
+  {
+    "id": "t365-sash-over-button",
+    "guardFile": "tests/apply/phone_run.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_run.test.mjs",
+    "file": "patches/core/mihrabRunView.css",
+    "old": "z-index: 36;",
+    "new": "z-index: 29;",
+    "expect": "مقبضُ اللوحات",
+    "why": "[T365] لمسةٌ على الزرّ تصيب مقبضَ لوحةٍ تحته."
+  },
+  {
+    "id": "t365-typewriter-font",
+    "guardFile": "tests/apply/phone_run.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_run.test.mjs",
+    "file": "patches/core/mihrabRunView.css",
+    "old": "font-family: ui-monospace, monospace;",
+    "new": "font-family: var(--monaco-monospace-font);",
+    "expect": "آلةٍ كاتبة",
+    "why": "[T365] آخرُ سطرٍ من الناتج بخطٍّ غيرِ خطّ الشيفرة."
+  }
+]

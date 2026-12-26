@@ -50,6 +50,16 @@
     "why": "[T394] أكبرُ خطٍّ في النظام يملأ السطرَ بعشرين حرفًا."
   },
   {
+    "id": "t365-output-under-selection",
+    "guardFile": "tests/apply/phone_shell.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_shell.test.mjs",
+    "file": "patches/core/mihrabShell.ts",
+    "old": "Output: 60,",
+    "new": "Output: 40,",
+    "expect": "والناتجُ فوق المحرّر",
+    "why": "[T365] من حدّد نصًّا ثمّ شغّل: رجوعٌ يزيل تحديدًا لا يُرى، والناتجُ باقٍ أمامه."
+  },
+  {
     "id": "t394-back-disposed-stays-open",
     "guardFile": "tests/apply/phone_shell.test.mjs",
     "guard": "node --experimental-strip-types tests/apply/phone_shell.test.mjs",

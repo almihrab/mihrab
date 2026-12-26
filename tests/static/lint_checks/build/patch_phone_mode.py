@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
 """فحصُ `build/patch_phone_mode.py` [PHN-01 · T391]: المُرقِّعُ على لقطة L1.
-والوصلُ بالمنضدة في `patches/core/mihrabPhoneMode_ts.py` و`mihrabPhoneShell_ts.py` و`mihrabKeyRow_ts.py` و`mihrabSelectionStrip_ts.py`، والمنطقُ نفسُه
-يقيسه `tests/apply/phone_mode.test.mjs` و`phone_shell.test.mjs` و`phone_keys.test.mjs` و`phone_selection.test.mjs`.
+والوصلُ بالمنضدة في `patches/core/mihrabPhoneMode_ts.py` و`mihrabPhoneShell_ts.py` و`mihrabKeyRow_ts.py` و`mihrabSelectionStrip_ts.py`
+و`mihrabRunView_ts.py` و`mihrabRunner_ts.py`، والمنطقُ نفسُه يقيسه `tests/apply/phone_mode.test.mjs` و`phone_shell.test.mjs` و`phone_keys.test.mjs`
+و`phone_selection.test.mjs` و`phone_run.test.mjs`.
 
 يكتشفه L0 (‏`_discover`) بلا سطرِ استيراد.
 تشغيلُه وحدَه: ‏`python tests/static/lint_patchers.py --module build.patch_phone_mode` (نحو ثانية).
@@ -24,6 +25,8 @@ _LAYOUT = "src/vs/workbench/browser/layout.ts"
 _NEW = {n: "src/vs/workbench/browser/" + n for n in (
     "mihrabPhone.ts", "mihrabPhoneMode.ts", "mihrabShell.ts", "mihrabPhoneShell.ts", "mihrabPhoneBar.ts", "mihrabKeys.ts", "mihrabKeyRow.ts",
     "mihrabNav.ts", "mihrabPhoneNav.ts", "mihrabSheet.ts", "mihrabHoverSheet.ts", "mihrabSelection.ts", "mihrabSelectionStrip.ts")}
+_NEW.update({n: "src/vs/workbench/contrib/mihrabRun/browser/" + n for n in ("mihrabRun.ts", "mihrabRunner.ts", "mihrabRunView.ts")})
+_NEW["mihrabRunView.css"] = "src/vs/workbench/contrib/mihrabRun/browser/media/mihrabRunView.css"
 _NEW["mihrabKeyRow.css"] = "src/vs/workbench/browser/media/mihrabKeyRow.css"
 _NEW["mihrabPhoneNav.css"] = "src/vs/workbench/browser/media/mihrabPhoneNav.css"
 _NEW["mihrabHoverSheet.css"] = "src/vs/workbench/browser/media/mihrabHoverSheet.css"
@@ -33,6 +36,7 @@ _PHONE_CLASS = re.compile(r"^export const PHONE_CLASS = '([^']+)';$", re.M)
 # الملفّ ← المرساة، ثمّ ما يضيفه المرقِّعُ (نمطًا) وما كان مكانَه، ثمّ ما يفسد إن غاب. وما سوى ذلك في الملفّ لا يتغيّر.
 _EDITS = {
     _MAIN: ("//#region --- workbench contributions", (
+        (r"import '\./contrib/mihrabRun/browser/mihrabRunView\.js';\n", "", "مدخلُ المتصفّح لا يستورد زرَّ التشغيل [T365]"),
         (r"import '\./browser/mihrabSelectionStrip\.js';\n", "", "مدخلُ المتصفّح لا يستورد شريطَ التحديد [T398]"),
         (r"import '\./browser/mihrabPhoneNav\.js';\n", "", "مدخلُ المتصفّح لا يستورد التنقّلَ السفليّ [T399]"),
         (r"import '\./browser/mihrabHoverSheet\.js';\n", "", "مدخلُ المتصفّح لا يستورد لوحَ التلميح [T672]"),

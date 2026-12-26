@@ -1,0 +1,12 @@
+[
+  {
+    "id": "t365-test-not-in-ci",
+    "guardFile": "tests/static/lint_checks/tests/apply/phone_run_test_mjs.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.apply.phone_run_test_mjs",
+    "file": ".github/workflows/ci.yml",
+    "old": "        run: node --experimental-strip-types tests/apply/phone_run.test.mjs\n",
+    "new": "        run: node --experimental-strip-types tests/apply/phone_run.test.mjs || true\n",
+    "expect": "خطوةُ الاختبار",
+    "why": "[T365] اختبارٌ يفشل ولا يُسقط السير."
+  }
+]

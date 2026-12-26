@@ -70,6 +70,16 @@
     "why": "[T364] صنفٌ لا يضعه وضعُ الهاتف: يبقى للمحرّر أقلُّ عرضه في المنبع، والشريطُ لا يتّسع."
   },
   {
+    "id": "t365-view-not-imported",
+    "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",
+    "file": "build/patch_phone_mode.py",
+    "old": "import './contrib/mihrabRun/browser/mihrabRunView.js';\\n",
+    "new": "",
+    "expect": "زرَّ التشغيل",
+    "why": "[T365] ملفّاتٌ منسوخةٌ لا يستوردها أحد."
+  },
+  {
     "id": "t391-patcher-crlf",
     "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
     "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",

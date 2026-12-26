@@ -19,6 +19,8 @@ import json
 import os
 import pathlib
 import re
+import shutil
+import subprocess
 import sys
 import tarfile
 import tempfile
@@ -270,6 +272,12 @@ report('case "paste": send(new JSONObject().put("type", "clipboard").put("id", m
 report("clip == null || clip.getItemCount() == 0 ? null : clip.getItemAt(0).getText();" in shell and 'return text == null ? "" : text.toString();' in shell,
        "الحافظةُ الفارغةُ نصٌّ فارغٌ لا انهيار، وما فيها يصل الصفحة")
 smoke = pathlib.Path(ROOT, "tests", "android", "smoke.mjs").read_text(encoding="utf-8")
+# لا يعمل المُجرِّبُ في الطلبات بل يدويًّا (android.yml)، فاسمٌ يتكرّر بعد ربطٍ يمرّ أخضر.
+if shutil.which("node"):
+    parsed = subprocess.run([shutil.which("node"), "--check", os.path.join(ROOT, "tests", "android", "smoke.mjs")], capture_output=True, text=True, encoding="utf-8")
+    report(parsed.returncode == 0, "المُجرِّبُ يُقرأ: لا اسمَ مكرّرًا فيه ولا خطأَ صياغة [T365]", parsed.stderr[:300])
+else:
+    print("⏭️  لم تُقَس صياغةُ المُجرِّب: لا node")
 report("await w.subscribe(dir, f, o); await w.unsubscribe(dir, f, o);" in smoke and re.search(r"ok\([^\n]*watched 400", smoke), "والمُجرِّبُ يشغّل مراقبَ الملفّات 400 مرّة: به يُعرف اختلاطُ مكتبتي C++")
 port = re.search(r"int PORT = (\d+);", service)[1]
 report(f'const APP = "{package}"' in smoke and f"PORT = {port};" in smoke, "المُجرِّبُ يقصد التطبيقَ نفسَه ومنفذَه", (package, port))
@@ -282,10 +290,20 @@ report("ok(written && await backCloses()," in smoke and re.search(r"return open 
        "وزرَّ الرجوع في الصفحة التي تُفتح بعد سقوط الخادم: لا يعمل فيها إلّا بالقناة")
 report("const answered = question && await happens(" in smoke and "async () => !await asks());" in smoke and "ok(answered && front()," in smoke, "وزرَّ الرجوع ونافذةُ السؤال مفتوحة: يلغيها ولا يخرج")
 report("ok(stays && await happens(" in smoke and "const stays = typing && shown() && await field();" in smoke and "list.height * 0.8" in smoke, "وإعادةَ تسمية ملفٍّ في أسفل المستكشف: تبقى لوحةُ المفاتيح والمؤشّرُ فيه")
+report("!await commands(), 5000);\n      await sleep(1500);" in smoke, "المُجرِّبُ ينتظر لوحةَ المفاتيح بعد فتح الملفّ، فلا يخرج بـ«رجوع» من التطبيق")
 report('android:windowSoftInputMode="stateUnchanged|adjustResize"' in manifest and "ok(same && !shown()," in smoke,
        "من أغلق لوحةَ المفاتيح وخرج يعود وهي مغلقة: بلا stateUnchanged يفتحها النظام")
-report('[true, ".terminal-wrapper.active .xterm-rows"]' in smoke and 'touch(".terminal-wrapper.active .xterm-screen")' in smoke and 'touch(".xterm' not in smoke,
+report('[true, ".terminal-wrapper.active .xterm-rows"]' in smoke and 'touch(".terminal-wrapper.active .xterm-screen")' in smoke
+       and all(".terminal-wrapper.active " in s for s in re.findall(r'touch\("([^"]*\.xterm[^"]*)"', smoke)),
        "المُجرِّبُ يقيس الطرفيّةَ الظاهرة: على جهازٍ بطيءٍ يفتح اثنتين")
+report("const runs = button && await happens(\"التشغيل\", async () => await doing() === \"يعمل\" && alive());" in smoke and "ok(runs && !shown()," in smoke,
+       "المُجرِّبُ يقيس أنّ الزرَّ يشغّل برنامجًا يعمل حقًّا، ولوحةُ المفاتيح مغلقة")
+report("ok(out && await below() && !shown() && alive()," in smoke and "await below() && !await doing()) && front() && alive()," in smoke,
+       "وأنّ الرجوعَ لا يوقفه، ومن خرج وعاد يجد شريطَه")
+report('const over = open && await happens("الإيقاف", async () => await doing() === "أوقفته" && !alive());' in smoke and "ok(over," in smoke,
+       "وأنّ «أوقف» لا يترك منه عمليّة")
+report("await cdp.evaluate(FEEL);\n      adb([\"shell\", \"input\", \"swipe\"," in smoke and "if (hold < 500 && ms >= 500) {" in smoke and "if (again) await touch(selector, hold, root, up, false);" in smoke,
+       "ولمسةٌ أطالها الجهازُ تُعاد مرّةً واحدةً ويُقال، وما لم يصل لا يُعاد")
 report("if (s.phone && !kept) ok(!await chat()," in smoke, "المُجرِّبُ يقيس أنّ المحادثةَ مغلقةٌ أوّلَ فتحٍ على الهاتف")
 report("""ok(await happens("حالةُ الامتداد", async () => (await cdp.evaluate(state)).includes('"mihrab.sessions"')),""" in smoke, "المُجرِّبُ يقيس أنّ إضافةَ محراب تعمل بمدخل الخادم [T651]")
 report("now.length === 1 && now[0].id === left" in smoke and "const left = at;" in smoke, "العودةُ إلى التطبيق تُقاس بصفحةٍ واحدةٍ هي التي تُركت")
@@ -300,7 +318,6 @@ uses = {n: set(re.findall(r"uses: (\S+)", t)) for n, t in wf.items()}
 report(uses["android.yml"] <= uses["build-matrix.yml"] and all(re.search(r"@[0-9a-f]{40}$", u) for u in uses["android.yml"]), "إجراءاتُ سير أندرويد بإيداعات سير البناء نفسِها",
        uses["android.yml"] - uses["build-matrix.yml"])
 
-import shutil  # noqa: E402
 shutil.rmtree(tmp, ignore_errors=True)
 print(f"\n{ran - bad}/{ran} " + ("✅" if not bad else "❌"))
 sys.exit(1 if bad else 0)

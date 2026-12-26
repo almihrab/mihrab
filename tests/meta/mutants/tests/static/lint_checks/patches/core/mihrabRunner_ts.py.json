@@ -1,0 +1,212 @@
+[
+  {
+    "id": "t365-children-live",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunner_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunner_ts",
+    "file": "patches/core/mihrabRunner.ts",
+    "old": "\t\tif (stopped) {\n\t\t\tthis.kill(); // ما ولّده ولم يقف معه\n\t\t}\n",
+    "new": "",
+    "expect": "ما ولّده",
+    "why": "[T365] خادمٌ ولّده يبقى على منفذه."
+  },
+  {
+    "id": "t365-command-line-dim",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunner_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunner_ts",
+    "file": "patches/core/mihrabRunner.ts",
+    "old": "`\\x1b[90m$ ${commandLine(command)}\\x1b[39m`",
+    "new": "`\\x1b[2m$ ${commandLine(command)}\\x1b[22m`",
+    "expect": "يخفت سطرُ أمره",
+    "why": "[T365] تباينُ السطر الخافت دون 4.5."
+  },
+  {
+    "id": "t365-dispose-leaves",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunner_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunner_ts",
+    "file": "patches/core/mihrabRunner.ts",
+    "old": "\t\tif (isRunning(this.state)) {\n\t\t\tthis.kill();\n\t\t}\n\t\tthis.instance.dispose();",
+    "new": "\t\tthis.instance.dispose();",
+    "expect": "يُشغَّل غيرُه",
+    "why": "[T365] «أعد التشغيل» والمنفذُ مشغول."
+  },
+  {
+    "id": "t365-escaped-lives",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunner_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunner_ts",
+    "file": "patches/core/mihrabRunner.ts",
+    "old": " && kill -KILL \"\\${p%/environ}\"",
+    "new": "",
+    "expect": "خرج من مجموعته",
+    "why": "[T365] ما فصل نفسَه عن الطرفيّة يبقى."
+  },
+  {
+    "id": "t365-file-name-in-script",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunner_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunner_ts",
+    "file": "patches/core/mihrabRunner.ts",
+    "old": "START, command.executable, ...command.args]",
+    "new": "`${command.executable} ${command.args.join(' ')}`]",
+    "expect": "في نصّ أمر",
+    "why": "[T365] اسمُ ملفٍّ فيه ‏`;` يصير أمرًا."
+  },
+  {
+    "id": "t365-forgets-the-new",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunner_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunner_ts",
+    "file": "patches/core/mihrabRunner.ts",
+    "old": "mainWindow.localStorage.getItem(MARK) === mark",
+    "new": "true",
+    "expect": "بنهاية برنامجٍ قبله",
+    "why": "[T365] الجديدُ بلا علامة."
+  },
+  {
+    "id": "t365-in-terminal-list",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunner_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunner_ts",
+    "file": "patches/core/mihrabRunner.ts",
+    "old": "hideFromUser: true, ",
+    "new": "",
+    "expect": "طرفيّات صاحبه",
+    "why": "[T365] طرفيّاتٌ لم يفتحها."
+  },
+  {
+    "id": "t365-interrupt-code-lost",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunner_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunner_ts",
+    "file": "patches/core/mihrabRunner.ts",
+    "old": "trap : INT; ",
+    "new": "",
+    "expect": "يضيع رمزُه",
+    "why": "[T365] ما أوقفه ‏Ctrl+C يقال عنه «نجح»."
+  },
+  {
+    "id": "t365-kill-in-20-seconds",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunner_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunner_ts",
+    "file": "patches/core/mihrabRunner.ts",
+    "old": "const STOP_AFTER = 2000;",
+    "new": "const STOP_AFTER = 20000;",
+    "expect": "أكثرَ من ثانيتين",
+    "why": "[T365] «أوقف» على برنامجٍ يهمله ينتظر عشرين ثانية."
+  },
+  {
+    "id": "t365-kills-later",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunner_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunner_ts",
+    "file": "patches/core/mihrabRunner.ts",
+    "old": "\t\tthis.killing.clear();\n",
+    "new": "",
+    "expect": "صار لغيره",
+    "why": "[T365] رقمٌ أُعطي لبرنامجٍ آخر."
+  },
+  {
+    "id": "t365-mark-forgotten-on-close",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunner_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunner_ts",
+    "file": "patches/core/mihrabRunner.ts",
+    "old": "\t\tif (exit !== undefined) {\n\t\t\tthis.forget(); // وإلّا فقد أُغلقت الصفحةُ وهو يعمل\n\t\t}\n",
+    "new": "\t\tthis.forget();\n",
+    "expect": "والصفحةُ تُغلق",
+    "why": "[T365] إعادةُ التحميل تُبقي البرنامج."
+  },
+  {
+    "id": "t365-missing-is-error",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunner_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunner_ts",
+    "file": "patches/core/mihrabRunner.ts",
+    "old": "exit === NOT_HERE && !this.raw",
+    "new": "false",
+    "expect": "ليس في هذه النسخة",
+    "why": "[T365] «توقف بخطأ» بدل السبب."
+  },
+  {
+    "id": "t365-never-killed",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunner_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunner_ts",
+    "file": "patches/core/mihrabRunner.ts",
+    "old": "\t\t\tthis.killing.value = disposableTimeout(() => this.kill(), STOP_AFTER);\n",
+    "new": "",
+    "expect": "أن يقف",
+    "why": "[T365] ما يهمل ‏Ctrl+C لا يقف."
+  },
+  {
+    "id": "t365-no-interrupt",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunner_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunner_ts",
+    "file": "patches/core/mihrabRunner.ts",
+    "old": "\t\t\tthis.instance.sendText('\\x03', false);\n",
+    "new": "",
+    "expect": "أن يقف",
+    "why": "[T365] يُقتل قبل أن يحفظ ما عنده."
+  },
+  {
+    "id": "t365-no-measure",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunner_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunner_ts",
+    "file": "patches/core/mihrabRunner.ts",
+    "old": "\t\tthis.configurationService.setPanelContainer(host);\n",
+    "new": "",
+    "expect": "لا يقيس الحرف",
+    "why": "[T365] ناتجٌ فارغٌ قبل أن تُفتح الطرفيّة."
+  },
+  {
+    "id": "t365-one-search",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunner_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunner_ts",
+    "file": "patches/core/mihrabRunner.ts",
+    "old": "for i in 1 2 3; do f=;",
+    "new": "for i in 1; do f=;",
+    "expect": "والبحثُ جارٍ",
+    "why": "[T365] عمليّةٌ وُلدت أثناء البحث تبقى."
+  },
+  {
+    "id": "t365-search-stops-early",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunner_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunner_ts",
+    "file": "patches/core/mihrabRunner.ts",
+    "old": " && f=1; done;",
+    "new": "; done;",
+    "expect": "لا يعيده وقد وجد",
+    "why": "[T365] لا يُعاد البحثُ أبدًا."
+  },
+  {
+    "id": "t365-signal-looks-ok",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunner_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunner_ts",
+    "file": "patches/core/mihrabRunner.ts",
+    "old": "; exit $?'",
+    "new": "'",
+    "expect": "قتله النظام",
+    "why": "[T365] برنامجٌ قُتل يقال عنه «نجح»."
+  },
+  {
+    "id": "t365-type-goes-nowhere",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunner_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunner_ts",
+    "file": "patches/core/mihrabRunner.ts",
+    "old": "\t\tthis.instance.focus(true);\n",
+    "new": "",
+    "expect": "لا يأخذ ما يُكتب له",
+    "why": "[T365] لوحةُ المفاتيح مفتوحةٌ ولا يصل البرنامجَ شيء."
+  },
+  {
+    "id": "t365-upstream-ending",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunner_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunner_ts",
+    "file": "patches/core/mihrabRunner.ts",
+    "old": "\t\t\txterm.write = () => { };\n",
+    "new": "",
+    "expect": "انتهت العمليّة",
+    "why": "[T365] سطرٌ يعيد ما في العنوان."
+  },
+  {
+    "id": "t365-write-is-change",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunner_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunner_ts",
+    "file": "patches/core/mihrabRunner.ts",
+    "old": "\t\t\tthis.raw = keepOutput(this.raw, data);\n\t\t\tthis._onDidWrite.fire();",
+    "new": "\t\t\tthis.raw = keepOutput(this.raw, data);\n\t\t\tthis._onDidChange.fire();",
+    "expect": "مع كلّ سطرٍ",
+    "why": "[T365] كلُّ سطرٍ يعيد تخطيطَ الشاشة."
+  }
+]

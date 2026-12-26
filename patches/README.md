@@ -126,6 +126,10 @@ patches/
 │  │        mihrabSelection.ts           ← شريطُ التحديد: نسخٌ ولصقٌ وتحديدٌ بأزرار [T398]
 │  │        mihrabSelectionStrip.ts
 │  │        mihrabSelectionStrip.css
+│  │        mihrabRun.ts                 ← تشغيلُ الملفّ: ما يُشغَّل وما يقال عنه [T365]
+│  │        mihrabRunner.ts              ← طرفيّةٌ للبرنامج وحدَه، وإيقافُه وما ولّده
+│  │        mihrabRunView.ts             ← الزرُّ والناتجُ تحت المحرّر
+│  │        mihrabRunView.css
 │  └─ identity/
 │     │  patch_sessions_identity.py      ← ورقةُ الهويّة في نافذة الوكلاء (حزمةٌ مستقلّة)
 │     │  patch_policy_links.py

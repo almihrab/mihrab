@@ -87,6 +87,8 @@ test('الرجوعُ يغلق القائمةَ، ثمّ لوحةَ الأوام�
 test('والشريطُ الجانبيّ واللوحةُ أدنى ما يُغلق: يُفتح غيرُهما فوقهما، واللوحةُ فوق الشريط [T400]', () =>
 	assert.ok(BackRank.Sidebar < BackRank.Panel && BackRank.Panel < BackRank.QuickInput));
 
+test('والناتجُ فوق المحرّر يُغلق قبل التحديد الذي تحته', () => assert.ok(BackRank.QuickInput > BackRank.Output && BackRank.Output > BackRank.Selection));
+
 test('خطُّ النظام: يتبعه خطُّ المحرّر والطرفيّة بين حدّين، ولا يمسّ غيرَهما', () => {
 	const sizes = s => [phoneDefaults(s)['editor.fontSize'], phoneDefaults(s)['terminal.integrated.fontSize']];
 	assert.deepEqual(phoneDefaults(1), PHONE_DEFAULTS);

@@ -24,6 +24,7 @@ def _phone_shell_wiring():
         ("تقرأ الحافظةَ من المتصفّح، وWebView يمنعها", "mainWindow.navigator.clipboard.readText = () => new Promise(resolve => { this.pastes.set(++this.asked, resolve); this.send({ type: 'paste', id: this.asked }); });"),
         ("لا توصل الحافظةَ إلى من سأل عنها", "else if (m?.type === 'clipboard') { this.pastes.get(m.id)?.(m.text); this.pastes.delete(m.id); }"),
         ("تفتح لوحةَ المفاتيح بعد ضغطٍ مطوّلٍ أُجيب", "held(): void { this.touch = undefined; }"),
+        ("لا تفتح لوحةَ المفاتيح لمن لمس «اكتب للبرنامج»", "type(): void { this.intent.typing = true; this.allowKeyboard(getActiveElement()); }"),
         ("لا تأخذ من التطبيق حالَ لوحة المفاتيح", "else if (m) { this.setKeyboard(m.keyboard);"),
         ("لا تنقل خطَّ النظام إلى وضع الهاتف", "this._onDidChangeFontScale.fire(m.fontScale);"),
         ("لا تنقل حالَ لوحة المفاتيح إلى المنضدة", "this._onDidChangeKeyboard.fire(open);"),

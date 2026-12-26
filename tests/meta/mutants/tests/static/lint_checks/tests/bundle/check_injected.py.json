@@ -810,6 +810,16 @@
     "why": "[T363] المكانُ لم يصل الحزمةَ وL2 أخضر."
   },
   {
+    "id": "t365-l2-run-anywhere",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "        assert got == want, f\"زرُّ التشغيل في",
+    "new": "        assert True, f\"زرُّ التشغيل في",
+    "expect": "التشغيل",
+    "why": "[T365] ‏L2 يمرّ والزرُّ في نسخة سطح المكتب."
+  },
+  {
     "id": "t391-l2-any-count",
     "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
     "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",

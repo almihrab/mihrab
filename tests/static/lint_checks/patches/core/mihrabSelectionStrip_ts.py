@@ -66,6 +66,8 @@ def _selection_strip_wiring():
         ("يبقى «نُسخ» على زرّه، أو يزول قبل أن يُقرأ", "store.add({ dispose: () => { node.textContent = button.label; node.classList.remove('told'); } }); store.add(disposableTimeout(() => this.told.clear(), DONE_FOR));"),
         ("لا يُرى «نُسخ»", "const DONE_FOR = 2000;"),
         ("يضيع من نسخ وفتح ملفًّا آخر", "store.add(editor.onDidChangeModel(this.later));"),
+        ("لا يُعاد حسابُه بعد كتابةٍ أو صفٍّ ثانٍ", "private readonly later = () => { this.frame.value = scheduleAtNextAnimationFrame(mainWindow, () => this.update()); };"),
+        ("يقرأ قارئُ الشاشة «سطر» وحدَها", "{ tabIndex: -1, 'aria-label': button.name }, button.label));"),
     ):
         assert needle in flat, f"شريطُ التحديد {what}"
     assert "private reserve(): void { keyRowMore.set(this.shown && this.more, undefined);" in row, "صفُّ المفاتيح لا يخبر شريطَ التحديد بصفّه الثاني"

@@ -1,0 +1,76 @@
+# -*- coding: utf-8 -*-
+"""فحصُ `patches/core/mihrabRunView.ts` [PHN-01 · T365]: وصلُ زرّ التشغيل والناتج بالمنضدة، بقراءة نصّه: لا متصفّحَ في L0.
+وما يُشغَّل وما يقال في ‏mihrabRun.ts، يشغّله `tests/apply/phone_run.test.mjs`. والعمليّةُ في `mihrabRunner_ts.py`.
+تشغيلُه وحدَه: ‏`python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts`.
+"""
+import os
+import re
+
+from lint_checks._framework import ROOT, _read, check
+
+
+@check("زرُّ التشغيل: على الهاتف وحدَه، ويحفظ قبل أن يشغّل، ولا تُحسب لمسةٌ على زرٍّ تبدّل، والرجوعُ يخفي ولا يوقف، ولا تُفتح لوحةُ المفاتيح إلّا لمن طلبها، واسمُه ما يبحث عنه L2 [T365]",
+       subject="patches/core/mihrabRunView.ts", reads=["tests/bundle/check_injected.py"])
+def _run_view_wiring():
+    flat = re.sub(r"\s+", " ", re.sub(r"(?<![:\\])//.*", "", re.sub(r"/\*.*?\*/", "", _read(os.path.join(ROOT, "patches", "core", "mihrabRunView.ts")), flags=re.S)))
+    for what, needle in (
+        ("يسجّل مستمعين على الحاسوب", "super(); if (!isMobile) { return; } this._register("),
+        ("يظهر على جهازٍ لوحيّ، أو فوق الملفّات والطرفيّة", "const covered = !phone || this.layoutService.isVisible(Parts.SIDEBAR_PART) || this.layoutService.isVisible(Parts.PANEL_PART); const open = this.open && !!run && !covered;"),
+        ("له زرٌّ حيث لا خادمَ يشغّل", "file = this.runner.available ? this.file : undefined"),
+        ("لا يظهر زرُّه إن جاء الخادمُ بعد الملفّ", "runner.onDidChangeAvailable(later)"),
+        ("يشغّل ما ليس ملفًّا في المحرّر", "return model && resource && canRun(resource.path, model.getLanguageId(), !!this.editorService.activeEditor?.hasCapability(EditorInputCapabilities.Untitled)) ? resource : undefined;"),
+        ("يختفي زرُّه والبرنامجُ يعمل وملفٌّ آخرُ ظاهر، أو يبقى فوق الناتج", "this.place(this.button, !covered && !open && (running || !!file));"),
+        ("لا يتغيّر اسمُ زرّه حين يصير «أوقف»", "running ? `أوقف ${run.name}` : file ? `شغّل ${basename(file)}` : ''"),
+        ("توقفه اللمسةُ الثانيةُ التي شغّلته", "this.tap.means(running ? 'stop' : 'run', performance.now());"),
+        ("لا يمهل الزرَّ الدائريّ، أو يشغّل بلمسة «أوقف» برنامجًا انتهى الآن", "private pressed(): void { if (!this.tap.allowed(performance.now())) { return; } if (this.button.classList.contains('stop')) { this.stop(); } else { this.shell.tap(); this.start(); } }"),
+        ("لا يوقفه زرُّ «أوقف»", "stop(): void { if (this.run && isRunning(this.run.state)) { this.shell.tap(); this.run.stop(); } }"),
+        ("يوقف البرنامجَ حين يخفي الناتج، أو يترك لوحةَ المفاتيح مفتوحة", "hide(): void { this.open = this.tall = false; if (this.typing) { this.closeKeyboard(); } this.later(); }"),
+        ("لا يفتحه شريطُه", "addDisposableListener(this.strip, EventType.CLICK, () => this.show())"),
+        ("لا يكبّره عنوانُه", "addDisposableListener(this.title, EventType.CLICK, () => { this.tall = !this.tall; this.later(); })"),
+        ("ينسخ غيرَ ناتجه، أو يقول «نُسخ» قبل أن يُنسخ", "await this.clipboardService.writeText(this.run.output); status('نُسخ الناتج');"),
+        ("يعرض تكبيرًا لا يغيّر شيئًا", "this.whole = this.typing || half >= room;"),
+        ("يبقى عنوانُه زرًّا حيث لا يُكبَّر", "this.title.disabled = this.whole;"),
+        ("يغطّي زرُّه شريطَ الأنشطة أو شريطَ الحالة", "mainContainer.style.setProperty('--mihrab-editor-right', `${container.right - editor.right}px`); mainContainer.style.setProperty('--mihrab-editor-bottom', `${container.bottom - editor.bottom}px`);"),
+        ("يُطلب من لوحة الأوامر فلا يُرى: الملفّاتُ أو الطرفيّةُ فوقه", "for (const part of [Parts.SIDEBAR_PART, Parts.PANEL_PART] as const) { if (this.open && this.layoutService.isVisible(part)) { this.layoutService.setPartHidden(true, part); } }"),
+        ("يبقى تحت الملفّات من طلب إظهارَه", "this.open = !!this.run; this.uncover(); this.later();"),
+        ("يشغّل من لوحة الأوامر تحت الملفّات", "this.open = true; this.uncover();"),
+        ("يسكت حين يتعذّر التشغيل", "} catch (error) { onUnexpectedError(error); this.notificationService.error('تعذّر التشغيل.'); } finally { this.busy = false; this.later(); }"),
+        ("يسكت عن ملفٍّ سُمّي الآن بامتدادٍ لا يُشغَّل", "if (!command) { this.notificationService.error('هذه النسخة لا تشغّل هذا النوع من الملفات. تشغّل JavaScript وTypeScript وSh.'); return; }"),
+        ("لا يمهل «أعد التشغيل»", "if (this.run && this.tap.allowed(performance.now())) { this.start(this.run.command.path); }"),
+        ("يأخذ المؤشّرَ من المحرّر", "for (const type of [EventType.POINTER_DOWN, EventType.MOUSE_DOWN]) { this._register(addDisposableListener(node, type, e => e.preventDefault())); }"),
+        ("يبقى فوق ملفٍّ فُتح الآن", "editorService.onDidActiveEditorChange(() => { this.open = false; later(); })"),
+        ("يغطّي ما يُكتب في الملفّ", "this.open &&= !keyboard || this.typing;"),
+        ("يسبق لوحةَ المفاتيح إلى زرّ الرجوع، أو يوقف به البرنامج", "shell.back.add(BackRank.Output, () => this.shell.keyboard ? this.closeKeyboard() : this.hide())"),
+        ("لا يتبع زرَّ الرجوع", "this.back?.set(open);"),
+        ("يترك برنامجَ الصفحة السابقة يعمل", "if (runner.available) { runner.endLeftover(); } else { this._register(Event.once(runner.onDidChangeAvailable)(() => runner.endLeftover())); } later();"),
+        ("لا يُنسخ ناتجُه بزرّ", "[this.copying, !running && !result.silent]"),
+        ("لا يقول إنّه نُسخ", "icon.classList.replace('codicon-copy', 'codicon-check');"),
+        ("تفتح اللمسةُ الثانيةُ على الزرّ لوحةَ المفاتيح", "this.settling.value = disposableTimeout(() => this.host.classList.add('settled'), SETTLE);"),
+        ("لا يمهل اللمسةَ إلّا أوّلَ مرّة", "this.settling.clear(); this.host.classList.remove('settled');"),
+        ("يعيد رسمَ أزراره مع كلّ سطر، فتضيع لمسةُ «أوقف»", "if (drawn === this.drawn) { return; } this.drawn = drawn;"),
+        ("لا يُنطق حين تتغيّر حالُه", "if (run.state !== this.told) { this.told = run.state; status(spokenStatus(result)); }"),
+        ("يغطّي آخرَ المحرّر", "reservePhoneBar(this.layoutService, OWNER, height < room ? others + height : 0);"),
+        ("لا يأخذ مكانَ المحرّر لمن يكتب للبرنامج", "const half = outputHeight(room, container.width, container.height), height = this.tall || this.typing ? room : half;"),
+        ("يشغّل قبل أن يُسأل عن الثقة", "if (!await this.trustService.requestWorkspaceTrust()) { return; } const untitled"),
+        ("يشغّل ما أُلغيت تسميتُه", "editor: this.editorService.activeEditor! })).success) { return; }"),
+        ("يشغّل نسخةً لم تُحفظ", "if (!(await this.editorService.saveAll()).success) {"),
+        ("لا يقول إنّه لم يُشغَّل", "فلم يُشغَّل.`); return; }"),
+        ("يشغّل برنامجين معًا", "this.busy = true; try { await this.startNow(path); } catch"),
+        ("يترك السابقَ يعمل", "this.listening.clear(); this.run = undefined; const run = this.run = await this.runner.start(command);"),
+        ("لا تتبع حياتُه حياةَ برنامجه", "store.add(run); store.add(run.onDidChange(() => this.changed(run)));"),
+        ("يُفتح ضيّقًا فوق لوحة المفاتيح", "this.uncover(); if (this.shell.keyboard) { this.closeKeyboard(); }"),
+        ("لا يقول لمَ لم يبدأ", "if (run.notStarted) { this.notificationService.error(run.command.missing); this.run = undefined; this.listening.clear(); }"),
+        ("لا يغلق لوحةَ المفاتيح حين ينتهي من كُتب له", "else if (!isRunning(run.state) && this.typing) { this.closeKeyboard(); }"),
+        ("لا تُفتح لوحةُ المفاتيح لمن طلبها", "private type(): void { this.shell.type(); this.run?.type(); }"),
+        ("أوامرُه في لوحة أوامر الحاسوب", "f1: true, precondition: ContextKeyExpr.and(MihrabPhoneContext, precondition)"),
+        ("يظهر زرُّه بعد الملفّ بثوانٍ", "registerWorkbenchContribution2(MihrabRunView.ID, MihrabRunView, WorkbenchPhase.BlockRestore);"),
+        ("يعيد تخطيطَ الشاشة مع كلّ سطر، أو لا يتبعه سطرُ الشريط", "store.add(run.onDidWrite(() => this.wrote())); this.update(); }"),
+        ("لا يكتب آخرَ سطرٍ في الشريط وحدَه", "if (this.strip.isConnected && !this.writing.value) { this.writing.value = scheduleAtNextAnimationFrame(mainWindow, () => { this.writing.clear(); this.line.textContent = this.run?.last ?? ''; }); }"),
+    ):
+        assert needle in flat, f"الناتج {what}"
+    for command, does in (("file", "start"), ("stop", "stop"), ("again", "restart"), ("copy", "copy"), ("show", "show")):
+        assert re.search(rf"\['mihrab\.run\.{command}', '[^']+', '[^']+', \w+, view => view\.{does}\(\)\]", flat), \
+            f"الأمرُ ‏mihrab.run.{command} ليس في لوحة الأوامر، أو يفعل غيرَ اسمه"
+    l2 = re.search(r"^_RUN_ID = '\"([^\"]+)\"'$", _read(os.path.join(ROOT, "tests", "bundle", "check_injected.py")), re.M)
+    ident = re.search(r"static readonly ID = '([^']+)'", flat).group(1)
+    assert l2 and l2.group(1) == ident, f"‏L2 يبحث عن غير اسم المساهمة «{ident}»"

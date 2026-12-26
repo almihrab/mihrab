@@ -10,6 +10,16 @@
     "why": "[T394] تكبيرُ الخطّ في إعدادات الهاتف لا يبلغ المحرّر."
   },
   {
+    "id": "t365-type-no-keyboard",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneShell_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneShell_ts",
+    "file": "patches/core/mihrabPhoneShell.ts",
+    "old": "\t\tthis.intent.typing = true;\n\t\tthis.allowKeyboard(getActiveElement());\n",
+    "new": "\t\tthis.intent.typing = true;\n",
+    "expect": "لمن لمس",
+    "why": "[T365] «اكتب للبرنامج» لا يفتح لوحةَ المفاتيح."
+  },
+  {
     "id": "t394-back-hides-menu-only",
     "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneShell_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneShell_ts",

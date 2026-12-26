@@ -1,0 +1,472 @@
+[
+  {
+    "id": "t365-back-before-keyboard",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "() => this.shell.keyboard ? this.closeKeyboard() : this.hide()",
+    "new": "() => this.hide()",
+    "expect": "يسبق لوحةَ المفاتيح",
+    "why": "[T365] الرجوعُ يخفي الناتجَ واللوحةُ مفتوحة."
+  },
+  {
+    "id": "t365-back-exits",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "\t\tthis.back?.set(open);\n",
+    "new": "",
+    "expect": "لا يتبع زرَّ الرجوع",
+    "why": "[T365] الرجوعُ يخرج من التطبيق والناتجُ مفتوح."
+  },
+  {
+    "id": "t365-button-late",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "MihrabRunView, WorkbenchPhase.BlockRestore",
+    "new": "MihrabRunView, WorkbenchPhase.AfterRestored",
+    "expect": "بعد الملفّ بثوانٍ",
+    "why": "[T365] الملفُّ ظاهرٌ ولا زرَّ له ثلاثَ ثوانٍ إلى عشر."
+  },
+  {
+    "id": "t365-button-never-starts",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "\t\t\tthis.shell.tap();\n\t\t\tthis.start();",
+    "new": "\t\t\tthis.shell.tap();",
+    "expect": "لا يمهل الزرَّ الدائريّ",
+    "why": "[T365] زرُّ «شغّل» يهتزّ ولا يشغّل."
+  },
+  {
+    "id": "t365-button-never-stops",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "\t\t\tthis.stop(); // ما يُرى",
+    "new": "\t\t\tthis.start(); // ما يُرى",
+    "expect": "لا يمهل الزرَّ الدائريّ",
+    "why": "[T365] زرُّ «أوقف» يشغّل ثانيةً."
+  },
+  {
+    "id": "t365-buttons-redrawn",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "\t\tif (drawn === this.drawn) {\n\t\t\treturn; // لم يتغيّر ما يُعرض: لا يُعاد رسمُ زرٍّ تحت الإصبع\n\t\t}\n",
+    "new": "",
+    "expect": "فتضيع لمسةُ",
+    "why": "[T365] زرُّ «أوقف» يُستبدل تحت الإصبع."
+  },
+  {
+    "id": "t365-command-does-other",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "HasRunContext, view => view.copy()]",
+    "new": "HasRunContext, view => view.show()]",
+    "expect": "mihrab.run.copy",
+    "why": "[T365] أمرُ النسخ يفتح الناتجَ ولا ينسخ."
+  },
+  {
+    "id": "t365-commands-on-desktop",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "ContextKeyExpr.and(MihrabPhoneContext, precondition)",
+    "new": "precondition",
+    "expect": "لوحة أوامر الحاسوب",
+    "why": "[T365] أوامرُ لا تعمل في لوحة الأوامر."
+  },
+  {
+    "id": "t365-copied-too-early",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "await this.clipboardService",
+    "new": "this.clipboardService",
+    "expect": "ينسخ غيرَ ناتجه",
+    "why": "[T365] «نُسخ» والنسخُ قد يفشل."
+  },
+  {
+    "id": "t365-copies-last-line",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "await this.clipboardService.writeText(this.run.output)",
+    "new": "await this.clipboardService.writeText(this.run.last)",
+    "expect": "ينسخ غيرَ ناتجه",
+    "why": "[T365] يُنسخ آخرُ سطرٍ وحدَه ويقال «نُسخ الناتج»."
+  },
+  {
+    "id": "t365-copy-missing",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "[this.copying, !running && !result.silent]",
+    "new": "[this.copying, false]",
+    "expect": "لا يُنسخ ناتجُه",
+    "why": "[T365] لا سبيلَ إلى نسخ الخطأ."
+  },
+  {
+    "id": "t365-covers-editor-end",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "height < room ? others + height : 0",
+    "new": "0",
+    "expect": "آخرَ المحرّر",
+    "why": "[T365] آخرُ الملفّ تحت الناتج."
+  },
+  {
+    "id": "t365-covers-opened-file",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "\t\t\tthis.open = false; // فتحُ ملفٍّ يُراد به الملفّ\n",
+    "new": "",
+    "expect": "فوق ملفٍّ فُتح",
+    "why": "[T365] الناتجُ يغطّي ما فُتح."
+  },
+  {
+    "id": "t365-covers-settings",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "`${container.right - editor.right}px`",
+    "new": "'0px'",
+    "expect": "يغطّي زرُّه شريطَ الأنشطة",
+    "why": "[T365] الزرُّ فوق ترس الإعدادات."
+  },
+  {
+    "id": "t365-covers-status-bar",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "`${container.bottom - editor.bottom}px`",
+    "new": "'0px'",
+    "expect": "يغطّي زرُّه شريطَ الأنشطة",
+    "why": "[T365] الزرُّ فوق شريط الحالة."
+  },
+  {
+    "id": "t365-double-tap-stops",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "\t\tif (!this.tap.allowed(performance.now())) {\n\t\t\treturn;\n\t\t}\n",
+    "new": "",
+    "expect": "لا يمهل الزرَّ الدائريّ",
+    "why": "[T365] لمستان متتاليتان توقفان ما شُغّل الآن."
+  },
+  {
+    "id": "t365-ended-under-finger",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "if (this.button.classList.contains('stop')) {",
+    "new": "if (this.run && isRunning(this.run.state)) {",
+    "expect": "لا يمهل الزرَّ الدائريّ",
+    "why": "[T365] برنامجٌ انتهى تحت الإصبع تشغّله لمسةُ «أوقف»."
+  },
+  {
+    "id": "t365-hide-stops",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "\t\tthis.open = this.tall = false;\n",
+    "new": "\t\tthis.open = this.tall = false;\n\t\tthis.run?.stop();\n",
+    "expect": "يوقف البرنامجَ حين يخفي",
+    "why": "[T365] الرجوعُ يوقف خادمًا يعمل."
+  },
+  {
+    "id": "t365-keyboard-stays",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "\t\tif (this.shell.keyboard) {\n\t\t\tthis.closeKeyboard(); // شغّله ليرى ناتجَه، ومكانُه معها أربعةُ أسطر\n\t\t}\n",
+    "new": "",
+    "expect": "ضيّقًا",
+    "why": "[T365] ناتجٌ من أربعة أسطر."
+  },
+  {
+    "id": "t365-late-stop-restarts",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "if (this.run && this.tap.allowed(performance.now())) {",
+    "new": "if (this.run) {",
+    "expect": "أعد التشغيل",
+    "why": "[T365] لمسةُ «أوقف» المتأخّرةُ تشغّله."
+  },
+  {
+    "id": "t365-layout-per-line",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "store.add(run.onDidWrite(() => this.wrote()));",
+    "new": "store.add(run.onDidWrite(() => this.changed(run)));",
+    "expect": "مع كلّ سطر",
+    "why": "[T365] التخطيطُ مع كلّ سطرٍ يشغل الصفحة: يتأخّر الناتجُ ثوانيَ ولا توقف «أوقف» برنامجًا لا يسكت."
+  },
+  {
+    "id": "t365-leftover-runs",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "\t\trunner.endLeftover();\n",
+    "new": "",
+    "expect": "الصفحة السابقة",
+    "why": "[T365] برنامجٌ يعمل بلا زرٍّ ويمسك منفذه."
+  },
+  {
+    "id": "t365-leftover-too-early",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "\t\tif (runner.available) {\n\t\t\trunner.endLeftover();\n\t\t} else {\n\t\t\tthis._register(Event.once(runner.onDidChangeAvailable)(() => runner.endLeftover()));\n\t\t}\n",
+    "new": "\t\trunner.endLeftover();\n",
+    "expect": "يترك برنامجَ الصفحة السابقة",
+    "why": "[T365] يُطلب إنهاؤه قبل أن يتّصل الخادم."
+  },
+  {
+    "id": "t365-no-reason",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "\t\t\tthis.notificationService.error(run.command.missing);\n",
+    "new": "",
+    "expect": "لمَ لم يبدأ",
+    "why": "[T365] لمسةٌ على ملفّ بايثون بلا جواب."
+  },
+  {
+    "id": "t365-no-server",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "this.runner.available ? this.file : undefined",
+    "new": "this.file",
+    "expect": "حيث لا خادم",
+    "why": "[T365] زرٌّ لا يعمل."
+  },
+  {
+    "id": "t365-old-one-lives",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "\t\tthis.listening.clear(); // السابقُ قبل الجديد: خادمان لا يجتمعان على منفذ\n",
+    "new": "",
+    "expect": "يترك السابق",
+    "why": "[T365] المنفذُ مشغولٌ بالسابق."
+  },
+  {
+    "id": "t365-on-desktop",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "\t\tif (!isMobile) {\n\t\t\treturn;\n\t\t}\n",
+    "new": "",
+    "expect": "على الحاسوب",
+    "why": "[T365] مستمعون في متصفّح الحاسوب."
+  },
+  {
+    "id": "t365-over-terminal",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": " || this.layoutService.isVisible(Parts.PANEL_PART);",
+    "new": ";",
+    "expect": "فوق الملفّات والطرفيّة",
+    "why": "[T365] زرٌّ فوق الطرفيّة."
+  },
+  {
+    "id": "t365-second-tap-types",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "SETTLE);",
+    "new": "0);",
+    "expect": "اللمسةُ الثانية",
+    "why": "[T365] لوحةُ المفاتيح تُفتح فوق الناتج."
+  },
+  {
+    "id": "t365-server-late",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "\t\tthis._register(runner.onDidChangeAvailable(later));\n",
+    "new": "",
+    "expect": "بعد الملفّ",
+    "why": "[T365] ملفٌّ استُعيد قبل أن يتّصل الخادم بلا زرّ."
+  },
+  {
+    "id": "t365-show-under-files",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "\t\tthis.open = !!this.run;\n\t\tthis.uncover();\n",
+    "new": "\t\tthis.open = !!this.run;\n",
+    "expect": "يبقى تحت الملفّات",
+    "why": "[T365] «إظهار ناتج التشغيل» لا يُظهر."
+  },
+  {
+    "id": "t365-silent-state",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "\t\t\tstatus(spokenStatus(result));\n",
+    "new": "",
+    "expect": "لا يُنطق",
+    "why": "[T365] قارئُ الشاشة لا يعرف أنّه انتهى."
+  },
+  {
+    "id": "t365-silent-throw",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "\t\t\tthis.notificationService.error('تعذّر التشغيل.');\n",
+    "new": "",
+    "expect": "يسكت حين يتعذّر",
+    "why": "[T365] لمسةٌ على «شغّل» ولا شيء."
+  },
+  {
+    "id": "t365-silent-unknown",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "\t\t\tthis.notificationService.error('هذه النسخة لا تشغّل هذا النوع من الملفات. تشغّل JavaScript وTypeScript وSh.'); // سُمّي الآن بامتدادٍ لا نعرفه\n",
+    "new": "",
+    "expect": "يسكت عن ملفٍّ",
+    "why": "[T365] ملفٌّ جديدٌ يُسمّى ثمّ لا يحدث شيء."
+  },
+  {
+    "id": "t365-start-under-files",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "\t\tthis.open = true;\n\t\tthis.uncover();\n",
+    "new": "\t\tthis.open = true;\n",
+    "expect": "يشغّل من لوحة الأوامر تحت الملفّات",
+    "why": "[T365] البرنامجُ يعمل وصاحبُه لا يرى."
+  },
+  {
+    "id": "t365-steals-focus",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "for (const type of [EventType.POINTER_DOWN, EventType.MOUSE_DOWN]) {",
+    "new": "for (const type of [EventType.MOUSE_DOWN]) {",
+    "expect": "يأخذ المؤشّرَ",
+    "why": "[T365] زرٌّ يغلق لوحةَ المفاتيح."
+  },
+  {
+    "id": "t365-stop-does-nothing",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "\t\t\tthis.shell.tap();\n\t\t\tthis.run.stop();",
+    "new": "\t\t\tthis.shell.tap();",
+    "expect": "لا يوقفه زرُّ «أوقف»",
+    "why": "[T365] «أوقف» يهتزّ ولا يوقف."
+  },
+  {
+    "id": "t365-stop-lost-in-other-file",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "!covered && !open && (running || !!file)",
+    "new": "!covered && !open && !!file",
+    "expect": "وملفٌّ آخرُ ظاهر",
+    "why": "[T365] خادمٌ يعمل ولا زرَّ يوقفه."
+  },
+  {
+    "id": "t365-strip-dead",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "this.strip, EventType.CLICK, () => this.show()",
+    "new": "this.strip, EventType.CLICK, () => { }",
+    "expect": "لا يفتحه شريطُه",
+    "why": "[T365] الناتجُ المخفيُّ لا يُفتح ثانية."
+  },
+  {
+    "id": "t365-strip-stale",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "\t\t\t\tthis.writing.clear();\n",
+    "new": "",
+    "expect": "آخرَ سطرٍ",
+    "why": "[T365] الشريطُ يكتب سطرًا واحدًا ثمّ يقف."
+  },
+  {
+    "id": "t365-title-always-button",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "this.title.disabled = this.whole;",
+    "new": "this.title.disabled = false;",
+    "expect": "يبقى عنوانُه زرًّا",
+    "why": "[T365] زرٌّ بلا أثرٍ ولا علامة."
+  },
+  {
+    "id": "t365-title-dead",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "\t\t\tthis.tall = !this.tall;\n",
+    "new": "",
+    "expect": "لا يكبّره عنوانُه",
+    "why": "[T365] لمسةُ العنوان لا تفعل شيئًا."
+  },
+  {
+    "id": "t365-two-at-once",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "\t\tthis.busy = true;\n",
+    "new": "",
+    "expect": "برنامجين معًا",
+    "why": "[T365] تشغيلان من لمستين."
+  },
+  {
+    "id": "t365-under-panel",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "for (const part of [Parts.SIDEBAR_PART, Parts.PANEL_PART] as const) {",
+    "new": "for (const part of [Parts.SIDEBAR_PART] as const) {",
+    "expect": "يُطلب من لوحة الأوامر فلا يُرى",
+    "why": "[T365] يُشغَّل من لوحة الأوامر والطرفيّةُ مفتوحة، ولا يظهر شيء."
+  },
+  {
+    "id": "t365-unsaved",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "!(await this.editorService.saveAll()).success",
+    "new": "false",
+    "expect": "لم تُحفظ",
+    "why": "[T365] يُشغَّل ما في القرص لا ما يُرى."
+  },
+  {
+    "id": "t365-untrusted",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "\t\tif (!await this.trustService.requestWorkspaceTrust()) {\n\t\t\treturn;\n\t\t}\n",
+    "new": "",
+    "expect": "عن الثقة",
+    "why": "[T365] مجلّدٌ غيرُ موثوقٍ يُشغَّل."
+  },
+  {
+    "id": "t365-useless-enlarge",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "this.typing || half >= room;",
+    "new": "false;",
+    "expect": "يعرض تكبيرًا",
+    "why": "[T365] بالعرض يملأ الناتجُ المكانَ وزرُّ التكبير باقٍ."
+  }
+]

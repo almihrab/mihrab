@@ -5,8 +5,8 @@
 // يثبّت التطبيقَ فوق ما قبله ولا يحذفه، ولا يمسّ إلّا تطبيقَ محراب، إلّا حجمَ خطّ النظام: يغيّره على المحاكي وحدَه ثمّ يعيده. ومع
 // ‎--again‎ يفشل إن لم يكن التطبيقُ مثبَّتًا من قبل. ويقيس: بقاءَ المشاريع بعد التحديث، وإقلاعَ المنضدة من اليمين
 // في وضع الهاتف [T391]، وأمرًا في الطرفيّة يشغّل Node وripgrep، ومراقبَ الملفّات، وما يُنشأ خارج المحرّر يظهر في المستكشف،
-// والبحثَ فيه، ولوحةَ المفاتيح وزرَّ الرجوع وخطَّ النظام [T394]، وإيقافَ أمرٍ من صفّ الطرفيّة [T396]، وأنّ الخادمَ لا يفتح بلا رمز،
-// وأنّ عمليّةً من عمليّاته لم تنهر، وأنّ المحرّرَ يعود حين يُقتل الخادم. خرج 0 = نجح · 1 = تأكيدٌ فشل · 2 = خطأٌ تشغيليّ.
+// والبحثَ فيه، ولوحةَ المفاتيح وزرَّ الرجوع وخطَّ النظام [T394]، وإيقافَ أمرٍ من صفّ الطرفيّة [T396]، وزرَّ التشغيل والإيقاف [T365]،
+// وأنّ الخادمَ لا يفتح بلا رمز، وأنّ عمليّةً من عمليّاته لم تنهر، وأنّ المحرّرَ يعود حين يُقتل الخادم. خرج 0 = نجح · 1 = تأكيدٌ فشل · 2 = خطأٌ تشغيليّ.
 import { spawnSync } from "node:child_process";
 import { existsSync, statSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
@@ -93,7 +93,7 @@ const PROJECTS = "files/home/projects", KEPT = `${PROJECTS}/.smoke-kept`;
     if (page && page.id !== at) await attach(page);
     return page && (await cdp.evaluate(STATE)).bench;
   }, timeout);
-  const word = `smoke${pid}x`, fresh = `${PROJECTS}/0-${word}`; // مجلّدٌ لا ملفّ: المجلّداتُ أوّلًا، وما تحت الشاشة لا يُرسم
+  const word = `smoke${pid}x`, loop = `0-${word}.js`, fresh = `${PROJECTS}/0-${word}`; // مجلّدٌ لا ملفّ: المجلّداتُ أوّلًا، وما تحت الشاشة لا يُرسم
   try {
     // السجلُّ يبقى بين التشغيلات، ولكلٍّ سطرُ «──». فإن تغيّر سطرُه فقد سقط الخادمُ نفسُه.
     const log = () => inApp("cat files/server.log").split(/^── /m).pop(), born = log().split("\n")[0];
@@ -159,12 +159,22 @@ const PROJECTS = "files/home/projects", KEPT = `${PROJECTS}/.smoke-kept`;
     const known = () => cdp.evaluate("!!document.querySelector('.monaco-workbench.mihrab-keyboard')");
     const commands = () => cdp.evaluate("[...document.querySelectorAll('.quick-input-widget')].some(e => e.style.display !== 'none')");
     const happens = (what, read, timeout = 15000) => until(what, read, timeout).then(() => true, () => false);
-    await chord("P");
-    await happens("لوحةُ الأوامر", commands);
-    await press("rawKeyDown", { key: "Backspace", code: "Backspace", windowsVirtualKeyCode: 8 }); // بلا «<» تبحث في الملفّات
-    await cdp.cmd("Input.insertText", { text: word });
-    await until("الملفُّ في لوحة الأوامر", () => cdp.evaluate(`!!document.querySelector('.quick-input-list .monaco-list-row.focused')?.innerText.includes('${word}')`), 20000);
-    await press("keyDown", { key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, text: "\r" });
+    // وتُفتح ثانيةً إن لم تجد: قبل أن تُقرأ أسماءُ الملفّات تبحث اللوحةُ في قائمتها السابقة، وليس فيها ملفٌّ أُنشئ الآن.
+    const openFile = async name => {
+      const row = () => cdp.evaluate(`!!document.querySelector('.quick-input-list .monaco-list-row.focused')?.innerText.includes('${name}')`);
+      for (let left = 4, found = false; !found;) {
+        await chord("P");
+        await happens("لوحةُ الأوامر", commands);
+        await press("rawKeyDown", { key: "Backspace", code: "Backspace", windowsVirtualKeyCode: 8 }); // بلا «<» تبحث في الملفّات
+        await cdp.cmd("Input.insertText", { text: name });
+        if (--left) found = await happens("الملفُّ في لوحة الأوامر", row, 6000); else found = await until("الملفُّ في لوحة الأوامر", row, 20000);
+        if (!found) await press("rawKeyDown", { key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+      }
+      await press("keyDown", { key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, text: "\r" });
+      await happens("إغلاقُ لوحة الأوامر", async () => !await commands(), 5000);
+      await sleep(1500); // ولوحةُ المفاتيح تُغلق معها: من رآها وقتَها مفتوحةً وضغط «رجوع» خرج من التطبيق
+    };
+    await openFile(word);
     await until("الملفُّ في المحرّر", () => cdp.evaluate(`[...document.querySelectorAll('.editor-instance .view-line')].some(e => e.innerText.includes('${word}'))`), 20000);
     if (shown()) { back(); await sleep(1500); }
     // المحادثةُ والمستكشفُ معًا يأخذان عرضَ الهاتف كلَّه، فلا يبقى للمحرّر والطرفيّة مكان. وعلى جهازٍ جُرّب من قبل قد تكون مفتوحة.
@@ -177,12 +187,24 @@ const PROJECTS = "files/home/projects", KEPT = `${PROJECTS}/.smoke-kept`;
     // لمسةٌ على وسط العنصر. وما فوق الصفحة من شريط الحالة تقريبًا، ويُقاس واللوحةُ مغلقة: ما يُلمس أوسعُ من الخطأ فيه.
     const tall = Number(/(\d+)x(\d+)\s*$/.exec(adb(["shell", "wm", "size"]).trim())[2]);
     const above = (tall - await cdp.evaluate("innerHeight * devicePixelRatio")) / 2;
-    const touch = async (selector, hold = 50, root = "document", up = 0) => {
+    // وما تصفه الصفحةُ من اللمسة يُقال إن لم تفعل شيئًا: على جهازٍ مثقلٍ قد تصل ضغطةً مطوّلة، فتُعاد. وما لم يصل لا يُعاد: ذلك عيب.
+    let felt = "";
+    const FEEL = `(() => { window.mihrabFelt = []; if (!window.mihrabFeels) { window.mihrabFeels = true; for (const type of ["pointerdown", "pointerup", "pointercancel"]) addEventListener(type, e => { const on = e.composedPath()[0]; window.mihrabFelt.push([type, e.timeStamp, on.ariaLabel || on.className || on.nodeName]); }, true); } })()`;
+    const touch = async (selector, hold = 50, root = "document", up = 0, again = true) => {
       const where = () => cdp.evaluate(`(() => { const r = ${root}.querySelector('${selector}').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2].map(v => v * devicePixelRatio); })()`);
       let [x, y] = await where();
       for (let was; was !== y;) { was = y; await sleep(400); [x, y] = await where(); } // لوحةُ المفاتيح تصعد فترفع الصفَّ معها
       const at = up => [String(Math.round(x)), String(Math.round(y + above - up))];
+      await cdp.evaluate(FEEL);
       adb(["shell", "input", "swipe", ...at(0), ...at(up), String(hold)]);
+      await happens("رفعُ الإصبع", () => cdp.evaluate("window.mihrabFelt?.length > 1"), 5000);
+      const [down, end] = await cdp.evaluate("window.mihrabFelt ?? []"), ms = end && Math.round(end[1] - down[1]);
+      felt = down ? `اللمسةُ على «${down[2]}» ${end ? `${ms} م.ث (${end[0]})` : "ولم تنتهِ"}` : "لم تصل اللمسةُ إلى الصفحة";
+      if (hold < 500 && ms >= 500) {
+        again &&= await cdp.evaluate(`!!${root}?.querySelector('${selector}')`); // وقد تكون فعلت فعلَها فاختفى
+        console.log(`  ↻ ${felt}: أطالها الجهازُ${again ? "، فتُعاد مرّة" : ""}`);
+        if (again) await touch(selector, hold, root, up, false);
+      }
     };
     await touch(".editor-instance .editor-scrollable");
     ok(await happens("لوحةُ المفاتيح", async () => shown() && await known()), "لمسةٌ على المحرّر تفتح لوحةَ المفاتيح، والصفحةُ تعرف");
@@ -320,6 +342,38 @@ const PROJECTS = "files/home/projects", KEPT = `${PROJECTS}/.smoke-kept`;
       adb(["shell", "run-as", APP, "rm", "-f", `files/home/${mark}`], { allowFail: true });
     }
 
+    // [T365] برنامجٌ يهمل ‏Ctrl+C ولا يسكت: لمسةٌ تشغّله ولمسةٌ توقفه، ولا يبقى منه شيء. والزرُّ للمحرّر، فتُغلق شاشةُ ما سواه.
+    if (shown()) { back(); await sleep(1500); }
+    for (const [part, letter] of [["panel", "J"], ["sidebar", "B"]]) { // هكذا: ‏Ctrl+B والمؤشّرُ في الطرفيّة للصدفة
+      if (await cdp.evaluate(`document.querySelector('.part.${part}').checkVisibility()`)) await press("rawKeyDown", { modifiers: 2, key: letter.toLowerCase(), code: `Key${letter}`, windowsVirtualKeyCode: letter.charCodeAt(0) });
+    }
+    inApp(`echo "process.on(\\"SIGINT\\",()=>{});setInterval(()=>console.log(1),50)" > ${PROJECTS}/${loop}`);
+    await openFile(loop);
+    const doing = () => cdp.evaluate("document.querySelector('.mihrab-run-output .state')?.innerText"), alive = () => inApp("ps -A -o ARGS").includes(loop);
+    const button = await happens("زرُّ التشغيل", () => cdp.evaluate(`document.querySelector('.mihrab-run-button')?.ariaLabel.includes('${loop}')`));
+    if (button) await touch(".mihrab-run-button"); else felt = "لا زرّ";
+    const runs = button && await happens("التشغيل", async () => await doing() === "يعمل" && alive());
+    ok(runs && !shown(), `زرُّ التشغيل يشغّل الملفَّ، والناتجُ تحته بلا لوحة مفاتيح${runs ? "" : ` — ${felt}`}`);
+    // ويُخرَج من التطبيق والبرنامجُ يعمل: أوّلُ رجوعٍ يخفي الناتج، والثاني يخرج، والعودةُ تجد الشريطَ وتحته ما زال يعمل.
+    const below = () => cdp.evaluate("!!document.querySelector('.mihrab-run-strip')?.checkVisibility()");
+    if (runs) {
+      await sleep(1000);
+      back();
+      ok(await happens("إخفاءُ الناتج", async () => await below() && !await doing()) && front() && alive(), "والرجوعُ يخفي الناتجَ إلى شريطه، ولا يوقف البرنامج");
+      await sleep(1000);
+      back();
+      const out = await happens("الخروج", () => !front());
+      adb(["shell", "am", "start", "-n", ACTIVITY]);
+      await happens("العودةُ إلى التطبيق", front);
+      await sleep(3000);
+      ok(out && await below() && !shown() && alive(), "ومن خرج وعاد يجد الشريطَ والبرنامجَ يعمل، ولوحةَ المفاتيح مغلقة");
+      await touch(".mihrab-run-strip");
+      const open = await happens("الناتج", async () => await doing() === "يعمل");
+      if (open) await touch('.mihrab-run-output .action[aria-label="أوقف"]');
+      const over = open && await happens("الإيقاف", async () => await doing() === "أوقفته" && !alive());
+      ok(over, `و«أوقف» ينهي برنامجًا يهمل Ctrl+C ولا يسكت${over ? "" : ` — ${felt}`}`);
+    }
+
     const bare = (await fetch(`http://127.0.0.1:${door}/`, { redirect: "manual" })).status;
     ok(bare === 403, `الخادمُ لا يفتح بلا رمز (${bare})`);
     // الخادمُ يعيد تشغيلَ ما ينهار من عمليّاته، فلا يظهر الانهيارُ إلّا في سجلّه.
@@ -345,6 +399,8 @@ const PROJECTS = "files/home/projects", KEPT = `${PROJECTS}/.smoke-kept`;
     ok(written && await backCloses(), "وزرُّ الرجوع يغلق فيها لوحةَ الأوامر ولا يخرج من التطبيق");
 
     // [T656] إعادةُ التسمية في أسفل المستكشف: لوحةُ المفاتيح تقصر القائمة، فكان الصفُّ يُحذف ومعه الحقل، وتُغلق اللوحةُ وتُفتح بلا نهاية.
+    await openFile(`${word}.txt`); // فيُبسط مجلّدُه في المستكشف، وآخرُ ما فُتح قبله في غيره
+    if (shown()) { back(); await sleep(1500); }
     inApp(`for i in $(seq 101 160); do echo > ${fresh}/${word}z$i.txt; done`);
     await chord("E");
     const low = () => cdp.evaluate(`(() => { const list = document.querySelector('.explorer-folders-view .monaco-list')?.getBoundingClientRect(); if (!list) return "";
@@ -354,12 +410,15 @@ const PROJECTS = "files/home/projects", KEPT = `${PROJECTS}/.smoke-kept`;
     const name = await low(), rename = '.context-view .action-label[aria-label^="إعادة تسمية"]', field = () => cdp.evaluate("(e => !!e?.closest('.explorer-folders-view .monaco-inputbox') && e === (globalThis.smokeField ??= e))(document.activeElement)"); // والحقلُ نفسُه: العطلُ يصنع حقلًا كلَّ مرّة
     if (name) {
       await touch(`.explorer-folders-view .monaco-list-row[aria-label^="${name}"]`, 900);
-      if (await happens("القائمة", () => cdp.evaluate(`!!document.querySelector('${rename}')`))) await touch(rename);
+      if (await happens("القائمة", () => cdp.evaluate(`!!document.querySelector('${rename}')`))) {
+        await touch(rename);
+      }
     }
     let seen; // وما رُئي آخرَ مرّةٍ يُقال إن فشلت
     const typing = await happens("حقلُ الاسم", async () => { seen = [shown(), await field()]; return seen[0] && seen[1]; });
     await sleep(3000); // وتبقى مفتوحةً والمؤشّرُ فيه
     const stays = typing && shown() && await field();
+    if (!stays) seen.push(felt, `القائمة ${await cdp.evaluate(`!!document.querySelector('${rename}')`)}`, `التطبيقُ في الواجهة ${front()}`);
     if (stays) {
       await cdp.cmd("Input.insertText", { text: `${word}new` });
       await press("keyDown", { key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, text: "\r" });
@@ -368,7 +427,7 @@ const PROJECTS = "files/home/projects", KEPT = `${PROJECTS}/.smoke-kept`;
     const entered = Date.now();
     ok(stays && await happens("الاسمُ الجديد", () => inApp(`ls ${fresh}`).includes(`${word}new`), 60000), `ملفٌّ في أسفل المستكشف تُعاد تسميتُه بلوحة الشاشة (${name}${stays ? `، ${Math.round((Date.now() - entered) / 1000)} ث` : `، لوحةُ المفاتيح والحقل ${seen}`})`);
   } finally {
-    inApp(`rm -f ${KEPT}; rm -rf ${fresh} files/home/smoke-${pid}.js.d`);
+    inApp(`rm -f ${KEPT} ${PROJECTS}/${loop}; rm -rf ${fresh} files/home/smoke-${pid}.js.d`);
     if (SHOT) writeFileSync(SHOT, adb(["exec-out", "screencap", "-p"], { binary: true, allowFail: true }) ?? "");
     cdp?.close();
     for (const p of [port, door]) adb(["forward", "--remove", `tcp:${p}`], { allowFail: true });

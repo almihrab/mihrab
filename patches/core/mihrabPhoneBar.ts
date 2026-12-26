@@ -31,7 +31,7 @@ export function reservePhoneBar(host: IPhoneBarHost, owner: string, height: numb
 	}
 }
 
-/** المحجوزُ الآن. الأطولُ لا المجموع: المكانُ واحدٌ يتبادله أصحابُه. */
-export function phoneBarHeight(): number {
-	return Math.max(0, ...reserved.values());
+/** المحجوزُ الآن. الأطولُ لا المجموع: المكانُ واحدٌ يتبادله أصحابُه. و‏`except` لمن يقف فوق غيره فيسأل عمّا تحته. */
+export function phoneBarHeight(except?: string): number {
+	return Math.max(0, ...[...reserved].filter(([owner]) => owner !== except).map(([, height]) => height));
 }

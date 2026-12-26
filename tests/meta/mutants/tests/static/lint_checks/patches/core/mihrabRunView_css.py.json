@@ -1,0 +1,122 @@
+[
+  {
+    "id": "t365-button-under-selection",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_css",
+    "file": "patches/core/mihrabRunView.css",
+    "old": "calc(max(var(--mihrab-phone-bar, 0px), var(--mihrab-editor-bottom, 0px)) + 51px);",
+    "new": "max(calc(var(--mihrab-phone-bar, 0px) + 51px), var(--mihrab-editor-bottom, 0px));",
+    "expect": "تحت شريط",
+    "why": "[T365] شريطُ التحديد يغطّي نصفَ الزرّ: شوهد على المحاكي 2026-12-27."
+  },
+  {
+    "id": "t365-columns-bubble",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_css",
+    "file": "patches/core/mihrabRunView.css",
+    "old": "/* قياسُ الطرفيّة بالأعمدة يطفو فوق الناتج مع كلّ تغيّرٍ في ارتفاعه، ولا ينفع من يقرؤه. */\n.monaco-workbench > .mihrab-run-output .terminal-resize-overlay {\n\tdisplay: none;",
+    "new": "/* */\n.monaco-workbench > .mihrab-run-output .terminal-resize-overlay {\n\tdisplay: block;",
+    "expect": "قياسُ الأعمدة",
+    "why": "[T365] «48 × 14» فوق الناتج مع كلّ فتح."
+  },
+  {
+    "id": "t365-hidden-action-shown",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_css",
+    "file": "patches/core/mihrabRunView.css",
+    "old": ".mihrab-run-output > .action.hidden {\n\tdisplay: none;",
+    "new": ".mihrab-run-output > .action.hidden {\n\tdisplay: grid;",
+    "expect": "يبقى ظاهرًا",
+    "why": "[T365] «أوقف» و«أعد» معًا دائمًا."
+  },
+  {
+    "id": "t365-icon-unseen",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_css",
+    "file": "patches/core/mihrabRunView.css",
+    "old": "\tcolor: inherit;\n\tfont-size: 24px;",
+    "new": "\tfont-size: 24px;",
+    "expect": "لا تُرى على لونه",
+    "why": "[T365] تباينُ الأيقونة دون 2."
+  },
+  {
+    "id": "t365-lines-faint",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_css",
+    "file": "patches/core/mihrabRunView.css",
+    "old": "color-mix(in srgb, var(--vscode-foreground) 90%, transparent)",
+    "new": "var(--vscode-descriptionForeground)",
+    "expect": "السطورُ الصغيرةُ",
+    "why": "[T365] تباينُ المدّة والسطر الأخير دون 4.5."
+  },
+  {
+    "id": "t365-output-margin-elsewhere",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_css",
+    "file": "patches/core/mihrabRunView.css",
+    "old": ".mihrab-run-output .xterm {",
+    "new": ".mihrab-run-output .xterm-screen {",
+    "expect": "يلتصق بحافّة الشاشة",
+    "why": "[T365] هامشٌ لا يحسبه المنبعُ من عرض السطر، فيخرج آخرُه عن الشاشة."
+  },
+  {
+    "id": "t365-output-no-margin",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_css",
+    "file": "patches/core/mihrabRunView.css",
+    "old": "padding-inline: 12px;",
+    "new": "padding-inline: 0px;",
+    "expect": "يلتصق بحافّة الشاشة",
+    "why": "[T365] أوّلُ كلّ سطرٍ عربيٍّ تحت شريط التمرير."
+  },
+  {
+    "id": "t365-sheet-at-screen-edge",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_css",
+    "file": "patches/core/mihrabRunView.css",
+    "old": "right: calc(var(--mihrab-editor-right, 0px) + 12px);",
+    "new": "right: 12px;",
+    "expect": "يغطّي شريطَ الأنشطة",
+    "why": "[T365] الزرُّ فوق ترس الإعدادات."
+  },
+  {
+    "id": "t365-sheet-over-status-bar",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_css",
+    "file": "patches/core/mihrabRunView.css",
+    "old": "\t--mihrab-run-bottom: max(var(--mihrab-phone-bar, 0px), var(--mihrab-editor-bottom, 0px));",
+    "new": "\t--mihrab-run-bottom: var(--mihrab-phone-bar, 0px);",
+    "expect": "يغطّي شريطَ الحالة",
+    "why": "[T365] الزرُّ فوق شريط الحالة."
+  },
+  {
+    "id": "t365-sheet-over-strip",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_css",
+    "file": "patches/core/mihrabRunView.css",
+    "old": "max(calc(var(--mihrab-phone-bar, 0px) + 51px), var(--mihrab-editor-bottom, 0px))",
+    "new": "max(var(--mihrab-phone-bar, 0px), var(--mihrab-editor-bottom, 0px))",
+    "expect": "تحت شريط",
+    "why": "[T365] الزرُّ فوق شريط الناتج."
+  },
+  {
+    "id": "t365-sheet-over-toast",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_css",
+    "file": "patches/core/mihrabRunView.css",
+    "old": "margin-bottom: calc(var(--mihrab-run-bottom) + 68px);",
+    "new": "margin-bottom: 0;",
+    "expect": "يغطّي الإشعار",
+    "why": "[T365] الزرُّ فوق زرّ الإشعار."
+  },
+  {
+    "id": "t365-sheet-second-tap",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_css",
+    "file": "patches/core/mihrabRunView.css",
+    "old": ".mihrab-run-output > .integrated-terminal:not(.settled) {\n\tpointer-events: none;",
+    "new": ".mihrab-run-output > .integrated-terminal:not(.settled) {\n\tpointer-events: auto;",
+    "expect": "اللمسةُ الثانيةُ",
+    "why": "[T365] لمستان على «شغّل» تفتحان لوحةَ المفاتيح."
+  }
+]

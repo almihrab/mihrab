@@ -760,6 +760,86 @@
     "why": "[T363] لمسةٌ على طرفيّةٍ مخفيّةٍ لا تفتح لوحةَ المفاتيح."
   },
   {
+    "id": "t365-any-terminal-touch",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "tests/android/smoke.mjs",
+    "old": "touch(\".terminal-wrapper.active .xterm-screen\"); // على",
+    "new": "touch(\".terminal-wrapper .xterm-screen\"); // على",
+    "expect": "الطرفيّةَ الظاهرة",
+    "why": "[T365] لمسةٌ واحدةٌ على طرفيّةٍ قد تكون مخفيّة، وأختُها الصحيحةُ لا تكفي."
+  },
+  {
+    "id": "t365-smoke-back-too-early",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "tests/android/smoke.mjs",
+    "old": "      await sleep(1500); // ولوحةُ المفاتيح تُغلق معها",
+    "new": "      // ولوحةُ المفاتيح تُغلق معها",
+    "expect": "فلا يخرج بـ«رجوع»",
+    "why": "[T365] خرجت التجربةُ من التطبيق فقالت إنّ إعادةَ التسمية معطَّلة: وقع على المحاكي 2026-12-27."
+  },
+  {
+    "id": "t365-smoke-back-unseen",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "tests/android/smoke.mjs",
+    "old": "ok(out && await below() && !shown() && alive(),",
+    "new": "ok(out && await below(),",
+    "expect": "يجد شريطَه",
+    "why": "[T365] من عاد يجد لوحةَ المفاتيح مفتوحة، والتجربةُ تنجح."
+  },
+  {
+    "id": "t365-smoke-retries-lost",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "tests/android/smoke.mjs",
+    "old": "if (hold < 500 && ms >= 500) {",
+    "new": "if (hold < 500 && !(ms < 500)) {",
+    "expect": "ما لم يصل لا يُعاد",
+    "why": "[T365] لمسةٌ ضاعت تُعاد في صمت، ويبقى العيب."
+  },
+  {
+    "id": "t365-smoke-run-unseen",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "tests/android/smoke.mjs",
+    "old": "await doing() === \"يعمل\" && alive());\n    ok(runs",
+    "new": "true);\n    ok(runs",
+    "expect": "يشغّل برنامجًا يعمل حقًّا",
+    "why": "[T365] التجربةُ تنجح والزرُّ لا يشغّل."
+  },
+  {
+    "id": "t365-smoke-same-name",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "tests/android/smoke.mjs",
+    "old": "const doing = () =>",
+    "new": "const state = () =>",
+    "expect": "المُجرِّبُ يُقرأ",
+    "why": "[T365] اسمٌ مكرّرٌ يمنع قراءةَ الملفّ كلِّه، ولا يعمل في الطلب فلا يُعرف."
+  },
+  {
+    "id": "t365-smoke-stop-leaves",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "tests/android/smoke.mjs",
+    "old": "await doing() === \"أوقفته\" && !alive()",
+    "new": "await doing() === \"أوقفته\"",
+    "expect": "لا يترك منه عمليّة",
+    "why": "[T365] التجربةُ تنجح والبرنامجُ يعمل بعد «أوقف»."
+  },
+  {
+    "id": "t365-smoke-touch-unmeasured",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "tests/android/smoke.mjs",
+    "old": "      await cdp.evaluate(FEEL);\n",
+    "new": "",
+    "expect": "ما لم يصل لا يُعاد",
+    "why": "[T365] لا تُقاس لمسة، فلا يُعرف لمَ لم يفعل الزرُّ شيئًا."
+  },
+  {
     "id": "t394-back-unmeasured",
     "guardFile": "tests/static/test_android_app.py",
     "guard": "python tests/static/test_android_app.py",

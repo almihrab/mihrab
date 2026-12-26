@@ -154,4 +154,4 @@ export class BackActions {
  * إحداهما، فتُغلق اللوحةُ أوّلًا، وما يُفتح فوقهما يُغلق قبلهما.
  * ولوحُ التلميح [T672] فوقهما ودون لوحة الأوامر والقوائم: عابرٌ يُغلق قبل ما تحته، ولوحةُ الأوامر قد تُفتح فوقه.
  */
-export const BackRank = { Sidebar: 20, Panel: 30, Selection: 50, Hover: 70, QuickInput: 90, Menu: 100, Dialog: 110 } as const;
+export const BackRank = { Sidebar: 20, Panel: 30, Selection: 50, Output: 60, Hover: 70, QuickInput: 90, Menu: 100, Dialog: 110 } as const;

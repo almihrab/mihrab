@@ -34,6 +34,9 @@
 وينسخ لوحَ التلميح [T672]: ‏`mihrabSheet.ts` (منطقُ السحب) و`mihrabHoverSheet.ts` وورقتَه في نسخة المتصفّح وحدَها:
 بندُ «إظهار التلميح» في قائمة المحرّر (من «المزيد» في شريط التحديد) ولوحة الأوامر على الهاتف، ومحتواه من مشاركي تلميح المنبع في لوحٍ سفليّ.
 
+وينسخ شريطَ التحديد [T398] (‏`mihrabSelection.ts` و`mihrabSelectionStrip.ts` وورقتَه)، وزرَّ التشغيل وناتجَه [T365] إلى
+‏`src/vs/workbench/contrib/mihrabRun/browser` (‏`mihrabRun.ts` و`mihrabRunner.ts` و`mihrabRunView.ts` وورقتَه)، في نسخة المتصفّح وحدَها.
+
 idempotent عبر الوسم mihrab-phone-mode، وعبر النصّ المضاف نفسِه فيما عداه. كتابة ذرّيّة، وسلامةُ CRLF.
 الاستعمال: python patch_phone_mode.py <جذر مصدر vscode>
 """
@@ -70,6 +73,10 @@ NEW_FILES = [
     ("mihrabSelection.ts", "src/vs/workbench/browser/mihrabSelection.ts"),
     ("mihrabSelectionStrip.ts", "src/vs/workbench/browser/mihrabSelectionStrip.ts"),
     ("mihrabSelectionStrip.css", "src/vs/workbench/browser/media/mihrabSelectionStrip.css"),
+    ("mihrabRun.ts", "src/vs/workbench/contrib/mihrabRun/browser/mihrabRun.ts"),
+    ("mihrabRunner.ts", "src/vs/workbench/contrib/mihrabRun/browser/mihrabRunner.ts"),
+    ("mihrabRunView.ts", "src/vs/workbench/contrib/mihrabRun/browser/mihrabRunView.ts"),
+    ("mihrabRunView.css", "src/vs/workbench/contrib/mihrabRun/browser/media/mihrabRunView.css"),
 ]
 
 _ANCHOR = "//#region --- workbench contributions\n"
@@ -92,7 +99,7 @@ FILES = [
         [
             (
                 _ANCHOR,
-                _ANCHOR + "\n// " + MARK + ": وضعُ الهاتف — في المتصفّح وحدَه\nimport './browser/mihrabPhoneMode.js';\nimport './browser/mihrabKeyRow.js';\nimport './browser/mihrabPhoneNav.js';\nimport './browser/mihrabHoverSheet.js';\nimport './browser/mihrabSelectionStrip.js';\n",
+                _ANCHOR + "\n// " + MARK + ": وضعُ الهاتف — في المتصفّح وحدَه\nimport './browser/mihrabPhoneMode.js';\nimport './browser/mihrabKeyRow.js';\nimport './browser/mihrabPhoneNav.js';\nimport './browser/mihrabHoverSheet.js';\nimport './browser/mihrabSelectionStrip.js';\nimport './contrib/mihrabRun/browser/mihrabRunView.js';\n",
                 1,
             ),
         ],

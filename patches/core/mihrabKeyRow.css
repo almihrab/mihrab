@@ -5,7 +5,7 @@
 	left: 0;
 	right: 0;
 	bottom: 0;
-	z-index: 30; /* فوق لوحات المنضدة، ودون القوائم ولوحة الأوامر */
+	z-index: 37; /* فوق لوحات المنضدة ومقابضِها (35)، ودون القوائم ولوحة الأوامر */
 	direction: ltr; /* ترتيبُ المفاتيح ثابتٌ في كلّ لغة */
 	background: var(--vscode-sideBar-background, var(--vscode-editor-background));
 	color: var(--vscode-foreground);
