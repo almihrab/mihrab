@@ -133,6 +133,8 @@ jobs:
       # ‏[PHN-01 · T398] شريطُ التحديد على الهاتف: ‏patches/core/mihrabSelection.ts كما هو.
       - name: L1 — شريطُ التحديد على الهاتف
         run: node --experimental-strip-types tests/apply/phone_selection.test.mjs
+      - name: L1 — شريطُ الاقتراحات على الهاتف
+        run: node --experimental-strip-types tests/apply/phone_suggest.test.mjs
       # ‏[PHN-01 · T365] تشغيلُ الملفّ على الهاتف: ‏patches/core/mihrabRun.ts كما هو.
       - name: L1 — تشغيلُ الملفّ على الهاتف
         run: node --experimental-strip-types tests/apply/phone_run.test.mjs

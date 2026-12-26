@@ -351,6 +351,8 @@ report("const answered = question && await happens(" in smoke and "async () => !
 report("ok(stays && await happens(" in smoke and "const stays = typing && shown() && await field();" in smoke and "list.height * 0.8" in smoke, "وإعادةَ تسمية ملفٍّ في أسفل المستكشف: تبقى لوحةُ المفاتيح والمؤشّرُ فيه")
 report("!await commands(), 5000);\n      await sleep(1500);" in smoke, "المُجرِّبُ ينتظر لوحةَ المفاتيح بعد فتح الملفّ، فلا يخرج بـ«رجوع» من التطبيق")
 report("for (let was; was !== (was = shown());) await sleep(500);" in smoke, "ثمّ حتّى تستقرّ، فلا يتحرّك زرُّ التشغيل من تحت الإصبع")
+report("ok(proposed && !covered && await happens(" in smoke and "if (proposed) await touch(offer);" in smoke, "والاقتراحَ في الشريط: يُكتب بلمسةٍ ونافذةُ المنبع مخفيّة")
+report('const offer = ".mihrab-suggest-strip > button[aria-current=true]";' in smoke and 'insertText", { text: word[0] });' in smoke, "ومن أوّل حرف: ما يقبله Tab ملوّن")
 report('android:windowSoftInputMode="stateUnchanged|adjustResize"' in manifest and "ok(same && !shown()," in smoke,
        "من أغلق لوحةَ المفاتيح وخرج يعود وهي مغلقة: بلا stateUnchanged يفتحها النظام")
 report('[true, ".terminal-wrapper.active .xterm-rows"]' in smoke and 'touch(".terminal-wrapper.active .xterm-screen")' in smoke

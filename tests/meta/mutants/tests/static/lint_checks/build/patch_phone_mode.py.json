@@ -240,6 +240,16 @@
     "why": "[T407] الشيفرةُ في المصدر ولا تُبنى."
   },
   {
+    "id": "t408-not-imported",
+    "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",
+    "file": "build/patch_phone_mode.py",
+    "old": "import './browser/mihrabSuggestStrip.js';\\n",
+    "new": "",
+    "expect": "لا يستورد شريطَ الاقتراحات",
+    "why": "[T408] الشيفرةُ في المصدر ولا تُبنى."
+  },
+  {
     "id": "t636-pack-elsewhere",
     "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
     "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",

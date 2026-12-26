@@ -42,6 +42,19 @@ const HOLD_AFTER = 500, HOLD_MOVE = 10;
 /** نصُّ المحرّر: لا هامشُه ولا شريطُ البحث فوقه. */
 const LINES = '.monaco-editor .lines-content';
 
+/** يضع شريطًا في آخر محرّره. ولشريط الاقتراحات [T408] المكانُ نفسُه. */
+export function placeStrip(editor: ICodeEditor, element: HTMLElement, within: HTMLElement): void {
+	const container = within.getBoundingClientRect(), at = editor.getContainerDomNode().getBoundingClientRect();
+	const top = stripTop(at.top, at.bottom, container.bottom - phoneBarHeight());
+	element.style.top = `${top - container.top}px`;
+	// الشريطُ يغطّي آخرَ المحرّر: لا يقع تحته ما يحدّده صاحبُه أو يكتبه.
+	const cursor = editor.getScrolledVisiblePosition(editor.getSelection()!.getPosition());
+	const hidden = cursor ? at.top + cursor.top + cursor.height - top : 0;
+	if (hidden > 0 && top < at.bottom && cursor!.top < at.height) {
+		editor.setScrollTop(editor.getScrollTop() + Math.min(hidden, STRIP_HEIGHT));
+	}
+}
+
 export class MihrabSelectionStrip extends Disposable implements IWorkbenchContribution {
 
 	static readonly ID = 'workbench.contrib.mihrabSelectionStrip';
@@ -163,7 +176,7 @@ export class MihrabSelectionStrip extends Disposable implements IWorkbenchContri
 		if (!this.element.isConnected) {
 			append(this.layoutService.mainContainer, this.element);
 		}
-		this.place();
+		placeStrip(this.editor!, this.element, this.layoutService.mainContainer);
 	}
 
 	private listen(editor: ICodeEditor | undefined): void {
@@ -185,18 +198,6 @@ export class MihrabSelectionStrip extends Disposable implements IWorkbenchContri
 		store.add(editor.onDidChangeModel(this.later)); // من نسخ وفتح ملفًّا آخر يريد «لصق» فيه
 		store.add(editor.onDidType(done));
 		store.add(editor.onDidPaste(done));
-	}
-
-	private place(): void {
-		const editor = this.editor!, container = this.layoutService.mainContainer.getBoundingClientRect(), at = editor.getContainerDomNode().getBoundingClientRect();
-		const top = stripTop(at.top, at.bottom, container.bottom - phoneBarHeight());
-		this.element.style.top = `${top - container.top}px`;
-		// الشريطُ يغطّي آخرَ المحرّر: لا يقع تحته ما يحدّده صاحبُه.
-		const cursor = editor.getScrolledVisiblePosition(editor.getSelection()!.getPosition());
-		const hidden = cursor ? at.top + cursor.top + cursor.height - top : 0;
-		if (hidden > 0 && top < at.bottom && cursor!.top < at.height) {
-			editor.setScrollTop(editor.getScrollTop() + Math.min(hidden, STRIP_HEIGHT));
-		}
 	}
 
 	/** زرُّ الرجوع: يزول التحديدُ والشريط. */

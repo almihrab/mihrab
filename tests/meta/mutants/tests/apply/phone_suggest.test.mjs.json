@@ -1,0 +1,52 @@
+[
+  {
+    "id": "t408-label-in-lines",
+    "guardFile": "tests/apply/phone_suggest.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_suggest.test.mjs",
+    "file": "patches/core/mihrabSuggest.ts",
+    "old": "label: name.replace(/\\s+/g, ' ').trim()",
+    "new": "label: name",
+    "expect": "في سطرٍ واحد",
+    "why": "[T408] اقتراحٌ من سطرين يخرج من الشريط."
+  },
+  {
+    "id": "t408-reach-from-focused",
+    "guardFile": "tests/apply/phone_suggest.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_suggest.test.mjs",
+    "file": "patches/core/mihrabSuggest.ts",
+    "old": "\tlist.selectFirst();\n",
+    "new": "",
+    "expect": "يُقبل ما لُمس",
+    "why": "[T408] العدُّ من المختار لا من الأوّل: يُكتب غيرُ ما لُمس."
+  },
+  {
+    "id": "t408-reach-unchecked",
+    "guardFile": "tests/apply/phone_suggest.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_suggest.test.mjs",
+    "file": "patches/core/mihrabSuggest.ts",
+    "old": "return focused() === index;",
+    "new": "return true;",
+    "expect": "لا يُكتب غيرُه",
+    "why": "[T408] قائمةٌ قصرت تحت الإصبع: يُكتب ما لم يُلمس."
+  },
+  {
+    "id": "t408-popup-takes-taps",
+    "guardFile": "tests/apply/phone_suggest.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_suggest.test.mjs",
+    "file": "patches/core/mihrabSuggestStrip.css",
+    "old": "\tpointer-events: none !important;\n",
+    "new": "",
+    "expect": "ونافذةُ المنبع تختفي",
+    "why": "[T408] لمسةٌ على الشيفرة تقبل اقتراحًا لا يُرى."
+  },
+  {
+    "id": "t408-typewriter-font",
+    "guardFile": "tests/apply/phone_suggest.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_suggest.test.mjs",
+    "file": "patches/core/mihrabSuggestStrip.css",
+    "old": "font-family: ui-monospace, monospace; /*",
+    "new": "font-family: var(--monaco-monospace-font); /*",
+    "expect": "آلةٍ كاتبة",
+    "why": "[T408] أسماءُ الاقتراحات بخطٍّ غيرِ خطّ الشيفرة. رُئي على المحاكي 2026-12-27."
+  }
+]

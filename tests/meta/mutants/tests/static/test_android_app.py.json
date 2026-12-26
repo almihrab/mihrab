@@ -1590,6 +1590,26 @@
     "why": "[T407] رفعُ الإصبعين يفتح لوحةَ المفاتيح والتجربةُ خضراء."
   },
   {
+    "id": "t408-first-unmeasured",
+    "file": "tests/android/smoke.mjs",
+    "old": "button[aria-current=true]\";",
+    "new": "button\";",
+    "expect": "ومن أوّل حرف",
+    "why": "[T408] أوّلُ قائمةٍ بلا مختارٍ ملوّن والتجربةُ خضراء.",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py"
+  },
+  {
+    "id": "t408-strip-unmeasured",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "tests/android/smoke.mjs",
+    "old": "if (proposed) await touch(offer);",
+    "new": "",
+    "expect": "والاقتراحَ في الشريط",
+    "why": "[T408] زرُّ الاقتراح لا يكتب، ولا تراه التجربة."
+  },
+  {
     "id": "t633-smoke-old-page",
     "guardFile": "tests/static/test_android_app.py",
     "guard": "python tests/static/test_android_app.py",

@@ -236,6 +236,14 @@ const PROJECTS = "files/home/projects", KEPT = `${PROJECTS}/.smoke-kept`, KEEPER
     await happens("حركةُ المؤشّر", async () => await caret() !== inside, 5000); // قبلها يسبق الحرفُ الخروج
     await cdp.cmd("Input.insertText", { text: "x" });
     ok(await happens("القوس", async () => (await wrote()).includes("()x"), 5000), `صفُّ المفاتيح يكتب القوسَ بزوجه، و‏Tab يخرج منه في سطرٍ من اليمين (${await wrote()})`);
+    // [T408] كلمةٌ من الملفّ نفسِه (أُلصقت فصارت مرّتين) تُقترح في الشريط من أوّل حرف، مختارةً كما في المنبع، ولمسةٌ عليها تكتبها. ونافذةُ المنبع لا تغطّي الشيفرة.
+    const offer = ".mihrab-suggest-strip > button[aria-current=true]";
+    await press("keyDown", { key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, text: "\r" });
+    await cdp.cmd("Input.insertText", { text: word[0] });
+    const proposed = await happens("الاقتراح", () => cdp.evaluate(`document.querySelector('${offer}')?.innerText.trim() === '${word}${word}'`), 20000);
+    const covered = await cdp.evaluate("[...document.querySelectorAll('.suggest-widget.visible')].some(e => getComputedStyle(e).visibility !== 'hidden')");
+    if (proposed) await touch(offer);
+    ok(proposed && !covered && await happens("كتابةُ الاقتراح", async () => (await wrote()).split(word).length === 5) && shown(), `اقتراحٌ في الشريط يُكتب بلمسة، ونافذةُ المنبع لا تغطّي الشيفرة (${await wrote()})${proposed ? "" : ` — المعروض: ${await cdp.evaluate("[...document.querySelectorAll('.mihrab-suggest-strip > button')].map(b => b.ariaLabel).join('، ')") || "لا شريط"}`}`);
 
     // [T397] المفتاحُ يُسحب إلى أعلى، ثمّ ‏Ctrl وحرفٌ كما تكتبه لوحةُ الشاشة: يتراجع ولا يُكتب.
     // والسحبُ هنا أطولُ من مهلة الضغط المطوّل: رمزُه واحدٌ أسرع الإصبعُ أم أبطأ.

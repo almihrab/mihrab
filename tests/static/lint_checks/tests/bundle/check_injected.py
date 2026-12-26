@@ -1295,11 +1295,12 @@ def _l2_phone_mode_selftest():
     nav = 'ue(nv,"ID","workbench.contrib.mihrabPhoneNav");'
     keys = 'ue(kr,"ID","workbench.contrib.mihrabKeyRow");'
     strip = 'ue(st,"ID","workbench.contrib.mihrabSelectionStrip");'
+    suggest = 'ue(sg,"ID","workbench.contrib.mihrabSuggestStrip");'
     pinch = 'ue(pz,"ID","workbench.contrib.mihrabPinchZoom");'
     run = 'ue(rn,"ID","workbench.contrib.mihrabRunView");'
     export = 'ue(xp,"ID","workbench.contrib.mihrabExport");'
     commit = 'ue(cb,"ID","workbench.contrib.mihrabCommitBar");'
-    mode = 'ue(gt,"ID","workbench.contrib.mihrabPhoneMode");ue(ht,"ID","workbench.contrib.mihrabPhoneShell");' + keys + nav + strip + pinch + run + export + commit
+    mode = 'ue(gt,"ID","workbench.contrib.mihrabPhoneMode");ue(ht,"ID","workbench.contrib.mihrabPhoneShell");' + keys + nav + strip + suggest + pinch + run + export + commit
     lone = 'ue(gt,"ID","workbench.contrib.mihrabPhoneMode");'
     page = ('<meta name="viewport" content="user-scalable=no, interactive-widget=resizes-content">'
             "globalThis._VSCODE_NLS_LANGUAGE = 'ar';settings.productConfiguration.builtInExtensionsLanguagePackUrlTemplate = baseUrl + '/extensions/language-pack-{language}';")
@@ -1346,13 +1347,15 @@ def _l2_phone_mode_selftest():
             ("غائبٌ عن الشجرة الثابتة", "فشل", {"static": copy}),
             ("مكرَّر", "فشل", {"static": lone + good}),
             ("ويبٌ بلا الرقعة 049", "فشل", {"static": good.replace("this._configurationModel=this._configurationModel.merge()", "")}),
-            ("بلا قناة التطبيق", "فشل", {"reh": lone + keys + nav + strip + pinch + run + export + commit + copy}),
-            ("قناةُ التطبيق في سطح المكتب", "فشل", {"desktop": mode.replace(lone, "").replace(keys, "").replace(nav + strip + pinch + run + export + commit, "") + copy}),
+            ("بلا قناة التطبيق", "فشل", {"reh": lone + keys + nav + strip + suggest + pinch + run + export + commit + copy}),
+            ("قناةُ التطبيق في سطح المكتب", "فشل", {"desktop": mode.replace(lone, "").replace(keys, "").replace(nav + strip + suggest + pinch + run + export + commit, "") + copy}),
             ("بلا صفّ المفاتيح", "فشل", {"static": good.replace(keys, "")}),
             ("صفُّ المفاتيح في سطح المكتب", "فشل", {"desktop": keys + copy}),
             ("بلا التنقّل السفليّ", "فشل", {"static": good.replace(nav, "")}),
             ("التنقّلُ السفليّ مكرَّر", "فشل", {"reh": nav + good}),
             ("التنقّلُ السفليّ في سطح المكتب", "فشل", {"desktop": nav + copy}),
+            ("بلا شريط الاقتراحات", "فشل", {"static": good.replace(suggest, "")}),
+            ("شريطُ الاقتراحات في سطح المكتب", "فشل", {"desktop": suggest + copy}),
             ("بلا التكبير بإصبعين", "فشل", {"reh": good.replace(pinch, "")}),
             ("التكبيرُ بإصبعين في سطح المكتب", "فشل", {"desktop": pinch + copy}),
             ("بلا شريط التحديد", "فشل", {"static": good.replace(strip, "")}),

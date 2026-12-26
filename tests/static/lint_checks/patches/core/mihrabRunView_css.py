@@ -25,6 +25,7 @@ def _run_sheet():
         ("الزرُّ يغطّي شريطَ الحالة أو صفَّ المفاتيح", "--mihrab-run-bottom: max(var(--mihrab-phone-bar, 0px), var(--mihrab-editor-bottom, 0px));"),
         ("الزرُّ تحت شريط الناتج أو شريط التحديد", ":has(> .mihrab-run-strip) { --mihrab-run-bottom: max(calc(var(--mihrab-phone-bar, 0px) + 51px), var(--mihrab-editor-bottom, 0px)); } "
          ".monaco-workbench:has(> .mihrab-run-button):has(> .mihrab-selection-strip) { --mihrab-run-bottom: calc(max(var(--mihrab-phone-bar, 0px), var(--mihrab-editor-bottom, 0px)) + 51px); }"),
+        ("الزرُّ نصفُه تحت شريط الاقتراحات [T408]", ".monaco-workbench:has(> .mihrab-suggest-strip) > .mihrab-run-button { display: none; }"),
         ("الزرُّ يغطّي الإشعار", "margin-bottom: calc(var(--mihrab-run-bottom) + 68px);"),
         ("أيقونةُ الزرّ لا تُرى على لونه", ".mihrab-run-button .codicon[class] { color: inherit;"),
         ("السطورُ الصغيرةُ لا تُقرأ", ".mihrab-run-output .detail, .mihrab-run-strip .line { font-size: 13px; color: color-mix(in srgb, var(--vscode-foreground) 90%, transparent); }"),

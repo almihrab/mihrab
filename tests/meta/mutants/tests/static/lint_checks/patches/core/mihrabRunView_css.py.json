@@ -188,5 +188,15 @@
     "new": "",
     "expect": "بعيدٌ عن الحالة",
     "why": "[T403] النقطةُ معلَّقةٌ لا تصل بين شيئين."
+  },
+  {
+    "id": "t408-button-under-suggestions",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_css",
+    "file": "patches/core/mihrabRunView.css",
+    "old": ".monaco-workbench:has(> .mihrab-suggest-strip) > .mihrab-run-button {\n\tdisplay: none;\n}\n\n",
+    "new": "",
+    "expect": "الزرُّ نصفُه تحت شريط الاقتراحات",
+    "why": "[T408] شريطُ الاقتراحات مكانَ شريط التحديد نفسِه، والزرُّ وراءه لا يرتفع عنه."
   }
 ]

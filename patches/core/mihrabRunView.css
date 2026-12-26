@@ -33,6 +33,11 @@
 	--mihrab-run-bottom: calc(max(var(--mihrab-phone-bar, 0px), var(--mihrab-editor-bottom, 0px)) + 51px);
 }
 
+/* ومن يكتب كلمةً لا يشغّل: يختفي ما دامت الاقتراحاتُ ظاهرة، ولا يقفز معها كلَّ كلمة [T408]. */
+.monaco-workbench:has(> .mihrab-suggest-strip) > .mihrab-run-button {
+	display: none;
+}
+
 .monaco-workbench > .mihrab-run-button {
 	right: calc(var(--mihrab-editor-right, 0px) + 12px);
 	bottom: calc(var(--mihrab-run-bottom) + 12px);

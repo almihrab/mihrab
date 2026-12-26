@@ -1,0 +1,152 @@
+[
+  {
+    "id": "t408-taller-than-toast",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSuggestStrip_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSuggestStrip_ts",
+    "file": "patches/core/mihrabSuggestStrip.css",
+    "old": "\tdirection: rtl;\n\theight: 51px;",
+    "new": "\tdirection: rtl;\n\theight: 61px;",
+    "expect": "يغطّيه الإشعار",
+    "why": "[T408] شريطٌ أعلى ممّا رُفعت له الإشعارات."
+  },
+  {
+    "id": "t408-toast-covers",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSuggestStrip_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSuggestStrip_ts",
+    "file": "patches/core/mihrabSuggestStrip.css",
+    "old": "margin-bottom: calc(var(--mihrab-phone-bar, 0px) + 51px);",
+    "new": "margin-bottom: var(--mihrab-phone-bar, 0px);",
+    "expect": "يغطّيه الإشعار",
+    "why": "[T408] إشعارٌ ظاهرٌ يغطّي الاقتراحات، ولمستُها تقع عليه."
+  },
+  {
+    "id": "t408-accepts-anyway",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSuggestStrip_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSuggestStrip_ts",
+    "file": "patches/core/mihrabSuggestStrip.ts",
+    "old": "if (reachSuggestion(widget, index, () => widget.getFocusedItem()?.item === item ? index : undefined)) {",
+    "new": "if (widget) {",
+    "expect": "يكتب غيرَ ما لُمس",
+    "why": "[T408] يُكتب المختارُ لا الملموس."
+  },
+  {
+    "id": "t408-desktop-listens",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSuggestStrip_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSuggestStrip_ts",
+    "file": "patches/core/mihrabSuggestStrip.ts",
+    "old": "\t\tif (!isMobile) {\n\t\t\treturn;\n\t\t}\n",
+    "new": "",
+    "expect": "يسجّل مستمعين على الحاسوب",
+    "why": "[T408] سطحُ المكتب والمتصفّح على الحاسوب يسمعان كلَّ اقتراح."
+  },
+  {
+    "id": "t408-early-editors",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSuggestStrip_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSuggestStrip_ts",
+    "file": "patches/core/mihrabSuggestStrip.ts",
+    "old": "\t\tfor (const editor of codeEditorService.listCodeEditors()) {\n\t\t\tthis.watch(editor);\n\t\t}\n",
+    "new": "",
+    "expect": "فُتحت قبله",
+    "why": "[T408] الملفُّ الذي عاد مع التطبيق بلا شريط."
+  },
+  {
+    "id": "t408-first-unmarked",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSuggestStrip_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSuggestStrip_ts",
+    "file": "patches/core/mihrabSuggestStrip.ts",
+    "old": "\t\t\tthis.focused = controller.widget.value.getFocusedItem()?.index;",
+    "new": "",
+    "expect": "في أوّل قائمة",
+    "why": "[T408] ‏Tab يكتب اقتراحًا لم يُلوَّن."
+  },
+  {
+    "id": "t408-flickers",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSuggestStrip_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSuggestStrip_ts",
+    "file": "patches/core/mihrabSuggestStrip.ts",
+    "old": "if (!retrigger) {",
+    "new": "if (true) {",
+    "expect": "يبقى بعد أن أُلغيت",
+    "why": "[T408] مع كلّ حرفٍ يختفي الشريطُ وتغطّي النافذةُ الشيفرة."
+  },
+  {
+    "id": "t408-in-chat",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSuggestStrip_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSuggestStrip_ts",
+    "file": "patches/core/mihrabSuggestStrip.ts",
+    "old": "!controller || editor.isSimpleWidget",
+    "new": "!controller",
+    "expect": "حقول المحادثة",
+    "why": "[T408] الشريطُ يغطّي حقلَ الكتابة نفسَه."
+  },
+  {
+    "id": "t408-other-editor-closes",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSuggestStrip_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSuggestStrip_ts",
+    "file": "patches/core/mihrabSuggestStrip.ts",
+    "old": "\t\tif (this.editor === editor) {\n\t\t\tthis.editor = undefined;",
+    "new": "\t\tif (editor) {\n\t\t\tthis.editor = undefined;",
+    "expect": "حين تُغلق في غيره",
+    "why": "[T408] الشريطُ يختفي وصاحبُه يكتب."
+  },
+  {
+    "id": "t408-popup-never-back",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSuggestStrip_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSuggestStrip_ts",
+    "file": "patches/core/mihrabSuggestStrip.ts",
+    "old": "container.classList.toggle(SUGGESTING_CLASS, shown);",
+    "new": "container.classList.add(SUGGESTING_CLASS);",
+    "expect": "يُخفي نافذةَ المنبع",
+    "why": "[T408] لا اقتراحاتِ بعد أن يُغلق الشريط، ولا رسالةَ «لا اقتراحات»."
+  },
+  {
+    "id": "t408-scroll-reset",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSuggestStrip_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSuggestStrip_ts",
+    "file": "patches/core/mihrabSuggestStrip.ts",
+    "old": "if (container.lastElementChild !== this.element) {",
+    "new": "if (true) {",
+    "expect": "إلى أوّله",
+    "why": "[T408] السهمُ يقفز بالشريط إلى أوّله."
+  },
+  {
+    "id": "t408-stays-after-hide",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSuggestStrip_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSuggestStrip_ts",
+    "file": "patches/core/mihrabSuggestStrip.ts",
+    "old": "\t\t\t\tstore.add(widget.onDidHide(() => this.forget(editor)));\n",
+    "new": "",
+    "expect": "يبقى بعد نافذة المنبع",
+    "why": "[T408] زرٌّ يُلمس ولا يكتب شيئًا."
+  },
+  {
+    "id": "t408-takes-focus",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSuggestStrip_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSuggestStrip_ts",
+    "file": "patches/core/mihrabSuggestStrip.ts",
+    "old": "type, e => e.preventDefault()",
+    "new": "type, () => { }",
+    "expect": "يأخذ المؤشّر",
+    "why": "[T408] اللمسةُ تُغلق الاقتراحات قبل أن تُقبل."
+  },
+  {
+    "id": "t408-under-selection",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSuggestStrip_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSuggestStrip_ts",
+    "file": "patches/core/mihrabSuggestStrip.ts",
+    "old": "container.lastElementChild !== this.element",
+    "new": "!this.element.isConnected",
+    "expect": "يغطّيه شريطُ التحديد",
+    "why": "[T408] مع الصفّ الثاني لا تُرى الاقتراحات."
+  },
+  {
+    "id": "t408-without-keyboard",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSuggestStrip_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSuggestStrip_ts",
+    "file": "patches/core/mihrabSuggestStrip.ts",
+    "old": " && this.shell.keyboard",
+    "new": "",
+    "expect": "بلا لوحة شاشة",
+    "why": "[T408] من له لوحةُ مفاتيحَ خارجيّةٌ لا يرى نافذةَ المنبع."
+  }
+]

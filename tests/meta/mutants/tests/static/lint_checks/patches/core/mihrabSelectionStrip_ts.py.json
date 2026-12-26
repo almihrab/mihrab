@@ -254,7 +254,7 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabSelectionStrip_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSelectionStrip_ts",
     "file": "patches/core/mihrabSelectionStrip.ts",
-    "old": "\t\t\teditor.setScrollTop(editor.getScrollTop() + Math.min(hidden, STRIP_HEIGHT));\n",
+    "old": "\t\teditor.setScrollTop(editor.getScrollTop() + Math.min(hidden, STRIP_HEIGHT));\n",
     "new": "",
     "expect": "يغطّي ما يُحدَّد",
     "why": "[T398] آخرُ سطرٍ محدَّدٍ تحت الشريط."

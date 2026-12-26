@@ -930,6 +930,16 @@
     "why": "[T407] يصل سطحَ المكتب ولا يُرى."
   },
   {
+    "id": "t408-l2-anywhere",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "        assert got == want, f\"شريطُ الاقتراحات في",
+    "new": "        assert True, f\"شريطُ الاقتراحات في",
+    "expect": "الاقتراحات",
+    "why": "[T408] L2 يمرّ والشريطُ في نسخة سطح المكتب."
+  },
+  {
     "id": "t417-l2-any-count",
     "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
     "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",

@@ -1,0 +1,77 @@
+/* الاقتراحاتُ فوق صفّ المفاتيح على الهاتف [T408]. يستورده mihrabSuggestStrip.ts، فلا يبلغ نسخةَ سطح المكتب. */
+
+.monaco-workbench > .mihrab-suggest-strip {
+	position: absolute;
+	left: 0;
+	right: 0;
+	z-index: 37; /* كشريط التحديد، وبعده في الصفحة فيعلوه: لا محدَّدَ وصاحبُه يكتب */
+	display: flex;
+	direction: rtl;
+	height: 51px;
+	box-sizing: border-box;
+	overflow-x: auto;
+	scrollbar-width: none;
+	overscroll-behavior-x: contain;
+	border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+	background: var(--vscode-sideBar-background, var(--vscode-editor-background));
+	color: var(--vscode-foreground);
+	-webkit-user-select: none;
+	user-select: none;
+	-webkit-touch-callout: none;
+}
+
+.mihrab-suggest-strip > button {
+	flex: 0 0 auto;
+	min-width: 48px;
+	max-width: 75%; /* اقتراحٌ طويلٌ لا يحجب أنّ بعده غيرَه */
+	height: 50px;
+	padding: 0 12px;
+	border: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	background: none;
+	color: inherit;
+	font-family: ui-monospace, monospace; /* خطُّ المنضدة يقع في أندرويد على «Courier New» */
+	font-size: 14px;
+	direction: ltr; /* اسمٌ في الشيفرة: الأيقونةُ ثمّ الاسمُ ثمّ تتمّتُه */
+	unicode-bidi: isolate;
+	-webkit-tap-highlight-color: transparent;
+}
+
+.mihrab-suggest-strip > button > .codicon {
+	margin-right: 6px;
+	font-size: 14px;
+	vertical-align: middle;
+}
+
+.mihrab-suggest-strip > button > .detail {
+	color: var(--vscode-descriptionForeground);
+}
+
+/* ما يقبله ‏Tab. */
+.mihrab-suggest-strip > button[aria-current='true'] {
+	background: var(--vscode-editorSuggestWidget-selectedBackground, var(--vscode-list-activeSelectionBackground));
+	color: var(--vscode-editorSuggestWidget-selectedForeground, inherit);
+	outline: 1px solid var(--vscode-contrastActiveBorder, transparent);
+	outline-offset: -1px;
+}
+
+.mihrab-suggest-strip > button:active {
+	background: var(--vscode-toolbar-activeBackground, var(--vscode-list-hoverBackground));
+}
+
+/* نافذةُ المنبع تغطّي أكثرَ ما بقي من الشيفرة، وما فيها في الشريط. تبقى مفتوحةً ولا تُرى: بها يعرف المحرّرُ ما يُقبل. */
+.mihrab-suggesting .monaco-editor .suggest-widget,
+.mihrab-suggesting .suggest-details-container {
+	visibility: hidden !important;
+	pointer-events: none !important;
+}
+
+/* والإشعاراتُ فوق مكان الشريطين لا عليهما: وإلّا وقعت لمسةُ الاقتراح على الإشعار فأُغلقت لوحةُ المفاتيح. وما دامت اللوحةُ مفتوحةً لا ما دام
+   الشريطُ ظاهرًا، فلا تقفز كلَّ كلمة. ومع زرّ التشغيل يرفعها mihrabRunView.css فوقه، وفي الشاشة القصيرة بالعرض لا مكانَ فوقه. */
+@media (min-height: 241px) {
+	.mihrab-phone:is(.mihrab-keyboard, :has(> .mihrab-selection-strip)):not(:has(> .mihrab-run-button)) > :is(.notifications-toasts, .notifications-center) {
+		margin-bottom: calc(var(--mihrab-phone-bar, 0px) + 51px);
+	}
+}
