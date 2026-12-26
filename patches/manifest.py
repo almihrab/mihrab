@@ -163,6 +163,9 @@ APPLY_STEPS = [
     # ‏052 ⇐ المقترح م-٨٠ [T458]: كشفُ توزيعات WSL يشغّل ‎`wsl.exe -l -q`‎ عند كلّ إقلاع، وويندوز 11 يجيبه حين يغيب WSL أو يقدُم بنافذةٍ
     # فوق المحرّر تطلب تثبيتَه أو تحديثَه. فيُسأل قبله ‎`wsl.exe --status`‎، وهو يفشل بلا نافذة.
     ("diff", "patches/core/052-terminal-wsl-prompt.patch", None),
+    # ‏053 ⇐ المقترح م-٨٤ [T622]: الصفحةُ المفتوحةُ من خادمٍ تقرأ رسائلَه واحدةً بعد واحدةٍ قراءةَ ملفّ، وقد تطول القراءةُ على ما بين رسالتين،
+    # فيقف فتحُ الملفّات والطرفيّات وراء برنامجٍ يكتب بلا توقّف. فتصل الرسالةُ بايتاتٍ ولا قراءةَ بعدها.
+    ("diff", "patches/core/053-remote-socket-bytes.patch", None),
     # ‏054 ⇐ المقترح م-٨٥ [T359]: المحرّرُ يقيس الخطَّ المشحون قبل أن يصل، فيحفظ قياسَ البديل: خطوطُ المسافة البادئة في غير موضعها طوالَ الجلسة
     # الأولى على سطح المكتب. وإن تأخّر عن أوّل سطرٍ أخطأ التلميحُ، والمؤشّرُ والنقرُ في السطر اللاتينيّ. فيُنتظر خطُّ المحرّر، وحين يصل يُعاد القياسُ ويُنسى العرضُ المحفوظ.
     ("diff", "patches/core/054-late-font-measurements.patch", None),
@@ -441,6 +444,7 @@ DIFF_PROPOSED_TO = {
     "patches/core/049-default-configuration-copy.patch": PROPOSED_MICROSOFT,
     "patches/core/050-web-open-folder.patch": PROPOSED_MICROSOFT,
     "patches/core/052-terminal-wsl-prompt.patch": PROPOSED_MICROSOFT,
+    "patches/core/053-remote-socket-bytes.patch": PROPOSED_MICROSOFT,
     "patches/core/054-late-font-measurements.patch": PROPOSED_MICROSOFT,
     "patches/core/055-dialog-arrow-keys-rtl.patch": PROPOSED_MICROSOFT,
     "patches/core/056-web-local-files.patch": PROPOSED_MICROSOFT,

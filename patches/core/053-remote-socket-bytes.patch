@@ -1,0 +1,58 @@
+diff --git a/src/vs/platform/remote/browser/browserSocketFactory.ts b/src/vs/platform/remote/browser/browserSocketFactory.ts
+index d558e4ee..6ccff1c9 100644
+--- a/src/vs/platform/remote/browser/browserSocketFactory.ts
++++ b/src/vs/platform/remote/browser/browserSocketFactory.ts
+@@ -63,9 +63,6 @@ class BrowserWebSocket extends Disposable implements IWebSocket {
+ 
+ 	private readonly _debugLabel: string;
+ 	private readonly _socket: WebSocket;
+-	private readonly _fileReader: FileReader;
+-	private readonly _queue: Blob[];
+-	private _isReading: boolean;
+ 	private _isClosed: boolean;
+ 
+ 	private readonly _socketMessageListener: (ev: MessageEvent) => void;
+@@ -79,37 +76,14 @@ class BrowserWebSocket extends Disposable implements IWebSocket {
+ 		this._debugLabel = debugLabel;
+ 		this._socket = new WebSocket(url);
+ 		this.traceSocketEvent(SocketDiagnosticsEventType.Created, { type: 'BrowserWebSocket', url });
+-		this._fileReader = new FileReader();
+-		this._queue = [];
+-		this._isReading = false;
++		// Receive bytes, not a Blob: reading one back is asynchronous and can take longer than the time between two
++		// messages, and then every message waits behind a queue that keeps growing.
++		this._socket.binaryType = 'arraybuffer';
+ 		this._isClosed = false;
+ 
+-		this._fileReader.onload = (event) => {
+-			this._isReading = false;
+-			// eslint-disable-next-line local/code-no-any-casts
+-			const buff = <ArrayBuffer>(<any>event.target).result;
+-
+-			this.traceSocketEvent(SocketDiagnosticsEventType.Read, buff);
+-			this._onData.fire(buff);
+-
+-			if (this._queue.length > 0) {
+-				enqueue(this._queue.shift()!);
+-			}
+-		};
+-
+-		const enqueue = (blob: Blob) => {
+-			if (this._isReading) {
+-				this._queue.push(blob);
+-				return;
+-			}
+-			this._isReading = true;
+-			this._fileReader.readAsArrayBuffer(blob);
+-		};
+-
+-		this._socketMessageListener = (ev: MessageEvent) => {
+-			const blob = (<Blob>ev.data);
+-			this.traceSocketEvent(SocketDiagnosticsEventType.BrowserWebSocketBlobReceived, { type: blob.type, size: blob.size });
+-			enqueue(blob);
++		this._socketMessageListener = (ev: MessageEvent<ArrayBuffer>) => {
++			this.traceSocketEvent(SocketDiagnosticsEventType.Read, ev.data);
++			this._onData.fire(ev.data);
+ 		};
+ 		this._socket.addEventListener('message', this._socketMessageListener);
+ 

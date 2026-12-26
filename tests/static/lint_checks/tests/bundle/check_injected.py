@@ -1402,6 +1402,53 @@ def _judge_web_bundles(L2, probe, name, good, cases):
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+@check("مِجَسُّ L2 لرسائل الخادم يعضّ على حزمٍ وهميّة (مرقَّعة · منبعيّة · مكرَّرة · لا حزمة، في كلٍّ من الحزم الثلاث) [T622]",
+       subject="tests/bundle/check_injected.py")
+def _l2_socket_bytes_selftest():
+    import importlib.util
+    import shutil as _sh
+    import tempfile
+    spec = importlib.util.spec_from_file_location(
+        "_mihrab_check_injected_t622", os.path.join(ROOT, "tests", "bundle", "check_injected.py"))
+    L2 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(L2)
+    head = 'this._socket=new WebSocket(e),this.traceSocketEvent("created",{type:"BrowserWebSocket",url:e})'
+    good = head + (',this._socket.binaryType="arraybuffer",this._isClosed=!1,'
+                   'this._socketMessageListener=l=>{this.traceSocketEvent("read",l.data),this._onData.fire(l.data)}')
+    upstream = head + ",this._fileReader=new FileReader,this._queue=[],this._isReading=!1,this._isClosed=!1,"
+    tmp = tempfile.mkdtemp()
+    try:
+        reh, static = os.path.join(tmp, "reh"), os.path.join(tmp, "static")
+        paths = {"خادم الويب": os.path.join(reh, "out", "vs", "code", "browser", "workbench", "workbench.js"),
+                 "الشجرة الثابتة": os.path.join(static, "out", "vs", "workbench", "workbench.web.main.internal.js"),
+                 "سطح المكتب": os.path.join(tmp, "desktop.js")}
+        L2.JS = paths["سطح المكتب"]
+        for p in paths.values():
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+
+        def passes(trees, texts):
+            L2._web_dir, L2._static_dir = (lambda: trees[0]), (lambda: trees[1])
+            for name, p in paths.items():
+                if os.path.exists(p):
+                    os.remove(p)
+                if texts.get(name, good) is not None:
+                    with open(p, "w", encoding="utf-8", newline="") as f:
+                        f.write(texts.get(name, good))
+            try:
+                L2._socket_bytes_shipped()
+                return True
+            except AssertionError:
+                return False
+        assert passes((reh, static), {}), "مِجَسُّ L2 لرسائل الخادم يرفض حزمًا مرقَّعة"
+        assert passes((None, None), {}), "مِجَسُّ L2 لرسائل الخادم يسقط بلا شجرتَي الويب، وغيابُهما يقيسه غيرُه"
+        for where in paths:
+            for label, text in (("منبعيّة", upstream), ("مكرَّرة", good + good), ("لا حزمة", None),
+                                ("Blob", good.replace(',this._socket.binaryType="arraybuffer"', "")), ("لا يُسلِّم", good.replace(",this._onData.fire(l.data)", ""))):
+                assert not passes((reh, static), {where: text}), f"مِجَسُّ L2 لرسائل الخادم يقبل حالةَ «{label}» في {where}"
+    finally:
+        _sh.rmtree(tmp, ignore_errors=True)
+
+
 @check("مِجَسُّ L2 لفتح المجلّد في المتصفّح يعضّ على حزمٍ وهميّة (مرقَّعة · منبعيّة · كلُّ جزءٍ ساقطٌ وحدَه · لا حزمة) [T417]",
        subject="tests/bundle/check_injected.py")
 def _l2_web_open_folder_selftest():

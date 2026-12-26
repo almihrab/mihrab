@@ -2967,6 +2967,22 @@ def _web_local_files_shipped():
             assert n == want, f"{what}: وُجد {n} مرّةً لا {want} في {os.path.basename(path)} — سقطت 056، أو تغيّر شكلُ التصغير [T423]"
 
 
+# ‏[T622] الرقعةُ 053: المقبسُ يُسلّم رسائلَ الخادم بايتات. وسطرُها يلي في المُنشئ سطرَ التشخيص، ونصُّه لا يغيّره المصغِّر.
+_SOCKET_BYTES = re.compile(r'\{type:"BrowserWebSocket",url:[\w$]+\}\)[,;]\s*this\._socket\.binaryType="arraybuffer"')
+_SOCKET_DELIVERS = re.compile(r'this\._socketMessageListener=\(?([\w$]+)\)?=>\{\s*this\.traceSocketEvent\("read",\1\.data\)[,;]\s*this\._onData\.fire\(\1\.data\)')
+
+
+@check("رسائلُ الخادم تصل الصفحةَ بايتاتٍ، ولا تُقرأ واحدةً بعد واحدة (053) [T622]")
+def _socket_bytes_shipped():
+    web = [os.path.join(tree, *_WEB_BUNDLES[name]) for name, tree in (("_web_dir", _web_dir()), ("_static_dir", _static_dir())) if tree]
+    for path in [JS] + web:
+        assert os.path.isfile(path), f"لا شيفرةَ مجمَّعة: {path}"
+        text = _readtext(path)
+        for what, pattern in (("استقبالُ البايتات", _SOCKET_BYTES), ("تسليمُ الرسالة في الحال", _SOCKET_DELIVERS)):
+            n = len(pattern.findall(text))
+            assert n == 1, f"{what} في {os.path.basename(path)} ×{n} لا ×1 — سقطت 053، أو تغيّر شكلُ التصغير"
+
+
 # ‏[T171] فرعُ ‏auto في ‏updateSystemColorTheme كما يُخرجه المصغِّر (‏mainImpl.js في 1.143.18245): الثوابتُ مدمَجةٌ سلاسل
 # (‏`case"vs-dark":`)، والمتغيّرُ قبل ‏`.nativeTheme` يتغيّر كلَّ بناء. وقد يدمج المصغِّرُ حالتين بجسمٍ واحد (‏`case"a":case"b":`)، فتُقرأ كذلك.
 _HC_AUTO = re.compile(r'case"auto":switch\(this\.getPreferredBaseTheme\(\)\?\?this\.getStoredBaseTheme\(\)\)\{(.*?)\}break;')

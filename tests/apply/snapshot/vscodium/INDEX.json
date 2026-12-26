@@ -127,6 +127,7 @@
   "src/vs/platform/quickinput/browser/commandsQuickAccess.ts",
   "src/vs/platform/quickinput/browser/quickInputBox.ts",
   "src/vs/platform/quickinput/browser/quickInputList.ts",
+  "src/vs/platform/remote/browser/browserSocketFactory.ts",
   "src/vs/platform/remote/node/wsl.ts",
   "src/vs/platform/telemetry/common/telemetryService.ts",
   "src/vs/platform/terminal/common/terminal.ts",
