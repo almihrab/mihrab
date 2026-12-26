@@ -1,0 +1,232 @@
+[
+  {
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHandles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHandles_ts",
+    "id": "t406-closed-while-dragging",
+    "file": "patches/core/mihrabHandles.ts",
+    "old": "\t\tstore.add(editor.onDidChangeModel(() => this.release()));\n",
+    "new": "",
+    "expect": "يعلق السحب",
+    "why": "[T406] أُغلق الملفُّ والإصبعُ على المقبض: لا يُمسك بعدها."
+  },
+  {
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHandles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHandles_ts",
+    "id": "t406-edge-restarts",
+    "file": "patches/core/mihrabHandles.ts",
+    "old": "} else if (!this.scrolling) {",
+    "new": "} else {",
+    "expect": "عند الحافة",
+    "why": "[T406] من يحرّك إصبعَه على الحافة لا يُمرَّر له."
+  },
+  {
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHandles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHandles_ts",
+    "id": "t406-empties",
+    "file": "patches/core/mihrabHandles.ts",
+    "old": "!position.equals(drag.fixed) && ",
+    "new": "",
+    "expect": "يفرغ المحدَّد",
+    "why": "[T406] يختفي المقبضُ من تحت الإصبع."
+  },
+  {
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHandles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHandles_ts",
+    "id": "t406-ends-swap",
+    "file": "patches/core/mihrabHandles.ts",
+    "old": "return end === this.active ?",
+    "new": "return end === 1 ?",
+    "expect": "يتبادلان",
+    "why": "[T406] من جاوز الطرفَ الآخر أفلت المقبضُ من تحت إصبعه."
+  },
+  {
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHandles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHandles_ts",
+    "id": "t406-flips-past-end",
+    "file": "patches/core/mihrabHandles.ts",
+    "old": ": hit && this.beside(editor, hit, x, row);",
+    "new": ": hit;",
+    "expect": "لا يعيدان المحدَّدَ",
+    "why": "[T406] من جاوز آخرَ الكلمة قليلًا انقلب محدَّدُه إلى أوّل السطر."
+  },
+  {
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHandles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHandles_ts",
+    "id": "t406-handle-steals-focus",
+    "file": "patches/core/mihrabHandles.ts",
+    "old": "\t\t\te.preventDefault();\n\t\t\tthis.grab(",
+    "new": "\t\t\tthis.grab(",
+    "expect": "يأخذان المؤشّرَ من المحرّر",
+    "why": "[T406] لوحةُ المفاتيح تُغلق مع أوّل سحب."
+  },
+  {
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHandles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHandles_ts",
+    "id": "t406-handles-coincide",
+    "file": "patches/core/mihrabHandles.ts",
+    "old": "left: caret.left + shifts[i] };",
+    "new": "left: caret.left };",
+    "expect": "يتطابقان على كلمةٍ عربيّة",
+    "why": "[T406] كلمةٌ عربيّةٌ بين لاتينيّتين: مقبضٌ واحدٌ يُبلغ."
+  },
+  {
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHandles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHandles_ts",
+    "id": "t406-inside-a-letter",
+    "file": "patches/core/mihrabHandles.ts",
+    "old": "offset - prevCharLength(text, offset)",
+    "new": "offset - 1",
+    "expect": "وسط حرفٍ مركّب",
+    "why": "[T406] المقبضُ يقف بين الحرف وتشكيله، فيُنسخ أحدُهما بلا الآخر."
+  },
+  {
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHandles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHandles_ts",
+    "id": "t406-jumps-under-finger",
+    "file": "patches/core/mihrabHandles.ts",
+    "old": "dy: at.y - e.clientY,",
+    "new": "dy: 0,",
+    "expect": "يقفز المحدَّدُ",
+    "why": "[T406] يُحدَّد السطرُ الذي تحت الإصبع لا الذي فوقه."
+  },
+  {
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHandles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHandles_ts",
+    "id": "t406-not-captured",
+    "file": "patches/core/mihrabHandles.ts",
+    "old": "\t\tnode.setPointerCapture(e.pointerId);\n",
+    "new": "",
+    "expect": "يفلت المقبضُ",
+    "why": "[T406] يقف السحبُ إن سبقه الإصبع."
+  },
+  {
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHandles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHandles_ts",
+    "id": "t406-origin-other-end",
+    "file": "patches/core/mihrabHandles.ts",
+    "old": "origin, x: e.clientX, y: e.clientY };",
+    "new": "origin: fixed, x: e.clientX, y: e.clientY };",
+    "expect": "لا يُعرف حيث أُمسك",
+    "why": "[T406] من عاد بإصبعه إلى حيث أمسك فرغ محدَّدُه."
+  },
+  {
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHandles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHandles_ts",
+    "id": "t406-other-end-moves",
+    "file": "patches/core/mihrabHandles.ts",
+    "old": "const fixed = this.positionOf(selection, end ? 0 : 1);",
+    "new": "const fixed = this.positionOf(selection, end);",
+    "expect": "يتحرّك الطرفُ الآخر",
+    "why": "[T406] يضيع أوّلُ المحدَّد حين يُسحب آخرُه."
+  },
+  {
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHandles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHandles_ts",
+    "id": "t406-scrolls-forever",
+    "file": "patches/core/mihrabHandles.ts",
+    "old": "\t\tthis.rest();\n\t\tthis.drag = undefined;",
+    "new": "\t\tthis.drag = undefined;",
+    "expect": "يبقى المحرّرُ يمرّر",
+    "why": "[T406] المحرّرُ يمرّر بعد رفع الإصبع."
+  },
+  {
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHandles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHandles_ts",
+    "id": "t406-shift-inverted",
+    "file": "patches/core/mihrabHandles.ts",
+    "old": "return boxes.length ? endShifts(",
+    "new": "return !boxes.length ? endShifts(",
+    "expect": "لا يُزاح مقبضاه",
+    "why": "[T406] المقبضان في نقطةٍ واحدة."
+  },
+  {
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHandles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHandles_ts",
+    "id": "t406-shift-sides",
+    "file": "patches/core/mihrabHandles.ts",
+    "old": "Math.min(...boxes.map(box => box.left)), Math.max(...boxes.map(box => box.right))",
+    "new": "Math.max(...boxes.map(box => box.right)), Math.min(...boxes.map(box => box.left))",
+    "expect": "لا يُزاح مقبضاه",
+    "why": "[T406] يتبادل المقبضان مكانيهما."
+  },
+  {
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHandles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHandles_ts",
+    "id": "t406-shifted-always",
+    "file": "patches/core/mihrabHandles.ts",
+    "old": " || Math.abs(start.x - end.x) >= 1) {",
+    "new": ") {",
+    "expect": "يُزاحان وهما متفرّقان",
+    "why": "[T406] مقبضُ أوّل كلّ محدَّدٍ يقفز إلى آخره."
+  },
+  {
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHandles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHandles_ts",
+    "id": "t406-shown-off-screen",
+    "file": "patches/core/mihrabHandles.ts",
+    "old": "node.style.display = bottom > 0 && bottom <= layout.height ? '' : 'none';",
+    "new": "node.style.display = '';",
+    "expect": "يظهران لسطرٍ خارج المحرّر",
+    "why": "[T406] مقبضٌ عند حافةٍ لا حرفَ عندها."
+  },
+  {
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHandles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHandles_ts",
+    "id": "t406-slop-forever",
+    "file": "patches/core/mihrabHandles.ts",
+    "old": "position = held ? drag.origin :",
+    "new": "position = held ? undefined :",
+    "expect": "لا يعيدان المحدَّدَ",
+    "why": "[T406] من جاوز المسافةَ ثمّ عاد إلى حيث أمسك لا يعود محدَّدُه."
+  },
+  {
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHandles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHandles_ts",
+    "id": "t406-still-on-scroll",
+    "file": "patches/core/mihrabHandles.ts",
+    "old": "\t\tstore.add(editor.onDidScrollChange(this.later));\n",
+    "new": "",
+    "expect": "يبقيان حيث كانا",
+    "why": "[T406] النصُّ يتحرّك ويبقى المقبض."
+  },
+  {
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHandles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHandles_ts",
+    "id": "t406-stuck-outside",
+    "file": "patches/core/mihrabHandles.ts",
+    "old": "const x = Math.min(Math.max(drag.x + drag.dx, left + 1), right - 1)",
+    "new": "const x = drag.x + drag.dx",
+    "expect": "يجمدان والإصبعُ",
+    "why": "[T406] إصبعٌ جاوز حافةَ المحرّر يجمّد المحدَّد."
+  },
+  {
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHandles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHandles_ts",
+    "id": "t406-trembling",
+    "file": "patches/core/mihrabHandles.ts",
+    "old": "const held = Math.hypot(drag.x - drag.from.x, drag.y - drag.from.y) < HANDLE_SLOP;",
+    "new": "const held = false;",
+    "expect": "رجفةُ إصبع",
+    "why": "[T406] إمساكُ المقبض بلا سحبٍ يغيّر المحدَّد."
+  },
+  {
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHandles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHandles_ts",
+    "id": "t406-under-strip",
+    "file": "patches/core/mihrabHandles.ts",
+    "old": "floor = Math.min(bottom, this.floor());",
+    "new": "floor = bottom;",
+    "expect": "يمرّران تحت الشريط",
+    "why": "[T406] يُحدَّد ما لا يُرى."
+  },
+  {
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHandles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHandles_ts",
+    "id": "t406-widget-leaks",
+    "file": "patches/core/mihrabHandles.ts",
+    "old": "store.add(toDisposable(() => editor.removeOverlayWidget(widget)));",
+    "new": "",
+    "expect": "يبقيان في محرّرٍ تركه",
+    "why": "[T406] مقبضان في الملفّ الذي أُغلق تحديدُه."
+  }
+]

@@ -215,6 +215,17 @@ const PROJECTS = "files/home/projects", KEPT = `${PROJECTS}/.smoke-kept`, KEEPER
     const wrote = () => cdp.evaluate("[...document.querySelectorAll('.editor-instance .view-line')].map(e => e.innerText).join('')");
     await touch(".editor-instance .view-line > span", 900);
     ok(await happens("الشريط", () => cdp.evaluate(`!!document.querySelector('.editor-instance .selected-text') && document.querySelector('${strip(1)}')?.disabled === false`)) && shown(), "ضغطةٌ مطوّلةٌ تحدّد الكلمةَ وتُظهر الشريطَ، ولوحةُ المفاتيح باقية");
+    // [T406] مقبضُ آخر الكلمة يُسحب إلى داخلها فيضيق المحدَّد، ثمّ إلى حيث كان.
+    const breadth = () => cdp.evaluate("document.querySelector('.editor-instance .selected-text')?.getBoundingClientRect().width ?? 0");
+    const pull = async by => {
+      const [x, y, to] = await cdp.evaluate(`(() => { const r = document.querySelector('.mihrab-selection-handle:not(.left)').getBoundingClientRect(); return [r.x + r.width / 2, r.y + 12, r.x + r.width / 2 + ${by}].map(v => v * devicePixelRatio); })()`);
+      adb(["shell", "input", "swipe", ...[x, y + above, to, y + above].map(v => String(Math.round(v))), "600"]);
+    };
+    const whole = await breadth();
+    await pull(-whole / 2);
+    const less = await happens("ضيقُ المحدَّد", async () => (await breadth()) > 0 && (await breadth()) < whole * 0.75, 5000);
+    await pull(whole);
+    ok(less && await happens("عودةُ المحدَّد", async () => Math.abs(await breadth() - whole) < 1, 5000) && shown(), `مقبضُ التحديد يُسحب فيضيق المحدَّدُ ويعود (${Math.round(whole)})`);
     await touch(strip(7));
     ok(await happens("القائمة", async () => await cdp.evaluate(`!!${menu}?.querySelector('${copy}')`) && !shown()), "«المزيد» يفتح القائمةَ ويغلق لوحةَ المفاتيح");
     await touch(copy, 50, menu);

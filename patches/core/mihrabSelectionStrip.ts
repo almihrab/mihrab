@@ -25,13 +25,14 @@ import { ICommandService } from '../../platform/commands/common/commands.js';
 import { ContextKeyExpr } from '../../platform/contextkey/common/contextkey.js';
 import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase } from '../common/contributions.js';
 import { IWorkbenchLayoutService } from '../services/layout/browser/layoutService.js';
+import { HANDLING_CLASS, SelectionHandles } from './mihrabHandles.js';
 import { keyRowMore } from './mihrabKeyRow.js';
 import { PHONE_CLASS } from './mihrabPhone.js';
 import { phoneBarHeight } from './mihrabPhoneBar.js';
 import { MihrabPhoneContext } from './mihrabPhoneMode.js';
 import { IMihrabShellService } from './mihrabPhoneShell.js';
 import { BackRank, IBackEntry } from './mihrabShell.js';
-import { COPY, CUT, IStripButton, nearestWord, PASTE, STRIP_BUTTONS, STRIP_HEIGHT, stripButtonEnabled, stripTop } from './mihrabSelection.js';
+import { COPY, CUT, HANDLE_HEIGHT, IStripButton, nearestWord, PASTE, STRIP_BUTTONS, STRIP_HEIGHT, stripButtonEnabled, stripTop } from './mihrabSelection.js';
 
 /** كم يبقى «نُسخ» مكان «نسخ». */
 const DONE_FOR = 2000;
@@ -47,11 +48,14 @@ export function placeStrip(editor: ICodeEditor, element: HTMLElement, within: HT
 	const container = within.getBoundingClientRect(), at = editor.getContainerDomNode().getBoundingClientRect();
 	const top = stripTop(at.top, at.bottom, container.bottom - phoneBarHeight());
 	element.style.top = `${top - container.top}px`;
-	// الشريطُ يغطّي آخرَ المحرّر: لا يقع تحته ما يحدّده صاحبُه أو يكتبه.
-	const cursor = editor.getScrolledVisiblePosition(editor.getSelection()!.getPosition());
-	const hidden = cursor ? at.top + cursor.top + cursor.height - top : 0;
+	if (within.classList.contains(HANDLING_CLASS)) {
+		return; // المقبضُ يمرّر وحدَه، ولا يُنقل النصُّ تحت الإصبع
+	}
+	// الشريطُ يغطّي آخرَ المحرّر: لا يقع تحته ما يحدّده صاحبُه أو يكتبه، ولا مقبضُ ما حدّد.
+	const selection = editor.getSelection()!, cursor = editor.getScrolledVisiblePosition(selection.getPosition()), handle = selection.isEmpty() ? 0 : HANDLE_HEIGHT;
+	const hidden = cursor ? at.top + cursor.top + cursor.height + handle - top : 0;
 	if (hidden > 0 && top < at.bottom && cursor!.top < at.height) {
-		editor.setScrollTop(editor.getScrollTop() + Math.min(hidden, STRIP_HEIGHT));
+		editor.setScrollTop(editor.getScrollTop() + Math.min(hidden, STRIP_HEIGHT + handle));
 	}
 }
 
@@ -64,6 +68,7 @@ export class MihrabSelectionStrip extends Disposable implements IWorkbenchContri
 	private readonly frame = this._register(new MutableDisposable());
 	private readonly listening = this._register(new MutableDisposable<DisposableStore>());
 	private readonly told = this._register(new MutableDisposable());
+	private readonly handles: SelectionHandles;
 	private back: IBackEntry | undefined;
 
 	private editor: ICodeEditor | undefined;
@@ -82,6 +87,7 @@ export class MihrabSelectionStrip extends Disposable implements IWorkbenchContri
 		@IClipboardService private readonly clipboardService: IClipboardService,
 	) {
 		super();
+		this.handles = this._register(new SelectionHandles(layoutService.mainContainer, () => this.element.getBoundingClientRect().top));
 		if (!isMobile) {
 			return;
 		}
@@ -166,6 +172,7 @@ export class MihrabSelectionStrip extends Disposable implements IWorkbenchContri
 		const shown = !!this.editor?.hasModel() && (selected || this.waiting || keyRowMore.get());
 		this.back?.set(shown && (selected || this.waiting));
 		if (!shown) {
+			this.handles.show(undefined);
 			this.element.remove();
 			return;
 		}
@@ -177,6 +184,7 @@ export class MihrabSelectionStrip extends Disposable implements IWorkbenchContri
 			append(this.layoutService.mainContainer, this.element);
 		}
 		placeStrip(this.editor!, this.element, this.layoutService.mainContainer);
+		this.handles.show(selected && this.editor!.getSelections()!.length === 1 ? this.editor : undefined);
 	}
 
 	private listen(editor: ICodeEditor | undefined): void {

@@ -131,6 +131,7 @@ patches/
 │  │        mihrabSelection.ts           ← شريطُ التحديد: نسخٌ ولصقٌ وتحديدٌ بأزرار [T398]
 │  │        mihrabSelectionStrip.ts
 │  │        mihrabSelectionStrip.css
+│  │        mihrabHandles.ts             ← مقبضا التحديد يُسحبان بالإصبع [T406]
 │  │        mihrabSuggest.ts             ← الاقتراحاتُ في شريطٍ فوق صفّ المفاتيح [T408]
 │  │        mihrabSuggestStrip.ts
 │  │        mihrabSuggestStrip.css

@@ -1570,6 +1570,16 @@
     "why": "[T403] لا تُلمس البطاقة."
   },
   {
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "id": "t406-handle-unmeasured",
+    "file": "tests/android/smoke.mjs",
+    "old": "await pull(-whole / 2);",
+    "new": "await pull(0);",
+    "expect": "ومقبضَ التحديد",
+    "why": "[T406] لا يُسحب شيءٌ على المحاكي."
+  },
+  {
     "id": "t407-smoke-on-blank",
     "file": "tests/android/smoke.mjs",
     "old": "if ([-${from} / 2, ${from} / 2].every(d => document.elementFromPoint(x + d, y)?.closest('.view-line > span') === line)) return",

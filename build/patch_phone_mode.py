@@ -40,7 +40,7 @@
 وينسخ شريطَ الإيداع [T367] إلى ‏`src/vs/workbench/contrib/mihrabCommit/browser` (‏`mihrabCommit.ts` و`mihrabCommitBar.ts` وورقتَه)، في
 نسخة المتصفّح وحدَها، ويجعل صفَّ «التغييرات» في ‏`scmViewPane.ts` بارتفاع الإصبع على الهاتف: ارتفاعُ الصفّ رقمٌ في الشيفرة، فلا تبلغه الأوراق.
 
-وينسخ شريطَ الاقتراحات [T408] (‏`mihrabSuggest.ts` و`mihrabSuggestStrip.ts` وورقتَه)، والتكبيرَ بإصبعين [T407] (‏`mihrabPinch.ts` و`mihrabPinchZoom.ts`)، وشريطَ التحديد [T398] (‏`mihrabSelection.ts` و`mihrabSelectionStrip.ts` وورقتَه)، وزرَّ التشغيل وناتجَه [T365] إلى
+وينسخ شريطَ الاقتراحات [T408] (‏`mihrabSuggest.ts` و`mihrabSuggestStrip.ts` وورقتَه)، والتكبيرَ بإصبعين [T407] (‏`mihrabPinch.ts` و`mihrabPinchZoom.ts`)، وشريطَ التحديد [T398] (‏`mihrabSelection.ts` و`mihrabSelectionStrip.ts` وورقتَه) ومقبضيه [T406] (‏`mihrabHandles.ts`)، وزرَّ التشغيل وناتجَه [T365] إلى
 ‏`src/vs/workbench/contrib/mihrabRun/browser` (‏`mihrabRun.ts` و`mihrabRunner.ts` و`mihrabRunView.ts` وورقتَه)، في نسخة المتصفّح وحدَها.
 وينسخ ملفّاتِ الهاتف [T401] (‏`mihrabPhoneFiles.ts`: «تراجع» بعد الحذف، وفي قائمة الملفّ «نقل إلى...» و«النسخ السابقة...»
 و«حذف») إلى ‏`src/vs/workbench/contrib/mihrabPhoneFiles/browser`، ويستوردها مدخلُ المتصفّح وحدَه. وفي ‏`fileActions.contribution.ts`
@@ -94,6 +94,7 @@ NEW_FILES = [
     ("mihrabHoverSheet.css", "src/vs/workbench/browser/media/mihrabHoverSheet.css"),
     ("mihrabSelection.ts", "src/vs/workbench/browser/mihrabSelection.ts"),
     ("mihrabSelectionStrip.ts", "src/vs/workbench/browser/mihrabSelectionStrip.ts"),
+    ("mihrabHandles.ts", "src/vs/workbench/browser/mihrabHandles.ts"),
     ("mihrabSelectionStrip.css", "src/vs/workbench/browser/media/mihrabSelectionStrip.css"),
     ("mihrabSuggest.ts", "src/vs/workbench/browser/mihrabSuggest.ts"),
     ("mihrabSuggestStrip.ts", "src/vs/workbench/browser/mihrabSuggestStrip.ts"),

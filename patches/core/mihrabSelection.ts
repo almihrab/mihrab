@@ -1,5 +1,5 @@
 /*---------------------------------------------------------------------------------------------
- *  رُقعة نواة محراب — شريطُ التحديد على الهاتف: أزرارُه ومكانُه (الطبقة 3) [PHN-01 · T398].
+ *  رُقعة نواة محراب — شريطُ التحديد على الهاتف: أزرارُه ومكانُه، وأماكنُ مقبضيه (الطبقة 3) [PHN-01 · T398 · T406].
  *
  *  منطقٌ خالصٌ بلا استيراد، فيُشغَّل ويُقاس وحدَه (‏tests/apply/phone_selection.test.mjs). ووصلُه بالمحرّر في ‏mihrabSelectionStrip.ts.
  *--------------------------------------------------------------------------------------------*/
@@ -63,4 +63,78 @@ export const COVERED_MIN_HEIGHT = 100;
 export function stripTop(editorTop: number, editorBottom: number, floor: number): number {
 	const inside = Math.min(editorBottom, floor) - STRIP_HEIGHT;
 	return inside - editorTop < COVERED_MIN_HEIGHT - STRIP_HEIGHT && editorBottom + STRIP_HEIGHT <= floor ? editorBottom : inside;
+}
+
+/** نصفُ مربّع اللمس حول طرف المحدَّد، وارتفاعُه تحت السطر كلُّه. */
+export const HANDLE_REACH = 24, HANDLE_HEIGHT = 40;
+
+export interface IEditorLayout {
+	readonly contentLeft: number;
+	readonly minimap: { readonly minimapWidth: number };
+}
+
+/** ⇒ بُعدُ الحرف عن يسار المحرّر. المنبعُ يحسبه وعمودُ الأرقام عن اليسار، وهو في محرّرٍ من اليمين عن يمينه. */
+export function caretLeft(left: number, layout: IEditorLayout, rtl: boolean): number {
+	return rtl ? left - layout.contentLeft + layout.minimap.minimapWidth : left;
+}
+
+/** ⇒ إلى أيّ جهةٍ يميل مقبضُ الأوّل ومقبضُ الآخر: إلى خارج المحدَّد، فلا يتراكبان على كلمةٍ قصيرة. */
+export function handleSides(start: { top: number; left: number } | null, end: { top: number; left: number } | null, rtl: boolean): ['left' | 'right', 'left' | 'right'] {
+	const startsRight = start && end && start.top === end.top && start.left !== end.left ? start.left > end.left : rtl; // كلمةٌ لاتينيّةٌ في سطرٍ من اليمين أوّلُها يسارُها
+	return startsRight ? ['right', 'left'] : ['left', 'right'];
+}
+
+/**
+ * ⇒ كم يبعد أوّلُ المحدَّد وآخرُه كما يُريان عن حيث يحسبهما المنبع في نقطةٍ واحدة: كلمةٌ بغير اتّجاه سطرها يحسب طرفيها عند يسارها، فيتطابق
+ * المقبضان ولا يُبلغ أحدُهما. والعربيّةُ في محرّرٍ من اليسار أوّلُها يمينُها، واللاتينيّةُ في محرّرٍ من اليمين آخرُها يمينُها. و`left` و`right`
+ * طرفا المرسوم.
+ */
+export function endShifts(caret: number, left: number, right: number, rtl: boolean): readonly [first: number, last: number] {
+	return rtl ? [left - caret, right - caret] : [right - caret, left - caret];
+}
+
+/** كم يبتعد الإصبعُ عن حيث أمسك قبل أن يتغيّر المحدَّد: لا يثبت على بكسل، وعند حدّ العربيّة واللاتينيّة يصيب المنبعُ ما وراءه. */
+export const HANDLE_SLOP = 8;
+
+/**
+ * ⇒ الموضعُ الذي يُرى عند الإصبع. وما بعد طرف النصّ يعدّه المنبعُ أوّلَ السطر أو آخرَه بحسب جهة المحرّر: فمن سحب آخرَ كلمةٍ لاتينيّةٍ
+ * في سطرٍ من اليمين فجاوزها قليلًا بلغ أوّلَ السطر، وانقلب المحدَّد. فيُؤخذ أقربُ حرفٍ في الصفّ الذي أصابه المنبع. وعند طرف صفٍّ ملتفٍّ يصيب
+ * المنبعُ أوّلَ الصفّ الذي بعده، وهو ما يراد: يُحدَّد الصفُّ كلُّه لا ما تحته.
+ */
+export function offsetBeside(hit: number, x: number, y: number, pointOf: (offset: number) => { readonly x: number; readonly y: number; readonly height: number } | undefined,
+	next: (offset: number) => number | undefined, previous: (offset: number) => number | undefined): number {
+	const at = pointOf(hit);
+	if (!at || Math.abs(at.y - y) > at.height / 2) {
+		return hit;
+	}
+	// والحرفُ له طرفان، وعند حدّ العربيّة واللاتينيّة لا يحسب المنبعُ إلّا أحدَهما: فما جاور الإصبعَ لم يُجاوَز به النصّ.
+	for (const offset of [hit, next(hit), previous(hit)]) {
+		const point = offset === undefined ? undefined : pointOf(offset);
+		if (point?.y === at.y && Math.abs(point.x - x) < at.height * (offset === hit ? 0.5 : 1)) {
+			return hit;
+		}
+	}
+	let best = hit, distance = Math.abs(at.x - x);
+	for (const step of [next, previous]) {
+		for (let offset = step(hit); offset !== undefined; offset = step(offset)) {
+			const point = pointOf(offset);
+			if (point?.y !== at.y) { // والسطرُ الملتفُّ صفوف، فلا يُقاس غيرُ صفّه
+				break;
+			}
+			if (Math.abs(point.x - x) < distance) {
+				best = offset;
+				distance = Math.abs(point.x - x);
+			}
+		}
+	}
+	return best;
+}
+
+/** ما دونه من الحافة يُمرَّر المحرّر، وأكثرُ ما يُمرَّر في الخطوة. */
+const EDGE = 24, EDGE_STEP = 24;
+
+/** ⇒ كم يُمرَّر المحرّرُ والإصبعُ هنا: كلّما قرب من الحافة أو جاوزها زاد. */
+export function edgeScroll(y: number, top: number, bottom: number): number {
+	const over = y < top + EDGE ? y - (top + EDGE) : y > bottom - EDGE ? y - (bottom - EDGE) : 0;
+	return Math.max(-EDGE_STEP, Math.min(EDGE_STEP, Math.round(over / 2)));
 }

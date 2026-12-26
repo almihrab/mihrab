@@ -247,7 +247,7 @@ APPLY_STEPS = [
     # وصفُّ مفاتيح الشيفرة والطرفيّة ومكانُه [T363، T396، T397]، ومنطقُه في `tests/apply/phone_keys.test.mjs`. والمكانُ وإخفاءُ شريط المحادثة أوّلَ
     # مرّةٍ على الهاتف في ‏layout.ts، وهو في نسخة سطح المكتب بلا أثر: لا أحدَ يحجز فيها، وليست هاتفًا.
     # وشريطُ الاقتراحات [T408]: ما في نافذة المنبع فوق صفّ المفاتيح، ومنطقُه في `tests/apply/phone_suggest.test.mjs`.
-    # وشريطُ التحديد [T398]: النسخُ واللصقُ والتحديدُ بأزرار، ومنطقُه في `tests/apply/phone_selection.test.mjs`.
+    # وشريطُ التحديد [T398] ومقبضاه [T406]: النسخُ واللصقُ والتحديدُ بأزرارٍ وبالسحب، ومنطقُه في `tests/apply/phone_selection.test.mjs`.
     # وتشغيلُ الملفّ وناتجُه [T365] في ‏contrib/mihrabRun، ومنطقُه في `tests/apply/phone_run.test.mjs`،
     # وقراءةُ الخطأ من ناتجه [T403] في `tests/apply/phone_trace.test.mjs`.
     # وتصديرُ المشروع [T402] في ‏contrib/mihrabExport، وما يكتبه التطبيقُ في `tests/apply/phone_export.test.mjs`.

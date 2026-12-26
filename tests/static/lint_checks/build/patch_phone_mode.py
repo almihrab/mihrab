@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """فحصُ `build/patch_phone_mode.py` [PHN-01 · T391]: المُرقِّعُ على لقطة L1.
-والوصلُ بالمنضدة في `patches/core/mihrabPhoneMode_ts.py` و`mihrabPhoneShell_ts.py` و`mihrabKeyRow_ts.py` و`mihrabSelectionStrip_ts.py` و`mihrabSuggestStrip_ts.py` و`mihrabPinchZoom_ts.py`
+والوصلُ بالمنضدة في `patches/core/mihrabPhoneMode_ts.py` و`mihrabPhoneShell_ts.py` و`mihrabKeyRow_ts.py` و`mihrabSelectionStrip_ts.py` و`mihrabHandles_ts.py` و`mihrabSuggestStrip_ts.py` و`mihrabPinchZoom_ts.py`
 و`mihrabRunView_ts.py` و`mihrabRunner_ts.py` و`mihrabPhoneFiles_ts.py` و`mihrabCommitBar_ts.py`، والمنطقُ نفسُه يقيسه `tests/apply/phone_mode.test.mjs` و`phone_shell.test.mjs` و`phone_keys.test.mjs`
 و`phone_selection.test.mjs` و`phone_suggest.test.mjs` و`phone_run.test.mjs` و`phone_trace.test.mjs` و`phone_export.test.mjs` و`phone_commit.test.mjs`.
 
@@ -31,7 +31,7 @@ _FILE_ACTIONS = "src/vs/workbench/contrib/files/browser/fileActions.ts"
 _VSCODIUM = (_EXPLORER, _MODERN_UI, _SCM)
 _NEW = {n: "src/vs/workbench/browser/" + n for n in (
     "mihrabPhone.ts", "mihrabPhoneMode.ts", "mihrabShell.ts", "mihrabPhoneShell.ts", "mihrabPhoneBar.ts", "mihrabKeys.ts", "mihrabKeyRow.ts",
-    "mihrabNav.ts", "mihrabPhoneNav.ts", "mihrabSheet.ts", "mihrabHoverSheet.ts", "mihrabSelection.ts", "mihrabSelectionStrip.ts", "mihrabSuggest.ts", "mihrabSuggestStrip.ts", "mihrabPinch.ts", "mihrabPinchZoom.ts")}
+    "mihrabNav.ts", "mihrabPhoneNav.ts", "mihrabSheet.ts", "mihrabHoverSheet.ts", "mihrabSelection.ts", "mihrabSelectionStrip.ts", "mihrabHandles.ts", "mihrabSuggest.ts", "mihrabSuggestStrip.ts", "mihrabPinch.ts", "mihrabPinchZoom.ts")}
 _NEW.update({n: "src/vs/workbench/contrib/mihrabRun/browser/" + n for n in ("mihrabRun.ts", "mihrabTrace.ts", "mihrabRunner.ts", "mihrabRunView.ts")})
 _NEW["mihrabPhoneFiles.ts"] = "src/vs/workbench/contrib/mihrabPhoneFiles/browser/mihrabPhoneFiles.ts"
 _NEW["mihrabPhoneRows.ts"] = "src/vs/workbench/browser/mihrabPhoneRows.ts"

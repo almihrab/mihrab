@@ -16,7 +16,7 @@ def _selection_strip_wiring():
     flat, row = (re.sub(r"\s+", " ", re.sub(r"//.*", "", re.sub(r"/\*.*?\*/", "", _read(os.path.join(core, n)), flags=re.S)))
                  for n in ("mihrabSelectionStrip.ts", "mihrabKeyRow.ts"))
     for what, needle in (
-        ("يسجّل مستمعين على الحاسوب", "super(); if (!isMobile) { return; } for (const button"),
+        ("يسجّل مستمعين على الحاسوب", "() => this.element.getBoundingClientRect().top)); if (!isMobile) { return; } for (const button"),
         ("يأخذ المؤشّرَ من المحرّر فلا يجد الأمرُ ما يعمل فيه", "for (const type of [EventType.POINTER_DOWN, EventType.MOUSE_DOWN]) { this._register(addDisposableListener(this.element, type, e => e.preventDefault())); }"),
         ("يظهر على جهازٍ لوحيّ", "editor = this.phone && active ? this.editorOf(active) : undefined; this.listen(editor?.hasTextFocus() ? editor : undefined);"),
         ("يظهر في حقول المحادثة والإيداع", "find(e => !e.isSimpleWidget && "),
@@ -38,7 +38,7 @@ def _selection_strip_wiring():
         ("يزول بعد النسخ قبل أن يُلصق", "if (button.command === COPY || button.command === CUT) { this.waiting = true; this.tell(button, button.done!, `${button.done} المحدَّد`); }"),
         ("لا يقول إنّ النسخ نجح", "node.textContent = label; node.classList.add('told'); status(said);"),
         ("يسكت إن كانت الحافظةُ فارغة", "if (button.command === PASTE && this.shell.app && !await this.clipboardService.readText()) { this.tell(button, 'لا نصّ', 'لا نصّ في الحافظة'); return; }"),
-        ("يغطّي ما يُحدَّد", "editor.setScrollTop(editor.getScrollTop() + Math.min(hidden, STRIP_HEIGHT));"),
+        ("يغطّي ما يُحدَّد", "editor.setScrollTop(editor.getScrollTop() + Math.min(hidden, STRIP_HEIGHT + handle));"),
         ("يقف حيث كان بعد أن يتغيّر المحرّر", "store.add(editor.onDidChangeCursorSelection(this.later)); store.add(editor.onDidLayoutChange(this.later));"),
         ("يغطّي صفَّ المفاتيح", "stripTop(at.top, at.bottom, container.bottom - phoneBarHeight())"),
         ("لا يزيد «كلمة» كلمةً", "editor.trigger('mihrabSelectionStrip', 'cursorWordEndRightSelect', undefined);"),
@@ -55,8 +55,11 @@ def _selection_strip_wiring():
         ("لا يعرف نصَّ المحرّر", "const LINES = '.monaco-editor .lines-content';"),
         ("يحدّد غيرَ ما تحت الإصبع", "position = editor?.getTargetAtClientPoint(clientX, clientY)?.position; if (!editor || !position) { return; }"),
         ("لا يظهر بعد الضغط المطوّل", "this.waiting ||= !!editor.getSelection()?.isEmpty(); this.update(); }"),
-        ("لا يُرسم، أو لا يوضع", "if (!this.element.isConnected) { append(this.layoutService.mainContainer, this.element); } placeStrip(this.editor!, this.element, this.layoutService.mainContainer); }"),
-        ("لا يختفي", "if (!shown) { this.element.remove(); return; }"),
+        ("لا يُرسم، أو لا يوضع", "if (!this.element.isConnected) { append(this.layoutService.mainContainer, this.element); } placeStrip(this.editor!, this.element, this.layoutService.mainContainer);"),
+        ("بلا مقبضين، أو معهما تحت مؤشّراتٍ كثيرة [T406]", "this.handles.show(selected && this.editor!.getSelections()!.length === 1 ? this.editor : undefined); }"),
+        ("يختفي ويبقى مقبضاه [T406]", "if (!shown) { this.handles.show(undefined); this.element.remove(); return; }"),
+        ("يغطّي مقبضَ ما حُدِّد [T406]", "handle = selection.isEmpty() ? 0 : HANDLE_HEIGHT; const hidden = cursor ? at.top + cursor.top + cursor.height + handle - top : 0;"),
+        ("ينقل النصَّ تحت إصبعٍ يسحب مقبضًا [T406]", "if (within.classList.contains(HANDLING_CLASS)) { return; }"),
         ("لا يقف حيث حُسب", "element.style.top = `${top - container.top}px`;"),
         ("يعمل على غير الهاتف", "return this.layoutService.mainContainer.classList.contains(PHONE_CLASS);"),
         ("لا يعرف أنّ شيئًا محدَّد", "const selected = !!this.editor && !this.editor.getSelection()?.isEmpty();"),

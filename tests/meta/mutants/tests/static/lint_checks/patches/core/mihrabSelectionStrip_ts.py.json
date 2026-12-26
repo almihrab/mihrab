@@ -254,7 +254,7 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabSelectionStrip_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSelectionStrip_ts",
     "file": "patches/core/mihrabSelectionStrip.ts",
-    "old": "\t\teditor.setScrollTop(editor.getScrollTop() + Math.min(hidden, STRIP_HEIGHT));\n",
+    "old": "\t\teditor.setScrollTop(editor.getScrollTop() + Math.min(hidden, STRIP_HEIGHT + handle));\n",
     "new": "",
     "expect": "يغطّي ما يُحدَّد",
     "why": "[T398] آخرُ سطرٍ محدَّدٍ تحت الشريط."
@@ -388,6 +388,46 @@
     "new": "wordAt(column)",
     "expect": "غيرَ الأقرب",
     "why": "[T398] «كلمة» لا تفعل شيئًا بين كلمتين."
+  },
+  {
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSelectionStrip_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSelectionStrip_ts",
+    "id": "t406-handles-left-behind",
+    "file": "patches/core/mihrabSelectionStrip.ts",
+    "old": "\t\t\tthis.handles.show(undefined);\n",
+    "new": "",
+    "expect": "يختفي ويبقى مقبضاه",
+    "why": "[T406] مقبضان على الشاشة بلا محدَّد."
+  },
+  {
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSelectionStrip_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSelectionStrip_ts",
+    "id": "t406-handles-many-cursors",
+    "file": "patches/core/mihrabSelectionStrip.ts",
+    "old": "selected && this.editor!.getSelections()!.length === 1 ?",
+    "new": "selected ?",
+    "expect": "بلا مقبضين، أو معهما تحت مؤشّراتٍ كثيرة",
+    "why": "[T406] السحبُ يمحو سائرَ المؤشّرات."
+  },
+  {
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSelectionStrip_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSelectionStrip_ts",
+    "id": "t406-strip-moves-text",
+    "file": "patches/core/mihrabSelectionStrip.ts",
+    "old": "if (within.classList.contains(HANDLING_CLASS)) {",
+    "new": "if (!within) {",
+    "expect": "ينقل النصَّ تحت إصبعٍ يسحب",
+    "why": "[T406] النصُّ يقفز والإصبعُ يسحب."
+  },
+  {
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSelectionStrip_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSelectionStrip_ts",
+    "id": "t406-strip-over-handle",
+    "file": "patches/core/mihrabSelectionStrip.ts",
+    "old": "selection.isEmpty() ? 0 : HANDLE_HEIGHT;",
+    "new": "0;",
+    "expect": "يغطّي مقبضَ ما حُدِّد",
+    "why": "[T406] المقبضُ تحت الشريط فلا يُمسك."
   },
   {
     "id": "t398-l2-other-name",

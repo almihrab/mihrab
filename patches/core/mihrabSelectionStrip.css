@@ -1,4 +1,4 @@
-/* شريطُ التحديد على الهاتف [T398]. يستورده mihrabSelectionStrip.ts، فلا يبلغ نسخةَ سطح المكتب. */
+/* شريطُ التحديد على الهاتف [T398] ومقبضاه [T406]. يستورده mihrabSelectionStrip.ts، فلا يبلغ نسخةَ سطح المكتب. */
 
 .monaco-workbench > .mihrab-selection-strip {
 	position: absolute;
@@ -54,4 +54,36 @@
 	color: var(--vscode-button-foreground);
 	outline: 1px solid var(--vscode-contrastActiveBorder, transparent);
 	outline-offset: -1px;
+}
+
+/* مقبضُ طرفٍ من المحدَّد [T406]: قطرةٌ رأسُها عند الحرف، في مربّعٍ يسع الإصبع. */
+.monaco-editor .mihrab-selection-handle {
+	position: absolute;
+	z-index: 12; /* فوق شريط التمرير (11): في العربيّة هو عند أوّل السطر، حيث المقبضُ الأيمن */
+	width: 48px;
+	height: 40px;
+	touch-action: none;
+	-webkit-tap-highlight-color: transparent;
+}
+
+.mihrab-selection-handle::before {
+	content: '';
+	position: absolute;
+	top: 0;
+	left: 24px;
+	width: 22px;
+	height: 22px;
+	border-radius: 0 50% 50% 50%;
+	background: var(--vscode-button-background);
+	outline: 1px solid var(--vscode-contrastBorder, transparent);
+}
+
+.mihrab-selection-handle.left::before {
+	left: 2px;
+	border-radius: 50% 0 50% 50%;
+}
+
+/* والإصبعُ يسحب أحدَهما يُسأل المحرّرُ عمّا تحته، لا عنهما. */
+.mihrab-handling .mihrab-selection-handle {
+	pointer-events: none;
 }

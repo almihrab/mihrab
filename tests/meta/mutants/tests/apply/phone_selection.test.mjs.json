@@ -70,6 +70,116 @@
     "why": "[T398] الشريطُ خلف صفّ المفاتيح."
   },
   {
+    "guardFile": "tests/apply/phone_selection.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_selection.test.mjs",
+    "id": "t406-edge-no-cap",
+    "file": "patches/core/mihrabSelection.ts",
+    "old": "return Math.max(-EDGE_STEP, Math.min(EDGE_STEP, Math.round(over / 2)));",
+    "new": "return Math.round(over / 2);",
+    "expect": "يمرّره",
+    "why": "[T406] يقفز المحرّرُ صفحاتٍ والإصبعُ عند الشريط."
+  },
+  {
+    "guardFile": "tests/apply/phone_selection.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_selection.test.mjs",
+    "id": "t406-edge-one-way",
+    "file": "patches/core/mihrabSelection.ts",
+    "old": "y > bottom - EDGE ? y - (bottom - EDGE) : 0;",
+    "new": "0;",
+    "expect": "يمرّره",
+    "why": "[T406] لا يُحدَّد ما بعد آخر سطرٍ يُرى."
+  },
+  {
+    "id": "t406-farthest-stop",
+    "guardFile": "tests/apply/phone_selection.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_selection.test.mjs",
+    "file": "patches/core/mihrabSelection.ts",
+    "old": "if (Math.abs(point.x - x) < distance) {",
+    "new": "if (Math.abs(point.x - x) > distance) {",
+    "expect": "ما بعد طرف النصّ",
+    "why": "[T406] المقبضُ يذهب إلى أبعد حرفٍ عن الإصبع."
+  },
+  {
+    "id": "t406-grab-jumps",
+    "guardFile": "tests/apply/phone_selection.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_selection.test.mjs",
+    "file": "patches/core/mihrabSelection.ts",
+    "old": "for (const offset of [hit, next(hit), previous(hit)]) {",
+    "new": "for (const offset of [hit]) {",
+    "expect": "وعند حدّ العربيّة",
+    "why": "[T406] السحبُ عند طرف الكلمة يضمّ حرفًا أو يُسقطه."
+  },
+  {
+    "id": "t406-next-row-whole",
+    "guardFile": "tests/apply/phone_selection.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_selection.test.mjs",
+    "file": "patches/core/mihrabSelection.ts",
+    "old": "if (!at || Math.abs(at.y - y) > at.height / 2) {",
+    "new": "if (!at) {",
+    "expect": "وفي سطرٍ ملتفّ",
+    "why": "[T406] السحبُ إلى طرف صفٍّ ملتفٍّ يحدّد الصفَّ الذي تحته كلَّه."
+  },
+  {
+    "id": "t406-no-slop",
+    "guardFile": "tests/apply/phone_selection.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_selection.test.mjs",
+    "file": "patches/core/mihrabSelection.ts",
+    "old": "HANDLE_SLOP = 8;",
+    "new": "HANDLE_SLOP = 1;",
+    "expect": "بغير اتّجاه سطرها",
+    "why": "[T406] بكسلٌ واحدٌ يجعل المحدَّدَ مسافةً بدل الكلمة."
+  },
+  {
+    "id": "t406-rows-mixed",
+    "guardFile": "tests/apply/phone_selection.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_selection.test.mjs",
+    "file": "patches/core/mihrabSelection.ts",
+    "old": "if (point?.y !== at.y) {",
+    "new": "if (!point) {",
+    "expect": "وفي سطرٍ ملتفّ",
+    "why": "[T406] أقربُ حرفٍ أفقيًّا في صفٍّ آخر من السطر الملتفّ."
+  },
+  {
+    "guardFile": "tests/apply/phone_selection.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_selection.test.mjs",
+    "id": "t406-rtl-offset",
+    "file": "patches/core/mihrabSelection.ts",
+    "old": "return rtl ? left - layout.contentLeft + layout.minimap.minimapWidth : left;",
+    "new": "return left;",
+    "expect": "عند الحرف",
+    "why": "[T406] المقبضُ بعيدٌ عن الحرف بعرض عمود الأرقام."
+  },
+  {
+    "id": "t406-scrollbar-counted",
+    "guardFile": "tests/apply/phone_selection.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_selection.test.mjs",
+    "file": "patches/core/mihrabSelection.ts",
+    "old": "layout.minimap.minimapWidth : left;",
+    "new": "layout.minimap.minimapWidth + 14 : left;",
+    "expect": "عند الحرف",
+    "why": "[T406] المقبضان بعيدان عن طرفي المحدَّد بعرض شريط التمرير في محرّرٍ من اليمين."
+  },
+  {
+    "guardFile": "tests/apply/phone_selection.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_selection.test.mjs",
+    "id": "t406-sides-by-editor",
+    "file": "patches/core/mihrabSelection.ts",
+    "old": "start && end && start.top === end.top && start.left !== end.left ? start.left > end.left : rtl;",
+    "new": "rtl;",
+    "expect": "يميلان إلى خارج",
+    "why": "[T406] يتراكبان على كلمةٍ لاتينيّةٍ في سطرٍ عربيّ."
+  },
+  {
+    "id": "t406-wrong-far-side",
+    "guardFile": "tests/apply/phone_selection.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_selection.test.mjs",
+    "file": "patches/core/mihrabSelection.ts",
+    "old": "return rtl ? [left - caret, right - caret] : [right - caret, left - caret];",
+    "new": "return rtl ? [right - caret, left - caret] : [left - caret, right - caret];",
+    "expect": "بغير اتّجاه سطرها",
+    "why": "[T406] يُزاح الطرفُ الصحيح، فيتبادل المقبضان: سحبُ أيمنِهما في print يُسقط أوّلَها."
+  },
+  {
     "id": "t398-buttons-too-narrow",
     "guardFile": "tests/apply/phone_selection.test.mjs",
     "guard": "node --experimental-strip-types tests/apply/phone_selection.test.mjs",
@@ -98,5 +208,35 @@
     "new": "\toverflow-x: hidden;",
     "expect": "تُقصّ كلمة",
     "why": "[T398] من كبّر الخطَّ لا يبلغ «المزيد»."
+  },
+  {
+    "guardFile": "tests/apply/phone_selection.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_selection.test.mjs",
+    "id": "t406-handle-hit",
+    "file": "patches/core/mihrabSelectionStrip.css",
+    "old": ".mihrab-handling .mihrab-selection-handle {\n\tpointer-events: none;",
+    "new": ".mihrab-handling .mihrab-selection-handle {",
+    "expect": "عند الحرف",
+    "why": "[T406] ما تحت الإصبع المقبضُ لا الحرف."
+  },
+  {
+    "id": "t406-handle-under-scrollbar",
+    "guardFile": "tests/apply/phone_selection.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_selection.test.mjs",
+    "file": "patches/core/mihrabSelectionStrip.css",
+    "old": "\tz-index: 12; /* فوق",
+    "new": "\tz-index: auto; /* فوق",
+    "expect": "شريطُ التمرير يغطّي",
+    "why": "[T406] اللمسةُ على مقبض أوّل السطر العربيّ تصل إلى شريط التمرير."
+  },
+  {
+    "guardFile": "tests/apply/phone_selection.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_selection.test.mjs",
+    "id": "t406-touch-scrolls",
+    "file": "patches/core/mihrabSelectionStrip.css",
+    "old": "\theight: 40px;\n\ttouch-action: none;",
+    "new": "\theight: 40px;",
+    "expect": "عند الحرف",
+    "why": "[T406] المتصفّحُ يمرّر ولا يصل السحب."
   }
 ]
