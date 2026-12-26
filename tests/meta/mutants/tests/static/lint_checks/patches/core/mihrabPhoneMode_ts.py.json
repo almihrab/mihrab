@@ -240,6 +240,36 @@
     "why": "[T401] الورقةُ لا تُحمَّل: القوائمُ 24 بالاختصارات."
   },
   {
+    "id": "t407-change-unheard",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneMode_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneMode_ts",
+    "file": "patches/core/mihrabPhoneMode.ts",
+    "old": "\t\tthis._register(EditorZoom.onDidChangeZoomLevel(() => zoomed.schedule()));\n",
+    "new": "",
+    "expect": "أنّ الحجمَ تغيّر",
+    "why": "[T407] لا يُحفظ شيء، والطرفيّةُ بحجمها القديم."
+  },
+  {
+    "id": "t407-forgotten",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneMode_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneMode_ts",
+    "file": "patches/core/mihrabPhoneMode.ts",
+    "old": "\t\tEditorZoom.setZoomLevel(storedZoom(mainWindow.localStorage.getItem(ZOOM_KEY)));\n",
+    "new": "",
+    "expect": "ينسى حجمَ",
+    "why": "[T407] يُكبِّر كلَّ يوم."
+  },
+  {
+    "id": "t407-not-kept",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneMode_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneMode_ts",
+    "file": "patches/core/mihrabPhoneMode.ts",
+    "old": "mainWindow.localStorage.setItem(ZOOM_KEY, String(EditorZoom.getZoomLevel())); ",
+    "new": "",
+    "expect": "لا يحفظ",
+    "why": "[T407] الحجمُ يضيع حين يُغلق التطبيق."
+  },
+  {
     "id": "t689-defaults-in-contribution",
     "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneMode_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneMode_ts",

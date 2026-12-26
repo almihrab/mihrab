@@ -11,6 +11,7 @@ import { RunOnceScheduler } from '../../base/common/async.js';
 import { FONT } from '../../base/common/font.js';
 import { Disposable } from '../../base/common/lifecycle.js';
 import { isMobile } from '../../base/common/platform.js';
+import { EditorZoom } from '../../editor/common/config/editorZoom.js';
 import { Extensions, IConfigurationRegistry } from '../../platform/configuration/common/configurationRegistry.js';
 import { IContextKey, IContextKeyService, RawContextKey } from '../../platform/contextkey/common/contextkey.js';
 import { Registry } from '../../platform/registry/common/platform.js';
@@ -22,6 +23,7 @@ import { IWorkbenchLayoutService, Parts } from '../services/layout/browser/layou
 import { isPhone, PHONE_CLASS, PHONE_CONTEXT, PHONE_ROWS_CLASS, PhoneDefaults, PhoneNotificationRow, wirePhoneBack, wirePhonePanels } from './mihrabPhone.js';
 import { phoneAtStartup } from './mihrabPhoneRows.js';
 import { IMihrabShellService } from './mihrabPhoneShell.js';
+import { storedZoom, ZOOM_KEY, zoomScale } from './mihrabPinch.js';
 import { BackRank } from './mihrabShell.js';
 import { onDidChangeNotificationRowHeight, setNotificationRowHeight } from './parts/notifications/notificationsViewer.js';
 
@@ -65,8 +67,13 @@ export class MihrabPhoneMode extends Disposable implements IWorkbenchContributio
 		}));
 		// صفوفُ المستكشف ورؤوسُ اللوحات 44 [T401]: تُقرَّر عند الإقلاع ولا تُنزع (‏PHONE_ROW_HEIGHT في mihrabPhone.ts).
 		layoutService.mainContainer.classList.toggle(PHONE_ROWS_CLASS, phoneAtStartup());
-		this.defaults.setFontScale(shell.fontScale);
-		this._register(shell.onDidChangeFontScale(scale => this.defaults.setFontScale(scale)));
+		// ما كُبِّر بإصبعين [T407] يبقى بعد إعادة الفتح، على هذا الجهاز وحدَه. ومن أيّ بابٍ تغيّر: أوامرُ التكبير في المنبع كذلك.
+		EditorZoom.setZoomLevel(storedZoom(mainWindow.localStorage.getItem(ZOOM_KEY)));
+		const fonts = () => this.defaults.setFontScale(shell.fontScale, zoomScale(EditorZoom.getZoomLevel()));
+		fonts();
+		this._register(shell.onDidChangeFontScale(fonts));
+		const zoomed = this._register(new RunOnceScheduler(() => { mainWindow.localStorage.setItem(ZOOM_KEY, String(EditorZoom.getZoomLevel())); fonts(); }, 200));
+		this._register(EditorZoom.onDidChangeZoomLevel(() => zoomed.schedule()));
 		// الطيُّ والتدويرُ يغيّران النافذةَ مع الشاشة، فيبلغنا التغييرُ من التخطيط.
 		this._register(layoutService.onDidLayoutMainContainer(() => this.set(isPhone(isMobile, mainWindow.screen))));
 		this.set(isPhone(isMobile, mainWindow.screen));

@@ -1,0 +1,172 @@
+[
+  {
+    "id": "t407-covers-around",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPinchZoom_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPinchZoom_ts",
+    "file": "patches/core/mihrabPinchZoom.ts",
+    "old": "\t\tframe.style.overflow = 'clip';",
+    "new": "\t\t",
+    "expect": "يغطّي ما حوله",
+    "why": "[T407] الشيفرةُ فوق شريط العنوان وهي تكبر."
+  },
+  {
+    "id": "t407-from-corner",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPinchZoom_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPinchZoom_ts",
+    "file": "patches/core/mihrabPinchZoom.ts",
+    "old": "\t\tsurface.style.transformOrigin = `${x - left}px ${y - top}px`;\n",
+    "new": "",
+    "expect": "يكبّر من غير ما بين الإصبعين",
+    "why": "[T407] النصُّ يهرب من بين الإصبعين وهو يكبر."
+  },
+  {
+    "id": "t407-lift-is-tap",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPinchZoom_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPinchZoom_ts",
+    "file": "patches/core/mihrabPinchZoom.ts",
+    "old": "\t\tstore.add(Gesture.ignoreTarget(surface));\n",
+    "new": "",
+    "expect": "ينقل المؤشّرَ",
+    "why": "[T407] كلُّ تكبيرٍ يفتح لوحةَ المفاتيح."
+  },
+  {
+    "id": "t407-line-lost",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPinchZoom_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPinchZoom_ts",
+    "file": "patches/core/mihrabPinchZoom.ts",
+    "old": "\t\t\t\tkeepPlace?.();\n",
+    "new": "",
+    "expect": "يضيع السطرَ",
+    "why": "[T407] يكبر ما فوق فيخرج السطرُ من الشاشة."
+  },
+  {
+    "id": "t407-listens-late",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPinchZoom_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPinchZoom_ts",
+    "file": "patches/core/mihrabPinchZoom.ts",
+    "old": "{ capture: true, passive: false }",
+    "new": "{ passive: false }",
+    "expect": "يسمع بعد المحرّر",
+    "why": "[T407] المحرّرُ يأخذ السحبَ قبلنا."
+  },
+  {
+    "id": "t407-lost-lift",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPinchZoom_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPinchZoom_ts",
+    "file": "patches/core/mihrabPinchZoom.ts",
+    "old": "\t\t\tthis.until.clear(); // أُزيل",
+    "new": "\t\t\t// أُزيل",
+    "expect": "إن لم يبلغه الرفع",
+    "why": "[T407] أُغلق الملفُّ والإصبعان عليه: لا يُلمس المحرّرُ بعدها."
+  },
+  {
+    "id": "t407-on-desktop",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPinchZoom_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPinchZoom_ts",
+    "file": "patches/core/mihrabPinchZoom.ts",
+    "old": "\t\tif (!isMobile) {\n\t\t\treturn;\n\t\t}\n",
+    "new": "",
+    "expect": "على الحاسوب",
+    "why": "[T407] شاشةُ لمسٍ على الحاسوب يتغيّر فيها ما لم يُطلب."
+  },
+  {
+    "id": "t407-place-forgotten",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPinchZoom_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPinchZoom_ts",
+    "file": "patches/core/mihrabPinchZoom.ts",
+    "old": "keepPlace = this.placeOf(surface, x, y);",
+    "new": "keepPlace = undefined as (() => void) | undefined;",
+    "expect": "لا يعرف ما بين الإصبعين",
+    "why": "[T407] ما كُبِّر يخرج من الشاشة بعد الرفع."
+  },
+  {
+    "id": "t407-scaled-twice",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPinchZoom_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPinchZoom_ts",
+    "file": "patches/core/mihrabPinchZoom.ts",
+    "old": "surface.style.transform = surface.style.transformOrigin",
+    "new": "surface.style.transformOrigin",
+    "expect": "مرّتين بعد الرفع",
+    "why": "[T407] الخطُّ يكبر والمرسومُ المكبَّرُ باقٍ."
+  },
+  {
+    "id": "t407-scroll-ignored",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPinchZoom_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPinchZoom_ts",
+    "file": "patches/core/mihrabPinchZoom.ts",
+    "old": "at.column) - editor.getScrollTop();",
+    "new": "at.column);",
+    "expect": "يقفز بملفٍّ مُرِّر",
+    "why": "[T407] من كبّر وسطَ ملفٍّ طويلٍ وجد نفسَه بعد رفع إصبعيه عند سطرٍ آخر."
+  },
+  {
+    "id": "t407-scrolls-while-zooming",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPinchZoom_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPinchZoom_ts",
+    "file": "patches/core/mihrabPinchZoom.ts",
+    "old": "\t\te.stopPropagation();\n",
+    "new": "",
+    "expect": "يمرّر المحرّرُ",
+    "why": "[T407] الشيفرةُ تهرب من تحت الإصبعين."
+  },
+  {
+    "id": "t407-slides-after",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPinchZoom_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPinchZoom_ts",
+    "file": "patches/core/mihrabPinchZoom.ts",
+    "old": "\t\t\tsurface.ownerDocument.dispatchEvent(new TouchEvent('touchstart', { cancelable: true }));\n",
+    "new": "",
+    "expect": "ينزلق النصُّ",
+    "why": "[T407] من مرّر ثمّ كبّر ينزلق ما يقرؤه."
+  },
+  {
+    "id": "t407-starts-from-zero",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPinchZoom_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPinchZoom_ts",
+    "file": "patches/core/mihrabPinchZoom.ts",
+    "old": "new Pinch(this.level, ",
+    "new": "new Pinch(0, ",
+    "expect": "من غير الحجم الحاليّ",
+    "why": "[T407] التكبيرُ الثاني يبدأ من الأوّل."
+  },
+  {
+    "id": "t407-stops-at-once",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPinchZoom_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPinchZoom_ts",
+    "file": "patches/core/mihrabPinchZoom.ts",
+    "old": "\t\t\tthis.level = level;\n",
+    "new": "\t\t\tthis.level = level;\n\t\t\tEditorZoom.setZoomLevel(level);\n",
+    "expect": "يقف بعد أوّل خطوة",
+    "why": "[T407] الإصبعان على نصٍّ: يُستبدل ما تحتهما فلا يبلغنا ما بعد أوّل خطوة."
+  },
+  {
+    "id": "t407-touch-silenced",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPinchZoom_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPinchZoom_ts",
+    "file": "patches/core/mihrabPinchZoom.ts",
+    "old": "\t\t\tmainWindow.setTimeout(() => this.until.clear(), 0);\n",
+    "new": "",
+    "expect": "يسكت اللمسَ",
+    "why": "[T407] بعد أوّل تكبيرٍ لا تصل المحرّرَ لمسة."
+  },
+  {
+    "id": "t407-unseen",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPinchZoom_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPinchZoom_ts",
+    "file": "patches/core/mihrabPinchZoom.ts",
+    "old": "\t\t\tthis.surface.style.transform = `scale(${zoomScale(level) / zoomScale(EditorZoom.getZoomLevel())})`;\n",
+    "new": "",
+    "expect": "لا يُرى والإصبعان",
+    "why": "[T407] لا يعرف كم كبّر حتّى يرفع إصبعيه."
+  },
+  {
+    "id": "t407-l2-other-name",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPinchZoom_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPinchZoom_ts",
+    "file": "tests/bundle/check_injected.py",
+    "old": "\"workbench.contrib.mihrabPinchZoom\"",
+    "new": "\"workbench.contrib.mihrabPinch\"",
+    "expect": "غير اسم المساهمة",
+    "why": "[T407] ‏L2 يبحث عمّا لا يُبنى."
+  }
+]

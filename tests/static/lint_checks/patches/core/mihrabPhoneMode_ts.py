@@ -32,6 +32,9 @@ def _phone_mode_wiring():
         ("لا يضع الصنف", "this.layoutService.mainContainer.classList.toggle(PHONE_CLASS, phone);"),
         ("لا يضع مفتاحَ السياق", "this.context.set(phone);"),
         ("لا يضع الافتراضات", "this.defaults.set(phone);"),
+        ("ينسى حجمَ الشيفرة بعد إعادة الفتح [T407]", "EditorZoom.setZoomLevel(storedZoom(mainWindow.localStorage.getItem(ZOOM_KEY)));"),
+        ("لا يحفظ ما كُبِّر بإصبعين، أو لا تتبعه الطرفيّة [T407]", "new RunOnceScheduler(() => { mainWindow.localStorage.setItem(ZOOM_KEY, String(EditorZoom.getZoomLevel())); fonts(); }, 200)"),
+        ("لا يعرف أنّ الحجمَ تغيّر [T407]", "this._register(EditorZoom.onDidChangeZoomLevel(() => zoomed.schedule()));"),
     ):
         assert needle in flat, f"وضعُ الهاتف {what}"
     # ‏T364: شاشةٌ واحدةٌ في كلّ مرّة. سلوكُ الوصل في ‏wirePhonePanels يشغّله phone_mode.test.mjs؛ وهنا ما يعطيه إيّاه:

@@ -6,7 +6,7 @@
 // ‎--again‎ يفشل إن لم يكن التطبيقُ مثبَّتًا من قبل. ويقيس: بقاءَ المشاريع بعد التحديث، وإقلاعَ المنضدة من اليمين
 // في وضع الهاتف [T391]، وأمرًا في الطرفيّة يشغّل Node وripgrep، ومراقبَ الملفّات، وما يُنشأ خارج المحرّر يظهر في المستكشف،
 // والبحثَ فيه، ولوحةَ المفاتيح وزرَّ الرجوع وخطَّ النظام [T394]، وإيقافَ أمرٍ من صفّ الطرفيّة [T396]، وزرَّ التشغيل والإيقاف [T365]،
-// وبطاقةَ الخطأ [T403]، والإيداعَ من شاشة التغييرات [T367]، وأنّ الخادمَ لا يفتح بلا رمز، وأنّ عمليّةً من عمليّاته لم تنهر، وأنّ المحرّرَ يعود حين يُقتل الخادم. خرج 0 = نجح · 1 = تأكيدٌ فشل · 2 = خطأٌ تشغيليّ.
+// والتكبيرَ بإصبعين [T407]، وبطاقةَ الخطأ [T403]، والإيداعَ من شاشة التغييرات [T367]، وأنّ الخادمَ لا يفتح بلا رمز، وأنّ عمليّةً من عمليّاته لم تنهر، وأنّ المحرّرَ يعود حين يُقتل الخادم. خرج 0 = نجح · 1 = تأكيدٌ فشل · 2 = خطأٌ تشغيليّ.
 import { spawnSync } from "node:child_process";
 import { existsSync, statSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
@@ -327,6 +327,21 @@ const PROJECTS = "files/home/projects", KEPT = `${PROJECTS}/.smoke-kept`, KEEPER
       } finally { adb(["shell", "settings", ...(was === "null" ? ["delete", "system", "font_scale"] : ["put", "system", "font_scale", was])]); }
       const same = (v, i) => Math.abs(v - before[i]) < 0.5;
       ok((await read(same)).every(same), "ويعود معه"); // وما يُلمس بعده لا يتحرّك
+      // [T407] إصبعان على نصٍّ في المحرّر كما يصلان إلى الصفحة: تباعدٌ ثمّ تقارب. والخطُّ يعود إلى ما كان فلا تتغيّر التجربةُ التالية.
+      await panel(false);
+      const spread = async (from, to) => {
+        // على نصٍّ لا على فراغ: تغييرُ الخطّ يستبدل عناصرَ الأسطر، وما بدأ عليه اللمسُ منها.
+        const [x, y] = await cdp.evaluate(`(() => { for (const line of document.querySelectorAll('.editor-instance .view-line > span')) { const r = line.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2;
+          if ([-${from} / 2, ${from} / 2].every(d => document.elementFromPoint(x + d, y)?.closest('.view-line > span') === line)) return [x, y]; } throw new Error("لا سطرَ يسع الإصبعين"); })()`);
+        const fingers = d => [{ x: x - d / 2, y, id: 0 }, { x: x + d / 2, y, id: 1 }], touches = (type, touchPoints) => cdp.cmd("Input.dispatchTouchEvent", { type, touchPoints });
+        await touches("touchStart", fingers(from));
+        for (let i = 1; i <= 8; i++) { await touches("touchMove", fingers(from + (to - from) * i / 8)); await sleep(60); }
+        await touches("touchEnd", []);
+        await sleep(1000);
+        return [await size(places[1][1]), await caret(), shown()];
+      };
+      const [plain, place, open] = [await size(places[1][1]), await caret(), shown()], [big,, opened] = await spread(60, 140), [again, moved] = await spread(130, 66);
+      ok(big > plain * 1.5 && opened === open && Math.abs(again - plain) < 1 && Math.abs(moved - place) < 3, `إصبعان يكبّران الشيفرةَ ويصغّرانها، ولا ينقلان المؤشّرَ ولا يفتحان لوحةَ المفاتيح (${plain} ⇐ ${big} ⇐ ${again})`);
     } else skip("خطُّ النظام: لا يُغيَّر على هاتفٍ حقيقيّ");
     await panel(true);
     // وسؤالُ أوّلِ تشغيلٍ عن الإصدارات يغطّي الطرفيّة.

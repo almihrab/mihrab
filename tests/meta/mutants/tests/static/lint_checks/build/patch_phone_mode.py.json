@@ -230,6 +230,16 @@
     "why": "[T402] ملفٌّ منسوخٌ لا يستورده أحد."
   },
   {
+    "id": "t407-not-imported",
+    "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",
+    "file": "build/patch_phone_mode.py",
+    "old": "import './browser/mihrabPinchZoom.js';\\n",
+    "new": "",
+    "expect": "لا يستورد التكبير",
+    "why": "[T407] الشيفرةُ في المصدر ولا تُبنى."
+  },
+  {
     "id": "t636-pack-elsewhere",
     "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
     "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",

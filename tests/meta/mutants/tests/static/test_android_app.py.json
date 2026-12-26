@@ -1570,6 +1570,26 @@
     "why": "[T403] لا تُلمس البطاقة."
   },
   {
+    "id": "t407-smoke-on-blank",
+    "file": "tests/android/smoke.mjs",
+    "old": "if ([-${from} / 2, ${from} / 2].every(d => document.elementFromPoint(x + d, y)?.closest('.view-line > span') === line)) return",
+    "new": "return",
+    "expect": "على نصٍّ لا على فراغ",
+    "why": "[T407] التكبيرُ يقف على النصّ والتجربةُ على الفراغ خضراء.",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py"
+  },
+  {
+    "id": "t407-smoke-tap",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "tests/android/smoke.mjs",
+    "old": " && opened === open && Math.abs(again",
+    "new": "&& Math.abs(again",
+    "expect": "إصبعين يكبّران",
+    "why": "[T407] رفعُ الإصبعين يفتح لوحةَ المفاتيح والتجربةُ خضراء."
+  },
+  {
     "id": "t633-smoke-old-page",
     "guardFile": "tests/static/test_android_app.py",
     "guard": "python tests/static/test_android_app.py",

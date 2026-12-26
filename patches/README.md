@@ -131,6 +131,8 @@ patches/
 │  │        mihrabSelection.ts           ← شريطُ التحديد: نسخٌ ولصقٌ وتحديدٌ بأزرار [T398]
 │  │        mihrabSelectionStrip.ts
 │  │        mihrabSelectionStrip.css
+│  │        mihrabPinch.ts               ← حجمُ الشيفرة بإصبعين، محفوظًا على الجهاز [T407]
+│  │        mihrabPinchZoom.ts
 │  │        mihrabExport.ts              ← تصديرُ المشروع ZIP من تطبيق أندرويد [T402]
 │  │        mihrabRun.ts                 ← تشغيلُ الملفّ: ما يُشغَّل وما يقال عنه [T365]
 │  │        mihrabRunner.ts              ← طرفيّةٌ للبرنامج وحدَه، وإيقافُه وما ولّده

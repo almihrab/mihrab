@@ -4,7 +4,7 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneShell_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneShell_ts",
     "file": "patches/core/mihrabPhoneMode.ts",
-    "old": "\t\tthis._register(shell.onDidChangeFontScale(scale => this.defaults.setFontScale(scale)));\n",
+    "old": "\t\tthis._register(shell.onDidChangeFontScale(fonts));\n",
     "new": "",
     "expect": "لا يتبع خطَّ النظام",
     "why": "[T394] تكبيرُ الخطّ في إعدادات الهاتف لا يبلغ المحرّر."

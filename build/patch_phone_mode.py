@@ -40,7 +40,7 @@
 وينسخ شريطَ الإيداع [T367] إلى ‏`src/vs/workbench/contrib/mihrabCommit/browser` (‏`mihrabCommit.ts` و`mihrabCommitBar.ts` وورقتَه)، في
 نسخة المتصفّح وحدَها، ويجعل صفَّ «التغييرات» في ‏`scmViewPane.ts` بارتفاع الإصبع على الهاتف: ارتفاعُ الصفّ رقمٌ في الشيفرة، فلا تبلغه الأوراق.
 
-وينسخ شريطَ التحديد [T398] (‏`mihrabSelection.ts` و`mihrabSelectionStrip.ts` وورقتَه)، وزرَّ التشغيل وناتجَه [T365] إلى
+وينسخ التكبيرَ بإصبعين [T407] (‏`mihrabPinch.ts` و`mihrabPinchZoom.ts`)، وشريطَ التحديد [T398] (‏`mihrabSelection.ts` و`mihrabSelectionStrip.ts` وورقتَه)، وزرَّ التشغيل وناتجَه [T365] إلى
 ‏`src/vs/workbench/contrib/mihrabRun/browser` (‏`mihrabRun.ts` و`mihrabRunner.ts` و`mihrabRunView.ts` وورقتَه)، في نسخة المتصفّح وحدَها.
 وينسخ ملفّاتِ الهاتف [T401] (‏`mihrabPhoneFiles.ts`: «تراجع» بعد الحذف، وفي قائمة الملفّ «نقل إلى...» و«النسخ السابقة...»
 و«حذف») إلى ‏`src/vs/workbench/contrib/mihrabPhoneFiles/browser`، ويستوردها مدخلُ المتصفّح وحدَه. وفي ‏`fileActions.contribution.ts`
@@ -80,6 +80,8 @@ NEW_FILES = [
     ("mihrabShell.ts", "src/vs/workbench/browser/mihrabShell.ts"),
     ("mihrabPhoneShell.ts", "src/vs/workbench/browser/mihrabPhoneShell.ts"),
     ("mihrabPhoneBar.ts", "src/vs/workbench/browser/mihrabPhoneBar.ts"),
+    ("mihrabPinch.ts", "src/vs/workbench/browser/mihrabPinch.ts"),
+    ("mihrabPinchZoom.ts", "src/vs/workbench/browser/mihrabPinchZoom.ts"),
     ("mihrabExport.ts", "src/vs/workbench/contrib/mihrabExport/browser/mihrabExport.ts"),
     ("mihrabKeys.ts", "src/vs/workbench/browser/mihrabKeys.ts"),
     ("mihrabKeyRow.ts", "src/vs/workbench/browser/mihrabKeyRow.ts"),
@@ -153,7 +155,7 @@ FILES = [
         [
             (
                 _ANCHOR,
-                _ANCHOR + "\n// " + MARK + ": وضعُ الهاتف — في المتصفّح وحدَه\nimport './browser/mihrabPhoneMode.js';\nimport './browser/mihrabKeyRow.js';\nimport './browser/mihrabPhoneNav.js';\nimport './browser/mihrabHoverSheet.js';\nimport './browser/mihrabSelectionStrip.js';\nimport './contrib/mihrabRun/browser/mihrabRunView.js';\nimport './contrib/mihrabPhoneFiles/browser/mihrabPhoneFiles.js';\nimport './contrib/mihrabExport/browser/mihrabExport.js';\nimport './contrib/mihrabCommit/browser/mihrabCommitBar.js';\n",
+                _ANCHOR + "\n// " + MARK + ": وضعُ الهاتف — في المتصفّح وحدَه\nimport './browser/mihrabPhoneMode.js';\nimport './browser/mihrabKeyRow.js';\nimport './browser/mihrabPhoneNav.js';\nimport './browser/mihrabHoverSheet.js';\nimport './browser/mihrabSelectionStrip.js';\nimport './contrib/mihrabRun/browser/mihrabRunView.js';\nimport './contrib/mihrabPhoneFiles/browser/mihrabPhoneFiles.js';\nimport './contrib/mihrabExport/browser/mihrabExport.js';\nimport './contrib/mihrabCommit/browser/mihrabCommitBar.js';\nimport './browser/mihrabPinchZoom.js';\n",
                 1,
             ),
         ],

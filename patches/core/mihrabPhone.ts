@@ -72,11 +72,14 @@ export const PHONE_DEFAULTS: Readonly<Record<string, unknown>> = {
 /** حدّا ما يُتبَع من خطّ النظام: فوق 1.3 لا يبقى للسطر ما يُقرأ، ودون 0.85 لا يُقرأ الحرف. */
 const FONT_SCALE_MIN = 0.85, FONT_SCALE_MAX = 1.3;
 
-/** افتراضاتُ الهاتف والخطُّ بنسبة خطّ النظام [T394]: من كبّره في إعدادات هاتفه كبّره في كلّ تطبيق. */
-export function phoneDefaults(fontScale: number): Record<string, unknown> {
+/**
+ * افتراضاتُ الهاتف والخطُّ بنسبة خطّ النظام [T394]: من كبّره في إعدادات هاتفه كبّره في كلّ تطبيق. وما كُبِّر بإصبعين [T407]
+ * يكبّره المنبعُ في المحرّر وحدَه، فخطُّ الطرفيّة هنا.
+ */
+export function phoneDefaults(fontScale: number, pinched = 1): Record<string, unknown> {
 	const scale = Math.min(FONT_SCALE_MAX, Math.max(FONT_SCALE_MIN, fontScale));
 	return Object.fromEntries(Object.entries(PHONE_DEFAULTS).map(([key, value]) =>
-		[key, key.endsWith('.fontSize') ? Math.round(Number(value) * scale) : value]));
+		[key, key.endsWith('.fontSize') ? Math.round(Number(value) * scale * (key.startsWith('terminal.') ? pinched : 1)) : value]));
 }
 
 /**
@@ -129,8 +132,8 @@ export class PhoneDefaults {
 		this.registry.deltaConfiguration(active ? { addedDefaults: [this.entry] } : { removedDefaults: [this.entry] });
 	}
 
-	setFontScale(fontScale: number): void {
-		const old = this.entry, overrides = phoneDefaults(fontScale);
+	setFontScale(fontScale: number, pinched = 1): void {
+		const old = this.entry, overrides = phoneDefaults(fontScale, pinched);
 		if (JSON.stringify(overrides) === JSON.stringify(old.overrides)) {
 			return;
 		}

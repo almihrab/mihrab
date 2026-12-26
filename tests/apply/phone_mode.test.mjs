@@ -1,5 +1,5 @@
-// ‏[PHN-01 · T391] وضعُ الهاتف سلوكيًّا: متى يعمل، وأيُّ افتراضٍ يغلب.
-// يشغّل patches/core/mihrabPhone.ts نفسَه (بلا استيراد، فلا يلزمه بناء):
+// ‏[PHN-01 · T391] وضعُ الهاتف سلوكيًّا: متى يعمل، وأيُّ افتراضٍ يغلب، وكم يكبر الخطُّ بإصبعين.
+// يشغّل patches/core/mihrabPhone.ts وmihrabPinch.ts أنفسَهما (بلا استيراد، فلا يلزمهما بناء):
 //   node --experimental-strip-types tests/apply/phone_mode.test.mjs
 import assert from 'node:assert/strict';
 import { readFileSync, statSync } from 'node:fs';
@@ -11,6 +11,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = (() => { for (let d = HERE; ; d = dirname(d)) { if (statSync(join(d, 'upstream.json'), { throwIfNoEntry: false })?.isFile()) return d; if (d === dirname(d)) throw new Error(`upstream.json غير موجود فوق ${HERE}`); } })();
 const { isPhone, PHONE_CLASS, PHONE_CONTEXT, PHONE_DEFAULTS, PHONE_SOURCE, PhoneDefaults, PhonePanels, wirePhoneBack, wirePhonePanels, wirePhoneDeleteUndo, deletedMessage, DELETE_UNDO_MAX_SIZE, PHONE_NOTIFICATION_ROW_HEIGHT, PhoneNotificationRow, PHONE_ROW_HEIGHT, PHONE_ROWS_CLASS, once, rowSize, wirePhoneRowMenu, ROW_MENU_SWALLOWED, PHONE_FILE_MENU, MOVE_FOLDERS_MAX, listFolders, phoneMoveTo, phonePreviousVersions, restorableBySize } = await import(pathToFileURL(join(ROOT, 'patches', 'core', 'mihrabPhone.ts')).href);
 const { BackActions, BackRank } = await import(pathToFileURL(join(ROOT, 'patches', 'core', 'mihrabShell.ts')).href);
+const { Pinch, PINCH_SLOP, storedZoom, ZOOM_MAX, ZOOM_MIN, zoomScale } = await import(pathToFileURL(join(ROOT, 'patches', 'core', 'mihrabPinch.ts')).href);
 
 const SCREENS = [
 	['هاتف التجربة طولًا', true, 411, 914, true],
@@ -782,4 +783,29 @@ test('[T733] restorableBySize: فوق الحدّ لا يعود، وعنده وم
 	assert.equal(restorableBySize([10, max + 1], max), false, 'ملفٌّ كبيرٌ بين صغارٍ يُوعد باستعادته');
 	assert.equal(restorableBySize([undefined, 10], max), true, 'حجمٌ لم يُعرف يُقال إنّه لا يعود');
 	assert.equal(restorableBySize([], max), true, 'حذفُ مجلّداتٍ وحدَها يُقال إنّه لا يعود');
+});
+
+test('[T407] الخطُّ بنسبة ما بين الإصبعين، ولا يقفز حين يبدأ، ولا يخرج من حدّيه', () => {
+	const pinch = new Pinch(0, 200);
+	assert.equal(pinch.move(200 + PINCH_SLOP - 1), undefined, 'إصبعان يسحبان صارا تكبيرًا');
+	assert.equal(pinch.move(200 + PINCH_SLOP), 0, 'قفز الخطُّ حين بدأ');
+	assert.equal(pinch.move(1.5 * (200 + PINCH_SLOP)), 5, 'ليس بنسبة ما بينهما');
+	assert.equal(pinch.move(205), -0.5, 'لا يعود من حيث جاء');
+	assert.equal(new Pinch(5, 100).move(100 - PINCH_SLOP), 5, 'لا يُحسّ التصغير، أو لا يبدأ من الحجم الحاليّ');
+	const wide = new Pinch(5, 100);
+	wide.move(120);
+	assert.deepEqual([wide.move(240), wide.move(1e4), wide.move(1)], [ZOOM_MAX, ZOOM_MAX, ZOOM_MIN]);
+	assert.ok(13 * zoomScale(ZOOM_MIN) >= 7.5 && 13 * zoomScale(ZOOM_MAX) <= 33, 'حدٌّ لا يُقرأ عنده الخطّ');
+	assert.deepEqual([storedZoom('2.5'), storedZoom(null), storedZoom('كبير'), storedZoom('99'), storedZoom('-99')], [2.5, 0, 0, ZOOM_MAX, ZOOM_MIN], 'المحفوظُ يكسر الخطّ');
+});
+
+test('[T407] والطرفيّةُ تتبعه، ولا يُضرب خطُّ المحرّر مرّتين، ومعه خطُّ النظام', () => {
+	const { registry, phone } = setup(), sizes = () => ['editor.fontSize', 'terminal.integrated.fontSize'].map(key => registry.value(key));
+	phone.setFontScale(1, 1.5);
+	phone.set(true);
+	assert.deepEqual(sizes(), [13, 20]);
+	phone.setFontScale(1.3, 2);
+	assert.deepEqual(sizes(), [17, 34]);
+	phone.setFontScale(1);
+	assert.deepEqual(sizes(), [13, 13]);
 });

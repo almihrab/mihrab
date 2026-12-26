@@ -920,6 +920,16 @@
     "why": "[T402] ‏L2 يمرّ والتصديرُ في سطح المكتب."
   },
   {
+    "id": "t407-l2-anywhere",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "        assert got == want, f\"التكبيرُ بإصبعين",
+    "new": "        assert True, f\"التكبيرُ بإصبعين",
+    "expect": "التكبير",
+    "why": "[T407] يصل سطحَ المكتب ولا يُرى."
+  },
+  {
     "id": "t417-l2-any-count",
     "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
     "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",

@@ -1140,6 +1140,26 @@
     "why": "[T401] «استعادة» تُعرض قبل أن يرى المستخدمُ ما يستعيده."
   },
   {
+    "id": "t407-editor-twice",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "(key.startsWith('terminal.') ? pinched : 1)",
+    "new": "pinched",
+    "expect": "والطرفيّةُ تتبعه",
+    "why": "[T407] المنبعُ يكبّر المحرّرَ ونحن نكبّره معه."
+  },
+  {
+    "id": "t407-terminal-left",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "(key.startsWith('terminal.') ? pinched : 1)",
+    "new": "1",
+    "expect": "والطرفيّةُ تتبعه",
+    "why": "[T407] الشيفرةُ تكبر والطرفيّةُ لا."
+  },
+  {
     "id": "t733-size-edge",
     "guardFile": "tests/apply/phone_mode.test.mjs",
     "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
@@ -1168,5 +1188,35 @@
     "new": "size !== undefined && size <= max",
     "expect": "حجمٌ لم يُعرف يُقال إنّه لا يعود",
     "why": "[T733] تعذّرُ قراءة الحجم يغيّر وعدَ المنبع."
+  },
+  {
+    "id": "t407-jumps",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPinch.ts",
+    "old": "\t\t\tthis.from = distance;\n",
+    "new": "\t\t\tthis.from = this.first;\n",
+    "expect": "بنسبة ما بين الإصبعين",
+    "why": "[T407] يقفز الخطُّ حين يبدأ التكبير."
+  },
+  {
+    "id": "t407-no-limits",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPinch.ts",
+    "old": "return this.from === undefined ? undefined : within(Math.round(",
+    "new": "return this.from === undefined ? undefined : (Math.round(",
+    "expect": "بنسبة ما بين الإصبعين",
+    "why": "[T407] خطٌّ لا يُقرأ، أو حرفٌ يملأ الشاشة."
+  },
+  {
+    "id": "t407-two-finger-drag",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPinch.ts",
+    "old": "Math.abs(distance - this.first) >= PINCH_SLOP",
+    "new": "true",
+    "expect": "بنسبة ما بين الإصبعين",
+    "why": "[T407] إصبعان يسحبان يغيّران الخطّ."
   }
 ]
