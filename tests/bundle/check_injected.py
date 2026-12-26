@@ -2182,7 +2182,7 @@ def _titlebar_card_shipped():
     # الخمسةُ بترتيبها في قائمةٍ واحدة)، وتمويهُ الطبقتين مطفأ.
     ina = r"\.part\.titlebar\.mihrab-titlebar-card\.inactive:not\(\.menubar-focused\):has\(>\.titlebar-container>\.titlebar-right>\.window-controls-container>\.window-icon:hover\)>\.titlebar-container"
     sel = lambda tail: r"(?:[^{},()]|\([^()]*\))*" + ina + tail  # البوّابةُ فيها ‏:is(…, …) بفاصلة
-    dim = ",".join(sel(t) for t in (r"::?before", r">:not\(\.titlebar-right\)", r">\.titlebar-right>:not\(\.window-controls-container\)",
+    dim = ",".join(sel(t) for t in (r"::?before", r">:is\(\.titlebar-left, ?\.titlebar-center\)", r">\.titlebar-right>:is\(\.center-adjacent-toolbar-container, ?\.update-toolbar-container, ?\.action-toolbar-container\)",
                                     r">\.titlebar-right>\.window-controls-container::?before",
                                     r">\.titlebar-right>\.window-controls-container>\.window-icon:not\(:hover\)"))
     blur = ",".join(sel(t) for t in (r"::?before", r">\.titlebar-right>\.window-controls-container::?before"))

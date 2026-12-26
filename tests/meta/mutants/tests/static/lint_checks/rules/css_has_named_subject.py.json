@@ -1,0 +1,32 @@
+[
+  {
+    "id": "t612-nameless-returns",
+    "guardFile": "tests/static/lint_checks/rules/css_has_named_subject.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.css_has_named_subject",
+    "file": "patches/mihrab-glass.css",
+    "old": "> :is(.titlebar-left, .titlebar-center),",
+    "new": "> :not(.titlebar-right),",
+    "expect": "سمِّ ما تقصده",
+    "why": "[T612] كلُّ سطرٍ يطبعه برنامجٌ يعيد حسابَ أنماط القشرة كلِّها."
+  },
+  {
+    "id": "t612-rule-reads-has-args",
+    "guardFile": "tests/static/lint_checks/rules/css_has_named_subject.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.css_has_named_subject",
+    "file": "tests/static/lint_checks/rules/css_has_named_subject.py",
+    "old": "for name in (\":not\", \":has\"):",
+    "new": "for name in (\":not\",):",
+    "expect": "الفحصُ نفسُه أخطأ",
+    "why": "[T612] صنفٌ داخل :has() لا يسمّي الجزء."
+  },
+  {
+    "id": "t612-rule-skips-is",
+    "guardFile": "tests/static/lint_checks/rules/css_has_named_subject.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.css_has_named_subject",
+    "file": "tests/static/lint_checks/rules/css_has_named_subject.py",
+    "old": "if any(all(_named",
+    "new": "if any(any(_named",
+    "expect": "الفحصُ نفسُه أخطأ",
+    "why": "[T612] فرعٌ بلا اسمٍ داخل :is() يبطل مثلَ غيره."
+  }
+]

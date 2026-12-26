@@ -852,8 +852,8 @@
   {
     "id": "inactive-button-card-bright",
     "file": "patches/mihrab-glass.css",
-    "old": "::before,\n\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact):not(.fullscreen):is(.windows, .linux):not(.web) .part.titlebar.mihrab-titlebar-card.inactive:not(.menubar-focused):has(> .titlebar-container > .titlebar-right > .window-controls-container > .window-icon:hover) > .titlebar-container > :not(.titlebar-right),",
-    "new": "::after,\n\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact):not(.fullscreen):is(.windows, .linux):not(.web) .part.titlebar.mihrab-titlebar-card.inactive:not(.menubar-focused):has(> .titlebar-container > .titlebar-right > .window-controls-container > .window-icon:hover) > .titlebar-container > :not(.titlebar-right),",
+    "old": "::before,\n\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact):not(.fullscreen):is(.windows, .linux):not(.web) .part.titlebar.mihrab-titlebar-card.inactive:not(.menubar-focused):has(> .titlebar-container > .titlebar-right > .window-controls-container > .window-icon:hover) > .titlebar-container > :is(.titlebar-left, .titlebar-center),",
+    "new": "::after,\n\t\t.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact):not(.fullscreen):is(.windows, .linux):not(.web) .part.titlebar.mihrab-titlebar-card.inactive:not(.menubar-focused):has(> .titlebar-container > .titlebar-right > .window-controls-container > .window-icon:hover) > .titlebar-container > :is(.titlebar-left, .titlebar-center),",
     "expect": "الزرُّ تحت المؤشّر ليس كاملًا في النافذة غير النشطة",
     "why": "[GP-02] طبقةُ زجاج حبّة الشريط تسطع لحظةَ المرور على زرٍّ في النافذة غير النشطة.",
     "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
@@ -1348,6 +1348,16 @@
     "new": "\t}\n}",
     "expect": "حبّةُ شريط الحالة",
     "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] ظلُّ المنبع ‏0 1px 0 بلون الحالة يتبع الحافّةَ المقوَّسة: قوسٌ رفيعٌ خارج الحبّة عند زاويتي النافذة (مراجعةُ التجربة)."
+  },
+  {
+    "id": "t612-titlebar-part-forgotten",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "patches/mihrab-glass.css",
+    "old": ".titlebar-right > :is(.center-adjacent-toolbar-container, .update-toolbar-container, .action-toolbar-container)",
+    "new": ".titlebar-right > :is(.center-adjacent-toolbar-container, .action-toolbar-container)",
+    "expect": "وفي المنبع",
+    "why": "[T612] زرُّ التحديث وحدَه كاملٌ في نافذةٍ غير نشطةٍ والمؤشّرُ على زرّ."
   },
   {
     "id": "titlebar-backdrop-dropped",

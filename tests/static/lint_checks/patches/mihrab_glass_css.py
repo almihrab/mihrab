@@ -1239,7 +1239,7 @@ def _titlebar_statusbar_pills():
     # أخرى في الورقة كلِّها — مبوَّبةً أو لا، بـ‏.part أو بدونه، على عنصرٍ أو طبقة — تمسّ تعتيمَ شيءٍ في الشريط.
     IN = _INACTIVE_BUTTON_HOVER_TC
     want_op = {(IN, "opacity", "1")} | {(IN + t, "opacity", "0.6") for t in (
-        "::before", " > :not(.titlebar-right)", " > .titlebar-right > :not(.window-controls-container)",
+        "::before", " > :is(.titlebar-left, .titlebar-center)", " > .titlebar-right > :is(.center-adjacent-toolbar-container, .update-toolbar-container, .action-toolbar-container)",
         " > .titlebar-right > .window-controls-container::before",
         " > .titlebar-right > .window-controls-container > .window-icon:not(:hover)")} | {
         (IN + t, "backdrop-filter", "none") for t in ("::before", " > .titlebar-right > .window-controls-container::before")}
@@ -1395,6 +1395,21 @@ def _titlebar_statusbar_pills():
                 (t46.format(":first-child"), {"margin-right": "4px", "margin-left": "4px"})]
     got_46b = [(sel, dict(ds)) for sel, ds in rtl_rules if "toolbar .action-item" in sel and "notifications-center-header" in sel]
     assert got_46b == want_46b, f"القاعدة 46 (هوامشُ أزرار الإشعارات معكوسة): {got_46b}"
+
+
+@check("أجزاءُ شريط العنوان في المنبع هي التي تسمّيها قاعدةُ التعتيم في النافذة غير النشطة [T612]",
+       subject="patches/mihrab-glass.css", reads=["tests/apply/snapshot/src/vs/workbench/browser/parts/titlebar/titlebarPart.ts"])
+def _titlebar_parts_named():
+    """القاعدةُ تسمّي ما تعتّمه. فإن زاد المنبعُ جزءًا بقي وحدَه كاملًا والمؤشّرُ على زرّ.
+    ولا يُقرأ ما يضيفه ملفُّ سطح المكتب (`electron-browser`): ليس فيه اليومَ جزءٌ يُرى."""
+    src = _read(os.path.join(ROOT, "tests", "apply", "snapshot", "src", "vs", "workbench", "browser", "parts", "titlebar", "titlebarPart.ts"))
+    kids = lambda parent: set(re.findall(r"(?:append|prepend)\(this\." + parent + r", \$\('(?:div)?\.([\w-]+)", src))
+    regions, right = kids("rootContainer") - {"titlebar-drag-region"}, kids("rightContent") - {"window-controls-container"}  # منطقةُ السحب لا تُرى، والأزرارُ لها قاعدتاها
+    body = _glass_body()
+    for parent, want in ((" > .titlebar-container > ", regions - {"titlebar-right"}), (" > .titlebar-container > .titlebar-right > ", right)):
+        got = re.search(re.escape(".window-icon:hover)" + parent) + r":is\(([^()]*)\)", body)
+        assert want and got and {x.strip().lstrip(".") for x in got[1].split(",")} == want, (
+            f"ما تعتّمه القاعدةُ تحت «{parent.strip()}»: {got and got[1]} — وفي المنبع {sorted(want)}")
 
 
 @check("mihrab-glass.css: شريطُ الأنشطة والصفوف ولوحةُ الأوامر والإشعارات (القسمان ٩ و١٠) بقيمها، والإشعاراتُ تُحسم على القشرة",
