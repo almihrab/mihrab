@@ -1,0 +1,80 @@
+diff --git a/src/vs/editor/browser/config/fontMeasurements.ts b/src/vs/editor/browser/config/fontMeasurements.ts
+index 4e9a4b6..1ea765b 100644
+--- a/src/vs/editor/browser/config/fontMeasurements.ts
++++ b/src/vs/editor/browser/config/fontMeasurements.ts
+@@ -79,6 +79,7 @@ export class FontMeasurementsImpl extends Disposable {
+ 	private _writeToCache(targetWindow: Window, item: BareFontInfo, value: FontInfo, isRestored: boolean): void {
+ 		const cache = this._ensureCache(targetWindow);
+ 		cache.put(item, value, isRestored);
++		this._readAgainWhenFontLoads(targetWindow, value);
+ 
+ 		if (!value.isTrusted && this._evictUntrustedReadingsTimeout === -1) {
+ 			// Try reading again after some time
+@@ -89,6 +90,29 @@ export class FontMeasurementsImpl extends Disposable {
+ 		}
+ 	}
+ 
++	/**
++	 * Until a web font is loaded, a fallback font is measured and rendered in its place.
++	 * This does not listen to `loadingdone`: WebKit does not fire it for style sheet fonts, and elsewhere it waits
++	 * for every font that is loading.
++	 */
++	private async _readAgainWhenFontLoads(targetWindow: Window, value: FontInfo): Promise<void> {
++		const fonts = targetWindow.document.fonts;
++		const font = `${value.fontWeight} ${value.fontSize}px ${value.getMassagedFontFamily()}`;
++		try {
++			if (fonts.check(font)) {
++				return;
++			}
++			await fonts.load(font);
++		} catch {
++			return; // The font family is not valid, or the font could not be loaded: the fallback font stays.
++		}
++		const cache = this._cache.get(getWindowId(targetWindow));
++		if (cache?.get(value) === value) { // Not cleared or read again in the meantime.
++			cache.remove(value);
++			this._onDidChange.fire();
++		}
++	}
++
+ 	private _evictUntrustedReadings(targetWindow: Window): void {
+ 		const cache = this._cache.get(getWindowId(targetWindow));
+ 		if (!cache) {
+diff --git a/src/vs/editor/browser/view.ts b/src/vs/editor/browser/view.ts
+index 85e0037..22efeea 100644
+--- a/src/vs/editor/browser/view.ts
++++ b/src/vs/editor/browser/view.ts
+@@ -10,6 +10,7 @@ import { inputLatency } from '../../base/browser/performance.js';
+ import { CodeWindow } from '../../base/browser/window.js';
+ import { BugIndicatingError, onUnexpectedError } from '../../base/common/errors.js';
+ import { Disposable, DisposableStore, IDisposable } from '../../base/common/lifecycle.js';
++import { FontMeasurements } from './config/fontMeasurements.js';
+ import { IPointerHandlerHelper } from './controller/mouseHandler.js';
+ import { PointerHandlerLastRenderData } from './controller/mouseTarget.js';
+ import { PointerHandler } from './controller/pointerHandler.js';
+@@ -302,6 +303,13 @@ export class View extends ViewEventHandler {
+ 
+ 		// Pointer handler
+ 		this._pointerHandler = this._register(new PointerHandler(this._context, this._viewController, this._createPointerHandlerHelper()));
++
++		// The rendered lines cache widths that were read from the DOM. The new measurements can equal the
++		// old ones (restored from the previous session), and then no option changes and no line is rendered.
++		this._register(FontMeasurements.onDidChange(() => {
++			this._viewLines.resetLineWidthCaches();
++			this.render(false, true);
++		}));
+ 	}
+ 
+ 	private _instantiateEditContext(): AbstractEditContext {
+diff --git a/src/vs/editor/browser/viewParts/viewLines/viewLine.ts b/src/vs/editor/browser/viewParts/viewLines/viewLine.ts
+index c11421a..1be2cb9 100644
+--- a/src/vs/editor/browser/viewParts/viewLines/viewLine.ts
++++ b/src/vs/editor/browser/viewParts/viewLines/viewLine.ts
+@@ -401,6 +401,7 @@ class FastRenderedViewLine implements IRenderedViewLine {
+ 
+ 	public resetCachedWidth(): void {
+ 		this._cachedWidth = -1;
++		this._keyColumnPixelOffsetCache?.fill(-1);
+ 	}
+ 
+ 	public monospaceAssumptionsAreValid(): boolean {

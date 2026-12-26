@@ -402,6 +402,10 @@ BUNDLE_MARKERS = [
     # النصّين آخرُ السؤال (‏`true` يصير ‎`!0`‎) ملاصقًا لرمي الخطأ. ولا يكتبهما المنبع (عُدّا 0 في حزمة 1.143.18221؛ وفيها السطرُ `trace("WSL is not installed, so…`).
     ("كشفُ توزيعات WSL يسأل عنه أوّلًا (052) [T458]", MAIN_JS, '(!0))throw new Error("WSL is not installed")', 1),
     ("للسؤال عن WSL مهلة (052) [T458]", MAIN_JS, '["--status"],{timeout:3e3}', 1),
+    # رقعةُ 054 [T359]: وصولُ الخطّ يعيد القياس، والعرضُ المحفوظُ يُنسى. والمنبعُ لا يسأل عن خطّ المحرّر أوَصَل (عُدَّ 0 في حزمة 1.143.18646)،
+    # ولا يمحو مواضعَ أعمدة السطر الطويل.
+    ("وصولُ الخطّ يعيد قياسَه (054) [T359]", JS, '.getMassagedFontFamily()}`;try{if(', 1),
+    ("مواضعُ أعمدة السطر الطويل تُنسى مع عرضه (054) [T359]", JS, "this._keyColumnPixelOffsetCache?.fill(-1)", 1),
     # القسم 53 [RTL-7]: قيمُ قوائم الإعدادات والشيفرةُ في وصفها باتّجاه محتواها.
     ("CSS53: قيمُ قوائم الإعدادات باتّجاه محتواها [RTL-7]", CSS,
      "html[dir=rtl] .monaco-workbench .settings-editor .setting-item-list .setting-list-object-row:not(.setting-item-bool)>.setting-list-object-value{unicode-bidi:plaintext;text-align:right}", 1),

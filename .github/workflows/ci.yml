@@ -121,6 +121,9 @@ jobs:
       # ‏[PHN-01 · T399] التنقّلُ السفليّ على الهاتف: ‏patches/core/mihrabNav.ts وmihrabPhoneBar.ts كما هما.
       - name: L1 — التنقّلُ السفليّ على الهاتف
         run: node --experimental-strip-types tests/apply/phone_nav.test.mjs
+      # ‏[RTL-15 · T359] رقعة 054: وصولُ الخطّ بعد أوّل رسمٍ يعيد قياسَه وينسى عرضَ الأسطر المحفوظ. وL0 يشترط هذه الخطوة.
+      - name: L1 — الخطُّ المتأخّر (رقعة 054)
+        run: node tests/apply/late_fonts.test.mjs
       # ‏[BR-15 · T53] معجمُ عناوين الإعدادات سلوكيًّا: يصرّف patches/core/mihrabSettingsLexicon.ts ويستدعيه على أزواجٍ
       #      ذهبيّة. ولا شجرةَ منبعٍ هنا، فيُثبَّت المصرِّفُ بإصدار toolchain.typescript في upstream.json (مصرِّفُ المنبع
       #      المثبَّت، يقارنه L0 بقفل المنبع)، وغيابُه فشلٌ لا تخطٍّ. وL0 يشترط هذه الخطوة.
