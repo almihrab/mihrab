@@ -24,6 +24,9 @@
 ويضيف ‏`interactive-widget=resizes-content` إلى ‏viewport في ‏`workbench.html` [T345]: كروم على أندرويد لا يقصّر الصفحةَ
 حين تُفتح لوحةُ المفاتيح، فتغطّي المؤشّرَ وآخرَ المحرّر. وهو على الحاسوب بلا أثر: لا لوحةَ فيه.
 
+وتعلن الصفحةُ نفسُها أنّ لغتَها العربيّة، وأين حزمتُها [T636]: خادمُ المنبع يرسل رسائلَ الواجهة ولا يسمّي لغتَها، فتبقى رسائلُ الإضافات
+المدمجة (‏Git وGitHub) إنجليزيّة. ونسخةُ المتصفّح بلا خادمٍ تفعله في ‏`web/boot-early.js` و`web/boot.js`، والمفتاحُ من الرقعة 048.
+
 ويستثني أندرويد في ‏`contextview.ts` من إغلاق القائمة حين يتغيّر قياسُ النافذة، والمنبعُ يستثني iOS [T394]: القائمةُ تأخذ
 المؤشّرَ، فتُغلق لوحةُ المفاتيح، فتطول النافذة، فتُغلق القائمةُ التي فُتحت لتوّها. ومن يكتب لا تُفتح له قائمةٌ أبدًا.
 
@@ -121,6 +124,14 @@ _DELETE_DETAIL = "\tconst deleteDetail = distinctElements.some(e => e.isDirector
 _DETAIL_CONFIRM = "\t\tdetail += deleteDetail;\n"
 _DETAIL_TRASH_FAILED = "\t\t\tdetailMessage = deleteDetail;\n"
 _DELETE_CALL = "accessor.get(IFilesConfigurationService), stats, "
+_PAGE_ROOT = "\t\tglobalThis._VSCODE_FILE_ROOT = baseUrl + '/out/';\n"
+_PAGE_LANGUAGE = """\
+\t\tglobalThis._VSCODE_NLS_LANGUAGE = 'ar';
+\t\tconst configuration = document.getElementById('vscode-workbench-web-configuration');
+\t\tconst settings = JSON.parse(configuration.getAttribute('data-settings'));
+\t\tsettings.productConfiguration.builtInExtensionsLanguagePackUrlTemplate = baseUrl + '/extensions/language-pack-{language}';
+\t\tconfiguration.setAttribute('data-settings', JSON.stringify(settings));
+"""
 
 # صنفُ الهاتف كما في ‏patches/core/mihrabPhone.ts (‏PHONE_CLASS)؛ ويطابق L0 بينهما.
 PHONE_CLASS = "mihrab-phone"
@@ -222,7 +233,10 @@ FILES = [
     (
         "src/vs/code/browser/workbench/workbench.html",
         "interactive-widget=",
-        [(_VIEWPORT, _VIEWPORT + ", interactive-widget=resizes-content", 1)],
+        [
+            (_VIEWPORT, _VIEWPORT + ", interactive-widget=resizes-content", 1),
+            (_PAGE_ROOT, _PAGE_ROOT + _PAGE_LANGUAGE, 1),
+        ],
     ),
     (
         "src/vs/base/browser/ui/contextview/contextview.ts",

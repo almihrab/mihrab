@@ -1110,6 +1110,36 @@
     "why": "[T622] الرسائلُ تعود إلى الطابور والمجسُّ أخضر."
   },
   {
+    "id": "t636-l2-language",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "assert \"_VSCODE_NLS_LANGUAGE = 'ar'\" in page and ",
+    "new": "assert ",
+    "expect": "لا تعلن العربيّة",
+    "why": "[T636] صفحةٌ إنجليزيّةٌ تمرّ."
+  },
+  {
+    "id": "t636-l2-pack-named",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": " and \"builtInExtensionsLanguagePackUrlTemplate = baseUrl + '/extensions/language-pack-{language}'\" in page",
+    "new": "",
+    "expect": "لا تسمّي حزمةَ اللغة",
+    "why": "[T636] حزمةٌ من السوق مكان حزمتنا."
+  },
+  {
+    "id": "t636-l2-pack-shipped",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "        assert os.path.isfile(os.path.join(_web_dir(), \"extensions\", \"language-pack-ar\", \"package.json\")), \"خادمُ الويب بلا حزمة العربيّة التي تسمّيها صفحتُه [T636]\"\n",
+    "new": "",
+    "expect": "بلا حزمة اللغة",
+    "why": "[T636] خادمٌ بلا الحزمة التي تسمّيها صفحتُه."
+  },
+  {
     "id": "t658-l2-any-count",
     "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
     "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",

@@ -210,6 +210,36 @@
     "why": "[T402] ملفٌّ منسوخٌ لا يستورده أحد."
   },
   {
+    "id": "t636-pack-elsewhere",
+    "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",
+    "file": "build/patch_phone_mode.py",
+    "old": "baseUrl + '/extensions/language-pack-{language}'",
+    "new": "'/extensions/language-pack-{language}'",
+    "expect": "أين حزمةُ العربيّة",
+    "why": "[T636] العنوانُ بلا أصل الخادم: 404."
+  },
+  {
+    "id": "t636-page-says-nothing",
+    "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",
+    "file": "build/patch_phone_mode.py",
+    "old": "\\t\\tglobalThis._VSCODE_NLS_LANGUAGE = 'ar';\n",
+    "new": "",
+    "expect": "لا تعلن لغتَها",
+    "why": "[T636] رسائلُ Git إنجليزيّة."
+  },
+  {
+    "id": "t636-settings-not-written",
+    "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",
+    "file": "build/patch_phone_mode.py",
+    "old": "\\t\\tconfiguration.setAttribute('data-settings', JSON.stringify(settings));\n",
+    "new": "",
+    "expect": "أين حزمةُ العربيّة",
+    "why": "[T636] المنضدةُ تقرأ الإعدادَ القديم."
+  },
+  {
     "id": "t672-patcher-no-import",
     "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
     "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",

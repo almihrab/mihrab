@@ -1299,7 +1299,8 @@ def _l2_phone_mode_selftest():
     export = 'ue(xp,"ID","workbench.contrib.mihrabExport");'
     mode = 'ue(gt,"ID","workbench.contrib.mihrabPhoneMode");ue(ht,"ID","workbench.contrib.mihrabPhoneShell");' + keys + nav + strip + run + export
     lone = 'ue(gt,"ID","workbench.contrib.mihrabPhoneMode");'
-    page = '<meta name="viewport" content="user-scalable=no, interactive-widget=resizes-content">'
+    page = ('<meta name="viewport" content="user-scalable=no, interactive-widget=resizes-content">'
+            "globalThis._VSCODE_NLS_LANGUAGE = 'ar';settings.productConfiguration.builtInExtensionsLanguagePackUrlTemplate = baseUrl + '/extensions/language-pack-{language}';")
     copy = "this._configurationModel=this._configurationModel.merge(),this.updateConfigurationModel(e,this.getConfigurationProperties());"
     menu = "if(this.delegate.canRelayout===!1&&!((rd||mb)&&rb.pointerEvents)){this.hide();return}"
     room = "this.workbenchGrid.layout(this._mainContainerDimension.width,this._mainContainerDimension.height-Bh());"
@@ -1312,6 +1313,7 @@ def _l2_phone_mode_selftest():
                  "static": os.path.join(static, "out", "vs", "workbench", "workbench.web.main.internal.js"),
                  "web_agents": os.path.join(static, "out", "vs", "sessions", "sessions.web.main.internal.js"),
                  "page": os.path.join(reh, "out", "vs", "code", "browser", "workbench", "workbench.html"),
+                 "pack": os.path.join(reh, "extensions", "language-pack-ar", "package.json"),
                  "desktop": os.path.join(tmp, "desktop.js"), "agents": os.path.join(tmp, "agents.js")}
         L2.JS, L2._AUX_SESSIONS_JS = paths["desktop"], paths["agents"]
         for p in paths.values():
@@ -1358,6 +1360,9 @@ def _l2_phone_mode_selftest():
             ("صفُّ المفاتيح يغطّي المحرّر", "فشل", {"reh": good.replace("-Bh()", "")}),
             ("القائمةُ تُغلق مع لوحة المفاتيح", "فشل", {"static": good.replace("(rd||mb)", "rd")}),
             ("لوحةُ المفاتيح تغطّي الصفحة", "فشل", {"page": page.replace(", interactive-widget=resizes-content", "")}),
+            ("صفحةٌ لا تعلن العربيّة", "فشل", {"page": page.replace("'ar'", "'en'")}),
+            ("صفحةٌ لا تسمّي حزمةَ اللغة", "فشل", {"page": page.replace("LanguagePackUrlTemplate", "")}),
+            ("خادمٌ بلا حزمة اللغة", "فشل", {"pack": None}),
             ("في سطح المكتب", "فشل", {"desktop": good}),
             ("في نافذة الوكلاء", "فشل", {"agents": good}),
             ("في نافذة الوكلاء بالمتصفّح", "فشل", {"web_agents": good}),

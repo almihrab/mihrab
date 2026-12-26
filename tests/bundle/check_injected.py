@@ -2822,8 +2822,11 @@ def _phone_mode_web_only():
             f"{os.path.basename(path)} بلا الرقعة 049: خطُّ الهاتف لا يبلغ الملفَّ المفتوح")
         assert not want or _MENU_KEPT.search(text), f"{os.path.basename(path)}: القائمةُ على أندرويد تُغلق حين تُغلق لوحةُ المفاتيح [T394]"
     if _web_dir():
-        assert "interactive-widget=resizes-content" in _readtext(os.path.join(_web_dir(), *_WEB_PAGE)), (
-            "‏workbench.html بلا interactive-widget: لوحةُ مفاتيح أندرويد تغطّي المؤشّر [T345]")
+        page = _readtext(os.path.join(_web_dir(), *_WEB_PAGE))
+        assert "interactive-widget=resizes-content" in page, "‏workbench.html بلا interactive-widget: لوحةُ مفاتيح أندرويد تغطّي المؤشّر [T345]"
+        assert "_VSCODE_NLS_LANGUAGE = 'ar'" in page and "builtInExtensionsLanguagePackUrlTemplate = baseUrl + '/extensions/language-pack-{language}'" in page, (
+            "‏workbench.html لا تعلن العربيّةَ أو لا تقول أين حزمتُها: رسائلُ Git إنجليزيّة [T636]")
+        assert os.path.isfile(os.path.join(_web_dir(), "extensions", "language-pack-ar", "package.json")), "خادمُ الويب بلا حزمة العربيّة التي تسمّيها صفحتُه [T636]"
     if not web:
         # غيابُ الشجرتين يقيسه [WEB-01] و[WEB-03]؛ وغيابُ الوضع عن سطح المكتب قِيس أعلاه.
         raise _Skip("لا شجرةَ ويبٍ في هذا البناء — قِيس سطحُ المكتب وحدَه")

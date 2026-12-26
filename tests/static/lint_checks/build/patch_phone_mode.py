@@ -65,7 +65,11 @@ _EDITS = {
         (r"(?<=this\.workbenchGrid\.layout\(this\._mainContainerDimension\.width, this\._mainContainerDimension\.height) - phoneBarHeight\(\)(?=\);)", "",
          "صفُّ المفاتيح يغطّي آخرَ المحرّر [T363]"))),
     _HTML: ("user-scalable=no", (
-        (r'(?<=user-scalable=no), interactive-widget=resizes-content(?=">)', "", "لوحةُ المفاتيح تغطّي آخرَ الصفحة [T345]"),)),
+        (r'(?<=user-scalable=no), interactive-widget=resizes-content(?=">)', "", "لوحةُ المفاتيح تغطّي آخرَ الصفحة [T345]"),
+        (r"(?<=globalThis\._VSCODE_FILE_ROOT = baseUrl \+ '/out/';\n)\t\tglobalThis\._VSCODE_NLS_LANGUAGE = 'ar';\n", "", "الصفحةُ لا تعلن لغتَها، فرسائلُ Git إنجليزيّة [T636]"),
+        (r"\t\tconst configuration = document\.getElementById\('vscode-workbench-web-configuration'\);\n\t\tconst settings = JSON\.parse\(configuration\.getAttribute\('data-settings'\)\);\n"
+         r"\t\tsettings\.productConfiguration\.builtInExtensionsLanguagePackUrlTemplate = baseUrl \+ '/extensions/language-pack-\{language\}';\n"
+         r"\t\tconfiguration\.setAttribute\('data-settings', JSON\.stringify\(settings\)\);\n", "", "الصفحةُ لا تقول أين حزمةُ العربيّة، فتُطلب من السوق [T636]"))),
     _MENU: ("this.delegate!.canRelayout === false", (
         (r"(?<=canRelayout === false && !\()\(platform\.isIOS \|\| platform\.isMobile\)(?= && )", "platform.isIOS", "القائمةُ تُغلق حين تُغلق لوحةُ المفاتيح [T394]"),)),
     _EXPLORER: ("getHeight(element: ExplorerItem): number {", (
@@ -136,7 +140,7 @@ def _raw(path):
         return f.read()
 
 
-@check("وضعُ الهاتف: المُرقِّعُ يضيف ما قُصد وحدَه مرّةً في كلّ ملفٍّ يمسّه، ويُعيد التشغيلَ بلا أثر، وعلى CRLF، ويفشل إن غابت مرساةٌ أيًّا كانت [T391، T345، T394، T363، T399، T672، T401، T733]؛ "
+@check("وضعُ الهاتف: المُرقِّعُ يضيف ما قُصد وحدَه مرّةً في كلّ ملفٍّ يمسّه، ويُعيد التشغيلَ بلا أثر، وعلى CRLF، ويفشل إن غابت مرساةٌ أيًّا كانت [T391، T345، T394، T363، T399، T672، T401، T733، T636]؛ "
        "وأقلُّ عرض المحرّر الرئيس صفرٌ بصنف الهاتف وحدَه [T364]",
        subject="build/patch_phone_mode.py", reads=[*(_SNAP + f for f in _EDITS), "tests/apply/snapshot/vscodium/linux.patch", "tests/apply/vscodium_tree.py", "patches/manifest.py", *("patches/core/" + n for n in _NEW)])
 def _phone_mode_patcher():
