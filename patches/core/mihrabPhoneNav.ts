@@ -1,9 +1,10 @@
 /*---------------------------------------------------------------------------------------------
- *  رُقعة نواة محراب — التنقّلُ السفليّ على الهاتف (الطبقة 3) [PHN-01 · T399].
+ *  رُقعة نواة محراب — التنقّلُ السفليّ على الهاتف (الطبقة 3) [PHN-01 · T399 · T671].
  *
  *  شريطٌ واحدٌ في الأسفل: تنقّلٌ حين تقرأ، وصفُّ المفاتيح حين تكتب (‏mihrabKeyRow.ts). فيُحجز مكانُه ولوحةُ الشاشة مغلقة،
  *  ويُترك بصفرٍ حين تُفتح (‏mihrabPhoneBar.ts). ويحلّ محلّ شريط النشاط، ويُخفيه افتراضٌ في ‏PHONE_DEFAULTS.
  *  يستورده ‏workbench.web.main.ts وحدَه (‏build/patch_phone_mode.py). والوجهاتُ ومنطقُها في ‏mihrabNav.ts.
+ *  والخامسةُ «المزيد» تفتح من هنا اختيارًا سريعًا ببنود ‏moreItems [T671].
  *--------------------------------------------------------------------------------------------*/
 
 import './media/mihrabPhoneNav.css';
@@ -11,12 +12,14 @@ import { $, addDisposableListener, append, clearNode, EventType } from '../../ba
 import { mainWindow } from '../../base/browser/window.js';
 import { Disposable, DisposableStore } from '../../base/common/lifecycle.js';
 import { isMobile } from '../../base/common/platform.js';
-import { ICommandService } from '../../platform/commands/common/commands.js';
+import { CommandsRegistry, ICommandService } from '../../platform/commands/common/commands.js';
+import { IQuickInputService } from '../../platform/quickinput/common/quickInput.js';
+import { IWorkspaceContextService, WorkbenchState } from '../../platform/workspace/common/workspace.js';
 import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase } from '../common/contributions.js';
 import { ViewContainerLocation } from '../common/views.js';
 import { IWorkbenchLayoutService, Parts } from '../services/layout/browser/layoutService.js';
 import { IPaneCompositePartService } from '../services/panecomposite/browser/panecomposite.js';
-import { INavItem, INavState, NAV_HEIGHT, navAction, navActive, navItems } from './mihrabNav.js';
+import { IMorePick, INavItem, INavState, MORE_COMMAND, MORE_PLACEHOLDER, moreItems, morePicks, NAV_HEIGHT, navAction, navActive, navItems } from './mihrabNav.js';
 import { PHONE_CLASS } from './mihrabPhone.js';
 import { reservePhoneBar } from './mihrabPhoneBar.js';
 import { IMihrabShellService } from './mihrabPhoneShell.js';
@@ -49,7 +52,7 @@ export class MihrabPhoneNav extends Disposable implements IWorkbenchContribution
 
 	private readonly element = $('nav.mihrab-phone-nav', { 'aria-label': 'التنقّل' });
 	private readonly buttons = this._register(new DisposableStore());
-	private items: readonly (INavItem | undefined)[] = [];
+	private items: readonly INavItem[] = [];
 	private shown = false;
 
 	constructor(
@@ -57,6 +60,8 @@ export class MihrabPhoneNav extends Disposable implements IWorkbenchContribution
 		@IPaneCompositePartService private readonly paneCompositeService: IPaneCompositePartService,
 		@ICommandService private readonly commandService: ICommandService,
 		@IMihrabShellService private readonly shell: IMihrabShellService,
+		@IQuickInputService private readonly quickInputService: IQuickInputService,
+		@IWorkspaceContextService private readonly contextService: IWorkspaceContextService,
 	) {
 		super();
 		if (!isMobile) {
@@ -66,6 +71,7 @@ export class MihrabPhoneNav extends Disposable implements IWorkbenchContribution
 		for (const type of [EventType.POINTER_DOWN, EventType.MOUSE_DOWN]) {
 			this._register(addDisposableListener(this.element, type, e => e.preventDefault()));
 		}
+		this._register(CommandsRegistry.registerCommand(MORE_COMMAND, () => this.more()));
 		this.draw();
 		const update = () => this.update();
 		this._register(shell.onDidChangeKeyboard(update));
@@ -116,10 +122,6 @@ export class MihrabPhoneNav extends Disposable implements IWorkbenchContribution
 		this.buttons.clear();
 		clearNode(this.element);
 		for (const item of this.items) {
-			if (!item) {
-				append(this.element, $('span.slot', { 'aria-hidden': 'true' }));
-				continue;
-			}
 			const button = append(this.element, $('button', { type: 'button', 'data-id': item.id, tabIndex: -1 }));
 			button.classList.toggle('cmd', item.icon === 'arch');
 			const icon = append(button, $('span.icon'));
@@ -130,6 +132,17 @@ export class MihrabPhoneNav extends Disposable implements IWorkbenchContribution
 			}
 			append(button, $('span.label')).textContent = item.label;
 			this.buttons.add(addDisposableListener(button, EventType.CLICK, () => this.run(item)));
+		}
+	}
+
+	/** قائمةُ «المزيد» [T671]: اختيارٌ سريعٌ في موضع لوحة الأوامر، ويُغلقه زرُّ الرجوع في التطبيق كما يُغلق كلَّ إدخالٍ سريع (‏BackRank.QuickInput). */
+	private async more(): Promise<void> {
+		const folder = this.contextService.getWorkbenchState() !== WorkbenchState.EMPTY;
+		const app = this.shell.app;
+		const items = moreItems(app, folder, id => !!CommandsRegistry.getCommand(id));
+		const picked = await this.quickInputService.pick<IMorePick>([...morePicks(items)], { placeHolder: MORE_PLACEHOLDER });
+		if (picked?.id) {
+			await this.commandService.executeCommand(picked.id);
 		}
 	}
 

@@ -1,5 +1,5 @@
 /*---------------------------------------------------------------------------------------------
- *  رُقعة نواة محراب — وجهاتُ التنقّل السفليّ على الهاتف ومنطقُه (الطبقة 3) [PHN-01 · T399].
+ *  رُقعة نواة محراب — وجهاتُ التنقّل السفليّ على الهاتف ومنطقُه، وبنودُ «المزيد» (الطبقة 3) [PHN-01 · T399 · T671].
  *
  *  بلا استيرادٍ من المنبع، فيختبره ‏tests/apply/phone_nav.test.mjs بـnode وحدَه. والشريطُ نفسُه في ‏mihrabPhoneNav.ts.
  *--------------------------------------------------------------------------------------------*/
@@ -26,14 +26,77 @@ const COMMANDS: INavItem = { id: 'commands', label: 'الأوامر', icon: 'arc
 const EXTENSIONS: INavItem = { id: 'extensions', label: 'الإضافات', icon: 'extensions', command: 'workbench.view.extensions', view: 'workbench.view.extensions' };
 const TERMINAL: INavItem = { id: 'terminal', label: 'الطرفيّة', icon: 'terminal', command: 'workbench.action.terminal.focus', panel: true };
 const CHANGES: INavItem = { id: 'changes', label: 'التغييرات', icon: 'source-control', command: 'workbench.view.scm', view: 'workbench.view.scm' };
+/** أمرُ «المزيد»: يفتح قائمةً بأهمّ ما في «ملف» و«تحرير»، وقوائمُهما مخفيّةٌ على الهاتف [T671]. */
+export const MORE_COMMAND = 'mihrab.phone.more';
+const MORE: INavItem = { id: 'more', label: 'المزيد', icon: 'menu', command: MORE_COMMAND };
 
 /**
- * الوجهاتُ الخمس من أوّل السطر (اليمين): الثلاثُ الأولى واحدةٌ في التطبيق والمتصفّح، والأوامرُ في الوسط.
- * في التطبيق الطرفيّةُ والتغييرات. وفي المتصفّح الإضافاتُ، والموضعُ الخامس للإعدادات فارغٌ حتّى تتّسع لعرض الهاتف
- * ويُغلقها الرجوع (‏T420، ‏T400): قرارُ 2026-12-25. والفارغُ ‏undefined، فلا تنتقل الأوامرُ عن الوسط.
+ * الوجهاتُ الخمس من أوّل السطر (اليمين): الثلاثُ الأولى والخامسةُ واحدةٌ في التطبيق والمتصفّح، والأوامرُ في الوسط.
+ * الرابعةُ في التطبيق الطرفيّة، وفي المتصفّح الإضافات. والخامسةُ «المزيد» [T671]: لم يجد المالكُ على الهاتف كيف يُنشئ ملفًّا،
+ * فقوائمُ «ملف» و«تحرير» مخفيّةٌ مع شريط النشاط (قرارُه 2026-12-26). والتغييراتُ في التطبيق تنتقل إلى أوّل «المزيد».
  */
-export function navItems(app: boolean): readonly (INavItem | undefined)[] {
-	return app ? [FILES, SEARCH, COMMANDS, TERMINAL, CHANGES] : [FILES, SEARCH, COMMANDS, EXTENSIONS, undefined];
+export function navItems(app: boolean): readonly INavItem[] {
+	return app ? [FILES, SEARCH, COMMANDS, TERMINAL, MORE] : [FILES, SEARCH, COMMANDS, EXTENSIONS, MORE];
+}
+
+/** مجموعاتُ «المزيد»، بينها فواصلُ كما في النموذج: التغييراتُ، فالملفّ، فالتحرير، فالضبط، فكلُّ الأوامر. */
+export type MoreGroup = 'changes' | 'file' | 'edit' | 'settings' | 'commands';
+
+/** بندٌ في قائمة «المزيد»: اسمُه، وأيقونةُ codicon، والأمرُ الذي يشغّله، ومجموعتُه. */
+export interface IMoreItem {
+	readonly id: string;
+	readonly label: string;
+	readonly icon: string;
+	readonly command: string;
+	readonly group: MoreGroup;
+}
+
+/** النصُّ في حقل القائمة: يقول ما تفعل، ويعلّم أنّها تُصفّى بالكتابة. */
+export const MORE_PLACEHOLDER = 'اختر، أو اكتب للتصفية';
+
+const more = (group: MoreGroup, id: string, label: string, icon: string, command: string): IMoreItem => ({ id, label, icon, command, group });
+const OPEN_FOLDER = more('file', 'openFolder', 'فتح مجلد…', 'folder-opened', 'workbench.action.files.openFolder');
+
+/**
+ * بنودُ «المزيد» بترتيبها [T671]: في التطبيق التغييراتُ أوّلًا (خرجت من الشريط). وبلا مجلّدٍ مفتوحٍ «فتح مجلد» أوّلُ ما يُرى
+ * (قرارُ المالك 2026-12-26): بلا مجلّدٍ لا يرى المطوّرُ ملفّاتِه في «الملفّات». ثمّ الحفظ، فالتراجع، فما يُضبط، وآخرُها كلُّ الأوامر.
+ * و‏`has` يُسقط أمرًا لا يسجّله المنبعُ هنا. وهو يسأل عن التسجيل لا عن شرط التفعيل: أمرٌ مسجَّلٌ شرطُه كاذبٌ يبقى بندُه.
+ * والحسابُ مؤجَّلٌ إلى اللوح السفليّ، لأنّه قائمةٌ لا أمرٌ واحد.
+ */
+export function moreItems(app: boolean, folder: boolean, has: (command: string) => boolean): readonly IMoreItem[] {
+	return [
+		...(app ? [more('changes', 'changes', CHANGES.label, CHANGES.icon, CHANGES.command)] : []),
+		...(folder ? [] : [OPEN_FOLDER]),
+		more('file', 'newFile', 'ملف نصي جديد', 'new-file', 'workbench.action.files.newUntitledFile'),
+		more('file', 'openFile', 'فتح ملف…', 'go-to-file', 'workbench.action.files.openFile'),
+		...(folder ? [OPEN_FOLDER] : []),
+		more('file', 'save', 'حفظ', 'save', 'workbench.action.files.save'),
+		more('file', 'saveAs', 'حفظ باسم…', 'save-as', 'workbench.action.files.saveAs'),
+		more('edit', 'undo', 'تراجع', 'discard', 'undo'),
+		more('edit', 'redo', 'إعادة', 'redo', 'redo'),
+		more('settings', 'theme', 'السمة…', 'color-mode', 'workbench.action.selectTheme'),
+		more('settings', 'settings', 'الإعدادات', 'settings-gear', 'workbench.action.openSettings'),
+		more('settings', 'keybindings', 'اختصارات لوحة المفاتيح', 'keyboard', 'workbench.action.openGlobalKeybindings'),
+		more('commands', 'commands', 'كل الأوامر…', 'list-flat', COMMANDS.command),
+	].filter(i => has(i.command));
+}
+
+/** بندٌ في الاختيار السريع: معرّفُه الأمرُ الذي يُشغَّل، واسمُه المسموعُ عربيٌّ بلا اسم الأيقونة. */
+export interface IMorePick {
+	readonly id: string;
+	readonly label: string;
+	readonly ariaLabel: string;
+}
+
+/**
+ * ما يُعطى للاختيار السريع: البنودُ بأيقوناتها، وفاصلٌ بين مجموعتين. والاسمُ المسموع يُكتب صراحةً: بدونه يبنيه المنبعُ من العنوان،
+ * فيقرأ TalkBack اسمَ الأيقونة بالإنجليزيّة قبل البند («discard تراجع»).
+ */
+export function morePicks(items: readonly IMoreItem[]): readonly (IMorePick | { readonly type: 'separator' })[] {
+	return items.flatMap((i, n) => [
+		...(n > 0 && items[n - 1].group !== i.group ? [{ type: 'separator' as const }] : []),
+		{ id: i.command, label: `$(${i.icon}) ${i.label}`, ariaLabel: i.label },
+	]);
 }
 
 /** ما يظهر الآن: الشريطُ الجانبيّ ووجهتُه، واللوحة. */
@@ -43,9 +106,9 @@ export interface INavState {
 }
 
 /** الوجهةُ الظاهرة، إن كانت إحدى الخمس. والشريطُ الجانبيّ أوّلًا: هو فوق اللوحة على الهاتف (‏T364)، فاللوحةُ تحته لا تُعلَّم وإن لم يكن من الخمس. */
-export function navActive(items: readonly (INavItem | undefined)[], state: INavState): string | undefined {
-	return items.find(i => i?.view && i.view === state.sidebar)?.id
-		?? (state.panel && !state.sidebar ? items.find(i => i?.panel)?.id : undefined);
+export function navActive(items: readonly INavItem[], state: INavState): string | undefined {
+	return items.find(i => i.view && i.view === state.sidebar)?.id
+		?? (state.panel && !state.sidebar ? items.find(i => i.panel)?.id : undefined);
 }
 
 /** ما تفعله اللمسة: الوجهةُ الظاهرةُ تُغلَق فيعود المحرّر، وغيرُها يُفتح. */

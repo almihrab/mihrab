@@ -8,5 +8,15 @@
     "new": "        run: true\n",
     "expect": "لا واحدة",
     "why": "[T399] الاختبارُ في المستودع ولا يجري في CI."
+  },
+  {
+    "id": "t665-run-sh-missing",
+    "guardFile": "tests/static/lint_checks/tests/apply/phone_nav_test_mjs.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.apply.phone_nav_test_mjs",
+    "file": "tests/run.sh",
+    "old": "  node --experimental-strip-types \"$HERE/apply/phone_nav.test.mjs\" || rc=1\n",
+    "new": "",
+    "expect": "tests/run.sh لا يشغّل",
+    "why": "[T665] من يشغّل tests/run.sh محلّيًّا لا يرى اختبارَ التنقّل السفليّ يفشل، ويراه CI وحدَه."
   }
 ]

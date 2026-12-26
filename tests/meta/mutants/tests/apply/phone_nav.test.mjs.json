@@ -4,8 +4,8 @@
     "guardFile": "tests/apply/phone_nav.test.mjs",
     "guard": "node --experimental-strip-types tests/apply/phone_nav.test.mjs",
     "file": "patches/core/mihrabNav.ts",
-    "old": "items.find(i => i?.view && i.view === state.sidebar)?.id",
-    "new": "items.find(i => i?.view)?.id",
+    "old": "items.find(i => i.view && i.view === state.sidebar)?.id",
+    "new": "items.find(i => i.view)?.id",
     "expect": "الظاهرة",
     "why": "[T399] الملفّاتُ تُعلَّم ظاهرةً أيًّا كان المفتوح."
   },
@@ -26,16 +26,16 @@
     "file": "patches/core/mihrabNav.ts",
     "old": "icon: 'source-control', command: 'workbench.view.scm'",
     "new": "icon: 'source-control', command: 'workbench.scm.action.focusNextInput'",
-    "expect": "الأمرُ لا يفتح الوجهةَ",
-    "why": "[T399] اللمسةُ لا تُظهر الوجهةَ التي يُعلَّم بها الزرّ."
+    "expect": "«المزيد» في التطبيق",
+    "why": "[T399 · T671] بندُ «التغييرات» في «المزيد» لا يُظهر شريطَ التغييرات."
   },
   {
     "id": "t399-commands-off-centre",
     "guardFile": "tests/apply/phone_nav.test.mjs",
     "guard": "node --experimental-strip-types tests/apply/phone_nav.test.mjs",
     "file": "patches/core/mihrabNav.ts",
-    "old": "return app ? [FILES, SEARCH, COMMANDS, TERMINAL, CHANGES]",
-    "new": "return app ? [FILES, COMMANDS, SEARCH, TERMINAL, CHANGES]",
+    "old": "return app ? [FILES, SEARCH, COMMANDS, TERMINAL, MORE]",
+    "new": "return app ? [FILES, COMMANDS, SEARCH, TERMINAL, MORE]",
     "expect": "خمسُ وجهاتٍ من اليمين",
     "why": "[T399] قوسُ الأوامر يترك الوسطَ فيتبدّل موضعُ الوجهات بين التطبيق والمتصفّح."
   },
@@ -64,10 +64,150 @@
     "guardFile": "tests/apply/phone_nav.test.mjs",
     "guard": "node --experimental-strip-types tests/apply/phone_nav.test.mjs",
     "file": "patches/core/mihrabNav.ts",
-    "old": "[FILES, SEARCH, COMMANDS, EXTENSIONS, undefined]",
+    "old": "[FILES, SEARCH, COMMANDS, EXTENSIONS, MORE]",
     "new": "[FILES, SEARCH, COMMANDS, EXTENSIONS]",
     "expect": "خمسُ وجهاتٍ من اليمين",
-    "why": "[T399] بلا موضع الإعدادات الفارغ تتّسع الأربعُ وينتقل القوسُ عن الوسط."
+    "why": "[T399 · T671] بلا الخامسة في المتصفّح تتّسع الأربعُ وينتقل القوسُ عن الوسط، ولا يبقى طريقٌ إلى ملفٍّ جديد."
+  },
+  {
+    "id": "t671-app-no-changes",
+    "guardFile": "tests/apply/phone_nav.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_nav.test.mjs",
+    "file": "patches/core/mihrabNav.ts",
+    "old": "\t\t...(app ? [more('changes', 'changes', CHANGES.label, CHANGES.icon, CHANGES.command)] : []),\n",
+    "new": "",
+    "expect": "«المزيد» في التطبيق",
+    "why": "[T671] خرجت التغييراتُ من شريط التطبيق ولم تدخل «المزيد»، فلا طريقَ إليها باللمس."
+  },
+  {
+    "id": "t671-changes-stays-in-bar",
+    "guardFile": "tests/apply/phone_nav.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_nav.test.mjs",
+    "file": "patches/core/mihrabNav.ts",
+    "old": "[FILES, SEARCH, COMMANDS, TERMINAL, MORE]",
+    "new": "[FILES, SEARCH, COMMANDS, TERMINAL, CHANGES]",
+    "expect": "خمسُ وجهاتٍ من اليمين",
+    "why": "[T671] التغييراتُ تبقى خامسةً في التطبيق، فلا «المزيد» فيه، ولا قوائمَ ملفٍّ على الهاتف."
+  },
+  {
+    "id": "t671-commands-not-last",
+    "guardFile": "tests/apply/phone_nav.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_nav.test.mjs",
+    "file": "patches/core/mihrabNav.ts",
+    "old": "\t\tmore('commands', 'commands', 'كل الأوامر…', 'list-flat', COMMANDS.command),\n",
+    "new": "",
+    "expect": "«المزيد» في المتصفّح",
+    "why": "[T671] لا «كل الأوامر» آخرَ القائمة، فما ليس فيها لا يُبلغ منها."
+  },
+  {
+    "id": "t671-folder-not-first",
+    "guardFile": "tests/apply/phone_nav.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_nav.test.mjs",
+    "file": "patches/core/mihrabNav.ts",
+    "old": "\t\t...(folder ? [] : [OPEN_FOLDER]),\n",
+    "new": "",
+    "expect": "«المزيد» بلا مجلّدٍ مفتوح",
+    "why": "[T671] بلا مجلّدٍ لا يكون «فتح مجلد» أوّلًا (قرارُ المالك)، فيبدأ المطوّرُ بملفٍّ بلا عنوان."
+  },
+  {
+    "id": "t671-folder-twice",
+    "guardFile": "tests/apply/phone_nav.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_nav.test.mjs",
+    "file": "patches/core/mihrabNav.ts",
+    "old": "\t\t...(folder ? [OPEN_FOLDER] : []),\n",
+    "new": "\t\tOPEN_FOLDER,\n",
+    "expect": "«المزيد» بلا مجلّدٍ مفتوح",
+    "why": "[T671] «فتح مجلد» مرّتين في القائمة حين لا مجلّد."
+  },
+  {
+    "id": "t671-more-has-view",
+    "guardFile": "tests/apply/phone_nav.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_nav.test.mjs",
+    "file": "patches/core/mihrabNav.ts",
+    "old": "command: MORE_COMMAND };",
+    "new": "command: MORE_COMMAND, view: MORE_COMMAND };",
+    "expect": "خمسُ وجهاتٍ من اليمين",
+    "why": "[T671] «المزيد» يُعرف بشريطٍ جانبيٍّ، فيُعلَّم أو تُغلق لمستُه شيئًا لم يفتحه."
+  },
+  {
+    "id": "t671-more-icon",
+    "guardFile": "tests/apply/phone_nav.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_nav.test.mjs",
+    "file": "patches/core/mihrabNav.ts",
+    "old": "icon: 'menu', command: MORE_COMMAND",
+    "new": "icon: 'ellipsis', command: MORE_COMMAND",
+    "expect": "خمسُ وجهاتٍ من اليمين",
+    "why": "[T671] «المزيد» بأيقونة غير الخطوط الثلاثة التي اختارتها مراجعةُ التجربة."
+  },
+  {
+    "id": "t671-no-filter",
+    "guardFile": "tests/apply/phone_nav.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_nav.test.mjs",
+    "file": "patches/core/mihrabNav.ts",
+    "old": "\t].filter(i => has(i.command));",
+    "new": "\t];",
+    "expect": "«المزيد» لا يعرض أمرًا",
+    "why": "[T671] بندٌ لأمرٍ لا يسجّله المنبعُ هنا يظهر ولا يفعل شيئًا."
+  },
+  {
+    "id": "t671-no-separators",
+    "guardFile": "tests/apply/phone_nav.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_nav.test.mjs",
+    "file": "patches/core/mihrabNav.ts",
+    "old": "items[n - 1].group !== i.group",
+    "new": "false",
+    "expect": "«المزيد» بفواصلَ",
+    "why": "[T671] أحدَ عشرَ بندًا بلا فواصل، يصعب مسحُها بالعين."
+  },
+  {
+    "id": "t671-pick-id-not-command",
+    "guardFile": "tests/apply/phone_nav.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_nav.test.mjs",
+    "file": "patches/core/mihrabNav.ts",
+    "old": "{ id: i.command, label:",
+    "new": "{ id: i.id, label:",
+    "expect": "«المزيد» للاختيار السريع",
+    "why": "[T671] الاختيارُ يشغّل معرّفَ البند ('save') لا أمرَه، فلا يحدث شيء."
+  },
+  {
+    "id": "t671-pick-no-aria",
+    "guardFile": "tests/apply/phone_nav.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_nav.test.mjs",
+    "file": "patches/core/mihrabNav.ts",
+    "old": ", ariaLabel: i.label }",
+    "new": " }",
+    "expect": "«المزيد» للاختيار السريع",
+    "why": "[T671] يقرأ TalkBack اسمَ الأيقونة بالإنجليزيّة قبل كلّ بند."
+  },
+  {
+    "id": "t671-placeholder",
+    "guardFile": "tests/apply/phone_nav.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_nav.test.mjs",
+    "file": "patches/core/mihrabNav.ts",
+    "old": "= 'اختر، أو اكتب للتصفية';",
+    "new": "= 'المزيد';",
+    "expect": "«المزيد» للاختيار السريع",
+    "why": "[T671] حقلُ القائمة يكرّر اسمَ الزرّ ولا يعلّم أنّها تُصفّى بالكتابة."
+  },
+  {
+    "id": "t671-separator-first",
+    "guardFile": "tests/apply/phone_nav.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_nav.test.mjs",
+    "file": "patches/core/mihrabNav.ts",
+    "old": "n > 0 && items[n - 1]",
+    "new": "items[n - 1]?",
+    "expect": "«المزيد» بفواصلَ",
+    "why": "[T671] فاصلٌ قبل أوّل بند."
+  },
+  {
+    "id": "t671-wrong-new-file",
+    "guardFile": "tests/apply/phone_nav.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_nav.test.mjs",
+    "file": "patches/core/mihrabNav.ts",
+    "old": "'workbench.action.files.newUntitledFile'",
+    "new": "'workbench.action.files.newFile'",
+    "expect": "«المزيد» في المتصفّح",
+    "why": "[T671] «ملف نصي جديد» يشغّل أمرًا آخر، فيسأل عن نوع الملفّ أو لا يعمل."
   },
   {
     "id": "t399-bar-sum",

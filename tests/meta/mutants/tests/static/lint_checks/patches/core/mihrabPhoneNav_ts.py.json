@@ -118,5 +118,65 @@
     "new": "$('nav.mihrab-phone-nav')",
     "expect": "بلا اسمٍ",
     "why": "[T399] قارئُ الشاشة يقرأ «تنقّل» بلا اسم."
+  },
+  {
+    "id": "t671-command-not-registered",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneNav_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneNav_ts",
+    "file": "patches/core/mihrabPhoneNav.ts",
+    "old": "\t\tthis._register(CommandsRegistry.registerCommand(MORE_COMMAND, () => this.more()));\n",
+    "new": "",
+    "expect": "لا يسجّل أمرَ «المزيد»",
+    "why": "[T671] لمسةُ «المزيد» تشغّل أمرًا لا يسجّله أحد، فلا يحدث شيء."
+  },
+  {
+    "id": "t671-picked-not-run",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneNav_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneNav_ts",
+    "file": "patches/core/mihrabPhoneNav.ts",
+    "old": "\t\t\tawait this.commandService.executeCommand(picked.id);\n",
+    "new": "",
+    "expect": "لا يشغّل ما يُختار من «المزيد»",
+    "why": "[T671] اختيارُ بندٍ يُغلق القائمةَ ولا يفعل ما اختير."
+  },
+  {
+    "id": "t671-wiring-app-fixed",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneNav_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneNav_ts",
+    "file": "patches/core/mihrabPhoneNav.ts",
+    "old": "const app = this.shell.app;",
+    "new": "const app = false;",
+    "expect": "بنودَ غير ما فيه",
+    "why": "[T671] «المزيد» في التطبيق بلا التغييرات، وقد خرجت من الشريط."
+  },
+  {
+    "id": "t671-wiring-ignores-folder",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneNav_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneNav_ts",
+    "file": "patches/core/mihrabPhoneNav.ts",
+    "old": "const folder = this.contextService.getWorkbenchState() !== WorkbenchState.EMPTY;",
+    "new": "const folder = true;",
+    "expect": "لا يقدّم «فتح مجلد»",
+    "why": "[T671] بلا مجلّدٍ لا يتقدّم «فتح مجلد»."
+  },
+  {
+    "id": "t671-wiring-no-filter",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneNav_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneNav_ts",
+    "file": "patches/core/mihrabPhoneNav.ts",
+    "old": "id => !!CommandsRegistry.getCommand(id)",
+    "new": "() => true",
+    "expect": "أمرًا لا يسجّله المنبع",
+    "why": "[T671] يظهر بندٌ لأمرٍ لا يسجّله المنبع في المتصفّح."
+  },
+  {
+    "id": "t671-wiring-raw-items",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneNav_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneNav_ts",
+    "file": "patches/core/mihrabPhoneNav.ts",
+    "old": "[...morePicks(items)]",
+    "new": "items.map(i => ({ id: i.command, label: i.label }))",
+    "expect": "لا يعطي الاختيارَ السريع",
+    "why": "[T671] البنودُ بلا فواصلَ ولا أيقوناتٍ ولا اسمٍ مسموعٍ عربيّ."
   }
 ]

@@ -17,8 +17,7 @@
 	-webkit-touch-callout: none;
 }
 
-.mihrab-phone-nav > button,
-.mihrab-phone-nav > .slot {
+.mihrab-phone-nav > button {
 	flex: 1 1 0;
 	min-width: 48px; /* هدفُ لمسٍ 48 على الأقلّ */
 }
