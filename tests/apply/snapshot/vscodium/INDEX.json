@@ -161,6 +161,7 @@
   "src/vs/workbench/browser/parts/auxiliarybar/auxiliaryBarActions.ts",
   "src/vs/workbench/browser/parts/editor/auxiliaryEditorPart.ts",
   "src/vs/workbench/browser/parts/editor/editor.ts",
+  "src/vs/workbench/browser/parts/editor/editorPart.ts",
   "src/vs/workbench/browser/parts/editor/multiEditorTabsControl.ts",
   "src/vs/workbench/browser/parts/panel/panelActions.ts",
   "src/vs/workbench/browser/parts/statusbar/statusbarPart.ts",

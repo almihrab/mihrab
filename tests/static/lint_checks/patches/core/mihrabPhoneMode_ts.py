@@ -9,7 +9,8 @@ import re
 from lint_checks._framework import ROOT, _read, check
 
 
-@check("وضعُ الهاتف: يقيس الشاشةَ لا النافذة، ويعيد القياسَ مع كلّ تخطيط، ولا يسجّل شيئًا على الحاسوب، واسمُه ما يبحث عنه L2 [T391]",
+@check("وضعُ الهاتف: يقيس الشاشةَ لا النافذة، ويعيد القياسَ مع كلّ تخطيط، ولا يسجّل شيئًا على الحاسوب، واسمُه ما يبحث عنه L2 [T391]؛ "
+       "والشريطُ واللوحةُ موصولان بعد القياس، ولا مستمعَ خارج ‏wirePhonePanels [T364]",
        subject="patches/core/mihrabPhoneMode.ts", reads=["tests/bundle/check_injected.py"])
 def _phone_mode_wiring():
     src = _read(os.path.join(ROOT, "patches", "core", "mihrabPhoneMode.ts"))
@@ -28,6 +29,28 @@ def _phone_mode_wiring():
         ("لا يضع الافتراضات", "this.defaults.set(phone);"),
     ):
         assert needle in flat, f"وضعُ الهاتف {what}"
+    # ‏T364: شاشةٌ واحدةٌ في كلّ مرّة. سلوكُ الوصل في ‏wirePhonePanels يشغّله phone_mode.test.mjs؛ وهنا ما يعطيه إيّاه:
+    # أجزاءُ المنبع، وسؤالُ الهاتف ساعةَ الحدث، والتأجيلُ إلى آخر المهمّة، وأنّه بعد مستمع القياس ولا مستمعَ غيرَهما.
+    for what, needle in (
+        ("لا يعرف الهاتفَ وقتَ الحدث", "this.phone = phone;"),
+        ("لا يصل الشريطَ واللوحة", "this._register(wirePhonePanels<Parts.SIDEBAR_PART | Parts.PANEL_PART, EditorInput>({ layout: layoutService, editors: editorService, "
+                                  "parts: { sidebar: Parts.SIDEBAR_PART, panel: Parts.PANEL_PART }, userCloseContext: EditorCloseContext.UNKNOWN, isPhone: () => this.phone, "
+                                  "isActive: editor => editorService.activeEditor?.matches(editor) === true, defer: run => mainWindow.setTimeout(run, 0), }));"),
+        ("لا يعيد التخطيطَ حين يغادر الهاتف", "const left = this.phone && !phone;"),
+    ):
+        assert needle in flat, f"وضعُ الهاتف {what} [T364]"
+    leave = re.search(r"if \(left\) \{ (.*?)this\.relayout\.schedule\(\); \}", flat)
+    assert leave and "new RunOnceScheduler(() => this.layoutService.layout(), 0)" in flat, (
+        "وضعُ الهاتف لا يعيد التخطيطَ حين يغادر الهاتف: قد يبقى المحرّرُ بعرضٍ قرب الصفر [T364]")
+    # اللوحةُ مكبَّرةٌ بافتراض الهاتف (‏opensMaximized) تبقى بعده: قِيس المحرّرُ مخفيًّا على 720×840 (مِجَسُّ الهاتف، ‏fold وlate).
+    assert leave.group(1) == "if (this.layoutService.isPanelMaximized()) { this.layoutService.toggleMaximizedPanel(); } ", (
+        "وضعُ الهاتف لا يعيد اللوحةَ المكبَّرة إلى حجمها حين يغادر الهاتف: يبقى المحرّرُ مخفيًّا على الشاشة الواسعة [T364]")
+    listens = re.findall(r"\b(?:layoutService|editorService)\.on\w+", flat)
+    assert listens == ["layoutService.onDidLayoutMainContainer"], (
+        f"مستمعٌ في الوصل خارج ‏wirePhonePanels، لا يختبره phone_mode.test.mjs: {listens} [T364]")
+    # المستمعون يُنادَون بترتيب تسجيلهم: فالقياسُ قبل الوصل.
+    assert flat.index("onDidLayoutMainContainer(() => this.set(isPhone(") < flat.index("wirePhonePanels<"), (
+        "الملءُ يسبق القياس: يُملأ الشريطُ والمحرّرُ لم يعرف الهاتفَ بعد [T364]")
     assert "this.set(false)" not in flat and "dispose()" not in flat, "وضعُ الهاتف يُنزَع عند التخلّص: تقفز الصفحةُ قبل كلّ إعادة تحميل"
     ident = re.search(r"static readonly ID = '([^']+)'", code).group(1)
     l2 = re.search(r"^_PHONE_ID = '\"([^\"]+)\"'$", _read(os.path.join(ROOT, "tests", "bundle", "check_injected.py")), re.M)

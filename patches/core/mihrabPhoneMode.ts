@@ -6,14 +6,18 @@
  *--------------------------------------------------------------------------------------------*/
 
 import { mainWindow } from '../../base/browser/window.js';
+import { RunOnceScheduler } from '../../base/common/async.js';
 import { Disposable } from '../../base/common/lifecycle.js';
 import { isMobile } from '../../base/common/platform.js';
 import { Extensions, IConfigurationRegistry } from '../../platform/configuration/common/configurationRegistry.js';
 import { IContextKey, IContextKeyService, RawContextKey } from '../../platform/contextkey/common/contextkey.js';
 import { Registry } from '../../platform/registry/common/platform.js';
 import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase } from '../common/contributions.js';
-import { IWorkbenchLayoutService } from '../services/layout/browser/layoutService.js';
-import { isPhone, PHONE_CLASS, PHONE_CONTEXT, PhoneDefaults } from './mihrabPhone.js';
+import { EditorCloseContext } from '../common/editor.js';
+import { EditorInput } from '../common/editor/editorInput.js';
+import { IEditorService } from '../services/editor/common/editorService.js';
+import { IWorkbenchLayoutService, Parts } from '../services/layout/browser/layoutService.js';
+import { isPhone, PHONE_CLASS, PHONE_CONTEXT, PhoneDefaults, wirePhonePanels } from './mihrabPhone.js';
 
 export const MihrabPhoneContext = new RawContextKey<boolean>(PHONE_CONTEXT, false, true);
 
@@ -23,10 +27,13 @@ export class MihrabPhoneMode extends Disposable implements IWorkbenchContributio
 
 	private readonly context: IContextKey<boolean>;
 	private readonly defaults: PhoneDefaults;
+	private phone = false;
+	private readonly relayout = this._register(new RunOnceScheduler(() => this.layoutService.layout(), 0));
 
 	constructor(
 		@IWorkbenchLayoutService private readonly layoutService: IWorkbenchLayoutService,
 		@IContextKeyService contextKeyService: IContextKeyService,
+		@IEditorService editorService: IEditorService,
 	) {
 		super();
 		const registry = Registry.as<IConfigurationRegistry>(Extensions.Configuration);
@@ -44,13 +51,34 @@ export class MihrabPhoneMode extends Disposable implements IWorkbenchContributio
 		// الطيُّ والتدويرُ يغيّران النافذةَ مع الشاشة، فيبلغنا التغييرُ من التخطيط.
 		this._register(layoutService.onDidLayoutMainContainer(() => this.set(isPhone(isMobile, mainWindow.screen))));
 		this.set(isPhone(isMobile, mainWindow.screen));
+
+		// شاشةٌ واحدةٌ في كلّ مرّة [T364]، بعد مستمع القياس (‏wirePhonePanels في mihrabPhone.ts).
+		this._register(wirePhonePanels<Parts.SIDEBAR_PART | Parts.PANEL_PART, EditorInput>({
+			layout: layoutService,
+			editors: editorService,
+			parts: { sidebar: Parts.SIDEBAR_PART, panel: Parts.PANEL_PART },
+			userCloseContext: EditorCloseContext.UNKNOWN,
+			isPhone: () => this.phone,
+			isActive: editor => editorService.activeEditor?.matches(editor) === true,
+			defer: run => mainWindow.setTimeout(run, 0),
+		}));
 		// ولا يُنزَع الوضعُ عند التخلّص: المنضدةُ تتخلّص من مساهماتها قبل إعادة التحميل والصفحةُ ما زالت ظاهرة، فيقفز شكلُها.
 	}
 
 	private set(phone: boolean): void {
+		// ‏من هاتفٍ إلى غيره (فتحُ جهازٍ يُطوى): الشبكةُ رُتّبت وأقلُّ عرض المحرّر صفر، فيُعاد ترتيبُها بعد نزع الصنف.
+		const left = this.phone && !phone;
+		this.phone = phone;
 		this.layoutService.mainContainer.classList.toggle(PHONE_CLASS, phone);
 		this.context.set(phone);
 		this.defaults.set(phone);
+		if (left) {
+			// ‏واللوحةُ إن بقيت مكبَّرةً (والهاتفُ يفتحها كذلك) أخفت المحرّرَ على الشاشة الواسعة، فتعود إلى حجمها: قِيس المحرّرُ مخفيًّا على 720×840 والطرفيّةُ مكانَه.
+			if (this.layoutService.isPanelMaximized()) {
+				this.layoutService.toggleMaximizedPanel();
+			}
+			this.relayout.schedule();
+		}
 	}
 }
 

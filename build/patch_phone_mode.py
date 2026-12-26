@@ -45,6 +45,11 @@ NEW_FILES = [
 
 _ANCHOR = "//#region --- workbench contributions\n"
 
+# صنفُ الهاتف كما في ‏patches/core/mihrabPhone.ts (‏PHONE_CLASS)؛ ويطابق L0 بينهما.
+PHONE_CLASS = "mihrab-phone"
+_MAIN_PART_END = ("\t\tsuper(editorPartsView, Parts.EDITOR_PART, '', mainWindow.vscodeWindowId, instantiationService, themeService, "
+                  "configurationService, storageService, layoutService, hostService, contextKeyService);\n\t}\n")
+
 FILES = [
     (
         "src/vs/workbench/workbench.web.main.ts",
@@ -53,6 +58,23 @@ FILES = [
             (
                 _ANCHOR,
                 _ANCHOR + "\n// " + MARK + ": وضعُ الهاتف — في المتصفّح وحدَه\nimport './browser/mihrabPhoneMode.js';\n",
+                1,
+            ),
+        ],
+    ),
+    (
+        # [T364] على الهاتف أقلُّ عرض المحرّر الرئيس صفر، فيمكن أن يأخذ الشريطُ الجانبيّ عرضَ الشاشة (يملؤه ‏PhonePanels
+        # في mihrabPhone.ts). في ‏MainEditorPart وحدَه لا في ‏EditorPart: فلو وُضع فيه لورثه المحرّرُ في نافذةٍ مساعدة وفي العائمة.
+        # والقرارُ صنفُ الحاوية لا استيرادٌ من mihrabPhone.ts: فلا يتغيّر سلوكُ نسخة سطح المكتب، والصنفُ لا يوضع فيها.
+        "src/vs/workbench/browser/parts/editor/editorPart.ts",
+        MARK,
+        [
+            (
+                _MAIN_PART_END,
+                _MAIN_PART_END
+                + "\n\t// " + MARK + ": على الهاتف يأخذ الشريطُ الجانبيّ عرضَ الشاشة [T364]\n"
+                + "\toverride get minimumWidth(): number { return this.layoutService.mainContainer.classList.contains('"
+                + PHONE_CLASS + "') ? 0 : super.minimumWidth; }\n",
                 1,
             ),
         ],

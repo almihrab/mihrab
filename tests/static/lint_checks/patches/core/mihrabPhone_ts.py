@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
-"""فحصُ `patches/core/mihrabPhone.ts` [PHN-01 · T362]: كلُّ افتراضٍ لوضع الهاتف إعدادٌ يسجّله المنبع.
+"""فحصُ `patches/core/mihrabPhone.ts` [PHN-01 · T362، T364]: كلُّ افتراضٍ لوضع الهاتف إعدادٌ يسجّله المنبع،
+وافتراضاتُ الشاشة الواحدة (T364) قيمُها من قيم المنبع، وإلّا فلا أثرَ لها وتعود النافذةُ العائمةُ على الهاتف.
 الافتراضُ المسجَّل (‏registerDefaultConfigurations) لا يُطبَّق على مفتاحٍ ليس في سجلّ الإعدادات، ولا يحمرّ شيء:
 ‏`editor.lineDecorationsWidth` و`editor.lineNumbersMinChars` خياران للمحرّر بلا schema، فبقي عمودُ الأرقام 37 لا 31 على
 بناء الطلب، والقياسُ الأوّل بكتابتهما في إعدادات المستخدم (وهناك يمرّ المفتاحُ غيرُ المسجّل) لم يكشف ذلك.
@@ -10,6 +11,7 @@
 والسلوكُ نفسُه يشغّله `tests/apply/phone_mode.test.mjs`.
 تشغيلُه وحدَه: ‏`python tests/static/lint_patchers.py --module patches.core.mihrabPhone_ts`.
 """
+import json
 import os
 import re
 
@@ -18,9 +20,12 @@ from lint_checks._framework import ROOT, _read, check
 _SNAP = "tests/apply/snapshot/"
 _EDITOR_OPTIONS = _SNAP + "src/vs/editor/common/config/editorOptions.ts"
 # ملفّاتُ التسجيل في اللقطة لما ليس خيارًا في editorOptions.ts، ومعها ما تُعرَّف فيه ثوابتُ أسمائها.
+_WORKBENCH = _SNAP + "src/vs/workbench/browser/workbench.contribution.ts"
+_EXTENSIONS = _SNAP + "src/vs/workbench/contrib/extensions/browser/extensions.contribution.ts"
 _REGISTRIES = (
-    _SNAP + "src/vs/workbench/browser/workbench.contribution.ts",
+    _WORKBENCH,
     _SNAP + "src/vs/workbench/contrib/terminal/common/terminalConfiguration.ts",
+    _EXTENSIONS,
 )
 _CONSTANTS = (
     _SNAP + "src/vs/workbench/services/layout/browser/layoutService.ts",
@@ -153,16 +158,21 @@ def editor_settings(src):
     return settings
 
 
-def phone_defaults(src=None):
-    """مفاتيحُ PHONE_DEFAULTS كما في mihrabPhone.ts، ولا يُسقَط مدخلٌ بصمت:
+def phone_entries(src=None):
+    """مدخلاتُ PHONE_DEFAULTS كما في mihrabPhone.ts: [(المفتاح، نصُّ القيمة)]، ولا يُسقَط مدخلٌ بصمت:
     كلُّ جزءٍ على عمق صفر، أيًّا كانت إزاحتُه وكم في سطره، مدخلٌ «'مفتاح': قيمة»."""
     src = src if src is not None else _text("patches/core/mihrabPhone.ts")
     m = re.search(r"export const PHONE_DEFAULTS[^=]*= \{\n(.*?)^\};", src, re.S | re.M)
     parts = _top_level(src, blank(src), m.start(1), m.end(1))
-    keys = [re.match(r"(['\"])([^'\"]+)\1\s*:", r) for r, _, _ in parts]
-    odd = [r for (r, _, _), k in zip(parts, keys) if not k]
+    entries = [re.match(r"(['\"])([^'\"]+)\1\s*:\s*(.*)", r, re.S) for r, _, _ in parts]
+    odd = [r for (r, _, _), e in zip(parts, entries) if not e]
     assert not odd, f"أجزاءٌ في المستوى الأعلى من PHONE_DEFAULTS ليست مدخلًا «'مفتاح': قيمة»: {odd}"
-    return [k.group(2) for k in keys]
+    return [(e.group(2), e.group(3)) for e in entries]
+
+
+def phone_defaults(src=None):
+    """مفاتيحُ PHONE_DEFAULTS بترتيبها."""
+    return [k for k, _ in phone_entries(src)]
 
 
 def setting_registered(registries, constants, key):
@@ -215,3 +225,63 @@ def _editor_settings_table():
     }
     wrong = {k: v for k, v in expected.items() if (k in settings) != v}
     assert not wrong, f"قراءةُ editorOptions.ts تخالف المنبع (المتوقَّع): {wrong}"
+
+
+# افتراضاتُ الشاشة الواحدة [T364]: المفتاح ← ملفُّ تسجيله في اللقطة، وتُقارَن قيمتُه بـenum أو type فيه.
+_ONE_SCREEN = {
+    "workbench.editor.useModal": _WORKBENCH,
+    "workbench.panel.opensMaximized": _WORKBENCH,
+    "extensions.allowOpenInModalEditor": _EXTENSIONS,
+}
+
+
+def value(text):
+    """قيمةُ مدخلٍ بسيطة (نصٌّ مقتبس، رقم، true/false)، بلا ‏`as const`."""
+    return json.loads(re.sub(r"\s+as const$", "", text.strip()).replace("'", '"'))
+
+
+def _values(src=None):
+    """قيمُ مفاتيح الشاشة الواحدة، بالمحلّل نفسه (‏phone_entries)."""
+    return {k: value(v) for k, v in phone_entries(src) if k in _ONE_SCREEN}
+
+
+def _schema(text, key):
+    """جسمُ تسجيل المفتاح: من ‏`'key': {` إلى قوسه المُغلق."""
+    m = re.search(r"^(\t+)'" + re.escape(key) + r"': \{\n(.*?)^\1\},", text, re.M | re.S)
+    return m and m.group(2)
+
+
+@check("وضعُ الهاتف: افتراضاتُ الشاشة الواحدة مفاتيحُ يسجّلها المنبعُ، وقيمُها من قيمه [T364]",
+       subject="patches/core/mihrabPhone.ts", reads=sorted(set(_ONE_SCREEN.values())))
+def _phone_defaults_known_upstream():
+    defaults = _values()
+    missing = sorted(set(_ONE_SCREEN) - set(defaults))
+    assert not missing, f"مفتاحٌ يحرسه الفحصُ ليس في PHONE_DEFAULTS: {missing}"
+    for key, rel in _ONE_SCREEN.items():
+        schema = _schema(_text(rel), key)
+        assert schema, f"«{key}» لم يعد مسجَّلًا في {rel}: الافتراضُ بلا أثر"
+        value = defaults[key]
+        enum = re.search(r"^\s*'?enum'?: \[([^\]]*)\]", schema, re.M)
+        if enum:
+            allowed = re.findall(r"'([^']*)'", enum.group(1))
+            assert value in allowed, f"«{key}»: ‏{value!r} ليست من قيم المنبع {allowed}"
+        else:
+            kind = re.search(r"^\s*'?type'?: '(\w+)'", schema, re.M)
+            assert kind and kind.group(1) == {bool: "boolean", str: "string", int: "number"}[type(value)], (
+                f"«{key}»: نوعُه في المنبع {kind and kind.group(1)} والافتراضُ {value!r}")
+
+
+@check("وضعُ الهاتف: قراءةُ قيم PHONE_DEFAULTS على أشكالٍ معروفة [T364]",
+       subject="patches/core/mihrabPhone.ts", reads=[])
+def _phone_values_table():
+    src = ("export const PHONE_DEFAULTS: PhoneDefaults = {\n"
+           "\t'editor.fontFamily': 'Kawkab Mono, monospace',\n"
+           "\t'workbench.editor.useModal': 'off' as const,\n"
+           "\t'extensions.allowOpenInModalEditor': false, 'x.y': 1,\n"
+           "\t'workbench.panel.opensMaximized': 'always'\n"
+           "};\n")
+    got = dict((k, value(v)) for k, v in phone_entries(src))
+    expected = {"editor.fontFamily": "Kawkab Mono, monospace", "workbench.editor.useModal": "off",
+                "extensions.allowOpenInModalEditor": False, "x.y": 1, "workbench.panel.opensMaximized": "always"}
+    assert got == expected, f"قراءةُ PHONE_DEFAULTS تخالف المتوقَّع: {got}"
+    assert _values(src) == {k: expected[k] for k in _ONE_SCREEN}, f"قيمُ الشاشة الواحدة: {_values(src)}"

@@ -1,5 +1,25 @@
 [
   {
+    "id": "t364-min-always-zero",
+    "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",
+    "file": "build/patch_phone_mode.py",
+    "old": "\"') ? 0 : super.minimumWidth; }\\n\"",
+    "new": "\"') || true ? 0 : super.minimumWidth; }\\n\"",
+    "expect": "أقلُّ عرض المحرّر ليس صفرًا بصنف الهاتف",
+    "why": "[T364] أقلُّ عرض المحرّر صفرٌ على الحاسوب أيضًا: يُسحب المحرّرُ حتى يختفي."
+  },
+  {
+    "id": "t364-other-class",
+    "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",
+    "file": "build/patch_phone_mode.py",
+    "old": "PHONE_CLASS = \"mihrab-phone\"",
+    "new": "PHONE_CLASS = \"mihrab-mobile\"",
+    "expect": "أقلُّ عرض المحرّر ليس صفرًا بصنف الهاتف",
+    "why": "[T364] صنفٌ لا يضعه وضعُ الهاتف: يبقى للمحرّر أقلُّ عرضه في المنبع، والشريطُ لا يتّسع."
+  },
+  {
     "id": "t391-patcher-crlf",
     "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
     "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",
