@@ -12,10 +12,12 @@ import { Disposable } from '../../base/common/lifecycle.js';
 import { isMobile } from '../../base/common/platform.js';
 import { IContextKey, IContextKeyService, RawContextKey } from '../../platform/contextkey/common/contextkey.js';
 import { IContextMenuService, IContextViewService } from '../../platform/contextview/browser/contextView.js';
+import { IDialogService } from '../../platform/dialogs/common/dialogs.js';
 import { InstantiationType, registerSingleton } from '../../platform/instantiation/common/extensions.js';
 import { createDecorator } from '../../platform/instantiation/common/instantiation.js';
 import { IQuickInputService } from '../../platform/quickinput/common/quickInput.js';
 import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase } from '../common/contributions.js';
+import { DialogService } from '../services/dialogs/common/dialogService.js';
 import { IWorkbenchLayoutService } from '../services/layout/browser/layoutService.js';
 import { BackActions, BackRank, KEYBOARD_CLASS, KEYBOARD_CONTEXT, KeyboardGuess, parseShellMessage, SHELL_HELLO, TypingIntent } from './mihrabShell.js';
 
@@ -198,6 +200,7 @@ export class MihrabPhoneShell extends Disposable implements IWorkbenchContributi
 		@IQuickInputService quickInputService: IQuickInputService,
 		@IContextMenuService contextMenuService: IContextMenuService,
 		@IContextViewService contextViewService: IContextViewService,
+		@IDialogService dialogService: IDialogService,
 	) {
 		super();
 		this.context = MihrabKeyboardContext.bindTo(contextKeyService);
@@ -214,6 +217,13 @@ export class MihrabPhoneShell extends Disposable implements IWorkbenchContributi
 		const menu = this._register(shell.back.add(BackRank.Menu, () => contextViewService.hideContextView(true)));
 		this._register(contextMenuService.onDidShowContextMenu(() => menu.set(true)));
 		this._register(contextMenuService.onDidHideContextMenu(() => menu.set(false)));
+		// والسؤالُ فوق كلّ شيء، وقد يُفتح قبلنا أو ينتظر غيرُه دورَه: فيُقرأ ما بقي منها ولا يُعدّ.
+		const { model } = dialogService as DialogService;
+		const dialog = this._register(shell.back.add(BackRank.Dialog, () => this.pressEscape()));
+		const asking = () => dialog.set(model.dialogs.length > 0);
+		this._register(model.onWillShowDialog(asking));
+		this._register(model.onDidShowDialog(asking));
+		asking();
 		// لمسةٌ حول القائمة تأخذ المؤشّرَ منها إلى لا مكان فلا تعيده إلى المحرّر: نمنعها ونغلق القائمةَ نحن.
 		this._register(addDisposableListener(mainWindow, EventType.MOUSE_DOWN, e => {
 			const target = e.composedPath()[0];
@@ -222,6 +232,13 @@ export class MihrabPhoneShell extends Disposable implements IWorkbenchContributi
 				contextViewService.hideContextView(true);
 			}
 		}, true));
+	}
+
+	/** المنضدةُ لا تعطي ما يغلق نافذةَ سؤال، ومفتاحُ الهروب يلغيها. وما لا يُلغى منها يبقى، ولا يخرج الرجوعُ من التطبيق. */
+	private pressEscape(): void {
+		for (const type of [EventType.KEY_DOWN, EventType.KEY_UP]) {
+			(getActiveElement() ?? mainWindow).dispatchEvent(new KeyboardEvent(type, { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true, cancelable: true, composed: true }));
+		}
 	}
 
 	private setKeyboard(open: boolean): void {

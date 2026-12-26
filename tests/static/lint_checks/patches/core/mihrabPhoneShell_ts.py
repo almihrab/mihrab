@@ -9,7 +9,7 @@ import re
 from lint_checks._framework import ROOT, _read, check
 
 
-@check("قناةُ تطبيق أندرويد: لا يفتحها إطارٌ في الصفحة، ولا مستمعَ لها على الحاسوب، والرجوعُ يتبع لوحةَ الأوامر والقائمة، واسمُها ما يبحث عنه L2 [T394]",
+@check("قناةُ تطبيق أندرويد: لا يفتحها إطارٌ في الصفحة، ولا مستمعَ لها على الحاسوب، والرجوعُ يتبع لوحةَ الأوامر والقائمةَ ونافذةَ السؤال، واسمُها ما يبحث عنه L2 [T394]",
        subject="patches/core/mihrabPhoneShell.ts", reads=["tests/bundle/check_injected.py"])
 def _phone_shell_wiring():
     src = _read(os.path.join(ROOT, "patches", "core", "mihrabPhoneShell.ts"))
@@ -27,6 +27,13 @@ def _phone_shell_wiring():
         ("لا تسمع تغيّرَ لوحة المفاتيح", "this._register(shell.onDidChangeKeyboard(open => this.setKeyboard(open))); this.setKeyboard(shell.keyboard);"),
         ("لا تغلق بالرجوع لوحةَ الأوامر", "shell.back.add(BackRank.QuickInput, () => quickInputService.cancel())"),
         ("لا تغلق بالرجوع القائمة", "shell.back.add(BackRank.Menu, () => contextViewService.hideContextView(true))"),
+        ("لا تلغي بالرجوع نافذةَ السؤال", "shell.back.add(BackRank.Dialog, () => this.pressEscape())"),
+        ("لا يتبع الرجوعُ ما بقي من الأسئلة", "const asking = () => dialog.set(model.dialogs.length > 0);"),
+        ("لا يتبع الرجوعُ فتحَ نافذة السؤال", "model.onWillShowDialog(asking)"),
+        ("لا يتبع الرجوعُ إغلاقَ نافذة السؤال", "model.onDidShowDialog(asking)"),
+        ("تنسى سؤالًا فُتح قبلها", "onDidShowDialog(asking)); asking();"),
+        ("تضغط مفتاحَ الهروب ناقصًا، والنافذةُ لا تُلغى إلّا برفعه", "for (const type of [EventType.KEY_DOWN, EventType.KEY_UP]) {"),
+        ("تضغط مفتاحًا لا تعرفه النافذة", "key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true"),
         ("تبدأ بغير خطّ النظام المحفوظ", "this.fontScale = Number(mainWindow.localStorage.getItem(FONT_SCALE_KEY)) || 1;"),
         ("لا تقيس في المتصفّح حين تقصر النافذة", "addDisposableListener(mainWindow.visualViewport ?? mainWindow, EventType.RESIZE, measure)"),
         ("تترك المؤشّرَ في حقلٍ أُغلقت لوحتُه", "{ active.blur(); }"),

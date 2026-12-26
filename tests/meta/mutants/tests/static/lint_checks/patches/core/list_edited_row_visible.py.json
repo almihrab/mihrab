@@ -1,0 +1,92 @@
+[
+  {
+    "id": "t656-any-element",
+    "guardFile": "tests/static/lint_checks/patches/core/list_edited_row_visible.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.list_edited_row_visible",
+    "file": "patches/core/057-list-edited-row-visible.patch",
+    "old": " || input.tagName !== 'INPUT'",
+    "new": "",
+    "expect": "أو لغير الحقل",
+    "why": "[T656] خليّةُ دفترٍ يُكتب فيها تقفز إلى آخرها حين تقصر النافذة."
+  },
+  {
+    "id": "t656-fraction",
+    "guardFile": "tests/static/lint_checks/patches/core/list_edited_row_visible.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.list_edited_row_visible",
+    "file": "patches/core/057-list-edited-row-visible.patch",
+    "old": "this.getEditedRowScrollTop(Math.floor(scrollDimensions.height!))",
+    "new": "this.getEditedRowScrollTop(scrollDimensions.height!)",
+    "expect": "أو بكسره",
+    "why": "[T656] ارتفاعُ القائمة 561.48 حين يظهر شريطُ «الوضع المقيّد»: ينقص آخرُ الصفّ بكسلًا عن الظاهر، فيلغي المستكشفُ الاسم."
+  },
+  {
+    "id": "t656-never-asked",
+    "guardFile": "tests/static/lint_checks/patches/core/list_edited_row_visible.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.list_edited_row_visible",
+    "file": "patches/core/057-list-edited-row-visible.patch",
+    "old": "this.getEditedRowScrollTop(Math.floor(scrollDimensions.height!))",
+    "new": "undefined",
+    "expect": "بلا أثرٍ في layout",
+    "why": "[T656] الرقعةُ مطبَّقةٌ ولا يناديها أحد، فيُحذف الصفُّ كما كان."
+  },
+  {
+    "id": "t656-not-shrinking",
+    "guardFile": "tests/static/lint_checks/patches/core/list_edited_row_visible.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.list_edited_row_visible",
+    "file": "patches/core/057-list-edited-row-visible.patch",
+    "old": "height >= this.renderHeight || ",
+    "new": "",
+    "expect": "تمرّر والقائمةُ لا تقصر",
+    "why": "[T656] على الحاسوب: من يكتب في صفٍّ طويلٍ في محرّر الإعدادات تقفز الصفحةُ تحته حين يغيّر عرضَ النافذة."
+  },
+  {
+    "id": "t656-old-height",
+    "guardFile": "tests/static/lint_checks/patches/core/list_edited_row_visible.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.list_edited_row_visible",
+    "file": "patches/core/057-list-edited-row-visible.patch",
+    "old": "this.getEditedRowScrollTop(Math.floor(scrollDimensions.height!))",
+    "new": "this.getEditedRowScrollTop(this.renderHeight)",
+    "expect": "أو تقيس بالارتفاع القديم",
+    "why": "[T656] الصفُّ ظاهرٌ في الارتفاع القديم، فلا تُمرَّر إليه."
+  },
+  {
+    "id": "t656-position-forgotten",
+    "guardFile": "tests/static/lint_checks/patches/core/list_edited_row_visible.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.list_edited_row_visible",
+    "file": "patches/core/057-list-edited-row-visible.patch",
+    "old": "setScrollDimensions(scrollDimensions, true)",
+    "new": "setScrollDimensions(scrollDimensions, false)",
+    "expect": "أو تنسى الموضعَ المطلوب",
+    "why": "[T656] آخرُ صفٍّ في القائمة يُحذف: القائمةُ الطويلةُ لا تُمرَّر إليه قبل أن تقصر."
+  },
+  {
+    "id": "t656-row-height-ignored",
+    "guardFile": "tests/static/lint_checks/patches/core/list_edited_row_visible.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.list_edited_row_visible",
+    "file": "patches/core/057-list-edited-row-visible.patch",
+    "old": "const bottom = this.elementTop(index) + this.elementHeight(index);",
+    "new": "const bottom = this.elementTop(index);",
+    "expect": "تقيس أسفلَ الصفّ بغير ارتفاعه",
+    "why": "[T656] صفٌّ يظهر أعلاه وحدَه يُعدّ ظاهرًا كلُّه، فيُكتب فيه وهو مقصوص."
+  },
+  {
+    "id": "t656-tall-row-jumps",
+    "guardFile": "tests/static/lint_checks/patches/core/list_edited_row_visible.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.list_edited_row_visible",
+    "file": "patches/core/057-list-edited-row-visible.patch",
+    "old": " && this.elementHeight(index) <= height",
+    "new": "",
+    "expect": "أو إلى غير آخره",
+    "why": "[T656] صفٌّ أطولُ من الظاهر يقفز إلى آخره والحقلُ في أوّله."
+  },
+  {
+    "id": "t656-057-not-applied",
+    "guardFile": "tests/static/lint_checks/patches/core/list_edited_row_visible.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.list_edited_row_visible",
+    "file": "patches/manifest.py",
+    "old": "    (\"diff\", \"patches/core/057-list-edited-row-visible.patch\", None),\n",
+    "new": "",
+    "expect": "ليست في APPLY_STEPS",
+    "why": "[T656] الرقعةُ في المستودع ولا يطبّقها البناء."
+  }
+]

@@ -44,6 +44,7 @@
   "src/vs/base/browser/ui/iconLabel/iconLabel.ts",
   "src/vs/base/browser/ui/icons/iconSelectBox.ts",
   "src/vs/base/browser/ui/inputbox/inputBox.ts",
+  "src/vs/base/browser/ui/list/listView.ts",
   "src/vs/base/browser/ui/list/listWidget.ts",
   "src/vs/base/browser/ui/menu/menu.ts",
   "src/vs/base/browser/ui/menu/menubar.ts",

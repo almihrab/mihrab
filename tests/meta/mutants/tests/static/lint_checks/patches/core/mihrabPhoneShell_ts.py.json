@@ -328,5 +328,75 @@
     "new": "';",
     "expect": "ما يُلمس في المحرّر أو الطرفيّة",
     "why": "[T394] لمسةٌ على الطرفيّة لا تفتح لوحةَ المفاتيح."
+  },
+  {
+    "id": "t655-dialog-forever",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneShell_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneShell_ts",
+    "file": "patches/core/mihrabPhoneShell.ts",
+    "old": "\t\tthis._register(model.onDidShowDialog(asking));\n",
+    "new": "",
+    "expect": "لا يتبع الرجوعُ إغلاقَ نافذة السؤال",
+    "why": "[T655] أُجيب السؤالُ وبقي الرجوعُ محبوسًا لا يخرج."
+  },
+  {
+    "id": "t655-dialog-not-closed",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneShell_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneShell_ts",
+    "file": "patches/core/mihrabPhoneShell.ts",
+    "old": "BackRank.Dialog, () => this.pressEscape()",
+    "new": "BackRank.Dialog, () => { }",
+    "expect": "لا تلغي بالرجوع نافذةَ السؤال",
+    "why": "[T655] الرجوعُ لا يفعل شيئًا وسؤالُ الثقة مفتوح."
+  },
+  {
+    "id": "t655-dialog-unheard",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneShell_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneShell_ts",
+    "file": "patches/core/mihrabPhoneShell.ts",
+    "old": "\t\tthis._register(model.onWillShowDialog(asking));\n",
+    "new": "",
+    "expect": "لا يتبع الرجوعُ فتحَ نافذة السؤال",
+    "why": "[T655] الرجوعُ يغلق ما تحت السؤال ثمّ يخرج من التطبيق."
+  },
+  {
+    "id": "t655-early-dialog-forgotten",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneShell_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneShell_ts",
+    "file": "patches/core/mihrabPhoneShell.ts",
+    "old": "\t\tasking();\n",
+    "new": "",
+    "expect": "تنسى سؤالًا فُتح قبلها",
+    "why": "[T655] سؤالٌ في الإقلاع لا يلغيه الرجوع."
+  },
+  {
+    "id": "t655-escape-not-released",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneShell_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneShell_ts",
+    "file": "patches/core/mihrabPhoneShell.ts",
+    "old": "[EventType.KEY_DOWN, EventType.KEY_UP]",
+    "new": "[EventType.KEY_DOWN]",
+    "expect": "والنافذةُ لا تُلغى إلّا برفعه",
+    "why": "[T655] الرجوعُ لا يلغي السؤال."
+  },
+  {
+    "id": "t655-escape-unknown",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneShell_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneShell_ts",
+    "file": "patches/core/mihrabPhoneShell.ts",
+    "old": "keyCode: 27, ",
+    "new": "",
+    "expect": "تضغط مفتاحًا لا تعرفه النافذة",
+    "why": "[T655] المنضدةُ تعرف المفتاحَ برقمه، فلا يُلغى السؤال."
+  },
+  {
+    "id": "t655-next-dialog-lost",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneShell_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneShell_ts",
+    "file": "patches/core/mihrabPhoneShell.ts",
+    "old": "dialog.set(model.dialogs.length > 0)",
+    "new": "dialog.set(model.dialogs.length === 1)",
+    "expect": "لا يتبع الرجوعُ ما بقي من الأسئلة",
+    "why": "[T655] سؤالان معًا: الرجوعُ يخرج من التطبيق وهما مفتوحان."
   }
 ]
