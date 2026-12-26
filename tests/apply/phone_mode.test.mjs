@@ -9,7 +9,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = (() => { for (let d = HERE; ; d = dirname(d)) { if (statSync(join(d, 'upstream.json'), { throwIfNoEntry: false })?.isFile()) return d; if (d === dirname(d)) throw new Error(`upstream.json غير موجود فوق ${HERE}`); } })();
-const { isPhone, PHONE_CLASS, PHONE_CONTEXT, PHONE_DEFAULTS, PHONE_SOURCE, PhoneDefaults, PhonePanels, wirePhonePanels } = await import(pathToFileURL(join(ROOT, 'patches', 'core', 'mihrabPhone.ts')).href);
+const { isPhone, PHONE_CLASS, PHONE_CONTEXT, PHONE_DEFAULTS, PHONE_SOURCE, PhoneDefaults, PhonePanels, wirePhoneBack, wirePhonePanels } = await import(pathToFileURL(join(ROOT, 'patches', 'core', 'mihrabPhone.ts')).href);
+const { BackActions, BackRank } = await import(pathToFileURL(join(ROOT, 'patches', 'core', 'mihrabShell.ts')).href);
 
 const SCREENS = [
 	['هاتف التجربة طولًا', true, 411, 914, true],
@@ -334,4 +335,92 @@ test('الوصل: بعد التخلّص لا يُسمع شيء، ولا يُنف
 	pending.handle.dispose();
 	pending.flush();
 	assert.deepEqual(pending.calls.filter(c => c[0] === 'hide'), []);
+});
+
+// ‏T400: زرُّ الرجوع على التخطيط المزيّف نفسِه، وسجلُّ الرجوع الحقيقيّ (‏BackActions). والمنبعُ يُطلق تغيّرَ الظهور من داخل
+// ‏setPartHidden (‏layout.ts)، أي من داخل ‏BackActions.run، فكذلك هنا.
+function backWired({ phone = true, visible = [] } = {}) {
+	const f = fakeLayout(visible);
+	const layoutE = emitter(), partE = emitter(), told = [];
+	const state = { phone };
+	const back = new BackActions(any => told.push(any));
+	const hide = f.layout.setPartHidden;
+	const layout = Object.assign(f.layout, {
+		onDidLayoutMainContainer: layoutE.event, onDidChangePartVisibility: partE.event,
+		setPartHidden: (hidden, part) => { hide(hidden, part); partE.fire({ partId: part, visible: !hidden }); },
+	});
+	const handle = wirePhoneBack({ layout, back, parts: PARTS, ranks: { sidebar: BackRank.Sidebar, panel: BackRank.Panel }, isPhone: () => state.phone });
+	const press = () => back.run();
+	return { ...f, state, back, told, handle, press, layoutE, partE };
+}
+
+test('الرجوعُ والشريطُ الجانبيّ مفتوحٌ يغلقه فيعود المحرّر، ثمّ يخرج من التطبيق [T400]', () => {
+	const w = backWired({ visible: ['sidebar'] });
+	assert.deepEqual(w.told, [true], 'لم يُخبَر التطبيقُ أنّ للرجوع ما يغلقه');
+	assert.equal(w.press(), true);
+	assert.deepEqual(w.calls, [['hide', 'sidebar']]);
+	assert.deepEqual(w.told, [true, false], 'بعد الإغلاق يبقى التطبيقُ يظنّ أنّ للرجوع ما يغلقه');
+	assert.equal(w.press(), false, 'الرجوعُ الثاني لا يخرج من التطبيق');
+});
+
+test('لوحةُ الأوامر فوق الشريط الجانبيّ تُغلق قبله [T400]', () => {
+	const w = backWired({ visible: ['sidebar'] });
+	let quick = 0;
+	const palette = w.back.add(BackRank.QuickInput, () => { quick++; palette.set(false); });
+	palette.set(true);
+	w.press();
+	assert.deepEqual([quick, w.calls], [1, []], 'الشريطُ أُغلق قبل لوحة الأوامر');
+	w.press();
+	assert.deepEqual(w.calls, [['hide', 'sidebar']]);
+});
+
+test('الجزآن ظاهران معًا (من الجلسة السابقة قبل أن يُخفي T364 أحدهما): الرجوعُ يغلق اللوحةَ ثمّ الشريط [T400]', () => {
+	const w = backWired({ visible: ['sidebar', 'panel'] });
+	w.press();
+	w.press();
+	assert.deepEqual([w.calls, w.press()], [[['hide', 'panel'], ['hide', 'sidebar']], false]);
+});
+
+test('الرجوعُ يغلق اللوحة، ولوحةُ الأوامر فوقها تُغلق قبلها [T400]', () => {
+	const w = backWired({ visible: ['panel'] });
+	let quick = 0;
+	const palette = w.back.add(BackRank.QuickInput, () => { quick++; palette.set(false); });
+	palette.set(true);
+	w.press();
+	assert.deepEqual([quick, w.calls], [1, []], 'اللوحةُ أُغلقت قبل لوحة الأوامر');
+	w.press();
+	assert.deepEqual(w.calls, [['hide', 'panel']]);
+	assert.equal(w.back.any, false);
+});
+
+test('ما يظهر بعد البدء يُسجَّل للرجوع: الشريطُ (من أوامر كالإضافات والتشغيل) واللوحة [T400]', () => {
+	const w = backWired();
+	assert.deepEqual(w.told, []);
+	w.shown.add('sidebar');
+	w.partE.fire({ partId: 'sidebar', visible: true });
+	assert.equal(w.back.any, true);
+	w.shown.delete('sidebar');
+	w.shown.add('panel');
+	w.partE.fire({ partId: 'panel', visible: true });
+	w.press();
+	assert.deepEqual(w.calls, [['hide', 'panel']]);
+});
+
+test('على الشاشة الواسعة (جهازٌ يُطوى فُتح) لا يُغلق الرجوعُ الشريط، ويعود يغلقه حين يُطوى [T400]', () => {
+	const w = backWired({ visible: ['sidebar'] });
+	w.state.phone = false;
+	w.layoutE.fire();
+	assert.equal(w.back.any, false);
+	assert.equal(w.press(), false);
+	assert.deepEqual(w.calls, []);
+	w.state.phone = true;
+	w.layoutE.fire();
+	assert.equal(w.press(), true);
+	assert.deepEqual(w.calls, [['hide', 'sidebar']]);
+});
+
+test('التخلّصُ يُسقط المدخلين والمستمعين [T400]', () => {
+	const w = backWired({ visible: ['sidebar', 'panel'] });
+	w.handle.dispose();
+	assert.deepEqual([w.back.any, w.layoutE.count, w.partE.count, w.back.run()], [false, 0, 0, false]);
 });

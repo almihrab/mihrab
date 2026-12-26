@@ -55,3 +55,18 @@ def _phone_mode_wiring():
     ident = re.search(r"static readonly ID = '([^']+)'", code).group(1)
     l2 = re.search(r"^_PHONE_ID = '\"([^\"]+)\"'$", _read(os.path.join(ROOT, "tests", "bundle", "check_injected.py")), re.M)
     assert l2 and l2.group(1) == ident, f"‏L2 يبحث عن غير اسم المساهمة «{ident}»"
+
+
+@check("وضعُ الهاتف: زرُّ الرجوع يغلق الشريطَ واللوحةَ برتبتيهما، ويسأل عن الهاتف ساعةَ الحدث، بعد القياس [T400]",
+       subject="patches/core/mihrabPhoneMode.ts", reads=[])
+def _phone_back_wiring():
+    # سلوكُ ‏wirePhoneBack يشغّله phone_mode.test.mjs مع ‏BackActions الحقيقيّ؛ وهنا ما يعطيه إيّاه الوصل.
+    src = _read(os.path.join(ROOT, "patches", "core", "mihrabPhoneMode.ts"))
+    flat = re.sub(r"\s+", " ", re.sub(r"//.*", "", re.sub(r"/\*.*?\*/", "", src, flags=re.S)))
+    wiring = ("this._register(wirePhoneBack<Parts.SIDEBAR_PART | Parts.PANEL_PART>({ layout: layoutService, back: shell.back, "
+              "parts: { sidebar: Parts.SIDEBAR_PART, panel: Parts.PANEL_PART }, ranks: { sidebar: BackRank.Sidebar, panel: BackRank.Panel }, "
+              "isPhone: () => this.phone, }));")
+    assert wiring in flat, ("وصلُ زرّ الرجوع في mihrabPhoneMode.ts غيرُ ما يُنتظر (الجزآن ورتبتاهما، وسؤالُ الهاتف ساعةَ الحدث): "
+                            "فيخرج الرجوعُ من التطبيق والشريطُ مفتوح، أو يغلقه على شاشةٍ واسعة [T400]")
+    assert flat.index("onDidLayoutMainContainer(() => this.set(isPhone(") < flat.index("wirePhoneBack<"), (
+        "الرجوعُ يسأل أهاتفٌ هو قبل أن يُقاس، فيأخذ جوابَ التخطيط السابق: يبقى يغلق الشريطَ على شاشةٍ صارت واسعة [T400]")
