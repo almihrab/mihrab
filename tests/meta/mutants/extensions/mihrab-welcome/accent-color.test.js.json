@@ -1370,6 +1370,16 @@
     "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
   },
   {
+    "id": "thm01b-adopt-known-theme-editor",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "  return editorStampOwned(b, THEMES[t]) || {};",
+    "new": "  if (keys[LAYERS_KNOWN] && b[\"editor.background\"] === THEMES[t].editor) return { \"editor.background\": b[\"editor.background\"] };\n  return editorStampOwned(b, THEMES[t]) || {};",
+    "expect": "بلون السمة، بعلامةٍ ومحرّرٍ آخر، بلا محرّرٍ مطلوب: دمجٌ تبنّى بصمتَه",
+    "why": "[THM-01b — T201] فرعُ adoptedLayers الثاني (حالةٌ تعرف الطبقات ولا تملك محرّرَ الملفّ، كمزامنةٍ من جهازٍ آخر) يتبنّى محرّرًا بلون السمة كتبه المستخدم ويمحوه، وفرعُ «بلا علامة» سليم.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
     "id": "thm01b-adopt-layers-only",
     "file": "extensions/mihrab-welcome/accent-color.js",
     "old": "  return editorStampOwned(b, THEMES[t]) || {};",
@@ -1736,6 +1746,36 @@
     "new": "light: editorLeft(cc, ow, \"dark\") } };",
     "expect": "توابعُ كتبها المستخدمُ لم تصل الأداة",
     "why": "[THM-01b] ما يصل الأداةَ المفتوحةَ عن الفاتحة هو ما في الداكنة.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "thm01b-stamp-hex",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": " || !/^#[0-9A-F]{6}$/.test(e) || e === theme.editor) return null;",
+    "new": " || e === theme.editor) return null;",
+    "expect": "بغير صيغة #RRGGBB، بلا علامة، بلا محرّرٍ مطلوب: الدمج: رمى",
+    "why": "[THM-01b — T201] بصمةٌ بغير ‎#RRGGBB‎ كتبها المستخدمُ بيده (‎#283040AA‎ مثلًا): يرمي lineHighlightOf فيسقط الدمجُ والاستعادةُ كلاهما.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "thm01b-stamp-theme-editor",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": " || e === theme.editor) return null;",
+    "new": ") return null;",
+    "expect": "بلون السمة، بلا علامة، بلا محرّرٍ مطلوب: دمجٌ تبنّى بصمتَه",
+    "why": "[THM-01b — T201] بصمةٌ بلون السمة كتبها المستخدمُ بيده (لونُ السمة لا نكتبه): يتبنّاها الدمجُ بلا علامة ويمحوها، وتُستعاد مع حالةٍ ضاعت.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "thm01b-stamp-unreadable",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": " || !editorReadable(e, theme)) return null;",
+    "new": ") return null;",
+    "expect": "لا يُقرأ، بلا علامة، بلا محرّرٍ مطلوب: دمجٌ تبنّى بصمتَه",
+    "why": "[THM-01b — T201] بصمةٌ بمحرّرٍ لا يُقرأ كتبها المستخدمُ بيده (لا نكتب محرّرًا لا يُقرأ): يتبنّاها الدمجُ بلا علامة ويمحوها، وتُستعاد مع حالةٍ ضاعت.",
     "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
     "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
   },
