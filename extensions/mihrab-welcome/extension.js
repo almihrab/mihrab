@@ -20,6 +20,7 @@ const terminalNotice = require("./terminal-notice.js");
 const { activateTerminalNotice } = terminalNotice;
 const diffNotice = require("./diff-notice.js");
 const { activateDiffNotice } = diffNotice;
+const { activatePhoneGit } = require("./phone-git.js");
 const importSettings = require("./import-settings.js");
 // [AC-01] لونُ التطبيق — يُكتب في تخصيصات الألوان بنطاق سِمتَي محراب، ولا يدهس ما كتبه المستخدم.
 const { activateAccent } = require("./accent-color.js");
@@ -126,6 +127,9 @@ function activate(context) {
   // [BS-03] حارسُ أسماء الملفّات: يعمّم ما كان محصورًا في اسم المشروع على الإنشاء وإعادة
   // التسمية. لا حقَّ نقضٍ لدينا (المنبع لا يمنحه)، فالصدقُ كشفٌ فوريٌّ بإصلاحٍ بنقرة.
   activateNameGuard(vscode, context);
+
+  // [T634] أوامرُ شريط الإيداع على الهاتف. لا تظهر في لوحة الأوامر: يناديها الشريطُ وحدَه.
+  activatePhoneGit(vscode, context, (line) => console.log(`[mihrab git] ${line}`));
 
   // [DR-03] شارةُ الطرفيّة ورسالتُها: الحدُّ المنبعيُّ مرئيٌّ ومعالَجٌ لا صامت — ومعه أمرُ
   // إعادةِ إظهارٍ كي لا يصير الإخفاءُ بابًا بلا مقبض (درسُ «أزِل الإطارات الصفراء»).

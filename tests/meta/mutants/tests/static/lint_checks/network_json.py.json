@@ -1,10 +1,20 @@
 [
   {
+    "id": "net02-netcall-any-repo",
+    "guardFile": "tests/static/lint_checks/network_json.py",
+    "guard": "python tests/static/lint_patchers.py --module network_json",
+    "file": "build/lib/network.py",
+    "old": "    r\"(?<!\\brepo\\.)\\bfetch\\s*\\(\"",
+    "new": "    r\"(?<!repo\\.)\\bfetch\\s*\\(\"",
+    "expect": "await myrepo.fetch(u)",
+    "why": "[NET-02 · T634] ما يُستثنى جلبُ Git وحدَه (‏repo.fetch)، لا كلُّ اسمٍ ينتهي بـrepo."
+  },
+  {
     "id": "net02-netcall-blind",
     "guardFile": "tests/static/lint_checks/network_json.py",
     "guard": "python tests/static/lint_patchers.py --module network_json",
     "file": "build/lib/network.py",
-    "old": "    r\"\\bfetch\\s*\\(\"\n    r\"|\\bhttps?",
+    "old": "    r\"(?<!\\brepo\\.)\\bfetch\\s*\\(\"\n    r\"|\\bhttps?",
     "new": "    r\"\\bhttps?",
     "expect": "يخالف جدولَه",
     "why": "[NET-02] نمطُ نداء الشبكة لا يرى fetch: كلُّ امتدادٍ يتّصل يبدو صامتًا والحارسُ أخضر."
@@ -24,8 +34,8 @@
     "guardFile": "tests/static/lint_checks/network_json.py",
     "guard": "python tests/static/lint_patchers.py --module network_json",
     "file": "build/lib/network.py",
-    "old": "    r\"\\bfetch\\s*\\(\"",
-    "new": "    r\"\\bfetch\\(\"",
+    "old": "    r\"(?<!\\brepo\\.)\\bfetch\\s*\\(\"",
+    "new": "    r\"(?<!\\brepo\\.)\\bfetch\\(\"",
     "expect": "await fetch (url)",
     "why": "[NET-02] نمطُ النداء لا يرى ‎fetch (‎ بمسافة: امتدادٌ يتّصل ويبدو صامتًا."
   },

@@ -25,10 +25,10 @@ BUILD = re.compile(r"^\d+\.\d+\.\d+$")
 # قيمةٌ يُجرى إليها اتّصال: عنوانٌ مطلق، أو رمزُ urls.json يصير عنوانًا وقتَ البناء.
 URL_VALUE = re.compile(r"^(https?://|@@[a-z_]+(\|[a-z]+)?@@)")
 # نداءُ شبكةٍ في شيفرة امتداد: ما يفتح اتّصالًا بنفسه، لا ما يطلب من المحرّر فتحَ رابطٍ في المتصفّح
-# (‏openExternal). سلكُ إنذارٍ لا محلِّل: اسمٌ مستعارٌ لوحدةٍ لا يُرى إلّا باستيرادها، ولذلك يُمسَك الاستيراد.
+# (‏openExternal). و‏`repo.fetch(` جلبُ Git من خادم المشروع بزرٍّ يلمسه صاحبُه، تجريه إضافةُ git. سلكُ إنذارٍ لا محلِّل: اسمٌ مستعارٌ لوحدةٍ لا يُرى إلّا باستيرادها، ولذلك يُمسَك الاستيراد.
 _NET_MODULES = r"(node:)?(https?|http2|net|tls|dgram|undici)"
 NET_CALL = re.compile(
-    r"\bfetch\s*\("
+    r"(?<!\brepo\.)\bfetch\s*\("
     r"|\bhttps?\s*\.\s*(get|request)\s*\("
     r"|\bnew\s+(XMLHttpRequest|WebSocket|EventSource)\b"
     r"|\brequire\s*\(\s*['\"`]" + _NET_MODULES + r"['\"`]\s*\)"
@@ -39,6 +39,8 @@ NET_CALL_SAMPLES = (
     ("const r = await fetch(url);", True),
     ("await fetch (url)", True),
     ("globalThis.fetch(u)", True),
+    ("await repo.fetch({ remote })", False),
+    ("await myrepo.fetch(u)", True),
     ("https.get(u, cb)", True),
     ("http.request(opts)", True),
     ("const h = require('node:https');", True),

@@ -1,0 +1,782 @@
+[
+  {
+    "id": "t634-all-forgotten",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": "left.staged ? {} : { all: true }",
+    "new": "{}",
+    "expect": "من جهّز ملفًّا أودعه وحدَه",
+    "why": "[T634] من لم يجهّز لا يُودع له شيء.",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-always-arrived",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": "return !!repo.state.HEAD?.upstream && !repo.state.HEAD.ahead;",
+    "new": "return true;",
+    "expect": "ما عالجته إضافةُ GitHub",
+    "why": "إضافةُ GitHub عالجت الرفضَ فلم يُدفع شيء، ويُقال إنّه وصل",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-auth-as-network",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": "code === \"AuthenticationFailed\" || ",
+    "new": "",
+    "expect": "كلُّ رفضٍ بسببه",
+    "why": "[T634] انتهى الدخولُ ويُقال «رفضه الخادم».",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-bad-email-accepted",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": "(validEmail(t) ? undefined : ASK.badEmail)",
+    "new": "(t ? undefined : ASK.badEmail)",
+    "expect": "من ألغى سؤالَ الاسم",
+    "why": "[T634] بريدٌ ناقصٌ يُحفظ.",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-busy-forever",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": "finally { this.busy.delete(key); }",
+    "new": "finally { }",
+    "expect": "إيداعٌ أوّل",
+    "why": "[T634] بعد أوّل إيداعٍ لا يعمل الزرّ.",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-busy-while-read",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": "this.later(this.safe(repo), (step",
+    "new": "await this.say(this.safe(repo), (step",
+    "expect": "ما دامت الرسالةُ مفتوحةً",
+    "why": "الزرُّ معطَّلٌ ما دامت الرسالةُ لم تُغلق",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-clone-elsewhere",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": "executeCommand(\"git.clone\", undefined, projects)",
+    "new": "executeCommand(\"git.clone\")",
+    "expect": "السجلُّ لا يبدأ في مجلّد المشاريع",
+    "why": "[T634] الاستنساخُ يسأل عن مجلّدٍ لا يعرفه المستخدم.",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-closed-means-yes",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": "if (said !== leave) return undefined;",
+    "new": "if (said !== leave) return { staged };",
+    "expect": "ملفٌّ كبيرٌ قبل الإيداع",
+    "why": "[T634] من أغلق السؤالَ أُودع ملفُّه الكبير.",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-commit-asks-login",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": "await this.session(again))?.account;",
+    "new": "await this.session(true))?.account;",
+    "expect": "إيداعٌ أوّل",
+    "why": "[T634] الإيداعُ على الهاتف يطلب حسابًا في GitHub.",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-config-of-project-only",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": "\"config\", \"--get\", key)",
+    "new": "\"config\", \"--local\", \"--get\", key)",
+    "expect": "إيداعٌ أوّل",
+    "why": "ما حُفظ لكلّ المشاريع لا يُقرأ، فيُسأل عنه كلَّ مرّة",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-conflict-silent",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": "error?.gitErrorCode === \"Conflict\" || /^CONFLICT \\(/m.test(said)",
+    "new": "false",
+    "expect": "السطرُ نفسُه في الطرفين",
+    "why": "[T634] تعارضٌ يُقال له «لم يكتمل السحب» بلا طريقٍ إلى حلّه.",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-desktop-too",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": "if (env.MIHRAB_USR) context.subscriptions.push(api.registerPushErrorHandler(phoneGit));",
+    "new": "context.subscriptions.push(api.registerPushErrorHandler(phoneGit));",
+    "expect": "دفعٌ من قوائم المنبع",
+    "why": "[T634] رسائلُ الهاتف تظهر على الحاسوب.",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-details-from-right",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": ".log` })",
+    "new": ".txt` })",
+    "expect": "نصُّ Git لمن طلب التفاصيل",
+    "why": "نصُّ Git من اليمين: تنتقل أقواسُه وعلاماتُه",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-details-of-another",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": "texts[/\\d+/.exec(p)]",
+    "new": "texts[0]",
+    "expect": "نصُّ Git لمن طلب التفاصيل",
+    "why": "يُفتح نصُّ رفضٍ سابق",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-dirty-as-unknown",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": "error?.gitErrorCode === \"DirtyWorkTree\" || /local changes",
+    "new": "error?.gitErrorCode === \"DirtyWorkTree\" || /local changez",
+    "expect": "تغييرٌ لم يُودع في ملفٍّ سيغيّره السحب",
+    "why": "[T634] تغييرٌ لم يُودع يمنع السحب ولا يُقال ما يُفعل.",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-email-beside-commit",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": "return this.once(repo, async () => {\n      try {\n        const at",
+    "new": "return (async (_, f) => f())(repo, async () => {\n      try {\n        const at",
+    "expect": "تغييرُ البريد لا يعمل معه",
+    "why": "[T634] إيداعٌ في أثناء كتابة البريد يضيع من السجلّ",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-email-failure-pushed",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": "\"ولم يتغيّر البريد فيه.\", action: \"details\" }, e, repo);\n        return false;",
+    "new": "\"ولم يتغيّر البريد فيه.\", action: \"details\" }, e, repo);\n        return true;",
+    "expect": "تغييرُ البريد لا يعمل معه",
+    "why": "[T634] يُدفع بالبريد الذي رُفض",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-email-failure-unsaid",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": "this.later(SAFE, { text: \"ولم يتغيّر البريد فيه.\"",
+    "new": "void (SAFE, { text: \"ولم يتغيّر البريد فيه.\"",
+    "expect": "تغييرُ البريد لا يعمل معه",
+    "why": "[T634] فشلٌ لا يُقال",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-email-lost-when-busy",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": "while (this.busy.has(repo.rootUri.fsPath)) await",
+    "new": "while (false) await",
+    "expect": "تغييرُ البريد لا يعمل معه",
+    "why": "[T634] زرُّ «غيّر البريد» لا يفعل شيئًا إن كان عملٌ آخرُ جاريًا",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-email-not-pushed",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": "(await this.newEmail(repo, old))) await this.sync(repo.rootUri.fsPath);",
+    "new": "(await this.newEmail(repo, old))) ;",
+    "expect": "خادمٌ يرفض بريدًا مخفيًّا",
+    "why": "تغيّر البريدُ ولم يصل العمل",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-email-status-fatal",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": "await repo.status().catch(() => {}); // كُتب البريد",
+    "new": "await repo.status(); // كُتب البريد",
+    "expect": "خادمٌ يرفض بريدًا مخفيًّا",
+    "why": "[T634] كُتب البريدُ ووقف الدفعُ بلا رسالة",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-empty-message",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": "if (!message || state.mergeChanges.length) return false;",
+    "new": "if (state.mergeChanges.length) return false;",
+    "expect": "إيداعٌ أوّل",
+    "why": "[T634] إيداعٌ بلا وصف.",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-github-elsewhere",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": "return github ? { text: \"انتهى دخولك إلى GitHub.\", action: \"login\" } :",
+    "new": "return true ? { text: \"انتهى دخولك إلى GitHub.\", action: \"login\" } :",
+    "expect": "كلُّ رفضٍ بسببه",
+    "why": "خادمٌ آخرُ رفض الاسمَ والرمز، ويُقال له ادخل إلى GitHub",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-github-lookalike",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": "github\\.com\\/|git@",
+    "new": "github\\.com|git@",
+    "expect": "من ألغى الدخولَ لا يُسأل بعده",
+    "why": "[T634] عنوانٌ يبدأ باسم GitHub وليس هو يُطلب له الدخول.",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-gone-file-breaks",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": "try { return size(p) > BIG; } catch { return false; }",
+    "new": "return size(p) > BIG;",
+    "expect": "ملفٌّ كبيرٌ قبل الإيداع",
+    "why": "[T634] ملفٌّ محذوفٌ يُسقط الإيداع.",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-handler-before-trust-only",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": "    context.subscriptions.push(vscode.extensions.onDidChange(() => void phone()));\n",
+    "new": "",
+    "expect": "من وثق بالمجلّد بعد الإقلاع",
+    "why": "أوّلُ رفضٍ من قوائم المنبع بعد الثقة تقوله رسالةُ المنبع",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-handler-each-change",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": "if (!p) made = undefined; return p;",
+    "new": "made = undefined; return p;",
+    "expect": "من وثق بالمجلّد بعد الإقلاع",
+    "why": "كلُّ إضافةٍ تُثبَّت تزيد رسالةَ الرفض نسخة",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-hidden-email-label",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": "`${account.id}+${account.label}@users",
+    "new": "`${account.label}@users",
+    "expect": "من ألغى سؤالَ الاسم",
+    "why": "[T634] بريدٌ مخفيٌّ لا يصل إلى حساب صاحبه.",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-hidden-email-unsaid",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": "hidden ? ASK.hidden : ASK.email",
+    "new": "ASK.email",
+    "expect": "من ألغى سؤالَ الاسم",
+    "why": "بريدٌ لا يعرفه مكتوبٌ له بلا شرح، فيكتب بريدَه الظاهر",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-identity-local-only",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": "await this.run([\"config\", \"--global\", \"user.email\", mail]);",
+    "new": "await repo.setConfig(\"user.email\", mail);",
+    "expect": "إيداعٌ أوّل",
+    "why": "[T634] يُسأل عن البريد في كلّ مشروع.",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-identity-not-asked",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": "      if (!(await this.identity(repo))) return false;\n      const all",
+    "new": "      const all",
+    "expect": "إيداعٌ أوّل",
+    "why": "[T634] يعود الإيداعُ إلى خطأ المنبع الإنجليزيّ حين لا اسمَ ولا بريد.",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-ignore-anywhere",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": "\"/\" + file.replace",
+    "new": "file.replace",
+    "expect": "ملفٌّ كبيرٌ قبل الإيداع",
+    "why": "[T634] يُستثنى كلُّ ملفٍّ بهذا الاسم في كلّ مجلّد.",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-ignore-as-pattern",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": "\"/\" + file.replace(/[\\\\*?[\\] ]/g, \"\\\\$&\")",
+    "new": "\"/\" + file",
+    "expect": "ملفٌّ كبيرٌ قبل الإيداع",
+    "why": "[T634] اسمٌ فيه أقواسٌ يستثني غيرَه.",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-ignore-joins-last-line",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": "${now && !now.endsWith(\"\\n\") ? \"\\n\" : \"\"}",
+    "new": "",
+    "expect": "ملفٌّ كبيرٌ قبل الإيداع",
+    "why": "[T634] يلتصق السطرُ بآخر سطرٍ في ‎.gitignore‎ فيبطلان معًا.",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-late-trust",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": "if (!p) made = undefined; ",
+    "new": "",
+    "expect": "من وثق بالمجلّد بعد الإقلاع",
+    "why": "تبقى الأوامرُ بلا أثرٍ إلى إعادة الفتح",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-limit-inclusive",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": "return size(p) > BIG;",
+    "new": "return size(p) >= BIG;",
+    "expect": "ملفٌّ كبيرٌ قبل الإيداع",
+    "why": "[T634] ملفٌّ بحجم الحدّ تمامًا يُقال إنّ GitHub لا يقبله، وهو يقبله.",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-login-cancel-goes-on",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": "!(await this.session(true))) return false;",
+    "new": "!(await this.session(true))) await 0;",
+    "expect": "من ألغى الدخولَ لا يُسأل بعده",
+    "why": "[T634] من ألغى الدخولَ يسأله Git عن اسمٍ وكلمةِ سرّ.",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-login-for-any-server",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": "if (github && !(await this.session(true)))",
+    "new": "if (remote && !(await this.session(true)))",
+    "expect": "الدفعُ يسحب أوّلًا ويدمج",
+    "why": "[T634] خادمٌ غيرُ GitHub يطلب دخولًا إليه.",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-merge-not-finished",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": "if (!entering.length && !merging) return false;",
+    "new": "if (!entering.length) return false;",
+    "expect": "السطرُ نفسُه في الطرفين",
+    "why": "[T634] دمجٌ حُلَّ بما كان عندك لا يُودع أبدًا.",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-name-kept-on-cancel",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": "    if (!mail) return false;\n",
+    "new": "    if (!mail) { await this.run([\"config\", \"--global\", \"user.name\", who]); return false; }\n",
+    "expect": "من ألغى سؤالَ الاسم",
+    "why": "[T634] من ألغى يبقى اسمُه محفوظًا بلا بريد.",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-names-not-isolated",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": "`\\u2068${name}\\u2069`",
+    "new": "name",
+    "expect": "كلُّ رفضٍ بسببه",
+    "why": "اسمٌ ينتهي بقوسٍ أو نقطةٍ ينقلب في الجملة",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-no-pull-first",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": "if (repo.state.HEAD?.behind) {",
+    "new": "if (false) {",
+    "expect": "الدفعُ يسحب أوّلًا ويدمج",
+    "why": "[T634] الدفعُ بلا سحبٍ يُرفض كلّما دُفع من جهازٍ آخر.",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-no-remote-no-publish",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": "await this.vscode.commands.executeCommand(\"github.publish\"); return false;",
+    "new": "return false;",
+    "expect": "من ألغى الدخولَ لا يُسأل بعده",
+    "why": "[T634] مشروعٌ بلا خادمٍ: لمسُ «دفع» لا يفعل شيئًا.",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-non-ff-unknown",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": "/\\((fetch first|non-fast-forward)\\)/",
+    "new": "/\\((fetch first)\\)/",
+    "expect": "كلُّ رفضٍ بسببه",
+    "why": "[T634] سجلٌّ متفرّقٌ يُعرف من جوابه الأوّل وحدَه.",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-offline-pulls",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": "action: \"retry\" };\n  return { text: \"رفضه",
+    "new": "action: \"sync\" };\n  return { text: \"رفضه",
+    "expect": "كلُّ رفضٍ بسببه",
+    "why": "الرسالةُ تقول «أعد المحاولة» وليس على الزرّ",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-offline-unknown",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": "Could not resolve host|",
+    "new": "",
+    "expect": "كلُّ رفضٍ بسببه",
+    "why": "[T634] بلا شبكةٍ يُقال «رفضه الخادم».",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-old-email-below",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": "[\"-p\", made.get(p) ?? p]",
+    "new": "[\"-p\", p]",
+    "expect": "خادمٌ يرفض بريدًا مخفيًّا",
+    "why": "ما قبل الأخير يبقى بالبريد القديم، فيُرفض الدفعُ ثانيةً",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-old-name-kept",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": "email === old || name === me ? mail",
+    "new": "name === me ? mail",
+    "expect": "خادمٌ يرفض بريدًا مخفيًّا",
+    "why": "[T634] إيداعٌ ببريده السابق واسمٍ آخرَ يبقى به، فيُرفض الدفعُ ثانيةً",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-older-email-kept",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": "email === old || name === me ? mail",
+    "new": "email === old ? mail",
+    "expect": "خادمٌ يرفض بريدًا مخفيًّا",
+    "why": "[T634] إيداعُه ببريدٍ أقدم يبقى به، فيُرفض الدفعُ ثانيةً",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-other-name-on-server",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": "up.name === HEAD.name ? HEAD.name : `${HEAD.name}:${up.name}`",
+    "new": "HEAD.name",
+    "expect": "ما عالجته إضافةُ GitHub",
+    "why": "الفرعُ باسمٍ آخرَ في الخادم: يُنشأ فيه فرعٌ جديد",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-others-committer-taken",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": "committer = own(cn, ce);",
+    "new": "committer = mail;",
+    "expect": "خادمٌ يرفض بريدًا مخفيًّا",
+    "why": "[T634] من أودع عملَ نفسِه في هذا المستودع يصير مُودِعًا ببريد غيره",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-others-email-taken",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": "const author = own(an, ae), committer",
+    "new": "const author = mail, committer",
+    "expect": "خادمٌ يرفض بريدًا مخفيًّا",
+    "why": "[T634] إيداعُ غيره يصير ببريده",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-private-email-lost",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": "  if (/\\bGH007\\b/.test(said))",
+    "new": "  if (/\\bGH070\\b/.test(said))",
+    "expect": "كلُّ رفضٍ بسببه",
+    "why": "[T634] رفضُ البريد المخفيّ بلا زرّ تغييره.",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-projects-become-repo",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": "path.resolve(folder.fsPath) === path.resolve(projects)",
+    "new": "false",
+    "expect": "السجلُّ لا يبدأ في مجلّد المشاريع",
+    "why": "[T634] كلُّ مشاريع الهاتف تصير مستودعًا واحدًا.",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-prompt-unknown",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": " || /could not read (Username|Password)|terminal prompts disabled/i.test(said)",
+    "new": "",
+    "expect": "كلُّ رفضٍ بسببه",
+    "why": "من انتهى دخولُه لا يُعرض عليه أن يدخل",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-published-lie",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": "return !!repo.state.HEAD?.upstream; //",
+    "new": "return true; //",
+    "expect": "دفعٌ من قوائم المنبع",
+    "why": "أوّلُ نشرٍ رُفض، ويقول المنبعُ «نُشر»",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-push-forgotten",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": "        else if (HEAD.ahead) await repo.push(up.remote, up.name === HEAD.name ? HEAD.name : `${HEAD.name}:${up.name}`);\n",
+    "new": "",
+    "expect": "الدفعُ يسحب أوّلًا ويدمج",
+    "why": "[T634] يُسحب ولا يُدفع.",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-rules-not-protected",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": "/\\bGH0(06|13)\\b/",
+    "new": "/\\bGH0(06)\\b/",
+    "expect": "كلُّ رفضٍ بسببه",
+    "why": "[T634] قواعدُ المستودع الجديدة (GH013) لا تُعرف حمايةً.",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-safe-always",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": "HEAD?.upstream && !HEAD.ahead ? \"\" : SAFE",
+    "new": "SAFE",
+    "expect": "تغييرٌ لم يُودع في ملفٍّ سيغيّره السحب",
+    "why": "«لم يُدفع» لمن لا إيداعَ عنده ينتظر الدفع",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-safe-unsaid",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": "HEAD?.upstream && !HEAD.ahead ? \"\" : SAFE",
+    "new": "\"\"",
+    "expect": "خادمٌ يرفض ملفًّا كبيرًا",
+    "why": "[T634] رفضٌ لا يقول إنّ الإيداعَ باق.",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-said-twice",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": "this.busy.has(repo.rootUri.fsPath) || error?.gitErrorCode === \"PermissionDenied\"",
+    "new": "error?.gitErrorCode === \"PermissionDenied\"",
+    "expect": "دفعٌ من قوائم المنبع",
+    "why": "[T634] رفضُ زرّنا يُقال مرّتين.",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-same-commit-rewritten",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": "!parents.some((p) => made.has(p))) continue;",
+    "new": "!parents.some((p) => made.has(p))) ;",
+    "expect": "خادمٌ يرفض بريدًا مخفيًّا",
+    "why": "[T634] إيداعُ غيره الموقَّعُ يضيع توقيعُه",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-same-session",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": "{ forceNewSession: true }",
+    "new": "{ createIfNone: true }",
+    "expect": "ما دامت الرسالةُ مفتوحةً",
+    "why": "تعود الجلسةُ التي رفضها GitHub نفسُها",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-secret-as-protected",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": "/\\bGH009\\b|PUSH PROTECTION|cannot contain secrets/i",
+    "new": "/\\bGH009\\b/i",
+    "expect": "كلُّ رفضٍ بسببه",
+    "why": "رمزُ السرّ GH013 كالفرع المحميّ: يُقال «الفرعُ محميّ» والسببُ مفتاح",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-secret-undo-older",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": "return !!commits?.length && commits.every((c) => c === head);",
+    "new": "return !!commits?.length;",
+    "expect": "سرٌّ في إيداعٍ أقدم",
+    "why": "سرٌّ في إيداعٍ قبل الأخير: التراجعُ عن الأخير لا يُخرجه",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-secrets-taken",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": " || /\\bGH009\\b/.test(error?.stderr ?? \"\")) return false;",
+    "new": ") return false;",
+    "expect": "دفعٌ من قوائم المنبع",
+    "why": "[T634] سرٌّ في الشيفرة: نأخذ الرفضَ من إضافة GitHub التي تعرف كيف تحلّه.",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-size-as-server",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": "  if (big || /\\bGH001\\b/.test(said))",
+    "new": "  if (false)",
+    "expect": "كلُّ رفضٍ بسببه",
+    "why": "[T634] ملفٌّ كبيرٌ يُقال له «رفضه الخادم»، فلا يعرف المستخدم أيَّ ملفّ.",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-size-without-name",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": " || /\\bGH001\\b/.test(said)",
+    "new": "",
+    "expect": "كلُّ رفضٍ بسببه",
+    "why": "ملفٌّ كبيرٌ لم يُذكر اسمُه يصير «رفضه الخادم» بلا حلّ",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-staged-ignored",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": "left.staged ? {} : { all: true }",
+    "new": "{ all: true }",
+    "expect": "من جهّز ملفًّا أودعه وحدَه",
+    "why": "[T634] من جهّز ملفًّا أُودع معه ما لم يجهّزه.",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-still-staged",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": "if (staged) await repo.revert(out);\n    else if",
+    "new": "if",
+    "expect": "ملفٌّ كبيرٌ قبل الإيداع",
+    "why": "[T634] الملفُّ المستثنى يبقى مجهَّزًا فيدخل الإيداع.",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-then-kept",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": "{ action = \"details\"; then = \"\"; }",
+    "new": "{ action = \"details\"; }",
+    "expect": "سرٌّ في إيداعٍ أقدم",
+    "why": "يُقال «احذفه وأودع» والسرُّ في إيداعٍ أقدم",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-tracked-ignored",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": "big.filter((f) => !tracked.includes(f))",
+    "new": "big",
+    "expect": "كبيرٌ يتابعه Git",
+    "why": "ملفٌّ يتابعه Git يُكتب في ‎.gitignore بلا أثر",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-two-taps-two-pushes",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": "if (this.busy.has(key)) return false;",
+    "new": "",
+    "expect": "لمستان على الزرّ عملٌ واحد",
+    "why": "[T634] لمستان تبدآن دفعين معًا.",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-undo-does-nothing",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": "case \"undo\": await commands.executeCommand(\"git.undoCommit\", repo.rootUri); break;",
+    "new": "case \"undo\": break;",
+    "expect": "خادمٌ يرفض ملفًّا كبيرًا",
+    "why": "[T634] زرُّ التراجع لا يفعل شيئًا.",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-undo-in-two",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": "\"rev-list\", \"HEAD\", \"--not\"",
+    "new": "\"rev-list\", \"-1\", \"HEAD\", \"--not\"",
+    "expect": "خادمٌ يرفض ملفًّا كبيرًا",
+    "why": "ملفٌّ كبيرٌ في إيداعين: التراجعُ عن آخرهما لا يُخرجه",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-undo-older-commit",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": "if (action === \"undo\" && !(await this.inLast(repo, problem))) { action = \"details\"; then = \"\"; }",
+    "new": "",
+    "expect": "خادمٌ يرفض ملفًّا كبيرًا",
+    "why": "[T634] يُعرض التراجعُ عن آخر إيداعٍ والملفُّ في إيداعٍ قبله، فلا يحلّ شيئًا.",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-unlinked-branch",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": "if (here && !repo.state.HEAD.upstream && ",
+    "new": "if (false && ",
+    "expect": "مستودعٌ في الخادم ومعه إيداعات",
+    "why": "فرعٌ لم يُربط بما في الخادم: يُرفض كلُّ دفع",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  },
+  {
+    "id": "t634-unrelated-unsaid",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": "/refusing to merge unrelated histories/.test(said)",
+    "new": "false",
+    "expect": "مستودعٌ في الخادم ومعه إيداعات",
+    "why": "سجلّان لا يجمعهما أصل: يُقال «لم يكتمل السحب» بلا سبب",
+    "guardFile": "extensions/mihrab-welcome/phone-git.test.js",
+    "guard": "node --test extensions/mihrab-welcome/phone-git.test.js"
+  }
+]
