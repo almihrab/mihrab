@@ -160,6 +160,9 @@ APPLY_STEPS = [
     # ‏052 ⇐ المقترح م-٨٠ [T458]: كشفُ توزيعات WSL يشغّل ‎`wsl.exe -l -q`‎ عند كلّ إقلاع، وويندوز 11 يجيبه حين يغيب WSL أو يقدُم بنافذةٍ
     # فوق المحرّر تطلب تثبيتَه أو تحديثَه. فيُسأل قبله ‎`wsl.exe --status`‎، وهو يفشل بلا نافذة.
     ("diff", "patches/core/052-terminal-wsl-prompt.patch", None),
+    # ‏054 ⇐ المقترح م-٨٥ [T359]: المحرّرُ يقيس الخطَّ المشحون قبل أن يصل، فيحفظ قياسَ البديل: خطوطُ المسافة البادئة في غير موضعها طوالَ الجلسة
+    # الأولى على سطح المكتب. وإن تأخّر عن أوّل سطرٍ أخطأ التلميحُ، والمؤشّرُ والنقرُ في السطر اللاتينيّ. فيُنتظر خطُّ المحرّر، وحين يصل يُعاد القياسُ ويُنسى العرضُ المحفوظ.
+    ("diff", "patches/core/054-late-font-measurements.patch", None),
     ("patcher", "build/patch_welcome_rtl.py",
      "src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.ts"),
     # ‏[SIGN-04] لوحُ الترحيب لا يطلب `announcements-extra.json` (شيفرةُ رقعة VSCodium ‏00-community-add-announcements)،
@@ -423,6 +426,7 @@ DIFF_PROPOSED_TO = {
     "patches/core/049-default-configuration-copy.patch": PROPOSED_MICROSOFT,
     "patches/core/050-web-open-folder.patch": PROPOSED_MICROSOFT,
     "patches/core/052-terminal-wsl-prompt.patch": PROPOSED_MICROSOFT,
+    "patches/core/054-late-font-measurements.patch": PROPOSED_MICROSOFT,
 }
 
 # طبقة الأنماط (تُفحَص في L0/L2 لا L1):

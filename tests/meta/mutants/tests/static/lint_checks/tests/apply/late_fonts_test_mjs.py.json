@@ -1,0 +1,12 @@
+[
+  {
+    "id": "t359-ci-step-soft",
+    "guardFile": "tests/static/lint_checks/tests/apply/late_fonts_test_mjs.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.apply.late_fonts_test_mjs",
+    "file": ".github/workflows/ci.yml",
+    "old": "      - name: L1 — الخطُّ المتأخّر (رقعة 054)\n",
+    "new": "      - name: L1 — الخطُّ المتأخّر (رقعة 054)\n        continue-on-error: true\n",
+    "expect": "ليست أمرًا واحدًا بلا شرط",
+    "why": "[T359] الاختبارُ يفشل والسيرُ أخضر."
+  }
+]

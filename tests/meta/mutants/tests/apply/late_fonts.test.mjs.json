@@ -1,0 +1,162 @@
+[
+  {
+    "id": "t359-closed-window",
+    "guardFile": "tests/apply/late_fonts.test.mjs",
+    "guard": "node tests/apply/late_fonts.test.mjs",
+    "file": "patches/core/054-late-font-measurements.patch",
+    "old": "+\t\tif (cache?.get(value) === value) { // Not cleared or read again in the meantime.\n+\t\t\tcache.remove(value);\n",
+    "new": "+\t\tif (!cache?.has(value) || !void cache.remove(value)) {\n+\n",
+    "expect": "قياسٌ مُسح قبل أن يصل",
+    "why": "[T359] قياسٌ مُسح، أو نافذةٌ أُغلقت: لا أحدَ يستعمله، ومع ذلك يُرسَم كلُّ محرّر."
+  },
+  {
+    "id": "t359-first-column",
+    "guardFile": "tests/apply/late_fonts.test.mjs",
+    "guard": "node tests/apply/late_fonts.test.mjs",
+    "file": "patches/core/054-late-font-measurements.patch",
+    "old": "+\t\tthis._keyColumnPixelOffsetCache?.fill(-1);",
+    "new": "+\t\tthis._keyColumnPixelOffsetCache?.fill(-1, 0, 1);",
+    "expect": "سطرٌ لاتينيٌّ من 300",
+    "why": "[T359] في السطر الأطول من 600 حرفٍ يُنسى أوّلُ موضعٍ وحدَه."
+  },
+  {
+    "id": "t359-invalid-family",
+    "guardFile": "tests/apply/late_fonts.test.mjs",
+    "guard": "node tests/apply/late_fonts.test.mjs",
+    "file": "patches/core/054-late-font-measurements.patch",
+    "old": "+\t\ttry {\n+\t\t\tif (fonts.check(font)) {\n+\t\t\t\treturn;\n+\t\t\t}\n",
+    "new": "+\t\tif (fonts.check(font)) {\n+\t\t\treturn;\n+\t\t}\n+\t\ttry {\n",
+    "expect": "خطٌّ لم يصل",
+    "why": "[T359] اسمُ خطٍّ لا يصحّ في CSS يرمي خطأً لا يلتقطه أحد."
+  },
+  {
+    "id": "t359-load-failed",
+    "guardFile": "tests/apply/late_fonts.test.mjs",
+    "guard": "node tests/apply/late_fonts.test.mjs",
+    "file": "patches/core/054-late-font-measurements.patch",
+    "old": "+\t\t\treturn; // The font family is not valid",
+    "new": "+\t\t\t// The font family is not valid",
+    "expect": "خطٌّ لم يصل",
+    "why": "[T359] خطٌّ تعذّر تحميلُه يُعاد قياسُه وطلبُه، ثمّ يُعاد، بلا نهاية."
+  },
+  {
+    "id": "t359-long-line",
+    "guardFile": "tests/apply/late_fonts.test.mjs",
+    "guard": "node tests/apply/late_fonts.test.mjs",
+    "file": "patches/core/054-late-font-measurements.patch",
+    "old": "+\t\tthis._keyColumnPixelOffsetCache?.fill(-1);",
+    "new": "+\t\tvoid this._keyColumnPixelOffsetCache;",
+    "expect": "سطرٌ لاتينيٌّ من 300",
+    "why": "[T359] مواضعُ الأعمدة في السطر الطويل تبقى على الخطّ البديل."
+  },
+  {
+    "id": "t359-main-window",
+    "guardFile": "tests/apply/late_fonts.test.mjs",
+    "guard": "node tests/apply/late_fonts.test.mjs",
+    "file": "patches/core/054-late-font-measurements.patch",
+    "old": "+\t\tconst fonts = targetWindow.document.fonts;",
+    "new": "+\t\tconst fonts = this._firstFonts ??= targetWindow.document.fonts;",
+    "expect": "نافذةٌ ثانية",
+    "why": "[T359] في النافذة الثانية يُسأل خطُّ الأولى، فيبقى محرّرُها على الخطّ البديل."
+  },
+  {
+    "id": "t359-no-check",
+    "guardFile": "tests/apply/late_fonts.test.mjs",
+    "guard": "node tests/apply/late_fonts.test.mjs",
+    "file": "patches/core/054-late-font-measurements.patch",
+    "old": "+\t\t\tif (fonts.check(font)) {",
+    "new": "+\t\t\tif (!fonts) {",
+    "expect": "خطٌّ من الجهاز",
+    "why": "[T359] بلا سؤالٍ عمّا وصل يُنسى كلُّ قياسٍ ويُعاد، ثمّ يُنسى، بلا نهاية."
+  },
+  {
+    "id": "t359-no-reset",
+    "guardFile": "tests/apply/late_fonts.test.mjs",
+    "guard": "node tests/apply/late_fonts.test.mjs",
+    "file": "patches/core/054-late-font-measurements.patch",
+    "old": "+\t\t\tthis._viewLines.resetLineWidthCaches();\n",
+    "new": "+\t\t\tvoid this._viewLines;\n",
+    "expect": "المحرّرُ حين يُخبَر",
+    "why": "[T359] قياسٌ محفوظٌ صحيحٌ من جلسةٍ سابقة: لا يتغيّر خيار، فيبقى عرضُ الأسطر على الخطّ البديل."
+  },
+  {
+    "id": "t359-no-watch",
+    "guardFile": "tests/apply/late_fonts.test.mjs",
+    "guard": "node tests/apply/late_fonts.test.mjs",
+    "file": "patches/core/054-late-font-measurements.patch",
+    "old": "+\t\tthis._readAgainWhenFontLoads(targetWindow, value);\n",
+    "new": "+\t\tvoid this._readAgainWhenFontLoads;\n",
+    "expect": "خطٌّ يصل بعد أوّل قياس",
+    "why": "[T359] العطبُ نفسُه: لا أحدَ ينتظر وصولَ الخطّ."
+  },
+  {
+    "id": "t359-no-weight",
+    "guardFile": "tests/apply/late_fonts.test.mjs",
+    "guard": "node tests/apply/late_fonts.test.mjs",
+    "file": "patches/core/054-late-font-measurements.patch",
+    "old": "`${value.fontWeight} ${value.fontSize}px",
+    "new": "`${value.fontSize}px",
+    "expect": "ويُطلب الخطُّ بوزن",
+    "why": "[T359] لكلّ وزنٍ ملفُّه: بلا الوزن يُنتظر ملفٌّ غيرُ الذي يُرسَم به."
+  },
+  {
+    "id": "t359-not-forgotten",
+    "guardFile": "tests/apply/late_fonts.test.mjs",
+    "guard": "node tests/apply/late_fonts.test.mjs",
+    "file": "patches/core/054-late-font-measurements.patch",
+    "old": "+\t\t\tcache.remove(value);\n",
+    "new": "+\t\t\tcache.get(value);\n",
+    "expect": "خطٌّ يصل بعد أوّل قياس",
+    "why": "[T359] يُخبَر المحرّرُ والقياسُ القديمُ باقٍ."
+  },
+  {
+    "id": "t359-raw-family",
+    "guardFile": "tests/apply/late_fonts.test.mjs",
+    "guard": "node tests/apply/late_fonts.test.mjs",
+    "file": "patches/core/054-late-font-measurements.patch",
+    "old": "${value.getMassagedFontFamily()}`;",
+    "new": "${value.fontFamily}`;",
+    "expect": "ويُطلب الخطُّ بوزن",
+    "why": "[T359] المحرّرُ يزيد خطوطَه على قائمة المستخدم، والحرفُ العربيُّ قد يُرسَم بها."
+  },
+  {
+    "id": "t359-read-twice",
+    "guardFile": "tests/apply/late_fonts.test.mjs",
+    "guard": "node tests/apply/late_fonts.test.mjs",
+    "file": "patches/core/054-late-font-measurements.patch",
+    "old": "+\t\tif (cache?.get(value) === value) { // Not cleared or read again in the meantime.\n",
+    "new": "+\t\tif (cache?.has(value)) {\n",
+    "expect": "قياسٌ مُسح قبل أن يصل",
+    "why": "[T359] انتظارٌ قديمٌ يمسح القياسَ الصحيح الذي جاء بعده، فيُرسَم كلُّ محرّرٍ مرّةً زائدة."
+  },
+  {
+    "id": "t359-render-now",
+    "guardFile": "tests/apply/late_fonts.test.mjs",
+    "guard": "node tests/apply/late_fonts.test.mjs",
+    "file": "patches/core/054-late-font-measurements.patch",
+    "old": "+\t\t\tthis.render(false, true);",
+    "new": "+\t\t\tthis.render(false, false);",
+    "expect": "المحرّرُ حين يُخبَر",
+    "why": "[T359] بلا إجبارٍ لا يُعاد رسمُ المؤشّر ولا قياسُ الأسطر."
+  },
+  {
+    "id": "t359-silent",
+    "guardFile": "tests/apply/late_fonts.test.mjs",
+    "guard": "node tests/apply/late_fonts.test.mjs",
+    "file": "patches/core/054-late-font-measurements.patch",
+    "old": "+\t\t\tcache.remove(value);\n+\t\t\tthis._onDidChange.fire();",
+    "new": "+\t\t\tcache.remove(value);\n+\t\t\tvoid this._onDidChange;",
+    "expect": "خطٌّ يصل بعد أوّل قياس",
+    "why": "[T359] القياسُ يُنسى ولا يُخبَر المحرّر، فيبقى على القديم."
+  },
+  {
+    "id": "t359-told-too-early",
+    "guardFile": "tests/apply/late_fonts.test.mjs",
+    "guard": "node tests/apply/late_fonts.test.mjs",
+    "file": "patches/core/054-late-font-measurements.patch",
+    "old": "+\t\t\tcache.remove(value);\n+\t\t\tthis._onDidChange.fire();",
+    "new": "+\t\t\tthis._onDidChange.fire();\n+\t\t\tcache.remove(value);",
+    "expect": "خطٌّ يصل بعد أوّل قياس",
+    "why": "[T359] يُخبَر المحرّرُ قبل النسيان، فيقرأ القياسَ القديمَ داخل الإخبار ويبقى عليه."
+  }
+]

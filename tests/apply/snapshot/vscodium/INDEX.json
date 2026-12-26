@@ -63,6 +63,7 @@
   "src/vs/code/electron-browser/workbench/workbench.ts",
   "src/vs/code/electron-main/app.ts",
   "src/vs/code/electron-main/main.ts",
+  "src/vs/editor/browser/config/fontMeasurements.ts",
   "src/vs/editor/browser/controller/mouseHandler.ts",
   "src/vs/editor/browser/controller/mouseTarget.ts",
   "src/vs/editor/browser/gpu/viewGpuContext.ts",
