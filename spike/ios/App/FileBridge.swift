@@ -25,6 +25,7 @@ final class FileBridge: NSObject, WKScriptMessageHandlerWithReply, UIDocumentPic
     /// صفحة جديدة بدأت: يفتح المجلد المختار، ويترك إذن السابق.
     private func activate() {
         scoped?.stopAccessingSecurityScopedResource(); scoped = nil
+        lock.withLock { opened = nil } // الرسالة والموارد لا ترى المجلد السابق
         var next: PathGuard?, source = "none", miss = Miss.other
         if stage == "files" {
             // فحوص تكتب وتحذف: مجلد التطبيق الداخلي دائمًا، لا مجلد فتحه المستخدم من قبل
@@ -49,6 +50,7 @@ final class FileBridge: NSObject, WKScriptMessageHandlerWithReply, UIDocumentPic
                     source = "bookmark scoped=\(ok) readable=true"; break
                 } catch { Log.line("bookmark error try=\(n) \(error as NSError)"); miss = Miss(error as NSError); if miss != .other { break } }
             }
+            count(refused: next == nil ? miss == .refused && processRefused() : Self.fake("refuseall"))
             if next == nil { tellNotOpened(miss, URL.resourceValues(forKeys: [.nameKey], fromBookmarkData: k.bookmark)?.name) }
         }
         lock.withLock { opened = next; refused = next == nil && miss == .refused }
@@ -96,7 +98,7 @@ final class FileBridge: NSObject, WKScriptMessageHandlerWithReply, UIDocumentPic
         DispatchQueue.main.async { [self] in
             let a = UIAlertController(title: title, message: text, preferredStyle: .alert)
             if why == .other { a.addAction(UIAlertAction(title: "أعد المحاولة", style: .default) { _ in self.queue.async { self.retried = true }; self.reload() }) }
-            a.addAction(UIAlertAction(title: "تابع بلا مجلد", style: .cancel))
+            a.addAction(UIAlertAction(title: folder == nil ? "تابع بلا مجلد" : "حسنًا", style: .cancel))
             // فوق أي نافذة مفتوحة، كمنتقي الملفات. وإن كانت هذه الرسالة نفسها ظاهرة تكفي
             let top = self.top
             if top is UIAlertController { Log.line("folder alert already up"); return }
@@ -187,28 +189,39 @@ final class FileBridge: NSObject, WKScriptMessageHandlerWithReply, UIDocumentPic
         guard picking == nil, !(top is UIAlertController) else { Log.line("picker skipped: \(picking == nil ? "a message is open" : "one is open")"); reply(NSNull(), nil); return }
         let p = UIDocumentPickerViewController(forOpeningContentTypes: [.folder]); p.delegate = self
         picking = (p, reply, false)
-        queue.async { [self] in
-            let blocked = shouldReopen()
-            DispatchQueue.main.async { [self] in
-                if blocked { Log.line("picker skipped: refused"); tellNotOpened(.refused, nil); finish(p, NSNull()); return }
-                guard let top, !(top is UIAlertController) else { finish(p, NSNull()); return }
-                top.present(p, animated: true) { Log.line("picker shown"); if self.picking?.picker === p { self.picking?.shown = true } }
-            }
+        // السؤال في مسار مستقل عن الملفات، وله ثانيتان: مجلد سحابي معلق، أو خدمة لا تجيب، لا يمنعان المنتقي
+        let show = { [self] (blocked: Bool) in
+            guard let now = picking, now.picker === p, !now.shown else { return }
+            if blocked { Log.line("picker skipped: refused"); tellNotOpened(.refused, nil); finish(p, NSNull()); return }
+            guard let top, !(top is UIAlertController) else { finish(p, NSNull()); return }
+            picking?.shown = true; top.present(p, animated: true) { Log.line("picker shown") }
+            // رفض النظام العرض، كأثناء إغلاق نافذة أخرى: لا يبقى الطلب معلقًا
+            if p.presentingViewController == nil { Log.line("picker not presented"); finish(p, NSNull()) }
+        }
+        DispatchQueue.global(qos: .userInitiated).async { [self] in
+            if Self.fake("slow") { Thread.sleep(forTimeInterval: 20) }
+            let no = processRefused(); let blocked = count(refused: no) <= 2 && no
+            DispatchQueue.main.async { show(blocked) }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [self] in
+            if let now = picking, now.picker === p, !now.shown { Log.line("picker: no answer in 2 s, shown anyway"); show(false) }
         }
     }
     /// هل العملية مرفوضة؟ نسأل خدمة آبل عن مجلد التطبيق نفسه، فلا يؤثر فيها مجلد واحد ضاع إذنه.
-    /// قيس على المحاكي: كشف 10 من 11 مرفوضة، و0 إنذار كاذب في 19 سليمة.
+    /// قيس على المحاكي: كشف 10 من 11 مرفوضة، و0 إنذار كاذب في 19 سليمة. ومرة واحدة لم يجب زر «فتح» والمجلد المحفوظ مفتوح، ولا نعرف سببها.
     private func processRefused() -> Bool {
         if Self.fake("refuseall") { return true }
         guard let mark = try? documents.bookmarkData() else { return false }
         var stale = false
         do { _ = try URL(resolvingBookmarkData: mark, options: .withoutImplicitStartAccessing, bookmarkDataIsStale: &stale); return false } catch { return Miss(error as NSError) == .refused }
     }
-    /// رسالة إعادة الفتح بدل المنتقي، في تشغيلين متتاليين على الأكثر. بعدهما نعرض المنتقي مهما كان الجواب، فلا يُحبس أحد خارج مجلداته.
-    private func shouldReopen() -> Bool {
-        guard processRefused() else { store.set(0, forKey: "refusals"); return false }
-        if !counted { counted = true; store.set(store.integer(forKey: "refusals") + 1, forKey: "refusals") }
-        return store.integer(forKey: "refusals") <= 2
+    /// كم تشغيلًا متتاليًا رُفض، ومنها هذا. رسالة إعادة الفتح تحل محل المنتقي في اثنين على الأكثر،
+    /// وبعدهما نعرض المنتقي مهما كان الجواب، فلا يُحبس أحد خارج مجلداته.
+    @discardableResult private func count(refused: Bool) -> Int {
+        lock.withLock {
+            if !refused { store.set(0, forKey: "refusals") } else if !counted { counted = true; store.set(store.integer(forKey: "refusals") + 1, forKey: "refusals") }
+            return store.integer(forKey: "refusals")
+        }
     }
     private var counted = false
     /// الرد مربوط بمنتقيه: جواب منتق قديم لا يصل إلى طلب جديد.
@@ -218,7 +231,7 @@ final class FileBridge: NSObject, WKScriptMessageHandlerWithReply, UIDocumentPic
     }
     func documentPickerWasCancelled(_ c: UIDocumentPickerViewController) {
         Log.line("picker cancelled"); finish(c, NSNull())
-        queue.async { [self] in if lock.withLock({ refused }) || processRefused() { tellNotOpened(.unanswered, nil) } }
+        DispatchQueue.global(qos: .userInitiated).async { [self] in if lock.withLock({ refused }) || processRefused() { tellNotOpened(.unanswered, nil) } }
     }
     func documentPicker(_ c: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
         guard picking?.picker === c else { Log.line("late picker answer ignored"); return }

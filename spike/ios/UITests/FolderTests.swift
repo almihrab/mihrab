@@ -12,7 +12,7 @@ final class FolderTests: XCTestCase {
                 XCTAssertTrue(app.buttons["Browse"].waitForExistence(timeout: 90)); sleep(3); shot("before swipe")
                 app.coordinate(withNormalizedOffset: CGVector(dx: 0.64, dy: 0.1)).press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.64, dy: 0.98)))
             }
-            XCTAssertTrue(a.waitForExistence(timeout: 90), "no message in launch \(i)"); shot("blocked\(i)"); a.buttons["تابع بلا مجلد"].tap()
+            XCTAssertTrue(a.waitForExistence(timeout: 90), "no message in launch \(i)"); shot("blocked\(i)"); a.buttons["حسنًا"].tap()
             XCTAssertTrue(done.waitForExistence(timeout: 60)); app.terminate(); sleep(2)
         }
     }
@@ -30,5 +30,11 @@ final class FolderTests: XCTestCase {
         let a = app.alerts["تعذر فتح المجلد"]; XCTAssertTrue(a.waitForExistence(timeout: 60)); shot("busy"); a.buttons["أعد المحاولة"].tap()
         XCTAssertTrue(a.waitForNonExistence(timeout: 10))
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "مشروع-خارجي")).firstMatch.waitForExistence(timeout: 60), "folder not opened"); shot("retried"); app.terminate()
+    }
+    /// خدمة آبل لا تجيب عن السؤال: المنتقي يظهر بعد ثانيتين، ويفتح المجلد.
+    func testSlowService() {
+        let app = XCUIApplication(); app.launchArguments = ["-stage", "slow", "-slow", "YES"]; app.launch()
+        guard choose(app) else { return }
+        XCTAssertTrue(app.buttons["Browse"].waitForNonExistence(timeout: 20)); sleep(8); app.terminate()
     }
 }

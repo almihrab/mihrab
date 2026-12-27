@@ -26,7 +26,7 @@ async function run(port) {
   if (stage === "refused") await check("open folder ends without a folder", open);
   if (stage.startsWith("blocked")) await check("open folder ends without a folder", async () => { await Promise.all([open(), open()]); }, 180000);
   // رفض دائم لمجلد محفوظ: بعد إغلاق الرسالة يستطيع المستخدم أن يختار من جديد
-  if (stage === "repick") { await sleep(15000); await open(); return; }
+  if (stage === "repick" || stage === "slow") { await sleep(15000); await open(); return; }
   // الفحوص تكتب وتحذف، فلا تعمل إلا في مجلد الاختبار
   if (root && (stage === "files" && root.authority !== "container" || stage === "picker" && !root.path.endsWith("/مشروع-خارجي"))) { log("FAIL wrong folder for tests " + root.path); return; }
   if ((stage === "files" || stage === "picker") && root) {

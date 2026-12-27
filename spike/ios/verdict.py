@@ -45,6 +45,7 @@ if not device:
     for s in ("blocked1", "blocked2"):
         if not (said(s, "picker skipped: refused") and said(s, "folder alert shown kind=refused")) or said(s, "picker shown"): bad.append(f"{s}: a refused launch needs its message and no picker")
     if not all(said("blocked3", w) for w in ("picker shown", "picker skipped: one is open", "picker cancelled", "folder alert shown kind=unanswered")): bad.append("blocked3: after two refused launches the picker must be shown, and closing it must be explained")
+    if not (said("slow", "picker: no answer in 2 s, shown anyway") and said("slow", "picked مشروع-خارجي")): bad.append("slow: a service that does not answer must not hold the picker")
     if not (said("busy", "folder alert shown kind=other name=مشروع-خارجي") and has("busy", "source=bookmark scoped=true")): bad.append("busy: the retry button must open the folder")
     if not (said("repick", "folder alert shown kind=refused name=مشروع-خارجي") and said("repick", "picker shown") and said("repick", "picked مشروع-خارجي")): bad.append("repick: after a refusal the user must be able to pick again")
     if not reopen or not has(reopen[-1], "source=bookmark scoped=true"): bad.append(f"reopen: the folder did not open after {len(reopen)} launches")
