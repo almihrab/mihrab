@@ -399,7 +399,7 @@ index 816dc313885..23c8b231f62 100644
  		}
  		return true;
 diff --git a/src/vs/editor/browser/viewParts/indentGuides/indentGuides.ts b/src/vs/editor/browser/viewParts/indentGuides/indentGuides.ts
-index a140386e6ca..a3b1f94211c 100644
+index a140386e6ca..dcc716ffa78 100644
 --- a/src/vs/editor/browser/viewParts/indentGuides/indentGuides.ts
 +++ b/src/vs/editor/browser/viewParts/indentGuides/indentGuides.ts
 @@ -17,6 +17,7 @@ import { Color } from '../../../../base/common/color.js';
@@ -445,7 +445,7 @@ index a140386e6ca..a3b1f94211c 100644
  	}
  	public override onZonesChanged(e: viewEvents.ViewZonesChangedEvent): boolean {
  		return true;
-@@ -129,28 +135,42 @@ export class IndentGuidesOverlay extends DynamicViewOverlay {
+@@ -129,28 +135,40 @@ export class IndentGuidesOverlay extends DynamicViewOverlay {
  			const lineIndex = lineNumber - visibleStartLineNumber;
  			const indent = indents[lineIndex];
  			let result = '';
@@ -456,23 +456,15 @@ index a140386e6ca..a3b1f94211c 100644
 +			// The start of the line: its left edge in a left-to-right layout, its right edge otherwise.
 +			const lineStart = ctx.visibleRangeForPosition(new Position(lineNumber, 1))?.left ?? 0;
  			for (const guide of indent) {
--				const left =
--					guide.column === -1
++				// Indentation grows away from the start of the line, so the guides of a right-to-left line
++				// step towards the left.
+ 				const left =
+ 					guide.column === -1
 -						? leftOffset + (guide.visibleColumn - 1) * this._spaceWidth
-+				// Indentation grows away from the start of the line, so in a right-to-left layout the
-+				// guides step towards the left and each one is drawn a cell before its measured position.
-+				const left = isRtl
-+					? (guide.column === -1
-+						? lineStart - guide.visibleColumn * this._spaceWidth
++						? lineStart + (isRtl ? -1 : 1) * (guide.visibleColumn - 1) * this._spaceWidth
  						: ctx.visibleRangeForPosition(
  							new Position(lineNumber, guide.column)
--						)!.left;
-+						)!.left - this._spaceWidth)
-+					: (guide.column === -1
-+						? lineStart + (guide.visibleColumn - 1) * this._spaceWidth
-+						: ctx.visibleRangeForPosition(
-+							new Position(lineNumber, guide.column)
-+						)!.left);
+ 						)!.left;
  
 -				if (left > scrollWidth || (this._maxIndentLeft > 0 && left > this._maxIndentLeft)) {
 +				const indentWidth = isRtl ? lineStart - left : left;
@@ -488,12 +480,16 @@ index a140386e6ca..a3b1f94211c 100644
  						new Position(lineNumber, guide.horizontalLine.endColumn)
 -					)?.left ?? (left + this._spaceWidth)) - left
 -					: this._spaceWidth;
+-
+-				result += `<div class="core-guide ${guide.className} ${className}" style="left:${left}px;width:${width}px"></div>`;
 +					)?.left ?? (isRtl ? left - this._spaceWidth : left + this._spaceWidth))
 +					: undefined;
 +				const width = horizontalEnd === undefined ? this._spaceWidth : Math.abs(horizontalEnd - left);
-+				const drawLeft = horizontalEnd === undefined ? left : Math.min(left, horizontalEnd);
- 
--				result += `<div class="core-guide ${guide.className} ${className}" style="left:${left}px;width:${width}px"></div>`;
++				// A vertical guide is a one-pixel line along the left edge of its box. In a right-to-left line
++				// that pixel has to end at `left` instead of starting there, so that it sits on the outer edge
++				// of the character.
++				const drawLeft = horizontalEnd === undefined ? (isRtl ? left - 1 : left) : Math.min(left, horizontalEnd);
++
 +				result += `<div class="core-guide ${guide.className} ${className}" style="left:${drawLeft}px;width:${width}px"></div>`;
  			}
  			output[lineIndex] = result;

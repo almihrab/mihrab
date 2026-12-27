@@ -1,0 +1,122 @@
+[
+  {
+    "id": "t674-box-width",
+    "guardFile": "tests/apply/indent_guides.test.mjs",
+    "guard": "node tests/apply/indent_guides.test.mjs",
+    "file": "patches/core/010-editor-text-direction.patch",
+    "old": "const width = horizontalEnd === undefined ? this._spaceWidth :",
+    "new": "const width = horizontalEnd === undefined ? 0 :",
+    "expect": "صندوقُ الخطّ العموديّ بعرض حرف",
+    "why": "[T674] صندوقٌ بلا عرض: لا يُرى الخطّ."
+  },
+  {
+    "id": "t674-content-wider",
+    "guardFile": "tests/apply/indent_guides.test.mjs",
+    "guard": "node tests/apply/indent_guides.test.mjs",
+    "file": "patches/core/010-editor-text-direction.patch",
+    "old": "return e.scrollTopChanged || (this._isRtlLayout && e.scrollWidthChanged);",
+    "new": "return e.scrollTopChanged;",
+    "expect": "المحتوى يتّسع",
+    "why": "[T674] بدايةُ السطر اليمينيّ تتحرّك مع عرض المحتوى، والخطوطُ في مكانها القديم."
+  },
+  {
+    "id": "t674-editor-direction",
+    "guardFile": "tests/apply/indent_guides.test.mjs",
+    "guard": "node tests/apply/indent_guides.test.mjs",
+    "file": "patches/core/010-editor-text-direction.patch",
+    "old": "this._context.viewModel.getTextDirection(lineNumber) === TextDirection.RTL;\n+\t\t\t// The start of the line",
+    "new": "this._isRtlLayout;\n+\t\t\t// The start of the line",
+    "expect": "الاتّجاهُ اتّجاهُ السطر لا المحرّر",
+    "why": "[T674] سطرٌ يخالف محرّرَه: خطوطُه في الجهة الأخرى."
+  },
+  {
+    "id": "t674-first-line-direction",
+    "guardFile": "tests/apply/indent_guides.test.mjs",
+    "guard": "node tests/apply/indent_guides.test.mjs",
+    "file": "patches/core/010-editor-text-direction.patch",
+    "old": "getTextDirection(lineNumber) === TextDirection.RTL;\n+\t\t\t// The start of the line",
+    "new": "getTextDirection(visibleStartLineNumber) === TextDirection.RTL;\n+\t\t\t// The start of the line",
+    "expect": "سطرٌ يخالف اتّجاهَ أوّل سطرٍ ظاهر",
+    "why": "[T674] اتّجاهُ أوّل سطرٍ ظاهرٍ لكلّ الأسطر."
+  },
+  {
+    "id": "t674-first-line-start",
+    "guardFile": "tests/apply/indent_guides.test.mjs",
+    "guard": "node tests/apply/indent_guides.test.mjs",
+    "file": "patches/core/010-editor-text-direction.patch",
+    "old": "const lineStart = ctx.visibleRangeForPosition(new Position(lineNumber, 1))",
+    "new": "const lineStart = ctx.visibleRangeForPosition(new Position(visibleStartLineNumber, 1))",
+    "expect": "سطرٌ يخالف اتّجاهَ أوّل سطرٍ ظاهر",
+    "why": "[T674] بدايةُ أوّل سطرٍ ظاهرٍ لكلّ الأسطر."
+  },
+  {
+    "id": "t674-horizontal-fallback",
+    "guardFile": "tests/apply/indent_guides.test.mjs",
+    "guard": "node tests/apply/indent_guides.test.mjs",
+    "file": "patches/core/010-editor-text-direction.patch",
+    "old": "(isRtl ? left - this._spaceWidth : left + this._spaceWidth)",
+    "new": "(left + this._spaceWidth)",
+    "expect": "نهايةٌ أفقيّةٌ لا تُقاس",
+    "why": "[T674] الخطُّ الأفقيّ إلى خارج السطر."
+  },
+  {
+    "id": "t674-horizontal-start",
+    "guardFile": "tests/apply/indent_guides.test.mjs",
+    "guard": "node tests/apply/indent_guides.test.mjs",
+    "file": "patches/core/010-editor-text-direction.patch",
+    "old": ": Math.min(left, horizontalEnd);",
+    "new": ": left;",
+    "expect": "الخطُّ الأفقيّ يمتدّ",
+    "why": "[T674] الخطُّ الأفقيّ يبدأ عند الخطّ العموديّ ويمضي إلى خارج السطر."
+  },
+  {
+    "id": "t674-negative-width",
+    "guardFile": "tests/apply/indent_guides.test.mjs",
+    "guard": "node tests/apply/indent_guides.test.mjs",
+    "file": "patches/core/010-editor-text-direction.patch",
+    "old": "Math.abs(horizontalEnd - left);",
+    "new": "(isRtl ? left - horizontalEnd : horizontalEnd - left);",
+    "expect": "نصٌّ يخالف اتّجاهَ سطره",
+    "why": "[T674] لاتينيٌّ في سطرٍ يمينيّ: عرضٌ سالبٌ فلا يُرسَم الخطّ."
+  },
+  {
+    "id": "t674-one-char-inside",
+    "guardFile": "tests/apply/indent_guides.test.mjs",
+    "guard": "node tests/apply/indent_guides.test.mjs",
+    "file": "patches/core/010-editor-text-direction.patch",
+    "old": "(isRtl ? -1 : 1) * (guide.visibleColumn - 1) * this._spaceWidth",
+    "new": "(isRtl ? -guide.visibleColumn : guide.visibleColumn - 1) * this._spaceWidth",
+    "expect": "خطوطُ المسافة البادئة في السطر اليمينيّ تنتهي",
+    "why": "[T674] العطبُ نفسُه: الخطُّ داخلَ النصّ بعرض حرف."
+  },
+  {
+    "id": "t674-one-pixel-outside",
+    "guardFile": "tests/apply/indent_guides.test.mjs",
+    "guard": "node tests/apply/indent_guides.test.mjs",
+    "file": "patches/core/010-editor-text-direction.patch",
+    "old": "(isRtl ? left - 1 : left)",
+    "new": "left",
+    "expect": "خطوطُ المسافة البادئة في السطر اليمينيّ تنتهي",
+    "why": "[T674] الخطُّ خارجَ بداية السطر بنقطة، تحت شريط التمرير."
+  },
+  {
+    "id": "t674-scroll-width",
+    "guardFile": "tests/apply/indent_guides.test.mjs",
+    "guard": "node tests/apply/indent_guides.test.mjs",
+    "file": "patches/core/010-editor-text-direction.patch",
+    "old": "if (indentWidth > scrollWidth ||",
+    "new": "if (left > scrollWidth ||",
+    "expect": "عرضُ المحتوى يقطع الخطوطَ",
+    "why": "[T674] موضعُ الخطّ من يسار الشاشة يُقارَن بعرض المحتوى."
+  },
+  {
+    "id": "t674-wrap-limit",
+    "guardFile": "tests/apply/indent_guides.test.mjs",
+    "guard": "node tests/apply/indent_guides.test.mjs",
+    "file": "patches/core/010-editor-text-direction.patch",
+    "old": "const indentWidth = isRtl ? lineStart - left : left;",
+    "new": "const indentWidth = left;",
+    "expect": "حدُّ الالتفاف يقطع",
+    "why": "[T674] موضعُ الخطّ من يسار الشاشة لا بُعدُه عن بداية السطر: تختفي الخطوطُ في اليمينيّ."
+  }
+]
