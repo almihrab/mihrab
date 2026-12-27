@@ -29,7 +29,7 @@ enum Log {
 @MainActor func keepAlive(_ name: String) -> () -> Void {
     let app = UIApplication.shared; var id = UIBackgroundTaskIdentifier.invalid
     let end = { if id != .invalid { app.endBackgroundTask(id); id = .invalid } }
-    id = app.beginBackgroundTask(withName: name) { Log.line("background time over: \(name)"); end() }
+    id = app.beginBackgroundTask(withName: name) { end(); Log.line("background time over: \(name)") }
     return end
 }
 

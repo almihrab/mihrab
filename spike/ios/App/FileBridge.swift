@@ -46,7 +46,7 @@ final class FileBridge: NSObject, WKScriptMessageHandlerWithReply, UIDocumentPic
             source = "bookmark failed"
             let again = retried
             // المهلة لكل المحاولات معًا: مجلد سحابي معلق لا يحبس النافذة. وإن فُتح بعدها تركنا إذنه
-            let got = within(10, late: { (r: Resolved) in if r.ok { r.url?.stopAccessingSecurityScopedResource() }; Log.line("late folder released") }) { Self.resolve(k, again) }
+            let got = within(10, late: { (r: Resolved) in if r.ok { r.url?.stopAccessingSecurityScopedResource() }; Log.line("late folder released scoped=\(r.ok)") }) { Self.resolve(k, again) }
             if let got {
                 miss = got.miss
                 if let g = got.guarded {
@@ -189,9 +189,9 @@ final class FileBridge: NSObject, WKScriptMessageHandlerWithReply, UIDocumentPic
             case "list": return try g.list(path).map { [$0.name, $0.dir, $0.link] as [Any] }
             case "read": return try g.read(path).base64EncodedString()
             case "write":
-                if path.hasSuffix("/طويل.txt"), Self.fake("stall") { Log.line("stall: saving"); Thread.sleep(forTimeInterval: 45) }
+                if path.hasSuffix("/طويل.txt"), Self.fake("stall") { Log.line("stall: saving"); Thread.sleep(forTimeInterval: 90) }
                 guard let d = Data(base64Encoded: a["data"] as? String ?? "") else { throw BridgeError(code: "Unavailable") }
-                try g.write(path, d); return true
+                try g.write(path, d); if Self.fake("stall") { Log.line("stall: written") }; return true
             case "mkdir": try g.mkdir(path); return true
             case "delete": try g.delete(path, recursive: a["recursive"] as? Bool ?? false); return true
             case "rename": try g.rename(path, to: a["to"] as? String ?? "", overwrite: a["overwrite"] as? Bool ?? false); return true

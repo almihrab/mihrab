@@ -49,7 +49,7 @@ xcrun xcresulttool export attachments --path "$OUT/typing.xcresult" --output-pat
 start refused -refuse YES; wait_for "\[refused\] .*DONE" 90; sleep 2; shot refused
 # حفظ أطول مما يسمح به النظام في الخلفية: التطبيق ينهي مهمته بنفسه، ولا يُغلق، ويكمل الحفظ حين يعود
 start stall -stall YES; wait_for "\[stall\] .*stall: saving" 90; sleep 2; xcrun simctl launch "$D" com.apple.Preferences >/dev/null; wait_for "\[stall\] .*background time over: write" 90; sleep 15
-xcrun simctl launch "$D" $ID >/dev/null; wait_for "\[stall\] .*DONE" 90; shot stall
+xcrun simctl launch "$D" $ID >/dev/null; wait_for "\[stall\] .*DONE" 150; shot stall
 start store; wait_for "\[store\] .*DONE" 60; shot store
 # المجلد المحفوظ حُذف من خارج التطبيق: رسالة، لا نافذة فارغة
 rm -rf "$EXT"; start gone; wait_for "\[gone\] .*folder alert shown" 60; wait_for "\[gone\] .*WORKBENCH" 60; sleep 3; shot gone

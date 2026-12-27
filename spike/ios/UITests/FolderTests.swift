@@ -41,7 +41,8 @@ final class FolderTests: XCTestCase {
     func testHangingFolder() {
         let app = XCUIApplication(); app.launchArguments = ["-stage", "hang", "-hang", "YES"]; app.launch()
         let a = app.alerts["تعذر فتح المجلد"]; XCTAssertTrue(a.waitForExistence(timeout: 60)); a.buttons["أعد المحاولة"].tap()
-        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "مشروع-خارجي")).firstMatch.waitForExistence(timeout: 60), "folder not opened"); sleep(15); app.terminate()
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "مشروع-خارجي")).firstMatch.waitForExistence(timeout: 60), "folder not opened")
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "T376-DONE")).firstMatch.waitForExistence(timeout: 120), "the folder stopped working after the late answer"); app.terminate()
     }
     /// خدمة آبل لا تجيب عن السؤال: المنتقي يظهر بعد ثانيتين، ويفتح المجلد.
     func testSlowService() {

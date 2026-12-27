@@ -104,6 +104,8 @@ async function run(port) {
   }
   // الحفظ يطول أكثر مما يسمح به النظام في الخلفية: يكمل حين يعود التطبيق
   if (stage === "stall") await check("save survives the background", async () => { await fs.writeFile(at("طويل.txt"), bytes("كامل")); need((await text(at("طويل.txt"))) === "كامل", "other content"); }, 300000);
+  // المجلد فُتح بإعادة المحاولة، ثم وصل جواب المحاولة الأولى وترك إذنه: المجلد يبقى يعمل
+  if (stage === "hang") { if (!root) return; await sleep(20000); await check("folder works after the late answer", async () => { await fs.writeFile(at("متأخر.txt"), bytes("بعد")); need((await text(at("متأخر.txt"))) === "بعد", "other content"); await fs.delete(at("متأخر.txt")); }); }
   if (stage === "store") await check("install from Open VSX", async () => { await vscode.commands.executeCommand("workbench.extensions.installExtension", "vscodevim.vim"); await sleep(4000); const e = vscode.extensions.getExtension("vscodevim.vim"); need(e, "not installed"); await e.activate(); need(e.isActive, "not active"); return e.packageJSON.version; });
   // المستخدم يكتب بلوحة آبل، والفحص يقرأ النص من المستند
   if (stage === "typing") await check("arabic soft keyboard", async () => {

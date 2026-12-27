@@ -9,7 +9,7 @@ FOLDER = ["links in place", "create, edit and save in editor", "new folder, rena
     "workbench storage hidden from extensions", "bridge object in worker", "test port answers stage only", "webview limited to its roots", "webview with whole folder allowed", "webview with no roots",
     "worker cannot fetch folder addresses", "open untitled text", "markdown preview opened", "preview moves with the editor", "extensions active"]
 NEED = {"set": ["write setting"], "get": ["setting kept"], "idle": ["extensions active"], "files": FOLDER, "picker": ["read host file"] + FOLDER,
-    "again": ["folder kept after kill", "file content kept", "preview tab restored", "unsaved text restored"], "typing": ["arabic soft keyboard"], "blocked1": ["open folder ends without a folder"], "blocked2": ["open folder ends without a folder"], "blocked3": ["open folder ends without a folder"], "refused": ["open folder ends without a folder"], "stall": ["save survives the background"], "store": ["install from Open VSX"]}
+    "again": ["folder kept after kill", "file content kept", "preview tab restored", "unsaved text restored"], "typing": ["arabic soft keyboard"], "blocked1": ["open folder ends without a folder"], "blocked2": ["open folder ends without a folder"], "blocked3": ["open folder ends without a folder"], "refused": ["open folder ends without a folder"], "stall": ["save survives the background"], "hang": ["folder works after the late answer"], "store": ["install from Open VSX"]}
 if device: NEED = {k: NEED[k] for k in ("set", "get", "idle", "files")}  # على الجهاز: اختيار المجلد باليد، والباقي آلي
 SHOWN = ("files",) if device else ("files", "picker", "again"); INNER = ("files",) if device else ("files", "picker"); COLD = 30 if device else 5
 HOST = ["files: outside untouched", "files: bytes on disk", "picker: ui test", "picker: outside untouched", "picker: bytes on disk", "typing: ui test", "app: no crash"]
@@ -17,18 +17,23 @@ bad, warn = [], []
 # خدمة آبل قد ترفض عملية كاملة بعد تثبيت جديد (257)، وXcode يثبت التطبيق قبل كل اختبار. مسموح في موضعين فقط: reopen1 وreopen2 مع رسالتها،
 # بشرط أن تفتح التي تليها، والمنتقي قبل أول اختيار. وفي أي مرحلة أخرى الرمز 257 فشل
 stages = {st for st, _, _ in lines}; reopen = [f"reopen{i}" for i in (1, 2, 3) if f"reopen{i}" in stages]; REOPENED = reopen[:-1]; FAKED = ("refused", "blocked1", "blocked2", "blocked3", "repick", "busy", "hang")
+def order(s, *want):  # السطور في مرحلة s موجودة بهذا الترتيب
+    it = iter([t for st, _, t in lines if st == s]); return all(any(t.startswith(w) for t in it) for w in want)
+stalled, during = False, set()  # أرقام السطور بين بدء الحفظ الطويل ونهاية المرحلة: هناك يوقف النظام الإضافات عمدًا
+for i, (st, _, t) in enumerate(lines):
+    if st == "stall": stalled = t.startswith("stall: saving") or stalled and not t.startswith("DONE")
+    if st == "stall" and stalled: during.add(i)
 said = lambda s, w: any(st == s and t.startswith(w) for st, _, t in lines)
 for s, names in NEED.items():
     for n in names:
         if not any(st == s and re.match(re.escape("PASS " + n) + r"( \||$)", t) for st, _, t in lines): bad.append(f"{s}: {n}: " + next((t for st, _, t in lines if st == s and t.startswith("FAIL " + n)), "did not run"))
     if not said(s, "DONE"): bad.append(f"{s}: did not finish")
     if s != "store" and not said(s, "PASS offline"): bad.append(f"{s}: offline not proven")
-for st, ms, t in lines:
+for i, (st, ms, t) in enumerate(lines):
     if t.startswith(("FAIL", "FATAL", "web process died", "nav fail")): bad.append(f"{st}: {t}")
     if st not in ("gone",) + FAKED and st not in REOPENED and not (st == "picker" and t == "folder alert shown kind=refused name=") and ("bookmark failed" in t or "folder alert" in t): bad.append(f"{st}: the saved folder did not open: {t}")
     if t.startswith("WORKBENCH") and "dir=rtl" not in t: bad.append(f"{st}: the window is not right to left")
-    if "is unresponsive" in t and int(ms) > 30000 and st != "stall": # هناك يوقفها النظام عمدًا
-        bad.append(f"{st}: extensions stopped responding at {ms} ms")
+    if "is unresponsive" in t and int(ms) > 30000 and i not in during: bad.append(f"{st}: extensions stopped responding at {ms} ms")
 # كل مرحلة إطلاق واحد: أكثر من واحد يعني سجل جولة سابقة أو إعادة خفية
 for s in {st for st, _, _ in lines}:
     n = sum(1 for st, _, t in lines if st == s and t.startswith("start iOS"))
@@ -39,7 +44,11 @@ for s in {st for st, _, _ in lines}:
         if k: print(f"NOTE picker: Apple refused {k} launches after a new install, opened again as the message says")
         n -= k
     if s == "repick" and (k := sum(1 for st, _, t in lines if st == s and t.startswith("folder alert shown kind=unanswered"))):
-        print("NOTE repick: Apple's picker did not answer, the app said so, and it was opened again"); n -= k
+        # الإعادة مقبولة حين لم يصل إلى التطبيق شيء. إن وصل الاختيار ثم ضاع فالعيب منا
+        first = [t for st, _, t in lines if st == s]; cut = next(j for j, t in enumerate(first) if t.startswith("folder alert shown kind=unanswered")); first = first[:cut]
+        got = [w for w in ("picker shown", "picker cancelled") if w not in first]
+        if got or any(t.startswith(("picked", "late picker answer")) for t in first): bad.append(f"repick: the first launch was repeated for another reason, missing {got}")
+        print("NOTE repick: no answer reached the app from the picker, the app said so, and it was opened again"); n -= k
     if n != 1: bad.append(f"{s}: {n} launches in the log")
 has = lambda s, w: any(st == s and w in t for st, _, t in lines)
 if not device:
@@ -50,8 +59,8 @@ if not device:
     if not all(said("blocked3", w) for w in ("picker shown", "picker skipped: one is open", "picker cancelled", "folder alert shown kind=unanswered")): bad.append("blocked3: after two refused launches the picker must be shown, and closing it must be explained")
     if not (said("slow", "picker: no answer in 2 s, shown anyway") and said("slow", "picked مشروع-خارجي")): bad.append("slow: a service that does not answer must not hold the picker")
     if not (said("busy", "folder alert shown kind=other name=مشروع-خارجي") and has("busy", "source=bookmark scoped=true")): bad.append("busy: the retry button must open the folder")
-    if not (said("hang", "bookmark: no answer in 10 s") and said("hang", "folder alert shown kind=other name=مشروع-خارجي") and has("hang", "source=bookmark scoped=true") and said("hang", "late folder released")): bad.append("hang: a folder that does not answer needs its message, a retry that opens it, and the late answer let go")
-    if not said("stall", "background time over: write"): bad.append("stall: the app did not end its background task when the time was over")
+    if not (said("hang", "bookmark: no answer in 10 s") and said("hang", "folder alert shown kind=other name=مشروع-خارجي") and has("hang", "source=bookmark scoped=true") and order("hang", "late folder released scoped=true", "PASS folder works after the late answer")): bad.append("hang: a folder that does not answer needs its message, a retry that opens it, and the late answer let go")
+    if not order("stall", "stall: saving", "background time over: write", "stall: written", "PASS save survives"): bad.append("stall: the background time must run out during the save, and the save must finish after it")
     if not (said("repick", "folder alert shown kind=refused name=مشروع-خارجي") and said("repick", "picker shown") and said("repick", "picked مشروع-خارجي")): bad.append("repick: after a refusal the user must be able to pick again")
     if not reopen or not has(reopen[-1], "source=bookmark scoped=true"): bad.append(f"reopen: the folder did not open after {len(reopen)} launches")
     for s in REOPENED:
