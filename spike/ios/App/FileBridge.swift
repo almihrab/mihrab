@@ -6,7 +6,7 @@ import FileProvider
 
 final class FileBridge: NSObject, WKScriptMessageHandlerWithReply, UIDocumentPickerDelegate {
     weak var presenter: UIViewController?
-    private var picking: (picker: UIDocumentPickerViewController, reply: (Any?, String?) -> Void, shown: Bool)?
+    private var picking: (picker: UIDocumentPickerViewController, reply: (Any?, String?) -> Void, asked: Date?, shown: Bool)?
     private let queue = DispatchQueue(label: "files")
     private let lock = NSLock()
     private var opened: PathGuard?, scoped: URL?, refused = false
@@ -184,19 +184,17 @@ final class FileBridge: NSObject, WKScriptMessageHandlerWithReply, UIDocumentPic
     private var top: UIViewController? { var t = presenter; while let next = t?.presentedViewController, !next.isBeingDismissed { t = next }; return t }
     /// منتق واحد في كل مرة، وكل طلب يجاب مرة واحدة.
     private func pick(_ reply: @escaping (Any?, String?) -> Void) {
-        // منتق أُغلق ولم يخبرنا: لا يحجز ما بعده
-        if let old = picking, old.shown, old.picker.presentingViewController == nil { finish(old.picker, NSNull()) }
+        // منتق أُغلق ولم يخبرنا، أو طُلب ولم يعرضه النظام: لا يحجز ما بعده. وعرضه يتم بعد ثوان (قيس 4)، فلا نحكم قبل عشر
+        if let old = picking, old.picker.presentingViewController == nil, old.shown || (old.asked.map { -$0.timeIntervalSinceNow > 10 } ?? false) { finish(old.picker, NSNull()) }
         guard picking == nil, !(top is UIAlertController) else { Log.line("picker skipped: \(picking == nil ? "a message is open" : "one is open")"); reply(NSNull(), nil); return }
         let p = UIDocumentPickerViewController(forOpeningContentTypes: [.folder]); p.delegate = self
-        picking = (p, reply, false)
+        picking = (p, reply, nil, false)
         // السؤال في مسار مستقل عن الملفات، وله ثانيتان: مجلد سحابي معلق، أو خدمة لا تجيب، لا يمنعان المنتقي
         let show = { [self] (blocked: Bool) in
-            guard let now = picking, now.picker === p, !now.shown else { return }
+            guard let now = picking, now.picker === p, now.asked == nil else { return }
             if blocked { Log.line("picker skipped: refused"); tellNotOpened(.refused, nil); finish(p, NSNull()); return }
             guard let top, !(top is UIAlertController) else { finish(p, NSNull()); return }
-            picking?.shown = true; top.present(p, animated: true) { Log.line("picker shown") }
-            // رفض النظام العرض، كأثناء إغلاق نافذة أخرى: لا يبقى الطلب معلقًا
-            if p.presentingViewController == nil { Log.line("picker not presented"); finish(p, NSNull()) }
+            picking?.asked = Date(); top.present(p, animated: true) { Log.line("picker shown"); if self.picking?.picker === p { self.picking?.shown = true } }
         }
         DispatchQueue.global(qos: .userInitiated).async { [self] in
             if Self.fake("slow") { Thread.sleep(forTimeInterval: 20) }
@@ -204,7 +202,7 @@ final class FileBridge: NSObject, WKScriptMessageHandlerWithReply, UIDocumentPic
             DispatchQueue.main.async { show(blocked) }
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [self] in
-            if let now = picking, now.picker === p, !now.shown { Log.line("picker: no answer in 2 s, shown anyway"); show(false) }
+            if let now = picking, now.picker === p, now.asked == nil { Log.line("picker: no answer in 2 s, shown anyway"); show(false) }
         }
     }
     /// هل العملية مرفوضة؟ نسأل خدمة آبل عن مجلد التطبيق نفسه، فلا يؤثر فيها مجلد واحد ضاع إذنه.
