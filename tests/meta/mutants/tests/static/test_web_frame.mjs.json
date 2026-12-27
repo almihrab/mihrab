@@ -60,6 +60,116 @@
     "why": "[WEB-12] سؤالٌ عن `top` يرمي يُعامَل نافذةً عليا: يُقلِع المحرِّرُ في إطارٍ لا يُعرَف أصلُه."
   },
   {
+    "id": "t442-ask-kept",
+    "guardFile": "tests/static/test_web_frame.mjs",
+    "guard": "node tests/static/test_web_frame.mjs",
+    "file": "web/boot.js",
+    "old": "  try { sessionStorage.removeItem(NEW_WINDOW); } catch { /* لم يُكتب */ }\n",
+    "new": "",
+    "expect": "بلا أثرٍ للطلب",
+    "why": "[T442] العلامةُ الأولى تعدّ نفسَها جديدةً عند إعادة تحميلها فتفقد معرّفَها."
+  },
+  {
+    "id": "t442-asked-twice",
+    "guardFile": "tests/static/test_web_frame.mjs",
+    "guard": "node tests/static/test_web_frame.mjs",
+    "file": "web/boot.js",
+    "old": "    sessionStorage.removeItem(NEW_WINDOW);\n    session",
+    "new": "    session",
+    "expect": "ولا الطلبَ إن أُعيد",
+    "why": "[T442] إعادةُ تحميل الجديدة تعيد ما طُلب وتفقد معرّفَها."
+  },
+  {
+    "id": "t442-blocked-says-open",
+    "guardFile": "tests/static/test_web_frame.mjs",
+    "guard": "node tests/static/test_web_frame.mjs",
+    "file": "web/boot.js",
+    "old": "  return !!opened;",
+    "new": "  return true;",
+    "expect": "فيظهر حوارُ المنبع",
+    "why": "[T442] متصفّحٌ منع العلامةَ ولا يُقال شيء."
+  },
+  {
+    "id": "t442-close-opens-tab",
+    "guardFile": "tests/static/test_web_frame.mjs",
+    "guard": "node tests/static/test_web_frame.mjs",
+    "file": "web/boot.js",
+    "old": "if (options?.reuse) { location.reload(); return true; }",
+    "new": "",
+    "expect": "لا علامةٌ ثانية",
+    "why": "[T442] «إغلاق المجلّد» يفتح علامةً ولا يغلق."
+  },
+  {
+    "id": "t442-folder-opens-empty",
+    "guardFile": "tests/static/test_web_frame.mjs",
+    "guard": "node tests/static/test_web_frame.mjs",
+    "file": "web/boot.js",
+    "old": "        if (workspace) { return false; }\n",
+    "new": "",
+    "expect": "لا تُفتح علامةٌ بلا مجلّدها",
+    "why": "[T442] علامةٌ فارغةٌ بدل مجلّدٍ طُلب."
+  },
+  {
+    "id": "t442-never-opens",
+    "guardFile": "tests/static/test_web_frame.mjs",
+    "guard": "node tests/static/test_web_frame.mjs",
+    "file": "web/boot.js",
+    "old": "return openTab(options?.payload);",
+    "new": "return false;",
+    "expect": "علامةٌ على الصفحة نفسِها",
+    "why": "[T442] «نافذة جديدة» تعود إلى حوار المتصفّح منع."
+  },
+  {
+    "id": "t442-noopener",
+    "guardFile": "tests/static/test_web_frame.mjs",
+    "guard": "node tests/static/test_web_frame.mjs",
+    "file": "web/boot.js",
+    "old": "location.pathname, '_blank')",
+    "new": "location.pathname, '_blank', 'noopener')",
+    "expect": "وبلا `noopener`",
+    "why": "[T442] حوارُ «المتصفّح منع» يعود، ويضيع ما طُلب مع النافذة."
+  },
+  {
+    "id": "t442-owner-id-kept",
+    "guardFile": "tests/static/test_web_frame.mjs",
+    "guard": "node tests/static/test_web_frame.mjs",
+    "file": "web/boot.js",
+    "old": "    sessionStorage.removeItem('mihrab.tabWindow');\n",
+    "new": "",
+    "expect": "ولا تحمل معرّفَ صاحبتها",
+    "why": "[T442] الجديدةُ تنتظر قفلَ صاحبتها."
+  },
+  {
+    "id": "t442-payload-lost",
+    "guardFile": "tests/static/test_web_frame.mjs",
+    "guard": "node tests/static/test_web_frame.mjs",
+    "file": "web/boot.js",
+    "old": "      payload,\n",
+    "new": "",
+    "expect": "يصلها ما طُلب معها",
+    "why": "[T442] نافذةٌ بملفّ تعريفٍ تُفتح بغيره."
+  },
+  {
+    "id": "t442-query-carried",
+    "guardFile": "tests/static/test_web_frame.mjs",
+    "guard": "node tests/static/test_web_frame.mjs",
+    "file": "web/boot.js",
+    "old": "location.origin + location.pathname",
+    "new": "location.href",
+    "expect": "بلا استعلامها",
+    "why": "[T442] استعلامُ الصفحة ينتقل إلى الجديدة."
+  },
+  {
+    "id": "t442-reload-before-folder",
+    "guardFile": "tests/static/test_web_frame.mjs",
+    "guard": "node tests/static/test_web_frame.mjs",
+    "file": "web/boot.js",
+    "old": "        if (workspace) { return false; }\n        if (options?.reuse) { location.reload(); return true; }\n",
+    "new": "        if (options?.reuse) { location.reload(); return true; }\n        if (workspace) { return false; }\n",
+    "expect": "لا تُعاد الصفحةُ بلا مجلّدها",
+    "why": "[T442] طلبُ مجلّدٍ في النافذة نفسِها يعيد تحميلَها ولا يفتحه."
+  },
+  {
     "id": "web-frame-boot-ignores-flag",
     "guardFile": "tests/static/test_web_frame.mjs",
     "guard": "node tests/static/test_web_frame.mjs",

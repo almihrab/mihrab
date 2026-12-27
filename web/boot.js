@@ -16,6 +16,27 @@
 // بلا قرار. ووعدٌ لا يُحَلّ يوقف الوحدةَ هنا (لا `return` في أعلى وحدة)، فلا تُستورَد الحزمة.
 if (globalThis.__mihrabFramed !== false) { await new Promise(() => {}); }
 
+// ‏[T442] «نافذة جديدة» علامةُ تبويبٍ جديدة. والمتصفّحُ ينسخ إليها ‏`sessionStorage` صاحبتِها، فبه يصلها ما طُلب معها
+// (ملفُّ تعريفٍ، أو ملفٌّ يُفتح) بلا رابطٍ يستطيع غيرُنا أن يصوغه. ومعه معرّفُ صاحبتها: يُحذف، فلا تنتظر قفلَه [T658].
+const NEW_WINDOW = 'mihrab.newWindow';
+let payload;
+try {
+  const asked = sessionStorage.getItem(NEW_WINDOW);
+  if (asked) {
+    sessionStorage.removeItem(NEW_WINDOW);
+    sessionStorage.removeItem('mihrab.tabWindow');
+    payload = JSON.parse(asked);
+  }
+} catch { /* تخزينٌ محجوبٌ أو طلبٌ تالف: تُقلع بلا ما طُلب معها */ }
+
+function openTab(asked = []) {
+  try { sessionStorage.setItem(NEW_WINDOW, JSON.stringify(asked)); } catch { /* تُفتح بلا ما طُلب معها */ }
+  // بلا ‏`noopener`: معه لا تُنسخ ‏`sessionStorage`، ويعود الجوابُ `null` كأنّ المتصفّحَ منع.
+  const opened = window.open(location.origin + location.pathname, '_blank');
+  try { sessionStorage.removeItem(NEW_WINDOW); } catch { /* لم يُكتب */ }
+  return !!opened;
+}
+
 // ‏[T658] علامةٌ يُعاد تحميلُها بلا قفلٍ حتّى تعمل الحزمة، فتقول هنا إنّها عائدة: فلا تأخذ علامةٌ أخرى معرّفَها ولا
 // نصوصَها. والمفتاحان من ‏patches/core/mihrabTabWindow.ts.
 try {
@@ -87,7 +108,14 @@ try {
     workspaceProvider: {
       workspace: undefined,
       trusted: true,
-      async open() { return false; }
+      payload,
+      // ‏[T442] الورشةُ هنا تبدأ فارغة: «نافذة جديدة» هي الصفحةُ نفسُها في علامةٍ أخرى، و«إغلاق المجلّد» إعادةُ تحميلها.
+      // وكان `false` يُظهر «المتصفّح منع فتحَ نافذة» ولم يُطلب فتحُها. ومجلّدٌ في علامةٍ أخرى لا يُفتح: إذنُه لا ينتقل برابط.
+      async open(workspace, options) {
+        if (workspace) { return false; }
+        if (options?.reuse) { location.reload(); return true; }
+        return openTab(options?.payload);
+      }
     },
 
     windowIndicator: {

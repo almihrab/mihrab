@@ -1030,6 +1030,16 @@
     "why": "[T423] العدُّ لا يحكم، فالحزمةُ بلا الرقعة 056 تمرّ."
   },
   {
+    "id": "t442-l2-default-dropped",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "r'([\\w$]+)&&[\\w$]+\\.push",
+    "new": "r'([\\w$]+)(?:&&!\\1\\.isDefault)?&&[\\w$]+\\.push",
+    "expect": "(علامات التبويب) يقبل حالةَ «بلا profile»",
+    "why": "[T442] الشيفرةُ المنبعيّةُ تمرّ من المجسّ."
+  },
+  {
     "id": "t593-l2-three-pickers",
     "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
     "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",

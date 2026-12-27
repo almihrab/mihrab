@@ -1574,6 +1574,7 @@ def _l2_web_tabs_selftest():
     # المقاطعُ من شجرةٍ مرقَّعةٍ صغّرها esbuild: ‏{الجزء: (بالرقعة، المنبعُ أو ما يُرفض)}.
     parts = {
         "claim": ("async initServices(){let e=new fo,t=await jYo(this.resolveWorkspace()),i=W();", "async initServices(){let e=new fo,t=this.resolveWorkspace(),i=W();"),
+        "profile": ('return n&&i.push(["profile",n.name]),i.length?i:void 0', 'return n&&!n.isDefault&&i.push(["profile",n.name]),i.length?i:void 0'),
         "recovery": ('static{this.ID="workbench.contrib.mihrabTabRecovery"}', ""),
         "lock": ('GYo="mihrab.tab.",$Yo="mihrab.tabWindow",', '$Yo="mihrab.tabWindow",'),
         "hidden": ('this._register(G(b.document,"visibilitychange",()=>{b.document.visibilityState==="hidden"&&this.backupNow()}))',

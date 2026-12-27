@@ -16,6 +16,7 @@ _SNAP = "tests/apply/snapshot/"
 _ENTRY = "src/vs/workbench/workbench.web.main.ts"
 _MAIN = "src/vs/workbench/browser/web.main.ts"
 _TRACKER = "src/vs/workbench/services/workingCopy/browser/workingCopyBackupTracker.ts"
+_HOST = "src/vs/workbench/services/host/browser/browserHostService.ts"
 _NEW = {n: "src/vs/workbench/browser/" + n for n in ("mihrabTabWindow.ts", "mihrabTabRecovery.ts")}
 # كلُّه لا بعضُه: سطرٌ مقلوبٌ فيه يُبقي الشكلَ ولا ينسخ شيئًا
 _BACKUP_NOW = """	private backupNow(): void {
@@ -45,6 +46,8 @@ _EDITS = {
         (r"(?<=return userDataProfilesService\.getProfileForWorkspace\(workspace\))\n\t+\?\? \(isTabId\(workspace\.id\) \? "
          r"userDataProfilesService\.getProfileForWorkspace\(UNKNOWN_EMPTY_WINDOW_WORKSPACE\) : undefined\)\n\t+\?\?(?= userDataProfilesService\.defaultProfile;)",
          " ??", "العلامةُ الجديدة تعود إلى الملفّ الشخصيّ الافتراضيّ"))),
+    _HOST: ("if (newWindowProfile && !newWindowProfile.isDefault) {", (
+        (r"if \(newWindowProfile\) \{ // mihrab-web-tabs: .*", "if (newWindowProfile && !newWindowProfile.isDefault) {", "نافذةٌ جديدةٌ بالملفّ الافتراضيّ تُفتح بملفّ العلامة الأولى"),)),
     _TRACKER: ("workingCopyEditorService, editorService);", (
         (r"import \{ addDisposableListener \} from '.*/dom\.js'; // mihrab-web-tabs\nimport \{ mainWindow \} from '.*/window\.js';\nimport \{ CancellationToken \} from '.*/cancellation\.js';\n",
          "", "لا يستورد ما يستعمله"),

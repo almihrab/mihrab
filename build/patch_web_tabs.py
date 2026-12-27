@@ -21,6 +21,8 @@
 - ‏`web.main.ts`: يحجز المعرّفَ قبل أن يُنشأ أيُّ تخزين. والعلامةُ الجديدة تأخذ الملفَّ الشخصيّ للأولى: ربطُه في المنبع بالمعرّف.
 - ‏`workingCopyBackupTracker.ts` (المتصفّح): ينسخ ما لم يُنسَخ حين تُخفى الصفحة. النسخُ يتأخّر ثانيةً بعد الكتابة، والهاتفُ قد
   يُنهي الصفحةَ المخفيّةَ بلا إنذار.
+- ‏`browserHostService.ts`: يمرّر الملفَّ الشخصيَّ المطلوبَ لنافذةٍ جديدة ولو كان الافتراضيّ. المنبعُ يُسقطه، فترث النافذةُ ملفَّ
+  العلامة الأولى [T442].
 - ‏`workbench.web.main.ts`: يستورد الاسترجاعَ، في نسخة المتصفّح وحدَها.
 
 idempotent عبر الوسم mihrab-web-tabs. كتابة ذرّيّة، وسلامةُ CRLF.
@@ -53,6 +55,8 @@ _PROFILE = "return userDataProfilesService.getProfileForWorkspace(workspace) ?? 
 _TRACKER_IMPORT = "import { IEditorService } from '../../editor/common/editorService.js';\n"
 _TRACKER_SUPER = "workingCopyEditorService, editorService);\n\t}\n"
 
+_NEW_WINDOW_PROFILE = "if (newWindowProfile && !newWindowProfile.isDefault) {"
+
 FILES = [
     (
         "src/vs/workbench/workbench.web.main.ts",
@@ -73,6 +77,11 @@ FILES = [
                 1,
             ),
         ],
+    ),
+    (
+        "src/vs/workbench/services/host/browser/browserHostService.ts",
+        MARK,
+        [(_NEW_WINDOW_PROFILE, "if (newWindowProfile) { // " + MARK + ": والافتراضيُّ أيضًا، وإلّا وُرث ملفُّ العلامة الأولى", 1)],
     ),
     (
         "src/vs/workbench/services/workingCopy/browser/workingCopyBackupTracker.ts",

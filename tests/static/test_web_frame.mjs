@@ -3,7 +3,7 @@
 // منعُ الإطار سلوكٌ لا نصّ: سطرٌ مقلوبٌ أو إظهارٌ قبل الفحص أو `boot.js` يتجاهل العلَم يمرّ على كلّ
 // قراءةٍ للشيفرة ويبقى المحرِّرُ قابلًا للتأطير. فيُنفَّذ الملفّان في `vm` على نافذةٍ عليا وعلى إطارٍ
 // وعلى إطارٍ يرمي عند سؤال `top`، ويُقاس ما يراه الزائر: الصنفُ المخفي، والرسالةُ والرابط، وغيابُ
-// آلة الحالة، واستيرادُ الحزمة. وما في index.html (الصنفُ وقاعدتُه و`<noscript>`) يُقرأ نصًّا.
+// آلة الحالة، واستيرادُ الحزمة. ومعه «نافذة جديدة» من ‏`boot.js` نفسِه [T442]. وما في index.html (الصنفُ وقاعدتُه و`<noscript>`) يُقرأ نصًّا.
 //
 //     node tests/static/test_web_frame.mjs
 import { readFileSync, statSync } from "node:fs";
@@ -19,7 +19,7 @@ const BOOT = readFileSync(join(WEB, "boot.js"), "utf8");
 const HTML = readFileSync(join(WEB, "index.html"), "utf8");
 
 let ran = 0, bad = 0;
-const TOTAL = 23;
+const TOTAL = 34;
 function report(ok, msg) {
   ran++;
   if (!ok) bad++;
@@ -130,8 +130,8 @@ for (const top of ["self", "other"]) {
 }
 
 // ── ٤) ‏boot.js يستورد الحزمةَ على `false` صريحٍ وحده ──
-async function runBoot(flag) {
-  let imports = 0;
+async function runBoot(flag, over = {}) {
+  let imports = 0, options;
   const g = {
     console: { error() {} },
     URL,
@@ -141,14 +141,15 @@ async function runBoot(flag) {
     document: { baseURI: "https://app.example.test/", body: {}, querySelector() { return null; } },
     MutationObserver: class { observe() {} disconnect() {} },
     localStorage: { getItem() { return null; }, setItem() {} },
-    __imp: async () => { imports++; return { create() {} }; },
+    __imp: async () => { imports++; return { create(_, o) { options = o; } }; },
+    ...over,
   };
   if (flag === undefined) delete g.__mihrabFramed;
   const src = BOOT.replace("await import(", "await __imp(");
   if (src === BOOT) throw new Error("لا `await import(` في boot.js — الاختبارُ لا يرى الاستيراد");
   vm.runInNewContext(`(async () => {\n${src}\n})().catch((e) => { globalThis.__err = e; });`, g, { filename: "boot.js" });
   for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r));
-  return { imports, err: g.__err };
+  return { imports, err: g.__err, options };
 }
 for (const [flag, want, what] of [[false, 1, "`false` (نافذةٌ عليا)"], [true, 0, "`true` (إطار)"],
                                   [undefined, 0, "غائب (لم يُنفَّذ boot-early.js)"]]) {
@@ -157,7 +158,37 @@ for (const [flag, want, what] of [[false, 1, "`false` (نافذةٌ عليا)"],
     `boot.js والعلَمُ ${what} ⇒ ${want ? "يستورد الحزمة" : "لا يستورد"} (${r.imports}${r.err ? "، " + r.err.message : ""})`);
 }
 
-// ── ٥) ‏index.html: لا رسمَ قبل القرار، ولا صمتَ بلا جافاسكربت ──
+// ── ٥) «نافذة جديدة» و«إغلاق المجلّد» [T442] ──
+{
+  class Store { constructor(o = {}) { this.m = { ...o }; } getItem(k) { return this.m[k] ?? null; } setItem(k, v) { this.m[k] = String(v); } removeItem(k) { delete this.m[k]; } }
+  const opened = [], tab = (session, over = {}) => {
+    const shared = new Store();
+    const calls = { reload: 0 };
+    const location = { origin: "https://app.example.test", pathname: "/web/", href: "https://app.example.test/web/?payload=x#z", reload() { calls.reload++; } };
+    return runBoot(false, { location, sessionStorage: session, localStorage: shared, window: { open(url, target, features) { opened.push({ url, target, features, session: new Store(session.m) }); return over.blocked ? null : {}; } } })
+      .then((r) => ({ ...r, session, shared, calls, open: r.options.workspaceProvider.open, payload: r.options.workspaceProvider.payload }));
+  };
+  const mine = () => new Store({ "mihrab.tabWindow": "empty-window" });
+  const A = await tab(mine());
+  report(A.payload === undefined && A.shared.m["mihrab.tabWindow.back.empty-window"] > 0, "علامةٌ أُعيد تحميلُها ⇒ بلا طلب، وتقول إنّها عائدة");
+  report(await A.open(undefined, { payload: [["profile", "عمل"]] }) === true && opened.length === 1 && opened[0].target === "_blank"
+    && opened[0].url === "https://app.example.test/web/", `«نافذة جديدة» ⇒ علامةٌ على الصفحة نفسِها بلا استعلامها (${opened[0]?.url})`);
+  report(!/noopener|noreferrer/.test(opened[0]?.features ?? ""), "وبلا `noopener`: معه لا يصلها ما طُلب، ويبدو المتصفّحُ مانعًا");
+  report(!("mihrab.newWindow" in A.session.m) && A.session.m["mihrab.tabWindow"] === "empty-window", "والعلامةُ الأولى بلا أثرٍ للطلب، ومعرّفُها باقٍ");
+  const B = await tab(opened[0].session);
+  report(JSON.stringify(B.payload) === '[["profile","عمل"]]', `والجديدةُ يصلها ما طُلب معها (${JSON.stringify(B.payload)})`);
+  report(Object.keys(B.session.m).length === 0 && Object.keys(B.shared.m).length === 0, "ولا تحمل معرّفَ صاحبتها، ولا الطلبَ إن أُعيد تحميلُها");
+  const C = await tab(mine(), { blocked: true });
+  report(await C.open(undefined, undefined) === false && !("mihrab.newWindow" in C.session.m), "متصفّحٌ يمنع العلامات ⇒ `false`، فيظهر حوارُ المنبع");
+  const n = opened.length;
+  report(await A.open({ folderUri: {} }, {}) === false && opened.length === n && A.calls.reload === 0, "مجلّدٌ في علامةٍ أخرى ⇒ `false`: لا تُفتح علامةٌ بلا مجلّدها");
+  report(await A.open({ folderUri: {} }, { reuse: true }) === false && A.calls.reload === 0, "مجلّدٌ في العلامة نفسِها ⇒ `false`: لا تُعاد الصفحةُ بلا مجلّدها");
+  report(await A.open(undefined, { reuse: true }) === true && A.calls.reload === 1 && opened.length === n, "«إغلاق المجلّد» ⇒ إعادةُ تحميلٍ، لا علامةٌ ثانية");
+  const D = await tab(new Store({ "mihrab.newWindow": "{" }));
+  report(D.imports === 1 && !D.err && D.payload === undefined, "طلبٌ تالفٌ لا يوقف الإقلاع");
+}
+
+// ── ٦) ‏index.html: لا رسمَ قبل القرار، ولا صمتَ بلا جافاسكربت ──
 const code = HTML.replace(/<!--[\s\S]*?-->/g, "");
 const head = code.slice(0, code.indexOf("</head>"));
 report(/<html\b[^>]*\bclass="[^"]*\bmihrab-pending\b/.test(code), "‏<html> يبدأ بالصنف `mihrab-pending`");

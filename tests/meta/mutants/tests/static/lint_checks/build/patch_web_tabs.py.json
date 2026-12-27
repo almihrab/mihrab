@@ -1,5 +1,15 @@
 [
   {
+    "id": "t442-default-dropped",
+    "guardFile": "tests/static/lint_checks/build/patch_web_tabs.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_web_tabs",
+    "file": "build/patch_web_tabs.py",
+    "old": "\"if (newWindowProfile) { // \"",
+    "new": "\"if (newWindowProfile && !newWindowProfile.isDefault) { // \"",
+    "expect": "بملفّ العلامة الأولى",
+    "why": "[T442] من اختار الملفَّ الافتراضيَّ تُفتح له نافذةٌ بغيره."
+  },
+  {
     "id": "t658-backup-inverted",
     "guardFile": "tests/static/lint_checks/build/patch_web_tabs.py",
     "guard": "python tests/static/lint_patchers.py --module build.patch_web_tabs",
