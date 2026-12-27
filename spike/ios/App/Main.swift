@@ -33,6 +33,17 @@ enum Log {
     return end
 }
 
+/// هل توقف الجهاز كله؟ نبضة أصلية لا علاقة لها بالصفحة: إن تأخرت هي أيضًا فالتوقف ليس من الورشة. للفحص وحده.
+enum Pulse {
+    private static let timer = DispatchSource.makeTimerSource(queue: DispatchQueue(label: "pulse"))
+    static func start() {
+        var last = DispatchTime.now()
+        timer.schedule(deadline: .now() + 0.25, repeating: 0.25)
+        timer.setEventHandler { let now = DispatchTime.now(), gap = Int((now.uptimeNanoseconds - last.uptimeNanoseconds) / 1_000_000); last = now; if gap > 1000 { Log.line("device paused \(gap) ms") } }
+        timer.resume()
+    }
+}
+
 @main final class AppDelegate: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
     func application(_ a: UIApplication, didFinishLaunchingWithOptions o: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
@@ -53,6 +64,7 @@ final class EditorController: UIViewController, WKNavigationDelegate, WKScriptMe
         view.backgroundColor = UIColor(red: 0.05, green: 0.09, blue: 0.11, alpha: 1)
         try? FileManager.default.removeItem(at: Export.place) // تنزيل انقطع في تشغيل سابق
         Log.line("start iOS \(UIDevice.current.systemVersion)")
+        if !stage.isEmpty { Pulse.start() }
         let c = WKWebViewConfiguration()
         // الورشة تعرف سفاري من هذا الاسم، وتشغل به معالجات خاصة به
         c.applicationNameForUserAgent = "Version/\(ProcessInfo.processInfo.operatingSystemVersion.majorVersion).0 Mobile/15E148 Safari/604.1"

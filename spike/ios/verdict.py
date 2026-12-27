@@ -46,7 +46,9 @@ for i, (st, ms, t) in enumerate(lines):
         # وقفة قصيرة عقب ظهور النافذة معروفة (قيست في كل الجولات: حتى 9 ثوان بعدها، وتزول في 5). غيرها عيب، وكذلك ما لا يزول
         seen = [int(m) for s, m, w in lines[:i] if s == st and w.startswith("WORKBENCH")]; after = [(int(m), w) for s, m, w in lines[i + 1:] if s == st]
         back = next((m for m, w in after if "is responsive" in w), None); end = back if back is not None else max([m for m, _ in after], default=int(ms))
-        if i not in covered and int(ms) > (seen[-1] + 10000 if seen else 30000) or end - int(ms) > 10000: bad.append(f"{st}: extensions stopped responding at {ms} ms, " + (f"back after {back - int(ms)} ms" if back is not None else "and did not come back"))
+        held = any(s == st and w.startswith("device paused") and int(ms) - 8000 < int(m) < int(ms) + 2000 for s, m, w in lines)  # نبضة التطبيق الأصلية توقفت معها
+        if held: print(f"NOTE {st}: the whole device paused near {ms} ms, and the extensions with it")
+        if i not in covered and not held and int(ms) > (seen[-1] + 10000 if seen else 30000) or end - int(ms) > 10000: bad.append(f"{st}: extensions stopped responding at {ms} ms, " + (f"back after {back - int(ms)} ms" if back is not None else "and did not come back"))
 # كل مرحلة إطلاق واحد: أكثر من واحد يعني سجل جولة سابقة أو إعادة خفية
 for s in {st for st, _, _ in lines}:
     n = sum(1 for st, _, t in lines if st == s and t.startswith("start iOS"))
@@ -73,6 +75,9 @@ if not device:
     if not (said("slow", "picker: no answer in 2 s, shown anyway") and said("slow", "picked مشروع-خارجي")): bad.append("slow: a service that does not answer must not hold the picker")
     if not (said("busy", "folder alert shown kind=other name=مشروع-خارجي") and has("busy", "source=bookmark scoped=true")): bad.append("busy: the retry button must open the folder")
     if not (said("hang", "bookmark: no answer in 10 s") and said("hang", "folder alert shown kind=other name=مشروع-خارجي") and has("hang", "source=bookmark scoped=true") and order("hang", "late folder released scoped=true", "PASS folder works after the late answer")): bad.append("hang: a folder that does not answer needs its message, a retry that opens it, and the late answer let go")
+    # محاكي iOS 18 يحيط الاسم العربي بعلامات اتجاه عند الحفظ. الاسم الذي نعطيه بلا علامات (السطر export shown)، وiOS 26 لا يفعل ذلك
+    if any(s == "links" and re.search("exported.*[\u200e\u200f\u2066-\u2069]", t) for s, _, t in lines):
+        print("NOTE links: Apple's save window put direction marks in the name"); lines = [(s, m, re.sub("[\u200e\u200f\u2066-\u2069]", "", t) if s == "links" and t.startswith("exported") else t) for s, m, t in lines]
     if not order("links", "external opened=true https example.com", "export shown مثال.js bytes=", "exported مثال") or not said("links", "navigation refused https example.com"): bad.append("links: a link must open in the browser, a download must ask where to save, and the window must not leave the workbench")
     if any(s != "links" and t.startswith(("navigation refused", "download refused", "external")) for s, _, t in lines): bad.append("a navigation or link that no test asked for: " + next(f"{s}: {t}" for s, _, t in lines if s != "links" and t.startswith(("navigation refused", "download refused", "external"))))
     if not order("late", "picked folder: no answer in 20 s", "folder alert shown kind=late name=مشروع-خارجي", "late picker answer ignored", "picked مشروع-خارجي") or sum(s == "late" and t.startswith("picked مشروع-خارجي") for s, _, t in lines) != 1: bad.append("late: a picked folder that comes too late needs its message, must not open by itself, and can be picked again")

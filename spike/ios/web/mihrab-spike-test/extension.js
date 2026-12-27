@@ -119,7 +119,8 @@ async function run(port) {
     const d = await vscode.workspace.openTextDocument({ content: "" }); await vscode.window.showTextDocument(d);
     const s = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 1e6); s.text = "TYPE-NOW"; s.show();
     const want = stage === "wide" ? "س" : "سلام بك"; let last = "", same = 0;
-    for (let i = 0; i < 170 && same < 8; i++) { await sleep(500); const t = d.getText(); same = t && t === last ? same + 1 : 0; last = t; }
+    // ينتظر النص المطلوب كاملا ثم ثباته. نص آخر لا ينهي الانتظار: قد يتأخر حرف على جهاز بطيء
+    for (let i = 0; i < 170 && !(last === want && same >= 6); i++) { await sleep(500); const t = d.getText(); same = t && t === last ? same + 1 : 0; last = t; }
     s.dispose(); need(last === want, "got " + JSON.stringify(last)); return last; }, 90000);
   done();
 }
