@@ -7,10 +7,12 @@
  * `dl/releases.json` الذي يخدمه الموقع، تحت وكلاءِ مستخدمٍ لكلّ نظام، وتُجمَع كلُّ `href` كتبها.
  *
  *   node tests/docs/dl_sandbox.js <site.js> <download/index.html> <dl/releases.json>
- *   ⇒ JSON: { "runs": N, "hrefs": ["…", …], "notes": [{label, href, text}, …], "errors": ["…", …] }
+ *   ⇒ JSON: { "runs": N, "hrefs": […], "notes": [{label, href, text}, …], "visits": {…}, "errors": […] }
  *
- * و`notes` [TAR-01]: كلُّ رابطِ `dl-note` رسمه السكربتُ في خليّة ملفٍّ (‏`td.file`) مع اسم صفّه، فيُقاس ما يراه
- * الزائرُ بعد إعادة رسم الجدول لا نصُّ السكربت.
+ * و`notes` [TAR-01]: كلُّ رابطِ `dl-note` رسمه السكربتُ في خليّة ملفٍّ (‏`file`) مع اسم صفّه، فيُقاس ما يراه
+ * الزائرُ بعد إعادة رسم القائمة لا نصُّ السكربت.
+ * و`visits` [DSN-05]: لكلّ زائرٍ البطاقةُ الظاهرةُ بنصوصها وروابطها، والمطويّاتُ المفتوحة، وسطورُ القائمة كلُّها،
+ * وما كُتب في الحافظة حين نُقر أوّلُ زرّ بصمة، وما يقوله الزرُّ إن مُنعت الحافظة، وهل يفتح الرابطُ مطويّتَه والصفحةُ مفتوحة.
  *
  * وصفحةٌ مزيّفةٌ صغيرة بلا اعتماديّات: ما يلمسه مسارُ التنزيل في السكربت وحده.
  */
@@ -28,46 +30,82 @@ function island(id) {
 	return m ? m[1] : null;
 }
 
-const UAS = [
-	'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36',
-	'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 Version/17 Safari/605.1.15',
-	'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/120 Safari/537.36',
-];
+const WIN = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36';
+const MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 Version/17 Safari/605.1.15';
+// ‏`arch` ما يقوله userAgentData (كروم)، وبدونه لا يقول المتصفّحُ شيئًا (سفاري وفايرفوكس). و`deny` حافظةٌ ممنوعة،
+// و`insecure` صفحةٌ بلا HTTPS فلا
+// حافظةَ أصلًا، و`hash` عنوانٌ فيه رابطُ مطويّة، و`without` أصلٌ غائبٌ عن الإصدار، و`sizeless` أصولٌ بلا حجم.
+const VISITS = {
+	windows: { ua: WIN },
+	'windows-arm64': { ua: WIN, arch: 'arm' },
+	mac: { ua: MAC, hash: '#first-run-linux' },
+	'mac-intel': { ua: MAC, arch: 'x86' },
+	linux: { ua: 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/120 Safari/537.36', deny: true },
+	'linux-arm64': { ua: 'Mozilla/5.0 (X11; Linux aarch64) AppleWebKit/537.36 Chrome/120 Safari/537.36' },
+	android: { ua: 'Mozilla/5.0 (Linux; Android 16; Pixel 8) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36' },
+	ios: { ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1' },
+	'no-rpm-asset': { ua: 'Mozilla/5.0 (X11; Linux x86_64) Gecko/20100101 Firefox/140.0', without: 'linux-x64-rpm', insecure: true },
+	'no-arm64-asset': { ua: WIN, without: 'win-arm64-setup', sizeless: true },
+	'no-intel-asset': { ua: MAC, arch: 'x86', without: 'mac-x64' },
+};
 
-async function run(ua, all, notes) {
+async function run(v, all, notes) {
 	const made = [];
 	function el(tag) {
 		const n = {
-			tagName: tag, attrs: {}, children: [], hidden: false, className: '', href: undefined,
+			tagName: tag, attrs: {}, children: [], on: {}, hidden: false, className: '', href: undefined,
 			_text: '',
 			setAttribute(k, v) { this.attrs[k] = String(v); if (k === 'href') { this.href = String(v); } },
 			getAttribute(k) { return k in this.attrs ? this.attrs[k] : null; },
 			appendChild(c) { this.children.push(c); return c; },
-			addEventListener() {},
+			addEventListener(t, f) { this.on[t] = f; },
+			scrollIntoView() { this.scrolled = true; },
 		};
 		Object.defineProperty(n, 'textContent', {
-			get() { return this._text; },
-			set(v) { this._text = String(v); if (v === '') { this.children = []; } },
+			get() { return this._text + this.children.map((c) => c.textContent).join(''); },
+			set(t) { this._text = String(t); this.children = []; },
 		});
 		made.push(n);
 		return n;
 	}
 	const q = {};
 	const QUERY = ['[data-dl-primary]', '[data-dl-meta]', '[data-dl-pick]', '[data-dl-table]', '[data-dl-empty]',
-		'[data-dl-wrap]', '[data-dl-version]', '[data-dl-primary],[data-dl-table]'];
+		'[data-dl-wrap]', '[data-dl-version]', '[data-dl-primary],[data-dl-table]',
+		'[data-dl-phone]', '[data-dl-android]', '[data-dl-ios]'];
+	const folds = {};
+	// كلُّ عنصرٍ يبدأ كما في الصفحة، ظاهرًا أو `hidden`: ما لا يلمسه السكربتُ يبقى على حاله، ويُقرأ كذلك.
+	for (const sel of QUERY) {
+		q[sel] = el('query');
+		q[sel].hidden = sel.indexOf(',') < 0 && new RegExp('<[^>]* ' + sel.slice(1, -1) + '(?: [^>]*)? hidden[ >]').test(page);
+	}
+	// المستمعان على الصفحة والنافذة، والمؤقّتاتُ: تُستدعى أدناه بعد قراءة ما قبلها.
+	const heard = {};
+	let timers = [];
+	const ring = () => { const due = timers; timers = []; due.forEach((f) => f()); };
 	const document = {
 		body: { getAttribute: (k) => (k === 'data-base' ? '..' : null) },
-		getElementById(id) { const t = island(id); return t == null ? null : { textContent: t }; },
+		getElementById(id) {
+			const t = island(id);
+			if (t != null) { return { textContent: drop(t, v) }; }
+			if (page.indexOf('<details class="dl-os" id="' + id + '">') < 0) { return null; }
+			return folds[id] || (folds[id] = Object.assign(el('query'), { tagName: 'DETAILS', open: false }));
+		},
+		addEventListener(t, f) { heard[t] = f; },
 		querySelector(sel) {
-			if (QUERY.indexOf(sel) < 0) { return null; }
-			return q[sel] || (q[sel] = el('query'));
+			return q[sel] || null;
 		},
 		createElement: el,
 		createTextNode: (t) => ({ nodeType: 3, textContent: String(t) }),
 	};
+	const written = [];
+	const clipboard = { writeText: (t) => (v.deny ? Promise.reject(new Error('ممنوع')) : (written.push(t), Promise.resolve())) };
+	const selected = [];
 	const ctx = {
-		document, navigator: { userAgent: ua, maxTouchPoints: 0 },
-		fetch: () => Promise.resolve({ ok: true, json: () => Promise.resolve(live) }),
+		document, navigator: { userAgent: v.ua, maxTouchPoints: 0, clipboard: v.insecure ? undefined : clipboard,
+			userAgentData: v.arch && { getHighEntropyValues: () => Promise.resolve({ architecture: v.arch, bitness: '64' }) } },
+		location: { hash: v.hash || '' }, addEventListener(t, f) { heard[t] = f; }, setTimeout(f) { timers.push(f); },
+		getSelection: () => ({ selectAllChildren: (n) => selected.push(n.textContent) }),
+		fetch: () => Promise.resolve({ ok: true, json: () => Promise.resolve(JSON.parse(drop(JSON.stringify(live), v))) }),
 		Promise, Array, Object, String, Number, JSON, Math, Date, RegExp, Intl, isNaN, parseInt, parseFloat,
 	};
 	ctx.window = ctx;
@@ -85,18 +123,66 @@ async function run(ua, all, notes) {
 			}
 		}
 	}
+	const attached = (n) => [n].concat(...(n.children || []).map(attached));
+	const list = attached(q['[data-dl-table]']);
+	const btns = list.filter((n) => n.className === 'copy-sha');
+	const btn = btns[0];
+	const out = { copy: null };
+	if (btn) {
+		// والمنعُ في سطرين: الثاني ثمّ الأوّل، فلا تبقى رسالةٌ عند بصمةٍ لم تعد المحدَّدة.
+		for (const b of v.deny ? [btns[1], btn] : [btn]) {
+			try { b.on.click(); } catch (e) { /* زرٌّ يرمي يسكت: لا رسالةَ أدناه */ }
+			for (let i = 0; i < 3; i++) { await new Promise((r) => setImmediate(r)); }
+		}
+		const box = list.find((n) => (n.children || []).indexOf(btn) >= 0);
+		out.copy = { label: btn.attrs['aria-label'], text: btn.textContent, written, selected, box: box.className,
+			say: list.filter((n) => n.attrs && n.attrs.role === 'status' && n.textContent).map((n) => [n.className, n.textContent]) };
+		ring();
+		out.copy.later = btn.textContent;
+	}
+	const pick = q['[data-dl-pick]'];
+	out.pick = pick.hidden ? null : attached(pick).filter((n) => /^(h2|p|a)$/.test(n.tagName)).map((n) => (n.href ? [n.textContent, n.href] : [n.textContent]));
+	out.phone = q['[data-dl-phone]'].hidden ? null : [q['[data-dl-android]'].hidden, q['[data-dl-ios]'].hidden];
+	out.open = Object.keys(folds).filter((id) => folds[id].open).sort();
+	out.scrolled = Object.keys(folds).filter((id) => folds[id].scrolled);
+	// والصفحةُ مفتوحة: رابطٌ إلى مطويّة لينكس، ثمّ تُغلق ويُنقر الرابطُ نفسُه ثانيةً (لا يتغيّر العنوانُ فلا hashchange).
+	const linux = document.getElementById('first-run-linux');
+	out.follow = [];
+	if (linux) {
+		linux.open = false;
+		ctx.location.hash = '#first-run-linux';
+		if (heard.hashchange) { heard.hashchange(); }
+		out.follow.push(linux.open);
+		linux.open = false;
+		if (heard.click) { heard.click({ target: { closest: () => ({ hash: '#first-run-linux' }) } }); }
+		ring();
+		out.follow.push(linux.open);
+	}
+	out.version = q['[data-dl-version]'].textContent;
+	// سطورُ القائمة كما يقرؤها الحارسُ من المخبوز: نصُّ كلّ عنصرٍ مرئيٍّ وروابطُه وأسماؤها، بلا الزرّ وحالته.
+	out.list = list.filter((n) => /^(h3|b|span|bdi|code|a)$/.test(n.tagName) && !n.attrs.role)
+		.map((n) => [n.tagName, n.textContent, n.href || '', n.attrs['aria-label'] || '']);
+	return out;
+}
+
+/** المانيفستُ كما يراه الزائر (نصًّا بنصّ): بلا أصلٍ لم يُبنَ، أو بلا أحجام. */
+function drop(text, v) {
+	const m = JSON.parse(text);
+	if (m.assets) { m.assets = m.assets.filter((a) => a.id !== v.without).map((a) => (v.sizeless ? Object.assign(a, { size: undefined }) : a)); }
+	return JSON.stringify(m);
 }
 
 (async function main() {
 	const hrefs = new Set();
 	const notes = new Set();
 	const errors = [];
+	const visits = {};
 	let runs = 0;
 	if (island('baked-releases') == null || island('site-platforms') == null) {
 		errors.push('جزيرةُ JSON غائبةٌ عن download/index.html (‏baked-releases أو site-platforms)');
 	}
-	for (const ua of UAS) {
-		try { await run(ua, hrefs, notes); runs++; } catch (e) { errors.push(String(e && e.stack || e).slice(0, 300)); }
+	for (const name of Object.keys(VISITS)) {
+		try { visits[name] = await run(VISITS[name], hrefs, notes); runs++; } catch (e) { errors.push(String(e && e.stack || e).slice(0, 300)); }
 	}
-	process.stdout.write(JSON.stringify({ runs, hrefs: Array.from(hrefs).sort(), notes: Array.from(notes).sort().map((j) => JSON.parse(j)), errors }));
+	process.stdout.write(JSON.stringify({ runs, hrefs: Array.from(hrefs).sort(), notes: Array.from(notes).sort().map((j) => JSON.parse(j)), visits, errors }));
 }());

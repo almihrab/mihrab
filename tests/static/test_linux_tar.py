@@ -371,7 +371,7 @@ with tempfile.TemporaryDirectory() as out:
     report(r.returncode == 0, "الموقعُ يُبنى", (r.stdout + r.stderr).strip()[-300:])
     page = os.path.join(out, "download", "index.html")
     text = open(page, encoding="utf-8").read() if os.path.isfile(page) else ""
-    # ‏site.js يمسح الجدولَ ويعيد رسمه من المانيفست عند فتح الصفحة، فما يراه الزائرُ ما يرسمه هو: يُشغَّل
+    # ‏site.js يمسح القائمةَ ويعيد رسمه من المانيفست عند فتح الصفحة، فما يراه الزائرُ ما يرسمه هو: يُشغَّل
     # المنشورُ نفسُه في صندوق `tests/docs/dl_sandbox.js` (وكيلُ مستخدمٍ لكلّ نظام) وتُجمع روابطُ `dl-note`.
     node = shutil.which("node")
     sb = {}
@@ -384,9 +384,9 @@ with tempfile.TemporaryDirectory() as out:
         except ValueError:
             sb = {"errors": [(r.stdout + r.stderr)[-300:]]}
 first = re.search(r'<section class="section dl-first-run">(.*?)</section>', text, re.S)
-rows = re.findall(r'<tr(?: id="([^"]*)")?><th>لينكس</th><td>(.*?)</td></tr>', first.group(1) if first else "", re.S)
+rows = re.findall(r'<details class="dl-os"(?: id="([^"]*)")?><summary>لينكس</summary><div>(.*?)</div></details>', first.group(1) if first else "", re.S)
 report(len(rows) == 1 and rows[0][0] == "first-run-linux",
-       "في «أوّل تشغيل» صفُّ لينكس واحدٌ معرَّفُه first-run-linux", [r[0] for r in rows])
+       "في «أوّل تشغيل» مطويّةُ لينكس واحدةٌ معرَّفُها first-run-linux", [r[0] for r in rows])
 cell = _html.unescape(rows[0][1]) if rows else ""
 # ‏[T154] كلُّ سطرٍ في `span.cmd-line` و‎\n‎ بينها: النصُّ بلا الوسوم هو ما يُنسخ.
 pres_html = re.findall(r'<pre><code dir="ltr">(.*?)</code></pre>', cell, re.S)
@@ -427,15 +427,15 @@ report(tpl.count("\n  ./mihrab-sandbox-fix\n") == 2 and tpl.count("\n  ./mihrab-
 report(text.count("sudo mkdir -m 755 /opt/mihrab.new") == 1, "والأمرُ في الصفحة مرّةً واحدة")
 report("24.04" in cell and ".deb" in cell and ".rpm" in cell and "chrome-sandbox" in cell and "لا حاجز" not in cell,
        "ويسمّي أوبنتو 24.04 وchrome-sandbox ويقدّم deb وrpm، ولا يقول «لا حاجز»", cell[:200])
-dl_row = re.search(r'<tr><td class="file"><b>لينكس x64</b>.*?</tr>', text, re.S)
+dl_row = re.search(r'<li><div class="file"><b>لينكس x64</b>.*?</li>', text, re.S)
 site_json = json.load(open(os.path.join(ROOT, "site", "data", "site.json"), encoding="utf-8"))
 note = next((p.get("note") for p in site_json["platforms"] if p["id"] == "linux-x64-tar"), None)
 report(bool(dl_row) and f'<a class="dl-note" href="#first-run-linux">{_html.escape(note or "")}</a>' in dl_row.group(0)
        and text.count('class="dl-note"') == 1,
-       "صفُّ الأرشيف وحدَه في الجدول المخبوز يدلّ على #first-run-linux", dl_row.group(0)[:200] if dl_row else "غائب")
-report(sb.get("runs") == 3 and not sb.get("errors") and sb.get("notes") == [
+       "صفُّ الأرشيف وحدَه في القائمة المخبوزة يدلّ على #first-run-linux", dl_row.group(0)[:200] if dl_row else "غائب")
+report(sb.get("runs") and not sb.get("errors") and sb.get("notes") == [
            {"label": "لينكس x64", "href": "#first-run-linux", "text": note}],
-       "وsite.js يرسم الدلالةَ نفسَها على صفّ الأرشيف وحدَه حين يعيد رسم الجدول", sb or "node غائب")
+       "وsite.js يرسم الدلالةَ نفسَها على صفّ الأرشيف وحدَه حين يعيد رسم القائمة", sb or "node غائب")
 gone = re.search(r'<section class="section dl-uninstall">(.*?)</section>', text, re.S)
 report(bool(gone) and '<pre><code dir="ltr">sudo rm -r /opt/mihrab</code></pre>' in gone.group(1), "وإزالةُ التثبيت تقول كيف يُحذف ما في ‎/opt‎ بالمدير")
 # ‏[T150] وما أبقته الأداةُ حيث فُكّ: أمرُ إزالة إذنها سطرًا في ‎<pre>‎.

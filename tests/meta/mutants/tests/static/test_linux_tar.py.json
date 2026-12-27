@@ -544,7 +544,7 @@
     "guardFile": "tests/static/test_linux_tar.py",
     "guard": "python tests/static/test_linux_tar.py",
     "file": "site/assets/site.js",
-    "old": "\t\t\t\ttd1.appendChild(note);\n",
+    "old": "\t\t\t\tfile.appendChild(note);\n",
     "new": "",
     "expect": "يرسم الدلالةَ نفسَها",
     "why": "[TAR-01] الرابطُ يُصنع ولا يُلحق بالصفّ: يختفي بعد إعادة الرسم."
@@ -714,10 +714,10 @@
     "guardFile": "tests/static/test_linux_tar.py",
     "guard": "python tests/static/test_linux_tar.py",
     "file": "site/sitegen/pages.py",
-    "old": "          '<tr id=\"first-run-linux\"><th>لينكس</th>",
-    "new": "          '<tr><th>لينكس</th><td>لا حاجز.</td></tr>'\n          '<tr id=\"first-run-linux\"><th>لينكس</th>",
-    "expect": "صفُّ لينكس واحدٌ",
-    "why": "[TAR-01] صفٌّ قديمٌ يبقى بجانب الجديد بعد دمجٍ سيّئ: الصفحةُ تقول الشيءَ ونقيضَه."
+    "old": "          '<details class=\"dl-os\" id=\"first-run-linux\"><summary>لينكس</summary>",
+    "new": "          '<details class=\"dl-os\"><summary>لينكس</summary><div>لا حاجز.</div></details>'\n          '<details class=\"dl-os\" id=\"first-run-linux\"><summary>لينكس</summary>",
+    "expect": "مطويّةُ لينكس واحدةٌ",
+    "why": "[TAR-01] مطويّةٌ قديمةٌ تبقى بجانب الجديدة بعد دمجٍ سيّئ: الصفحةُ تقول الشيءَ ونقيضَه."
   },
   {
     "id": "tar01-page-semicolon",

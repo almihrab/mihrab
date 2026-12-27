@@ -58,7 +58,7 @@
       "body": "كيف يُبنى محراب: المنبعُ المثبَّت والرُّقَعُ والامتداداتُ والفحوص."
     }
   ],
-  "_comment_platforms": "الترتيبُ ترتيبُ الظهور في جدول التنزيل. `match` أنماطُ اسم الملفّ في المانيفست، و`detect` قواعدُ التخمين في المتصفّح (site.js).",
+  "_comment_platforms": "الترتيبُ ترتيبُ الظهور في قائمة التنزيل، وأوّلُ منصّةٍ توافق النظامَ والمعماريّةَ هي ملفُّ البطاقة. وحقولُ كلّ منصّةٍ في site/dev/deploy.md، «أضف منصة».",
   "platforms": [
     {
       "id": "win-x64-setup",
@@ -66,7 +66,12 @@
       "arch": "x64",
       "label": "ويندوز 10/11",
       "kind": "مثبِّت",
-      "ext": "exe"
+      "ext": "exe",
+      "name": "ويندوز 10 و11",
+      "act": "نزِّل المثبِّت",
+      "say": "مثبِّتٌ لأجهزة x64، وهي أكثرُ أجهزة ويندوز.",
+      "other": "win-arm64-setup",
+      "as_other": "نزِّل لأجهزة x64"
     },
     {
       "id": "win-x64-zip",
@@ -74,7 +79,8 @@
       "arch": "x64",
       "label": "ويندوز 10/11",
       "kind": "محمول",
-      "ext": "zip"
+      "ext": "zip",
+      "name": "ويندوز 10 و11"
     },
     {
       "id": "win-arm64-setup",
@@ -82,7 +88,11 @@
       "arch": "arm64",
       "label": "ويندوز ARM64",
       "kind": "مثبِّت",
-      "ext": "exe"
+      "ext": "exe",
+      "act": "نزِّل المثبِّت",
+      "say": "مثبِّتٌ لأجهزة ARM64.",
+      "other": "win-x64-setup",
+      "as_other": "نزِّل لأجهزة ARM64"
     },
     {
       "id": "linux-x64-deb",
@@ -90,7 +100,11 @@
       "arch": "x64",
       "label": "دبيان / أوبنتو",
       "kind": "حزمة",
-      "ext": "deb"
+      "ext": "deb",
+      "name": "أوبنتو ودبيان",
+      "act": "نزِّل حزمةَ deb",
+      "say": "لأوبنتو ودبيان.",
+      "other": "linux-x64-rpm"
     },
     {
       "id": "linux-x64-rpm",
@@ -98,7 +112,12 @@
       "arch": "x64",
       "label": "فيدورا / RHEL",
       "kind": "حزمة",
-      "ext": "rpm"
+      "ext": "rpm",
+      "name": "فيدورا وRHEL",
+      "act": "نزِّل حزمةَ rpm",
+      "say": "لفيدورا وRHEL.",
+      "say_other": "ولفيدورا وRHEL حزمةُ rpm.",
+      "as_other": "نزِّل حزمةَ rpm"
     },
     {
       "id": "linux-x64-tar",
@@ -107,7 +126,7 @@
       "label": "لينكس x64",
       "kind": "محمول",
       "ext": "tar.gz",
-      "note": "على أوبنتو 24.04 يحتاج خطوةً واحدة — انظر «أوّل تشغيل»",
+      "note": "على أوبنتو 24.04 يحتاج خطوةً واحدة",
       "note_href": "#first-run-linux"
     },
     {
@@ -116,7 +135,12 @@
       "arch": "arm64",
       "label": "macOS (Apple Silicon)",
       "kind": "أرشيف",
-      "ext": "zip"
+      "ext": "zip",
+      "name": "معالج Apple",
+      "act": "نزِّل لمعالج Apple",
+      "say": "لأجهزة ماك بمعالج Apple.",
+      "other": "mac-x64",
+      "as_other": "نزِّل لمعالج Apple"
     },
     {
       "id": "mac-x64",
@@ -124,7 +148,12 @@
       "arch": "x64",
       "label": "macOS (Intel)",
       "kind": "أرشيف",
-      "ext": "zip"
+      "ext": "zip",
+      "name": "معالج Intel",
+      "act": "نزِّل لمعالج Intel",
+      "say": "لأجهزة ماك بمعالج Intel.",
+      "other": "mac-arm64",
+      "as_other": "نزِّل لمعالج Intel"
     }
   ],
   "requirements": [

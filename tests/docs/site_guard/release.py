@@ -1,10 +1,11 @@
 # -*- coding: utf-8 -*-
-"""صفحةُ 404 من كلّ أصل [W404]، وروابطُ الهويّة، وملاحظاتُ الإصدار [RN-01]، وتغذيةُ المحدِّث [UPD-01].
+"""صفحةُ 404 من كلّ أصل [W404]، وروابطُ الهويّة، وملاحظاتُ الإصدار [RN-01]، وتغذيةُ المحدِّث [UPD-01]، وصفحةُ التنزيل [DSN-05].
 
 أقسامُ `main()` القديمة بنصّها، وما أُضيف بعدها (‏`s51`)، بترتيبها في `check_site.py` (‏`SECTIONS`)."""
 import html
 import shutil
 import subprocess
+from html.parser import HTMLParser
 
 from .core import *  # noqa: F401,F403
 
@@ -19,7 +20,26 @@ TAGS = {
     "W404": "أصولَ صفحة 404 غيرَ مطلقة وهي تُقدَّم من الأصلين، ومعها رابطَ تنزيلٍ لا يذكره المانيفست، وأصلًا تشير إليه الصفحاتُ ولا يكتبه البناء",
     "RN-01": "قاعدةَ ملاحظات الإصدار في الهويّة خارجَ `notes` من الموقع، وملاحظاتٍ في المخرَج تنقص عن `release-notes/` أو تزيد، أو تخالف مصدرَها مُصيَّرًا، أو تحمل رمزًا، أو لا تبدأ بـ«# »",
     "UPD-01": "تغذيةَ محدِّثٍ في المخرَج تخالف releases.json: مثبِّتًا بلا تغذية، أو رابطًا أو بصمةً غيرَ ما لأصله، أو إصدارًا أو معرّفَ بناءٍ أو وقتًا غيرَ ما في المانيفست، أو حقلًا يُسقطها المحدِّثُ صامتًا، أو تغذيةً لماك أو لمنصّةٍ لا أصلَ لها؛ وإصدارًا غيرَ X.Y.Z وإيداعًا ناقصًا",
+    "DSN-05": "بطاقةَ تنزيلٍ لا توافق نظامَ الزائر أو تعرض بديلًا لا أصلَ له، أو زرًّا أو سطرًا باسم غير ملفّه، أو هاتفًا يُعرض عليه مثبِّتٌ أو نصُّ أندرويد على iPhone، أو قائمةَ ملفّاتٍ يرسمها السكربتُ غيرَ المخبوزة، أو بصمةً مقصوصةً بلا سكربتٍ أو على الورق، أو زرَّ نسخٍ لا ينسخها كاملةً أو يسكت حين يتعذّر النسخ، أو مطويّةَ «أوّل تشغيل» لا تُفتح لنظام الزائر أو لرابطها، أو أمرَ تحقّقٍ غيرَ أمر نظامه، أو أمرًا بلا عزل اتّجاه أو يُقصّ على الهاتف أو يغطّي زرُّ «انسخ» أوّلَه، أو منصّةً بلا أصلٍ تختفي من القائمة",
 }
+
+
+def _dl_sandbox(node):
+    """‏site.js المنشورُ على صفحة التنزيل المبنيّة في `tests/docs/dl_sandbox.js`: ما يراه كلُّ زائر."""
+    try:
+        r = subprocess.run([node, os.path.join(ROOT, "tests", "docs", "dl_sandbox.js"),
+                            os.path.join(OUT, "assets", "site.js"),
+                            os.path.join(OUT, "download", "index.html"),
+                            os.path.join(OUT, "dl", "releases.json")],
+                           capture_output=True, encoding="utf-8", errors="replace", timeout=60)
+        return json.loads(r.stdout)
+    except (subprocess.TimeoutExpired, ValueError) as e:
+        return {"runs": 0, "hrefs": [], "visits": {}, "errors": ["خرجُ الصندوق ليس JSON: %s" % e]}
+
+
+# زوّارُ الصندوق: ثمانيةُ أجهزة، وثلاثةٌ ينقص إصدارَهم أصل.
+_DL_VISITS = 11
+
 
 def s39_w404_every_origin(c):
     _c = vars(c)
@@ -126,22 +146,14 @@ def s39_w404_every_origin(c):
         if not _node:
             bad("‏node غائبٌ — صندوقُ site.js لا يُشغَّل [W404]")
         else:
-            try:
-                _sbr = subprocess.run([_node, os.path.join(ROOT, "tests", "docs", "dl_sandbox.js"),
-                                       os.path.join(OUT, "assets", "site.js"),
-                                       os.path.join(OUT, "download", "index.html"),
-                                       os.path.join(OUT, "dl", "releases.json")],
-                                      capture_output=True, encoding="utf-8", errors="replace", timeout=60)
-                _sb = json.loads(_sbr.stdout)
-            except (subprocess.TimeoutExpired, ValueError) as _e:
-                _sb = {"runs": 0, "hrefs": [], "errors": ["خرجُ الصندوق ليس JSON: %s" % _e]}
+            _sb = _dl_sandbox(_node)
             for _e in _sb.get("errors", []):
                 bad("صندوقُ site.js: %s [W404]" % _e)
             _js = {h for h in _sb.get("hrefs", []) if not h.endswith("/")}
             _want = {DL_ROOT + f for f in DL_FILES}
-            check(_sb.get("runs") == 3 and _js == _want, lambda: "‏site.js يفترق عن الرابط المخبوز: يكتب %s "
-                  "والصفحةُ %s (‏%s تشغيلًا من 3) [W404]" % (sorted(_js - _want) or "—",
-                                                          sorted(_want - _js) or "—", _sb.get("runs")))
+            check(_sb.get("runs") == _DL_VISITS and _js == _want, lambda: "‏site.js يفترق عن الرابط المخبوز: يكتب %s "
+                  "والصفحةُ %s (‏%s تشغيلًا من %d) [W404]" % (sorted(_js - _want) or "—",
+                                                          sorted(_want - _js) or "—", _sb.get("runs"), _DL_VISITS))
 
 
 def s40_manifest_platforms(c):
@@ -307,3 +319,172 @@ def s51_upd01_update_feed(c):
             check(feed.get(k) == v, lambda: "%s:%s = %r لا %r [UPD-01]" % (rel_path, k, feed.get(k), v))
         check(set(feed) == set(want[rel_path]),
               lambda: "%s يحمل حقولًا غيرَ المنتظرة: %s [UPD-01]" % (rel_path, sorted(set(feed) ^ set(want[rel_path]))))
+
+
+class _DlList(HTMLParser):
+    """سطورُ قائمة الملفّات المخبوزة كما يعيدها الصندوق: لكلّ عنصرٍ وسمُه ونصُّه ورابطُه واسمُه."""
+
+    def __init__(self):
+        super().__init__()
+        self.rows, self.stack = [], []
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        row = [tag, "", a.get("href", ""), a.get("aria-label", "")]
+        self.stack.append(row)
+        if tag in ("h3", "b", "span", "bdi", "code", "a"):
+            self.rows.append(row)
+
+    def handle_data(self, data):
+        for row in self.stack:
+            row[1] += data
+
+    def handle_endtag(self, tag):
+        self.stack.pop()
+
+
+def s60_dsn05_download(c):
+    # ── [DSN-05] صفحةُ التنزيل: بطاقةُ نظام الزائر، والملفّاتُ مجموعاتٍ ببصماتها، و«أوّلُ تشغيل» مطويًّا ──
+    dl = read("download/index.html")
+    with open(os.path.join(SITE, "data", "releases.json"), encoding="utf-8") as f:
+        assets = {a["id"]: a for a in json.load(f)["assets"]}
+    node = shutil.which("node")
+    need(node, lambda: "[DSN-05] ‏node غائب: سلوكُ صفحة التنزيل لا يُقاس")
+    visits = _dl_sandbox(node).get("visits", {})
+    need(len(visits) == _DL_VISITS, lambda: "[DSN-05] الصندوقُ زار %d من %d" % (len(visits), _DL_VISITS))
+
+    # القائمةُ المخبوزة هي ما يرسمه السكربت سطرًا بسطر، وبصمتُها كاملةٌ بلا قصٍّ ولا زرٍّ لا يعمل بلا سكربت.
+    m = re.search(r'<div data-dl-table>(.*?)</div></section>', dl, re.S)
+    need(m, lambda: "[DSN-05] قائمةُ الملفّات غائبةٌ عن الصفحة المخبوزة")
+    baked = _DlList()
+    baked.feed(m.group(1))
+    drawn = visits["windows"]["list"]
+    diff = [(b, d) for b, d in zip(baked.rows, drawn) if b != d]
+    check(baked.rows == drawn, lambda: "[DSN-05] قائمةُ السكربت غيرُ المخبوزة (%d و%d عنصرًا): %s"
+          % (len(drawn), len(baked.rows), diff[:1]))
+    check('class="hash cut"' not in m.group(1) and "<button" not in m.group(1),
+          "[DSN-05] البصمةُ مقصوصةٌ أو زرُّها ظاهرٌ في الصفحة بلا سكربت")
+    check([r[1] for r in baked.rows if r[0] == "h3"] == ["ويندوز", "لينكس", "ماك"],
+          "[DSN-05] الملفّاتُ ليست ثلاثَ مجموعاتٍ: ويندوز ولينكس وماك")
+    check(any(r[1] == "لم يُبنَ بعد لهذا الإصدار" for r in visits["no-arm64-asset"]["list"]),
+          "[DSN-05] منصّةٌ بلا أصلٍ في الإصدار تختفي من القائمة بدل أن تقول إنّها لم تُبنَ")
+
+    # نصُّ الزرّ مع ملفّه، والنصوصُ مكتوبةٌ هنا لا مقروءةٌ من site.json: `as_other` يُعرض في بطاقة المنصّة الأخرى،
+    # وعكسُه ينزّل لصاحب معالج Intel ما لا يعمل عنده.
+    named = {
+        "win-x64-setup": "ويندوز 10 و11، مثبِّت exe", "win-x64-zip": "ويندوز 10 و11، محمول zip",
+        "win-arm64-setup": "ويندوز ARM64، مثبِّت exe", "linux-x64-deb": "أوبنتو ودبيان، حزمة deb",
+        "linux-x64-rpm": "فيدورا وRHEL، حزمة rpm", "linux-x64-tar": "لينكس x64، محمول tar.gz",
+        "mac-arm64": "معالج Apple، أرشيف zip", "mac-x64": "معالج Intel، أرشيف zip",
+    }
+    rows = {r[2].rsplit("/", 1)[-1]: r[3] for r in drawn if r[0] == "a" and r[3]}
+    wrong = {i: rows.get(assets[i]["file"]) for i, n in named.items()
+             if i in assets and rows.get(assets[i]["file"]) != "نزِّل " + n}
+    check(not wrong, lambda: "[DSN-05] اسمُ السطر في القائمة لا يوافق ملفَّه: %s" % wrong)
+
+    # البطاقة: (زرُّها، زرُّ بديلها، ما في نصّها، ما ليس فيه). والأصولُ من المانيفست، فغيابُ أحدها يُسقط توقّعَه.
+    win, arm = ("win-x64-setup", "نزِّل المثبِّت"), ("win-arm64-setup", "نزِّل المثبِّت")
+    deb, rpm = ("linux-x64-deb", "نزِّل حزمةَ deb"), ("linux-x64-rpm", "نزِّل حزمةَ rpm")
+    apple, intel = ("mac-arm64", "نزِّل لمعالج Apple"), ("mac-x64", "نزِّل لمعالج Intel")
+    cards = {
+        "windows": (win, ("win-arm64-setup", "نزِّل لأجهزة ARM64"), "أجهزة x64", None),
+        "windows-arm64": (arm, ("win-x64-setup", "نزِّل لأجهزة x64"), "أجهزة ARM64", None),
+        "no-arm64-asset": (win, None, "أجهزة x64", None),
+        "mac": (apple, intel, "لا يخبرنا متصفّحُك", None),
+        "mac-intel": (intel, apple, "بمعالج Intel", "لا يخبرنا"),
+        "linux": (deb, rpm, "حزمةُ rpm", None),
+        "no-rpm-asset": (deb, None, "لأوبنتو", "rpm"),
+    }
+    for who, (main, other, said, unsaid) in cards.items():
+        if main[0] not in assets or (other and other[0] not in assets):
+            continue
+        card = visits[who]["pick"] or []
+        links = [(x[1].rsplit("/", 1)[-1], x[0]) for x in card if len(x) == 2]
+        words = " ".join(x[0] for x in card)
+        system = {"win": "windows", "linux": "linux", "mac": "mac"}[main[0].partition("-")[0]]
+        want = [(assets[i]["file"], text) for i, text in filter(None, (main, other))]
+        want.append(("#first-run-" + system, "ما تراه في أوّل تشغيل"))
+        check(links == want, lambda: "[DSN-05] بطاقةُ %s تقود إلى %s لا %s" % (who, links, want))
+        check(said in words and not (unsaid and unsaid in words),
+              lambda: "[DSN-05] نصُّ بطاقة %s لا يوافقه: %s" % (who, words))
+        if who == "no-arm64-asset":  # أصولُه في الصندوق بلا أحجام
+            check(card[-2][0] == "ما تراه في أوّل تشغيل", lambda: "[DSN-05] بطاقةٌ بلا حجمٍ يبدأ سطرُها بـ%r" % card[-2][0])
+        else:
+            size = "%d ميغابايت" % round(assets[main[0]]["size"] / 1e6)
+            check(size in words, lambda: "[DSN-05] بطاقةُ %s بلا حجم ملفّها %s" % (who, size))
+        check(visits[who]["phone"] is None, lambda: "[DSN-05] بطاقةُ الهاتف ظاهرةٌ لزائر %s" % who)
+    check(visits["linux-arm64"]["pick"] is None, "[DSN-05] لينكس ARM64 يُعرض عليه ملفُّ x64 لا يعمل عنده")
+    check(visits["no-intel-asset"]["pick"] is None, "[DSN-05] ماك بمعالج Intel يُعرض عليه ملفُّ Apple لا يعمل عنده")
+    # الهاتف إلى محراب المتصفّح، ولكلٍّ نصُّه: iOS لم يُجرَّب [AND-03].
+    got = {k: (visits[k]["pick"], visits[k]["phone"]) for k in ("android", "ios")}
+    check(got == {"android": (None, [False, True]), "ios": (None, [True, False])},
+          lambda: "[DSN-05] الهاتفُ لا يُوجَّه إلى محراب المتصفّح بنصّ نظامه: %s" % got)
+    phone = re.search(r'data-dl-phone hidden>(.*?)</a></div></div>', dl, re.S)
+    droid = re.search(r"<p data-dl-android>(.*?)</p>", phone.group(1)) if phone else None
+    check(droid and "على هاتفك تجرّبه في المتصفّح" in droid.group(1), "[DSN-05] بطاقةُ أندرويد لا تقول إنّه يُجرَّب في المتصفّح")
+    ios = re.search(r"<p data-dl-ios hidden>(.*?)</p>", phone.group(1)) if phone else None
+    check(phone and 'href="%s"' % html.escape(URLS["app"]) in phone.group(1) and ios and "لم نجرّبه على iPhone" in ios.group(1),
+          "[DSN-05] بطاقةُ الهاتف لا تقود إلى محراب المتصفّح، أو تَعِد iPhone بما لم يُجرَّب")
+
+    # المطويّات: نظامُ الزائر مفتوح، والتي يقصدها الرابطُ تُفتح ويُنتقل إليها.
+    opened = {k: v["open"] for k, v in visits.items()}
+    want = {"windows": ["first-run-windows"], "linux": ["first-run-linux"], "android": [], "ios": [],
+            "mac": ["first-run-linux", "first-run-mac"], "mac-intel": ["first-run-mac"]}
+    check(all(opened[k] == v for k, v in want.items()),
+          lambda: "[DSN-05] مطويّاتُ «أوّل تشغيل» المفتوحة %s لا %s" % ({k: opened[k] for k in want}, want))
+    check(visits["mac"]["scrolled"] == ["first-run-linux"],
+          "[DSN-05] رابطُ ‎#first-run-linux‎ لا ينتقل إلى مطويّته بعد فتحها")
+
+    stuck = {k: v["follow"] for k, v in visits.items() if v["follow"] != [True, True]}
+    check(not stuck, lambda: "[DSN-05] رابطٌ إلى مطويّةٍ والصفحةُ مفتوحة لا يفتحها (أوّلَ مرّة، ثمّ ثانيةً بعد إغلاقها): %s" % stuck)
+
+    # النسخ: البصمةُ كاملةً، ويُقال إنّها نُسخت؛ وإن مُنعت الحافظةُ تُبسَط وتُحدَّد ويُقال ذلك.
+    sha = next((r[1] for r in baked.rows if r[0] == "code"), "")
+    ok = visits["windows"]["copy"] or {}
+    check(re.fullmatch("[0-9a-f]{64}", sha) and ok.get("written") == [sha],
+          lambda: "[DSN-05] زرُّ البصمة لا ينسخها كاملة: %s لا %s" % (ok.get("written"), sha))
+    check(ok.get("say") == [["sr-only", "نُسخت البصمة"]] and (ok.get("label") or "").startswith("انسخ البصمة: ويندوز 10 و11"),
+          lambda: "[DSN-05] زرُّ البصمة بلا اسم ملفّه أو لا يقول إنّه نسخ: %s" % ok)
+    check((ok.get("text"), ok.get("later")) == ("نُسخت", "انسخ البصمة"),
+          lambda: "[DSN-05] زرُّ البصمة لا يُظهر أنّه نسخ ثمّ يعود: %s" % ok)
+    # ‏`fail` لا `sr-only`: الرسالةُ للمبصر أيضًا. وواحدةٌ لا اثنتان: المحدَّدةُ آخرُ ما نُقر.
+    for who, why in (("linux", "الممنوع"), ("no-rpm-asset", "بلا HTTPS")):
+        no = visits[who]["copy"] or {}
+        check(no.get("selected", [])[-1:] == [sha] and no.get("box") == "hash",
+              lambda: "[DSN-05] النسخُ %s يمرّ بلا تحديد البصمة: %s" % (why, no))
+        check([x[0] for x in no.get("say", [])] == ["fail"] and "تعذّر" in no["say"][0][1],
+              lambda: "[DSN-05] النسخُ %s بلا رسالةٍ ظاهرةٍ واحدةٍ عند سطره: %s" % (why, no.get("say")))
+
+    # التحقّق: أمرُ كلّ نظامٍ في كتلته باسم ملفٍّ له، وكلُّ أمرٍ في الصفحة معزولُ الاتّجاه.
+    j = dl.find('class="section dl-verify"')
+    cmds = [html.unescape(x) for x in re.findall(r"<pre><code[^>]*>(.*?)</code></pre>", dl[j:dl.find("</section>", j)], re.S)]
+    want = [(tool, first) for tool, first in (
+        ("Get-FileHash -Algorithm SHA256 .\\", "win-"), ("sha256sum ", "linux-"), ("shasum -a 256 ", "mac-"))]
+    want = [tool + next((a["file"] for i, a in assets.items() if i.startswith(p)), "<اسم الملفّ>") for tool, p in want]
+    check(cmds == want, lambda: "[DSN-05] أوامرُ التحقّق %s لا %s" % (cmds, want))
+    check(len(re.findall(r'<pre><code dir="ltr">', dl)) == dl.count("<pre"),
+          "[DSN-05] أمرٌ في صفحة التنزيل بلا عزل اتّجاه")
+
+    # الأنماط: القصُّ حيث الزرُّ وحدَه، والورقُ بالبصمة كاملةً والمطويّاتُ مبسوطة، والأمرُ يلتفّ على الهاتف.
+    css = " ".join(read("assets/mihrab-home.css").split())
+    paper = css[css.find("@media print {"):]
+    check(re.findall(r"([^{}]*\.sha) \{[^}]*text-overflow", css) == [" .cut .sha"],
+          "[DSN-05] البصمةُ تُقصّ خارجَ ‎.cut‎، فلا تُقرأ بلا سكربت")
+    check(".cut .sha { overflow: visible; white-space: normal; }" in paper
+          and ".dl-os::details-content { content-visibility: visible; display: block;" in paper,
+          "[DSN-05] الورقُ يقصّ البصمةَ أو يطوي الخطوات")
+    for box in (("details", {"dl-os"}, False, False), ("section", {"dl-verify"}, False, False)):
+        wrap = c._css_get(c._rules, c._tokens, [box, ("pre", set(), False, False)], "white-space", 390, raw=True)
+        check(wrap == "pre-wrap", lambda: "[DSN-05] الأمرُ يُقصّ على الهاتف في %s: %s" % (box[1], wrap))
+    # ‏`display` يغلب سمةَ `hidden`: بطاقةُ الهاتف لزائر الحاسوب، وبطاقةٌ فارغةٌ بلا سكربت.
+    shown = [sel.strip() for sels, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css) for sel in sels.split(",")
+             if re.search(r"\.dl-pick(?![\w-])[^ >+~]*$", sel.strip()) and ":not([hidden])" not in sel
+             and re.search(r"(?<![\w-])display:(?!\s*none)", body)]
+    check(".dl-pick:not([hidden]) { display: grid;" in css and not shown,
+          lambda: "[DSN-05] قاعدةٌ تُظهر البطاقةَ وهي ‎hidden‎: %s" % shown)
+    side = {k: c._css_get(c._rules, c._tokens, [("pre", set(), False, False), ("button", {"copy-btn"}, False, True)], k, 1200, raw=True)
+            for k in ("left", "right")}
+    check(side["right"] and not side["left"], lambda: "[DSN-05] زرُّ النسخ يغطّي أوّلَ الأمر عند التحويم: %s" % side)
+    touch = c._css_get(c._rules, c._tokens, [("main", {"page", "dl"}, False, False), ("button", {"copy-sha"}, False, False)],
+                       "min-height", 412, coarse=True)
+    check(touch is not None and touch >= 44, lambda: "[DSN-05] زرُّ «انسخ البصمة» على اللمس %r دون ‎44‎" % touch)

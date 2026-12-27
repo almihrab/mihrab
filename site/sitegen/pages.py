@@ -293,7 +293,7 @@ def _tar_opt_install():
     يُفكّ في ‎/opt/mihrab.new‎ ثمّ يحلّ محلَّ ‎/opt/mihrab‎، فالأمرُ نفسُه للتثبيت الأوّل وللإصدار الأحدث،
     ومحاولةٌ فشلت (أرشيفٌ في غير التنزيلات) لا تترك مجلّدًا يُفشل التالية: ‏`rm -rf` على المؤقّت أوّلًا.
     و`&&` في آخر كلّ سطرٍ يجعل ما يُلصق أمرًا واحدًا يقف عند أوّل فشل، فلا يُشغَّل القديمُ بعد تحديثٍ فشل.
-    وأسطرٌ قصيرة لأنّ `pre` في الجدول يلتفّ على الضيّق (‏mihrab-docs.css): التفافٌ داخل اسم ملفٍّ أهونُ من
+    وأسطرٌ قصيرة لأنّ `pre` في المطويّة يلتفّ على الضيّق (‏mihrab-home.css): التفافٌ داخل اسم ملفٍّ أهونُ من
     التفافٍ يقطع خيارًا. و`xdg-user-dir DOWNLOAD` يعطي مجلّدَ التنزيلات باسمه المحلّيّ («التنزيلات» على
     سطح مكتبٍ عربيّ)، فلا يكتب القارئُ مسارًا ولا يخمّنه.
     و`--no-same-owner` لأنّ الأرشيفاتِ المنشورةَ قبل [TAR-01] تحمل رقمَ حساب عدّاء البناء (‎1001‎): فكُّها
@@ -325,26 +325,23 @@ def _cmd_lines(lines):
 
 
 def _verify_snippet():
-    """مقتطفُ التحقّق بأسماء الملفّات **المنشورة**، لا باسمٍ مُتخيَّل.
+    """أمرُ التحقّق لكلّ نظامٍ في كتلته، باسم ملفٍّ **منشور** لا باسمٍ مُتخيَّل.
 
-    كان مكتوبًا بيدٍ: `Mihrab-Setup.exe` و`mihrab.tar.gz` — وكلاهما اسمٌ لا يستطيع
-    القارئُ الحصولَ عليه بأيّ طريق، فمقتطفُ التحقّق نفسُه — وهو موضعُ الثقة — يفشل
-    عند أوّل لصقة. ويُشتقّان هنا من المانيفست فلا ينحرفان مع أوّل تغييرٍ في التسمية.
+    كان مكتوبًا بيدٍ: `Mihrab-Setup.exe` و`mihrab.tar.gz`، وكلاهما اسمٌ لا يستطيع القارئُ الحصولَ عليه،
+    فمقتطفُ التحقّق نفسُه يفشل عند أوّل لصقة. ويُشتقّ هنا من المانيفست فلا ينحرف مع التسمية.
+    وكلُّ أمرٍ في `pre` وحدَه [DSN-05]: زرُّ النسخ يأخذ أمرَ نظامك لا أمرَي نظامين. وماك بـ`shasum`:
+    ‏`sha256sum` لينكسيٌّ لا يأتي مع كلّ إصدارات macOS التي ندعمها.
     """
-    win = next((a["file"] for a in RELEASES.get("assets", [])
-                if a.get("id", "").startswith("win-")), None)
-    nix = next((a["file"] for a in RELEASES.get("assets", [])
-                if a.get("id", "").startswith(("linux-", "mac-"))), None)
-    lines = []
-    if win:
-        lines += ["# ويندوز (PowerShell)", "Get-FileHash -Algorithm SHA256 .\\" + win, ""]
-    if nix:
-        lines += ["# لينكس / macOS", "sha256sum " + nix]
-    if not lines:
-        # لا إصدارَ منشورًا بعد: الأمرُ يُعرَض بقالبٍ صريحٍ لا باسمٍ مُختلَق.
-        lines = ["# ويندوز (PowerShell)", "Get-FileHash -Algorithm SHA256 .\\<اسم الملفّ>",
-                 "", "# لينكس / macOS", "sha256sum <اسم الملفّ>"]
-    return html.escape("\n".join(lines))
+    out = []
+    for prefix, title, cmd, after in (("win-", "ويندوز، في PowerShell:", "Get-FileHash -Algorithm SHA256 .\\%s", ""),
+                                      ("linux-", "لينكس:", "sha256sum %s", ""),
+                                      ("mac-", "ماك:", "shasum -a 256 %s",
+                                       "<p>وإن فكّ سفاري الأرشيفَ وحدَه فالملفُّ في سلّة المهملات: أعِده إلى مجلّد التنزيل ثمّ شغّل الأمر.</p>")):
+        # لا أصلَ لهذا النظام في الإصدار: الأمرُ بقالبٍ صريحٍ لا باسمٍ مُختلَق.
+        name = next((a["file"] for a in RELEASES.get("assets", [])
+                     if a.get("id", "").startswith(prefix)), "<اسم الملفّ>")
+        out.append('<p>%s</p><pre><code dir="ltr">%s</code></pre>%s' % (title, html.escape(cmd % name), after))
+    return "".join(out)
 
 
 # أعدادٌ صغيرةٌ بالحروف: «ثلاثٌ من ثمانٍ» تُقرأ جملةً، و«3 من 8» تُقرأ بيانًا
@@ -390,75 +387,77 @@ def _fmt_size(n):
     if not n or n < 0:
         return ""
     # عشريّةٌ لا ثنائيّة — كما `fmtSize` في site.js: القسمُ على ‎1048576‎ كان يُظهِر
-    # أرشيفَ ويندوز (‏203,053,894 بايت) ‎194‎ في الجدول المخبوز و‎203‎ بعد الجلب الحيّ.
+    # أرشيفَ ويندوز (‏203,053,894 بايت) ‎194‎ في القائمة المخبوزة و‎203‎ بعد الجلب الحيّ.
     mb = n / 1e6
     return ("%.2f غيغابايت" % (mb / 1000)) if mb >= 1000 else ("%d ميغابايت" % round(mb))
 
 
+# أسماءُ مجموعات الملفّات، بترتيب أوّل ظهورٍ لكلّ نظامٍ في `platforms`، كما في `OS_AR` بـsite.js.
+_OS_AR = {"windows": "ويندوز", "linux": "لينكس", "mac": "ماك"}
+
+
 def _baked_dl_rows():
-    """صفوفُ جدول التنزيل **مولَّدةً في HTML** من المانيفست المخبوز.
+    """قائمةُ الملفّات **مولَّدةً في HTML** من المانيفست المخبوز، مجموعةً لكلّ نظام [DSN-05].
 
-    كانت الصفحةُ تُسلّم الجدولَ كلَّه لجافاسكربت: `data-dl-wrap` مخفيٌّ و`data-dl-empty`
-    ظاهرٌ في الأصل. فمن عطّل السكربتات — أو حجبها امتداد، أو انقطع الملفُّ على اتّصالٍ
-    متواضع — يقرأ «لا إصدارَ منشورًا بعد» وتحته مباشرةً مقتطفُ تحقّقٍ يسمّي ملفّاتٍ
-    بأسمائها الكاملة وأرقامِ إصدارها. صفحةٌ تنفي وتُثبت في شاشةٍ واحدة، والزائرُ
-    يستنتج العطب لا الحقيقة. والمبدأُ المكتوبُ في رأس site.js نفسِه — «الصفحةُ كاملةٌ
-    قبل أن يعمل هذا الملفّ» — كان منقوضًا هنا وحدَه.
+    كانت الصفحةُ تُسلّم الجدولَ كلَّه لجافاسكربت، فمن عطّل السكربتات يقرأ «لا إصدارَ منشورًا بعد» وتحته
+    مقتطفُ تحقّقٍ يسمّي ملفّاتٍ بأسمائها. والمبدأُ في رأس site.js («الصفحةُ كاملةٌ قبل أن يعمل هذا
+    الملفّ») يسري هنا: القائمةُ كاملةٌ في HTML، والبصمةُ فيها كلُّها ملتفّةً. وsite.js يعيد رسمَها من
+    المانيفست الحيّ فيقصّها ويضيف زرَّ نسخها: قصٌّ بلا زرٍّ يُخفي ما لا يُنال.
 
-    يرجع (صفوفٌ، أفيه إصدارٌ). وsite.js يمسح `tbody` قبل رسمه فلا ازدواج.
+    يرجع (المجموعات، أفيه إصدارٌ). وصندوقُ التنزيل يقابل كلَّ سطرٍ هنا بما يرسمه السكربت.
     """
     assets = RELEASES.get("assets") or []
     if not (RELEASES.get("version") and assets):
         return "", False
 
-    by_id = {p["id"]: p for p in SITE["platforms"]}
-    ordered = [a for p in SITE["platforms"] for a in assets if a["id"] == p["id"]]
-    ordered += [a for a in assets if a not in ordered]
+    # الرابطُ نسبيٌّ (‏`../dl/…`) حين تُخدَم الثنائيّاتُ مع الموقع، ومطلقٌ بـ`origin` حين تعيش
+    # في مخزنٍ آخر (إصدارات GitHub) — كما يبنيه site.js (‏`assetUrl`) حرفًا بحرف، فالصفحةُ
+    # بلا سكربتٍ وبه تُنزّل الملفَّ نفسَه.
+    root = (RELEASES["origin"].rstrip("/") + "/") if RELEASES.get("origin") else "../"
+    groups = {}
 
-    rows = []
-    for a in ordered:
-        p = by_id.get(a["id"], {"label": a["id"], "kind": "", "ext": ""})
-        kind = p["kind"] + (" · " + p["ext"] if p.get("ext") else "")
-        sha = ('<br><span class="sha">SHA-256: %s</span>' % html.escape(a["sha256"])
-               if a.get("sha256") else "")
+    def row(p, a):
+        name, kind, ext = p.get("name") or p["label"], p.get("kind", ""), p.get("ext", "")
+        file = '<div class="file"><b>%s</b> <span class="kind">%s%s</span>%%s</div>' % (
+            html.escape(name), html.escape(kind), " <bdi>%s</bdi>" % html.escape(ext) if ext else "")
+        rows = groups.setdefault(_OS_AR.get(p.get("os"), "ملفّاتٌ أخرى"), [])
+        # ── والمنصّةُ التي لا أصلَ لها في هذا الإصدار تُعرَض ولا تُحذَف: سطرٌ خافتٌ يقول الحقيقةَ أرحمُ من
+        # سطرٍ غائب، وقد قرأ الزائرُ في «المتطلّبات» أنّ نظامَه مدعوم.
+        if a is None:
+            rows.append('<li class="absent">%s<span class="size">لم يُبنَ بعد لهذا الإصدار</span></li>' % (file % ""))
+            return
         # ‏`note`: سطرٌ يدلّ على خطوةٍ في «أوّل تشغيل» [TAR-01] — كما يرسمه site.js حرفًا بحرف.
-        note = ('<br><a class="dl-note" href="%s">%s</a>' % (html.escape(p["note_href"]), html.escape(p["note"]))
+        note = ('<a class="dl-note" href="%s">%s</a>' % (html.escape(p["note_href"]), html.escape(p["note"]))
                 if p.get("note") and p.get("note_href") else "")
-        # الرابطُ نسبيٌّ (‏`../dl/…`) حين تُخدَم الثنائيّاتُ مع الموقع، ومطلقٌ بـ`origin` حين تعيش
-        # في مخزنٍ آخر (إصدارات GitHub) — كما يبنيه site.js (‏`assetUrl`) حرفًا بحرف، فالصفحةُ
-        # بلا سكربتٍ وبه تُنزّل الملفَّ نفسَه.
-        root = (RELEASES["origin"].rstrip("/") + "/") if RELEASES.get("origin") else "../"
+        sha = ('<div class="hash"><code class="sha">%s</code></div>' % html.escape(a["sha256"])
+               if a.get("sha256") else "")
         href = root + (RELEASES.get("base") or "dl/").lstrip("/") + a["file"]
         rows.append(
-            '<tr><td class="file"><b>%s</b><span class="kind">%s</span>%s%s</td>'
-            '<td class="size">%s</td>'
-            '<td class="get"><a class="btn-sm" href="%s" download>نزِّل</a></td></tr>'
-            % (html.escape(p["label"]), html.escape(kind), note, sha,
-               html.escape(_fmt_size(a.get("size"))), html.escape(href)))
+            '<li>%s<span class="size">%s</span>%s'
+            '<a class="btn-sm" href="%s" download aria-label="%s">نزِّل</a></li>'
+            % (file % note, html.escape(_fmt_size(a.get("size"))), sha, html.escape(href),
+               html.escape("نزِّل %s، %s" % (name, " ".join(filter(None, (kind, ext)))))))
 
-    have = {a["id"] for a in assets}
+    known = {p["id"] for p in SITE["platforms"]}
     for p in SITE["platforms"]:
-        if p["id"] in have:
-            continue
-        kind = p["kind"] + (" · " + p["ext"] if p.get("ext") else "")
-        rows.append(
-            '<tr class="absent"><td class="file"><b>%s</b><span class="kind">%s</span></td>'
-            '<td class="size">—</td><td class="get">لم يُبنَ بعد لهذا الإصدار</td></tr>'
-            % (html.escape(p["label"]), html.escape(kind)))
+        for a in [a for a in assets if a["id"] == p["id"]] or [None]:
+            row(p, a)
+    for a in assets:
+        if a["id"] not in known:
+            row({"label": a["id"]}, a)
 
-    return "".join(rows), True
+    return "".join("<h3>%s</h3><ul>%s</ul>" % (title, "".join(rows)) for title, rows in groups.items()), True
 
 
 def build_download():
-    reqs = "".join("<tr><td>%s</td><td>%s</td></tr>"
+    reqs = "".join("<div><dt>%s</dt><dd>%s</dd></div>"
                    % (html.escape(a), html.escape(b)) for a, b in SITE["requirements"])
 
     baked_rows, has_release = _baked_dl_rows()
     # ── وسطرٌ يقول ما يعنيه الرماديّ ──
-    # خمسةُ صفوفٍ رماديّةٍ من ثمانيةٍ تُقرأ «مشروعٌ ناقص» لا «قريبًا»: الزائرُ
-    # يرى ‎٦٢٪‎ من الجدول «لا». والطيُّ خلف نقرةٍ يعيد العطبَ الذي عولج (الصفُّ
-    # الرماديُّ هو الموضعُ الوحيد الذي يتعلّم فيه طالبُ مثبِّت ويندوز الحقيقة)،
-    # فالعلاجُ سطرٌ **فوق** الجدول لا إخفاءٌ تحته.
+    # خمسةُ صفوفٍ رماديّةٍ من ثمانيةٍ تُقرأ «مشروعٌ ناقص» لا «قريبًا»، والصفُّ الرماديُّ هو
+    # الموضعُ الوحيد الذي يتعلّم فيه طالبُ مثبِّت ويندوز الحقيقة، فالعلاجُ سطرٌ **فوق** القائمة
+    # لا إخفاءٌ تحتها.
     # ويختفي من تلقائه يومَ تمتلئ الثمانية — لا صيانةَ له.
     _ready = len({a["id"] for a in RELEASES.get("assets", [])})
     _total = len(SITE["platforms"])
@@ -466,31 +465,38 @@ def build_download():
     if has_release and _ready < _total:
         pending_note = (
             # ‏`data-ready` هو العددُ الذي **خُبِز** في هذا النصّ. وsite.js يقابله
-            # بما في المانيفست الحيّ: إن اختلفا فالسطرُ يصف جدولًا غيرَ المعروض،
+            # بما في المانيفست الحيّ: إن اختلفا فالسطرُ يصف قائمةً غيرَ المعروضة،
             # فيُخفى بدل أن يُكذَّب برقمٍ عتيق. (والصياغةُ بالحروف تعيش هنا، فلا
             # تُعاد كتابتُها في جافاسكربت.)
             '<p class="sub dl-pending" data-ready="%d">%s من %s منصّاتٍ جاهزةٌ '
             'في هذا الإصدار، والباقيةُ تُنشَر حين يخضرّ لها خطُّ البناء — بلا تاريخٍ موعود.</p>'
             % (_ready, _AR_NUM.get(_ready, _ready), _AR_NUM_ADDED.get(_total, _total)))
-    stamp = ("الإصدار %s — صدر في %s"
+    stamp = ("الإصدار %s، صدر في %s"
              % (RELEASES["version"], _fmt_date(RELEASES["date"]))
              if RELEASES.get("date") else "الإصدار %s" % RELEASES["version"]) \
         if has_release else "مجّانيٌّ ومفتوحُ المصدر · بلا حساب"
 
     body = (
-        '<main class="page">'
+        '<main class="page dl">'
         '<section class="dl-hero"><h1>نزِّل محراب</h1>'
         '<p data-dl-version>%s</p></section>' % html.escape(stamp)
 
+        # بطاقةُ نظامك يرسمها site.js: بلا سكربتٍ لا نعرف النظام، والقائمةُ تحتها تكفي.
         + '<div class="dl-pick" data-dl-pick hidden></div>'
-        + pending_note
+        # والهاتفُ إلى محراب المتصفّح. والجملةُ بقدر ما جُرِّب: iOS لم يُجرَّب، فله نصُّه [AND-03].
+        + '<div class="dl-pick" data-dl-phone hidden><div><h2>محراب المكتب للحاسوب</h2>'
+          '<p data-dl-android>على هاتفك تجرّبه في المتصفّح: تفتح ملفًّا وتحرّره. وللتثبيت افتح هذه الصفحة من حاسوبك.</p>'
+          '<p data-dl-ios hidden>محرابُ المتصفّح مجرَّبٌ على أندرويد، ولم نجرّبه على iPhone وiPad بعد. '
+          'وللتثبيت افتح هذه الصفحة من حاسوبك.</p></div>'
+          '<div class="acts"><a class="btn btn-primary" href="%s">جرّبه في المتصفّح</a></div></div>' % html.escape(APP)
 
-        # الجدولُ مرسومٌ في HTML من المخبوز، وsite.js يعيد رسمَه من الحيّ إن وصل.
+        # القائمةُ مرسومةٌ في HTML من المخبوز، وsite.js يعيد رسمَها من الحيّ إن وصل.
         + '<div data-dl-wrap%s>' % ("" if has_release else " hidden")
-        + '<div class="table-wrap"><table class="dl-table">'
-          '<thead><tr><th>المنصّة</th><th>الحجم</th><th><span class="sr-only">'
-          'التنزيل</span></th></tr></thead>'
-          '<tbody data-dl-table>%s</tbody></table></div></div>' % baked_rows
+        + '<section class="section dl-files" id="files"><h2>كلُّ الملفّات</h2>'
+          '<p class="sub">بجانب كلّ ملفٍّ بصمتُه (SHA-256). تطابقُها يثبت أنّ الملفّ وصلك كما غادرَنا. '
+          '<a href="#verify">كيف أتحقّق؟</a></p>'
+        + pending_note
+        + '<div data-dl-table>%s</div></section></div>' % baked_rows
 
         # حالةُ الفراغ مكتوبةٌ في HTML لا مولَّدةٌ بجافاسكربت: زائرٌ بلا سكربتات
         # يجب أن يقرأ الحقيقةَ لا صفحةً بيضاء — ولا يقرأ نفيَ إصدارٍ منشورٍ فعلًا.
@@ -507,7 +513,9 @@ def build_download():
         #    مستخدمِ ماك وويندوز بلا استثناء، و«تحقّق ممّا نزّلت» يفعله
         #    واحدٌ من مئة**. ودفعُ النادرِ فوق الحتميّ يجعل أوّلَ ما يقرؤه
         #    من نزّل للتوّ شرحًا لا يعنيه. والقسمُ لا يستشهد بما بعده:
-        #    يشير إلى عمودٍ في الجدول **فوقه**، وذلك موجودٌ في محلّه.
+        #    يشير إلى قائمة الملفّات **فوقه**، وذلك موجودٌ في محلّه.
+        #    ومطويّةٌ لكلّ نظام [DSN-05]، يفتح site.js ما يطابق نظامَ الزائر (‏`first-run-<os>`)
+        #    وما يشير إليه رابطٌ إلى الصفحة. وبلا سكربتٍ تُفتح باليد.
         # ── «أوّلُ تشغيل» — القيدُ المُعلَن ميزةُ ثقة، والمكتشَفُ عطبٌ في نظر صاحبه ──
         # قِيس: لا `codesign` ولا `notarize` ولا Authenticode في شجرة البناء. فأوّلُ
         # ما يراه مستخدمُ ماك بعد فكّ ‎١٨٣‎ ميغابايت هو «محراب تالف ولا يمكن فتحه.
@@ -522,9 +530,12 @@ def build_download():
         + '<section class="section dl-first-run"><h2>أوّلُ تشغيل</h2>'
           '<p class="sub">محراب مفتوحُ المصدر وثنائيّاتُه <b>ليست موقَّعةً بشهادةٍ '
           'تجاريّةٍ بعد</b>، فيعترضك نظامُك في المرّة الأولى وحدَها. هذا متوقَّعٌ ولا '
-          'يعني أنّ الملفَّ معطوب — وبصمةُ SHA-256 في الجدول أعلاه هي ما يُثبِت '
+          'يعني أنّ الملفَّ معطوب، وبصمةُ SHA-256 في القائمة أعلاه هي ما يُثبِت '
           'سلامتَه.</p>'
-          '<div class="table-wrap"><table><tbody>'
+          '<details class="dl-os" id="first-run-windows"><summary>ويندوز</summary><div><p>تظهر شاشةُ <b>SmartScreen</b> الزرقاء — على المثبِّت، '
+          'وعلى <code>Mihrab.exe</code> من النسخة المحمولة كذلك (الملفّاتُ المستخرَجة من '
+          'أرشيفٍ منزَّل تحمل علامةَ الويب). اضغط '
+          '<b>مزيدٌ من المعلومات</b> ثمّ <b>تشغيل على أيّ حال</b>.</p></div></details>'
           # رسالتان لا واحدة، ولكلٍّ علاجُها: «المطوّرُ غير موثَّق» تُحلّ من لوحة
           # الأمان؛ و«تالف» رسالةُ **الحجر الصحّيّ** ولا زرَّ لها هناك أصلًا —
           # فمن يُعطى علاجَ الأولى وهو يرى الثانية يبحث عن زرٍّ غيرِ موجود.
@@ -532,26 +543,22 @@ def build_download():
           # والأسهلُ أوّلًا: «انقر باليمين ← فتح» يتجاوز الحجرَ بلا طرفيّةٍ في
           # أكثر الحالات. وتقديمُ الأمر النصّيِّ عليه يُخيف من لم يفتح طرفيّةً
           # قطّ — وهو جمهورُ محرابٍ الأوّل — ويجعله يظنّ أنّ التثبيت يحتاج خبرة.
-          '<tr><th>ماك</th><td><b>جرّب أوّلًا:</b> انقل محرابًا إلى مجلّد '
+          '<details class="dl-os" id="first-run-mac"><summary>ماك</summary><div><p><b>جرّب أوّلًا:</b> انقل محرابًا إلى مجلّد '
           '<b>التطبيقات</b>، ثمّ <b>انقر عليه باليمين ← فتح</b> (لا نقرًا '
-          'مزدوجًا)، واختر <b>فتح</b> في النافذة. يكفي هذا في أكثر الحالات.'
-          '<br><br>فإن ظهرت «<b>لا يمكن فتحه لأنّ المطوّر غير موثَّق</b>»: افتح '
+          'مزدوجًا)، واختر <b>فتح</b> في النافذة. يكفي هذا في أكثر الحالات.</p>'
+          '<p>فإن ظهرت «<b>لا يمكن فتحه لأنّ المطوّر غير موثَّق</b>»: افتح '
           '<b>إعدادات النظام ← الخصوصيّة والأمان</b> (أو <b>تفضيلات النظام ← '
           'الأمان والخصوصيّة ← عامّ</b> على macOS 12)، وستجد أسفلَها زرَّ '
-          '<b>افتح على أيّ حال</b>.'
-          '<br><br>وإن ظهرت «<b>تالف ولا يمكن فتحه</b>» فهي الحجرُ الصحّيّ ولا '
+          '<b>افتح على أيّ حال</b>.</p>'
+          '<p>وإن ظهرت «<b>تالف ولا يمكن فتحه</b>» فهي الحجرُ الصحّيّ ولا '
           'زرَّ لها. افتح <b>الطرفيّة</b> — اضغط <b>⌘ + مسافة</b> واكتب '
-          '<span dir="ltr">Terminal</span> — والصِق هذا السطرَ مرّةً واحدة:'
+          '<span dir="ltr">Terminal</span> — والصِق هذا السطرَ مرّةً واحدة:</p>'
           # ‏`<pre>` لا `<code>` مجرّدًا: docs.js يضيف زرَّ «انسخ» إلى كلّ `<pre>`
           # وحدَه. وهذا من أوامرَ قليلةٍ نطلب من القارئ تنفيذَها، وفيه اسمُ ملفٍّ عربيٌّ
           # داخل مسارٍ لاتينيّ — أصعبُ ما يُنسَخ بالتحديد اليدويّ وأسهلُ ما يُخطئ فيه من يكتبه بيده.
           '<pre><code dir="ltr">xattr -dr com.apple.quarantine '
           '/Applications/محراب.app</code></pre>'
-          '</td></tr>'
-          '<tr><th>ويندوز</th><td>تظهر شاشةُ <b>SmartScreen</b> الزرقاء — على المثبِّت، '
-          'وعلى <code>Mihrab.exe</code> من النسخة المحمولة كذلك (الملفّاتُ المستخرَجة من '
-          'أرشيفٍ منزَّل تحمل علامةَ الويب). اضغط '
-          '<b>مزيدٌ من المعلومات</b> ثمّ <b>تشغيل على أيّ حال</b>.</td></tr>'
+          '</div></details>'
           # ‏[TAR-01] حاجزُ لينكس ليس التوقيع: أوبنتو 24.04 يمنع البرامجَ من العزل الذي يحمي به
           # كروميوم نفسَه، وبديلُه `chrome-sandbox` لا يعمل إلّا ملكًا لـroot ببتّ setuid، وما يُفكّ بحسابٍ عاديٍّ
           # لا يكون كذلك أبدًا (الانغلاقُ مقيسٌ في رحلة r01، وسقوطُ setuid بفكٍّ عاديٍّ في ubuntu:24.04).
@@ -559,21 +566,21 @@ def build_download():
           # طرفيّة. واسمُ `chrome-sandbox` في النصّ لأنّه ما في رسالة كروميوم حين يُشغَّل الملفُّ `mihrab` نفسُه
           # (فحصُ bin/mihrab لا يمرّ به)، فيجد الصفَّ من يبحث به.
           # والتشغيلُ بـ`bin/mihrab` لا بالثنائيّ: ذاك يفصل التطبيقَ عن الطرفيّة كما في حزمة deb، فإغلاقُها
-          # لا يغلقه. ورابطُ صفّ الأرشيف في الجدول (‏`note` في site.json) إلى `#first-run-linux`، وفحصُ
+          # لا يغلقه. ورابطُ سطر الأرشيف في القائمة (‏`note` في site.json) إلى `#first-run-linux`، وفحصُ
           # ‏build/lib/tar_sandbox_check.sh يطبعه في طرفيّة من فكّ الأرشيفَ بحسابه: فالمعرّفُ لا يتغيّر.
-          '<tr id="first-run-linux"><th>لينكس</th><td><p><b>الأسهل:</b> حزمةُ <code>.deb</code> على '
+          '<details class="dl-os" id="first-run-linux"><summary>لينكس</summary><div><p><b>الأسهل:</b> حزمةُ <code>.deb</code> على '
           'أوبنتو ودبيان، وحزمةُ <code>.rpm</code> على فيدورا وRHEL. تُثبِّتان بمدير الحزم مباشرةً، '
           'ولا تحتاجان شيئًا ممّا يلي.</p>'
           '<p>أمّا الأرشيفُ <code>tar.gz</code> فلا يفتح على <b>أوبنتو 24.04</b> وما بعده إن '
           'فككتَه بحسابك العاديّ. فإن شغّلته من الطرفيّة بـ<code dir="ltr">bin/mihrab</code> قال لك السببَ وأرشدك '
-          'إلى هذا الصفّ، وإن شغّلت الملفَّ <code dir="ltr">mihrab</code> نفسَه فقد لا ترى شيئًا، أو رسالةً فيها '
+          'إلى هذا الموضع، وإن شغّلت الملفَّ <code dir="ltr">mihrab</code> نفسَه فقد لا ترى شيئًا، أو رسالةً فيها '
           '<code dir="ltr">chrome-sandbox</code>. وإن ذكرت الرسالةُ <code dir="ltr">nosuid</code> فالقرصُ الذي '
           'فككتَه عليه يُسقط صلاحيّةَ <code dir="ltr">chrome-sandbox</code>، والأمرُ أدناه يصلحه. والأرشيفُ '
           'سليم: النظامُ يمنع وسيلةَ الحماية التي يعتمد عليها محراب، وبديلُها ملفٌّ لا يعمل إلّا إذا '
           'ملكه المدير (<span dir="ltr">root</span>). فيُفكّ بصلاحيّة المدير:</p>'
           # ‏[T154] خطواتٌ مرقّمة: على الهاتف كانت فقرةً واحدةً طويلة يضيع فيها القارئُ بين الأمر وما قبله.
           '<ol class="dl-steps">'
-          '<li>تحقّق من بصمة الأرشيف: هي في صفّه بالجدول أعلاه، وأمرُ التحقّق في «تحقّق ممّا نزّلت» أدناه، فضع فيه '
+          '<li>تحقّق من بصمة الأرشيف: هي في سطره بقائمة الملفّات أعلاه، وأمرُ التحقّق في «تحقّق ممّا نزّلت» أدناه، فضع فيه '
           'اسمَ الأرشيف بدلَ اسم المثال.</li>'
           '<li>تأكّد أنّه في مجلّد <b>التنزيلات</b> (الأمرُ يبحث عنه هناك)، فإن نزّلتَه في غيره فانقله إليه. '
           'وأغلق محرابًا إن كان مفتوحًا.</li>'
@@ -599,18 +606,18 @@ def build_download():
           'نفسِه: يبقى الإذنُ ولا تحتاج الأداةَ ثانيةً. وقبل نقل المجلّد أزِل إذنَه بأمر الإزالة في '
           '«إزالة التثبيت» أدناه، ثمّ شغّلها من مكانه الجديد. وإن لم تذكرها رسالةُ '
           '<code dir="ltr">bin/mihrab</code> فليست لنظامك.</p>'
-          '</td></tr>'
-          '</tbody></table></div></section>'
+          '</div></details></section>'
 
-        + '<section class="section dl-verify"><h2>تحقّق ممّا نزّلت</h2>'
-          '<p class="sub">بصمةُ SHA-256 لكلّ ملفٍّ منشورةٌ في الجدول أعلاه. قارِنها '
-          'بما نزّلتَه قبل التنصيب — تطابقُها يثبت أنّ الملفّ وصلك كما غادرَنا. '
-          'وما سنوقّعه حين يبدأ التوقيع، ومن يوقّعه، وكيف تتحقّق منه في <a href="../code-signing-policy/">'
+        + '<section class="section dl-verify" id="verify"><h2>تحقّق ممّا نزّلت</h2>'
+          '<p class="sub">شغّل أمرَ نظامك في مجلّد التنزيل قبل التثبيت، ثمّ انسخ بصمةَ الملفّ من القائمة '
+          'أعلاه وقارِنها بالناتج. ولا فرقَ بين الأحرف الكبيرة والصغيرة. وإن نزّلتَ غيرَ الملفّ المذكور في الأمر فضع اسمَه مكانَه.</p>'
+          '%s'
+          '<p>وما سنوقّعه حين يبدأ التوقيع، ومن يوقّعه، وكيف تتحقّق منه في <a href="../code-signing-policy/">'
           'سياسة توقيع الشيفرة <span lang="en" dir="ltr">(Code signing policy)</span></a>.</p>'
-          '<pre><code>%s</code></pre></section>' % _verify_snippet()
+          '</section>' % _verify_snippet()
 
         + '<section class="section"><h2>المتطلّبات</h2>'
-          '<div class="table-wrap"><table><tbody>%s</tbody></table></div></section>' % reqs
+          '<dl class="dl-req">%s</dl></section>' % reqs
 
         # ── «إزالةُ التثبيت» [SIGN-05] ──
         # شرطُ SignPath: ما له مثبِّتٌ له مزيل. والمزيلُ يحذف مجلّدَ التطبيق وحده، فإعداداتُك
@@ -625,32 +632,29 @@ def build_download():
         + '<section class="section dl-uninstall"><h2>إزالة التثبيت</h2>'
           '<p class="sub">المزيلُ يحذف محرابًا نفسَه ولا يحذف إعداداتِك وامتداداتِك: تبقى لتجدها إن '
           'أعدتَ التثبيت. ولحذفها احذف مجلّدَيها بعد الإزالة.</p>'
-          '<div class="table-wrap"><table><tbody>'
-          '<tr><th>ويندوز</th><td>افتح <b>الإعدادات ← التطبيقات ← التطبيقات المثبّتة</b> (في ويندوز 10: '
+          '<details class="dl-os"><summary>ويندوز</summary><div><p>افتح <b>الإعدادات ← التطبيقات ← التطبيقات المثبّتة</b> (في ويندوز 10: '
           '«التطبيقات والميزات»)، وابحث عن <code dir="ltr">Mihrab (User)</code>، ثمّ افتح قائمةَ النقاط الثلاث بجانبه واختر «إلغاء التثبيت». '
           'والإعداداتُ في <code dir="ltr">%APPDATA%\\Mihrab</code>، والامتداداتُ في '
-          '<code dir="ltr">%USERPROFILE%\\.mihrab</code>: الصق المسارَ في شريط عنوان المستكشف.</td></tr>'
-          '<tr><th>ماك</th><td>انقل <code>محراب.app</code> إلى سلّة المهملات. والإعداداتُ في '
+          '<code dir="ltr">%USERPROFILE%\\.mihrab</code>: الصق المسارَ في شريط عنوان المستكشف.</p></div></details>'
+          '<details class="dl-os"><summary>ماك</summary><div><p>انقل <code>محراب.app</code> إلى سلّة المهملات. والإعداداتُ في '
           '<code dir="ltr">~/Library/Application Support/Mihrab</code>، والامتداداتُ في '
-          '<code dir="ltr">~/.mihrab</code>.</td></tr>'
-          '<tr><th>لينكس</th><td>أزِله بمدير الحزم (<code dir="ltr">sudo apt remove mihrab</code> أو '
+          '<code dir="ltr">~/.mihrab</code>.</p></div></details>'
+          '<details class="dl-os"><summary>لينكس</summary><div><p>أزِله بمدير الحزم (<code dir="ltr">sudo apt remove mihrab</code> أو '
           '<code dir="ltr">sudo dnf remove mihrab</code>). والإعداداتُ في '
-          '<code dir="ltr">~/.config/Mihrab</code>، والامتداداتُ في <code dir="ltr">~/.mihrab</code>.</td></tr>'
-          '<tr><th>النسخةُ المحمولة</th><td>حزمةُ <code>zip</code> لويندوز بلا مزيل: احذف مجلّدَها. وأرشيفُ '
+          '<code dir="ltr">~/.config/Mihrab</code>، والامتداداتُ في <code dir="ltr">~/.mihrab</code>.</p></div></details>'
+          '<details class="dl-os"><summary>النسخةُ المحمولة</summary><div><p>حزمةُ <code>zip</code> لويندوز بلا مزيل: احذف مجلّدَها. وأرشيفُ '
           # والأمرُ في `pre` لا `code` داخل الجملة: على الضيّق كان يتفرّق بين الأسطر بترتيبٍ يقلبه اتّجاهُ النصّ.
-          '<code>tar.gz</code> الذي وضعتَه في <code dir="ltr">/opt</code> يُحذف بالمدير:'
+          '<code>tar.gz</code> الذي وضعتَه في <code dir="ltr">/opt</code> يُحذف بالمدير:</p>'
           '<pre><code dir="ltr">sudo rm -r /opt/mihrab</code></pre>'
           # ‏[T150] وما أبقيتَه حيث فككتَه بالأداة: إذنُها قبل حذف المجلّد (وبعده بـ--list ثمّ --remove ومسارِه).
-          'وما أبقيتَه حيث فككتَه بـ<code dir="ltr">mihrab-sandbox-fix</code> أزِل إذنَه قبل حذف مجلّده، من '
-          'الطرفيّة في ذلك المجلّد:'
+          '<p>وما أبقيتَه حيث فككتَه بـ<code dir="ltr">mihrab-sandbox-fix</code> أزِل إذنَه قبل حذف مجلّده، من '
+          'الطرفيّة في ذلك المجلّد:</p>'
           '<pre><code dir="ltr">' + _cmd_lines([TAR_FIX_REMOVE]) + '</code></pre>'
-          'وإن حذفتَه قبلها فاعرض المساراتِ التي لها إذنٌ بالأداة من نسخةٍ أخرى من الأرشيف (نزّله وفُكَّه في أيّ مجلّد)، ثمّ أزِل كلًّا بمساره بين '
-          'علامتَي تنصيص:'
+          '<p>وإن حذفتَه قبلها فاعرض المساراتِ التي لها إذنٌ بالأداة من نسخةٍ أخرى من الأرشيف (نزّله وفُكَّه في أيّ مجلّد)، ثمّ أزِل كلًّا بمساره بين '
+          'علامتَي تنصيص:</p>'
           '<pre><code dir="ltr">' + _cmd_lines([TAR_FIX_LIST, TAR_FIX_REMOVE + ' "/المسار/القديم/mihrab"']) + '</code></pre>'
-          'وإعداداتُهما وامتداداتُهما في المواضع نفسِها أعلاه.'
-          '</td></tr>'
-          '</tbody></table></div>'
-          '<p><b>انتبه:</b> في مجلّد المستخدم أيضًا <code dir="ltr">.vscode-oss-shared</code> '
+          '<p>وإعداداتُهما وامتداداتُهما في المواضع نفسِها أعلاه.</p></div></details>'
+          '<p class="dl-shared"><b>انتبه:</b> في مجلّد المستخدم أيضًا <code dir="ltr">.vscode-oss-shared</code> '
           '(<code dir="ltr">%USERPROFILE%\\.vscode-oss-shared</code> على ويندوز، و'
           '<code dir="ltr">~/.vscode-oss-shared</code> على ماك ولينكس)، يكتب فيه كلُّ محرّرٍ مبنيٍّ على '
           'Code - OSS، ومنها VSCodium. لا تحذفه إن بقي على جهازك محرّرٌ منها.</p></section>'

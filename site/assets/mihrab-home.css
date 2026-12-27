@@ -38,9 +38,7 @@
 /* ════════ الغلاف ════════ */
 .page { max-width: 1080px; margin: 0 auto; padding: 0 var(--s5) var(--s8); }
 
-/* نصٌّ لقارئ الشاشة وحدَه. عمودُ «نزِّل» في جدول التنزيل كان ترويستُه `<th></th>`
-   فارغةً: القارئُ يعلن «عمودٌ بلا عنوان» عند كلّ صفّ، وثمانيةُ صفوفٍ تعني ثمانيَ
-   إعلاناتٍ فارغة. والعنوانُ مرئيًّا زائدٌ (الزرُّ يقول نفسَه)، فيُكتَب ولا يُرى. */
+/* نصٌّ لقارئ الشاشة وحدَه: ما يراه المبصرُ من الشكل يُكتَب ولا يُرى، كقول «نُسخت البصمة». */
 .sr-only {
 	position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
 	overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
@@ -216,69 +214,82 @@
 /* ════════════════════════════════════════════════════════════════════════
    §التنزيل
    ════════════════════════════════════════════════════════════════════════ */
-.dl-hero { text-align: center; padding: var(--s7) 0 var(--s6); }
+/* العناوينُ من أوّل السطر لا في وسطه: الصفحةُ قائمةٌ وخطواتٌ تُقرأ، لا واجهة. */
+.dl-hero { padding: var(--s7) 0 var(--s5); }
 .dl-hero h1 { font-size: 40px; margin-bottom: var(--s2); }
 .dl-hero p { color: var(--text-dim); margin: 0; }
+.dl .section { padding-top: var(--s7); }
+.dl .section > h2 { font-size: 26px; text-align: start; }
+.dl .section > .sub { text-align: start; margin: 0 0 var(--s4); max-width: 68ch; }
 
-/* البطاقةُ المخمَّنة: نظامُك أوّلًا. والتخمينُ يُعلَن ويُنقَض بزرّ — تخمينٌ صامتٌ
-   خاطئ يجعل المستخدم ينزّل ملفًّا لا يعمل ثمّ يلوم المنتج. */
-.dl-pick {
-	background: var(--bg-alt); border: 1px solid var(--accent);
-	border-radius: 14px; padding: var(--s6); text-align: center;
-	margin-bottom: var(--s6);
+/* بطاقةُ نظام الزائر [DSN-05]: ما هو يمينًا، وفعلُه يسارًا. و`[hidden]` لا تُخفي ما أُعطي `display`. */
+.dl-pick:not([hidden]) {
+	display: grid; grid-template-columns: 7fr 5fr; gap: var(--s4) var(--s7); align-items: center;
+	padding: var(--s6); border-radius: 24px; background: var(--shell);
 }
-.dl-pick .guess { font-size: 14px; color: var(--text-dim); margin-bottom: var(--s4); }
-.dl-pick .guess b { color: var(--text); }
+.dl-pick h2 { font-size: 24px; margin: 0 0 var(--s2); }
+.dl-pick p { margin: 0; }
+.dl-pick .acts { display: flex; flex-direction: column; gap: var(--s3); }
+.dl-pick .btn { justify-content: center; }
+.dl-pick .btn-ghost { border-color: currentColor; }
+.dl-pick .fine { font-size: 14px; color: var(--text-dim); }
 
-/* الجدول: النوعُ والحجم والبصمة. البصمةُ في سطرٍ ثانٍ باهت — يحتاجها القليل
-   ولا يجوز أن تزاحم الحجمَ الذي يحتاجه الجميع. */
-.dl-table td.file b { display: block; font-size: 16px; }
-.dl-table td.file .kind { font-size: 13px; color: var(--text-dim); }
-/* ‏[TAR-01] سطرُ خطوةٍ لازمةٍ بعد التنزيل (صفُّ الأرشيف): رابطٌ بحجم `.kind` لا زرّ؛ و`dl-note` لا `note`: ذاك صندوقُ تنبيهٍ في mihrab-docs.css. */
-.dl-table td.file .dl-note { font-size: 13px; }
-.dl-table td.size { white-space: nowrap; color: var(--text-dim); font-size: 14px; }
-.dl-table td.get { text-align: end; white-space: nowrap; }
-.dl-table .sha {
-	font-size: 11.5px; color: var(--text-dim); direction: ltr;
-	unicode-bidi: isolate; word-break: break-all; display: inline-block;
-	max-width: 100%;
+/* الملفّات: الاسمُ والحجمُ والبصمةُ والزرّ. والبصمةُ كاملةٌ ملتفّةٌ بلا سكربت؛ و`.cut` يضيفها site.js
+   مع زرّ نسخها، فتُقصّ في العرض والنصُّ كاملٌ في DOM. */
+.dl-files h3 { margin: var(--s5) 0 var(--s1); }
+.dl-files ul { list-style: none; margin: 0; padding: 0; }
+.dl-files li {
+	display: grid; grid-template-columns: minmax(0, 5fr) 8rem minmax(0, 5fr) auto;
+	gap: var(--s2) var(--s5); align-items: center;
+	margin: 0; padding: var(--s3) 0; border-top: 1px solid var(--border);
 }
-/* ‏٦٤ محرفًا تكسر إلى ثلاثة أسطرٍ تحت **كلّ** صفٍّ من ثمانية: الجدولُ يصير
-   جدارَ سداسيّاتٍ يُخفي أسماءَ المنصّات بينها. فتُقصَّر على الشاشات الضيّقة
-   بالعرض لا بالحذف — النصُّ كاملٌ في DOM، فالنسخُ وقارئُ الشاشة والبحثُ في
-   الصفحة تصل إليه كلُّها، والعينُ وحدَها تُعفى. */
-@media (max-width: 720px) {
-	.dl-table .sha {
-		white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-		max-width: 22ch; vertical-align: bottom;
-	}
+.dl-files :is(.kind, .size), .dl-files .absent b { color: var(--text-dim); }
+.dl-files .size { font-size: 14px; }
+.dl-files .absent .size { grid-column: 2 / -1; }
+/* ‏[TAR-01] سطرُ خطوةٍ لازمةٍ بعد التنزيل: رابطٌ تحت الاسم لا زرّ؛ و`dl-note` لا `note`: ذاك صندوقُ تنبيهٍ في mihrab-docs.css. */
+.dl-note { display: block; width: fit-content; font-size: 14px; }
+.hash { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); min-width: 0; }
+.sha {
+	direction: ltr; unicode-bidi: isolate; word-break: break-all; min-width: 0;
+	padding: 0; border: 0; background: none; font-size: 12.5px; color: var(--text-dim);
 }
-/* ‏‎6%‎ لا ‎9%‎: النصُّ الباهت (‏`.kind` ‎13px‎ و`.sha` ‎11.5px‎ و`.size`) يقع على هذا
-   الصفّ بالذات، وعلى الفاتح كان ‎4.42:1‎ عند ‎9%‎ — تحت ‎4.5‎ في الصفّ الوحيد الذي
-   نقول للزائر «هذا لك». عند ‎6%‎: ‎4.62‎ فاتحًا و‎5.87‎ داكنًا، والتظليلُ يبقى مرئيًّا. */
-.dl-table tr.mine { background: color-mix(in srgb, var(--accent) 6%, transparent); }
+.cut { flex-wrap: nowrap; }
+.cut .sha { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.copy-sha { flex: none; min-width: 7.5em; font-family: var(--font-ar); font-size: 13px; font-weight: 600; padding: 5px var(--s3); cursor: pointer; }
+.hash .fail { font-size: 13px; }
 
-
-/* ── الخفوتُ في اللون لا في `opacity` ──
-   كان `opacity: .55` على صفٍّ خليّتُه أصلًا `--text-dim`، **فيتضاعف الخفوت**:
-   الحسابُ الذي برّر ٠٫٥٥ افترض نصًّا كاملَ اللون، والواقعُ نصٌّ باهتٌ سلفًا
-   يُضرَب في ٠٫٥٥ مرّةً أخرى. و`opacity` تطبع أيضًا على الحدّ والخلفيّة معًا،
-   فيذوب الصفُّ في الجدول بدل أن يُقرأ «غيرُ متاحٍ بعد». */
-.dl-table tr.absent td { color: var(--text-dim); }
-.dl-table tr.absent td.get { font-size: 13px; color: var(--text-dim); font-weight: normal; }
+/* المطويّاتُ لكلّ نظام. و`pre` تلتفّ فيها على الضيّق: الأمرُ يُقرأ كلُّه، والنسخُ يأخذه كاملًا. */
+.dl-os { border-bottom: 1px solid var(--border); }
+.dl-os summary { padding: 11px var(--s2); border-radius: 8px; font-size: 18px; font-weight: 600; cursor: pointer; }
+.dl-os summary:hover { background: var(--shell); }
+.dl-os > div { max-width: 48rem; padding: var(--s2) var(--s2) var(--s4); }
+.dl-os > div > :last-child { margin-bottom: 0; }
+/* التحذيرُ الوحيد هنا من حذفٍ يمسّ محرّراتٍ أخرى: صندوقٌ لا فقرة. */
+.dl-shared { margin: var(--s5) 0 0; padding: var(--s4) var(--s5); border-radius: 12px; background: var(--shell); }
+.dl-verify pre { max-width: 48rem; }
+.dl-verify p:has(+ pre) { margin-bottom: var(--s2); }
+.dl-req { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 0 var(--s7); margin: 0; }
+.dl-req div { padding: var(--s3) 0; border-top: 1px solid var(--border); }
+.dl-req dt { font-weight: 600; }
+.dl-req dd { margin: 0; color: var(--text-dim); }
+@media (max-width: 640px) {
+	.dl-os pre, .dl-verify pre { white-space: pre-wrap; overflow-wrap: break-word; }
+}
 
 /* ‏`min-height: 44px` على اللمس: كان ‎52×39.9‎ — زرُّ التنزيل نفسُه تحت حدّ اللمس
    الموصى به (‏‎44‎) على ‎360‎، وهو الفعلُ الذي جاءت الصفحةُ لأجله. */
 .btn-sm {
 	display: inline-flex; align-items: center; justify-content: center;
 	font-family: var(--font-ar); font-size: 14px; font-weight: 600;
-	padding: 6px var(--s4); border-radius: 7px;
-	background: var(--surface); color: var(--text);
-	border: 1px solid var(--border); text-decoration: none;
+	padding: 6px var(--s4); text-decoration: none;
 }
-.btn-sm:hover { border-color: var(--accent); color: var(--accent); text-decoration: none; }
+.btn-sm, .copy-sha { border-radius: 7px; background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+.btn-sm:hover, .copy-sha:hover { border-color: var(--accent); color: var(--accent); text-decoration: none; }
+/* و«نزِّل» فعلُ السطر، فحدُّه أظهرُ من حدّ «انسخ البصمة» بجانبه. */
+.dl-files .btn-sm { border-color: currentColor; }
 @media (pointer: coarse) {
-	.btn-sm { min-height: 44px; }
+	.btn-sm, .copy-sha { min-height: 44px; }
+	.dl-note, .dl .fine a, .dl-files > .sub a { display: inline-block; padding: 12px 0; margin: -10px 0; }
 	/* و«نزِّل» في الترويسة (‏39.8) وزرُّ النسخ (‏26) — قِيسا تحت ‎44‎ على الجوّال. */
 	.site-header .site-links a.cta { min-height: 44px; display: inline-flex; align-items: center; }
 	/* وأخواه «التوثيق» و«جرّبه في المتصفّح» ‎37.8‎ على اللوحيّ باللمس (‏768 و1024،
@@ -305,9 +316,6 @@
 }
 .dl-empty b { display: block; font-size: 20px; color: var(--gold); margin-bottom: var(--s2); }
 .dl-empty p { color: var(--text-dim); max-width: 52ch; margin: 0 auto var(--s4); }
-
-.dl-verify { margin-top: var(--s7); }
-.dl-verify h2 { font-size: 22px; }
 
 /* ════════ التذييل ════════ */
 .site-footer {
@@ -358,6 +366,9 @@
 	.footer-in { grid-template-columns: 1fr 1fr; gap: var(--s5); }
 	.footer-brand { grid-column: 1 / -1; }
 	.page { padding: 0 var(--s4) var(--s7); }
+	.dl-pick:not([hidden]) { grid-template-columns: minmax(0, 1fr); padding: var(--s5) 22px; }
+	.dl-files li { grid-template-columns: minmax(0, 1fr) auto auto; }
+	.dl-files .hash { grid-area: 2 / 1 / auto / -1; }
 	/* الترويسة: «نزِّل» يبقى، والتوثيقُ يسقط إلى التذييل. زرُّ الفعل آخرُ ما يُضحّى به. */
 	/* والتوثيقُ هو الساقط، لا رابطُ المحرِّر: صفحاتُ التوثيق مبلوغةٌ من
 	   التذييل ومن الدرج الجانبيّ ومن بطاقات `/docs/`، أمّا المحرِّرُ فلم يكن
@@ -387,35 +398,22 @@
 	.site-header::before { inset-inline: var(--s3); }
 
 	.hero h1 { font-size: 34px; }
-	/* ⚠️ **جدولُ التنزيل كان يفيض ‎80‎ بكسلًا داخل حاويته** (‏‎408‎ في ‎328‎ على ‎360‎،
-	   قِيس في الجولة التاسعة) فزرُّ «نزِّل» يقف عند ‎x=6‎ على ‎360‎ و**عند ‎−34‎ على
-	   ‎320‎: ثلثاه خارج الشاشة**، في حاويةٍ تُسحَب جانبًا بلا أيّ مؤشّر. الفيضُ من
-	   ثلاثةِ أعمدةٍ لا تلتفّ: البصمةُ ‎22ch‎ (‏‎176‎ مع الحشو) + الحجمُ `nowrap` (‏‎98‎)
-	   + «لم يُبنَ بعد لهذا الإصدار» `nowrap` في الصفوف الغائبة (‏‎134‎). فتُقصَّر
-	   البصمةُ إلى ‎15ch‎ (أقصى ما يسع ‎288‎ على ‎320‎ مع الحجم والزرّ: ‎103+81+76‎)
-	   ويُسمَح للاثنين بالالتفاف؛ و`display:block` على الخليّة كان لا يفعل شيئًا
-	   (كتلةٌ في صفّ جدولٍ تُلَفّ بخليّةٍ مجهولة فتبقى عمودًا) فأُزيل. بعده: الجدولُ
-	   ‎328‎ في ‎328‎ و‎288‎ في ‎288‎، والزرُّ عند ‎x=51‎ و‎36‎ كاملًا. والبصمةُ على
-	   الهاتف ستّةُ محارفَ ثمّ «…» — من يقابل بصمةً يفعله على الحاسوب الذي نزّل. */
-	.dl-table .sha { max-width: 15ch; }
-	.dl-table td.size, .dl-table tr.absent td.get { white-space: normal; }
-	.dl-table td.get { text-align: start; }
+	/* الهاتف: الاسمُ والحجمُ سطرًا، والبصمةُ والزرُّ تحتهما. */
+	.dl-files li { grid-template-columns: minmax(0, 1fr) auto; }
+	.dl-files .hash { grid-area: 2 / 1; }
+	.dl-files li > .btn-sm { grid-area: 2 / 2; }
 }
 
-/* سطرُ المنصّات المنتظَرة فوق الجدول: يقرأ «قريبًا» لا «لا». */
-/* ⚠️ **والهامشُ السفليُّ موجبٌ لا سالب.** كان ‎−16‎ فيدخل صندوقُ الفقرة ‎16‎ بكسلًا
-   في رأس الجدول، وآخرُ سطرٍ فيها («بلا تاريخٍ موعود.») يعلو نصَّ «المنصّة» بـ‎2.1‎
-   بكسل — على ‎360‎ و‎412‎ و‎1280‎ سواء (الجولة ‎12‎، قِيس بحدود النصّ لا الصندوق).
-   ولا شيءَ فوق الجدول يبرّر السحب: `.table-wrap` بلا هامشٍ علويّ أصلًا. */
+/* سطرُ المنصّات المنتظَرة فوق القائمة: يقرأ «قريبًا» لا «لا». */
 .dl-pending { margin: var(--s4) 0 var(--s3); font-size: 14px; }
 
 /* ════════ الطباعة ════════ */
 @media print {
-	/* ⚠️ البصمةُ كاملةٌ على الورق. قصرُها إلى 22ch يسري تحت 720px، وعرضُ
-	   الطباعة على A4 عموديًّا ≈794 بكسل CSS — قريبٌ جدًّا من الحدّ ويسقط
-	   تحته بأوّل هامشٍ أوسع أو ورقةٍ أضيق. **ومن يطبع صفحةَ التنزيل يطبعها
-	   لأجل البصمات**، فابتلاعُها يُفرِغ الطباعةَ من غرضها. */
-	.dl-table .sha { max-width: none; overflow: visible; white-space: normal; }
+	/* ⚠️ البصمةُ كاملةٌ على الورق: من يطبع صفحةَ التنزيل يطبعها لأجل البصمات. والمطويّاتُ
+	   مبسوطةٌ (‏`::details-content`): المطويُّ لا يُطبَع، والورقُ لا يُنقر. */
+	.cut .sha { overflow: visible; white-space: normal; }
+	.dl-os::details-content { content-visibility: visible; display: block; height: auto; }
+	.copy-sha, .dl .dl-pick { display: none !important; }
 	.site-header, .site-footer, .shot, .closer { display: none !important; }
 	/* ⚠️ **وحشوُ اللمس لا يُطبَع.** `pointer: coarse` أعلاه يرفع حافّةَ `pre`
 	   العلويّة ‎56‎ لأجل زرّ النسخ، و`mihrab-docs.css` تُخفي الزرَّ في الطباعة —

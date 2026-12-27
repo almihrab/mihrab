@@ -244,8 +244,7 @@ def s58_dsn02_docs_layout(c):
                 if tds != [""] + heads[1:]:
                     bad("[DSN-02] خليّةٌ بلا اسم عمودها على الهاتف في %s: %s لا %s" % (page, tds, heads))
                     break
-        # جداولُ التنزيل تُرسَم في صفحتها لا من المحتوى.
-        if page != "download/index.html" and '<div class="table-wrap"><table>' in src:
+        if '<div class="table-wrap"><table>' in src:
             bad("[DSN-02] جدولٌ في %s بلا `.stack`: يُقصّ على الهاتف" % page)
         cur = re.findall(r'<a href="([^"]*)" aria-current="page">', nav.group(1)) if nav else []
         if not cur:

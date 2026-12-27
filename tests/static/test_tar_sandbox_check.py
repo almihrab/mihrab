@@ -426,8 +426,8 @@ elif js:
 data = json.load(open(os.path.join(ROOT, "product-overrides", "product.json"), encoding="utf-8"))["dataFolderName"]
 report('"${HOME-}/%s/argv.json"' % data in SRC, f"‏argv.json في ‎~/{data}‎ كما في product.json (‏dataFolderName)", data)
 pages = open(os.path.join(ROOT, "site", "sitegen", "pages.py"), encoding="utf-8").read()
-report(LINK.endswith("#first-run-linux") and pages.count('<tr id="first-run-linux">') == 1,
-       "وصفُّ first-run-linux في صفحة التنزيل مرّةً واحدة: الرابطُ لا يبلغ أعلى الصفحة")
+report(LINK.endswith("#first-run-linux") and pages.count('id="first-run-linux"') == 1,
+       "ومطويّةُ first-run-linux في صفحة التنزيل مرّةً واحدة: الرابطُ لا يبلغ أعلى الصفحة")
 
 shutil.rmtree(tmp, ignore_errors=True)
 print(f"\n{ran - bad}/{ran}")

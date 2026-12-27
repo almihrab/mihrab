@@ -92,6 +92,7 @@ SECTIONS = [
     guides.s57_dsn01_theme_colours,
     guides.s58_dsn02_docs_layout,
     guides.s59_dsn04_search,
+    release.s60_dsn05_download,
 ]
 
 

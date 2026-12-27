@@ -112,9 +112,9 @@ def s52_sign05_policy_page(c):
     i = dl.find("<h2>إزالة التثبيت</h2>")
     check(i >= 0, "[SIGN-05] صفحةُ التنزيل بلا قسم «إزالة التثبيت»")
     sec = dl[i:dl.find("</section>", i)] if i >= 0 else ""
-    rows = {_text(th): _text(td) for th, td in re.findall(r"<tr><th>(.*?)</th><td>(.*?)</td></tr>", sec, re.S)}
+    rows = {_text(th): _text(td) for th, td in re.findall(r"<summary>(.*?)</summary><div>(.*?)</div></details>", sec, re.S)}
     for platform, names in want.items():
-        check(platform in rows, "[SIGN-05] «إزالة التثبيت» بلا صفّ %s" % platform)
+        check(platform in rows, "[SIGN-05] «إزالة التثبيت» بلا مطويّة %s" % platform)
         for name in names:
             check(name in rows.get(platform, ""),
                   "[SIGN-05] صفُّ %s في «إزالة التثبيت» لا يذكر %s (من product-overrides/product.json)" % (platform, name))

@@ -475,8 +475,10 @@ def s10_min02_gzip_cap(c):
     # (‏[DSN-01]: الترويسةُ الزجاجيّة، وزرُّ السمة في الدرج): صارا ‎4.7‎ و‎6.6‎.
     # ثمّ `mihrab-docs.css` مع نافذة البحث (‏[DSN-04]: النافذةُ ونتائجُها، وظلُّ حافّتَي القائمة): صار ‎5.7‎،
     # و`docs.js` معه (رتبُ النتائج، وعزلُ الشيفرة في المقتطف): صار ‎7.4‎.
+    # ثمّ `site.js` و`mihrab-home.css` مع صفحة التنزيل (‏[DSN-05]: بطاقةُ نظام الزائر، ونسخُ البصمة، والمطويّات):
+    # صارا ‎4.1‎ و‎3.3‎.
     import gzip as _gz
-    _GZ_CAP = {"mihrab-docs.css": 6400, "mihrab-home.css": 3100, "docs.js": 8400, "site.js": 3700}
+    _GZ_CAP = {"mihrab-docs.css": 6400, "mihrab-home.css": 3700, "docs.js": 8400, "site.js": 4600}
     for _an, _cap in sorted(_GZ_CAP.items()):
         with open(os.path.join(OUT, "assets", _an), "rb") as _gf:
             _gzn = len(_gz.compress(_gf.read(), 9, mtime=0))
