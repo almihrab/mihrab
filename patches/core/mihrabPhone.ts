@@ -608,6 +608,8 @@ export const PHONE_FILE_MENU = {
 	moveTo: 'نقل إلى...',
 	versions: 'النسخ السابقة...',
 	deleteFile: 'حذف',
+	open: 'فتح',
+	openChanges: 'عرض التغييرات',
 } as const;
 
 /** أكثرُ ما يُعرض من المجلّدات في «نقل إلى...»: الأقربُ إلى الجذر أوّلًا، فلا يطول البحثُ في مشروعٍ كبير. */
@@ -722,6 +724,8 @@ export interface IPhoneMenuWiring<A> {
 	/** ما يسبق بنودَ صفحةِ ‏parent: الرجوعُ إلى ما قبلها. */
 	back(parent: A, run: () => void): readonly A[];
 	show(rows: readonly A[]): void;
+	/** يُخفي الصفحةَ الظاهرة. */
+	hide(): void;
 }
 
 /**
@@ -731,6 +735,7 @@ export interface IPhoneMenuWiring<A> {
 export class PhoneMenuPages<A> {
 
 	private readonly links = new Set<A>();
+	private previous: (() => void) | undefined;
 	private _moving = false;
 	get moving(): boolean { return this._moving; }
 
@@ -740,12 +745,14 @@ export class PhoneMenuPages<A> {
 		this.w = w;
 	}
 
-	show(items: readonly A[], before: readonly A[] = []): void {
+	show(items: readonly A[], before: readonly A[] = [], previous?: () => void): void {
 		this._moving = false;
+		this.previous = previous;
 		this.links.clear();
 		const rows = [...before, ...items.map(item => {
 			const children = this.w.children(item);
-			return children?.length ? this.track(this.w.link(item, () => this.show(children, this.w.back(item, () => this.show(items, before))))) : item;
+			const back = () => this.show(items, before, previous);
+			return children?.length ? this.track(this.w.link(item, () => this.show(children, this.w.back(item, back), back))) : item;
 		})];
 		before.forEach(row => this.links.add(row));
 		this.w.show(rows);
@@ -756,8 +763,72 @@ export class PhoneMenuPages<A> {
 		this._moving = this.links.has(item);
 	}
 
+	/** زرُّ الرجوع في الجهاز: من صفحةٍ فرعيّة إلى ما قبلها كبند «رجوع من». ⇒ هل رجع؛ وفي أوّل القائمة لا، فتُغلق. */
+	back(): boolean {
+		const previous = this.previous;
+		if (!previous) {
+			return false;
+		}
+		this._moving = true;
+		this.w.hide();
+		previous();
+		return true;
+	}
+
 	private track(row: A): A {
 		this.links.add(row);
 		return row;
 	}
+}
+
+/**
+ * قائمةُ المستكشف على الهاتف [T366، T762]، وترتيبُها قرارُ المالك (2026-12-27): ما يكثر طلبُه للملفّ وللمجلّد، ثمّ «المزيد...» وفيه كلُّ ما لم
+ * يُختر (وبنودُ الإضافات كلُّها فيه)، ثمّ الحذفُ بعد فاصل. والبنودُ بأوامرها، فما لا يعطيه المنبعُ هنا لا يظهر.
+ */
+export const PHONE_EXPLORER_MENU = {
+	file: ['vscode.open', 'renameFile', 'mihrab.phone.moveTo', 'copyFilePath', 'mihrab.phone.openChanges', 'mihrab.phone.previousVersions'],
+	folder: ['explorer.newFile', 'explorer.newFolder', 'filesExplorer.findInFolder', 'renameFile', 'mihrab.phone.moveTo'],
+	last: ['moveFileToTrash', 'deleteFile'],
+	/** لا جانبَ على الهاتف. */
+	hidden: ['explorer.openToSide'],
+	more: 'المزيد...',
+} as const;
+
+export function phoneExplorerMenu<A extends { readonly id: string }>(items: readonly A[], w: { separator(): A; isSeparator(item: A): boolean; more(items: readonly A[]): A }): readonly A[] {
+	const pick = (ids: readonly string[]) => ids.flatMap(id => items.filter(item => item.id === id));
+	const first = pick(items.some(item => item.id === PHONE_EXPLORER_MENU.folder[0]) ? PHONE_EXPLORER_MENU.folder : PHONE_EXPLORER_MENU.file);
+	const last = pick(PHONE_EXPLORER_MENU.last);
+	const hidden = pick(PHONE_EXPLORER_MENU.hidden);
+	if (!first.length) {
+		return items;
+	}
+	const rest: A[] = [];
+	for (const item of items) {
+		const separator = w.isSeparator(item);
+		if (separator ? rest.length && !w.isSeparator(rest[rest.length - 1]) : ![first, last, hidden].some(taken => taken.includes(item))) {
+			rest.push(item);
+		}
+	}
+	if (rest.length && w.isSeparator(rest[rest.length - 1])) {
+		rest.pop();
+	}
+	return [...first, ...(rest.length ? [w.more(rest)] : []), ...(last.length ? [w.separator(), ...last] : [])];
+}
+
+/** ارتفاعُ البند في اللوح (‏mihrabPhone.css)، والفاصلِ مع هامشَيه وحشوةِ القائمة كما يرسمهما المنبع. */
+const MENU_ROW = 48;
+const MENU_SEPARATOR = 11;
+const MENU_PADDING = 4;
+
+/** أقصى ارتفاعٍ للقائمة حين لا تسع ‏max بنودَها: ينتهي في نصف بند، فيُعلم أنّ تحته غيرَه. و‏undefined حين تسعها كلَّها. */
+export function menuPeek(separators: readonly boolean[], max: number): number | undefined {
+	let top = MENU_PADDING;
+	let peek: number | undefined;
+	for (const separator of separators) {
+		if (!separator && top + MENU_ROW / 2 <= max) {
+			peek = top + MENU_ROW / 2;
+		}
+		top += separator ? MENU_SEPARATOR : MENU_ROW;
+	}
+	return top + MENU_PADDING <= max ? undefined : peek;
 }

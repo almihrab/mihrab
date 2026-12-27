@@ -20,6 +20,16 @@
     "why": "[T365] «اكتب للبرنامج» لا يفتح لوحةَ المفاتيح."
   },
   {
+    "id": "t366-shell-back",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneShell_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneShell_ts",
+    "file": "patches/core/mihrabPhoneShell.ts",
+    "old": "phoneMenuBack() || ",
+    "new": "",
+    "expect": "تغلقها كلَّها من صفحةٍ فرعيّة",
+    "why": "[T366] رجوعُ الجهاز لا يعود صفحة."
+  },
+  {
     "id": "t394-back-hides-menu-only",
     "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneShell_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneShell_ts",
@@ -44,7 +54,7 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneShell_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneShell_ts",
     "file": "patches/core/mihrabPhoneShell.ts",
-    "old": "() => contextViewService.hideContextView(true)",
+    "old": "() => phoneMenuBack() || contextViewService.hideContextView(true)",
     "new": "() => undefined",
     "expect": "لا تغلق بالرجوع القائمة",
     "why": "[T394] الرجوعُ لا يغلق القائمةَ ولا يخرج."

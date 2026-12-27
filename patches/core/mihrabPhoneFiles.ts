@@ -16,18 +16,18 @@ import { mainWindow } from '../../../../base/browser/window.js';
 import { Gesture } from '../../../../base/browser/touch.js';
 import { CancellationToken } from '../../../../base/common/cancellation.js';
 import { Codicon } from '../../../../base/common/codicons.js';
-import { Disposable, DisposableStore, IDisposable } from '../../../../base/common/lifecycle.js';
+import { Disposable, DisposableMap, DisposableStore, IDisposable } from '../../../../base/common/lifecycle.js';
 import { ThemeIcon } from '../../../../base/common/themables.js';
 import { isMobile } from '../../../../base/common/platform.js';
 import { IExpression, parse, ParsedExpression } from '../../../../base/common/glob.js';
-import { basename, dirname, isEqualOrParent, joinPath, relativePath } from '../../../../base/common/resources.js';
+import { basename, dirname, isEqual, isEqualOrParent, joinPath, relativePath } from '../../../../base/common/resources.js';
 import { URI } from '../../../../base/common/uri.js';
 import Severity from '../../../../base/common/severity.js';
 import { ResourceFileEdit } from '../../../../editor/browser/services/bulkEditService.js';
 import { MenuId, MenuRegistry } from '../../../../platform/actions/common/actions.js';
 import { CommandsRegistry, ICommandService } from '../../../../platform/commands/common/commands.js';
 import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
-import { ContextKeyExpr, IContextKeyService } from '../../../../platform/contextkey/common/contextkey.js';
+import { ContextKeyExpr, IContextKeyService, RawContextKey } from '../../../../platform/contextkey/common/contextkey.js';
 import { IDialogService } from '../../../../platform/dialogs/common/dialogs.js';
 import { ILabelService } from '../../../../platform/label/common/label.js';
 import { IQuickInputService, IQuickPickItem } from '../../../../platform/quickinput/common/quickInput.js';
@@ -39,6 +39,7 @@ import { listFolders, PHONE_CONTEXT, PHONE_FILE_MENU, phoneMoveTo, phonePrevious
 import { API_OPEN_DIFF_EDITOR_COMMAND_ID } from '../../../browser/parts/editor/editorCommands.js';
 import { phoneAtStartup } from '../../../browser/mihrabPhoneRows.js';
 import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase } from '../../../common/contributions.js';
+import { ResourceContextKey } from '../../../common/contextkeys.js';
 import { SaveSourceRegistry } from '../../../common/editor.js';
 import { IWorkingCopyFileService } from '../../../services/workingCopy/common/workingCopyFileService.js';
 import { IWorkingCopyHistoryEntry, IWorkingCopyHistoryService } from '../../../services/workingCopy/common/workingCopyHistory.js';
@@ -47,12 +48,24 @@ import { ExplorerFolderContext, ExplorerResourceMoveableToTrash, ExplorerResourc
 import { ExplorerItem } from '../../files/common/explorerModel.js';
 import { getFileOverwriteConfirm } from '../../files/browser/fileImportExport.js';
 import { getLocalHistoryDateFormatter } from '../../localHistory/browser/localHistory.js';
+import { ISCMRepository, ISCMResource, ISCMService } from '../../scm/common/scm.js';
 import { ITimelineCommandArgument, toDiffEditorArguments } from '../../localHistory/browser/localHistoryCommands.js';
 import { explorerFileContribRegistry, IExplorerFileContribution } from '../../files/browser/explorerFileContrib.js';
 import { UNDO_REDO_SOURCE } from '../../files/browser/explorerService.js';
 
 /** رمزُ عمليّات المستكشف في مكدّس التراجع (‏applyBulkEdit في explorerService.ts)؛ ويطابقه L0 باللقطة. */
 const EXPLORER_UNDO_CODE = 'undoredo.explorerOperation';
+
+/** ما تغيّر من الملفّات في إدارة المصدر، بعناوينها: شرطُ «عرض التغييرات» [T366]. */
+const CHANGED_CONTEXT = new RawContextKey<Record<string, true>>('mihrabPhoneChanged', {}, true);
+
+function* changedResources(scm: ISCMService): Iterable<ISCMResource> {
+	for (const { provider } of scm.repositories) {
+		for (const group of provider.groups) {
+			yield* group.resources;
+		}
+	}
+}
 
 class MihrabPhoneFiles extends Disposable implements IWorkbenchContribution {
 
@@ -64,6 +77,7 @@ class MihrabPhoneFiles extends Disposable implements IWorkbenchContribution {
 		@IFileService fileService: IFileService,
 		@INotificationService notificationService: INotificationService,
 		@IUndoRedoService undoRedoService: IUndoRedoService,
+		@ISCMService scmService: ISCMService,
 	) {
 		super();
 		if (!isMobile) {
@@ -84,6 +98,15 @@ class MihrabPhoneFiles extends Disposable implements IWorkbenchContribution {
 			defer: run => mainWindow.setTimeout(run, 0),
 			isPhone: () => contextKeyService.getContextKeyValue<boolean>(PHONE_CONTEXT) === true,
 		}));
+		const changed = CHANGED_CONTEXT.bindTo(contextKeyService);
+		const update = () => changed.set(Object.fromEntries(Array.from(changedResources(scmService), r => [r.sourceUri.toString(), true])));
+		const watched = this._register(new DisposableMap<ISCMRepository>());
+		const watch = (repository: ISCMRepository) => { watched.set(repository, repository.provider.onDidChangeResources(update)); update(); };
+		this._register(scmService.onDidAddRepository(watch));
+		this._register(scmService.onDidRemoveRepository(repository => { watched.deleteAndDispose(repository); update(); }));
+		for (const repository of scmService.repositories) {
+			watch(repository);
+		}
 	}
 }
 
@@ -136,6 +159,9 @@ if (phoneAtStartup()) {
 /** أوامرُ بنود الهاتف في قائمة الملفّ؛ ويقرأ ‏L0 وصلَها بالبنود. */
 const MOVE_TO_ID = 'mihrab.phone.moveTo';
 const VERSIONS_ID = 'mihrab.phone.previousVersions';
+const OPEN_CHANGES_ID = 'mihrab.phone.openChanges';
+/** أمرُ الفتح في المنبع (‏editorCommands.ts). */
+const OPEN_ID = 'vscode.open';
 /** أمرُ الحذف في المنبع (‏DELETE_FILE_ID في fileActions.contribution.ts): «حذف» على الهاتف هو هو باسمٍ آخر. */
 const DELETE_FILE_ID = 'deleteFile';
 /** أمرُ «استعادة» في المنبع (‏localHistoryCommands.ts): يجد النسخةَ بمعرّفها (‏handle)؛ ويطابقه ‏L0 باللقطة. */
@@ -245,6 +271,29 @@ CommandsRegistry.registerCommand(VERSIONS_ID, async (accessor: ServicesAccessor,
 			run: () => commands.executeCommand(RESTORE_ID, { uri: resource, handle: entry.id } satisfies ITimelineCommandArgument),
 		}], { sticky: true }),
 	});
+});
+
+/** «عرض التغييرات» [T366]: كما تفتحها لوحةُ إدارة المصدر، أيًّا كان مزوّدُها. */
+CommandsRegistry.registerCommand(OPEN_CHANGES_ID, async (accessor: ServicesAccessor, resource?: URI) => {
+	for (const changed of changedResources(accessor.get(ISCMService))) {
+		if (resource && isEqual(changed.sourceUri, resource)) {
+			return changed.open(false);
+		}
+	}
+});
+
+// «فتح» و«عرض التغييرات» [T366]، ومكانُهما من ترتيب ‏PHONE_EXPLORER_MENU.
+MenuRegistry.appendMenuItem(MenuId.ExplorerContext, {
+	group: 'navigation',
+	order: 1,
+	command: { id: OPEN_ID, title: PHONE_FILE_MENU.open },
+	when: ContextKeyExpr.and(onPhone, ExplorerFolderContext.toNegated(), ResourceContextKey.HasResource),
+});
+MenuRegistry.appendMenuItem(MenuId.ExplorerContext, {
+	group: 'navigation',
+	order: 2,
+	command: { id: OPEN_CHANGES_ID, title: PHONE_FILE_MENU.openChanges },
+	when: ContextKeyExpr.and(onPhone, ExplorerFolderContext.toNegated(), ContextKeyExpr.in(ResourceContextKey.Resource.key, CHANGED_CONTEXT.key)),
 });
 
 // بنودُ الهاتف في قائمة الملفّ [T401]. ترتيبُ المنبع في ‏7_modification: إعادةُ التسمية 10، والحذفُ 20.

@@ -25,16 +25,28 @@ def _menu_sheet_wiring():
         ("يعمل على غير الهاتف، أو لا يمرّر القائمةَ كما هي", "if (!this.keys.getContextKeyValue(PHONE_CONTEXT)) { super.showContextMenu(delegate); return; }"),
         ("لا يفتح القائمةَ الفرعيّة صفحةً", "children: item => item instanceof SubmenuAction ? item.actions : undefined,"),
         ("بندُ الفرعيّة فيه بلا اسمها، أو يُلمس وهو معطّل", "toAction({ id: item.id, label: item.label, enabled: item.enabled, class: LINK_CLASS, run })"),
-        ("صفحةُ الفرعيّة فيه بلا رجوع", "back: (parent, run) => [toAction({ id: 'mihrab.phone.menuBack', label: `رجوع من «${parent.label}»`, class: BACK_CLASS, run }), new Separator()],"),
+        ("صفحةُ الفرعيّة فيه بلا رجوع", "back: (parent, run) => [toAction({ id: 'mihrab.phone.menuBack', label: `رجوع من «${parent.label.replace(/\\.{3}$/, '')}»`, class: BACK_CLASS, run }), new Separator()],"),
         ("يكرّر بنودَ قائمةٍ لها معرّف", "super.showContextMenu({ ...menu, menuId: undefined, getActions: () => [...rows],"),
         ("لا يعلم بالبند قبل أن تُخفى القائمة", "actionRunner, getAnchor:"),
         ("لا تبلغ ورقتُه قائمةَ المحرّر (‏shadow DOM)", "domForShadowRoot: undefined, useWindowContainerForShadowRoot: undefined,"),
         ("تبقى الصفحةُ السابقة تحت التالية بحركة الإغلاق", "closeAnimation: undefined,"),
         ("بلا صنف الورقة، أو يُسقط صنفَ صاحب القائمة", "getMenuClassName: () => `${menu.getMenuClassName?.() ?? ''} ${SHEET_CLASS}`.trim(),"),
-        ("يخبر صاحبَ القائمة بالإغلاق وهو ينتقل بين صفحتين، أو لا يخبره حين تُغلق", "onHide: didCancel => { if (!pages.moving) { store.dispose(); menu.onHide?.(didCancel); } },"),
+        ("يخبر صاحبَ القائمة بالإغلاق وهو ينتقل بين صفحتين، أو لا يخبره حين تُغلق", "onHide: didCancel => { if (!pages.moving) { open = undefined; store.dispose(); menu.onHide?.(didCancel); } },"),
         ("يعلّم غيرَ بنده: الفواصلُ تُعدّ", "rows.filter(row => !(row instanceof Separator)).forEach((row, i) => {"),
         ("لا يميّز بندَي الانتقال", "if (row.class === LINK_CLASS || row.class === BACK_CLASS) { items.item(i)?.classList.add(row.class); }"),
         ("لا يقول لقارئ الشاشة إنّ البندَ يفتح قائمة", "if (row.class === LINK_CLASS) { items.item(i)?.setAttribute('aria-haspopup', 'menu'); }"),
+        ("لا يختصر قائمةَ المستكشف، أو يختصر غيرَها", "const explorer = 'menuId' in delegate && delegate.menuId === MenuId.ExplorerContext; const actions = explorer ? phoneExplorerMenu<IAction>(all, {"),
+        ("يعطي «المزيد...» بندًا لا يُفتح", "more: items => new SubmenuAction('mihrab.phone.menuMore', PHONE_EXPLORER_MENU.more, items),"),
+        ("لا يقول لأيّ ملفٍّ القائمة", "const title = explorer ? this.title(menu, delegate.menuActionOptions?.arg) : undefined;"),
+        ("يسمّي ملفًّا واحدًا والمحدَّدُ أكثر", "if (Array.isArray(selected) && selected.length > 1) { return `المحدد: ${selected.length}`; } return URI.isUri(resource) ? basename(resource) : undefined;"),
+        ("لا يعود به زرُّ الجهاز صفحة", "export function phoneMenuBack(): boolean { return !!open?.back(); }"),
+        ("لا يعرف زرُّ الجهاز صفحتَه، أو لا تُخفى", "hide: () => this.views.hideContextView(false), show: rows => { open = pages;"),
+        ("لا ينتهي في نصف بندٍ حين يطول", "const max = Math.floor(mainWindow.innerHeight * SHEET_MAX) - GRIP_HEIGHT - (title ? TITLE_HEIGHT : 0); "
+         "this.views.getContextViewElement().style.setProperty(MENU_HEIGHT, `${menuPeek(rows.map(row => row instanceof Separator), max) ?? max}px`);"),
+        ("بلا رأسٍ في صفحاته", "}); this.head(title); },"),
+        ("لا يسمع قارئُ الشاشة اسمَ ما فُتحت له", "view.querySelector('[role=\"menu\"]')?.setAttribute('aria-label', title);"),
+        ("يُغلق حين يُلمس رأسُه: يأخذ التركيزَ من القائمة", "addDisposableListener(head, EventType.MOUSE_DOWN, e => e.preventDefault());"),
+        ("مقبضُه لا يُسحب فيُغلق", "if (from !== undefined && sheetAfterDrag('half', e.clientY - from) === 'closed') { this.views.hideContextView(true); }"),
         ("لا يعلم الانتقالَ من الإغلاق", "store.add(actionRunner.onWillRun(e => pages.willRun(e.action))); pages.show(actions);"),
     ):
         assert needle in flat, f"لوحُ القوائم {what} [T366]"
@@ -48,11 +60,16 @@ def _menu_sheet_wiring():
 def _menu_sheet_upstream():
     css = _flat(_read(os.path.join(_CORE, "mihrabMenuSheet.css")))
     names = dict(re.findall(r"^const (\w+_CLASS) = '([^']+)';$", _read(os.path.join(_CORE, "mihrabMenuSheet.ts")), re.M))
-    for rule in (".monaco-workbench > .context-view.{SHEET_CLASS} { top: auto !important; bottom: 0 !important; left: 0 !important; right: 0 !important; width: 100% !important; }",
-                 ".{SHEET_CLASS} > .context-view-block {", ".{SHEET_CLASS} .monaco-menu { max-width: none; max-height: 75vh !important; }",
+    for rule in (".monaco-workbench > .context-view.{SHEET_CLASS} { top: auto !important; bottom: 0 !important; left: 0 !important; right: 0 !important; width: 100% !important; max-width: 640px; margin-inline: auto; }",
+                 ".{SHEET_CLASS} > .context-view-block {", ".{SHEET_CLASS} .monaco-menu { max-width: none; max-height: var(--mihrab-menu-height, 75vh) !important; }",
                  ".{SHEET_CLASS} .{LINK_CLASS}::after {", ".{SHEET_CLASS} .{BACK_CLASS}::before {"):
         rule = re.sub(r"\{(\w+_CLASS)\}", lambda m: names[m.group(1)], rule)
         assert rule in css, f"ورقةُ لوح القوائم بلا «{rule}»: القائمةُ عند المؤشّر، أو بلا ستارٍ أو سهم [T366]"
+    ts = _read(os.path.join(_CORE, "mihrabMenuSheet.ts"))
+    for const, rule in (("GRIP_HEIGHT", ".mihrab-menu-head > .grip { display: grid; place-items: center; height: %spx; }"),
+                        ("TITLE_HEIGHT", ".mihrab-menu-head > .title { box-sizing: border-box; height: %spx;")):
+        assert rule % re.search(rf"^const {const} = (\d+);$", ts, re.M).group(1) in css, f"{const} في mihrabMenuSheet.ts غيرُ ارتفاعه في الورقة: آخرُ القائمة خارج الشاشة [T366]"
+    assert ".mihrab-menu-head { touch-action: none; }" in css, "سحبُ المقبض يقطعه تمريرُ المتصفّح [T366]"
     read = lambda f: _flat(_read(os.path.join(_SNAP, *f.split("/"))))  # noqa: E731
     handler = read("platform/contextview/browser/contextMenuHandler.ts")
     for what, needle in (

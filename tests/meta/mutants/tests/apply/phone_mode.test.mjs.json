@@ -470,6 +470,126 @@
     "why": "[T364] يُحكم على الفتح قبل أن يُرى الإغلاقُ الذي يصحبه."
   },
   {
+    "id": "t366-back-hide",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "\t\tthis.w.hide();\n\t\tprevious();",
+    "new": "\t\tprevious();",
+    "expect": "لا يُخفي الصفحةَ التي يتركها",
+    "why": "[T366] صفحتان معًا."
+  },
+  {
+    "id": "t366-back-moving",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "\t\tthis._moving = true;\n\t\tthis.w.hide();",
+    "new": "\t\tthis.w.hide();",
+    "expect": "الرجوعُ بين صفحتين يُحسب إغلاقًا",
+    "why": "[T366] صاحبُ القائمة ينظّف ما تحتاجه."
+  },
+  {
+    "id": "t366-back-previous",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "const back = () => this.show(items, before, previous);",
+    "new": "const back = () => this.show(items, before);",
+    "expect": "الرجوعُ الثاني يغلق القائمةَ",
+    "why": "[T366] من العميقة لا يُعاد إلا مرّة."
+  },
+  {
+    "id": "t366-back-stale",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "\t\tthis.previous = previous;\n",
+    "new": "\t\tthis.previous ??= previous;\n",
+    "expect": "الرجوعُ بعد العودة إلى أوّل القائمة",
+    "why": "[T366] زرُّ الجهاز لا يغلق القائمةَ أبدًا."
+  },
+  {
+    "id": "t366-menu-delete-gap",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "[w.separator(), ...last]",
+    "new": "last",
+    "expect": "ليست بترتيب القرار",
+    "why": "[T366] «حذف» ملاصقٌ لغيره [T762]."
+  },
+  {
+    "id": "t366-menu-double",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "rest.length && !w.isSeparator(rest[rest.length - 1])",
+    "new": "rest.length",
+    "expect": "فاصلان متتاليان",
+    "why": "[T366] فواصلُ ما اختير تبقى."
+  },
+  {
+    "id": "t366-menu-empty",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "...(rest.length ? [w.more(rest)] : [])",
+    "new": "w.more(rest)",
+    "expect": "«المزيد...» فارغة",
+    "why": "[T366] بندٌ لا يفتح شيئًا."
+  },
+  {
+    "id": "t366-menu-folder",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "items.some(item => item.id === PHONE_EXPLORER_MENU.folder[0]) ? PHONE_EXPLORER_MENU.folder : ",
+    "new": "",
+    "expect": "قائمةُ المجلّد ليست",
+    "why": "[T366] المجلّدُ بقائمة الملفّ."
+  },
+  {
+    "id": "t366-menu-hidden",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "[first, last, hidden].some",
+    "new": "[first, last].some",
+    "expect": "«فتح على الجانب» يبقى",
+    "why": "[T366] لا جانبَ على الهاتف."
+  },
+  {
+    "id": "t366-menu-none",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "\tif (!first.length) {\n\t\treturn items;\n\t}\n",
+    "new": "",
+    "expect": "تُخفى كلُّها",
+    "why": "[T366] قائمةٌ فيها بندٌ واحد."
+  },
+  {
+    "id": "t366-menu-order",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "'renameFile', 'mihrab.phone.moveTo', 'copyFilePath',",
+    "new": "'copyFilePath', 'renameFile', 'mihrab.phone.moveTo',",
+    "expect": "قائمةُ الملفّ ليست بترتيب القرار",
+    "why": "[T366] ترتيبٌ غيرُ ما قرّره المالك."
+  },
+  {
+    "id": "t366-menu-trailing",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "\tif (rest.length && w.isSeparator(rest[rest.length - 1])) {\n\t\trest.pop();\n\t}\n",
+    "new": "",
+    "expect": "فاصلٍ أو تنتهي به",
+    "why": "[T366] فاصلٌ في آخر «المزيد...»."
+  },
+  {
     "id": "t366-pages-back-link",
     "guardFile": "tests/apply/phone_mode.test.mjs",
     "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
@@ -484,8 +604,8 @@
     "guardFile": "tests/apply/phone_mode.test.mjs",
     "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
     "file": "patches/core/mihrabPhone.ts",
-    "old": "() => this.show(items, before)",
-    "new": "() => this.show(items)",
+    "old": "const back = () => this.show(items, before, previous);",
+    "new": "const back = () => this.show(items, [], previous);",
     "expect": "أو يُسقط رجوعَها",
     "why": "[T366] من العميقة إلى صفحةٍ لا رجوعَ منها."
   },
@@ -504,8 +624,8 @@
     "guardFile": "tests/apply/phone_mode.test.mjs",
     "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
     "file": "patches/core/mihrabPhone.ts",
-    "old": "\t\tthis._moving = false;\n\t\tthis.links.clear();",
-    "new": "\t\tthis.links.clear();",
+    "old": "\t\tthis._moving = false;\n\t\tthis.previous = previous;\n",
+    "new": "\t\tthis.previous = previous;\n",
     "expect": "بقي الانتقالُ بعد أن عُرضت الصفحة",
     "why": "[T366] صاحبُ القائمة لا يعلم أنّها أُغلقت."
   },
@@ -518,6 +638,36 @@
     "new": "\t\treturn row;",
     "expect": "يُحسب إغلاقًا",
     "why": "[T366] فتحُ الفرعيّة يُحسب إغلاقًا."
+  },
+  {
+    "id": "t366-peek-fit",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "return top + MENU_PADDING <= max ? undefined : peek;",
+    "new": "return peek;",
+    "expect": "تسعها الشاشةُ تُقصّ",
+    "why": "[T366] آخرُ بندٍ نصفُه وهو يتّسع."
+  },
+  {
+    "id": "t366-peek-half",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "peek = top + MENU_ROW / 2;",
+    "new": "peek = top + MENU_ROW;",
+    "expect": "لا ينتهي في نصف بند",
+    "why": "[T366] لا يُعلم أنّ تحته غيرَه."
+  },
+  {
+    "id": "t366-peek-separator",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "top += separator ? MENU_SEPARATOR : MENU_ROW;",
+    "new": "top += MENU_ROW;",
+    "expect": "الفاصلُ لا يُحسب بارتفاعه",
+    "why": "[T366] النصفُ في غير مكانه."
   },
   {
     "id": "t367-two-buttons",

@@ -31,7 +31,7 @@ def _phone_shell_wiring():
         ("لا تنقل حالَ لوحة المفاتيح إلى المنضدة", "this._onDidChangeKeyboard.fire(open);"),
         ("لا تسمع تغيّرَ لوحة المفاتيح", "this._register(shell.onDidChangeKeyboard(open => this.setKeyboard(open))); this.setKeyboard(shell.keyboard);"),
         ("لا تغلق بالرجوع لوحةَ الأوامر", "shell.back.add(BackRank.QuickInput, () => quickInputService.cancel())"),
-        ("لا تغلق بالرجوع القائمة", "shell.back.add(BackRank.Menu, () => contextViewService.hideContextView(true))"),
+        ("لا تغلق بالرجوع القائمة، أو تغلقها كلَّها من صفحةٍ فرعيّة", "shell.back.add(BackRank.Menu, () => phoneMenuBack() || contextViewService.hideContextView(true))"),
         ("لا تلغي بالرجوع نافذةَ السؤال", "shell.back.add(BackRank.Dialog, () => this.pressEscape())"),
         ("لا يتبع الرجوعُ ما بقي من الأسئلة", "const asking = () => dialog.set(model.dialogs.length > 0);"),
         ("لا يتبع الرجوعُ فتحَ نافذة السؤال", "model.onWillShowDialog(asking)"),

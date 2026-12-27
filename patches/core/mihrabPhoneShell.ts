@@ -19,6 +19,7 @@ import { IQuickInputService } from '../../platform/quickinput/common/quickInput.
 import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase } from '../common/contributions.js';
 import { DialogService } from '../services/dialogs/common/dialogService.js';
 import { IWorkbenchLayoutService } from '../services/layout/browser/layoutService.js';
+import { phoneMenuBack } from './mihrabMenuSheet.js';
 import { BackActions, BackRank, IExported, KEYBOARD_CLASS, KEYBOARD_CONTEXT, KeyboardGuess, parseShellMessage, SHELL_HELLO, TypingIntent } from './mihrabShell.js';
 
 export const MihrabKeyboardContext = new RawContextKey<boolean>(KEYBOARD_CONTEXT, false, true);
@@ -267,7 +268,7 @@ export class MihrabPhoneShell extends Disposable implements IWorkbenchContributi
 		const quickInput = this._register(shell.back.add(BackRank.QuickInput, () => quickInputService.cancel()));
 		this._register(quickInputService.onShow(() => quickInput.set(true)));
 		this._register(quickInputService.onHide(() => quickInput.set(false)));
-		const menu = this._register(shell.back.add(BackRank.Menu, () => contextViewService.hideContextView(true)));
+		const menu = this._register(shell.back.add(BackRank.Menu, () => phoneMenuBack() || contextViewService.hideContextView(true)));
 		this._register(contextMenuService.onDidShowContextMenu(() => menu.set(true)));
 		this._register(contextMenuService.onDidHideContextMenu(() => menu.set(false)));
 		// والسؤالُ فوق كلّ شيء، وقد يُفتح قبلنا أو ينتظر غيرُه دورَه: فيُقرأ ما بقي منها ولا يُعدّ.

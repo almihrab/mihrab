@@ -1,5 +1,75 @@
 [
   {
+    "id": "t366-menu-unknown",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneFiles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneFiles_ts",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "'filesExplorer.findInFolder'",
+    "new": "'search.findInFolder'",
+    "expect": "أمرٌ في ترتيب القائمة لا يُعرف",
+    "why": "[T366] البحثُ يقع في «المزيد...»."
+  },
+  {
+    "id": "t366-changes-add",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneFiles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneFiles_ts",
+    "file": "patches/core/mihrabPhoneFiles.ts",
+    "old": "\t\tthis._register(scmService.onDidAddRepository(watch));\n",
+    "new": "",
+    "expect": "يُفتح بعد الإقلاع لا يُقرأ",
+    "why": "[T366] Git يصل بعد الإقلاع."
+  },
+  {
+    "id": "t366-changes-remove",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneFiles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneFiles_ts",
+    "file": "patches/core/mihrabPhoneFiles.ts",
+    "old": "watched.deleteAndDispose(repository); update();",
+    "new": "watched.deleteAndDispose(repository);",
+    "expect": "أُغلق تبقى تغييراتُه",
+    "why": "[T366] بندٌ لمستودعٍ أُغلق."
+  },
+  {
+    "id": "t366-changes-watch",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneFiles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneFiles_ts",
+    "file": "patches/core/mihrabPhoneFiles.ts",
+    "old": "repository.provider.onDidChangeResources(update)",
+    "new": "Disposable.None",
+    "expect": "لا يتبع المستودعَ",
+    "why": "[T366] ما تغيّر بعد الفتح لا يظهر."
+  },
+  {
+    "id": "t366-changes-when",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneFiles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneFiles_ts",
+    "file": "patches/core/mihrabPhoneFiles.ts",
+    "old": "ContextKeyExpr.in(ResourceContextKey.Resource.key, CHANGED_CONTEXT.key)",
+    "new": "ContextKeyExpr.has(CHANGED_CONTEXT.key)",
+    "expect": "يظهر لما لم يتغيّر",
+    "why": "[T366] بندٌ لا يفعل شيئًا."
+  },
+  {
+    "id": "t366-changes-which",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneFiles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneFiles_ts",
+    "file": "patches/core/mihrabPhoneFiles.ts",
+    "old": "resource && isEqual(changed.sourceUri, resource)",
+    "new": "resource",
+    "expect": "لا يفتح تغييراتِ ملفّه",
+    "why": "[T366] يفتح تغييراتِ ملفٍّ آخر."
+  },
+  {
+    "id": "t366-open-phone",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneFiles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneFiles_ts",
+    "file": "patches/core/mihrabPhoneFiles.ts",
+    "old": "when: ContextKeyExpr.and(onPhone, ExplorerFolderContext.toNegated(), ResourceContextKey.HasResource)",
+    "new": "when: ContextKeyExpr.and(ExplorerFolderContext.toNegated(), ResourceContextKey.HasResource)",
+    "expect": "«فتح» يظهر على الحاسوب",
+    "why": "[T366] بندٌ زائدٌ على الحاسوب."
+  },
+  {
     "id": "t401-dots-class",
     "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneFiles_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneFiles_ts",

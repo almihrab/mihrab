@@ -152,3 +152,33 @@ def _phone_file_menu_upstream():
                    "if (entry.id === descriptor.handle) {"):
         assert needle in history, (f"«استعادة» في المنبع لم تعد كما يُنتظر (`{needle}`): زرُّ «استعادة» بعد «النسخ السابقة…» "
                                    "لا يعيد النسخة [T401]")
+
+
+@check("ملفّاتُ الهاتف: «فتح» و«عرض التغييرات» في قائمة الملفّ على الهاتف وحدَه، والثاني لما تغيّر، ويتبع مزوّداتِ إدارة المصدر [T366]",
+       subject="patches/core/mihrabPhoneFiles.ts",
+       reads=["patches/core/mihrabPhone.ts", "tests/apply/snapshot/src/vs/workbench/contrib/files/browser/fileActions.contribution.ts"])
+def _phone_explorer_items():
+    flat = _flat(_read(os.path.join(ROOT, "patches", "core", "mihrabPhoneFiles.ts")))
+    for what, needle in (
+        ("«فتح» يظهر على الحاسوب أو للمجلّد", "command: { id: OPEN_ID, title: PHONE_FILE_MENU.open }, when: ContextKeyExpr.and(onPhone, ExplorerFolderContext.toNegated(), ResourceContextKey.HasResource),"),
+        ("«عرض التغييرات» يظهر لما لم يتغيّر، أو على الحاسوب", "command: { id: OPEN_CHANGES_ID, title: PHONE_FILE_MENU.openChanges }, when: ContextKeyExpr.and(onPhone, ExplorerFolderContext.toNegated(), "
+         "ContextKeyExpr.in(ResourceContextKey.Resource.key, CHANGED_CONTEXT.key)),"),
+        ("«عرض التغييرات» لا يفتح تغييراتِ ملفّه", "if (resource && isEqual(changed.sourceUri, resource)) { return changed.open(false); }"),
+        ("ما تغيّر لا يُقرأ بعناوينه", "const update = () => changed.set(Object.fromEntries(Array.from(changedResources(scmService), r => [r.sourceUri.toString(), true])));"),
+        ("ما تغيّر لا يتبع المستودعَ بعد فتحه", "watched.set(repository, repository.provider.onDidChangeResources(update)); update(); };"),
+        ("مستودعٌ يُفتح بعد الإقلاع لا يُقرأ", "this._register(scmService.onDidAddRepository(watch));"),
+        ("مستودعٌ أُغلق تبقى تغييراتُه", "this._register(scmService.onDidRemoveRepository(repository => { watched.deleteAndDispose(repository); update(); }));"),
+        ("مستودعٌ فُتح قبله لا يُقرأ", "for (const repository of scmService.repositories) { watch(repository); }"),
+    ):
+        assert needle in flat, f"قائمةُ الملفّ على الهاتف: {what} [T366]"
+    core = _read(os.path.join(ROOT, "patches", "core", "mihrabPhone.ts"))
+    ordered = set(re.findall(r"'([a-zA-Z.]+)'", re.search(r"export const PHONE_EXPLORER_MENU = \{(.*?)\n\} as const;", re.sub(r"/\*.*?\*/", "", core, flags=re.S), re.S).group(1)))
+    ours = set(re.findall(r"_ID = '([\w.]+)';", _read(os.path.join(ROOT, "patches", "core", "mihrabPhoneFiles.ts"))))
+    upstream = _flat(_read(os.path.join(_SNAP, "fileActions.contribution.ts")))
+    # ما ليس لنا فمن أوامر المنبع: الثوابتُ التي تستعملها قائمتُه، والبحثُ في المجلّد من contrib/search.
+    for name, command in (("renameFile", "const RENAME_ID = 'renameFile';"), ("moveFileToTrash", "const MOVE_FILE_TO_TRASH_ID = 'moveFileToTrash';"),
+                          ("explorer.newFile", "id: NEW_FILE_COMMAND_ID,"), ("explorer.newFolder", "id: NEW_FOLDER_COMMAND_ID,"),
+                          ("explorer.openToSide", "command: openToSideCommand,"), ("copyFilePath", "command: copyPathCommand,")):
+        assert name in ordered and command in upstream, f"«{name}» خرج من قائمة المستكشف في المنبع أو من ترتيبنا: يقع في «المزيد...» [T366]"
+    known = {"renameFile", "moveFileToTrash", "explorer.newFile", "explorer.newFolder", "explorer.openToSide", "copyFilePath", "filesExplorer.findInFolder"}
+    assert ordered <= ours | known, f"أمرٌ في ترتيب القائمة لا يُعرف: {sorted(ordered - ours - known)} [T366]"

@@ -9,6 +9,8 @@
 	left: 0 !important;
 	right: 0 !important;
 	width: 100% !important;
+	max-width: 640px; /* والهاتفُ مُدار يبقى السهمُ قربَ اسمه */
+	margin-inline: auto;
 }
 
 /* ستارٌ يعتم ما وراء اللوح. لمسُه يغلق القائمة كما كان (‏mihrabPhoneShell.ts). */
@@ -18,17 +20,49 @@
 
 .monaco-workbench > .context-view.mihrab-menu-sheet > .monaco-scrollable-element {
 	box-sizing: border-box;
-	padding: 8px 0 calc(8px + env(safe-area-inset-bottom, 0px));
+	padding: 0 0 calc(8px + env(safe-area-inset-bottom, 0px));
 	border: none;
 	border-top: 1px solid var(--vscode-menu-border, var(--vscode-editorHoverWidget-border));
 	border-radius: 16px 16px 0 0 !important;
 	box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.4);
 }
 
-/* أطولُ اللوح ثلاثةُ أرباع الشاشة: يبقى فوقه ما يُلمس فيُغلق. والمنبعُ يحسب الأقصى من موضع القائمة تحت المؤشّر. */
+/* أطولُ اللوح ثلاثةُ أرباع الشاشة: يبقى فوقه ما يُلمس فيُغلق. والمتغيّرُ من mihrabMenuSheet.ts (‏menuPeek): ينتهي في نصف بند.
+   والمنبعُ يحسب الأقصى من موضع القائمة تحت المؤشّر. */
 .mihrab-menu-sheet .monaco-menu {
 	max-width: none;
-	max-height: 75vh !important;
+	max-height: var(--mihrab-menu-height, 75vh) !important;
+}
+
+/* المقبضُ يُسحب إلى أسفل فيُغلق اللوح، والاسمُ لما فُتحت له القائمة. والارتفاعان في mihrabMenuSheet.ts. */
+.mihrab-menu-head {
+	touch-action: none;
+}
+
+.mihrab-menu-head > .grip {
+	display: grid;
+	place-items: center;
+	height: 20px;
+}
+
+.mihrab-menu-head > .grip::before {
+	content: '';
+	width: 40px;
+	height: 4px;
+	border-radius: 2px;
+	background: currentColor;
+	opacity: 0.4;
+}
+
+.mihrab-menu-head > .title {
+	box-sizing: border-box;
+	height: 36px;
+	padding: 4px 18px 0;
+	overflow: hidden;
+	font-weight: 600;
+	text-align: start;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 
 .mihrab-menu-sheet .monaco-menu .action-menu-item {

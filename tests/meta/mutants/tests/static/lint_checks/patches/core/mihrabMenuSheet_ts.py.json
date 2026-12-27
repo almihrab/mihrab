@@ -20,6 +20,16 @@
     "why": "[T366] الورقةُ لا تصيب صنفَ القائمة."
   },
   {
+    "id": "t366-css-height",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabMenuSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabMenuSheet_ts",
+    "file": "patches/core/mihrabMenuSheet.css",
+    "old": "var(--mihrab-menu-height, 75vh)",
+    "new": "75vh",
+    "expect": "القائمةُ عند المؤشّر",
+    "why": "[T366] لا ينتهي في نصف بند."
+  },
+  {
     "id": "t366-css-important",
     "guardFile": "tests/static/lint_checks/patches/core/mihrabMenuSheet_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabMenuSheet_ts",
@@ -28,6 +38,36 @@
     "new": "\tbottom: 0;",
     "expect": "القائمةُ عند المؤشّر",
     "why": "[T366] نمطُ المنبع في السطر يغلب الورقة."
+  },
+  {
+    "id": "t366-css-title-height",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabMenuSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabMenuSheet_ts",
+    "file": "patches/core/mihrabMenuSheet.css",
+    "old": "\theight: 36px;",
+    "new": "\theight: 44px;",
+    "expect": "غيرُ ارتفاعه في الورقة",
+    "why": "[T366] آخرُ القائمة خارج الشاشة."
+  },
+  {
+    "id": "t366-css-touch",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabMenuSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabMenuSheet_ts",
+    "file": "patches/core/mihrabMenuSheet.css",
+    "old": "\ttouch-action: none;\n",
+    "new": "",
+    "expect": "يقطعه تمريرُ المتصفّح",
+    "why": "[T366] السحبُ لا يغلق."
+  },
+  {
+    "id": "t366-css-width",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabMenuSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabMenuSheet_ts",
+    "file": "patches/core/mihrabMenuSheet.css",
+    "old": "\tmax-width: 640px;",
+    "new": "\tmax-width: none;",
+    "expect": "القائمةُ عند المؤشّر",
+    "why": "[T366] السهمُ بعيدٌ عن اسمه والهاتفُ مُدار."
   },
   {
     "id": "t366-animation",
@@ -44,7 +84,7 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabMenuSheet_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabMenuSheet_ts",
     "file": "patches/core/mihrabMenuSheet.ts",
-    "old": "`رجوع من «${parent.label}»`",
+    "old": "`رجوع من «${parent.label.replace(/\\.{3}$/, '')}»`",
     "new": "'رجوع'",
     "expect": "صفحةُ الفرعيّة فيه بلا رجوع",
     "why": "[T366] لا يُدرى أيُّ صفحةٍ هذه."
@@ -70,6 +110,16 @@
     "why": "[T366] قوائمُ الحاسوب في المتصفّح تصير لوحًا."
   },
   {
+    "id": "t366-device-back",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabMenuSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabMenuSheet_ts",
+    "file": "patches/core/mihrabMenuSheet.ts",
+    "old": "return !!open?.back();",
+    "new": "return false;",
+    "expect": "لا يعود به زرُّ الجهاز",
+    "why": "[T366] الرجوعُ من الفرعيّة يغلق القائمة."
+  },
+  {
     "id": "t366-enabled",
     "guardFile": "tests/static/lint_checks/patches/core/mihrabMenuSheet_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabMenuSheet_ts",
@@ -78,6 +128,46 @@
     "new": "",
     "expect": "أو يُلمس وهو معطّل",
     "why": "[T366] فرعيّةٌ معطّلةٌ تُفتح."
+  },
+  {
+    "id": "t366-explorer-only",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabMenuSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabMenuSheet_ts",
+    "file": "patches/core/mihrabMenuSheet.ts",
+    "old": "'menuId' in delegate && delegate.menuId === MenuId.ExplorerContext",
+    "new": "'menuId' in delegate",
+    "expect": "أو يختصر غيرَها",
+    "why": "[T366] قائمةٌ أخرى تفقد بنودَها."
+  },
+  {
+    "id": "t366-head-drag",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabMenuSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabMenuSheet_ts",
+    "file": "patches/core/mihrabMenuSheet.ts",
+    "old": "sheetAfterDrag('half', e.clientY - from) === 'closed'",
+    "new": "false",
+    "expect": "مقبضُه لا يُسحب",
+    "why": "[T366] مقبضٌ يَعِد بما لا يفعل."
+  },
+  {
+    "id": "t366-head-focus",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabMenuSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabMenuSheet_ts",
+    "file": "patches/core/mihrabMenuSheet.ts",
+    "old": "\t\taddDisposableListener(head, EventType.MOUSE_DOWN, e => e.preventDefault());\n",
+    "new": "",
+    "expect": "يُغلق حين يُلمس رأسُه",
+    "why": "[T366] لمسُ الاسم يغلق القائمة."
+  },
+  {
+    "id": "t366-head-pages",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabMenuSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabMenuSheet_ts",
+    "file": "patches/core/mihrabMenuSheet.ts",
+    "old": "\t\t\t\tthis.head(title);\n",
+    "new": "",
+    "expect": "بلا رأسٍ في صفحاته",
+    "why": "[T366] لا اسمَ ولا مقبض."
   },
   {
     "id": "t366-mark",
@@ -110,6 +200,16 @@
     "why": "[T366] صاحبُ القائمة ينظّف ما تحتاجه صفحتُها."
   },
   {
+    "id": "t366-open-clear",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabMenuSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabMenuSheet_ts",
+    "file": "patches/core/mihrabMenuSheet.ts",
+    "old": "\t\t\t\t\t\t\topen = undefined;\n",
+    "new": "",
+    "expect": "يخبر صاحبَ القائمة",
+    "why": "[T366] زرُّ الجهاز يفتح قائمةً أُغلقت."
+  },
+  {
     "id": "t366-owner-class",
     "guardFile": "tests/static/lint_checks/patches/core/mihrabMenuSheet_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabMenuSheet_ts",
@@ -118,6 +218,16 @@
     "new": "",
     "expect": "يُسقط صنفَ صاحب القائمة",
     "why": "[T366] قوائمُ لها ورقتُها تفقد شكلَها."
+  },
+  {
+    "id": "t366-peek-wire",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabMenuSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabMenuSheet_ts",
+    "file": "patches/core/mihrabMenuSheet.ts",
+    "old": " ?? max}px`",
+    "new": "}px`",
+    "expect": "لا ينتهي في نصف بندٍ",
+    "why": "[T366] قائمةٌ قصيرةٌ بارتفاعٍ لا يُفهم."
   },
   {
     "id": "t366-popup",
@@ -158,6 +268,26 @@
     "new": "",
     "expect": "shadow DOM",
     "why": "[T366] قائمةُ المحرّر تبقى عائمة."
+  },
+  {
+    "id": "t366-title-aria",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabMenuSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabMenuSheet_ts",
+    "file": "patches/core/mihrabMenuSheet.ts",
+    "old": "\t\t\tview.querySelector('[role=\"menu\"]')?.setAttribute('aria-label', title);\n",
+    "new": "",
+    "expect": "لا يسمع قارئُ الشاشة",
+    "why": "[T366] الكفيفُ لا يعلم لأيّ ملفٍّ «حذف»."
+  },
+  {
+    "id": "t366-title-many",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabMenuSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabMenuSheet_ts",
+    "file": "patches/core/mihrabMenuSheet.ts",
+    "old": "selected.length > 1",
+    "new": "selected.length > 99",
+    "expect": "والمحدَّدُ أكثر",
+    "why": "[T366] «حذف» لعشرةٍ وفوقه اسمُ واحد."
   },
   {
     "id": "t366-willrun",
