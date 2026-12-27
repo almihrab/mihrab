@@ -49,9 +49,9 @@ enum Background {
         return { finish(key, nil) }
     }
     private static func finish(_ key: UUID, _ why: String?) {
-        let (t, since) = lock.withLock { (tasks.removeValue(forKey: key), since) }; guard let t else { return }
+        let (t, from) = lock.withLock { (tasks.removeValue(forKey: key), since) }; guard let t else { return }
         UIApplication.shared.endBackgroundTask(t.id)
-        if let why { Log.line("\(why): \(t.name)" + (since.map { ", real \(ContinuousClock.now - $0.real), uptime \(SuspendingClock.now - $0.up)" } ?? "")) }
+        if let why { Log.line("\(why): \(t.name)" + (from.map { ", real \(ContinuousClock.now - $0.real), uptime \(SuspendingClock.now - $0.up)" } ?? "")) }
     }
 }
 
