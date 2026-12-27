@@ -54,6 +54,7 @@ class El {
 	blur() { if (doc.activeElement === this) doc._focus(doc.body); }
 	scrollIntoView() {}
 	getBoundingClientRect() { return { top: 0, bottom: 0 }; }
+	getClientRects() { for (let n = this; n; n = n.parentNode) { if (n.hidden) return []; } return [this.getBoundingClientRect()]; }
 	// كالمتصفّح: المحدِّدُ يُطابَق على الوثيقة كلِّها والنتائجُ من الأحفاد وحدَهم —
 	// ‏`box.querySelector('.capture-box .result')` يجد ابنَه وإن كان `.capture-box` هو `box` نفسَه.
 	querySelectorAll(sel) { const out = []; walk(this, x => { if (x !== this && match(x, sel)) out.push(x); }); return out; }

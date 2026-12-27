@@ -14,7 +14,7 @@ import os
 import re
 
 from .data import REPO, SITE, SITE_DIR, render_urls
-from .templates import nav_html, page_shell, toc_html
+from .templates import nav_html, page_shell, toc_html, toc_phone_html
 from .text import render_md
 
 SLUG = "code-signing-policy"
@@ -124,6 +124,7 @@ def build_signing_policy():
         # الفقرةُ عربيّةُ الاتّجاه والعبارةُ داخلها معزولة: فقرةٌ لاتينيّةُ الاتّجاه تلتصق بالطرف الأيسر.
         + '<p class="sub"><span lang="en" dir="ltr">%s</span></p>' % html.escape(EN_TITLE)
         + attribution
+        + toc_phone_html(headings)
         + body_html
         + '</main>'
     )

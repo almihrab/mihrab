@@ -39,7 +39,7 @@ async function main() {
 		document: getDocument(), window: null, navigator: { platform: 'Win32', userAgent: 'sandbox', clipboard: { writeText: () => Promise.resolve() } },
 		// مضيفُ الزائر أيُّ مضيفٍ غيرُ مضيف المحرِّر: صفحةُ ‎404‎ تبدّل فقرتَها على مضيف المحرِّر وحده.
 		location: { host: 'site.example' }, localStorage: { getItem: () => null, setItem() {} },
-		getComputedStyle: () => ({ position: 'static', display: 'block', getPropertyValue: () => '' }),
+		getComputedStyle: () => ({ position: 'static', display: 'block', scrollMarginTop: '80px', getPropertyValue: () => '' }),
 		requestAnimationFrame() {}, setTimeout: setTimeout_, clearTimeout: clearTimeout_, fetch: fetch_,
 		Promise, Array, Object, String, Number, JSON, Set, RegExp, Math, parseFloat,
 	};
@@ -263,7 +263,59 @@ async function main() {
 	try { themeCases(fx, ctx, src, expect); } catch (e) {
 		fails.push('انهار سيناريو «زرّ السمة والقائمة»: ' + (e && e.stack || e) + ' [DSN-01]');
 	}
+	try { tocCases(fx, ctx, src, expect); } catch (e) {
+		fails.push('انهار سيناريو «في هذه الصفحة»: ' + (e && e.stack || e) + ' [DSN-02]');
+	}
 	process.stdout.write(JSON.stringify({ ran, fails }));
+}
+
+// القسمُ المقروءُ يُعلَّم في عمود «في هذه الصفحة»، واحدٌ لا أكثر، وفي آخر الصفحة آخرُها.
+function tocCases(fx, ctx, src, expect) {
+	buildPage(Object.assign({}, fx, { tree: JSON.parse(JSON.stringify(fx.tree)) }));
+	const d = getDocument(), links = d.querySelectorAll('.site-toc a'), scroll = [];
+	const heads = links.map(a => d.getElementById(decodeURIComponent(a.getAttribute('href').slice(1))));
+	expect(links.length > 2 && heads.every(Boolean), 'عمودُ «في هذه الصفحة» بلا أقسام [DSN-02]');
+	let margin = '80px';
+	const win = Object.assign({}, ctx.window, { scrollY: 0, addEventListener: (t, f) => { if (t === 'scroll') scroll.push(f); } });
+	d.documentElement.scrollHeight = 5000;
+	const at = y => { win.scrollY = y; heads.forEach((h, i) => { h.getBoundingClientRect = () => ({ top: 400 + i * 600 - y, bottom: 0 }); }); };
+	at(0);
+	vm.runInNewContext(src, Object.assign({}, ctx, { document: d, window: win, requestAnimationFrame: f => f(),
+		getComputedStyle: el => Object.assign(ctx.getComputedStyle(el), { scrollMarginTop: margin }) }), { filename: 'docs.js' });
+	const on = (want, when) => {
+		const got = links.map((a, i) => (a.getAttribute('aria-current') ? i : -1)).filter(i => i >= 0);
+		expect(got.length === 1 && got[0] === want, when + ': المعلَّمُ ' + JSON.stringify(got) + ' لا ' + want + ' [DSN-02]');
+	};
+	const go = y => { at(y); scroll.forEach(f => f({ type: 'scroll' })); };
+	on(0, 'عند الفتح');
+	go(1000); on(1, 'بعد بلوغ القسم الثاني');
+	// ما يقف تحت شريطٍ لاصقٍ ثانٍ (هامشُه أكبر) يُعلَّم حيث يقف: القسمُ الثاني عند ‎145‎.
+	go(855); on(0, 'والقسمُ الثاني عند ‎145‎ وهامشُه ‎80‎');
+	margin = '145px'; go(855); on(1, 'والقسمُ الثاني عند ‎145‎ وهامشُه ‎145‎'); margin = '80px';
+	go(4200); on(links.length - 1, 'في آخر الصفحة');
+	// وما أخفاه الترشيحُ لا يُعلَّم، ولا يُنتظر تمريرٌ بعد الكتابة.
+	const kept = heads.findIndex((h, i) => i > 1 && h.parentNode.classList.contains('kbd-section'));
+	const box = d.getElementById('kbd-filter'), word = heads[kept].parentNode.querySelector('tbody tr').getAttribute('data-search');
+	box.value = word; box._fire('input', {});
+	const visible = heads.map((h, i) => (h.getClientRects().length ? i : -1)).filter(i => i >= 0);
+	expect(visible.length < heads.length, 'الترشيحُ لم يُخفِ قسمًا [DSN-02]');
+	on(visible[visible.length - 1], 'بعد الترشيح بلا تمرير');
+	box.value = ''; box._fire('input', {}); on(heads.length - 1, 'بعد مسح الترشيح بلا تمرير');
+	// وفي آخرها قسمان ظاهران: ما نُقر منهما لا الأخيرُ دائمًا، حتّى يخرج من الشاشة.
+	const last = links.length - 1;
+	heads[last - 1].getBoundingClientRect = () => ({ top: 80, bottom: 0 });
+	links[last - 1]._fire('click', {}); on(last - 1, 'في آخر الصفحة بعد نقر ما قبل الأخير');
+	go(4200); heads[last - 1].getBoundingClientRect = () => ({ top: -5, bottom: 0 });
+	scroll.forEach(f => f({ type: 'scroll' })); on(last, 'في آخر الصفحة وما نُقر فوق الشاشة');
+	go(0); on(0, 'بعد العودة إلى أوّلها');
+	// واختصارُ المتن بلا منصّةٍ يبقى ظاهرًا: كان مبدِّلُ ويندوز وماك يخفيه فتنقص الجملة.
+	const bare = d.querySelectorAll('.keys').filter(k => k.getAttribute('data-platform') === null);
+	expect(bare.length > 0 && bare.every(k => !k.hidden), 'اختصارٌ في متن صفحة الاختصارات أخفاه مبدِّلُ المنصّة [DSN-02]');
+	const shown = p => d.querySelectorAll('.keys').filter(k => k.getAttribute('data-platform') === p && !k.hidden).length;
+	// اختصاراتُ ماك مخفيّةٌ في الصفحة من البناء، فلا يقيس المبدِّلَ إلّا ضغطُه.
+	expect(shown('win') > 0 && shown('mac') === 0, 'اختصاراتُ ويندوز وماك معًا في الجدول [DSN-02]');
+	d.querySelector('.seg button[data-platform="mac"]')._fire('click', {});
+	expect(shown('mac') > 0 && shown('win') === 0, 'زرُّ macOS لا يبدّل اختصاراتِ الجدول [DSN-02]');
 }
 
 // زرّا السمة (الترويسةُ والدرج) اسمُهما **الوجهة**، ويتبعان النظامَ حتّى يختار الزائر، والاختيارُ يُحفظ

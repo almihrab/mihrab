@@ -316,7 +316,7 @@
 	background: var(--shell); font-size: 15px;
 }
 .footer-in {
-	max-width: 1080px; margin: 0 auto;
+	max-width: 1200px; margin: 0 auto;
 	display: grid; grid-template-columns: 1.4fr repeat(3, 1fr); gap: var(--s6);
 }
 .footer-in h4 { margin: 0 0 var(--s3); font-size: 16px; font-weight: 600; }
@@ -333,7 +333,7 @@
 .footer-brand .brand { font-size: 20px; margin-bottom: var(--s3); }
 .footer-brand p { color: var(--text-dim); font-size: 14px; line-height: 1.75; margin: 0; }
 .footer-legal {
-	max-width: 1080px; margin: var(--s7) auto 0; padding-top: var(--s4);
+	max-width: 1200px; margin: var(--s7) auto 0; padding-top: var(--s4);
 	border-top: 1px solid var(--glass-line); color: var(--text-dim); font-size: 13.5px;
 }
 
@@ -343,19 +343,6 @@
    ولا يردّ شيئًا — وعدٌ لا يُوفى، وهو العطبُ عينُه الذي أُصلح منطقيًّا عائدًا
    من بابٍ آخر. والفهرسُ الكاملُ تحته يعمل دائمًا، فلا خسارةَ في إخفائه.
    و`<noscript><style>` تصريحيٌّ لا سكربت: يعمل حيث لا يعمل السكربتُ تحديدًا. */
-
-/* دعوةُ المبتدئ فوق الفهرس — سطرٌ واحدٌ حلّ محلّ شبكةِ بطاقات. */
-.docs-lede { margin-top: var(--s6); color: var(--text-dim); }
-.docs-lede a { color: var(--gold); }
-
-/* فهرسُ التوثيق الكامل — روابطُ `<a>` تعمل بلا جافاسكربت. */
-.docs-index { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s6); margin-top: var(--s7); text-align: start; }
-.docs-index h2 { font-size: 15px; color: var(--text-dim); font-weight: 600; margin: 0 0 var(--s3); }
-.docs-index .sec-note { margin: 0 0 var(--s3); font-size: 13.5px; color: var(--text-dim); line-height: 1.6; }
-.docs-index ul { list-style: none; margin: 0; padding: 0; }
-.docs-index li + li { margin-top: 6px; }
-.docs-index a { color: var(--text); }
-.docs-index a:hover { color: var(--gold); }
 
 /* ════════ الجوال ════════ */
 @media (max-width: 900px) {
@@ -378,7 +365,6 @@
 	.section > h2 { font-size: 24px; }
 	.btn { width: 100%; justify-content: center; }
 	.cta-row { flex-direction: column; }
-	.docs-index { grid-template-columns: 1fr; gap: var(--s5); }
 	/* ── وعلى الجوّال ينقلب الترتيب ──
 	   التنزيلُ على جوّالٍ لا معنى له: أرشيفٌ بمئتَي ميغابايتٍ لنظامٍ ليس في
 	   يد الزائر. والمحرِّرُ في المتصفّح يعمل هناك **الآن**. فيتقدّم هو،

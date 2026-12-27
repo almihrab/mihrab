@@ -14,7 +14,7 @@ import urllib.parse
 
 from .data import NETWORK, REPO, render_urls
 from .data import NETWORK_LIB as network
-from .templates import nav_html, page_shell, toc_html
+from .templates import nav_html, page_shell, toc_html, toc_phone_html
 from .text import render_md
 
 SLUG = "privacy"
@@ -176,6 +176,7 @@ def build_privacy():
         '<h1>%s</h1>' % html.escape(TITLE)
         + '<p class="sub">ما يتّصل به محرابُ المكتب بالإنترنت، ومتى، وإلى من، وكيف توقفه؛ وما يراه موقعُ محراب ممّن يزوره.</p>'
         + '<p class="sub" lang="en" dir="ltr">%s</p>' % (EN_LINE % html.escape(REPO, quote=True))
+        + toc_phone_html(headings)
         + body_html
         + '</main>'
     )

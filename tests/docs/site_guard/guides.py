@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""الدليلان وروابطُ الموقع الداخليّة وما يُرسَم من Markdown وصورُه وفيديوه [DEV-01] [DSN-01] [LNK-01] [MD-01] [IMG-01] [MEDIA-01].
+"""الدليلان وروابطُ الموقع الداخليّة وما يُرسَم من Markdown وصورُه وفيديوه [DEV-01] [DSN-01] [DSN-02] [LNK-01] [MD-01] [IMG-01] [MEDIA-01].
 
 للموقع دليلان: التوثيقُ على الجذر، ودليلُ المساهم تحت `/dev/`، ولكلٍّ فهرسُ بحثه يختاره `docs.js`
 من `data-index` على `<body>`. وعطوبُ هذا كلِّه لا ترمي خطأً: فهرسٌ خاطئٌ يُرجع نتائجَ الدليل الآخر،
@@ -17,6 +17,7 @@ from .core import *  # noqa: F401,F403
 TAGS = {
     "DEV-01": "صفحةً تبحث في فهرس الدليل الآخر أو في فهرسٍ غائب، أو «لا نتائج» لا تدلّ على الدليل الآخر باسمه، أو نتيجةَ بحثٍ إلى صفحةٍ غائبة أو في الدليل الخطأ، أو صفحةً في `site/dev/` بلا نتيجة، أو بابًا غائبًا عن الصفحة الأولى أو سطرَ المساهم تحت أزرارها، أو ترويسةً أو تذييلًا بلا رابط دليل المساهم، أو تذييلَ صفحة مساهمٍ يقود إلى التوثيق، أو سطرَ تبديلٍ ناقصًا في الدرج، أو رابطًا خارجيًّا في متن دليل المساهم بلا علامة «موقعٌ آخر»",
     "DSN-01": "صفحةً بلا قائمةٍ على الهاتف، أو متنًا يبقى في التبويب خلف الدرج المفتوح، أو درجًا يبقى مفتوحًا وقد اتّسعت النافذة، أو زرَّ ترويسةٍ ميّتًا بلا جافاسكربت، أو زرَّ سمةٍ اسمُه الحالةُ لا الوجهة، أو سمةً اختيرت ولا تُحفظ، أو لونَ سمةٍ يختلف بين نسخه (ومنها شريطُ المتصفّح)، أو تباينًا دون ‎4.5‎، أو زرَّ «نزِّل» بلا خطٍّ سفليٍّ يُرى في صفحة التنزيل، أو عنوانًا بغير خطّ العناوين أو بلاتينيّةٍ من وزنٍ آخر",
+    "DSN-02": "مقالًا بلا وصفٍ تحت عنوانه، أو سابقًا وتاليًا بغير ترتيب عمود التنقّل، أو «في هذه الصفحة» مطويًّا (‏‎1200px‎ فأقلّ) بغير أقسام العمود أو ظاهرًا معه أو غائبَين معًا، أو قسمًا مقروءًا لا يُعلَّم فيها أو يُعلَّم غيرُه أو يُعلَّم مخفيٌّ، أو صفحةً في فهرس دليلها بلا وصف، أو جدولًا يُقصّ على الهاتف أو خليّةً فيه بلا اسم عمودها ظاهرًا، أو بابًا في فهرسٍ يعود إليه لا إلى الدليل الآخر، أو اختصارًا في متن صفحة الاختصارات يختفي، أو زرَّ نظامٍ لا يبدّل اختصاراتِ الجدول، أو اختصارًا من ضغطتين ثانيتُه قبل أولاه",
     "LNK-01": "رابطًا نسبيًّا أو سكربتًا أو صورةً أو ورقةً في أيّ صفحةٍ لا يجد هدفَه في المخرَج، أو مرساةً (‏`#…`) لا عنوانَ بها في صفحتها، أو رابطًا من جذر النطاق، أو حرفَ تحكّمٍ في صفحة",
     "MD-01": "تعليقَ HTML ظاهرًا نصًّا في صفحة، أو قائمةً مرقّمةً قطعتها كتلةُ كودٍ أو فقرة، أو معرِّفًا مكرَّرًا في صفحة",
     "MEDIA-01": "فيديو بلا `controls` أو يبدأ وحدَه أو يُجلَب مع الصفحة، أو بلا غلافه أو بغلافٍ فوق ‎400‎ كيلوبايت أو بلا ترجمةٍ نصّيّةٍ عربيّةٍ مفعَّلة، أو مصدرًا ليس من `media.lock.json`، أو ملفًّا في المخرَج غيرَ ما بُصم في القفل أو فوق ‎20‎ ميغابايت أو بترميزٍ غيرِ H.264 أو بأبعادٍ أو مدّةٍ أو صوتٍ غيرِ ما في القفل أو بلا faststart، أو فيديو في القفل لا تعرضه صفحة، أو ملفًّا غريبًا في `assets/video/`",
@@ -196,6 +197,83 @@ def s56_dsn01_phone_menu(c):
             bad("[DSN-01] زرُّ «القائمة» مخفيٌّ على عرض %d" % vw)
         if not (shown("theme-toggle", vw, header) or shown("nav-theme", vw, nav)):
             bad("[DSN-01] لا زرَّ سمةٍ على عرض %d: لا في الترويسة ولا في القائمة" % vw)
+
+
+def s58_dsn02_docs_layout(c):
+    # ── [DSN-02] المقالُ والفهرسان وجداولُ المحتوى ──
+    # الترتيبُ من عمود التنقّل في الصفحة نفسِها لا من المولِّد: السابقُ والتالي يُحسبان منه، وخطأٌ فيهما رابطٌ
+    # سليمٌ إلى صفحةٍ أخرى لا يراه فحصُ الروابط.
+    text = lambda s: _html.unescape(re.sub(r"<[^>]+>", "", s)).strip()
+    seen = {"docs/": 0, "dev/": 0}
+    for page in _pages():
+        src = read(page)
+        nav = re.search(r'<nav class="site-nav"[^>]*>(.*?)</nav>', src, re.S)
+        # الفهرسُ والجداولُ في كلّ صفحة، ومنها الخصوصيّةُ وسياسةُ التوقيع وليستا في عمود الدليل.
+        wide = re.search(r'<nav class="site-toc"[^>]*>(.*?)</nav>', src, re.S)
+        slim = re.search(r'<details class="toc-m">(.*?)</details>', src, re.S)
+        cols = [re.findall(pat, m.group(1)) if m else [] for m, pat in (
+            (wide, r'<li class="lvl-2"><a href="([^"]*)">'), (slim, r'<li><a href="([^"]*)">'))]
+        if cols[0] != cols[1]:
+            bad("[DSN-02] «في هذه الصفحة» على الهاتف في %s ‏%s لا %s كما في العمود" % (page, cols[1], cols[0]))
+        # وجدولٌ من ثلاثة أعمدةٍ فأكثر يُخفى رأسُه على الهاتف، فتحمل كلُّ خليّةٍ بعد الأولى اسمَ عمودها.
+        for tb in re.findall(r'<table class="stack">(.*?)</table>', src, re.S):
+            heads = [text(h) for h in re.findall(r"<th>(.*?)</th>", tb, re.S)]
+            for row in re.findall(r"<tr>(.*?)</tr>", tb.partition("<tbody>")[2], re.S) if len(heads) > 2 else ():
+                tds = [_html.unescape(x) for x in re.findall(r'<td(?: data-l="([^"]*)")?>', row)]
+                if tds != [""] + heads[1:]:
+                    bad("[DSN-02] خليّةٌ بلا اسم عمودها على الهاتف في %s: %s لا %s" % (page, tds, heads))
+                    break
+        # جداولُ التنزيل تُرسَم في صفحتها لا من المحتوى.
+        if page != "download/index.html" and '<div class="table-wrap"><table>' in src:
+            bad("[DSN-02] جدولٌ في %s بلا `.stack`: يُقصّ على الهاتف" % page)
+        cur = re.findall(r'<a href="([^"]*)" aria-current="page">', nav.group(1)) if nav else []
+        if not cur:
+            continue
+        # صفحاتُ الدليل وحدَها: ما قبل أوّل قسمٍ (التبديلُ والتجربة) ليس منها.
+        order = re.findall(r'<li><a href="([^"]*)"(?: aria-current="page")?>', nav.group(1))
+        at = order.index(cur[0])
+        seen["dev/" if page.startswith("dev/") else "docs/"] += 1
+        desc = re.search(r'<meta name="description" content="([^"]*)">', src)
+        lede = re.search(r'</h1><p class="lede">(.*?)</p>', src, re.S)
+        if not (lede and desc and text(lede.group(1)) == _html.unescape(desc.group(1)) != ""):
+            bad("[DSN-02] %s بلا وصفها تحت العنوان" % page)
+        pager = re.search(r'<nav class="pager"[^>]*>(.*?)</nav>', src, re.S)
+        got = re.findall(r'<a rel="(\w+)" href="([^"]*)"><span>([^<]*)</span>', pager.group(1)) if pager else []
+        want = [(k, order[i], name) for k, i, name in (("prev", at - 1, "السابق"), ("next", at + 1, "التالي")) if 0 <= i < len(order)]
+        if got != want:
+            bad("[DSN-02] السابقُ والتالي في %s ‏%s لا %s كما في عمود التنقّل" % (page, got, want))
+    # والفهرسان: كلُّ صفحةٍ في عمود الدليل لها رابطٌ ووصف.
+    for hub, n in seen.items():
+        need(n > 1, "[DSN-02] %d صفحةً في دليل %s — تغيّر المخرَج، يُراجَع الحارس" % (n, hub))
+        shelf = re.search(r'<div class="shelves">(.*?)</div>', read(hub + "index.html"), re.S)
+        items = re.findall(r'<li><a href="[^"]*"><b>([^<]+)</b><span>([^<]*)</span></a></li>', shelf.group(1)) if shelf else []
+        if len(items) != n or not all(d.strip() for _t, d in items):
+            bad("[DSN-02] فهرسُ %s يعرض %d صفحةً من %d، أو صفحةً بلا وصف" % (hub, len(items), n))
+        other = re.search(r'<div class="hub-other">.*?<a href="([^"]*)"', read(hub + "index.html"), re.S)
+        there = "../dev/" if hub == "docs/" else "../docs/"
+        if not other or other.group(1) != there:
+            bad("[DSN-02] بابُ الدليل الآخر في %s إلى %r لا %s" % (hub, other and other.group(1), there))
+    # والعمودُ والمطويُّ يتناوبان: أحدُهما ظاهرٌ على كلّ عرض، ولا يظهران معًا.
+    show = lambda path, vw: (c._css_get(c._rules, c._tokens, path, "display", vw, raw=True) or "block") != "none"
+    for vw in (360, 1200, 1201, 1440):
+        both = [show([(t, {k}, False, False)], vw) for t, k in (("nav", "site-toc"), ("details", "toc-m"))]
+        if both != [vw > 1200, vw <= 1200]:
+            bad("[DSN-02] «في هذه الصفحة» على عرض %d: العمودُ %s والمطويُّ %s" % (vw, *("ظاهر" if x else "مخفيّ" for x in both)))
+    for vw, want in ((360, "block"), (640, "block"), (641, None)):
+        got = c._css_get(c._rules, c._tokens, [("table", {"stack"}, False, False), ("td", set(), False, False)], "display", vw, raw=True)
+        if got != want:
+            bad("[DSN-02] خليّةُ جدولِ المحتوى على عرض %d ‏`%s` لا `%s`" % (vw, got, want))
+    # واسمُ العمود في `data-l` لا يُرى إلّا بهذه القاعدة، ورأسُ جدول العمودين يبقى لأنّ خلاياه بلا اسم.
+    # ‏`_css_get` لا يطابق `[سمة]` ولا `:has`، فتُقرأ القاعدتان بنصّهما.
+    rule = lambda sel: [d for m, x, d in c._rules if x.strip() == sel]
+    if not any("attr(data-l)" in str(d) for d in rule(".stack [data-l]::before")):
+        bad("[DSN-02] اسمُ العمود مكتوبٌ في الخليّة ولا يُعرَض: رأسُ الجدول مخفيٌّ على الهاتف وخلاياه بلا أسماء")
+    # و«ثمّ» بين ضغطتين تُقرأ من اليمين: بلا هذه القاعدة تقع الثانيةُ يمينًا، فيُقرأ `Ctrl+S` قبل `Ctrl+K`.
+    if not any("rtl" in str(d) for d in rule(".keys:has(.then)")):
+        bad("[DSN-02] الاختصارُ من ضغطتين من اليسار: تُقرأ الثانيةُ قبل الأولى")
+    heads = [x.strip() for m, x, d in c._rules if ".stack thead" in x and "none" in str(d)]
+    if heads != [".stack thead:has(th:nth-child(3))"]:
+        bad("[DSN-02] رأسُ جدولِ المحتوى يُخفى على الهاتف بـ%s: جدولُ العمودين يفقد رأسَه بلا بديل" % heads)
 
 
 def _theme_blocks(css):

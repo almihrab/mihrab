@@ -4,6 +4,7 @@ import html
 import json
 
 from .data import APP, DEV_NAV, NAV, ORIGIN, REPO, SITE, UPSTREAM_DOCS
+from .text import plain
 
 # ═════════════════════ القوالب ═════════════════════
 MARK_SVG = (
@@ -23,20 +24,6 @@ THEME_ICONS = (
     '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>'
 )
 
-
-# وصفُ كلّ قسمٍ في فهرس `/docs/` — مفاتيحُه أسماءُ أقسام `NAV` حرفًا بحرف،
-# فقسمٌ يُعاد تسميتُه يفقد وصفَه ظاهرًا لا صامتًا (النصُّ يغيب، والعنوانُ يبقى).
-DOCS_SECTION_NOTE = {
-    "ابدأ": "أوّلُ ملفٍّ وأوّلُ تشغيل، وما تراه على الشاشة.",
-    "اكتب": "الكتابةُ والتنقّل والبحث والطرفيّة — ما تقضي فيه يومَك.",
-    "اضبط ووسّع": "اجعله لك: المظهرُ والإعداداتُ والامتداداتُ والتنقيح.",
-}
-
-# ووصفُ أقسام `/dev/` بالقاعدة نفسِها: مفاتيحُه أسماءُ أقسام `DEV_NAV`.
-DEV_SECTION_NOTE = {
-    "ابدأ المساهمة": "أين يقع كلُّ شيء، وأوّلُ بناءٍ وأوّلُ فحص.",
-    "موقع محراب": "كيف يُكتب موقعُ محراب ويُفحَص ويُنشَر، ولماذا صُمّم هكذا.",
-}
 
 # الدليلان: لكلٍّ اسمٌ واحدٌ يُقال به في كلّ موضع (الترويسةُ والدرجُ والبابُ والتذييل)،
 # ومسارُه من الجذر، وفهرسُ بحثه ونصُّ حقله، وتنقّلُه. اسمٌ ثانٍ لدليلٍ واحد يترك الزائرَ يربط
@@ -101,10 +88,32 @@ def toc_html(headings):
     if len(headings) < 2:
         return ""
     items = "".join(
-        '<li class="lvl-%d"><a href="#%s">%s</a></li>' % (lvl, hid, html.escape(txt))
+        '<li class="lvl-%d"><a href="#%s">%s</a></li>' % (lvl, hid, html.escape(plain(txt)))
         for lvl, hid, txt in headings)
     return ('<nav class="site-toc" aria-label="في هذه الصفحة">'
             '<div class="toc-title">في هذه الصفحة</div><ul>%s</ul></nav>' % items)
+
+
+def toc_phone_html(headings):
+    """فهرسُ الصفحة حيث لا عمودَ له (‏‎1200px‎ فأقلّ): مطويٌّ تحت العنوان، ويعمل بلا سكربت."""
+    if len(headings) < 2:
+        return ""
+    return ('<details class="toc-m"><summary>في هذه الصفحة</summary><ul>%s</ul></details>'
+            % "".join('<li><a href="#%s">%s</a></li>' % (hid, html.escape(plain(txt)))
+                      for lvl, hid, txt in headings if lvl == 2))
+
+
+def pager_html(slug, base, guide):
+    """السابقُ والتالي بترتيب تنقّل الدليل، عبر أقسامه."""
+    items = [it for _s, its in GUIDES[guide]["nav"] for it in its]
+    at = [s for s, _t in items].index(slug)
+    def side(i, rel, label):
+        if not 0 <= i < len(items):
+            return ""
+        return ('<a rel="%s" href="%s/%s%s/"><span>%s</span>%s</a>'
+                % (rel, base, GUIDES[guide]["prefix"], items[i][0], label, html.escape(items[i][1])))
+    return ('<nav class="pager" aria-label="بين صفحات الدليل">%s%s</nav>'
+            % (side(at - 1, "prev", "السابق"), side(at + 1, "next", "التالي")))
 
 
 def src_note_html(meta):

@@ -242,6 +242,105 @@
     "guard": "python tests/docs/check_site.py"
   },
   {
+    "id": "dsn02-platform-switch-dead",
+    "file": "site/assets/docs.js",
+    "old": "document.querySelectorAll('.keys[data-platform]')",
+    "new": "document.querySelectorAll('.keys[data-plat]')",
+    "expect": "زرُّ macOS لا يبدّل",
+    "why": "[DSN-02] من يضغط macOS يبقى يرى اختصاراتِ ويندوز.",
+    "sec": "s38_cap04_sandbox",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py"
+  },
+  {
+    "id": "dsn02-text-chord-hidden",
+    "file": "site/assets/docs.js",
+    "old": "document.querySelectorAll('.keys[data-platform]')",
+    "new": "document.querySelectorAll('.keys')",
+    "expect": "أخفاه مبدِّلُ المنصّة",
+    "why": "[DSN-02] «افتح لوحة الاختصارات بـ، أو حرِّر…»: الاختصارُ مخفيٌّ والجملةُ ناقصة.",
+    "sec": "s38_cap04_sandbox",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py"
+  },
+  {
+    "id": "dsn02-toc-click-overridden",
+    "file": "site/assets/docs.js",
+    "old": "{ on = picked; }",
+    "new": "{ }",
+    "expect": "بعد نقر ما قبل الأخير",
+    "why": "[DSN-02] على شاشةٍ طويلة يُنقر قسمٌ فيُعلَّم الأخير.",
+    "sec": "s38_cap04_sandbox",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py"
+  },
+  {
+    "id": "dsn02-toc-filter-stale",
+    "file": "site/assets/docs.js",
+    "old": "\t\tmarkToc();\n\t}\n\t/* الطباعةُ",
+    "new": "\t}\n\t/* الطباعةُ",
+    "expect": "بعد الترشيح بلا تمرير",
+    "why": "[DSN-02] يبقى المعلَّمُ قسمًا اختفى حتّى يُمرَّر.",
+    "sec": "s38_cap04_sandbox",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py"
+  },
+  {
+    "id": "dsn02-toc-fixed-line",
+    "file": "site/assets/docs.js",
+    "old": "parseFloat(getComputedStyle(m.to).scrollMarginTop) + 28",
+    "new": "108",
+    "expect": "وهامشُه ‎145‎",
+    "why": "[DSN-02] في صفحة الاختصارات يُنقر «التنقيح» فيُعلَّم «الطرفيّة».",
+    "sec": "s38_cap04_sandbox",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py"
+  },
+  {
+    "id": "dsn02-toc-hidden-marked",
+    "file": "site/assets/docs.js",
+    "old": "marks.filter(function (m) { return m.to.getClientRects().length; })",
+    "new": "marks",
+    "expect": "بعد الترشيح بلا تمرير",
+    "why": "[DSN-02] يُعلَّم قسمٌ أخفاه الترشيح.",
+    "sec": "s38_cap04_sandbox",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py"
+  },
+  {
+    "id": "dsn02-toc-last-unreached",
+    "file": "site/assets/docs.js",
+    "old": "var on = end ? shown[shown.length - 1] : shown[0];",
+    "new": "var on = shown[0];",
+    "expect": "في آخر الصفحة",
+    "why": "[DSN-02] آخرُ قسمٍ قصيرٍ لا يُعلَّم أبدًا.",
+    "sec": "s38_cap04_sandbox",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py"
+  },
+  {
+    "id": "dsn02-toc-marks-stay",
+    "file": "site/assets/docs.js",
+    "old": "else { m.a.removeAttribute('aria-current'); }",
+    "new": "",
+    "expect": "بعد بلوغ القسم الثاني",
+    "why": "[DSN-02] تتراكم الأقسامُ المعلَّمة.",
+    "sec": "s38_cap04_sandbox",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py"
+  },
+  {
+    "id": "dsn02-toc-not-followed",
+    "file": "site/assets/docs.js",
+    "old": "window.addEventListener('scroll', function () {\n\t\t\tif (tocWait)",
+    "new": "window.addEventListener('scrollend', function () {\n\t\t\tif (tocWait)",
+    "expect": "بعد بلوغ القسم الثاني",
+    "why": "[DSN-02] العمودُ يعلّم القسمَ الأوّل مهما مُرِّر.",
+    "sec": "s38_cap04_sandbox",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py"
+  },
+  {
     "id": "hdr-short-always",
     "file": "site/assets/docs.js",
     "old": "> room - 2 ? hintShort : hintFull",
@@ -906,6 +1005,72 @@
     "guard": "python tests/docs/check_site.py"
   },
   {
+    "id": "dsn02-both-tocs",
+    "file": "site/assets/mihrab-docs.css",
+    "old": ".toc-m { display: none;",
+    "new": ".toc-m { display: block;",
+    "expect": "على عرض 1440",
+    "why": "[DSN-02] الفهرسُ مرّتين على الحاسوب.",
+    "sec": "s58_dsn02_docs_layout",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py"
+  },
+  {
+    "id": "dsn02-column-name-unseen",
+    "file": "site/assets/mihrab-docs.css",
+    "old": "\t.stack [data-l]::before { content: attr(data-l) \": \"; color: var(--text-dim); }\n",
+    "new": "",
+    "expect": "ولا يُعرَض",
+    "why": "[DSN-02] قيمٌ بلا أسماء في جداول الهاتف.",
+    "sec": "s58_dsn02_docs_layout",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py"
+  },
+  {
+    "id": "dsn02-no-toc-tablet",
+    "file": "site/assets/mihrab-docs.css",
+    "old": "\t.toc-m { display: block; }\n",
+    "new": "",
+    "expect": "على عرض 1200",
+    "why": "[DSN-02] لا فهرسَ للصفحة على الهاتف واللوحيّ.",
+    "sec": "s58_dsn02_docs_layout",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py"
+  },
+  {
+    "id": "dsn02-strokes-reversed",
+    "file": "site/assets/mihrab-docs.css",
+    "old": ".keys:has(.then) { direction: rtl; }\n",
+    "new": "",
+    "expect": "تُقرأ الثانيةُ قبل الأولى",
+    "why": "[DSN-02] «Ctrl+S ثمّ Ctrl+K»: من يتبعها يحفظ الملفَّ ولا يفتح الاختصارات.",
+    "sec": "s58_dsn02_docs_layout",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py"
+  },
+  {
+    "id": "dsn02-table-clipped",
+    "file": "site/assets/mihrab-docs.css",
+    "old": ".stack, .stack tbody, .stack thead, .stack tr, .stack td { display: block; }",
+    "new": ".stack, .stack tbody, .stack thead, .stack tr { display: block; }",
+    "expect": "خليّةُ جدولِ المحتوى على عرض 360",
+    "why": "[DSN-02] الجدولُ يعود يُقصّ على الهاتف.",
+    "sec": "s58_dsn02_docs_layout",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py"
+  },
+  {
+    "id": "dsn02-two-column-head-lost",
+    "file": "site/assets/mihrab-docs.css",
+    "old": ".stack thead:has(th:nth-child(3))",
+    "new": ".stack thead:has(th:nth-child(2))",
+    "expect": "جدولُ العمودين يفقد رأسَه",
+    "why": "[DSN-02] جدولُ العمودين بلا رأسٍ على الهاتف.",
+    "sec": "s58_dsn02_docs_layout",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py"
+  },
+  {
     "id": "hint-grow-late-relative",
     "old": "@media not all and (any-pointer: fine) { .search-key { display: none; } }\n",
     "new": "@media not all and (any-pointer: fine) { .search-key { display: none; } }\n.kbd-toolbar .grow { position: relative; }\n",
@@ -1119,8 +1284,8 @@
     "guardFile": "tests/docs/check_site.py",
     "guard": "python tests/docs/check_site.py",
     "file": "site/assets/mihrab-docs.css",
-    "old": ".site-nav h2 {\n\tfont-size: 12px; color: var(--gold);",
-    "new": ".site-nav h2 {\n\tfont-size: 12px; letter-spacing: .18em; color: var(--gold);",
+    "old": ".site-nav h2 {\n\tfont-size: 15px; line-height: 1.6;",
+    "new": ".site-nav h2 {\n\tfont-size: 15px; letter-spacing: .18em; line-height: 1.6;",
     "expect": "[AND-06]",
     "why": "‏`letter-spacing` يفكّ اتّصالَ الحروف العربيّة (عناوينُ الدرج على محاكي أندرويد). أُزيل من ستّة مواضع، والعودةُ إلى واحدٍ منها كانت تمرّ خضراء.",
     "sec": "s25_and06_letter_spacing"
@@ -1357,6 +1522,39 @@
     "expect": "نتيجةٌ في الدليل الخطأ",
     "why": "[DEV-01] نتائجُ دليل المساهم تقود إلى `/start/` في التوثيق أو إلى ‎404‎.",
     "sec": "s46_dev01_guides",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py"
+  },
+  {
+    "id": "dsn02-hub-no-desc",
+    "file": "site/build.py",
+    "old": "html.escape(title), html.escape(descs[slug]))",
+    "new": "html.escape(title), \"\")",
+    "expect": "أو صفحةً بلا وصف",
+    "why": "[DSN-02] الفهرسُ عناوينُ عارية.",
+    "sec": "s58_dsn02_docs_layout",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py"
+  },
+  {
+    "id": "dsn02-hub-other-self",
+    "file": "site/build.py",
+    "old": "there = GUIDES[OTHER_GUIDE[guide]]",
+    "new": "there = GUIDES[guide]",
+    "expect": "بابُ الدليل الآخر",
+    "why": "[DSN-02] «تريد أن تبني محرابًا؟» يعود إلى التوثيق.",
+    "sec": "s58_dsn02_docs_layout",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py"
+  },
+  {
+    "id": "dsn02-lede-gone",
+    "file": "site/build.py",
+    "old": "        + '<p class=\"lede\">%s</p>' % html.escape(meta[\"description\"])\n",
+    "new": "",
+    "expect": "بلا وصفها تحت العنوان",
+    "why": "[DSN-02] المقالُ يفتح بلا سطر الوصف.",
+    "sec": "s58_dsn02_docs_layout",
     "guardFile": "tests/docs/check_site.py",
     "guard": "python tests/docs/check_site.py"
   },
@@ -2739,6 +2937,17 @@
     "guard": "python tests/docs/check_site.py"
   },
   {
+    "id": "dsn02-privacy-no-toc",
+    "file": "site/sitegen/privacy.py",
+    "old": "        + toc_phone_html(headings)\n",
+    "new": "",
+    "expect": "«في هذه الصفحة» على الهاتف في",
+    "why": "[DSN-02] لا فهرسَ لصفحة الخصوصيّة على الهاتف.",
+    "sec": "s58_dsn02_docs_layout",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py"
+  },
+  {
     "id": "priv03-completeness",
     "file": "site/sitegen/privacy.py",
     "old": "        \"ولم يرَ القياسُ أدناه اتّصالًا بها. ولا يطلب حسابًا.\",\n",
@@ -3351,6 +3560,50 @@
     "guard": "python tests/docs/check_site.py"
   },
   {
+    "id": "dsn02-pager-names-swapped",
+    "file": "site/sitegen/templates.py",
+    "old": "\"prev\", \"السابق\"), side(at + 1, \"next\", \"التالي\")",
+    "new": "\"prev\", \"التالي\"), side(at + 1, \"next\", \"السابق\")",
+    "expect": "كما في عمود التنقّل",
+    "why": "[DSN-02] «التالي» مكتوبٌ على رابط السابق.",
+    "sec": "s58_dsn02_docs_layout",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py"
+  },
+  {
+    "id": "dsn02-pager-swapped",
+    "file": "site/sitegen/templates.py",
+    "old": "side(at - 1, \"prev\", \"السابق\"), side(at + 1, \"next\", \"التالي\")",
+    "new": "side(at + 1, \"prev\", \"السابق\"), side(at - 1, \"next\", \"التالي\")",
+    "expect": "كما في عمود التنقّل",
+    "why": "[DSN-02] «التالي» يعود إلى الوراء، والرابطُ سليم.",
+    "sec": "s58_dsn02_docs_layout",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py"
+  },
+  {
+    "id": "dsn02-pager-wraps",
+    "file": "site/sitegen/templates.py",
+    "old": "        if not 0 <= i < len(items):",
+    "new": "        if not i < len(items):",
+    "expect": "كما في عمود التنقّل",
+    "why": "[DSN-02] أوّلُ صفحةٍ سابقُها آخرُ الدليل.",
+    "sec": "s58_dsn02_docs_layout",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py"
+  },
+  {
+    "id": "dsn02-toc-m-first-lost",
+    "file": "site/sitegen/templates.py",
+    "old": "for lvl, hid, txt in headings if lvl == 2))",
+    "new": "for lvl, hid, txt in headings[1:] if lvl == 2))",
+    "expect": "«في هذه الصفحة» على الهاتف في",
+    "why": "[DSN-02] القسمُ الأوّل يسقط من فهرس الهاتف.",
+    "sec": "s58_dsn02_docs_layout",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py"
+  },
+  {
     "id": "fnt01-pages-without-fonts-css",
     "guardFile": "tests/docs/check_site.py",
     "guard": "python tests/docs/check_site.py",
@@ -3572,6 +3825,17 @@
     "new": "base + \"/assets/icon.png\"",
     "expect": "أصلٌ مُشارٌ إليه ولا وجودَ له في المخرَج",
     "why": "الصفحةُ تشير إلى أصلٍ لا يكتبه البناء (أيقونةٌ بامتدادٍ غيرِ ما في `assets/`): ‎404‎ في كلّ فتحة، بلا خطأٍ ظاهر.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py"
+  },
+  {
+    "id": "dsn02-cell-unlabelled",
+    "file": "site/sitegen/text.py",
+    "old": "if 0 < k < len(label)",
+    "new": "if 1 < k < len(label)",
+    "expect": "خليّةٌ بلا اسم عمودها",
+    "why": "[DSN-02] رأسُ الجدول مخفيٌّ على الهاتف والخليّةُ بلا اسم.",
+    "sec": "s58_dsn02_docs_layout",
     "guardFile": "tests/docs/check_site.py",
     "guard": "python tests/docs/check_site.py"
   },

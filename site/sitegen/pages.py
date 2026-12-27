@@ -9,7 +9,7 @@ import urllib.parse
 from .data import APP, ASSETS, DATA, NETWORK, ORIGIN, RELEASES, REPO, SITE
 from .privacy import titles as privacy_titles
 from .templates import GUIDES, MARK_SVG, data_island, page_shell
-from .text import inline
+from .text import _chord_inner, inline
 
 
 # ═════════════════════════════════════════════════════════════════════════
@@ -776,20 +776,3 @@ def _canon_chord(chord):
         out.append("+".join([m for m in _MOD_ORDER if m in mods]
                             + [m for m in mods if m not in _MOD_ORDER] + [key]))
     return " ".join(out)
-
-
-def _chord_inner(chord):
-    """الفراغُ يفصل **ضغطتين متتاليتين** (‏`Ctrl+K Ctrl+S`) و`+` يفصل مفاتيحَ الضغطة
-    الواحدة. كان القسمُ على `+` وحدَه فتُعرَض «Ctrl + K Ctrl + S»: قبعةٌ واحدةٌ
-    مكتوبٌ عليها «K Ctrl» — في ستّةِ صفوفٍ ثلاثةٌ منها في «أساسيّات» (قِيس على
-    الحيّ، الجولة ‎16‎). فتُرسَم الضغطتان قبعاتٍ مستقلّةً بينهما «ثمّ»."""
-    bits = []
-    for j, stroke in enumerate(chord.split()):
-        if j:
-            bits.append('<span class="then">ثمّ</span>')
-        parts = [p.strip() for p in stroke.split("+") if p.strip()]
-        for i, p in enumerate(parts):
-            if i:
-                bits.append('<span class="plus">+</span>')
-            bits.append('<kbd class="chord" dir="ltr">%s</kbd>' % html.escape(p))
-    return "".join(bits)

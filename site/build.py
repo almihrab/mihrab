@@ -48,15 +48,15 @@ from sitegen.privacy import SLUG as PRIVACY_SLUG, build_privacy
 from sitegen.signing import SLUG as SIGNING_SLUG, build_signing_policy
 from sitegen.strip import StripError, strip_css, strip_js
 from sitegen.templates import (
-    DEV_SECTION_NOTE,
-    DOCS_SECTION_NOTE,
     GUIDES,
-    MARK_SVG,
+    OTHER_GUIDE,
     drift_banner_html,
     nav_html,
     page_shell,
+    pager_html,
     src_note_html,
     toc_html,
+    toc_phone_html,
 )
 from sitegen.text import glossary_aliases, parse_front_matter, render_md, strip_tags, video_lock
 
@@ -174,17 +174,9 @@ def main():
     # (`/start/` ‏· `/keyboard/`…) عمدًا: تلك المسارات مخبوزةٌ في product.json وفي
     # قائمة «مساعدة» داخل المحرّرات المشحونة سلفًا، ونقلُها يكسرها بلا فائدة.
     docs_body = _hub(
-        "user", "توثيق محراب", "للمِحرابِ اتّجاه، ولكودِك وِجهة.",
-        "مكانٌ صافٍ تكتب فيه بالعربيّة كما تُفكّر بها.",
-        'جديدٌ على محراب؟ ابدأ من <a href="../start/">البدء في دقيقة</a>.',
-        DOCS_SECTION_NOTE, "../%s/",
-        # والبابُ الآخر قبل سطر الترخيص لا بعده: من وصل هنا يبحث عن بناء محراب لا عن استعماله،
-        # وسطرٌ خافتٌ تحت سطرٍ خافتٍ في آخر الصفحة لا يُرى.
-        '<p class="dim" style="margin-top:48px">تبني محرابًا نفسَه؟ '
-        '<a href="../dev/">%s</a>.</p>' % html.escape(GUIDES["dev"]["name"])
-        + '<p class="dim">التوثيقُ مترجَمٌ عن '
-          '<a href="https://github.com/microsoft/vscode-docs">vscode-docs</a> '
-          'بترخيص CC BY 3.0 US.</p>')
+        "user", "كيف تكتب كودَك في محراب، من أوّل تشغيلٍ إلى ضبطه على هواك.", "../%s/",
+        {slug: meta["description"] for slug, meta, _b, _h in pages},
+        ("تريد أن تبني محرابًا نفسَه؟", "للمساهمين دليلٌ منفصل: المستودعُ والبناءُ والفحوصُ وطلبُ الدمج."))
     docs_home = page_shell(
         "توثيق محراب", docs_body, "..",
         "توثيقُ محرّر محراب بالعربيّة: البدء، المحرّر، الاختصارات، الطرفيّة.",
@@ -195,10 +187,9 @@ def main():
     # البابُ الثاني: لمن يبني محرابًا نفسَه — الرُّقَعُ والبناءُ والفحوص. بحثُه في فهرسه
     # وحدَه (‏`dev/search-index.json`)، فلا تختلط نتائجُه بالتوثيق.
     dev_body = _hub(
-        "dev", GUIDES["dev"]["name"], "كيف يُبنى محراب، ولماذا هو هكذا.",
-        'للمساهِم ومن يراجع طلبَ دمج. من يستعمل المحرّرَ فدليلُه <a href="../docs/">التوثيق</a>.',
-        'أوّلَ مرّة؟ اقرأ <a href="./start/">من أين تبدأ</a>.',
-        DEV_SECTION_NOTE, "./%s/", "")
+        "dev", "كيف يُبنى محراب، ولماذا هو هكذا.", "./%s/",
+        {slug: meta["description"] for slug, meta, _b, _h in dev_pages},
+        ("تستعمل محرابًا ولا تبنيه؟", "دليلُك التوثيق: البدءُ والاختصاراتُ والإعدادات."))
     write(os.path.join(OUT, "dev", "index.html"), page_shell(
         GUIDES["dev"]["name"], dev_body, "..",
         "دليلُ من يبني محرابًا: خريطةُ المستودع، والبناء، والرُّقَع، والفحوص.",
@@ -297,8 +288,11 @@ def _write_page(slug, meta, body_html, headings, guide):
         '<main class="content">'
         + drift_banner_html(meta)
         + "<h1>%s</h1>" % html.escape(title)
+        + '<p class="lede">%s</p>' % html.escape(meta["description"])
+        + toc_phone_html(headings)
         + body_html
         + src_note_html(meta)
+        + pager_html(slug, base, guide)
         + "</main>"
     )
     layout = ('<div class="layout"><nav class="site-nav" id="site-nav" '
@@ -310,17 +304,17 @@ def _write_page(slug, meta, body_html, headings, guide):
     write(os.path.join(OUT, *canon.strip("/").split("/"), "index.html"), page)
 
 
-def _hub(guide, h1, tagline, sub_html, lede_html, notes, item_href, tail_html):
-    """الصفحةُ الأولى لدليل: عنوانٌ، وصندوقُ بحثٍ في فهرسه، وسطرُ دعوة، وفهرسُ أقسامه.
+def _hub(guide, lede, item_href, descs, other):
+    """الصفحةُ الأولى لدليل: عنوانُه، وصندوقُ بحثٍ في فهرسه، وأقسامُه بصفحاتها، وبابُ الدليل الآخر.
 
-    ‏`sub_html` و`lede_html` و`tail_html` ترميزٌ جاهز (فيها روابط)، و`item_href` قالبُ
-    رابطِ الصفحة من موضع الصفحة الأولى (‏`../%s/` لـ`/docs/` و`./%s/` لـ`/dev/`).
+    ‏`item_href` قالبُ رابطِ الصفحة من موضع الصفحة الأولى (‏`../%s/` لـ`/docs/` و`./%s/` لـ`/dev/`)،
+    و`descs` وصفُ كلّ صفحةٍ من ترويستها، و`other` سؤالُ الباب ونصُّه.
     """
+    there = GUIDES[OTHER_GUIDE[guide]]
     return (
-        '<main class="home">' + (MARK_SVG % "mark-lg")
-        + "<h1>%s</h1>" % html.escape(h1)
-        + '<p class="tagline">%s</p>' % html.escape(tagline)
-        + '<p class="tagline-sub">%s</p>' % sub_html
+        '<main class="hub">'
+        + "<h1>%s</h1>" % html.escape(GUIDES[guide]["name"])
+        + '<p class="lede">%s</p>' % html.escape(lede)
         # ── لا `autofocus` ──
         # كان يخطف البؤرةَ إلى حقلٍ **لا يعمل بلا جافاسكربت**، فيصير أوّلَ ما
         # يقع عليه قارئُ الشاشة ونقطةَ انطلاق التنقّل بلوحة المفاتيح: وعدٌ
@@ -344,27 +338,19 @@ def _hub(guide, h1, tagline, sub_html, lede_html, notes, item_href, tail_html):
           '<div class="search-results" id="home-search-results" hidden></div>'
           '<div class="sr-only search-status" role="status" aria-live="polite">'
           '</div></div>' % html.escape(GUIDES[guide]["placeholder"])
-        # ── سطرٌ واحدٌ بدل شبكةِ بطاقات ──
-        # كانت ثلاثُ بطاقاتٍ هي الطريقَ الوحيدَ إلى التوثيق قبل أن يُضاف الفهرسُ
-        # أدناه. وبعده صارت **تكرارًا مزخرفًا لأوّل ثلاثة سطورٍ ممّا تحتها**:
-        # «البدء في دقيقة» يظهر ثلاثَ مرّاتٍ في شاشةٍ واحدة — بطاقةً، وسطرًا في
-        # عمود «ابدأ»، وسطرًا في تذييل «ابدأ». فيُحتفَظ بالدعوة ويُلغى التكرار،
-        # وتُكسَب شاشةٌ كاملة.
-        + '<p class="docs-lede">%s</p>' % lede_html
-        # ── وسطرُ وصفٍ تحت كلّ قسم، لا تحت كلّ رابط ──
-        # الفهرسُ ثلاثةَ عشرَ **عنوانًا عاريًا**، وقد حلّ محلّ بطاقاتٍ كانت تحمل
-        # وصفًا. ومن لم يستعمل محرّرًا حديثًا لا يعرف ما «الإكمال والتلميحات»
-        # ولا «مصادر التحكّم». وصفٌ لكلّ رابطٍ يعيد ازدحامَ البطاقات، ووصفٌ
-        # لكلّ **قسمٍ** يكفي: ثلاثةُ أسطرٍ تُعطي الخريطةَ بلا ضجيج.
-        + '<div class="docs-index">'
+        # ووصفُ كلّ رابطٍ تحته من ترويسة صفحته (‏`description`): من لم يستعمل محرّرًا حديثًا لا يعرف من
+        # العنوان وحدَه ما «الإكمال والتلميحات» ولا «مصادر التحكّم».
+        + '<div class="shelves">'
         + "".join(
-            '<section><h2>%s</h2><p class="sec-note">%s</p><ul>%s</ul></section>'
-            % (html.escape(section), html.escape(notes.get(section, "")),
-               "".join('<li><a href="%s">%s</a></li>' % (item_href % slug, html.escape(title))
+            '<section><h2>%s</h2><ul>%s</ul></section>'
+            % (html.escape(section),
+               "".join('<li><a href="%s"><b>%s</b><span>%s</span></a></li>'
+                       % (item_href % slug, html.escape(title), html.escape(descs[slug]))
                        for slug, title in items))
             for section, items in GUIDES[guide]["nav"])
         + "</div>"
-        + tail_html
+        + '<div class="hub-other"><p><b>%s</b>%s</p><a href="../%s">%s</a></div>'
+          % (html.escape(other[0]), html.escape(other[1]), there["href"], html.escape(there["name"]))
         + "</main>"
     )
 
@@ -391,6 +377,8 @@ def _collect(content_dir, titles, sections, url_prefix, nav_name):
         # ويُبحَث فيه هو ما يراه الزائر.
         raw = render_urls(open(os.path.join(content_dir, fn), encoding="utf-8").read())
         meta, body_md = parse_front_matter(raw, fn)
+        if not meta.get("description"):
+            raise SystemExit("%s: بلا `description` في ترويستها، وهو السطرُ تحت عنوانها وفي فهرس الدليل." % fn)
         # أصلُ الموقع من الصفحة لروابط الصور، بالدالّة التي يشتقّه بها `_write_page` لروابط التنقّل.
         body_html, headings = render_md(body_md, fn, base=_page_base(url_prefix + slug + "/"))
         if content_dir == CONTENT and slug == "keyboard":

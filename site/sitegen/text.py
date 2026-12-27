@@ -18,19 +18,37 @@ _BOLD = re.compile(r"\*\*([^*]+)\*\*")
 _KBD = re.compile(r"\{\{([^}]+)\}\}")  # {{Ctrl+Shift+P}} → اختصارٌ معزول
 
 
+def _chord_inner(chord):
+    """الفراغُ يفصل **ضغطتين متتاليتين** (‏`Ctrl+K Ctrl+S`) و`+` يفصل مفاتيحَ الضغطة
+    الواحدة. كان القسمُ على `+` وحدَه فتُعرَض «Ctrl + K Ctrl + S»: قبعةٌ واحدةٌ
+    مكتوبٌ عليها «K Ctrl» — في ستّةِ صفوفٍ ثلاثةٌ منها في «أساسيّات» (قِيس على
+    الحيّ، الجولة ‎16‎). فتُرسَم الضغطتان قبعاتٍ مستقلّةً بينهما «ثمّ».
+
+    وكلُّ ضغطةٍ منهما في `.stroke` من اليسار، والحاويةُ من اليمين (‏`.keys:has(.then)`): «ثمّ» عربيّة، فمن
+    يقرؤها من اليمين كان يجد الضغطةَ الثانيةَ أوّلًا، و`Ctrl+S` قبل `Ctrl+K` يحفظ الملفّ."""
+    strokes = [_stroke(s) for s in chord.split()]
+    if len(strokes) < 2:
+        return "".join(strokes)
+    return '<span class="then">ثمّ</span>'.join('<span class="stroke" dir="ltr">%s</span>' % s for s in strokes)
+
+
+def _stroke(stroke):
+    """مفاتيحُ ضغطةٍ واحدة، بينها `+`."""
+    bits = []
+    for i, p in enumerate(p.strip() for p in stroke.split("+") if p.strip()):
+        if i:
+            bits.append('<span class="plus">+</span>')
+        bits.append('<kbd class="chord" dir="ltr">%s</kbd>' % html.escape(p))
+    return "".join(bits)
+
+
 def _chord_html(chord):
     """يبني حاويةَ اختصارٍ معزولةً اتّجاهيًّا.
 
     المفاتيحُ لا تُترجَم: `Ctrl` يبقى `Ctrl` لا «تحكّم» — فالمكتوبُ على لوحة
     المستخدم لاتينيّ، وترجمتُه تفصل التوثيقَ عن الجهاز.
     """
-    parts = [p.strip() for p in chord.split("+") if p.strip()]
-    out = []
-    for i, p in enumerate(parts):
-        if i:
-            out.append('<span class="plus">+</span>')
-        out.append('<kbd class="chord" dir="ltr">%s</kbd>' % html.escape(p))
-    return '<span class="keys">%s</span>' % "".join(out)
+    return '<span class="keys">%s</span>' % _chord_inner(chord)
 
 
 class InlineImage(SystemExit):
@@ -331,13 +349,17 @@ def _render_md(src, path_hint, _parts, base):
                 head, body = rows[0], rows[2:]
             else:
                 head, body = None, rows
-            t = ['<div class="table-wrap"><table>']
+            # على الهاتف يصير كلُّ صفٍّ كتلة (‏`.stack` في `mihrab-docs.css`)، وما بعد عمودين يحمل اسمَ عموده.
+            t = ['<div class="table-wrap"><table class="stack">']
+            label = [plain(c) for c in head] if head and len(head) > 2 else []
             if head:
                 t.append("<thead><tr>%s</tr></thead>"
                          % "".join("<th>%s</th>" % inline(c) for c in head))
             t.append("<tbody>")
             for r in body:
-                t.append("<tr>%s</tr>" % "".join("<td>%s</td>" % inline(c) for c in r))
+                t.append("<tr>%s</tr>" % "".join(
+                    "<td%s>%s</td>" % (' data-l="%s"' % html.escape(label[k], quote=True) if 0 < k < len(label) else "", inline(c))
+                    for k, c in enumerate(r)))
             t.append("</tbody></table></div>")
             out.append("".join(t))
             continue
@@ -496,6 +518,11 @@ def parse_front_matter(raw, path_hint):
 
 
 # ═════════════════════ فهرسُ البحث: النصُّ المجرَّد وبدائلُ المسرد ═════════════════════
+def plain(md):
+    """نصُّ سطرٍ من التعليم كما يُقرأ: بلا وسمٍ ولا كيان، فمن يضعه في الصفحة يهرّبه مرّةً واحدة."""
+    return html.unescape(re.sub(r"<[^>]+>", "", inline(md))).strip()
+
+
 def strip_tags(s):
     # المشغّلُ (رابطُ «نزّل الفيديو» الاحتياطيّ) ومدّتُه تحت الوصف لا يدخلان نصَّ فهرس البحث: ضجيجٌ في المقتطف.
     # ونصُّ الفيديو يدخله، بلا عنوانه ولا نسبةِ الصوت.

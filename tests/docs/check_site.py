@@ -90,6 +90,7 @@ SECTIONS = [
     priv.s55_priv04_english_line,
     guides.s56_dsn01_phone_menu,
     guides.s57_dsn01_theme_colours,
+    guides.s58_dsn02_docs_layout,
 ]
 
 

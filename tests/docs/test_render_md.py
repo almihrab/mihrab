@@ -34,6 +34,9 @@ FIG = ('<figure><img src="../assets/media/steps-with-code.png" alt="%s" width="7
 
 # (المدخل، المتوقَّع بالبايت أو REJ، الوسم) — الوسمُ في سطر الفشل لتُقرأ المُصاباتُ عليه.
 CASES = [
+    # ضغطتان متتاليتان قبعاتٌ مستقلّةٌ بينهما «ثمّ»، لا قبعةٌ واحدةٌ عليها «K Ctrl».
+    ("{{Ctrl+K Z}}", '<p><span class="keys"><span class="stroke" dir="ltr"><kbd class="chord" dir="ltr">Ctrl</kbd><span class="plus">+</span>'
+     '<kbd class="chord" dir="ltr">K</kbd></span><span class="then">ثمّ</span><span class="stroke" dir="ltr"><kbd class="chord" dir="ltr">Z</kbd></span></span></p>', "chord-two-strokes"),
     # ── تعليقُ HTML ──
     ("a\n\n<!-- مولَّد: x -->\n\nb", "<p>a</p>\n<p>b</p>", "comment-dropped"),
     ("<!-- x\n-->", REJ, "comment-multiline"),

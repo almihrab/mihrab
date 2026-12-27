@@ -14,8 +14,8 @@
     "guardFile": "tests/static/lint_checks/site/build.py",
     "guard": "python tests/static/lint_patchers.py --module site.build",
     "file": "site/content/git.md",
-    "old": "---\ndescription: مصادر التحكّم",
-    "new": "description: مصادر التحكّم",
+    "old": "---\ndescription: المرحلة والالتزام",
+    "new": "description: المرحلة والالتزام",
     "expect": "لا مخرَجَ يُفحَص",
     "why": "[WEB-10] الموقعُ لا يُبنى، فلا مخرَجَ يُمشى: يحمرّ الفحصُ بدل أن يخضرّ على مجلّدٍ فارغ."
   },

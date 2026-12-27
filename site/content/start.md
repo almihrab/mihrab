@@ -1,5 +1,5 @@
 ---
-description: أوّلُ ملفٍّ وأوّلُ تشغيل في محراب — في دقيقة.
+description: أوّلُ ملفٍّ وأوّلُ تشغيل في محراب.
 source_path: docs/editing/getting-started/editor-tutorial.md
 translated_at: 2026-11-22
 source_sha: "0d272f9d7fb1977f454144b76230bfcfbc8346b9"

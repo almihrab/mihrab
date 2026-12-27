@@ -188,6 +188,43 @@
 	});
 	document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { closeNav(); } });
 
+	/* ── القسمُ المقروء في «في هذه الصفحة» ──
+	   آخرُ عنوانٍ بلغ موضعَ وقوفه، وهو `scroll-margin-top` العنوان نفسِه: عناوينُ صفحة الاختصارات تقف تحت
+	   شريطٍ لاصقٍ ثانٍ، وخطٌّ ثابتٌ من الترويسة كان يعلّم فيها القسمَ السابق لما نُقر. وما أخفاه الترشيحُ لا يُعلَّم.
+	   وفي آخر الصفحة يُؤخذ الأخير، فقسمٌ قصيرٌ هناك لا يبلغ موضعَه أبدًا؛ إلّا أن يُنقر غيرُه وهو ظاهر. */
+	var marks = [], picked = null;
+	Array.prototype.forEach.call(document.querySelectorAll('.site-toc a'), function (a) {
+		var to = document.getElementById(decodeURIComponent(a.getAttribute('href').slice(1)));
+		if (!to) { return; }
+		var mark = { a: a, to: to };
+		marks.push(mark);
+		a.addEventListener('click', function () { picked = mark; markToc(); });
+	});
+	function markToc() {
+		var shown = marks.filter(function (m) { return m.to.getClientRects().length; });
+		var end = window.innerHeight + window.scrollY >= root.scrollHeight - 2 && window.scrollY > 0;
+		var on = end ? shown[shown.length - 1] : shown[0];
+		if (end && shown.indexOf(picked) !== -1 && picked.to.getBoundingClientRect().top >= 0) { on = picked; }
+		if (!end) {
+			shown.forEach(function (m) {
+				if (m.to.getBoundingClientRect().top <= parseFloat(getComputedStyle(m.to).scrollMarginTop) + 28) { on = m; }
+			});
+		}
+		marks.forEach(function (m) {
+			if (m === on) { m.a.setAttribute('aria-current', 'true'); } else { m.a.removeAttribute('aria-current'); }
+		});
+	}
+	if (marks.length) {
+		var tocWait = false;
+		window.addEventListener('scroll', function () {
+			if (tocWait) { return; }
+			tocWait = true;
+			requestAnimationFrame(function () { tocWait = false; markToc(); });
+		}, { passive: true });
+		window.addEventListener('resize', markToc);
+		markToc();
+	}
+
 	/* ── زرّ النسخ في كتل الكود ── */
 	Array.prototype.forEach.call(document.querySelectorAll('pre'), function (pre) {
 		var btn = document.createElement('button');
@@ -552,7 +589,7 @@
 	function applyPlatform(p) {
 		platform = p;
 		try { localStorage.setItem('mihrab-docs-platform', p); } catch (e) {}
-		Array.prototype.forEach.call(document.querySelectorAll('.keys'), function (el) {
+		Array.prototype.forEach.call(document.querySelectorAll('.keys[data-platform]'), function (el) {
 			el.hidden = el.getAttribute('data-platform') !== p;
 		});
 		Array.prototype.forEach.call(document.querySelectorAll('.seg button[data-platform]'), function (b) {
@@ -601,6 +638,7 @@
 		if (emptyMsg) { emptyMsg.hidden = total !== 0; }
 		var msg = q ? kbdWord(total) : '';
 		if (kbdStatus && kbdStatus.textContent !== msg) { kbdStatus.textContent = msg; }
+		markToc();
 	}
 	/* الطباعةُ بمستمعٍ لا بـ`onclick` في الصفحة: سياسةُ الأمان تمنع المعالجاتِ المضمَّنة [HOST-01]. */
 	var printBtn = document.querySelector('.print-btn');
