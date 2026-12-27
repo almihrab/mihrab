@@ -3,7 +3,29 @@ import XCTest
 final class PickerTests: XCTestCase {
     /// يختار مجلدًا من «على الـiPhone»، خارج حاوية التطبيق.
     func testPickFolder() {
-        let app = XCUIApplication(); app.launchArguments = ["-stage", "picker"]; app.launch()
+        let app = XCUIApplication(); app.launchArguments = ["-stage", "picker"]
+        // هذا أول تشغيل بعد تثبيت Xcode، وقد ترفضه خدمة آبل. الرسالة تقول: أغلق وافتح
+        for _ in 0..<3 {
+            app.launch(); guard choose(app) else { return }
+            if !app.alerts[reopen].waitForExistence(timeout: 8) { break }
+            shot("refused"); app.terminate(); sleep(2)
+        }
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "T376-DONE")).firstMatch.waitForExistence(timeout: 200), "tests did not finish"); shot("after")
+        XCUIDevice.shared.press(.home); sleep(5); app.terminate()
+    }
+    /// المنتقي أُغلق بلا جواب: رسالة، لا صمت.
+    func testSilentPicker() {
+        let app = XCUIApplication(); app.launchArguments = ["-stage", "silent", "-silent", "YES"]; app.launch()
+        guard choose(app) else { return }
+        XCTAssertTrue(app.alerts[reopen].waitForExistence(timeout: 20), "no message"); shot("silent")
+        app.alerts[reopen].buttons["تابع بلا مجلد"].tap()
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "T376-DONE")).firstMatch.waitForExistence(timeout: 60)); app.terminate()
+    }
+}
+
+let reopen = "أعد فتح محراب"
+extension XCTestCase {
+    func choose(_ app: XCUIApplication) -> Bool {
         func find(_ f: String, _ v: Any) -> XCUIElement { app.descendants(matching: .any).matching(NSPredicate(format: f, argumentArray: [v])).firstMatch }
         let cell = find("label BEGINSWITH %@", "مشروع-خارجي,"), exact = find("label == %@", "مشروع-خارجي")
         // «على الـiPhone» قد يكون موقعًا في القائمة، أو زر رجوع حين يفتح المنتقي على مجلد التطبيق
@@ -26,14 +48,24 @@ final class PickerTests: XCTestCase {
                 title.tap(); let item = menu.element(boundBy: 0); if item.waitForExistence(timeout: 4) { item.tap() }
             } else if mine.exists { mine.tap() } else if browse.exists { browse.tap() }
         }
-        guard there else { print(app.debugDescription); return XCTFail("folder not in picker") }
+        guard there else { print(app.debugDescription); XCTFail("folder not in picker"); return false }
         (cell.exists ? cell : exact).tap()
         let open = app.buttons.matching(NSPredicate(format: "label IN %@", ["Open", "فتح"])).firstMatch
         XCTAssertTrue(open.waitForExistence(timeout: 15)); sleep(1); shot("inside"); open.tap()
-        XCTAssertTrue(find("label CONTAINS %@", "T376-DONE").waitForExistence(timeout: 200), "tests did not finish"); shot("after")
-        XCUIDevice.shared.press(.home); sleep(5); app.terminate()
+        return true
     }
-    private func shot(_ n: String) {
+    /// أول تشغيل بعد التثبيت قد ترفضه خدمة آبل. نفعل ما تقوله الرسالة: نغلق ونفتح، ثلاث مرات على الأكثر.
+    func reopenUntilOpened(_ app: XCUIApplication) -> Bool {
+        let done = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "T376-DONE")).firstMatch
+        for i in 1...3 {
+            app.launchArguments = ["-stage", "reopen\(i)"]; app.launch()
+            for _ in 0..<90 where !done.exists && !app.alerts[reopen].exists { sleep(1) }
+            let was = app.alerts[reopen].exists; if was { shot("reopen\(i)") }
+            app.terminate(); sleep(2); if !was { return true }
+        }
+        return false
+    }
+    func shot(_ n: String) {
         let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot()); a.name = n; a.lifetime = .keepAlways; add(a)
     }
 }

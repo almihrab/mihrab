@@ -9,7 +9,7 @@ APP=$(find build/dd/Build/Products -name MihrabSpike.app -maxdepth 3 | head -1)
 [ -n "$APP" ] || { echo "no app: build first"; exit 2; }
 xcrun simctl uninstall "$D" $ID; xcrun simctl install "$D" "$APP" || exit 2
 box() { xcrun simctl get_app_container "$D" $ID data; }
-start() { xcrun simctl launch --terminate-running-process "$D" $ID -stage "$1" >/dev/null; }
+start() { xcrun simctl launch --terminate-running-process "$D" $ID -stage "$@" >/dev/null; }
 wait_for() { for _ in $(seq 1 "$2"); do grep -q "$1" "$(box)/Documents/log.txt" 2>/dev/null && return 0; sleep 1; done; echo "TIMEOUT $1"; return 1; }
 shot() { xcrun simctl io "$D" screenshot "$OUT/$1.png" >/dev/null 2>&1; }
 crashes() { find ~/Library/Logs/DiagnosticReports "$HOME/Library/Developer/CoreSimulator/Devices/$D/data/Library/Logs" -name '*MihrabSpike*' -newer "$APP/Info.plist" 2>/dev/null; }
@@ -44,6 +44,8 @@ start again; wait_for "\[again\] .*DONE" 90; shot again
 xcodebuild test-without-building -project MihrabSpike.xcodeproj -scheme MihrabSpike -destination "id=$D" -derivedDataPath build/dd -only-testing:UITests/TypingTests -resultBundlePath "$OUT/typing.xcresult" > "$OUT/typing.log" 2>&1 &&
   echo "PASS typing: ui test" >> "$OUT/host.txt" || { echo "FAIL typing: ui test" | tee -a "$OUT/host.txt"; grep "error:" "$OUT/typing.log" | head -5; }
 xcrun xcresulttool export attachments --path "$OUT/typing.xcresult" --output-path "$OUT/typing" >/dev/null 2>&1
+# الرفض نصنعه هنا في كل جولة: رسالة، ولا منتقي، ونافذة خلفها. والمرحلة التالية تفتح المجلد كأن المستخدم أعاد فتح التطبيق
+start refused -refuse YES; wait_for "\[refused\] .*DONE" 90; sleep 2; shot refused
 start store; wait_for "\[store\] .*DONE" 60; shot store
 # المجلد المحفوظ حُذف من خارج التطبيق: رسالة، لا نافذة فارغة
 rm -rf "$EXT"; start gone; wait_for "\[gone\] .*folder alert shown" 60; wait_for "\[gone\] .*WORKBENCH" 60; sleep 3; shot gone

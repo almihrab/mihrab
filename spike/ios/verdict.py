@@ -9,11 +9,14 @@ FOLDER = ["links in place", "create, edit and save in editor", "new folder, rena
     "workbench storage hidden from extensions", "bridge object in worker", "test port answers stage only", "webview limited to its roots", "webview with whole folder allowed", "webview with no roots",
     "worker cannot fetch folder addresses", "open untitled text", "markdown preview opened", "extensions active"]
 NEED = {"set": ["write setting"], "get": ["setting kept"], "idle": ["extensions active"], "files": FOLDER, "picker": ["read host file"] + FOLDER,
-    "again": ["folder kept after kill", "file content kept", "preview tab restored", "unsaved text restored"], "typing": ["arabic soft keyboard"], "store": ["install from Open VSX"]}
+    "again": ["folder kept after kill", "file content kept", "preview tab restored", "unsaved text restored"], "typing": ["arabic soft keyboard"], "silent": ["open folder ends without a folder"], "refused": ["open folder ends without a folder"], "store": ["install from Open VSX"]}
 if device: NEED = {k: NEED[k] for k in ("set", "get", "idle", "files")}  # على الجهاز: اختيار المجلد باليد، والباقي آلي
 SHOWN = ("files",) if device else ("files", "picker", "again"); INNER = ("files",) if device else ("files", "picker"); COLD = 30 if device else 5
 HOST = ["files: outside untouched", "files: bytes on disk", "picker: ui test", "picker: outside untouched", "picker: bytes on disk", "typing: ui test", "app: no crash"]
 bad, warn = [], []
+# خدمة آبل قد ترفض عملية كاملة بعد تثبيت جديد (257)، وXcode يثبت التطبيق قبل كل اختبار. مسموح في موضعين فقط: reopen1 وreopen2 مع رسالتها،
+# بشرط أن تفتح التي تليها، والمنتقي قبل أول اختيار. وفي أي مرحلة أخرى الرمز 257 فشل
+stages = {st for st, _, _ in lines}; reopen = [f"reopen{i}" for i in (1, 2, 3) if f"reopen{i}" in stages]; REOPENED = reopen[:-1]
 said = lambda s, w: any(st == s and t.startswith(w) for st, _, t in lines)
 for s, names in NEED.items():
     for n in names:
@@ -22,22 +25,36 @@ for s, names in NEED.items():
     if s != "store" and not said(s, "PASS offline"): bad.append(f"{s}: offline not proven")
 for st, ms, t in lines:
     if t.startswith(("FAIL", "FATAL", "web process died", "nav fail")): bad.append(f"{st}: {t}")
-    if st != "gone" and ("bookmark failed" in t or "folder alert" in t): bad.append(f"{st}: the saved folder did not open: {t}")
+    if st not in ("gone", "refused", "silent") and st not in REOPENED and not (st == "picker" and t == "folder alert shown kind=refused name=") and ("bookmark failed" in t or "folder alert" in t): bad.append(f"{st}: the saved folder did not open: {t}")
     if t.startswith("WORKBENCH") and "dir=rtl" not in t: bad.append(f"{st}: the window is not right to left")
     if "is unresponsive" in t and int(ms) > 30000: bad.append(f"{st}: extensions stopped responding at {ms} ms")
 # كل مرحلة إطلاق واحد: أكثر من واحد يعني سجل جولة سابقة أو إعادة خفية
 for s in {st for st, _, _ in lines}:
     n = sum(1 for st, _, t in lines if st == s and t.startswith("start iOS"))
+    if s == "picker":
+        k = sum(1 for st, _, t in lines if st == s and t == "picker closed without an answer")
+        if k != sum(1 for st, _, t in lines if st == s and t.startswith("folder alert shown")): bad.append("picker: closed without an answer, and no message")
+        if k: print(f"NOTE picker: Apple refused {k} launches after a new install, opened again as the message says")
+        n -= k
     if n != 1: bad.append(f"{s}: {n} launches in the log")
-if not device and not (said("gone", "folder alert shown name=مشروع-خارجي") and said("gone", "WORKBENCH") and any(st == "gone" and "source=bookmark failed" in t for st, _, t in lines)):
-    bad.append("gone: a folder that is gone needs a message, no open folder, and a window behind it")
+has = lambda s, w: any(st == s and w in t for st, _, t in lines)
+if not device:
+    if not (said("gone", "folder alert shown kind=gone name=مشروع-خارجي") and said("gone", "WORKBENCH") and has("gone", "source=bookmark failed")): bad.append("gone: a folder that is gone needs its message, no open folder, and a window behind it")
+    if not (said("refused", "folder alert shown kind=refused name=مشروع-خارجي") and said("refused", "WORKBENCH") and has("refused", "source=bookmark failed") and said("refused", "picker skipped: refused")): bad.append("refused: needs its message, no picker, no open folder, and a window behind it")
+    if said("refused", "picker shown"): bad.append("refused: a picker that cannot answer was shown")
+    if not (said("silent", "picker answer dropped by the test") and said("silent", "picker closed without an answer") and said("silent", "folder alert shown kind=refused")): bad.append("silent: a picker without an answer needs a message")
+    if not reopen or not has(reopen[-1], "source=bookmark scoped=true"): bad.append(f"reopen: the folder did not open after {len(reopen)} launches")
+    for s in REOPENED:
+        if not (said(s, "folder alert shown kind=refused name=مشروع-خارجي") and has(s, "Code=257")): bad.append(f"{s}: opened again without the message, or for another reason")
+        print(f"NOTE {s}: Apple refused the folder after a new install, opened again as the message says")
+    if not has("store", "source=bookmark scoped=true"): bad.append("store: the saved folder was not opened")
 # الإذن المحفوظ: خطأ عابر معروف واحد (4101، خدمة آبل لم تجهز)، ينجح بعده. أي خطأ آخر، أو نجاح في آخر محاولة، يفشل
 for st, _, t in lines:
-    if st == "gone": continue
+    if st in ("gone", "refused") or st in REOPENED: continue
     if "source=bookmark scoped=false" in t: bad.append(f"{st}: opened without the saved permission")
     if t.startswith("bookmark error"):
         k, code = re.search(r"try=(\d)", t)[1], (re.search(r"Code=(-?\d+)", t) or [0, "?"])[1]
-        print(f"NOTE {st}: saved folder failed at try {k} with code {code}, then tried again")
+        print(f"NOTE {st}: saved folder failed at try {k} with code {code}, not opened at that try")
         if code != "4101" or k == "2": bad.append(f"{st}: saved folder: code {code} at try {k}")
 # النص في الصفحة لا يكفي: يجب أن يرسم على الشاشة
 for s in SHOWN:

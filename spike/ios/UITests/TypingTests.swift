@@ -3,7 +3,9 @@ import XCTest
 final class TypingTests: XCTestCase {
     /// يلمس المحرر، ويكتب بأزرار اللوحة العربية زرًا زرًا، ويمسح حرفًا.
     func testArabicKeyboard() {
-        let app = XCUIApplication(); app.launchArguments = ["-stage", "typing"]; app.launch()
+        let app = XCUIApplication()
+        guard reopenUntilOpened(app) else { return XCTFail("the folder stayed refused after three launches") }
+        app.launchArguments = ["-stage", "typing"]; app.launch()
         func find(_ f: String, _ v: Any) -> XCUIElement { app.descendants(matching: .any).matching(NSPredicate(format: f, argumentArray: [v])).firstMatch }
         let board = app.keyboards.firstMatch
         func key(_ names: [String]) {
@@ -27,8 +29,5 @@ final class TypingTests: XCTestCase {
         key(["space", "مسافة", "المسافة"]); for c in ["ب", "ك", "ك"] { key([c]) }
         key(["delete", "Delete", "حذف"]); shot("typed")
         XCTAssertTrue(find("label CONTAINS %@", "T376-DONE").waitForExistence(timeout: 60), "typing check did not finish"); shot("end")
-    }
-    private func shot(_ n: String) {
-        let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot()); a.name = n; a.lifetime = .keepAlways; add(a)
     }
 }

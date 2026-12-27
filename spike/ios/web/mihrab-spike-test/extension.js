@@ -21,6 +21,8 @@ async function run(port) {
   if (stage === "get") await check("setting kept", async () => { const v = vscode.workspace.getConfiguration("editor").get("fontSize"); need(v === 17, "fontSize " + v); });
   if (stage === "idle") { await sleep(45000); await extensions(); }
   if (stage === "picker" && !root) { log("picker via command"); await vscode.commands.executeCommand("mihrab.ios.openFolder"); return; }
+  // عملية مرفوضة، أو منتقٍ لا يجيب: الأمر ينتهي ولا يعلق، والمستخدم يرى الرسالة
+  if (stage === "refused" || stage === "silent") await check("open folder ends without a folder", async () => { await vscode.commands.executeCommand("mihrab.ios.openFolder"); }, 180000);
   // الفحوص تكتب وتحذف، فلا تعمل إلا في مجلد الاختبار
   if (root && (stage === "files" && root.authority !== "container" || stage === "picker" && !root.path.endsWith("/مشروع-خارجي"))) { log("FAIL wrong folder for tests " + root.path); return; }
   if ((stage === "files" || stage === "picker") && root) {
