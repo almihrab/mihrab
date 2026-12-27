@@ -33,6 +33,8 @@ edit("out/vs/workbench/services/extensions/worker/webWorkerExtensionHostIframe.h
   const app = live.replaceAll("'self'", `'self' ${S}://app`).replace(/(frame-src [^;]*?) https:[^;]*/, `$1 ${S}://*.webview ${S}://*.host`);
   if (!/^default-src 'none'; /.test(app) || !app.includes(`${S}://*.webview`) || /unsafe-inline/.test(app.match(/script-src[^;]*/)[0])) throw new Error("csp: " + app);
   fs.writeFileSync(path.join(tree, "csp.txt"), app); console.log("ok csp.txt"); }
+// حقل خطه أصغر من 16 يجعل النظام يكبر الصفحة كلها عند الكتابة فيه، فتخرج أطرافها عن الشاشة. للمحرر تكبيره الخاص
+edit("index.html", [[/content="width=device-width, initial-scale=1\.0"/, 'content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"']]);
 fs.copyFileSync(bootSource, path.join(tree, "boot.js"));
 edit("boot.js", [
   [/const product = globalThis\._MIHRAB_PRODUCT;/, `$&
@@ -49,6 +51,7 @@ if (info.stage && info.stage !== 'store') fetch('https://mihrab.dev/favicon.ico'
 if (info.stage) { let own = 1; addEventListener('securitypolicyviolation', e => { if (e.blockedURI === 'inline' && own-- > 0) return; say('FAIL csp blocked ' + e.effectiveDirective + ' ' + e.blockedURI + ' ' + (e.sourceFile || '') + ':' + e.lineNumber); });
   const s = document.createElement('script'); s.textContent = 'globalThis.__cspRan = true'; document.head.append(s); s.remove(); say((globalThis.__cspRan ? 'FAIL' : 'PASS') + ' inline script refused');
   fetch('/out/vs/workbench/contrib/webview/browser/pre/index.html').then(r => say((r.ok ? 'FAIL' : 'PASS') + ' other pages not served ' + r.status)); }
+if (info.stage) addEventListener('focusin', e => { if (e.target.closest?.('.quick-input-box')) setTimeout(() => { const z = visualViewport.scale; say((z < 1.01 ? 'PASS' : 'FAIL') + ' page not zoomed by a small field | ' + z.toFixed(2) + ' keyboard=' + globalThis.__mihrabKeyboard); }, 1500); });
 // الجسر من إطار في أصل الورشة نفسه: يجب أن يرفضه شرط الإطار الرئيسي وحده
 if (info.stage === 'files' || info.stage === 'picker') setTimeout(() => { const f = document.createElement('iframe'); f.hidden = true; f.src = '/manifest.json'; f.onload = async () => { try { await f.contentWindow.webkit.messageHandlers.mihrabNative.postMessage({ op: 'info' }); say('FAIL framed bridge answered'); } catch (e) { say('PASS framed bridge | ' + (e?.message || e)); } f.remove(); }; document.body.append(f); }, 6000);
 setTimeout(async () => { try { say('workbench databases ' + (await indexedDB.databases()).map(d => d.name).sort().join()); } catch (e) { say('workbench databases ? ' + e?.message); } }, 9000);
