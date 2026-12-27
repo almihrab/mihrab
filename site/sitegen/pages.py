@@ -16,79 +16,94 @@ from .text import _chord_inner, inline
 #  واجهةُ المنتج — الصفحةُ الأولى وصفحةُ التنزيل
 # ═════════════════════════════════════════════════════════════════════════
 
-def hero_visual():
-    """برهانٌ بصريّ: لقطةٌ حقيقيّة إن وُرِّدت، ورسمٌ مبسّطٌ إن لم تُورَّد.
+def _webp_size(path):
+    """عرضُ الصورة وارتفاعُها من ترويستها: رقمٌ مكتوبٌ باليد يقفز به التخطيطُ يومَ تُستبدَل."""
+    with open(path, "rb") as f:
+        head = f.read(30)
+    if head[8:16] == b"WEBPVP8X":  # بشفافيّة
+        return int.from_bytes(head[24:27], "little") + 1, int.from_bytes(head[27:30], "little") + 1
+    if head[8:16] != b"WEBPVP8 ":
+        raise SystemExit("❌ %s ليست WebP نعرف ترويستَها (‏VP8 أو VP8X)" % path)
+    w, h = struct.unpack("<HH", head[26:30])
+    return w & 0x3FFF, h & 0x3FFF
 
-    ولا `<img>` لملفٍّ غائب — السببُ نفسُه الذي منع `@font-face` لخطٍّ غائب:
-    الوسمُ لا يفشل بصوت، بل يترك مستطيلًا مكسورًا في أهمّ موضعٍ في الصفحة.
-    الرسمُ البديل **مبسّطٌ صراحةً** ومكتوبٌ تحته أنّه كذلك: صورةٌ تدّعي أنّها لقطةُ
-    شاشة وليست كذلك كذبٌ بصريّ، وهو أسوأُ من رسمٍ يعلن عن نفسه.
+
+def _shot(s):
+    """لقطةٌ بالسمتين، والمعروضةُ منهما ما يوافق سمةَ الصفحة (‏`.only-d` و`.only-l`). و`lazy` تمنع تنزيلَ الأخرى."""
+    out = []
+    for theme, cls in (("dark", "only-d"), ("light", "only-l")):
+        name = "%s-%s.webp" % (s["img"], theme)
+        w, h = _webp_size(os.path.join(ASSETS, "shots", name))
+        out.append('<img class="%s" src="./assets/shots/%s" width="%d" height="%d" loading="lazy" alt="%s">'
+                   % (cls, name, s["shown"], round(h * s["shown"] / w), html.escape(s["alt"])))
+    return "".join(out)
+
+
+# ملفّا نافذة المحرّر بتلوينهما: ‏`b` عنوانٌ أو كلمةُ لغة، و`q` سلسلة، و`c` تعليق، و`n` رقم.
+_WIN_MD = (
+    '<b># خطّة المشروع</b>', '',
+    'هذا المشروع يحسب الزكاة في ملف <span class="q">`zakat.py`</span>، ثم يطبع النتيجة.', '',
+    '- [x] كتابة الدالّة <span class="q">`calculate_zakat`</span>',
+    '- [ ] إضافة اختبارات؛ انظر README.md!', '',
+    'Python لغة سهلة، ونستعمل منها الإصدار 3.12.')
+_WIN_PY = (
+    '<span class="c"># حساب الزكاة لمبلغ من المال</span>',
+    'NISAB_GRAMS = <span class="n">85</span>  <span class="c"># نصاب الذهب بالغرام</span>', '',
+    '<b>def</b> calculate_zakat(amount, gold_price):',
+    '    <span class="q">"""تعيد مقدار الزكاة الواجب في المال"""</span>',
+    '    <b>if</b> amount &lt; NISAB_GRAMS * gold_price:',
+    '        <b>return</b> <span class="n">0</span>',
+    '    <b>return</b> amount * <span class="n">0.025</span>')
+
+
+def _window():
+    """نافذةُ المحرّر التي ينقلب اتّجاهُها [DSN-06]: محراب، والملفُّ نفسُه في محرّرٍ إنجليزيّ الاتّجاه.
+
+    نصٌّ لا صورة: العطبُ الذي تُريه خوارزميّةُ الاتّجاه في متصفّح الزائر نفسِه، على سطرٍ واحدٍ بسمتَي `dir`.
+    والمخبوزُ هو محراب بنصّه، فمن عطّل السكربتَ يقرأ نافذةً صحيحة؛ و`noscript` يُخفي الزرّين واسمَي الملفّين
+    زرّين ويضع مكانَ هذين نصًّا. و`autocomplete="off"` لأنّ المتصفّحَ يعيد اختيارَ الزرّ بعد الرجوع إلى الصفحة
+    ولا يُخبر home.js، فيضيء «محراب» فوق النافذة المكسورة. والجملُ كلُّها في سمات `.say`، فلا نصَّ في home.js.
     """
-    shot = os.path.join(ASSETS, "shots", "editor.png")
-    if os.path.isfile(shot):
-        # الأبعادُ تُقرأ من ترويسة PNG لا تُكتب يدويًّا: قيمةٌ خاطئة تُنتج قفزةَ
-        # تخطيط (CLS) عند تحميل الصورة — وهي أوّلُ ما يراه الزائر.
-        with open(shot, "rb") as f:
-            w, h = struct.unpack(">II", f.read(24)[16:24])
-        inner = ('<img src="../assets/shots/editor.png" width="%d" height="%d" '
-                 'alt="محراب مفتوحٌ على ملفٍّ عربيّ: شريطُ النشاط والمستكشف يمينًا، '
-                 'والكودُ العربيّ في المحرّر." fetchpriority="high">' % (w, h))
-        note = ""
-    else:
-        inner = _mock_svg()
-        note = ('<div class="shot-note">رسمٌ تخطيطيّ للتخطيط — لا لقطةَ شاشة. '
-                'حمّل محرابًا لترى الأصل.</div>')
-    return ('<div class="shot"><div class="shot-bar"><i></i><i></i><i></i>'
-            '<span class="t">محراب — مرحبا.md</span></div>%s%s</div>' % (inner, note))
+    say = SITE["window"]
+    attrs = "".join(' data-%s-%s="%s"' % (f, d, html.escape(say[f][d])) for f in ("md", "py") for d in ("rtl", "ltr"))
+
+    def code(name, lines, more):
+        rows = "".join('<div%s><i aria-hidden="true">%d</i><span>%s</span></div>'
+                       % (' class="hit"' if name == "md" and n == 3 else ' class="late"' if name == "md" and n > 6 else "", n, line)
+                       for n, line in enumerate(lines, 1))
+        return '<div class="win-code" data-file="%s"%s>%s</div>' % (name, more, rows)
+
+    icons = "".join('<svg viewBox="0 0 24 24">%s</svg>' % p for p in (
+        '<path d="M8 3h8l4 4v10H8zM8 7H4v14h12v-4"/>',
+        '<circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/>',
+        '<circle cx="7" cy="5" r="2"/><circle cx="7" cy="19" r="2"/><circle cx="17" cy="8" r="2"/>'
+        '<path d="M7 7v10M17 10c0 4-10 3-10 7"/>',
+        '<path d="M4 9h7v11H4zM4 13h16v7H4zM14 3h7v7h-7z"/>'))
+    return (
+        '<noscript><style>.flip-pick,.win-side button{display:none}</style></noscript>'
+        '<div class="flip"><fieldset class="flip-pick" aria-label="اقلب اتّجاهَ المحرّر">'
+        '<label><input type="radio" name="flip" value="ltr" autocomplete="off">محرّرٌ إنجليزيُّ الاتّجاه</label>'
+        '<label><input type="radio" name="flip" value="rtl" autocomplete="off" checked>محراب</label></fieldset>'
+        '<p class="say"' + attrs + '>' + html.escape(say["md"]["rtl"]) + '</p></div>'
+        '<div class="win" role="group" aria-label="محاكاةٌ لنافذة المحرّر">'
+        '<div class="win-act" aria-hidden="true">' + icons + '</div>'
+        '<div class="win-side" dir="rtl"><b>المستكشف</b>'
+        '<button type="button" data-file="md" data-lang="Markdown" aria-pressed="true"><bdi>ملاحظات.md</bdi></button>'
+        '<button type="button" data-file="py" data-lang="Python" aria-pressed="false"><bdi>zakat.py</bdi></button>'
+        '<noscript><span>ملاحظات.md</span></noscript></div>'
+        '<div class="win-ed"><div class="win-tab" dir="rtl"><bdi>ملاحظات.md</bdi></div>'
+        + code("md", _WIN_MD, ' dir="rtl"') + code("py", _WIN_PY, ' dir="ltr" hidden') + '</div>'
+        '<div class="win-bar" dir="rtl" aria-hidden="true"><span>س 3، ع 1</span><span class="x">مسافات: 4</span>'
+        '<span class="x">UTF-8</span><span class="lang">Markdown</span></div></div>')
 
 
-def _mock_svg():
-    """تخطيطُ محراب في SVG: شريطُ النشاط **يمينًا** — وهي الدعوى كلُّها في صورة."""
-    g = []
-    # شريطُ النشاط (يمينًا) — خمسُ أيقوناتٍ مجرّدة
-    g.append('<rect x="1352" y="0" width="48" height="900" fill="#12212B"/>')
-    for k in range(5):
-        c = "#E3BE68" if k == 0 else "#3A4C55"
-        g.append('<rect x="1366" y="%d" width="20" height="20" rx="4" fill="%s"/>'
-                 % (26 + k * 46, c))
-    # المستكشف
-    g.append('<rect x="1132" y="0" width="220" height="900" fill="#12212B"/>')
-    g.append('<rect x="1152" y="24" width="86" height="9" rx="4" fill="#5C7078"/>')
-    for k, w in enumerate([120, 96, 140, 108, 84, 130]):
-        fill = "#31A796" if k == 2 else "#3A4C55"
-        g.append('<rect x="%d" y="%d" width="%d" height="9" rx="4" fill="%s"/>'
-                 % (1332 - w, 56 + k * 26, w, fill))
-    # ألسنةُ التبويب
-    g.append('<rect x="0" y="0" width="1132" height="36" fill="#12212B"/>')
-    g.append('<rect x="1004" y="0" width="128" height="36" fill="#0F1C24"/>')
-    g.append('<rect x="1024" y="14" width="70" height="9" rx="4" fill="#D4DEDF"/>')
-    g.append('<rect x="884" y="14" width="58" height="9" rx="4" fill="#5C7078"/>')
-    # المحرّر — أسطرٌ من اليسار (الكودُ جزيرةُ LTR) وتعليقٌ عربيٌّ من اليمين
-    rows = [(0, 210), (1, 300), (1, 250), (0, 0), (0, 340), (1, 190),
-            (1, 270), (0, 0), (0, 230), (1, 320), (1, 160)]
-    y = 74
-    for indent, w in rows:
-        if w:
-            g.append('<rect x="%d" y="%d" width="%d" height="10" rx="5" fill="%s"/>'
-                     % (64 + indent * 34, y, w, "#31A796" if indent else "#7E939B"))
-        y += 30
-    # تعليقٌ عربيّ محاذًى لليمين داخل المحرّر — العزلُ الاتّجاهيّ مرئيًّا
-    g.append('<rect x="880" y="164" width="190" height="10" rx="5" fill="#5C7078"/>')
-    g.append('<rect x="946" y="374" width="124" height="10" rx="5" fill="#5C7078"/>')
-    # الطرفيّة
-    g.append('<rect x="0" y="640" width="1132" height="260" fill="#12212B"/>')
-    g.append('<rect x="0" y="640" width="1132" height="2" fill="#263A42"/>')
-    g.append('<rect x="1004" y="662" width="106" height="9" rx="4" fill="#E3BE68"/>')
-    for k, w in enumerate([300, 180, 420, 240]):
-        g.append('<rect x="64" y="%d" width="%d" height="9" rx="4" fill="#5C7078"/>'
-                 % (700 + k * 30, w))
-    # شريطُ الحالة
-    g.append('<rect x="0" y="876" width="1400" height="24" fill="#182A34"/>')
-    g.append('<rect x="1280" y="884" width="104" height="8" rx="4" fill="#31A796"/>')
-    return ('<svg class="mock" viewBox="0 0 1400 900" role="img" '
-            'aria-label="تخطيطُ محراب: شريطُ النشاط والمستكشف على اليمين، '
-            'والمحرّرُ والطرفيّة على اليسار.">'
-            '<rect width="1400" height="900" fill="#0F1C24"/>%s</svg>' % "".join(g))
+# أقواسُ المحراب خلف المطلع: القوسُ نفسُه متّسعًا سبعَ مرّات.
+_NICHE = (
+    '<svg class="niche" viewBox="0 0 100 128" fill="none" stroke="currentColor" stroke-width=".32" aria-hidden="true">'
+    + "".join('<path d="M%d 128V58A%d %d 0 0 1 50 %s %d %d 0 0 1 %d 58V128"/>' % (x, r, r, top, r, r, 100 - x)
+              for x, r, top in ((36, 28, "29"), (31, 38, "21.5"), (26, 48, "14"), (21, 58, "6.5"),
+                                (16, 68, "-1"), (11, 78, "-8.5"), (6, 88, "-16")))
+    + '</svg>')
 
 
 def build_not_found():
@@ -173,111 +188,80 @@ def build_not_found():
 
 
 def build_landing():
+    """الصفحةُ الأولى [DSN-06]: الدعوى، ونافذةٌ تُريها، ولقطتان، والمتصفّحُ والمكتب جنبًا إلى جنب، والبدء."""
     hero = SITE["hero"]
-    trust = "".join("<span>%s</span>" % html.escape(t) for t in hero["trust"])
+    app = html.escape(APP)
 
-    # ── بطاقةُ «جرّبه الآن» ──
-    # تسبق «نزِّل وثبِّت» لأنّها أقصرُ طريقٍ إلى تجربةٍ حقيقيّة. والقيودُ **معها لا
-    # بعدها**: القيدُ الذي تُعلنه ميزةُ ثقة، والذي يكتشفه المستخدمُ بنفسه عطبٌ في نظره.
-    br = SITE.get("browser")
-    browser_card = ""
-    if br:
-        lims = "".join("<li>%s</li>" % inline(x) for x in br.get("limits", []))
-        browser_card = (
-            '<section class="section browser-try">'
-            '<h2>%s</h2>' % html.escape(br["title"])
-            + '<p class="sub">%s</p>' % inline(br["body"])
-            + '<p class="cta-row"><a class="btn btn-primary" href="%s">%s</a></p>'
-              % (html.escape(APP), html.escape(APP.replace("https://", "")))
-            + ('<ul class="limits">%s</ul>' % lims if lims else "")
-            + '</section>')
+    def shots():
+        for i, s in enumerate(SITE["shots"]):
+            yield ('<div class="show%s"><div class="t"><h3>%s</h3><p>%s</p></div><div>%s</div></div>'
+                   % (" r" if i % 2 else "", html.escape(s["title"]), inline(s["body"]), _shot(s)))
 
-    feats = "".join(
-        '<div class="feature"><h3>%s</h3><p>%s</p></div>'
-        % (html.escape(f["title"]), inline(f["body"]))
-        for f in SITE["features"])
+    # ── المتصفّحُ والمكتب ──
+    # الحجمُ من المانيفست لا من النصّ. و`data-l` اسمُ العمود حين يصير الصفُّ بنودًا على أضيق الشاشات.
+    mb = [round(a["size"] / 1e6) for a in RELEASES.get("assets", []) if a.get("size")]
+    rows = "".join(
+        '<tr><th scope="row">%s</th><td data-l="المتصفّح">%s</td><td data-l="المكتب">%s</td></tr>'
+        % (html.escape(name), inline(web),
+           inline(desk.replace("{min}", str(min(mb))).replace("{max}", str(max(mb))) if mb or "{" not in desk else "بحسب نظامك"))
+        for name, web, desk in SITE["compare"])
 
-    steps = []
-    for s in SITE["steps"]:
-        # ‏`./` لا `../`: هذه الصفحةُ على الجذر. والمتصفّحُ يُثبّت `..` عند الجذر
-        # فيعمل الرابطُ على جذر الأصل بالمصادفة — ويكسر تحت بادئة (مرآةٌ
-        # تحت مسار) حيث يقفز `..` فوقها.
-        more = ('<a href="./%s/">اقرأ أكثر ←</a>' % s["href"]) if s.get("href") else ""
-        steps.append('<div class="step"><div class="n">%s</div><h3>%s</h3><p>%s</p>%s</div>'
-                     % (html.escape(s["n"]), html.escape(s["title"]),
-                        inline(s["body"]), more))
+    # ‏`./` لا `../`: هذه الصفحةُ على الجذر. والمتصفّحُ يُثبّت `..` عند الجذر
+    # فيعمل الرابطُ على جذر الأصل بالمصادفة — ويكسر تحت بادئة (مرآةٌ
+    # تحت مسار) حيث يقفز `..` فوقها.
+    steps = "".join('<li><h3>%s</h3><p>%s <a href="./%s/">%s</a></p></li>'
+                    % (html.escape(s["title"]), inline(s["body"]), s["href"], html.escape(s["more"]))
+                    for s in SITE["steps"])
 
     # ── بابان لجمهورين ──
-    # من يستعمل محرابًا ومن يبنيه يقرآن دليلين مختلفين. والبابان بعد «ثلاث خطوات»:
-    # الزائرُ الأوّلُ مستعملٌ في الغالب، والمساهمُ يبحث عن بابه ولا يحتاج أن يُدفَع إليه.
-    # واسمُ كلّ دليلٍ ومسارُه من `GUIDES` لا من site.json: اسمٌ واحدٌ في كلّ موضع.
-    doors = "".join(
-        '<a class="door" href="./%s"><h3>%s</h3><p>%s</p><span>%s <span aria-hidden="true">←</span></span></a>'
-        % (GUIDES[d["guide"]]["href"], html.escape(d["title"]), inline(d["body"]),
-           html.escape(GUIDES[d["guide"]]["name"]))
-        for d in SITE["doors"])
+    # من يستعمل محرابًا ومن يبنيه يقرآن دليلين مختلفين. ومسارُ كلّ دليلٍ من `GUIDES` لا من site.json.
+    doors = "".join('<a class="door" href="./%s"><b>%s</b><span>%s</span></a>'
+                    % (GUIDES[d["guide"]]["href"], html.escape(d["title"]), inline(d["body"]))
+                    for d in SITE["doors"])
 
+    version = ("الإصدار %s. " % html.escape(RELEASES["version"])) if RELEASES.get("version") else ""
     body = (
-        '<main class="page">'
-        '<section class="hero">' + (MARK_SVG % "mark-lg")
-        + '<h1>محراب</h1>'
-        + '<p class="tagline">%s</p>' % html.escape(hero["tagline"])
-        + '<p class="lede">%s</p>' % html.escape(hero["lede"])
+        '<main class="page home">'
+        '<section class="front">' + _NICHE
+        + '<div class="in"><div class="pitch"><div><p class="what">%s</p>' % html.escape(hero["what"])
+        + '<h1>%s</h1></div>' % " ".join("<span>%s</span>" % html.escape(t) for t in hero["title"])
+        + '<div><p>%s</p>' % html.escape(hero["lede"])
         # النصُّ الابتدائيّ للزرّ محافظ: يعمل بلا جافاسكربت، وsite.js يستبدله
         # بالبناء المطابق لنظام الزائر حين يعرفه. زرٌّ يقول «نزِّل لويندوز» قبل
         # أن نعرف النظامَ يكذب على نصف الزوّار.
-        # ثلاثةُ أزرارٍ لا اثنان: كان «نزِّل» وحدَه هو الطريقَ المعروض، وهو
-        # **أثقلُ** طريقٍ إلى التجربة (‏٢٠٣ م.ب) بينما أخفُّها (‏٥ م.ب في
-        # المتصفّح) مدفونٌ تحت الطيّة. والتعليلُ مكتوبٌ في `site.json` منذ
-        # البداية — «تسبق نزِّل وثبِّت لأنّها أقصرُ طريقٍ إلى تجربةٍ حقيقيّة» —
-        # لكنّ **البطاقةَ** كانت تسبق و**الزرُّ** لا يسبق.
-        #
-        # وعلى الجوّال ينقلب الترتيبُ في CSS لا هنا: الترميزُ يبقى واحدًا
-        # (‏`order` في الشبكة)، فلا نسختان من الصفحة تتباعدان.
+        # و«جرّبه في المتصفّح» بجانبه لا تحت الطيّة: هو أخفُّ طريقٍ إلى التجربة. وحيث لا نسخةَ لجهاز الزائر
+        # ينقله site.js قبله في الصفحة نفسِها لا في CSS، فالترتيبُ واحدٌ للعين وللوحة المفاتيح ولقارئ الشاشة.
         + '<div class="cta-row">'
           '<a class="btn btn-primary" data-dl-primary href="./download/">نزِّل محراب</a>'
-          '<a class="btn btn-soft" href="%s" rel="noopener">جرّبه في المتصفّح</a>'
-          '<a class="btn btn-ghost" href="./docs/">تصفّح التوثيق</a>'
-          '</div>' % html.escape(APP)
-        + '<p class="cta-meta" data-dl-meta></p>'
-        # والمساهمُ لا يجد بابَه في الترويسة على الجوّال (يُخفى تحت ‎900px‎) والبابان قربَ آخر
-        # الصفحة: سطرٌ خافتٌ تحت الأزرار يكفيه ولا يزاحمها.
-        + '<p class="cta-dev">تبني محرابًا نفسَه؟ <a href="./dev/">%s'
-          ' <span aria-hidden="true">←</span></a></p>' % html.escape(GUIDES["dev"]["name"])
-        + '<div class="trust">%s</div>' % trust
-        # (كان هنا شريطُ «محرابٌ استقلّ بنطاقه» — أُزيل بقرار المالك ‎2026-09-22‎؛
-        #  رسالةُ الانتقال بقيت في صفحة ‎404‎ لمن يحمل رابطًا قديمًا.)
-        + '</section>'
-        + hero_visual().replace('src="../assets/', 'src="./assets/')
-        + browser_card
-        + '<section class="section"><h2>لماذا محراب</h2>'
-          '<p class="sub">كلُّ دعوى هنا قابلةٌ للفحص في أوّل دقيقة استعمال.</p>'
-          '<div class="feature-grid">%s</div></section>' % feats
-        + '<section class="section"><h2>ثلاثُ خطوات</h2>'
-          '<p class="sub">من التنزيل إلى أوّل سطرٍ يعمل.</p>'
-          '<div class="steps">%s</div></section>' % "".join(steps)
-        + '<section class="section"><h2>%s</h2>' % html.escape(SITE["doors_title"])
-        + '<p class="sub">%s</p>' % inline(SITE["doors_sub"])
-        + '<div class="doors">%s</div></section>' % doors
-        + '<section class="closer"><h2>ابدأ الآن</h2>'
-          # ⚠️ **دعوى «بلا تتبّع» مجرّدةً أوسعُ ممّا نستطيع البرهنةَ عليه.** خادمُ
-          # الموقع يكتب سجلَّ طلباتٍ عاديًّا فيه عنوانُ من طلب — وهو ليس تتبّعًا
-          # (لا معرّفَ يُوضَع في جهازك، ولا طرفَ ثالثَ يُسلَّم إليه شيء) لكنّه ليس
-          # «لا شيء» أيضًا. فتُضيَّق الدعوى إلى ما يُفحَص في هذه الصفحة بعينها:
-          # لا كعكة، ولا سكربتَ تتبّع. والسجلُّ يُفصَّل في صفحة الخصوصيّة (‏`/privacy/`، قسمُ «موقع محراب»).
-          '<p>مجّانيٌّ ومفتوحُ المصدر. بلا حساب، وبلا كعكةٍ ولا سكربتِ تتبّعٍ في هذه الصفحة.</p>'
-          '<div class="cta-row"><a class="btn btn-primary" href="./download/">نزِّل محراب</a>'
-          '<a class="btn btn-ghost" href="%s">شفرةُ المصدر</a></div></section>' % REPO
+          '<a class="btn btn-soft" data-dl-app href="%s" rel="noopener">جرّبه في المتصفّح</a>'
+          '</div>' % app
+        + '<p class="cta-meta" data-dl-meta>%s<a href="./download/#files">كلُّ الأنظمة والملفّات</a></p></div></div>' % version
+        + '<ul class="trust">%s</ul>' % "".join("<li>%s</li>" % html.escape(t) for t in hero["trust"])
+        + _window()
+        + '</div></section>'
+        + '<section class="sec in"><h2 class="big">ما تراه في أوّل دقيقة</h2>' + "".join(shots())
+        + '<div class="ext"><h3>%s</h3><p>%s</p></div></section>'
+          % (html.escape(SITE["extensions"]["title"]), inline(SITE["extensions"]["body"]))
+        + '<section class="sec in" id="try"><h2 class="big">في المتصفّح الآن، أو على جهازك</h2>'
+          '<table class="cmp"><thead><tr><td></td><th scope="col">محرابُ المتصفّح</th><th scope="col">محرابُ المكتب</th></tr></thead>'
+          '<tbody>%s</tbody><tfoot><tr><td></td><td><a class="btn btn-soft" href="%s" rel="noopener">افتحه الآن</a></td>'
+          '<td><a class="btn btn-primary" href="./download/">نزِّل محراب</a></td></tr></tfoot></table></section>' % (rows, app)
+        + '<div class="two in"><section><h2 class="big">من التنزيل إلى أوّل سطر</h2><ol class="steps">%s</ol></section>' % steps
+        + '<section><h2 class="big">الدليل</h2><div class="doors">%s</div></section></div>' % doors
+        # ⚠️ **دعوى «بلا تتبّع» مجرّدةً أوسعُ ممّا نستطيع البرهنةَ عليه.** خادمُ
+        # الموقع يكتب سجلَّ طلباتٍ عاديًّا فيه عنوانُ من طلب — وهو ليس تتبّعًا
+        # (لا معرّفَ يُوضَع في جهازك، ولا طرفَ ثالثَ يُسلَّم إليه شيء) لكنّه ليس
+        # «لا شيء» أيضًا. فتُضيَّق الدعوى إلى ما يُفحَص في هذه الصفحة بعينها:
+        # لا كعكة، ولا سكربتَ تتبّع. والسجلُّ يُفصَّل في صفحة الخصوصيّة (‏`/privacy/`، قسمُ «موقع محراب»).
+        + '<p class="quiet in">مجّانيٌّ ومفتوحُ المصدر. بلا حساب، وبلا كعكةٍ ولا سكربتِ تتبّعٍ في هذه الصفحة.</p>'
         + '</main>'
         + data_island("site-platforms", SITE["platforms"])
         + data_island("baked-releases", RELEASES)
     )
     return page_shell(
         "محراب — محرّرُ أكوادٍ عربيُّ الواجهة والاتّجاه", body, ".",
-        SITE["hero"]["lede"], active="home", canon_path="",
-        with_search=False, extra_js=("site.js",), drawer=False)
-
-
+        "%s. %s" % (hero["what"], hero["lede"]), active="home", canon_path="",
+        with_search=False, extra_js=("site.js", "home.js"), drawer=False)
 
 
 TAR_OPT_RUN = "/opt/mihrab/bin/mihrab"
@@ -486,8 +470,12 @@ def build_download():
         # والهاتفُ إلى محراب المتصفّح. والجملةُ بقدر ما جُرِّب: iOS لم يُجرَّب، فله نصُّه [AND-03].
         + '<div class="dl-pick" data-dl-phone hidden><div><h2>محراب المكتب للحاسوب</h2>'
           '<p data-dl-android>على هاتفك تجرّبه في المتصفّح: تفتح ملفًّا وتحرّره. وللتثبيت افتح هذه الصفحة من حاسوبك.</p>'
-          '<p data-dl-ios hidden>محرابُ المتصفّح مجرَّبٌ على أندرويد، ولم نجرّبه على iPhone وiPad بعد. '
-          'وللتثبيت افتح هذه الصفحة من حاسوبك.</p></div>'
+          '<p data-dl-ios hidden>محرابُ المتصفّح مجرَّبٌ على أندرويد، ولم نجرّبه على iPhone وiPad بعد؛ فإن جرّبتَه '
+          '<a href="%s/issues/new">فأخبرنا</a>. وللتثبيت افتح هذه الصفحة من حاسوبك.</p></div>'
+          '<div class="acts"><a class="btn btn-primary" href="%s">جرّبه في المتصفّح</a></div></div>'
+          % (html.escape(REPO), html.escape(APP))
+        # ومن لا نسخةَ لمعالجه يُقال له: بطاقةٌ غائبةٌ وحدَها تتركه ينزّل من القائمة ما لا يعمل. ونصُّها في site.js (‏`noBuild`).
+        + '<div class="dl-pick" data-dl-none hidden><div><h2></h2><p></p></div>'
           '<div class="acts"><a class="btn btn-primary" href="%s">جرّبه في المتصفّح</a></div></div>' % html.escape(APP)
 
         # القائمةُ مرسومةٌ في HTML من المخبوز، وsite.js يعيد رسمَها من الحيّ إن وصل.

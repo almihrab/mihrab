@@ -1,10 +1,11 @@
 # -*- coding: utf-8 -*-
-"""صفحةُ 404 من كلّ أصل [W404]، وروابطُ الهويّة، وملاحظاتُ الإصدار [RN-01]، وتغذيةُ المحدِّث [UPD-01]، وصفحةُ التنزيل [DSN-05].
+"""صفحةُ 404 من كلّ أصل [W404]، وروابطُ الهويّة، وملاحظاتُ الإصدار [RN-01]، وتغذيةُ المحدِّث [UPD-01]، وصفحةُ التنزيل [DSN-05]، والصفحةُ الأولى [DSN-06].
 
 أقسامُ `main()` القديمة بنصّها، وما أُضيف بعدها (‏`s51`)، بترتيبها في `check_site.py` (‏`SECTIONS`)."""
 import html
 import shutil
 import subprocess
+import tempfile
 from html.parser import HTMLParser
 
 from .core import *  # noqa: F401,F403
@@ -21,6 +22,7 @@ TAGS = {
     "RN-01": "قاعدةَ ملاحظات الإصدار في الهويّة خارجَ `notes` من الموقع، وملاحظاتٍ في المخرَج تنقص عن `release-notes/` أو تزيد، أو تخالف مصدرَها مُصيَّرًا، أو تحمل رمزًا، أو لا تبدأ بـ«# »",
     "UPD-01": "تغذيةَ محدِّثٍ في المخرَج تخالف releases.json: مثبِّتًا بلا تغذية، أو رابطًا أو بصمةً غيرَ ما لأصله، أو إصدارًا أو معرّفَ بناءٍ أو وقتًا غيرَ ما في المانيفست، أو حقلًا يُسقطها المحدِّثُ صامتًا، أو تغذيةً لماك أو لمنصّةٍ لا أصلَ لها؛ وإصدارًا غيرَ X.Y.Z وإيداعًا ناقصًا",
     "DSN-05": "بطاقةَ تنزيلٍ لا توافق نظامَ الزائر أو تعرض بديلًا لا أصلَ له، أو زرًّا أو سطرًا باسم غير ملفّه، أو هاتفًا يُعرض عليه مثبِّتٌ أو نصُّ أندرويد على iPhone، أو قائمةَ ملفّاتٍ يرسمها السكربتُ غيرَ المخبوزة، أو بصمةً مقصوصةً بلا سكربتٍ أو على الورق، أو زرَّ نسخٍ لا ينسخها كاملةً أو يسكت حين يتعذّر النسخ، أو مطويّةَ «أوّل تشغيل» لا تُفتح لنظام الزائر أو لرابطها، أو أمرَ تحقّقٍ غيرَ أمر نظامه، أو أمرًا بلا عزل اتّجاه أو يُقصّ على الهاتف أو يغطّي زرُّ «انسخ» أوّلَه، أو منصّةً بلا أصلٍ تختفي من القائمة",
+    "DSN-06": "نافذةَ محرّرٍ في الصفحة الأولى لا يقلبها زرّاها أو لا يقول نصُّها ما فيها، أو يعيد المتصفّحُ اختيارَهما بعد الرجوع، أو تنقلب وحدَها لمن طلب تقليلَ الحركة أو قبل أن تُرى، أو توقفها سحبةُ التمرير، أو تبقى على السطر المكسور ولم يختره الزائر، أو زرًّا لا يعمل بلا جافاسكربت، أو لقطةً بلا نظيرتها في السمة الأخرى أو بأبعادٍ غير أبعادها، أو حجمًا غيرَ ما في الإصدار، أو زرَّ تنزيلٍ لا يوافق جهازَ الزائر، أو يسبقه في ترتيب الصفحة ما ليس فعلَه الأوّل، أو من لا نسخةَ لمعالجه لا يُقال له، أو متنًا لا يحاذي الترويسة",
 }
 
 
@@ -37,8 +39,8 @@ def _dl_sandbox(node):
         return {"runs": 0, "hrefs": [], "visits": {}, "errors": ["خرجُ الصندوق ليس JSON: %s" % e]}
 
 
-# زوّارُ الصندوق: ثمانيةُ أجهزة، وثلاثةٌ ينقص إصدارَهم أصل.
-_DL_VISITS = 11
+# زوّارُ الصندوق: ثمانيةُ أجهزة، وسبعةٌ ينقص إصدارَهم أصل.
+_DL_VISITS = 15
 
 
 def s39_w404_every_origin(c):
@@ -343,6 +345,10 @@ class _DlList(HTMLParser):
         self.stack.pop()
 
 
+def _mb(asset):
+    return "%d ميغابايت" % round(asset["size"] / 1e6)
+
+
 def s60_dsn05_download(c):
     # ── [DSN-05] صفحةُ التنزيل: بطاقةُ نظام الزائر، والملفّاتُ مجموعاتٍ ببصماتها، و«أوّلُ تشغيل» مطويًّا ──
     dl = read("download/index.html")
@@ -402,16 +408,13 @@ def s60_dsn05_download(c):
         links = [(x[1].rsplit("/", 1)[-1], x[0]) for x in card if len(x) == 2]
         words = " ".join(x[0] for x in card)
         system = {"win": "windows", "linux": "linux", "mac": "mac"}[main[0].partition("-")[0]]
-        want = [(assets[i]["file"], text) for i, text in filter(None, (main, other))]
+        # وحجمُ كلّ ملفٍّ في زرّه. و`no-arm64-asset` أصولُه في الصندوق بلا أحجام، فأزرارُه أسماؤها وحدَها.
+        want = [(assets[i]["file"], text if who == "no-arm64-asset" else "%s %s" % (text, _mb(assets[i])))
+                for i, text in filter(None, (main, other))]
         want.append(("#first-run-" + system, "ما تراه في أوّل تشغيل"))
         check(links == want, lambda: "[DSN-05] بطاقةُ %s تقود إلى %s لا %s" % (who, links, want))
         check(said in words and not (unsaid and unsaid in words),
               lambda: "[DSN-05] نصُّ بطاقة %s لا يوافقه: %s" % (who, words))
-        if who == "no-arm64-asset":  # أصولُه في الصندوق بلا أحجام
-            check(card[-2][0] == "ما تراه في أوّل تشغيل", lambda: "[DSN-05] بطاقةٌ بلا حجمٍ يبدأ سطرُها بـ%r" % card[-2][0])
-        else:
-            size = "%d ميغابايت" % round(assets[main[0]]["size"] / 1e6)
-            check(size in words, lambda: "[DSN-05] بطاقةُ %s بلا حجم ملفّها %s" % (who, size))
         check(visits[who]["phone"] is None, lambda: "[DSN-05] بطاقةُ الهاتف ظاهرةٌ لزائر %s" % who)
     check(visits["linux-arm64"]["pick"] is None, "[DSN-05] لينكس ARM64 يُعرض عليه ملفُّ x64 لا يعمل عنده")
     check(visits["no-intel-asset"]["pick"] is None, "[DSN-05] ماك بمعالج Intel يُعرض عليه ملفُّ Apple لا يعمل عنده")
@@ -423,6 +426,8 @@ def s60_dsn05_download(c):
     droid = re.search(r"<p data-dl-android>(.*?)</p>", phone.group(1)) if phone else None
     check(droid and "على هاتفك تجرّبه في المتصفّح" in droid.group(1), "[DSN-05] بطاقةُ أندرويد لا تقول إنّه يُجرَّب في المتصفّح")
     ios = re.search(r"<p data-dl-ios hidden>(.*?)</p>", phone.group(1)) if phone else None
+    check(ios and '<a href="%s/issues/new">فأخبرنا</a>' % html.escape(URLS["repo"].rstrip("/")) in ios.group(1),
+          "[DSN-05] من جرّبه على iPhone لا يجد أين يخبرنا")
     check(phone and 'href="%s"' % html.escape(URLS["app"]) in phone.group(1) and ios and "لم نجرّبه على iPhone" in ios.group(1),
           "[DSN-05] بطاقةُ الهاتف لا تقود إلى محراب المتصفّح، أو تَعِد iPhone بما لم يُجرَّب")
 
@@ -488,3 +493,227 @@ def s60_dsn05_download(c):
     touch = c._css_get(c._rules, c._tokens, [("main", {"page", "dl"}, False, False), ("button", {"copy-sha"}, False, False)],
                        "min-height", 412, coarse=True)
     check(touch is not None and touch >= 44, lambda: "[DSN-05] زرُّ «انسخ البصمة» على اللمس %r دون ‎44‎" % touch)
+
+
+def _all(node, tag, cls=None):
+    """كلُّ عنصرٍ بوسمه (وصنفه) في شجرة `_page_tree`، بترتيب الصفحة."""
+    out = []
+    for kid in node[2]:
+        if not isinstance(kid, str):
+            if kid[0] == tag and (cls is None or cls in kid[1].get("class", "").split()):
+                out.append(kid)
+            out += _all(kid, tag, cls)
+    return out
+
+
+def _text(node):
+    return "".join(k if isinstance(k, str) else _text(k) for k in node[2])
+
+
+def s61_dsn06_home(c):
+    # ── [DSN-06] الصفحةُ الأولى: نافذةٌ ينقلب اتّجاهُها، ولقطتان بالسمتين، وزرُّ تنزيلٍ لجهاز الزائر ──
+    home = read("index.html")
+    tree = _page_tree(home)[0]
+    with open(os.path.join(SITE, "data", "releases.json"), encoding="utf-8") as f:
+        release = json.load(f)
+    assets = {a["id"]: a for a in release["assets"]}
+    node = shutil.which("node")
+    need(node, lambda: "[DSN-06] ‏node غائب: سلوكُ الصفحة الأولى لا يُقاس")
+
+    # المخبوز: محراب بنصّه، ولا زرَّ لا يعمل بلا سكربت.
+    say, codes = _all(tree, "p", "say"), _all(tree, "div", "win-code")
+    need(len(say) == 1 and [x[1].get("data-file") for x in codes] == ["md", "py"],
+         lambda: "[DSN-06] نافذةُ المحرّر غائبةٌ عن الصفحة الأولى أو بغير ملفّيها")
+    lines = {(f, d): say[0][1].get("data-%s-%s" % (f, d), "") for f in ("md", "py") for d in ("rtl", "ltr")}
+    check(len(set(lines.values())) == 4 and all(lines.values()), lambda: "[DSN-06] لا أربعَ جملٍ لأربع حالاتِ النافذة: %s" % lines)
+    baked = [(x[1].get("dir"), "hidden" in x[1]) for x in codes]
+    check(_text(say[0]) == lines["md", "rtl"] and baked == [("rtl", False), ("ltr", True)],
+          lambda: "[DSN-06] النافذةُ بلا سكربتٍ ليست محرابًا بنصّه: %s، «%s»" % (baked, _text(say[0])))
+    bare = re.search(r'<noscript><style>([^<]*)\{display:none\}</style></noscript><div class="flip">', home)
+    check(bare and set(bare.group(1).split(",")) == {".flip-pick", ".win-side button"} and "<noscript><span>ملاحظات.md</span>" in home,
+          "[DSN-06] أزرارُ النافذة ظاهرةٌ بلا جافاسكربت ولا تفعل شيئًا")
+    picks = [x[1] for x in _all(tree, "input") if x[1].get("name") == "flip"]
+    check([x.get("value") for x in picks] == ["ltr", "rtl"] and all(x.get("autocomplete") == "off" for x in picks),
+          "[DSN-06] المتصفّحُ يعيد اختيارَ زرّ القلب بعد الرجوع، فيخالف النافذة")
+    # وسكربتا الصفحتين: بلاهما كلُّ ما يقيسه الصندوقان لا يعمل عند أحد.
+    for page, want in (("index.html", ["docs.js", "site.js", "home.js"]), ("download/index.html", ["docs.js", "site.js"])):
+        has = [x.rsplit("/", 1)[-1] for x in re.findall(r'<script src="([^"]*)" defer>', read(page))]
+        check(has == want, lambda: "[DSN-06] ‏%s يحمّل %s لا %s" % (page, has, want))
+    # وبابُ محراب المتصفّح وروابطُ الخطوات.
+    app = html.escape(URLS["app"].rstrip("/"))
+    doors = [x[1]["href"].rstrip("/") for x in _all(tree, "a") if "data-dl-app" in x[1] or _text(x) == "افتحه الآن"]
+    check(doors == [app, app], lambda: "[DSN-06] «جرّبه في المتصفّح» و«افتحه الآن» يقودان إلى %s لا %s" % (doors, app))
+    with open(os.path.join(SITE, "data", "site.json"), encoding="utf-8") as f:
+        told = json.load(f)
+    links = [(x[1]["href"], _text(x)) for box in _all(tree, "ol", "steps") for x in _all(box, "a")]
+    want = [("./%s/" % s["href"], s["more"]) for s in told["steps"]]
+    check(links == want and all(os.path.isfile(os.path.join(OUT, h, "index.html")) for h, _ in links),
+          lambda: "[DSN-06] روابطُ الخطوات %s لا %s، أو إلى صفحةٍ غائبة" % (links, want))
+    # واسمُ العمود في كلّ خليّة: على أضيق الشاشات هو وحدَه ما يقول لمن القيمة.
+    cols = [[x[1].get("data-l") for x in _all(row, "td")] for box in _all(tree, "tbody") for row in _all(box, "tr")]
+    check(cols == [["المتصفّح", "المكتب"]] * len(told["compare"]), lambda: "[DSN-06] خلايا الجدول بلا اسم عمودها: %s" % cols)
+    # والسطرُ الذي تصفه الجمل هو المعلَّم، وفيه اسمُ ملفٍّ لاتينيٌّ بين عربيّتين: بلاه لا ينشقّ شيء.
+    hit = _all(tree, "div", "hit")
+    check(len(hit) == 1 and re.search(r"^3[\u0600-\u06FF ]+`zakat\.py`، [\u0600-\u06FF ]+\.$", _text(hit[0])),
+          lambda: "[DSN-06] السطرُ المعلَّم ليس السطرَ 3 الذي تصفه الجمل: %s" % [_text(x) for x in hit])
+
+    # السلوك في الصندوق: كلُّ حالةٍ يوافق زرُّها ونصُّها وأشرطتُها اتّجاهَ ملفّها.
+    with tempfile.TemporaryDirectory() as tmp:
+        with open(os.path.join(tmp, "home.json"), "w", encoding="utf-8") as f:
+            json.dump(tree, f)
+        r = subprocess.run([node, os.path.join(ROOT, "tests", "docs", "home_sandbox.js"),
+                            os.path.join(OUT, "assets", "home.js"), os.path.join(tmp, "home.json")],
+                           capture_output=True, encoding="utf-8", errors="replace", timeout=60)
+    need(r.returncode == 0, lambda: "[DSN-06] صندوقُ home.js رمى: %s" % r.stderr[-300:])
+    got = json.loads(r.stdout)
+
+    def looks(d, f="md", live="polite"):
+        name, lang = {"md": ("ملاحظات.md", "Markdown"), "py": ("zakat.py", "Python")}[f]
+        return {"ltr": d == "ltr", "swap": False, "pick": d, "say": lines[f, d], "live": live, "tab": name, "lang": lang,
+                "pressed": "true,false" if f == "md" else "false,true", "codes": d + ",-" if f == "md" else "-,ltr",
+                "around": ",".join([d] * 3)}
+
+    def same(name, seen, want):
+        diff = [{k: (x.get(k), w[k]) for k in w if x.get(k) != w[k]} for x, w in zip(seen, want)]
+        check(not any(diff) and len(seen) == len(want), lambda: "[DSN-06] النافذةُ %s ليست كما يُنتظَر (ما هي، ما يُنتظَر): %s" % (name, diff))
+    same("في عرضها الأوّل", [got["show"][0], got["show"][-1]], [looks("ltr", live=None), looks("rtl")])
+    same("حين يختار الزائر", got["chosen"][1:], [looks("rtl"), looks("rtl", "py"), looks("ltr", "py")])
+    same("حين يُنقر «محراب» والعرضُ يجري", got["during"], [looks("rtl")])
+    same("حين يُفتح ملفٌّ وهي تنقلب", got["quick"][:1], [looks("rtl", "py")])
+    same("لمن طلب تقليلَ الحركة", got["still"][:2], [looks("rtl"), looks("ltr")])
+    same("في متصفّحٍ بلا مراقب", [got["noEye"]], [looks("rtl")])
+    check(got["watched"] and got["unseen"] == [] and got["wait"] == [5000] and got["gone"],
+          lambda: "[DSN-06] العرضُ يبدأ قبل أن يُرى السطر أو يتكرّر: %s" % {k: got[k] for k in ("watched", "unseen", "wait", "gone")})
+    check(got["started"] == [[True, True], [False, True]],
+          lambda: "[DSN-06] النافذةُ تنزلق عند التحميل أو تبقى بلا حركةٍ بعده: %s" % got["started"])
+    check(got["swiped"] == [1, None], lambda: "[DSN-06] سحبةُ التمرير توقف العرض: %s" % got["swiped"])
+    check(got["quick"][1] == 0 and got["still"][2] == 0, "[DSN-06] مؤقّتٌ يبقى بعد أن استقرّت النافذة")
+    stuck = {k: v for k, v in got["touched"].items() if v != ["rtl", -1, True, looks("rtl", "py" if k == "file click" else "md")]}
+    check(len(got["touched"]) == 11 and not stuck, lambda: "[DSN-06] النافذةُ تبقى على السطر المكسور بعد أن لمسها الزائر: %s" % stuck)
+    check(got["english"] == [0, looks("ltr"), looks("ltr")],
+          lambda: "[DSN-06] من اختار الإنجليزيَّ بنفسه لا يبقى عليه: %s" % got["english"])
+    check(got["slipped"] == [["ltr", [5000], looks("rtl")]] * 2,
+          lambda: "[DSN-06] ضغطٌ على زرٍّ لم يصر نقرًا يقلب النافذةَ تحت الإصبع أو يوقفها: %s" % got["slipped"])
+
+    # الأنماط: الأشرطةُ تعبر إلى الجهة الأخرى، ولا حركةَ لمن طلب تقليلَها.
+    css = " ".join(read("assets/mihrab-home.css").split())
+    for vw in (1200, 390):
+        side = {}
+        for d in ("rtl", "ltr"):
+            win = [("div", {"win"} | ({"ltr"} if d == "ltr" else set()), False, True)]
+            get = lambda cls, prop: c._css_get(c._rules, c._tokens, win + [("div", {cls}, False, False)], prop, vw, raw=True)
+            side[d] = (get("win-act", "left"), get("win-ed", "margin-left"), get("win-ed", "margin-right"), get("win-side", "left"))
+        check(side["rtl"][0].startswith("calc(100% -") and re.fullmatch(r"\d+px", side["ltr"][0])
+              and side["ltr"][1] == side["rtl"][2] and side["ltr"][2] == "0",
+              lambda: "[DSN-06] شريطُ النشاط لا ينتقل إلى الجهة الأخرى على %d: %s" % (vw, side))
+        # والملفّان بجانبه على الحاسوب، فينتقلان معه؛ وعلى الهاتف شريطٌ بعرض النافذة تحت النصّ في الحالين.
+        files = side["rtl"][3], side["ltr"][3]
+        check(files[0].startswith("calc(100% -") and re.fullmatch(r"\d+px", files[1]) if vw == 1200 else files == ("6px", "6px"),
+              lambda: "[DSN-06] الملفّان في غير موضعهما على %d (محراب، ثمّ الإنجليزيّ): %s" % (vw, files))
+    check(re.search(r"@media \(prefers-reduced-motion: reduce\) \{ \.win-act, \.win-side, \.win-ed, \.win-code \{ transition: none; \} \}", css),
+          "[DSN-06] النافذةُ تتحرّك لمن طلب تقليلَ الحركة")
+    check(c._css_get(c._rules, c._tokens, [("main", {"page", "home"}, False, False), ("section", {"front"}, True, False)], "background", 794, prn=True, raw=True) == "none",
+          "[DSN-06] خلفيّةُ المطلع الداكنةُ تُطبَع تحت نصٍّ أسود")
+    # الزرُّ الأصليُّ شفّاف: ما يراه الزائرُ من تركيزه واختياره على اسمه.
+    for state, look in ((":focus-visible", "outline: 2px solid"), (":checked", "background: var(--accent); color: var(--bg);")):
+        check(".flip-pick label:has(%s) { %s" % (state, look) in css, lambda: "[DSN-06] زرُّ القلب لا يُظهر ‎%s‎" % state)
+    # و`display` على ملفٍّ يغلب سمةَ `hidden`، فيظهر الملفّان معًا.
+    loud = [sel.strip() for sels, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css) for sel in sels.split(",")
+            if re.search(r"\.win-code(?![\w-])[^ >+~]*$", sel.strip()) and re.search(r"(?<![\w-])display:(?!\s*none)", body)]
+    check(not loud, lambda: "[DSN-06] قاعدةٌ تُظهر الملفَّ وهو ‎hidden‎: %s" % loud)
+    check(".win.start :is(.win-act, .win-side, .win-ed, .win-code) { transition: none; }" in css,
+          "[DSN-06] أشرطةُ النافذة تنزلق عند تحميل الصفحة")
+    check(".win.swap :is(.win-code, .win-side) { opacity: 0; }" in css, "[DSN-06] أسماءُ الملفّات تقفز ظاهرةً والنافذةُ تنقلب")
+    touch = lambda path, prop: c._css_get(c._rules, c._tokens, path, prop, 412, coarse=True)
+    tap = touch([("div", {"win-side"}, False, False), ("button", set(), False, False)], "min-height")
+    step = [("ol", {"steps"}, False, False), ("a", set(), False, True)]
+    pad = [touch(step, k) for k in ("padding-top", "padding-bottom")]
+    inline = c._css_get(c._rules, c._tokens, step, "display", 412, coarse=True, raw=True)
+    check(tap is not None and tap >= 44, lambda: "[DSN-06] زرُّ الملفّ على اللمس %r دون ‎44‎" % tap)
+    check(None not in pad and sum(pad) >= 24 and inline == "inline-block",
+          lambda: "[DSN-06] رابطُ الخطوة على اللمس حشوُه %s و`display: %s`: دون ‎44‎" % (pad, inline))
+    # وزرُّ البطاقة على 320 لا يسع اسمَه وحجمَه: ينزل الحجمُ تحته سطرًا كاملًا، لا «156» في سطرٍ و«ميغابايت» في آخر.
+    btn = [("div", {"dl-pick"}, False, False), ("a", {"btn", "btn-ghost"}, False, False)]
+    fold = (c._css_get(c._rules, c._tokens, btn, "flex-wrap", 320, raw=True),
+            c._css_get(c._rules, c._tokens, btn + [("span", {"sz"}, False, True)], "white-space", 320, raw=True))
+    check(fold == ("wrap", "nowrap"), lambda: "[DSN-06] حجمُ الملفّ في زرّ البطاقة ينقسم على الهاتف الضيّق: %s" % (fold,))
+    # والمتنُ بعرض لوح الترويسة في الصفحتين.
+    bar = c._css_get(c._rules, c._tokens, [("header", {"site-header"}, False, False)], "max-width", 1440) - 32
+    for name, path in (("التنزيل", [("main", {"page", "dl"}, False, False)]),
+                       ("الأولى", [("main", {"page", "home"}, False, False), ("section", {"sec", "in"}, False, False)])):
+        wide = c._css_get(c._rules, c._tokens, path, "max-width", 1440)
+        check(wide and wide - 48 == bar, lambda: "[DSN-06] متنُ الصفحة %s ‏%s لا يحاذي لوحَ الترويسة %g" % (name, wide and wide - 48, bar))
+
+    # اللقطات: لكلٍّ نظيرتُها في السمة الأخرى، وأبعادُها نسبةُ ملفّها، ولا تنزل المخفيّة.
+    shots = _all(tree, "div", "show")
+    check(len(shots) >= 2, "[DSN-06] لقطاتُ الصفحة الأولى غائبة")
+    for box in shots:
+        imgs = [x[1] for x in _all(box, "img")]
+        names = [x["src"].rsplit("/", 1)[-1] for x in imgs]
+        check([x.get("class") for x in imgs] == ["only-d", "only-l"] and names[0].replace("-dark.", "-light.") == names[1] != names[0]
+              and all(x.get("loading") == "lazy" for x in imgs),
+              lambda: "[DSN-06] لقطةٌ بلا نظيرتها في السمة الأخرى أو تُنزَّل معها: %s" % names)
+        for x in imgs:
+            with open(os.path.join(OUT, x["src"]), "rb") as f:
+                head = f.read(30)
+            real = ([int.from_bytes(head[k:k + 3], "little") + 1 for k in (24, 27)] if head[12:16] == b"VP8X"
+                    else [int.from_bytes(head[k:k + 2], "little") & 0x3FFF for k in (26, 28)])
+            shown = int(x["width"]), int(x["height"])
+            check(abs(shown[1] - real[1] * shown[0] / real[0]) < 1,
+                  lambda: "[DSN-06] أبعادُ %s في الصفحة %s وملفُّها %s: التخطيطُ يقفز" % (x["src"], shown, real))
+    swap = [sel + " { display: %s; }" % d for sel, d in (
+        (".show .only-l", "none"), (':root[data-theme="light"] .show .only-l', "block"), (':root[data-theme="light"] .show .only-d', "none"),
+        (':root:not([data-theme="dark"]) .show .only-l', "block"), (':root:not([data-theme="dark"]) .show .only-d', "none"))]
+    lost = [x for x in swap if x not in css]
+    check(not lost, lambda: "[DSN-06] اللقطةُ لا تتبع سمةَ الصفحة: %s" % lost)
+
+    # الأرقام من المانيفست.
+    sizes = [round(a["size"] / 1e6) for a in assets.values()]
+    desk = [_text(x) for x in _all(tree, "td") if "ميغابايت" in _text(x) and x[1].get("data-l") == "المكتب"]
+    check(desk == ["%d إلى %d ميغابايت بحسب نظامك" % (min(sizes), max(sizes))],
+          lambda: "[DSN-06] حجمُ نسخ المكتب في الجدول %s لا ما في الإصدار" % desk)
+    meta = _all(tree, "p", "cta-meta")
+    check(meta and _text(meta[0]).startswith("الإصدار %s. " % release["version"]) and 'data-dl-meta>' in home,
+          lambda: "[DSN-06] الصفحةُ الأولى بلا سكربتٍ لا تذكر الإصدار %s" % release["version"])
+
+    # زرُّ التنزيل لكلّ زائر: ملفُّه حين نعرفه، وصفحةُ التنزيل حيث يُختار، ومحرابُ المتصفّح أوّلًا حيث لا نسخة.
+    visits = _dl_sandbox(node)["visits"]
+    page, files, every = "../download/", "../download/#files", "كلُّ الأنظمة والملفّات"
+    lacking = "لا نسخةَ لمعالج جهازك في الإصدار %s" % release["version"]
+    want = {
+        "windows": ("win-x64-setup", "نزِّل لويندوز", "dl", "أجهزة x64"), "windows-arm64": ("win-arm64-setup", "نزِّل لويندوز", "dl", "أجهزة ARM64"),
+        "no-arm64-asset": ("win-x64-setup", "نزِّل لويندوز", "dl", "أجهزة x64"),
+        "mac": (None, "نزِّل لماك", "dl", "تختار المعالجَ في الصفحة التالية."), "mac-intel": ("mac-x64", "نزِّل لماك", "dl", "بمعالج Intel"),
+        "mac-intel-late": ("mac-x64", "نزِّل لماك", "dl", "بمعالج Intel"),
+        "linux": (None, "نزِّل للينكس", "dl", "تختار الحزمةَ في الصفحة التالية."),
+        "linux-arm64": (None, every, "app", "لا نسخةَ للينكس على ARM64 بعد. "),
+        "linux-arm64-bare": (None, every, "app", "لا نسخةَ للينكس على ARM64 بعد. "),
+        "no-intel-asset": (None, every, "app", lacking + ". "), "no-x64-asset": (None, every, "app", lacking + ". "),
+        "no-mac-asset": (None, every, "dl", "لا بناءَ جاهزٌ لماك في الإصدار"),
+        "android": (None, "نسخُ الحاسوب", "app", "يعمل على جهازك"), "ios": (None, "نسخُ الحاسوب", "app", "لم نجرّبه على iPhone"),
+    }
+    for who, (asset, text, first, said) in want.items():
+        if asset and asset not in assets:
+            continue
+        seen = visits[who]["home"]
+        if asset and who != "no-arm64-asset":
+            text += " " + _mb(assets[asset])
+        need_href = assets[asset]["file"] if asset else page
+        check((seen["text"], seen["direct"], seen["first"]) == (text, bool(asset), first)
+              and (seen["href"].rsplit("/", 1)[-1] if asset else seen["href"]) == need_href,
+              lambda: "[DSN-06] زرُّ الصفحة الأولى لزائر %s: %s لا %s" % (who, seen, (text, need_href, first)))
+        check(seen["order"] == ("app,dl" if first == "app" else "dl,app"),
+              lambda: "[DSN-06] الفعلُ الأوّلُ لزائر %s ليس أوّلَ الزرّين في الصفحة: %s" % (who, seen["order"]))
+        check(who != "mac-intel-late" or seen["kept"], "[DSN-06] زرُّ التنزيل يفقد التركيزَ حين يُنقل")
+        check(said in seen["meta"], lambda: "[DSN-06] سطرُ الزرّ لزائر %s لا يوافقه: %s" % (who, seen["meta"]))
+        if who in ("windows", "mac", "linux"):
+            check(seen["links"] == [[every, files]], lambda: "[DSN-06] زائرُ %s لا يجد بقيّةَ الملفّات: %s" % (who, seen["links"]))
+    # ومن لا نسخةَ لمعالجه تقول له صفحةُ التنزيل كذلك، ولا أحدَ غيره. ولا تُذكر حزمُ لينكس إن لم تكن في القائمة.
+    app_left = "ويبقى لك محرابُ المتصفّح."
+    arm = "لا نسخةَ للينكس على ARM64 بعد"
+    want = {"linux-arm64": [arm, "حزمُ لينكس أدناه لأجهزة x64، ولا تعمل على جهازك. " + app_left],
+            "linux-arm64-bare": [arm, app_left], "no-intel-asset": [lacking, app_left], "no-x64-asset": [lacking, app_left]}
+    told = {k: v["none"] for k, v in visits.items() if v["none"]}
+    check(told == want, lambda: "[DSN-06] «لا نسخةَ» في صفحة التنزيل: %s لا %s" % (told, want))
+    none = re.search(r'data-dl-none hidden>(.*?)</a></div></div>', read("download/index.html"), re.S)
+    check(none and 'href="%s"' % html.escape(URLS["app"]) in none.group(1), "[DSN-06] من لا نسخةَ لمعالجه لا يجد محرابَ المتصفّح")

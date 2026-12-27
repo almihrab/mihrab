@@ -46,9 +46,9 @@
 
 	/* «ماك» لا «macOS»: الاسمُ يُركَّب في جملةٍ عربيّة («لا بناءَ جاهزٌ لـ…»)،
 	   فاللاتينيُّ يلتصق بحرف الجرّ بلا فاصلٍ ويتعثّر عنده القارئ. */
-	var OS_AR = { windows: 'ويندوز', mac: 'ماك', linux: 'لينكس', unknown: 'نظامك' };
-	/* وعنوانُ بطاقة التنزيل: اللامُ موصولةٌ كما تُكتب، فلا تُركَّب من `OS_AR`. */
-	var PICK_TITLE = { windows: 'لويندوز 10 و11', mac: 'لماك', linux: 'للينكس' };
+	var OS_AR = { windows: 'ويندوز', mac: 'ماك', linux: 'لينكس' };
+	/* واللامُ موصولةٌ كما تُكتب، فلا تُركَّب من `OS_AR`. */
+	var OS_TO = { windows: 'لويندوز', mac: 'لماك', linux: 'للينكس', unknown: 'لنظامك' };
 	var MAC_ASK = 'لا يخبرنا متصفّحُك بمعالج جهازك. تجده في قائمة التفّاحة أعلى الشاشة، ثمّ «حول هذا الماك».';
 	/* الهاتف: لا «لا بناءَ جاهزٌ لـ…» — ليس نقصًا في الإصدار بل ليس جهازًا
 	   نبني له. الجملةُ تقول ما يعمل عنده وأين يجد نسخةَ حاسوبه. */
@@ -148,6 +148,25 @@
 		return exact || sameOs;
 	}
 
+	/* ملفُّ الزائر للصفحتين معًا، أو `null` حين لا يعمل على جهازه شيءٌ ممّا نُشر: حزمةُ x64 يشغّلها
+	   ويندوز ARM ومعالجُ Apple لا لينكس ARM، وحزمةُ ARM64 لا يشغّلها x64. */
+	function pickAsset() {
+		var a = manifest.version ? bestFor(guess.os, guess.arch) : null;
+		var p = a && platformOf(a.id);
+		return !a || (p.arch !== guess.arch && (p.os === 'linux' || p.arch !== 'x64')) ? null : a;
+	}
+	/* ومن نُشر لنظامه ولم يُنشر لمعالجه: «لا بناءَ جاهزٌ لماك» كذبٌ عليه وحزمةُ المعالج الآخر في القائمة.
+	   ولينكس ARM64 يُسمّى دائمًا، ولا تُذكر له حزمُ لينكس إلّا إن كانت في القائمة. */
+	function noBuild() {
+		if (!manifest.version || pickAsset()) { return null; }
+		var some = bestFor(guess.os, guess.arch), app = 'ويبقى لك محرابُ المتصفّح.';
+		if (guess.os === 'linux' && guess.arch === 'arm64') {
+			return { title: 'لا نسخةَ للينكس على ARM64 بعد', app: app,
+				say: some ? 'حزمُ لينكس أدناه لأجهزة x64، ولا تعمل على جهازك. ' : '' };
+		}
+		return some ? { title: 'لا نسخةَ لمعالج جهازك في الإصدار ' + manifest.version, app: app, say: '' } : null;
+	}
+
 	/* ════════════════════════════════════════════════════════════════════
 	   §٣ — الرسم
 	   ════════════════════════════════════════════════════════════════════ */
@@ -158,16 +177,36 @@
 		return n;
 	}
 
+	/* زرُّ الصفحة الأولى: ينزّل ملفَّ الزائر حين نعرفه، وإلّا يقود إلى صفحة التنزيل حيث يُختار. فلينكس
+	   حزمتان لا نعرف أيَّهما له، وماك لا يقول معالجَه خارجَ كروم. */
 	function renderPrimary() {
 		var btn = document.querySelector('[data-dl-primary]');
+		var app = document.querySelector('[data-dl-app]');
 		var meta = document.querySelector('[data-dl-meta]');
 		if (!btn) { return; }
 
-		var a = manifest.version ? bestFor(guess.os, guess.arch) : null;
+		var a = pickAsset(), p = a && platformOf(a.id);
+		var direct = a && guess.os !== 'linux' && !guess.uncertain;
+		btn.setAttribute('href', direct ? assetUrl(a) : base() + '/download/');
+		if (direct) { btn.setAttribute('download', ''); } else { btn.removeAttribute('download'); }
+
+		/* حيث لا نسخةَ لجهازه فالفعلُ الأوّلُ محرابُ المتصفّح: على الهاتف، ولمن لا نسخةَ لمعالجه. والأوّليُّ أوّلٌ في
+		   الصفحة نفسِها، ويعود الترتيبُ إن تغيّر التخمين. */
+		var none = noBuild();
+		var appFirst = !!none || (guess.os === 'mobile' && !!manifest.version);
+		btn.className = 'btn ' + (appFirst ? 'btn-soft' : 'btn-primary');
+		if (app) {
+			app.className = 'btn ' + (appFirst ? 'btn-primary' : 'btn-soft');
+			if ((app.nextElementSibling === btn) !== appFirst) {
+				/* والمنقولُ يفقد التركيز، فيُعاد إليه: وإلّا بدأ Tab من أوّل الصفحة. */
+				var held = document.activeElement;
+				btn.parentNode.insertBefore(appFirst ? app : btn, appFirst ? btn : app);
+				if (held === app || held === btn) { held.focus(); }
+			}
+		}
 
 		if (guess.os === 'mobile' && manifest.version) {
-			/* الزرُّ المخبوز («نزِّل محراب» ← صفحة التنزيل) يبقى كما هو: صادقٌ لمن
-			   جاء ينزّل لحاسوبه من هاتفه. والسطرُ تحته يقول لماذا لا اسمَ نظام. */
+			btn.textContent = 'نسخُ الحاسوب';
 			if (meta) { meta.textContent = IS_IOS ? MOBILE_META_IOS : MOBILE_META; }
 			if (meta && IS_IOS) {
 				/* الدعوةُ تُلحَق بعد النصّ: «فأخبرنا» رابطُ الإبلاغ من التذييل (إن وُجد)
@@ -183,40 +222,34 @@
 		if (!a) {
 			/* لا بناءَ لهذا النظام (أو لا إصدارَ أصلًا): الزرُّ يقود إلى القائمة
 			   الكاملة — وجهةٌ صادقة — لا إلى ملفٍّ مفقود. */
-			btn.setAttribute('href', base() + '/download/');
-			btn.textContent = manifest.version ? 'كلُّ المنصّات' : 'حالةُ الإصدار';
+			btn.textContent = manifest.version ? 'كلُّ الأنظمة والملفّات' : 'حالةُ الإصدار';
 			if (meta) {
-				meta.textContent = manifest.version
-					? 'لا بناءَ جاهزٌ لـ' + OS_AR[guess.os] + ' في الإصدار ' + manifest.version + '.'
-					: 'لا إصدارَ منشورًا بعد — يمكنك البناءُ من المصدر.';
+				meta.textContent = !manifest.version ? 'لا إصدارَ منشورًا بعد — يمكنك البناءُ من المصدر.'
+					: none ? none.title + '. ' + none.app
+					: 'لا بناءَ جاهزٌ ' + (OS_TO[guess.os] || OS_TO.unknown) + ' في الإصدار ' + manifest.version + '.';
 			}
 			return;
 		}
 
-		var p = platformOf(a.id);
-		btn.setAttribute('href', assetUrl(a));
-		btn.setAttribute('download', '');
-		btn.textContent = '';
-		btn.appendChild(document.createTextNode('نزِّل لـ' + p.label));
-		var sz = el('span', 'sz', fmtSize(a.size));
-		if (sz.textContent) { btn.appendChild(sz); }
-
+		btn.textContent = 'نزِّل ' + OS_TO[p.os];
+		if (direct) { sized(btn, a); }
 		if (meta) {
-			meta.textContent = '';
-			/* ‏`fmtDate` هنا كما في صفحة التنزيل. كان التاريخُ يُلصَق خامًا
-			   ‏(`2026-08-30`) بجوار رقم الإصدار (`1.121.05803`): رقمان
-			   لاتينيّان متجاوران بنقاطٍ وشُرَط في سطرٍ عربيّ، يُقرأ ثانيهما
-			   رقمَ نسخةٍ آخرَ لا تاريخًا. وهي العلّةُ نفسُها التي عولجت في
-			   `renderTable` بـ«صدر في» وبقيت هنا — **على الصفحة الأولى**،
-			   أوّلِ سطرٍ يقرؤه الزائرُ تحت الزرّ الذي جاء له. */
-			meta.appendChild(document.createTextNode(
-				'الإصدار ' + manifest.version
-				+ (manifest.date ? ' · ' + fmtDate(manifest.date) : '')
-				+ ' · ' + p.kind + ' · '));
-			var all = el('a', null, 'منصّاتٌ أخرى');
-			all.href = base() + '/download/';
+			/* والزرُّ الذي يفتح صفحةً لا يَعِد بملفّ: يقول ما بقي على الزائر. */
+			meta.textContent = 'الإصدار ' + manifest.version + '. '
+				+ (!direct ? 'تختار ' + (guess.os === 'linux' ? 'الحزمةَ' : 'المعالجَ') + ' في الصفحة التالية. ' : p.say ? p.say + ' ' : '');
+			var all = el('a', null, 'كلُّ الأنظمة والملفّات');
+			all.href = base() + '/download/#files';
 			meta.appendChild(all);
 		}
+	}
+
+	/* حجمُ الملفّ في زرّه، إن عُرف. */
+	function sized(link, a) {
+		if (fmtSize(a.size)) {
+			link.appendChild(document.createTextNode(' '));
+			link.appendChild(el('span', 'sz', fmtSize(a.size)));
+		}
+		return link;
 	}
 
 	/* رابطُ تنزيلٍ لأصلٍ منشور. */
@@ -228,8 +261,7 @@
 	}
 
 	/* بطاقةُ نظام الزائر [DSN-05]: زرٌّ أوّليٌّ وبديلُه في النظام نفسِه، والنصوصُ في `platforms`
-	   (‏site.json). ولا بديلَ لا أصلَ له، ولا بطاقةَ بحزمةٍ لا يشغّلها معالجُ الزائر: حزمةُ x64 يشغّلها
-	   ويندوز ARM ومعالجُ Apple لا لينكس ARM، وحزمةُ ARM64 لا يشغّلها x64. */
+	   (‏site.json). ولا بديلَ لا أصلَ له، ولا بطاقةَ بحزمةٍ لا يشغّلها معالجُ الزائر (‏`pickAsset`). */
 	function renderPick() {
 		var box = document.querySelector('[data-dl-pick]');
 		var phone = document.querySelector('[data-dl-phone]');
@@ -239,23 +271,29 @@
 			document.querySelector('[data-dl-android]').hidden = IS_IOS;
 			document.querySelector('[data-dl-ios]').hidden = !IS_IOS;
 		}
-		var a = manifest.version ? bestFor(guess.os, guess.arch) : null;
-		var p = a && platformOf(a.id);
-		if (!a || (p.arch !== guess.arch && (p.os === 'linux' || p.arch !== 'x64'))) { box.hidden = true; return; }
+		var none = noBuild(), noneBox = document.querySelector('[data-dl-none]');
+		if (noneBox) {
+			noneBox.hidden = !none;
+			document.querySelector('[data-dl-none] h2').textContent = none ? none.title : '';
+			document.querySelector('[data-dl-none] p').textContent = none ? none.say + none.app : '';
+		}
+		var a = pickAsset(), p = a && platformOf(a.id);
+		if (!a) { box.hidden = true; return; }
 		box.hidden = false;
 		box.textContent = '';
 
 		var other = p.other && assetOf(p.other), po = other && platformOf(p.other);
 		var text = el('div');
-		text.appendChild(el('h2', null, PICK_TITLE[p.os]));
+		text.appendChild(el('h2', null, OS_TO[p.os] + (p.os === 'windows' ? ' 10 و11' : '')));
 		var say = guess.uncertain ? MAC_ASK : (p.say || '') + (po && po.say_other ? ' ' + po.say_other : '');
 		if (say) { text.appendChild(el('p', null, say)); }
 		box.appendChild(text);
 
 		var acts = el('div', 'acts');
-		acts.appendChild(getLink(a, 'btn btn-primary', p.act || 'نزِّل ' + nameOf(p)));
-		if (po) { acts.appendChild(getLink(other, 'btn btn-ghost', po.as_other)); }
-		var size = fmtSize(a.size), fine = el('p', 'fine', size && size + '. ');
+		/* والحجمُ في زرّ ملفّه: سطرٌ تحت زرّين لا يقول أيَّهما يصف. */
+		acts.appendChild(sized(getLink(a, 'btn btn-primary', p.act || 'نزِّل ' + nameOf(p)), a));
+		if (po) { acts.appendChild(sized(getLink(other, 'btn btn-ghost', po.as_other), other)); }
+		var fine = el('p', 'fine');
 		var first = el('a', null, 'ما تراه في أوّل تشغيل');
 		first.href = '#first-run-' + p.os;
 		fine.appendChild(first);

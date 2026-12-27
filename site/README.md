@@ -51,7 +51,8 @@ python -m http.server -d site/public      # معاينةٌ على http://localho
 | `assets/site.js` | تخمينُ نظام الزائر، وجلبُ المانيفست الحيّ |
 | `assets/icon.svg` | أيقونةُ الموقع |
 | `assets/fonts/` | الخطوطُ المورَّدة ورخصتُها ([README](assets/fonts/README.md)) |
-| `assets/shots/editor.png` | لقطةُ الصفحة الأولى، اختياريّة: تغيب فيظهر رسمٌ بديل |
+| `assets/home.js` | نافذةُ المحرّر في الصفحة الأولى: اتّجاهُها وملفّاها |
+| `assets/shots/` | لقطاتُ الصفحة الأولى بالسمتين (‏`<الاسم>-dark.webp` و`<الاسم>-light.webp`)، بأسمائها في `data/site.json` |
 | `assets/media/` | صورُ المتن، PNG تُدرَج بـ`![وصف](اسم.png)` ([كتابة المحتوى](dev/authoring.md)) |
 | `assets/video/` | غلافُ كلِّ فيديو (`اسم.png`) وترجمتُه النصّيّة (`اسم.vtt`)، ومنها نصُّ الفيديو تحته؛ والفيديو يُدرَج بـ`![وصف](اسم.mp4)` |
 | `videos/` | سيناريو كلِّ فيديو مولَّد (`اسم.json`): جملُه وأفعالُه في الصفحة. منه يولّد `python build/make_docs_video.py اسم` الفيديو وصوتَه وترجمتَه وغلافَه |

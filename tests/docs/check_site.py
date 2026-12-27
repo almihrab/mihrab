@@ -93,6 +93,7 @@ SECTIONS = [
     guides.s58_dsn02_docs_layout,
     guides.s59_dsn04_search,
     release.s60_dsn05_download,
+    release.s61_dsn06_home,
 ]
 
 

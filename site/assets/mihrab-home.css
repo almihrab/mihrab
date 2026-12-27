@@ -1,7 +1,7 @@
 @charset "UTF-8";
 /* ⚠️ `@charset` أوّلُ بايتٍ في الملفّ ولا يُزاح: nginx يرسل `text/css` بلا معلمة
    charset، ومع `X-Content-Type-Options: nosniff` يصير ترميزُ الورقة استنتاجًا لا
-   تصريحًا. وأثرُه لا يظهر إلّا في `content: "✦"` وفي التعليقات — أي عطبٌ صامتٌ
+   تصريحًا. وأثرُه لا يظهر إلّا في `content: " ↗"` وفي التعليقات — أي عطبٌ صامتٌ
    يفلت من كلّ فحص. والتصريحُ هنا أرخصُ من انتظار sudo على الخادم. */
 
 /* ════════════════════════════════════════════════════════════════════════
@@ -36,7 +36,8 @@
 .site-header .site-links a.cta:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--bg); }
 
 /* ════════ الغلاف ════════ */
-.page { max-width: 1080px; margin: 0 auto; padding: 0 var(--s5) var(--s8); }
+/* المتنُ ‎1200‎ بعرض لوح الترويسة، فتستقيم حافّتاهما على الشاشة العريضة. */
+.page { max-width: 1248px; margin: 0 auto; padding: 0 var(--s5) var(--s8); }
 
 /* نصٌّ لقارئ الشاشة وحدَه: ما يراه المبصرُ من الشكل يُكتَب ولا يُرى، كقول «نُسخت البصمة». */
 .sr-only {
@@ -44,12 +45,7 @@
 	overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
 }
 
-/* ════════════════════════════════════════════════════════════════════════
-   §الواجهة — القسمُ الأوّل
-   لا لقطةَ شاشةٍ فوق الطيّة ولا فيديو: الزائرُ جاء بسؤالٍ واحد («ما هذا وهل
-   أنزّله؟») ولقطةُ ٩٠٠px تدفع الجوابَ خارج الشاشة. الترتيب: الاسم ← الوعد ←
-   الزرّ. والبرهانُ (اللقطة) بعده مباشرةً لمن بقي.
-   ════════════════════════════════════════════════════════════════════════ */
+/* ════════ 404 ════════ */
 .hero { text-align: center; padding: var(--s8) 0 var(--s7); }
 .hero .mark-lg { width: 66px; height: 84px; margin-bottom: var(--s4); }
 .hero h1 {
@@ -60,9 +56,10 @@
 	font-size: 17px; line-height: 1.85; color: var(--text-dim);
 	max-width: 60ch; margin: 0 auto var(--s6);
 }
+.hero > :last-child { margin-bottom: 0; }
 
 /* ── الدعوة إلى الفعل ──
-   زرٌّ أوّليٌّ واحد. الثاني نصٌّ لا زرّ: زرّان متساويان بصريًّا = لا زرَّ أوّليّ. */
+   زرٌّ أوّليٌّ واحد. والثاني حدٌّ بلا تعبئة: زرّان متساويان بصريًّا = لا زرَّ أوّليّ. */
 .cta-row {
 	display: flex; flex-wrap: wrap; gap: var(--s4);
 	align-items: center; justify-content: center;
@@ -92,124 +89,145 @@
    اليمين»)، فيُعطى نصًّا بديلًا فارغًا. والإعلانُ مكرَّرٌ: من لا يفهم صيغةَ
    `/ ""` (فَيَرفُكس) يُسقط الثانيَ ويبقى على الأوّل بدل أن يفقد السهم. */
 .site-header .site-links a.app-link::after { content: " ↗"; content: " ↗" / ""; font-size: .85em; }
-.btn .sz { font-size: 13px; font-weight: 400; opacity: .75; }
+.btn .sz { font-size: 13px; font-weight: 400; opacity: .75; white-space: nowrap; }
 
-/* سطرُ ما تحت الزرّ: الإصدارُ والحجم. لا يظهر إلّا حين نعرفهما فعلًا. */
+/* سطرُ ما تحت الزرّ: الإصدارُ وما في الملفّ، ورابطُ كلّ الملفّات. */
 .cta-meta { margin-top: var(--s3); font-size: 14px; color: var(--text-dim); }
 .cta-meta a { color: var(--text-dim); text-decoration: underline; text-underline-offset: 3px; }
 .cta-meta a:hover { color: var(--accent); }
-.cta-dev { margin-top: var(--s2); font-size: 14px; color: var(--text-dim); }
 
-/* شريطُ الثقة: ثلاثُ دعاوى قصيرة، لا أيقونات — الأيقونةُ هنا زينةٌ تُبطئ القراءة. */
-.trust {
-	display: flex; flex-wrap: wrap; gap: var(--s2) var(--s5);
-	justify-content: center; margin-top: var(--s6);
-	font-size: 14px; color: var(--text-dim);
-}
-.trust span { display: inline-flex; align-items: center; gap: var(--s2); }
-.trust span::before { content: "✦"; color: var(--gold); font-size: 11px; }
+/* ════════════════════════════════════════════════════════════════════════
+   §الواجهة [DSN-06] — الصفحةُ الأولى
+   ثلاثةُ عروض: المطلعُ بعرض الشاشة خلف الترويسة، وما بعده في `.in` بعرض لوحها.
+   ════════════════════════════════════════════════════════════════════════ */
+.home { max-width: none; padding: 0; }
+.home .in { max-width: 1248px; margin: 0 auto; padding-inline: var(--s5); }
+/* ما فوق لوح الترويسة بلون المطلع لا بلون الصفحة. */
+body:has(.home) .site-header { background: linear-gradient(var(--shell) 12px, transparent 40px); }
+.home .big { font-family: var(--font-show); font-size: clamp(30px, 3.6vw, 44px); font-weight: 500; font-feature-settings: "cv01"; word-spacing: .1em; margin: 0; }
+.home h3 { margin: 0 0 var(--s2); font-size: 23px; }
+.home p { margin: 0; }
 
-/* ════════ لقطةُ الشاشة / الرسمُ البديل ════════
-   إطارٌ واحدٌ عريض. حافّتُه العلويّة تحمل أزرارَ نافذةٍ **يسارًا** — النافذةُ عنصرُ
-   نظامِ تشغيل لا عنصرَ صفحة، فلا تنقلب مع اتّجاه النصّ. */
-/* ⚠️ **وبين الشريط واللقطة ‎136‎ بكسلًا** (‏‎120‎ على الجوّال): حشوُ `.hero`
-   السفليُّ ‎48‎ + هامشُ `.move-note` ‎24‎ (وهو آخرُ أبناء البطل، فهامشُه يُضاف
-   إلى الحشو لا يُبتلَع) + هامشُ `.shot` ‎64‎. قِيس على محاكي أندرويد ثمّ بالحساب.
-   يُصفَّر هامشُ آخرِ ابنٍ في البطل — والهامشُ نفسُه كان يبقى على `/docs/` و`/download/`
-   حيث كان الشريطُ في الرأس ويحتاجه.
-   (الجولة ‎15‎: أُزيل `.move-note` وصار `.trust` آخرَ الأبناء، ولا هامشَ سفليًّا له —
-   فالقاعدةُ اليومَ حارسٌ لا مصحِّح: الفجوةُ ‎64‎/‎112‎ على الحيّ، وأيُّ ابنٍ يُضاف
-   آخرًا بهامشٍ لا يفتحها ثانيةً.) */
-.hero > :last-child { margin-bottom: 0; }
-.shot {
-	margin: var(--s8) auto 0; max-width: 980px;
-	border: 1px solid var(--border); border-radius: 12px;
-	background: var(--bg-alt); overflow: hidden;
-	box-shadow: 0 24px 60px rgba(0, 0, 0, .28);
+.front {
+	position: relative; overflow: clip; margin-top: calc(-1 * var(--header-h)); padding-top: calc(var(--header-h) + 56px);
+	background: linear-gradient(var(--shell), color-mix(in srgb, var(--shell), var(--accent) 12%) 62%, var(--shell));
 }
-.shot-bar {
-	display: flex; align-items: center; gap: 7px;
-	padding: 10px var(--s4); background: var(--surface);
-	border-bottom: 1px solid var(--border); direction: ltr;
+.front > .in { position: relative; padding-bottom: var(--s8); }
+.niche { position: absolute; top: 150px; left: 50%; width: 1500px; height: 1920px; transform: translateX(-50%); overflow: visible; color: var(--accent); opacity: .13; pointer-events: none; }
+.pitch { display: grid; grid-template-columns: 7fr 5fr; gap: 20px var(--s8); align-items: end; }
+.pitch h1 { margin: 0; font-size: clamp(40px, 5.6vw, 74px); }
+.pitch h1 span { display: block; }
+.pitch p { font-size: 18px; }
+.pitch .what { font-weight: 600; color: var(--accent-hover); }
+.pitch .cta-row { justify-content: start; gap: var(--s3); margin: 20px 0 10px; }
+.pitch .cta-meta { font-size: 15px; color: inherit; }
+.pitch .cta-meta a { display: inline-block; color: inherit; }
+/* دعاوى قصيرةٌ أمام كلٍّ منها قوسٌ صغير. */
+.trust { display: flex; flex-wrap: wrap; gap: var(--s1) 28px; list-style: none; margin: 26px 0 0; padding: 0; font-size: 16px; }
+.trust li { display: flex; align-items: center; gap: 10px; margin: 0; }
+.trust li::before { content: ""; width: 9px; height: 11px; border-radius: 5px 5px 2px 2px; background: var(--gold); }
+
+/* ════════ نافذةُ المحرّر ════════
+   نصٌّ لا صورة، فينقلب بـ`dir` كما ينقلب في محرّر. والمواضعُ بـ`left` و`right` عمدًا: هي ما ينقلب بين
+   الاتّجاهين (‏`.ltr` من home.js) وما تتحرّك به الأشرطة. والمحرّرُ في مجرى الصفحة، فيطول بنصّه ولا يُقصّ. */
+.flip { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) 22px; margin: 36px 0 14px; }
+.flip-pick { display: flex; gap: var(--s1); min-width: 0; margin: 0; padding: 5px; border: 0; border-radius: 16px; background: var(--glass); box-shadow: inset 0 0 0 1px var(--glass-line); }
+.flip-pick label { position: relative; padding: 5px 18px; border: 1px solid transparent; border-radius: 12px; font-size: 16px; font-weight: 600; cursor: pointer; }
+/* الزرُّ الأصليُّ فوق اسمه شفّافًا: يبقى للوحة المفاتيح ولقارئ الشاشة وللّمس. */
+.flip-pick input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.flip-pick label:has(:checked) { background: var(--accent); color: var(--bg); }
+.flip-pick label:has(:focus-visible) { outline: 2px solid var(--gold); outline-offset: 2px; }
+/* ارتفاعُه لأطول الجمل، فلا تقفز النافذةُ تحته حين تتبدّل. */
+.say { flex: 1 1 300px; display: flex; align-items: center; min-height: 3.7em; }
+
+.win {
+	position: relative; padding: 10px 10px 50px; border-radius: 24px; font-size: 15px;
+	background: var(--glass); box-shadow: 0 0 0 1px var(--glass-line), 0 40px 80px -30px #06201c80;
+	--t: .7s cubic-bezier(.7, 0, .2, 1);
 }
-.shot-bar i { width: 11px; height: 11px; border-radius: 50%; background: var(--border); flex: none; }
-.shot-bar .t {
-	flex: 1; text-align: center; font-size: 13px; color: var(--text-dim);
-	direction: rtl; font-style: normal;
+.win-act, .win-side { position: absolute; top: 10px; bottom: 50px; transition: left var(--t), opacity .22s; }
+.win-act { left: calc(100% - 58px); width: 48px; display: grid; align-content: start; justify-items: center; gap: 20px; padding-block: 14px; color: var(--text-dim); }
+.win-act svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.win-act svg:first-child { color: var(--accent); }
+.win-side { left: calc(100% - 278px); width: 210px; padding: var(--s3) 10px; }
+.win-side b { display: block; padding: 2px 10px 8px; font-weight: 600; }
+.win-side :is(button, span) { display: block; width: 100%; min-height: 36px; padding: 3px var(--s3); border: 0; border-radius: 9px; background: none; color: inherit; font-family: var(--font-ar); font-size: inherit; line-height: inherit; text-align: start; }
+.win-side button { cursor: pointer; }
+.win-side button:hover { background: var(--glass-line); }
+.win-side button[aria-pressed="true"] { background: var(--glass-line); box-shadow: inset 0 0 0 1px var(--accent); }
+.win-ed { margin-right: 278px; min-height: 459px; border-radius: 16px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--glass-line); transition: margin var(--t); overflow: hidden; }
+.win-tab { padding: 9px 20px; border-bottom: 1px solid var(--glass-line); font-weight: 600; }
+.win-code { padding-block: var(--s3); font-family: var(--font-mono); font-size: 17px; line-height: 2.25; transition: opacity .22s; }
+.win-code[data-file="py"] { overflow-x: auto; }
+.win-code[data-file="py"] span { white-space: pre; }
+.win-code div { display: flex; gap: 18px; padding-inline: 14px var(--s5); }
+.win-code i { flex: none; width: 26px; text-align: end; font-style: normal; color: var(--text-dim); }
+.win-code div > span { min-width: 0; white-space: pre-wrap; }
+/* أصفرُ دافئٌ في السمتين، وليس `--gold`: ذاك برونزٌ في الفاتحة فيصير التظليلُ رماديًّا. و‎16%‎ أغمقُ ما يُبقي تباينَ
+   الرقم والسلسلة عليه فوق ‎4.5‎ في السمتين. */
+.win-code .hit { background: #E3BE6829; }
+.win-code b { font-weight: 400; color: var(--gold); }
+.win-code .q { color: var(--accent); }
+.win-code .n { color: var(--warn); }
+.win-code .c { color: var(--text-dim); }
+.win-bar { position: absolute; inset-inline: 10px; bottom: 10px; height: 30px; display: flex; align-items: center; gap: 22px; padding-inline: 18px; border-radius: 12px; background: var(--accent); color: var(--bg); font-size: 14px; overflow: hidden; white-space: nowrap; }
+.win.ltr .win-act { left: 10px; }
+.win.ltr .win-side { left: 68px; }
+.win.ltr .win-ed { margin-left: 278px; margin-right: 0; }
+.win.swap :is(.win-code, .win-side) { opacity: 0; }
+.win.start :is(.win-act, .win-side, .win-ed, .win-code) { transition: none; }
+
+@media (prefers-reduced-motion: reduce) { .win-act, .win-side, .win-ed, .win-code { transition: none; } }
+
+/* ════════ ما بعد المطلع ════════ */
+.home .sec { padding-top: 96px; }
+.show { display: grid; grid-template-columns: 5fr 7fr; gap: 28px var(--s8); align-items: center; margin-top: 52px; }
+.show.r { grid-template-columns: 7fr 5fr; }
+.show.r .t { order: 2; }
+.show p, .ext p { max-width: 36em; color: var(--text-dim); }
+.show img { display: block; max-width: 100%; height: auto; border: 1px solid var(--border); border-radius: 18px; }
+/* لقطةٌ لكلّ سمة، كأيقونتَي زرّ السمة في mihrab-docs.css. */
+.show .only-l { display: none; }
+:root[data-theme="light"] .show .only-l { display: block; }
+:root[data-theme="light"] .show .only-d { display: none; }
+@media (prefers-color-scheme: light) {
+	:root:not([data-theme="dark"]) .show .only-l { display: block; }
+	:root:not([data-theme="dark"]) .show .only-d { display: none; }
 }
-.shot img, .shot svg.mock { display: block; width: 100%; height: auto; }
-.shot-note {
-	padding: var(--s2) var(--s4); font-size: 13px; color: var(--text-dim);
-	border-top: 1px solid var(--border); text-align: center;
+.ext { display: grid; grid-template-columns: 5fr 7fr; gap: var(--s3) var(--s8); margin-top: 68px; padding-top: 34px; border-top: 1px solid var(--border); }
+
+.cmp { margin-top: var(--s6); table-layout: fixed; font-size: 17px; }
+.cmp :is(th, td) { text-align: start; padding: 15px var(--s5); vertical-align: top; }
+.cmp tr > :first-child { width: 24%; padding-inline-start: 0; color: var(--text-dim); font-size: 17px; font-weight: 400; }
+.cmp thead th { color: var(--text); font-size: 21px; }
+.cmp :is(th, td):nth-child(3) { background: var(--surface); }
+.cmp thead th:nth-child(3) { border-start-start-radius: 20px; border-start-end-radius: 20px; }
+.cmp tfoot td { border: 0; padding-block: var(--s5) 28px; }
+.cmp tfoot td:nth-child(3) { border-end-start-radius: 20px; border-end-end-radius: 20px; }
+
+.two { display: grid; grid-template-columns: 7fr 5fr; gap: 56px 88px; padding-block: 104px 72px; }
+.steps { list-style: none; margin: 28px 0 0; padding: 0; counter-reset: step; }
+.steps li { position: relative; margin: 0; padding-bottom: 30px; padding-inline-start: 62px; counter-increment: step; }
+.steps li::before {
+	content: counter(step); position: absolute; inset-inline-start: 0; top: 0; width: 40px; height: 46px; padding-top: 3px;
+	display: grid; place-items: center; border: 1.5px solid var(--gold); border-radius: 20px 20px 6px 6px; color: var(--gold); font-size: 19px; line-height: 1; font-weight: 600;
 }
+.steps li:not(:last-child)::after { content: ""; position: absolute; inset-inline-start: 20px; inset-block: 52px 6px; border-inline-start: 1.5px solid var(--border); }
+.steps h3 { font-size: 20px; }
+.steps p { color: var(--text-dim); }
+/* البابان: كلٌّ منهما رابطٌ واحد، فالهدفُ السطرُ كلُّه لا كلمةٌ في آخره. */
+.doors { margin-top: 28px; }
+.door { display: block; padding-block: 20px; border-top: 1px solid var(--border); color: var(--text); }
+.door b { display: block; font-size: 20px; font-weight: 600; color: var(--accent); }
+.door:hover { color: var(--text); text-decoration: none; }
+.door:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.door span { color: var(--text-dim); }
+.home .quiet { font-size: 15px; color: var(--text-dim); }
 
 /* ════════ الأقسام ════════ */
-.section { padding: var(--s8) 0 0; }
-.section > h2 {
-	font-size: 30px; margin: 0 0 var(--s2); color: var(--text);
-	text-align: center;
-}
-.section > .sub {
-	text-align: center; color: var(--text-dim); font-size: 16px;
-	max-width: 56ch; margin: 0 auto var(--s7);
-}
-
-/* المزايا: عمودان. ثلاثةٌ تُنتج بطاقةً يتيمةً في الصفّ الثاني حين تكون أربعًا.
-   ⚠️ **و`minmax(300px, 1fr)` وحدَها كانت تعطي ثلاثةً** لا اثنين: الشبكةُ ‎1032‎ على
-   المكتب و‎3×300+2×24 = 948‎ تسعها، فقِيس على ‎1280‎ و‎1080‎ (الجولة الحاديةَ عشرة):
-   ثلاثُ بطاقاتٍ ‎196‎ ثمّ **الرابعةُ يتيمةً** في صفٍّ وحدَها بارتفاع ‎224‎ — وهي بالذات
-   بطاقةُ الامتدادات التي طال متنُها. فيُرفَع أدنى العمود إلى نصف العرض فلا تزيد
-   الأعمدةُ على اثنين مهما اتّسعت الشاشة، ويبقى ‎300‎ حدَّ السقوط إلى عمودٍ واحد
-   (‏تحت ‎648‎). بعده: ‎2×2‎ من ‎660‎ إلى ‎1440‎ (‏‎168/168‎ ثمّ ‎196/196‎ على ‎1280‎). */
-.feature-grid {
-	display: grid; grid-template-columns: repeat(auto-fit, minmax(max(300px, calc(50% - 12px)), 1fr));
-	gap: var(--s5);
-}
-.feature {
-	background: var(--bg-alt); border: 1px solid var(--border);
-	border-radius: 12px; padding: var(--s5) var(--s5) var(--s5);
-	border-inline-start: 3px solid var(--gold);
-}
-.feature h3 { margin: 0 0 var(--s2); font-size: 19px; color: var(--gold); }
-.feature p { margin: 0; font-size: 15.5px; line-height: 1.8; color: var(--text-dim); }
-
-/* الخطوات: أرقامٌ عربيّةٌ هنديّة (١٢٣) لا لاتينيّة — الصفحةُ كلُّها عربيّة. */
-.steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--s5); }
-.step { position: relative; padding-inline-start: 52px; }
-.step .n {
-	position: absolute; inset-inline-start: 0; top: -4px;
-	width: 38px; height: 38px; border-radius: 50%;
-	display: grid; place-items: center;
-	background: var(--surface); border: 1px solid var(--gold);
-	color: var(--gold); font-size: 18px; font-weight: 600;
-}
-.step h3 { margin: 0 0 var(--s1); font-size: 17px; }
-.step p { margin: 0; font-size: 15px; color: var(--text-dim); line-height: 1.75; }
-.step a { font-size: 14px; }
-
-/* البابان: بطاقتان كلٌّ منها رابطٌ واحد، فالهدفُ البطاقةُ كلُّها لا كلمةٌ في آخرها. */
-.doors {
-	display: grid; grid-template-columns: repeat(auto-fit, minmax(max(280px, calc(50% - 12px)), 1fr));
-	gap: var(--s5);
-}
-.door {
-	display: block; text-decoration: none; color: inherit;
-	background: var(--bg-alt); border: 1px solid var(--border);
-	border-radius: 12px; padding: var(--s5);
-}
-.door:hover, .door:focus-visible { border-color: var(--gold); }
-.door h3 { margin: 0 0 var(--s2); font-size: 19px; color: var(--gold); }
-.door p { margin: 0 0 var(--s3); font-size: 15.5px; line-height: 1.8; color: var(--text-dim); }
-.door span { font-size: 14px; color: var(--accent); }
-
-/* ════════ الشريطُ الختاميّ ════════ */
-.closer {
-	margin-top: var(--s8); padding: var(--s7) var(--s5);
-	background: var(--bg-alt); border: 1px solid var(--border);
-	border-radius: 14px; text-align: center;
-}
-.closer h2 { margin: 0 0 var(--s2); font-size: 26px; color: var(--gold); }
-.closer p { color: var(--text-dim); margin: 0 0 var(--s5); }
+.section { padding: var(--s7) 0 0; }
+.section > h2 { font-size: 26px; margin: 0 0 var(--s2); }
+.section > .sub { color: var(--text-dim); font-size: 16px; margin: 0 0 var(--s4); max-width: 68ch; }
 
 /* ════════════════════════════════════════════════════════════════════════
    §التنزيل
@@ -218,9 +236,6 @@
 .dl-hero { padding: var(--s7) 0 var(--s5); }
 .dl-hero h1 { font-size: 40px; margin-bottom: var(--s2); }
 .dl-hero p { color: var(--text-dim); margin: 0; }
-.dl .section { padding-top: var(--s7); }
-.dl .section > h2 { font-size: 26px; text-align: start; }
-.dl .section > .sub { text-align: start; margin: 0 0 var(--s4); max-width: 68ch; }
 
 /* بطاقةُ نظام الزائر [DSN-05]: ما هو يمينًا، وفعلُه يسارًا. و`[hidden]` لا تُخفي ما أُعطي `display`. */
 .dl-pick:not([hidden]) {
@@ -230,7 +245,8 @@
 .dl-pick h2 { font-size: 24px; margin: 0 0 var(--s2); }
 .dl-pick p { margin: 0; }
 .dl-pick .acts { display: flex; flex-direction: column; gap: var(--s3); }
-.dl-pick .btn { justify-content: center; }
+/* وحجمٌ لا يسعه السطرُ ينزل تحت الاسم كاملًا. */
+.dl-pick .btn { justify-content: center; flex-wrap: wrap; row-gap: 0; }
 .dl-pick .btn-ghost { border-color: currentColor; }
 .dl-pick .fine { font-size: 14px; color: var(--text-dim); }
 
@@ -295,9 +311,11 @@
 	/* وأخواه «التوثيق» و«جرّبه في المتصفّح» ‎37.8‎ على اللوحيّ باللمس (‏768 و1024،
 	   الجولة ‎13‎) — على الهاتف مخفيّان فلا أثر. والترويسةُ لا تعلو: العلامةُ ‎44‎. */
 	.site-header .site-links a { min-height: 44px; display: inline-flex; align-items: center; }
-	/* و«اقرأ أكثر ←» في الخطوات ‎54×21‎: حشوٌ يُوسَّع بهامشٍ سالبٍ يعادله — الهدفُ
+	/* والروابطُ داخل سطور الصفحة الأولى ‎21‎: حشوٌ يُوسَّع بهامشٍ سالبٍ يعادله — الهدفُ
 	   ‎45‎ والتخطيطُ لا يتحرّك بكسلًا. */
-	.step a { display: inline-block; padding: 12px 0; margin: -12px 0; }
+	.steps a, .home .cta-meta a { display: inline-block; padding: 12px 0; margin: -12px 0; }
+	.win-side button { min-height: 44px; }
+	.flip-pick label { padding-block: 8px; }
 	.copy-btn { min-height: 44px; min-width: 44px; opacity: 1; }
 	/* ⚠️ **ورفعُه إلى ‎44‎ جعله يطمس السطرَ الأوّل.** على الفأرة الزرُّ ‎26‎ يظهر
 	   عند التحويم فوق سطرٍ يُقرأ خلفَه؛ على اللمس ظاهرٌ دائمًا وارتفاعُه ‎44‎ من
@@ -348,24 +366,44 @@
 /* ════════ الجوال ════════ */
 @media (max-width: 900px) {
 	.hero { padding: var(--s7) 0 var(--s6); }
-	.shot { margin-top: var(--s6); }
 	.hero h1 { font-size: 40px; }
 	.hero .tagline { font-size: 19px; }
-	.section > h2 { font-size: 24px; }
 	.btn { width: 100%; justify-content: center; }
 	.cta-row { flex-direction: column; }
-	/* ── وعلى الجوّال ينقلب الترتيب ──
-	   التنزيلُ على جوّالٍ لا معنى له: أرشيفٌ بمئتَي ميغابايتٍ لنظامٍ ليس في
-	   يد الزائر. والمحرِّرُ في المتصفّح يعمل هناك **الآن**. فيتقدّم هو،
-	   ويبقى «نزِّل» ظاهرًا لمن جاء يقصده. والانقلابُ في العرض لا في
-	   الترميز: قارئُ الشاشة يبقى على الترتيب المنطقيّ. */
-	/* ‏ومقصورةٌ على صفحات الموقع: في صفحة ‎404‎ `btn-soft` هو «نزِّل محراب»
-	   والأوّليُّ هو «افتح محرابَ المتصفّح» — فالقاعدةُ المعمَّمة كانت تقدّم
-	   التنزيلَ على الجوّال، وهو عكسُ مقصودها بالضبط. */
-	main.page:not(.notfound) .cta-row .btn-soft { order: -1; }
 	.footer-in { grid-template-columns: 1fr 1fr; gap: var(--s5); }
 	.footer-brand { grid-column: 1 / -1; }
 	.page { padding: 0 var(--s4) var(--s7); }
+	.home { padding: 0; }
+	.home .in { padding-inline: 18px; }
+	.pitch, .show, .show.r, .ext, .two { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+	.show.r .t { order: 0; }
+	.front { padding-top: calc(var(--header-h) + 38px); }
+	.front > .in { padding-bottom: 44px; }
+	.home .sec { padding-top: 72px; }
+	.two { gap: 60px; padding-block: 72px var(--s7); }
+	.trust { margin-top: 18px; }
+	.flip { margin-top: 28px; }
+	.flip-pick { width: 100%; }
+	.flip-pick label { flex: 1; padding-inline: var(--s2); text-align: center; font-size: 15px; }
+	.say { flex-basis: 100%; align-items: start; }
+	/* والنافذةُ تأخذ عرضَها كلَّه للنصّ: الملفّان شريطٌ تحته، وشريطُ النشاط وحدَه يبقى إلى جانبه وينقلب. */
+	.win { padding: 6px 6px 94px; }
+	.win-act { top: 6px; bottom: 94px; left: calc(100% - 50px); width: 44px; }
+	.win.ltr .win-act { left: 6px; }
+	.win-ed { margin-right: 48px; min-height: 374px; }
+	.win.ltr .win-ed { margin-left: 48px; }
+	.win-side, .win.ltr .win-side { top: auto; bottom: 44px; left: 6px; right: 6px; width: auto; display: flex; gap: var(--s1); padding: 0; }
+	.win-side b { display: none; }
+	.win-side :is(button, span) { flex: 1; min-height: 44px; padding-inline: var(--s1); text-align: center; }
+	.win-bar { inset-inline: 6px; bottom: 6px; }
+	.win-code { font-size: 15px; line-height: 2.1; }
+	.win-code div { gap: 10px; padding-inline: var(--s1) var(--s3); }
+	.win-code i { width: 20px; }
+	.win-bar .x, .win-code .late { display: none; }
+	.cmp :is(th, td) { padding: var(--s3) 10px; }
+	.cmp thead th { font-size: 18px; }
+	.cmp .btn { padding-inline: var(--s2); font-size: 16px; }
+	.cmp tr > :first-child { width: 25%; font-size: 15px; }
 	.dl-pick:not([hidden]) { grid-template-columns: minmax(0, 1fr); padding: var(--s5) 22px; }
 	.dl-files li { grid-template-columns: minmax(0, 1fr) auto auto; }
 	.dl-files .hash { grid-area: 2 / 1 / auto / -1; }
@@ -379,7 +417,7 @@
 	/* ══════ الترويسةُ على الهاتف: العلامةُ والبحثُ و«نزِّل» و«القائمة» ══════
 	   ⛔ ولا فيضَ على ‎320‎: زرٌّ خارج الشاشة لا يُبلَغ إلّا بسحب الصفحة جانبًا، و«القائمة» هنا التنقّلُ كلُّه.
 	   فيسقط رابطُ محرابِ المتصفّح (وهو أعرضُها)، وتعويضُه شرطٌ لا تحسين: في أوّل القائمة، وزرُّ الشاشة الأولى
-	   (‏`order: -1`)، والتذييل. والبحثُ عدسةٌ كزرّ السمة بلا إطار [DSN-04]: كان يختفي هنا فلا بحثَ على الهاتف. */
+	   (وهو أوّلُها على الهاتف)، والتذييل. والبحثُ عدسةٌ كزرّ السمة بلا إطار [DSN-04]: كان يختفي هنا فلا بحثَ على الهاتف. */
 	.site-header .seek { flex: none; width: var(--h); padding: 0; justify-content: center; margin-inline-start: auto; border-color: transparent; background: none; color: var(--text); }
 	.site-header .seek:hover { background: var(--glass-line); }
 	.site-header .seek span { display: none; }
@@ -398,10 +436,21 @@
 	.site-header::before { inset-inline: var(--s3); }
 
 	.hero h1 { font-size: 34px; }
+	.say { min-height: 5.6em; }
 	/* الهاتف: الاسمُ والحجمُ سطرًا، والبصمةُ والزرُّ تحتهما. */
 	.dl-files li { grid-template-columns: minmax(0, 1fr) auto; }
 	.dl-files .hash { grid-area: 2 / 1; }
 	.dl-files li > .btn-sm { grid-area: 2 / 2; }
+}
+
+/* والجدولُ على أضيق الشاشات بنودٌ: ثلاثةُ أعمدةٍ في ‎320‎ كلمةٌ في السطر. */
+@media (max-width: 360px) {
+	.cmp, .cmp :is(tbody, tfoot, tr, th, td) { display: block; }
+	.cmp thead, .cmp tfoot td:first-child { display: none; }
+	.cmp td::before { content: attr(data-l); display: block; color: var(--text-dim); font-size: 14px; }
+	.cmp tr > :first-child { width: auto; padding: var(--s4) 10px 0; border: 0; font-weight: 600; }
+	.cmp tfoot td::before { display: none; }
+	.cmp tfoot td { padding-block: var(--s3); }
 }
 
 /* سطرُ المنصّات المنتظَرة فوق القائمة: يقرأ «قريبًا» لا «لا». */
@@ -414,7 +463,10 @@
 	.cut .sha { overflow: visible; white-space: normal; }
 	.dl-os::details-content { content-visibility: visible; display: block; height: auto; }
 	.copy-sha, .dl .dl-pick { display: none !important; }
-	.site-header, .site-footer, .shot, .closer { display: none !important; }
+	.site-header, .site-footer, .niche, .flip, .win { display: none !important; }
+	/* ولونُ المطلع لا يُطبَع: تحت نصٍّ أسودَ من السمة الداكنة لا يُقرأ. */
+	.front { background: none; margin-top: 0; padding-top: 0; }
+	.pitch .what { color: inherit; }
 	/* ⚠️ **وحشوُ اللمس لا يُطبَع.** `pointer: coarse` أعلاه يرفع حافّةَ `pre`
 	   العلويّة ‎56‎ لأجل زرّ النسخ، و`mihrab-docs.css` تُخفي الزرَّ في الطباعة —
 	   ومن طبع من هاتفه (وسيطُ اللمس لا يزول بالطباعة) كان يأخذ ثقبًا ‎40‎

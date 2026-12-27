@@ -7,7 +7,7 @@ from .core import *  # noqa: F401,F403
 # الوسومُ التي تحرسها أقسامُ هذه الوحدة، بما يمسكه كلٌّ منها — منها يُولَّد جدولُها في
 # `site/dev/checks.md` (‏`python tests/docs/check_site.py --list`)، ويحرس التطابقَ [GRD-03].
 TAGS = {
-    "AND-01": "ما قِيس على محاكي أندرويد ثمّ عاد: سيريفًا في سلسلة خطوط، وحافّةَ الشيفرة تحت زرّ النسخ، وفراغًا متراكمًا فوق اللقطة",
+    "AND-01": "ما قِيس على محاكي أندرويد ثمّ عاد: سيريفًا في سلسلة خطوط، وحافّةَ الشيفرة تحت زرّ النسخ، وفراغًا متراكمًا فوق نافذة الصفحة الأولى أو تحتها",
     "AND-02": "التقاطًا يدّعي قراءةَ اختصارٍ لم يصل من لوحة مفاتيحٍ افتراضيّة",
     "AND-03": "بطاقةَ هاتفٍ تَعِد بأكثرَ ممّا قِيس (‏iOS «لم يُقَس»)",
     "AND-04": "هدفَ لمسٍ في القائمة أو الترويسة دون 44px",
@@ -37,8 +37,7 @@ def s23_and01_measured(c):
     # تُقاس بتتالٍ مصغَّر: القواعدُ بترتيبها في الورقتين (‏`docs` ثمّ `home`)،
     # والوسيطُ (عرضٌ/لمس/طباعة) يُقيَّم، والوزنُ يسبق الترتيبَ، والمختصَراتُ تُفكّ،
     # و`var()` و`calc()` تُحسَب من رموز `:root`. والعنصرُ المقيسُ يُؤخَذ من
-    # **المخرَج** لا يُفترَض: آخرُ أبناء `.hero` في `index.html` كما بُني.
-    from html.parser import HTMLParser as _HP
+    # **المخرَج** لا يُفترَض: أبناءُ المطلع في `index.html` كما بُنيت.
 
     def _css_rules(text, name):
         """قواعدُ الورقة بترتيبها: (وسيطُ @media أو ""، محدِّدٌ واحد، إعلانات)."""
@@ -231,7 +230,7 @@ def s23_and01_measured(c):
             _tokens.update((pn, pv) for pn, pv in _decls if pn.startswith("--"))
     check("--s1" in _tokens and "--s8" in _tokens, lambda: "رموزُ المسافات `--s*` غائبةٌ عن `:root` [AND-01]")
     _l = locals()
-    for _n in ('_HP', '_css_get', '_rules', '_tokens'):
+    for _n in ('_css_get', '_rules', '_tokens'):
         if _n in _l:
             setattr(c, _n, _l[_n])
 
@@ -378,74 +377,52 @@ def s27_and01_copy_edge(c):
         "في الطباعة وثقبُه باقٍ فوق كلّ كتلة [AND-01]" % (_pt_print, _pt_fine))
 
 
+def _find(node, tag, cls):
+    """أوّلُ عنصرٍ بوسمه وصنفه في شجرة `_page_tree`."""
+    for kid in node[2]:
+        if isinstance(kid, str):
+            continue
+        if kid[0] == tag and cls in kid[1].get("class", "").split():
+            return kid
+        hit = _find(kid, tag, cls)
+        if hit:
+            return hit
+    return None
+
+
 def s28_and01_hero_gap(c):
     _c = vars(c)
-    if "_HP" in _c:
-        _HP = _c['_HP']
     if "_css_get" in _c:
         _css_get = _c['_css_get']
     if "_rules" in _c:
         _rules = _c['_rules']
     if "_tokens" in _c:
         _tokens = _c['_tokens']
-    # ── [AND-01] بين البطل واللقطة: حشوٌ + هامشٌ لا يُبتلَع + هامش — من المخرَج ──
-    class _Kids(_HP):
-        VOID = {"img", "br", "hr", "input", "meta", "link", "path", "circle", "rect",
-                "use", "source", "wbr", "area", "base", "col", "embed", "param", "track"}
-
-        def __init__(self):
-            _HP.__init__(self)
-            self.stack, self.hero_kids, self.after_hero = [], [], None
-            self._hero_depth = self._sib_depth = None
-
-        def handle_starttag(self, tag, attrs):
-            cls = set((dict(attrs).get("class") or "").split())
-            depth = len(self.stack)
-            if self._hero_depth is not None and depth == self._hero_depth + 1:
-                self.hero_kids.append((tag, cls))
-            if self._sib_depth is not None and depth == self._sib_depth and self.after_hero is None:
-                self.after_hero = (tag, cls)
-            if tag == "section" and "hero" in cls:
-                self._hero_depth = depth
-            if tag not in self.VOID:
-                self.stack.append(tag)
-
-        def handle_startendtag(self, tag, attrs):
-            self.handle_starttag(tag, attrs)
-            if tag not in self.VOID:
-                self.stack.pop()
-
-        def handle_endtag(self, tag):
-            for i in range(len(self.stack) - 1, -1, -1):
-                if self.stack[i] == tag:
-                    if self._hero_depth == i and tag == "section":
-                        self._hero_depth, self._sib_depth = None, i
-                    del self.stack[i:]
-                    break
-
-    _kp = _Kids()
-    _kp.feed(read("index.html"))
-    need(_kp.hero_kids and _kp.after_hero, lambda: "لا `section.hero` يليه عنصرٌ في `index.html` [AND-01]")
-    _lk_tag, _lk_cls = _kp.hero_kids[-1]
-    check("shot" in _kp.after_hero[1], lambda: "ما يلي البطلَ في `index.html` هو %r لا `.shot` — حسابُ الفجوة يقيس غيرَ ما "
-        "على الصفحة [AND-01]" % (_kp.after_hero,))
-    _main = ("main", {"page"}, False, False)
-    _hero = ("section", {"hero"}, True, False)
-    _last = (_lk_tag, _lk_cls, len(_kp.hero_kids) == 1, True)
-    _shot = (_kp.after_hero[0], _kp.after_hero[1], False, False)
-    # الميزانيّة: ما قِيس على المحاكي وكان عطبًا ‎120‎ (‏‎136‎ مكتبًا)، وما يُقصَد
-    # حشوُ البطل + هامشُ اللقطة **وحدَهما**: ‎32+32‎ جوّالًا و‎48+64‎ مكتبًا.
-    for _vw, _label, _budget in ((412, "الجوّال", 64), (1200, "المكتب", 112)):
-        _pb = _css_get(_rules, _tokens, [_main, _hero], "padding-bottom", _vw)
-        _mb = _css_get(_rules, _tokens, [_main, _hero, _last], "margin-bottom", _vw)
-        _mt = _css_get(_rules, _tokens, [_main, _shot], "margin-top", _vw)
-        need(None not in (_pb, _mb, _mt), lambda: "تعذّر حسابُ فجوة البطل/اللقطة على %s (pb=%r mb=%r mt=%r) [AND-01]"
-            % (_label, _pb, _mb, _mt))
-        check(_mb == 0, lambda: "هامشُ آخرِ أبناء `.hero` (‏%s.%s) %gpx على %s — يُضاف إلى حشو البطل "
-            "لا يُبتلَع فيه، فيتراكم فوق اللقطة [AND-01]"
-            % (_lk_tag, ".".join(sorted(_lk_cls)) or "-", _mb, _label))
-        check(_pb + _mb + _mt <= _budget, lambda: "بين البطل واللقطة %g+%g+%g=%gpx على %s والميزانيّةُ %g — فراغٌ متراكم "
-            "فوق اللقطة [AND-01]" % (_pb, _mb, _mt, _pb + _mb + _mt, _label, _budget))
+    # ── [AND-01] بين الدعاوى والنافذة: هوامشُ تتراكم — من المخرَج ──
+    # ‏(كان بين البطل واللقطة، وحلّت النافذةُ [DSN-06] محلَّ اللقطة: الفراغُ نفسُه بين ما يَعِد وما يبرهن.)
+    front = _find(_page_tree(read("index.html"))[0], "section", "front")
+    box = front and _find(front, "div", "in")
+    kids = [(k[0], set(k[1].get("class", "").split())) for k in (box or [0, 0, []])[2]
+            if not isinstance(k, str) and k[0] != "noscript"]
+    names = [" ".join(sorted(k[1])) for k in kids]
+    need(names[-3:] == ["trust", "flip", "win"], lambda: "المطلعُ في `index.html` ينتهي بـ%s لا بالدعاوى والزرّين والنافذة — "
+         "حسابُ الفجوة يقيس غيرَ ما على الصفحة [AND-01]" % names[-3:])
+    path = [("main", {"page", "home"}, False, False), ("section", {"front"}, True, False), ("div", {"in"}, False, True)]
+    # الميزانيّة: ما بين الدعاوى والنافذة سوى الزرّين، وما بين النافذة والقسم الذي يليها.
+    for _vw, _label, _over, _under in ((412, "الجوّال", 44, 116), (1200, "المكتب", 52, 160)):
+        def px(where, prop):
+            got = _css_get(_rules, _tokens, where, prop, _vw)
+            need(got is not None, lambda: "تعذّر حسابُ ‏`%s` لـ%s على %s [AND-01]" % (prop, sorted(where[-1][1]), _label))
+            return got
+        gap = [px(path + [(kids[-3][0], kids[-3][1], False, False)], "margin-bottom")]
+        gap += [px(path + [(kids[-2][0], kids[-2][1], False, False)], k) for k in ("margin-top", "margin-bottom")]
+        check(0 < sum(gap) <= _over, lambda: "بين الدعاوى والنافذة %s = %gpx على %s والميزانيّةُ %g — فراغٌ متراكم "
+              "فوق النافذة [AND-01]" % ("+".join("%g" % g for g in gap), sum(gap), _label, _over))
+        # والنافذةُ `div` بلا هامشٍ مكتوب، وذلك صفرٌ لا مجهول.
+        gap = [_css_get(_rules, _tokens, path + [(kids[-1][0], kids[-1][1], False, True)], "margin-bottom", _vw) or 0, px(path, "padding-bottom"),
+               px(path[:1] + [("section", {"sec", "in"}, False, False)], "padding-top")]
+        check(0 < sum(gap) <= _under, lambda: "بين النافذة والقسم الذي يليها %s = %gpx على %s والميزانيّةُ %g — فراغٌ متراكم "
+              "تحت النافذة [AND-01]" % ("+".join("%g" % g for g in gap), sum(gap), _label, _under))
 
 
 def s29_and02_capture_ime(c):
@@ -576,8 +553,8 @@ def s32_and05_boot_numbers(c):
         _boot_doc = re.search(r"\*\*الثابتة\*\*\s*\(`vscode-web`(.*?)\)\.", _bf.read(), re.S)
     need(_boot_doc, lambda: "جملةُ الشجرة الثابتة في `docs/محراب-في-المتصفّح.md` لم تُعرَف [AND-05]")
     with open(os.path.join(SITE, "data", "site.json"), encoding="utf-8") as _sjb:
-        _lim = [x for x in json.load(_sjb)["browser"]["limits"] if x.startswith("أوّلُ تحميل")]
-    need(len(_lim) == 1, lambda: "حدُّ «أوّلُ تحميل» في `site.json` غائبٌ أو مكرَّر [AND-05]")
+        _lim = [web for name, web, _ in json.load(_sjb)["compare"] if name == "أوّلُ تحميل"]
+    need(len(_lim) == 1, lambda: "صفُّ «أوّلُ تحميل» في `site.json` غائبٌ أو مكرَّر [AND-05]")
     for _where, _txt, _need in (("README.md", _readme_row[0], {5.0, 20.0, 203.0}),
                                 ("docs/محراب-في-المتصفّح.md", _boot_doc.group(1), {5.0, 20.0, 203.0}),
                                 ("site.json", _lim[0], {5.0})):

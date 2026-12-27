@@ -268,8 +268,9 @@ python build/fetch_docs_media.py
 
 متى: تغييرُ نصٍّ في الصفحة الأولى، لا تصميمِها.
 
-1. عدّل `site/data/site.json`.
-2. شغّل `python tests/docs/check_site.py`.
+1. عدّل `site/data/site.json`. وما ليس فيه ففي `site/sitegen/pages.py`، كعناوين الأقسام وملفَّي نافذة المحرّر ونصوص الأزرار وسطر الخصوصيّة. وجملُ زرّ التنزيل بحسب جهاز الزائر في `site/assets/site.js`.
+2. إن تغيّرت لقطةٌ فضع نسختيها في `site/assets/shots/`: ‏`<الاسم>-dark.webp` و`<الاسم>-light.webp`.
+3. شغّل `python tests/docs/check_site.py`.
 
 تحقّق: يمرّ الفحص، وتعرض `site/public/index.html` النصَّ الجديد.
 

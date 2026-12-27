@@ -14,6 +14,8 @@
  * و`visits` [DSN-05]: لكلّ زائرٍ البطاقةُ الظاهرةُ بنصوصها وروابطها، والمطويّاتُ المفتوحة، وسطورُ القائمة كلُّها،
  * وما كُتب في الحافظة حين نُقر أوّلُ زرّ بصمة، وما يقوله الزرُّ إن مُنعت الحافظة، وهل يفتح الرابطُ مطويّتَه والصفحةُ مفتوحة.
  *
+ * و`home` فيها [DSN-06]: أزرارُ الصفحة الأولى وسطرُها لذلك الزائر، فالسكربتُ واحدٌ للصفحتين.
+ *
  * وصفحةٌ مزيّفةٌ صغيرة بلا اعتماديّات: ما يلمسه مسارُ التنزيل في السكربت وحده.
  */
 'use strict';
@@ -34,7 +36,7 @@ const WIN = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome
 const MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 Version/17 Safari/605.1.15';
 // ‏`arch` ما يقوله userAgentData (كروم)، وبدونه لا يقول المتصفّحُ شيئًا (سفاري وفايرفوكس). و`deny` حافظةٌ ممنوعة،
 // و`insecure` صفحةٌ بلا HTTPS فلا
-// حافظةَ أصلًا، و`hash` عنوانٌ فيه رابطُ مطويّة، و`without` أصلٌ غائبٌ عن الإصدار، و`sizeless` أصولٌ بلا حجم.
+// حافظةَ أصلًا، و`hash` عنوانٌ فيه رابطُ مطويّة، و`without` أصلٌ غائبٌ عن الإصدار أو أكثر، و`late` يحمله الإصدارُ الحيّ بعد أن غاب عن المخبوز، و`sizeless` أصولٌ بلا حجم.
 const VISITS = {
 	windows: { ua: WIN },
 	'windows-arm64': { ua: WIN, arch: 'arm' },
@@ -47,6 +49,10 @@ const VISITS = {
 	'no-rpm-asset': { ua: 'Mozilla/5.0 (X11; Linux x86_64) Gecko/20100101 Firefox/140.0', without: 'linux-x64-rpm', insecure: true },
 	'no-arm64-asset': { ua: WIN, without: 'win-arm64-setup', sizeless: true },
 	'no-intel-asset': { ua: MAC, arch: 'x86', without: 'mac-x64' },
+	'mac-intel-late': { ua: MAC, arch: 'x86', without: 'mac-x64', late: true },
+	'linux-arm64-bare': { ua: 'Mozilla/5.0 (X11; Linux aarch64) Gecko/20100101 Firefox/140.0', without: ['linux-x64-deb', 'linux-x64-rpm', 'linux-x64-tar'] },
+	'no-x64-asset': { ua: WIN, without: ['win-x64-setup', 'win-x64-zip'] },
+	'no-mac-asset': { ua: MAC, without: ['mac-arm64', 'mac-x64'] },
 };
 
 async function run(v, all, notes) {
@@ -57,6 +63,7 @@ async function run(v, all, notes) {
 			_text: '',
 			setAttribute(k, v) { this.attrs[k] = String(v); if (k === 'href') { this.href = String(v); } },
 			getAttribute(k) { return k in this.attrs ? this.attrs[k] : null; },
+			removeAttribute(k) { delete this.attrs[k]; },
 			appendChild(c) { this.children.push(c); return c; },
 			addEventListener(t, f) { this.on[t] = f; },
 			scrollIntoView() { this.scrolled = true; },
@@ -71,12 +78,24 @@ async function run(v, all, notes) {
 	const q = {};
 	const QUERY = ['[data-dl-primary]', '[data-dl-meta]', '[data-dl-pick]', '[data-dl-table]', '[data-dl-empty]',
 		'[data-dl-wrap]', '[data-dl-version]', '[data-dl-primary],[data-dl-table]',
-		'[data-dl-phone]', '[data-dl-android]', '[data-dl-ios]'];
+		'[data-dl-phone]', '[data-dl-android]', '[data-dl-ios]', '[data-dl-none]', '[data-dl-app]', '[data-dl-none] h2', '[data-dl-none] p'];
 	const folds = {};
 	// كلُّ عنصرٍ يبدأ كما في الصفحة، ظاهرًا أو `hidden`: ما لا يلمسه السكربتُ يبقى على حاله، ويُقرأ كذلك.
 	for (const sel of QUERY) {
 		q[sel] = el('query');
 		q[sel].hidden = sel.indexOf(',') < 0 && new RegExp('<[^>]* ' + sel.slice(1, -1) + '(?: [^>]*)? hidden[ >]').test(page);
+	}
+	// صفُّ الزرّين كما خُبز: التنزيلُ ثمّ محرابُ المتصفّح، والسكربتُ يبدّلهما.
+	const pair = [q['[data-dl-primary]'], q['[data-dl-app]']];
+	// والمنقولُ يفقد التركيز كما في المتصفّح.
+	const row = { insertBefore(n, ref) {
+		pair.splice(pair.indexOf(n), 1); pair.splice(pair.indexOf(ref), 0, n);
+		if (document.activeElement === n) { document.activeElement = document.body; }
+	} };
+	for (const n of pair) {
+		n.parentNode = row;
+		n.focus = () => { document.activeElement = n; };
+		Object.defineProperty(n, 'nextElementSibling', { get: () => pair[pair.indexOf(n) + 1] || null });
 	}
 	// المستمعان على الصفحة والنافذة، والمؤقّتاتُ: تُستدعى أدناه بعد قراءة ما قبلها.
 	const heard = {};
@@ -105,16 +124,19 @@ async function run(v, all, notes) {
 			userAgentData: v.arch && { getHighEntropyValues: () => Promise.resolve({ architecture: v.arch, bitness: '64' }) } },
 		location: { hash: v.hash || '' }, addEventListener(t, f) { heard[t] = f; }, setTimeout(f) { timers.push(f); },
 		getSelection: () => ({ selectAllChildren: (n) => selected.push(n.textContent) }),
-		fetch: () => Promise.resolve({ ok: true, json: () => Promise.resolve(JSON.parse(drop(JSON.stringify(live), v))) }),
+		fetch: () => Promise.resolve({ ok: true, json: () => Promise.resolve((v.late ? live : JSON.parse(drop(JSON.stringify(live), v)))) }),
 		Promise, Array, Object, String, Number, JSON, Math, Date, RegExp, Intl, isNaN, parseInt, parseFloat,
 	};
 	ctx.window = ctx;
+	document.activeElement = document.body;
 	vm.runInNewContext(src, ctx, { filename: 'site.js' });
+	// الزائرُ على زرّ التنزيل حين يصل الإصدارُ الحيّ.
+	if (v.late) { pair.find((n) => n === q['[data-dl-primary]']).focus(); }
 	for (let i = 0; i < 5; i++) { await new Promise((r) => setImmediate(r)); }
 	for (const n of made) {
 		// ‏رابطٌ داخل الصفحة (‏`#…`، كروابط `dl-note`) ليس ملفًّا: يُجمع في `notes` لا في روابط التنزيل [TAR-01].
 		// والفصلُ بنوع الرابط لا بصنفه: رابطُ ملفٍّ حقيقيٌّ يُعطى الصنفَ يومًا يبقى تحت فحص ‎404‎.
-		if (typeof n.href === 'string' && n.href.charAt(0) !== '#') { all.add(n.href); }
+		if (typeof n.href === 'string' && n.href.charAt(0) !== '#') { all.add(n.href.split('#')[0]); }
 		if (n.className === 'file') {
 			for (const c of n.children) {
 				if (c && c.className === 'dl-note') {
@@ -142,6 +164,11 @@ async function run(v, all, notes) {
 	}
 	const pick = q['[data-dl-pick]'];
 	out.pick = pick.hidden ? null : attached(pick).filter((n) => /^(h2|p|a)$/.test(n.tagName)).map((n) => (n.href ? [n.textContent, n.href] : [n.textContent]));
+	const [btn1, app, meta] = ['[data-dl-primary]', '[data-dl-app]', '[data-dl-meta]'].map((s) => q[s]);
+	out.home = { text: btn1.textContent, href: btn1.href, direct: 'download' in btn1.attrs, first: [btn1, app].filter((n) => / btn-primary$/.test(n.className)).map((n) => (n === app ? 'app' : 'dl')).join(),
+		order: pair.map((n) => (n === app ? 'app' : 'dl')).join(), kept: document.activeElement === btn1,
+		meta: meta.textContent, links: meta.children.filter((n) => n.href).map((n) => [n.textContent, n.href]) };
+	out.none = q['[data-dl-none]'].hidden ? null : [q['[data-dl-none] h2'].textContent, q['[data-dl-none] p'].textContent];
 	out.phone = q['[data-dl-phone]'].hidden ? null : [q['[data-dl-android]'].hidden, q['[data-dl-ios]'].hidden];
 	out.open = Object.keys(folds).filter((id) => folds[id].open).sort();
 	out.scrolled = Object.keys(folds).filter((id) => folds[id].scrolled);
@@ -154,7 +181,7 @@ async function run(v, all, notes) {
 		if (heard.hashchange) { heard.hashchange(); }
 		out.follow.push(linux.open);
 		linux.open = false;
-		if (heard.click) { heard.click({ target: { closest: () => ({ hash: '#first-run-linux' }) } }); }
+		if (heard.click) { heard.click({ target: anchor('#first-run-linux') }); }
 		ring();
 		out.follow.push(linux.open);
 	}
@@ -165,10 +192,20 @@ async function run(v, all, notes) {
 	return out;
 }
 
+/** رابطٌ داخل الصفحة كما يراه مستمعُ النقر: ‏`closest` تُقيَّم بمحدِّدها لا بنعم. */
+function anchor(href) {
+	const a = { hash: href, closest(sel) {
+		const m = sel.match(/^a\[href(\^?)="([^"]*)"\]$/);
+		if (!m) { throw new Error('محدِّدٌ لا يفهمه الصندوق: ' + sel); }
+		return (m[1] ? href.startsWith(m[2]) : href === m[2]) ? a : null;
+	} };
+	return a;
+}
+
 /** المانيفستُ كما يراه الزائر (نصًّا بنصّ): بلا أصلٍ لم يُبنَ، أو بلا أحجام. */
 function drop(text, v) {
 	const m = JSON.parse(text);
-	if (m.assets) { m.assets = m.assets.filter((a) => a.id !== v.without).map((a) => (v.sizeless ? Object.assign(a, { size: undefined }) : a)); }
+	if (m.assets) { m.assets = m.assets.filter((a) => ![].concat(v.without).includes(a.id)).map((a) => (v.sizeless ? Object.assign(a, { size: undefined }) : a)); }
 	return JSON.stringify(m);
 }
 

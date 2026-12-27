@@ -346,7 +346,6 @@ def s20_fnt01_glyph_coverage(c):
         "\u2318": "⌘ مفتاحُ ماك — رمزٌ لا مقابلَ له",
         "\u2325": "⌥ مفتاحُ ماك",
         "\u21E7": "⇧ مفتاحُ ماك",
-        "\u2726": "✦ زخرفةٌ في `.trust span::before`",
     }
 
     # وكلُّ بندٍ في القائمة البيضاء **بتعليلٍ مكتوب**: مدخلٌ بنصٍّ فارغٍ كان
@@ -383,7 +382,7 @@ def s20_fnt01_glyph_coverage(c):
     covered = ar_r | la_r
 
     missing = {}
-    # وأوراقُ الأنماط معها: `content:` تُرسَم نصًّا (‏`↗` و`✦` منها).
+    # وأوراقُ الأنماط معها: `content:` تُرسَم نصًّا (‏`↗` منها).
     for _css in sorted(os.listdir(os.path.join(OUT, "assets"))):
         if not _css.endswith(".css"):
             continue

@@ -194,7 +194,7 @@ def s03_required_files(c):
                 "dev/index.html", "dev/start/index.html", "dev/layout/index.html",
                 "dev/search-index.json",
                 "assets/mihrab-docs.css", "assets/mihrab-home.css",
-                "assets/docs.js", "assets/site.js", "assets/fonts.css"]
+                "assets/docs.js", "assets/site.js", "assets/home.js", "assets/fonts.css"]
     for rel in required:
         if not os.path.exists(os.path.join(OUT, rel)):
             bad("ملفٌّ إلزاميّ مفقود في المخرَج: %s" % rel)
@@ -288,6 +288,8 @@ def s05_site_js_anchors(c):
     # على نصّه المحافظ والجدولُ يبقى فارغًا، والصفحةُ تبدو «قيد الإعداد».
     for sel, page, name in [("data-dl-primary", home, "index.html"),
                             ("data-dl-meta", home, "index.html"),
+                            ("data-dl-app", home, "index.html"),
+                            ("data-dl-none", dl, "download/index.html"),
                             ("data-dl-pick", dl, "download/index.html"),
                             ("data-dl-table", dl, "download/index.html"),
                             ("data-dl-empty", dl, "download/index.html"),
@@ -476,9 +478,11 @@ def s10_min02_gzip_cap(c):
     # ثمّ `mihrab-docs.css` مع نافذة البحث (‏[DSN-04]: النافذةُ ونتائجُها، وظلُّ حافّتَي القائمة): صار ‎5.7‎،
     # و`docs.js` معه (رتبُ النتائج، وعزلُ الشيفرة في المقتطف): صار ‎7.4‎.
     # ثمّ `site.js` و`mihrab-home.css` مع صفحة التنزيل (‏[DSN-05]: بطاقةُ نظام الزائر، ونسخُ البصمة، والمطويّات):
-    # صارا ‎4.1‎ و‎3.3‎.
+    # صارا ‎4.1‎ و‎3.3‎. ثمّ معهما الصفحةُ الأولى (‏[DSN-06]: نافذةُ المحرّر، واللقطاتُ، وجدولُ المتصفّح والمكتب، وزرُّها
+    # بقاعدة البطاقة): ‎4.3‎ و‎5.0‎، و`home.js` ‎1.0‎ في الصفحة الأولى وحدَها.
     import gzip as _gz
-    _GZ_CAP = {"mihrab-docs.css": 6400, "mihrab-home.css": 3700, "docs.js": 8400, "site.js": 4600}
+    _GZ_CAP = {"mihrab-docs.css": 6400, "mihrab-home.css": 5700, "docs.js": 8400, "site.js": 5000,
+               "home.js": 1150}
     for _an, _cap in sorted(_GZ_CAP.items()):
         with open(os.path.join(OUT, "assets", _an), "rb") as _gf:
             _gzn = len(_gz.compress(_gf.read(), 9, mtime=0))

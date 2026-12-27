@@ -4,8 +4,8 @@
     "guardFile": "tests/docs/test_site_guard_names.py",
     "guard": "python tests/docs/test_site_guard_names.py",
     "file": "tests/docs/site_guard/android.py",
-    "old": "    for _n in ('_HP', '_css_get', '_rules', '_tokens'):",
-    "new": "    for _n in ('_HP', '_rules', '_tokens'):",
+    "old": "    for _n in ('_css_get', '_rules', '_tokens'):",
+    "new": "    for _n in ('_rules', '_tokens'):",
     "expect": "[GRD-02]",
     "why": "قسمٌ لا يكتب في السياق اسمًا يقرؤه قسمٌ بعده (‏_css_get، محرّكُ CSS): التشغيلُ الأخضر لا يراه لأنّ القارئَ يقرؤه بشرط وجوده، ومسارُ الفشل يرمي NameError بدل رسالة العطب."
   }
