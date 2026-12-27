@@ -16,6 +16,13 @@
 // بلا قرار. ووعدٌ لا يُحَلّ يوقف الوحدةَ هنا (لا `return` في أعلى وحدة)، فلا تُستورَد الحزمة.
 if (globalThis.__mihrabFramed !== false) { await new Promise(() => {}); }
 
+// ‏[T658] علامةٌ يُعاد تحميلُها بلا قفلٍ حتّى تعمل الحزمة، فتقول هنا إنّها عائدة: فلا تأخذ علامةٌ أخرى معرّفَها ولا
+// نصوصَها. والمفتاحان من ‏patches/core/mihrabTabWindow.ts.
+try {
+  const tab = sessionStorage.getItem('mihrab.tabWindow');
+  if (tab) { localStorage.setItem('mihrab.tabWindow.back.' + tab, String(Date.now())); }
+} catch { /* تخزينٌ محجوب: لا عزلَ أصلًا */ }
+
 const boot = globalThis.__mihrabBoot || { ok() {}, fail() {} };
 
 // ── الهويّة: مصدرٌ واحدٌ لا اثنان ──

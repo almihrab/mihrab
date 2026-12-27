@@ -124,6 +124,9 @@ jobs:
       # ‏[PHN-01 · T672] لوحُ التلميح السفليّ على الهاتف: ‏patches/core/mihrabSheet.ts ورتبتُه في mihrabShell.ts كما هما.
       - name: L1 — لوحُ التلميح على الهاتف
         run: node --experimental-strip-types tests/apply/phone_sheet.test.mjs
+      # ‏[WEB-03 · T658] لكلّ علامة تبويبٍ في المتصفّح معرّفُها: ‏patches/core/mihrabTabWindow.ts كما هو. وL0 يشترط هذه الخطوة.
+      - name: L1 — علاماتُ التبويب في المتصفّح
+        run: node --experimental-strip-types tests/apply/tab_window.test.mjs
       # ‏[RTL-15 · T359] رقعة 054: وصولُ الخطّ بعد أوّل رسمٍ يعيد قياسَه وينسى عرضَ الأسطر المحفوظ. وL0 يشترط هذه الخطوة.
       - name: L1 — الخطُّ المتأخّر (رقعة 054)
         run: node tests/apply/late_fonts.test.mjs

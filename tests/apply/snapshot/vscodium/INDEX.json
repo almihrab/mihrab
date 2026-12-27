@@ -175,6 +175,7 @@
   "src/vs/workbench/browser/parts/titlebar/commandCenterControl.ts",
   "src/vs/workbench/browser/parts/titlebar/media/titlebarpart.css",
   "src/vs/workbench/browser/parts/titlebar/titlebarPart.ts",
+  "src/vs/workbench/browser/web.main.ts",
   "src/vs/workbench/browser/workbench.contribution.ts",
   "src/vs/workbench/browser/workbench.ts",
   "src/vs/workbench/common/theme.ts",
@@ -281,6 +282,7 @@
   "src/vs/workbench/services/themes/common/colorThemeData.ts",
   "src/vs/workbench/services/themes/electron-browser/themes.contribution.ts",
   "src/vs/workbench/services/userDataProfile/browser/iconSelectBox.ts",
+  "src/vs/workbench/services/workingCopy/browser/workingCopyBackupTracker.ts",
   "src/vs/workbench/services/workspaces/browser/workspaceEditingService.ts",
   "src/vs/workbench/workbench.web.main.ts"
  ],

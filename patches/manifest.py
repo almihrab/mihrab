@@ -250,6 +250,9 @@ APPLY_STEPS = [
     # وتشغيلُ الملفّ وناتجُه [T365] في ‏contrib/mihrabRun، ومنطقُه في `tests/apply/phone_run.test.mjs`،
     # وقراءةُ الخطأ من ناتجه [T403] في `tests/apply/phone_trace.test.mjs`.
     ("patcher", "build/patch_phone_mode.py", "."),
+    # ‏[WEB-03 · T658] لكلّ علامة تبويبٍ في المتصفّح نصوصُها غيرُ المحفوظة: معرّفٌ يحجزه قفلُ المتصفّح (‏patches/core/mihrabTabWindow.ts، يشغّله
+    # `tests/apply/tab_window.test.mjs`)، ونصوصُ العلامات المغلقة تعود عند الفتح، وما كُتب يُنسخ حين تُخفى الصفحة. في نسخة المتصفّح وحدَها.
+    ("patcher", "build/patch_web_tabs.py", "."),
     # فجوةُ البطاقات العائمة ‎10px‎ مع سمتَي محراب و‎4px‎ مع غيرهما (تصميمُ الزجاج السائل، القسم 2ب):
     # دالّتا الهامش وكتلةُ CSS بأصناف السمتين، وإعادةُ الرسم عند تبديل السمة، وشاشةُ البدء — سبعةُ
     # ملفّات تُغيَّر معًا أو لا تُغيَّر.
@@ -341,6 +344,7 @@ ROOT_PATCHER_FILES_ATTR = {
     "patch_config_folder.py": "FILES",
     "patch_settings_labels.py": "FILES",
     "patch_phone_mode.py": "FILES",
+    "patch_web_tabs.py": "FILES",
     "patch_win_metadata.py": "FILES",
     "patch_filetype_icons.py": "FILES",
     "patch_installer_arabic.py": "FILES",

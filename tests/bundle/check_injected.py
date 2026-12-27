@@ -2994,6 +2994,23 @@ def _socket_bytes_shipped():
             assert n == 1, f"{what} في {os.path.basename(path)} ×{n} لا ×1 — سقطت 053، أو تغيّر شكلُ التصغير"
 
 
+# ‏[T658] لكلّ علامة تبويبٍ معرّفُها: ما يصل الحزمةَ من ‏patch_web_tabs.py. والأسماءُ المحلّيّة يغيّرها التصغير.
+_WEB_TABS = (
+    ("المعرّفُ يُحجز في أوّل الإقلاع", r'=await [\w$]+\(this\.resolveWorkspace\(\)\)', 1),
+    ("نصوصُ العلامات المغلقة تعود", r'"workbench\.contrib\.mihrabTabRecovery"', 1),
+    ("القفلُ باسم العلامة", r'"mihrab\.tab\."', 1),
+    ("ما كُتب يُنسخ حين تُخفى الصفحة", r'\.document\.visibilityState==="hidden"&&this\.backupNow\(\)', 1),
+)
+
+
+@check("لكلّ علامة تبويبٍ في المتصفّح نصوصُها غيرُ المحفوظة، وما أُغلق منها يعود [T658]")
+def _web_tabs_shipped():
+    for path, js in _web_bundle_texts():
+        for what, pat, want in _WEB_TABS:
+            got = len(re.findall(pat, js))
+            assert got == want, f"{what}: وُجد {got} مرّةً لا {want} في {os.path.basename(path)} — سقط patch_web_tabs.py، أو تغيّر شكلُ التصغير [T658]"
+
+
 # ‏[T171] فرعُ ‏auto في ‏updateSystemColorTheme كما يُخرجه المصغِّر (‏mainImpl.js في 1.143.18245): الثوابتُ مدمَجةٌ سلاسل
 # (‏`case"vs-dark":`)، والمتغيّرُ قبل ‏`.nativeTheme` يتغيّر كلَّ بناء. وقد يدمج المصغِّرُ حالتين بجسمٍ واحد (‏`case"a":case"b":`)، فتُقرأ كذلك.
 _HC_AUTO = re.compile(r'case"auto":switch\(this\.getPreferredBaseTheme\(\)\?\?this\.getStoredBaseTheme\(\)\)\{(.*?)\}break;')

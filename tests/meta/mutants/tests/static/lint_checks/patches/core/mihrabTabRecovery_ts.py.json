@@ -1,0 +1,392 @@
+[
+  {
+    "id": "t658-untranslated",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabTabRecovery_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabTabRecovery_ts",
+    "file": "build/mihrab_ar_supplement.json",
+    "old": "\"Unsaved text from closed browser tabs was restored.\"",
+    "new": "\"Unsaved text was restored.\"",
+    "expect": "بلا ترجمةٍ",
+    "why": "[T658] الرسالةُ بالإنجليزيّة."
+  },
+  {
+    "id": "t658-asks-once",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabTabRecovery_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabTabRecovery_ts",
+    "file": "patches/core/mihrabTabRecovery.ts",
+    "old": "waiting = await this.visit(waiting);",
+    "new": "await this.visit(waiting); waiting = [];",
+    "expect": "لا يسأل ثانيةً",
+    "why": "[T658] ما غادر الآن لا يعود نصُّه."
+  },
+  {
+    "id": "t658-behind-welcome",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabTabRecovery_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabTabRecovery_ts",
+    "file": "patches/core/mihrabTabRecovery.ts",
+    "old": " || this.editorService.activeEditor.typeId === WELCOME",
+    "new": "",
+    "expect": "خلف صفحة الترحيب",
+    "why": "[T658] الهاتفُ بلا شريط ألسنة، فلا يُرى النصّ."
+  },
+  {
+    "id": "t658-conflict-inverted",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabTabRecovery_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabTabRecovery_ts",
+    "file": "patches/core/mihrabTabRecovery.ts",
+    "old": "if (isTaken && !isUntitled) {",
+    "new": "if (isTaken && isUntitled) {",
+    "expect": "في أيّ ملفٍّ",
+    "why": "[T658] تعديلاتُ ملفٍّ تُفتح في غيره بلا رسالة."
+  },
+  {
+    "id": "t658-content-inverted",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabTabRecovery_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabTabRecovery_ts",
+    "file": "patches/core/mihrabTabRecovery.ts",
+    "old": "\t\tif (!content) {\n",
+    "new": "\t\tif (content) {\n",
+    "expect": "يترك نصًّا قرأه",
+    "why": "[T658] لا يعود شيء."
+  },
+  {
+    "id": "t658-delete-first",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabTabRecovery_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabTabRecovery_ts",
+    "file": "patches/core/mihrabTabRecovery.ts",
+    "old": "\t\tawait this.backupService.backup(target, bufferToReadable(text), undefined, isTaken ? undefined : content.meta);\n\t\ttabWindows.markMoved(name);\n\t\tawait backups.discardBackup(backup);\n",
+    "new": "\t\tawait backups.discardBackup(backup);\n\t\tawait this.backupService.backup(target, bufferToReadable(text), undefined, isTaken ? undefined : content.meta);\n\t\ttabWindows.markMoved(name);\n",
+    "expect": "الأصلُ يُحذف قبل أن تُكتب النسخة",
+    "why": "[T658] انقطاعٌ بينهما يُضيع النصّ."
+  },
+  {
+    "id": "t658-elsewhere-always",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabTabRecovery_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabTabRecovery_ts",
+    "file": "patches/core/mihrabTabRecovery.ts",
+    "old": "elsewhere && tabWindows.isNew",
+    "new": "elsewhere",
+    "expect": "يقوله عند كلّ إعادة تحميل",
+    "why": "[T658] الرسالةُ عند كلّ إعادة تحميل."
+  },
+  {
+    "id": "t658-empty-file",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabTabRecovery_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabTabRecovery_ts",
+    "file": "patches/core/mihrabTabRecovery.ts",
+    "old": "(isUntitled && !text.byteLength)",
+    "new": "(!text.byteLength)",
+    "expect": "يحذف نصًّا لم يعد",
+    "why": "[T658] ملفٌّ محفوظٌ أُفرغ يُحذف تعديلُه."
+  },
+  {
+    "id": "t658-every-text-dup",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabTabRecovery_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabTabRecovery_ts",
+    "file": "patches/core/mihrabTabRecovery.ts",
+    "old": " && (await streamToBuffer(content.value)).equals(text)",
+    "new": "",
+    "expect": "فيحذفه",
+    "why": "[T658] كلُّ نصٍّ يُعدّ مكرَّرًا فيُحذف."
+  },
+  {
+    "id": "t658-false-alarm",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabTabRecovery_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabTabRecovery_ts",
+    "file": "patches/core/mihrabTabRecovery.ts",
+    "old": "\t\t\t\t\t\tif (await this.hasText(name)) {\n\t\t\t\t\t\t\tthis.fail(error);\n\t\t\t\t\t\t}\n",
+    "new": "\t\t\t\t\t\tthis.fail(error);\n",
+    "expect": "نصَّ علامةٍ يُعاد تحميلُها",
+    "why": "[T658] تحذيرٌ من نصٍّ تجاهله صاحبُه."
+  },
+  {
+    "id": "t658-home-inverted",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabTabRecovery_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabTabRecovery_ts",
+    "file": "patches/core/mihrabTabRecovery.ts",
+    "old": "if (!await this.fileService.exists(this.home)) {",
+    "new": "if (await this.fileService.exists(this.home)) {",
+    "expect": "وأحدثُها خلف الترحيب",
+    "why": "[T658] لا يعمل الاسترجاعُ حيث النصوص."
+  },
+  {
+    "id": "t658-late-write",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabTabRecovery_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabTabRecovery_ts",
+    "file": "patches/core/mihrabTabRecovery.ts",
+    "old": "\t\t\tawait provider.readFile(file);\n\t\t\treturn true;\n",
+    "new": "\t\t\treturn false;\n",
+    "expect": "وصل المخزنَ بعد الإقلاع",
+    "why": "[T658] كتابةٌ متأخّرةٌ من علامةٍ أُغلقت يُكتب فوقها."
+  },
+  {
+    "id": "t658-long-name",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabTabRecovery_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabTabRecovery_ts",
+    "file": "patches/core/mihrabTabRecovery.ts",
+    "old": "mainWindow.innerWidth < NARROW ? shortName(fileName) : fileName",
+    "new": "fileName",
+    "expect": "زرَّ الرسالة على الهاتف",
+    "why": "[T658] اسمٌ طويلٌ يقطع زرَّ «عرض النصّ» بعرض 360."
+  },
+  {
+    "id": "t658-mine-behind",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabTabRecovery_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabTabRecovery_ts",
+    "file": "patches/core/mihrabTabRecovery.ts",
+    "old": "\t\tawait this.showMine();\n",
+    "new": "",
+    "expect": "وأحدثُها خلف الترحيب",
+    "why": "[T658] أحدثُ نصٍّ يبقى خلف الترحيب ويظهر الأقدم."
+  },
+  {
+    "id": "t658-mine-on-reload",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabTabRecovery_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabTabRecovery_ts",
+    "file": "patches/core/mihrabTabRecovery.ts",
+    "old": "!tabWindows.isNew || !this.isWelcome()",
+    "new": "!this.isWelcome()",
+    "expect": "علامةٍ أُعيد تحميلُها",
+    "why": "[T658] من ترك الترحيبَ أمامه يتغيّر عليه بعد إعادة التحميل."
+  },
+  {
+    "id": "t658-mine-then-other",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabTabRecovery_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabTabRecovery_ts",
+    "file": "patches/core/mihrabTabRecovery.ts",
+    "old": "\t\t\tthis.anyOpened = true;\n\t\t\tawait this.editorService",
+    "new": "\t\t\tawait this.editorService",
+    "expect": "وأحدثُها خلف الترحيب",
+    "why": "[T658] نصٌّ أقدمُ يعود بلا زرٍّ يُظهره."
+  },
+  {
+    "id": "t658-never-runs",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabTabRecovery_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabTabRecovery_ts",
+    "file": "patches/core/mihrabTabRecovery.ts",
+    "old": "\t\tthis.run().catch(error => this.logService.error(error));\n",
+    "new": "",
+    "expect": "لا يبدأ أبدًا",
+    "why": "[T658] لا استرجاعَ إطلاقًا."
+  },
+  {
+    "id": "t658-no-button",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabTabRecovery_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabTabRecovery_ts",
+    "file": "patches/core/mihrabTabRecovery.ts",
+    "old": "\t\t\tthis.hidden ??= target.resource;\n",
+    "new": "",
+    "expect": "لا زرَّ يُظهر",
+    "why": "[T658] نصٌّ عاد خلف ملفٍّ مفتوح."
+  },
+  {
+    "id": "t658-no-isolation",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabTabRecovery_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabTabRecovery_ts",
+    "file": "patches/core/mihrabTabRecovery.ts",
+    "old": "\t\tif (!tabWindows.id) {\n\t\t\treturn;\n\t\t}\n",
+    "new": "",
+    "expect": "يعمل حيث لا عزل",
+    "why": "[T658] بلا أقفالٍ لا يُعرف الحيُّ من المغلق."
+  },
+  {
+    "id": "t658-no-settle",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabTabRecovery_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabTabRecovery_ts",
+    "file": "patches/core/mihrabTabRecovery.ts",
+    "old": "\t\tawait timeout(SETTLE);\n",
+    "new": "",
+    "expect": "يسبق العلاماتِ التي يعيدها المتصفّح",
+    "why": "[T658] علامةٌ تأخذ نصَّ أختها والمتصفّحُ يعيدهما معًا."
+  },
+  {
+    "id": "t658-not-forced-untitled",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabTabRecovery_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabTabRecovery_ts",
+    "file": "patches/core/mihrabTabRecovery.ts",
+    "old": "\t\t\t...(isUntitled ? { forceUntitled: true } : {}),\n",
+    "new": "",
+    "expect": "ملفًّا على القرص",
+    "why": "[T658] الملفُّ الجديد يُفتح ملفًّا لا وجود له."
+  },
+  {
+    "id": "t658-not-marked",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabTabRecovery_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabTabRecovery_ts",
+    "file": "patches/core/mihrabTabRecovery.ts",
+    "old": "\t\ttabWindows.markMoved(name);\n",
+    "new": "",
+    "expect": "نصَّها نُقل",
+    "why": "[T658] العلامةُ العائدة فارغةٌ بلا كلمة."
+  },
+  {
+    "id": "t658-old-button",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabTabRecovery_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabTabRecovery_ts",
+    "file": "patches/core/mihrabTabRecovery.ts",
+    "old": "\t\tthis.hidden = undefined;\n",
+    "new": "",
+    "expect": "من مرّةٍ سابقة",
+    "why": "[T658] الزرُّ يفتح نصًّا عُرض من قبل."
+  },
+  {
+    "id": "t658-old-list",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabTabRecovery_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabTabRecovery_ts",
+    "file": "patches/core/mihrabTabRecovery.ts",
+    "old": "\t\t\t\tif (await this.isInStore(file.resource)) {\n",
+    "new": "\t\t\t\tif (file) {\n",
+    "expect": "يحذّر من نصٍّ حُذف",
+    "why": "[T658] القائمةُ القديمةُ تُصدَّق."
+  },
+  {
+    "id": "t658-oldest-shown",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabTabRecovery_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabTabRecovery_ts",
+    "file": "patches/core/mihrabTabRecovery.ts",
+    "old": "tabWindows.lastUsed(b) - tabWindows.lastUsed(a)",
+    "new": "tabWindows.lastUsed(a) - tabWindows.lastUsed(b)",
+    "expect": "لا يبدأ بآخر ما استُعمل",
+    "why": "[T658] يظهر أقدمُ نصّ."
+  },
+  {
+    "id": "t658-other-folder",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabTabRecovery_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabTabRecovery_ts",
+    "file": "patches/core/mihrabTabRecovery.ts",
+    "old": "'Backups')",
+    "new": "'Backup')",
+    "expect": "غيرَ مجلّد النسخ",
+    "why": "[T658] مجلّدٌ لا يكتب فيه المنبع."
+  },
+  {
+    "id": "t658-overwrite",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabTabRecovery_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabTabRecovery_ts",
+    "file": "patches/core/mihrabTabRecovery.ts",
+    "old": "this.workingCopyService.has(backup) || await this.isStored(backup)",
+    "new": "this.workingCopyService.has(backup)",
+    "expect": "يكتب فوق نصٍّ بالاسم نفسه",
+    "why": "[T658] نسخةٌ لم تُفتح بعدُ يُكتب فوقها."
+  },
+  {
+    "id": "t658-provider-inverted",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabTabRecovery_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabTabRecovery_ts",
+    "file": "patches/core/mihrabTabRecovery.ts",
+    "old": "!provider || !hasReadWriteCapability(provider)",
+    "new": "!provider || hasReadWriteCapability(provider)",
+    "expect": "وصل المخزنَ بعد الإقلاع",
+    "why": "[T658] لا يُسأل المخزنُ فيُكتب فوق ما وصله متأخّرًا."
+  },
+  {
+    "id": "t658-restored-inverted",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabTabRecovery_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabTabRecovery_ts",
+    "file": "patches/core/mihrabTabRecovery.ts",
+    "old": "\t\tif (restored) {\n",
+    "new": "\t\tif (!restored) {\n",
+    "expect": "ولم يعد شيء",
+    "why": "[T658] رسالةُ الاستعادة تظهر حين لا يعود شيء."
+  },
+  {
+    "id": "t658-settle-zero",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabTabRecovery_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabTabRecovery_ts",
+    "file": "patches/core/mihrabTabRecovery.ts",
+    "old": "const SETTLE = 3000;",
+    "new": "const SETTLE = 0;",
+    "expect": "يسبق العلاماتِ",
+    "why": "[T658] المهلةُ باسمها لا بقيمتها."
+  },
+  {
+    "id": "t658-silent-failure",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabTabRecovery_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabTabRecovery_ts",
+    "file": "patches/core/mihrabTabRecovery.ts",
+    "old": "\t\tthis.failed = true;\n",
+    "new": "",
+    "expect": "يسكت حين لا يعود نصّ",
+    "why": "[T658] التخزينُ ممتلئٌ ولا رسالة."
+  },
+  {
+    "id": "t658-takes-reloading",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabTabRecovery_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabTabRecovery_ts",
+    "file": "patches/core/mihrabTabRecovery.ts",
+    "old": "if (tabWindows.mayReturn(name))",
+    "new": "if (false)",
+    "expect": "نصَّ علامةٍ يُعاد تحميلُها",
+    "why": "[T658] قفلٌ خالٍ يُعدّ إغلاقًا."
+  },
+  {
+    "id": "t658-target-inverted",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabTabRecovery_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabTabRecovery_ts",
+    "file": "patches/core/mihrabTabRecovery.ts",
+    "old": "const target = isTaken ? {",
+    "new": "const target = !isTaken ? {",
+    "expect": "فوق نصٍّ بالاسم نفسه",
+    "why": "[T658] المستعادُ يُكتب فوق نصٍّ بالاسم نفسه."
+  },
+  {
+    "id": "t658-twice",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabTabRecovery_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabTabRecovery_ts",
+    "file": "patches/core/mihrabTabRecovery.ts",
+    "old": " || await this.isHere(backup, text, isUntitled || isTaken)",
+    "new": "",
+    "expect": "أو يفتح المكرَّرَ مرّتين",
+    "why": "[T658] بعد انقطاعٍ يظهر النصُّ مرّتين."
+  },
+  {
+    "id": "t658-unresolved",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabTabRecovery_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabTabRecovery_ts",
+    "file": "patches/core/mihrabTabRecovery.ts",
+    "old": "\t\t\tawait editor.resolve();\n",
+    "new": "",
+    "expect": "يفتح النصَّ فارغًا",
+    "why": "[T658] اللسانُ يظهر ولا نصَّ يُنسَخ معه."
+  },
+  {
+    "id": "t658-untitled-inverted",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabTabRecovery_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabTabRecovery_ts",
+    "file": "patches/core/mihrabTabRecovery.ts",
+    "old": "const isUntitled = backup.resource.scheme === Schemas.untitled;",
+    "new": "const isUntitled = backup.resource.scheme !== Schemas.untitled;",
+    "expect": "نصًّا جديدًا",
+    "why": "[T658] ملفٌّ محفوظٌ يُعامَل ملفًّا جديدًا."
+  },
+  {
+    "id": "t658-waiting-forgotten",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabTabRecovery_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabTabRecovery_ts",
+    "file": "patches/core/mihrabTabRecovery.ts",
+    "old": "\t\treturn waiting;\n",
+    "new": "\t\treturn [];\n",
+    "expect": "ينسى علامةً قد تعود",
+    "why": "[T658] علامةٌ أُغلقت للتوّ لا يُسأل عنها ثانية."
+  },
+  {
+    "id": "t658-boot-late",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabTabRecovery_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabTabRecovery_ts",
+    "file": "web/boot.js",
+    "old": "  if (tab) { localStorage.setItem('mihrab.tabWindow.back.' + tab, String(Date.now())); }\n",
+    "new": "",
+    "expect": "لا يقول إنّ العلامةَ عائدة",
+    "why": "[T658] علامةٌ تُحمَّل تبدو مغلقة."
+  },
+  {
+    "id": "t658-boot-silent",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabTabRecovery_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabTabRecovery_ts",
+    "file": "web/boot.js",
+    "old": "localStorage.setItem('mihrab.tabWindow.back.' + tab",
+    "new": "localStorage.setItem('mihrab.tabWindow.loading.' + tab",
+    "expect": "بمفتاحٍ لا تقرؤه النواة",
+    "why": "[T658] الصفحةُ تقوله بمفتاحٍ آخر."
+  }
+]

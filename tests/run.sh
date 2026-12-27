@@ -22,6 +22,7 @@ if command -v node >/dev/null 2>&1; then
   node --experimental-strip-types "$HERE/apply/keybinding_labels.test.mjs" || rc=1
   node --experimental-strip-types "$HERE/apply/phone_mode.test.mjs" || rc=1
   node "$HERE/apply/text_direction.test.mjs" || rc=1
+  node --experimental-strip-types "$HERE/apply/tab_window.test.mjs" || rc=1
   node --experimental-strip-types "$HERE/apply/phone_shell.test.mjs" || rc=1
   node --experimental-strip-types "$HERE/apply/phone_keys.test.mjs" || rc=1
   node --experimental-strip-types "$HERE/apply/phone_sheet.test.mjs" || rc=1
@@ -31,7 +32,7 @@ if command -v node >/dev/null 2>&1; then
   node --experimental-strip-types "$HERE/apply/phone_run.test.mjs" || rc=1
   node --experimental-strip-types "$HERE/apply/phone_trace.test.mjs" || rc=1
 else
-  echo "❌ node غير متوفّر — لا تُقاس شروطُ المحدِّث [UPD-02a] ولا تسميةُ الاختصار [RTL-8] ولا وضعُ الهاتف [T391] ولا أمرُ اتّجاه النصّ [T439] ولا ما بين الصفحة وتطبيق أندرويد [T394] ولا صفُّ المفاتيح [T363] ولا الخطُّ المتأخّر [T359] ولا التنقّلُ السفليّ [T399] ولا لوحُ التلميح [T672] ولا شريطُ التحديد [T398] ولا تشغيلُ الملفّ [T365] ولا خطؤه [T403]"; rc=1
+  echo "❌ node غير متوفّر — لا تُقاس شروطُ المحدِّث [UPD-02a] ولا تسميةُ الاختصار [RTL-8] ولا وضعُ الهاتف [T391] ولا أمرُ اتّجاه النصّ [T439] ولا ما بين الصفحة وتطبيق أندرويد [T394] ولا صفُّ المفاتيح [T363] ولا الخطُّ المتأخّر [T359] ولا التنقّلُ السفليّ [T399] ولا لوحُ التلميح [T672] ولا شريطُ التحديد [T398] ولا تشغيلُ الملفّ [T365] ولا خطؤه [T403] ولا علاماتُ التبويب [T658]"; rc=1
 fi
 echo
 "$PY" "$HERE/bundle/check_injected.py" || rc=1

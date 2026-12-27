@@ -1,0 +1,92 @@
+[
+  {
+    "id": "t658-backup-inverted",
+    "guardFile": "tests/static/lint_checks/build/patch_web_tabs.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_web_tabs",
+    "file": "build/patch_web_tabs.py",
+    "old": "if (this.workingCopyBackupService.hasBackupSync(workingCopy, version))",
+    "new": "if (!this.workingCopyBackupService.hasBackupSync(workingCopy, version))",
+    "expect": "النسخُ الفوريّ",
+    "why": "[T658] لا يُنسخ إلّا ما نُسخ."
+  },
+  {
+    "id": "t658-backup-none",
+    "guardFile": "tests/static/lint_checks/build/patch_web_tabs.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_web_tabs",
+    "file": "build/patch_web_tabs.py",
+    "old": "of this.workingCopyService.modifiedWorkingCopies)",
+    "new": "of [])",
+    "expect": "النسخُ الفوريّ",
+    "why": "[T658] حلقةٌ على لا شيء."
+  },
+  {
+    "id": "t658-hidden-inverted",
+    "guardFile": "tests/static/lint_checks/build/patch_web_tabs.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_web_tabs",
+    "file": "build/patch_web_tabs.py",
+    "old": "visibilityState === 'hidden'",
+    "new": "visibilityState === 'visible'",
+    "expect": "ما كُتب في الثانية الأخيرة يضيع",
+    "why": "[T658] النسخُ حين تعود الصفحة لا حين تُخفى."
+  },
+  {
+    "id": "t658-missing-anchor-ok",
+    "guardFile": "tests/static/lint_checks/build/patch_web_tabs.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_web_tabs",
+    "file": "build/patch_web_tabs.py",
+    "old": "        if not _apply(root, relpath, mark, edits):\n            ok = False",
+    "new": "        _apply(root, relpath, mark, edits)",
+    "expect": "مرّ بلا مرساةٍ",
+    "why": "[T658] البناءُ يمضي بلا العزل."
+  },
+  {
+    "id": "t658-no-claim",
+    "guardFile": "tests/static/lint_checks/build/patch_web_tabs.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_web_tabs",
+    "file": "build/patch_web_tabs.py",
+    "old": "const workspace = await claimTabWindow(this.resolveWorkspace());",
+    "new": "const workspace = this.resolveWorkspace();",
+    "expect": "المعرّفُ لا يُحجز قبل كلّ تخزين",
+    "why": "[T658] العلاماتُ على معرّفٍ واحد."
+  },
+  {
+    "id": "t658-not-imported",
+    "guardFile": "tests/static/lint_checks/build/patch_web_tabs.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_web_tabs",
+    "file": "build/patch_web_tabs.py",
+    "old": "\\nimport './browser/mihrabTabRecovery.js';\\n",
+    "new": "\\n",
+    "expect": "نصوصُ العلامات المغلقة لا تعود",
+    "why": "[T658] الاسترجاعُ لا يصل الحزمة."
+  },
+  {
+    "id": "t658-profile-lost",
+    "guardFile": "tests/static/lint_checks/build/patch_web_tabs.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_web_tabs",
+    "file": "build/patch_web_tabs.py",
+    "old": "                \"\\t\\t\\t?? (isTabId(workspace.id) ? userDataProfilesService.getProfileForWorkspace(UNKNOWN_EMPTY_WINDOW_WORKSPACE) : undefined)\\n\"\n",
+    "new": "",
+    "expect": "الملفّ الشخصيّ الافتراضيّ",
+    "why": "[T658] العلامةُ الثانية بغير ملفّ الأولى الشخصيّ."
+  },
+  {
+    "id": "t658-stale-backup",
+    "guardFile": "tests/static/lint_checks/build/patch_web_tabs.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_web_tabs",
+    "file": "build/patch_web_tabs.py",
+    "old": "workingCopy.isModified() && this.getContentVersion(workingCopy) === version",
+    "new": "workingCopy.isModified()",
+    "expect": "يعيد نسخةً حُفظ ملفُّها أو تغيّر نصُّها",
+    "why": "[T658] نصٌّ قديمٌ يُنسَخ على أنّه الأحدث."
+  },
+  {
+    "id": "t658-not-a-step",
+    "guardFile": "tests/static/lint_checks/build/patch_web_tabs.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_web_tabs",
+    "file": "patches/manifest.py",
+    "old": "    (\"patcher\", \"build/patch_web_tabs.py\", \".\"),\n",
+    "new": "",
+    "expect": "ليست خطوةً في APPLY_STEPS",
+    "why": "[T658] المرقِّعُ لا يُشغَّل في البناء."
+  }
+]

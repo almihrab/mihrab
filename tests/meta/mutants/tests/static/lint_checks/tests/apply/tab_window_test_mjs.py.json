@@ -1,0 +1,12 @@
+[
+  {
+    "id": "t658-ci-step-soft",
+    "guardFile": "tests/static/lint_checks/tests/apply/tab_window_test_mjs.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.apply.tab_window_test_mjs",
+    "file": ".github/workflows/ci.yml",
+    "old": "      - name: L1 — علاماتُ التبويب في المتصفّح\n",
+    "new": "      - name: L1 — علاماتُ التبويب في المتصفّح\n        continue-on-error: true\n",
+    "expect": "ليست أمرًا واحدًا بلا شرط",
+    "why": "[T658] الاختبارُ يفشل والسيرُ أخضر."
+  }
+]

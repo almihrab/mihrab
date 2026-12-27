@@ -1561,3 +1561,28 @@ def _l2_web_local_files_selftest():
             assert text != ok, f"حالةُ «{part}: {label}» لا تغيّر المقطع"
             cases.append((f"{part}: {label}", False, bundle(part, text)))
     _judge_web_bundles(L2, L2._web_local_files_shipped, "ملفّات الجهاز", good, cases)
+
+
+@check("مِجَسُّ L2 لعلامات التبويب في المتصفّح يعضّ على حزمٍ وهميّة (مرقَّعة · منبعيّة · كلُّ جزءٍ ساقطٌ وحدَه · لا حزمة) [T658]",
+       subject="tests/bundle/check_injected.py")
+def _l2_web_tabs_selftest():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        "_mihrab_check_injected_t658", os.path.join(ROOT, "tests", "bundle", "check_injected.py"))
+    L2 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(L2)
+    # المقاطعُ من شجرةٍ مرقَّعةٍ صغّرها esbuild: ‏{الجزء: (بالرقعة، المنبعُ أو ما يُرفض)}.
+    parts = {
+        "claim": ("async initServices(){let e=new fo,t=await jYo(this.resolveWorkspace()),i=W();", "async initServices(){let e=new fo,t=this.resolveWorkspace(),i=W();"),
+        "recovery": ('static{this.ID="workbench.contrib.mihrabTabRecovery"}', ""),
+        "lock": ('GYo="mihrab.tab.",$Yo="mihrab.tabWindow",', '$Yo="mihrab.tabWindow",'),
+        "hidden": ('this._register(G(b.document,"visibilitychange",()=>{b.document.visibilityState==="hidden"&&this.backupNow()}))',
+                   'this._register(G(b.document,"visibilitychange",()=>{b.document.visibilityState==="visible"&&this.backupNow()}))'),
+    }
+
+    def bundle(part=None):
+        return "".join(bad if key == part else ok for key, (ok, bad) in parts.items())
+    good = bundle()
+    cases = [("مرقَّعة", True, good), ("منبعيّة", False, "".join(bad for _ok, bad in parts.values())), ("مكرَّرة", False, good + parts["claim"][0])]
+    cases += [(f"بلا {part}", False, bundle(part)) for part in parts]
+    _judge_web_bundles(L2, L2._web_tabs_shipped, "علامات التبويب", good, cases)

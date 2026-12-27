@@ -107,6 +107,10 @@ patches/
 │  │  │  patch_mac_traffic_lights.py     ← مكانُ إشارات المرور على ماك في جهتها [MAC-01]
 │  │  │  patch_agents_window_controls.py ← مكانُ أزرار النظام في نافذة الوكلاء [T289]
 │  │  │  patch_menu_tokens.py
+│  │  ├─ web_tabs/                       ← لكلّ علامة تبويبٍ في المتصفّح نصوصُها غيرُ المحفوظة [T658]
+│  │  │     patch_web_tabs.py
+│  │  │     mihrabTabWindow.ts           ← المعرّفُ وقفلُه
+│  │  │     mihrabTabRecovery.ts         ← نصوصُ العلامات المغلقة تعود
 │  │  └─ phone_mode/                     ← وضعُ الهاتف في نسخة المتصفّح [T391]، ولوحةُ المفاتيح وما بين الصفحة وتطبيق أندرويد [T394]؛ وتعديلُ ‏contextview.ts و‏layout.ts في النسختين
 │  │        patch_phone_mode.py
 │  │        mihrabPhone.ts

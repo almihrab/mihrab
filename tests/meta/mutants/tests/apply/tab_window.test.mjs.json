@@ -1,0 +1,352 @@
+[
+  {
+    "id": "t658-any-key",
+    "guardFile": "tests/apply/tab_window.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/tab_window.test.mjs",
+    "file": "patches/core/mihrabTabWindow.ts",
+    "old": "key?.startsWith(USED) && isTabId(key.substring(USED.length))",
+    "new": "key?.startsWith(USED)",
+    "expect": "مفتاحٌ غريبٌ في التخزين",
+    "why": "[T658] مفتاحٌ من التخزين يصير مسارًا."
+  },
+  {
+    "id": "t658-any-session",
+    "guardFile": "tests/apply/tab_window.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/tab_window.test.mjs",
+    "file": "patches/core/mihrabTabWindow.ts",
+    "old": "if (mine && isTabId(mine)) {",
+    "new": "if (mine) {",
+    "expect": "مفتاحٌ غريبٌ في التخزين",
+    "why": "[T658] معرّفٌ من تخزين الصفحة يصير مسارًا."
+  },
+  {
+    "id": "t658-back-kept",
+    "guardFile": "tests/apply/tab_window.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/tab_window.test.mjs",
+    "file": "patches/core/mihrabTabWindow.ts",
+    "old": "\t\tshared.removeItem(BACK + id);\n",
+    "new": "",
+    "expect": "وقفلُها خالٍ",
+    "why": "[T658] يبقى أثرُ التحميل فتتأخّر نصوصُها دقيقة."
+  },
+  {
+    "id": "t658-clock-back",
+    "guardFile": "tests/apply/tab_window.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/tab_window.test.mjs",
+    "file": "patches/core/mihrabTabWindow.ts",
+    "old": "return elapsed >= 0 && elapsed < limit;",
+    "new": "return elapsed < limit;",
+    "expect": "ساعةٌ رجعت",
+    "why": "[T658] النصوصُ محبوسةٌ حتّى تلحق الساعة."
+  },
+  {
+    "id": "t658-copy-waits",
+    "guardFile": "tests/apply/tab_window.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/tab_window.test.mjs",
+    "file": "patches/core/mihrabTabWindow.ts",
+    "old": "const RELOAD_WAIT = 100;",
+    "new": "const RELOAD_WAIT = 400;",
+    "expect": "في أقلّ من ثانية",
+    "why": "[T658] العلامةُ المكرَّرة تنتظر ثوانيَ قبل أن تُقلع."
+  },
+  {
+    "id": "t658-env-no-locks",
+    "guardFile": "tests/apply/tab_window.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/tab_window.test.mjs",
+    "file": "patches/core/mihrabTabWindow.ts",
+    "old": "locks: globalThis.navigator?.locks as ITabLocks | undefined,",
+    "new": "locks: undefined,",
+    "expect": "بأسمائها",
+    "why": "[T658] العزلُ ميّتٌ كلُّه."
+  },
+  {
+    "id": "t658-env-one-storage",
+    "guardFile": "tests/apply/tab_window.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/tab_window.test.mjs",
+    "file": "patches/core/mihrabTabWindow.ts",
+    "old": "session: globalThis.sessionStorage,",
+    "new": "session: globalThis.localStorage,",
+    "expect": "بأسمائها",
+    "why": "[T658] العلاماتُ تتشارك المعرّفَ المحفوظ."
+  },
+  {
+    "id": "t658-first-renamed",
+    "guardFile": "tests/apply/tab_window.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/tab_window.test.mjs",
+    "file": "patches/core/mihrabTabWindow.ts",
+    "old": "n === 1 ? FIRST_TAB :",
+    "new": "n === 0 ? FIRST_TAB :",
+    "expect": "فتقرأ ما كُتب قبل الرقعة",
+    "why": "[T658] العلامةُ الأولى بمعرّفٍ جديد، فيختفي ما كتبه الزائرُ قبل الترقية."
+  },
+  {
+    "id": "t658-folder-claimed",
+    "guardFile": "tests/apply/tab_window.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/tab_window.test.mjs",
+    "file": "patches/core/mihrabTabWindow.ts",
+    "old": "workspace.id === FIRST_TAB ? {",
+    "new": "workspace.id ? {",
+    "expect": "ما فُتح على مجلّدٍ",
+    "why": "[T658] نافذةٌ على مجلّدٍ تفقد معرّفَه."
+  },
+  {
+    "id": "t658-gives-up-late",
+    "guardFile": "tests/apply/tab_window.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/tab_window.test.mjs",
+    "file": "patches/core/mihrabTabWindow.ts",
+    "old": "const GIVE_UP = 3000;",
+    "new": "const GIVE_UP = 9000;",
+    "expect": "لا يجيب عن الأقفال",
+    "why": "[T658] الصفحةُ فارغةٌ تسعَ ثوان."
+  },
+  {
+    "id": "t658-late-lock",
+    "guardFile": "tests/apply/tab_window.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/tab_window.test.mjs",
+    "file": "patches/core/mihrabTabWindow.ts",
+    "old": "!!lock && !gaveUp()",
+    "new": "!!lock",
+    "expect": "لا يوقف الإقلاع",
+    "why": "[T658] قفلٌ وصل بعد اليأس يبقى محجوزًا، فلا تعود نصوصُ تلك العلامة."
+  },
+  {
+    "id": "t658-leaving-ignored",
+    "guardFile": "tests/apply/tab_window.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/tab_window.test.mjs",
+    "file": "patches/core/mihrabTabWindow.ts",
+    "old": "this.isLoading(id) || isWithin(this.environment().now() - this.lastUsed(id), LEAVING)",
+    "new": "this.isLoading(id)",
+    "expect": "وقفلُها خالٍ",
+    "why": "[T658] غادرت الآن ولم تقل بعدُ إنّها عائدة."
+  },
+  {
+    "id": "t658-leaving-short",
+    "guardFile": "tests/apply/tab_window.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/tab_window.test.mjs",
+    "file": "patches/core/mihrabTabWindow.ts",
+    "old": "const LEAVING = 5000;",
+    "new": "const LEAVING = 1000;",
+    "expect": "وقفلُها خالٍ",
+    "why": "[T658] علامةٌ غادرت منذ ثوانٍ تُعدّ مغلقة."
+  },
+  {
+    "id": "t658-loading-short",
+    "guardFile": "tests/apply/tab_window.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/tab_window.test.mjs",
+    "file": "patches/core/mihrabTabWindow.ts",
+    "old": "const LOADING = 60000;",
+    "new": "const LOADING = 52000;",
+    "expect": "وقفلُها خالٍ",
+    "why": "[T658] تحميلٌ بطيءٌ يُعدّ إغلاقًا."
+  },
+  {
+    "id": "t658-lock-released",
+    "guardFile": "tests/apply/tab_window.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/tab_window.test.mjs",
+    "file": "patches/core/mihrabTabWindow.ts",
+    "old": "return held ? new Promise(() => { }) : undefined;",
+    "new": "return undefined;",
+    "expect": "والثانية معرّفًا آخر",
+    "why": "[T658] القفلُ يُترك فورَ حجزه."
+  },
+  {
+    "id": "t658-moved-kept",
+    "guardFile": "tests/apply/tab_window.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/tab_window.test.mjs",
+    "file": "patches/core/mihrabTabWindow.ts",
+    "old": "\t\tshared.removeItem(MOVED + id);\n",
+    "new": "",
+    "expect": "نُقلت نصوصُها",
+    "why": "[T658] تقوله عند كلّ إعادة تحميل."
+  },
+  {
+    "id": "t658-moved-untold",
+    "guardFile": "tests/apply/tab_window.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/tab_window.test.mjs",
+    "file": "patches/core/mihrabTabWindow.ts",
+    "old": "this._isNew = shared.getItem(MOVED + mine) !== null;",
+    "new": "this._isNew = false;",
+    "expect": "نُقلت نصوصُها",
+    "why": "[T658] العلامةُ العائدة لا تقول شيئًا."
+  },
+  {
+    "id": "t658-name-no-extension",
+    "guardFile": "tests/apply/tab_window.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/tab_window.test.mjs",
+    "file": "patches/core/mihrabTabWindow.ts",
+    "old": "dot > 0 && letters.length - dot <= 6",
+    "new": "false",
+    "expect": "ويبقى امتدادُه",
+    "why": "[T658] يُختصر الاسمُ فيضيع امتدادُه."
+  },
+  {
+    "id": "t658-name-splits-letter",
+    "guardFile": "tests/apply/tab_window.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/tab_window.test.mjs",
+    "file": "patches/core/mihrabTabWindow.ts",
+    "old": "const letters = [...name];",
+    "new": "const letters = name.split('');",
+    "expect": "ويبقى امتدادُه",
+    "why": "[T658] يُقطع رمزٌ من نصفه."
+  },
+  {
+    "id": "t658-name-too-long",
+    "guardFile": "tests/apply/tab_window.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/tab_window.test.mjs",
+    "file": "patches/core/mihrabTabWindow.ts",
+    "old": "? 17 : 14",
+    "new": "? 17 : 17",
+    "expect": "ويبقى امتدادُه",
+    "why": "[T658] اسمٌ لاتينيٌّ أعرضُ من السطر."
+  },
+  {
+    "id": "t658-no-lock",
+    "guardFile": "tests/apply/tab_window.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/tab_window.test.mjs",
+    "file": "patches/core/mihrabTabWindow.ts",
+    "old": "const held = !!lock && !gaveUp();",
+    "new": "const held = !gaveUp();",
+    "expect": "والثانية معرّفًا آخر",
+    "why": "[T658] القفلُ المرفوض يُعدّ محجوزًا، فتتشارك العلامتان نصَّهما."
+  },
+  {
+    "id": "t658-not-remembered",
+    "guardFile": "tests/apply/tab_window.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/tab_window.test.mjs",
+    "file": "patches/core/mihrabTabWindow.ts",
+    "old": "\t\t\t\tsession.setItem(MINE, id);\n",
+    "new": "",
+    "expect": "إعادةُ التحميل تعيد المعرّفَ نفسَه",
+    "why": "[T658] لا تتذكّر العلامةُ معرّفَها."
+  },
+  {
+    "id": "t658-oldest-first",
+    "guardFile": "tests/apply/tab_window.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/tab_window.test.mjs",
+    "file": "patches/core/mihrabTabWindow.ts",
+    "old": "b.time - a.time",
+    "new": "a.time - b.time",
+    "expect": "آخرُ علامةٍ استُعملت",
+    "why": "[T658] تعود أقدمُ علامةٍ لا آخرُها."
+  },
+  {
+    "id": "t658-own-mark-kept",
+    "guardFile": "tests/apply/tab_window.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/tab_window.test.mjs",
+    "file": "patches/core/mihrabTabWindow.ts",
+    "old": "\t\t\tshared.removeItem(BACK + mine); // كتبناه نحن في ‏web/boot.js، ولن نعود إليه\n",
+    "new": "",
+    "expect": "لا تحبس نصوصَه",
+    "why": "[T658] علامةٌ أخذت معرّفًا آخر تنتظر دقيقةً عودةَ نفسِها."
+  },
+  {
+    "id": "t658-recover-live",
+    "guardFile": "tests/apply/tab_window.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/tab_window.test.mjs",
+    "file": "patches/core/mihrabTabWindow.ts",
+    "old": "\t\t\tif (lock) {\n\t\t\t\tclosed = true;",
+    "new": "\t\t\t{\n\t\t\t\tclosed = true;",
+    "expect": "لا يمسّ علامةً حيّة",
+    "why": "[T658] الاسترجاعُ يأخذ نصَّ علامةٍ حيّة."
+  },
+  {
+    "id": "t658-refusal-loops",
+    "guardFile": "tests/apply/tab_window.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/tab_window.test.mjs",
+    "file": "patches/core/mihrabTabWindow.ts",
+    "old": "}).catch(reject);",
+    "new": "}).catch(() => resolve(false));",
+    "expect": "يرفض الأقفالَ",
+    "why": "[T658] تُجرَّب الأرقامُ بلا نهايةٍ وتتجمّد الصفحة."
+  },
+  {
+    "id": "t658-reload-few-tries",
+    "guardFile": "tests/apply/tab_window.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/tab_window.test.mjs",
+    "file": "patches/core/mihrabTabWindow.ts",
+    "old": "const RELOAD_TRIES = 6;",
+    "new": "const RELOAD_TRIES = 3;",
+    "expect": "ولو تأخّر تحرّرُ القفل قليلًا",
+    "why": "[T658] قفلٌ يتحرّر بعد 400 ملّي ثانية يُفقد العلامةَ معرّفَها."
+  },
+  {
+    "id": "t658-reload-is-new",
+    "guardFile": "tests/apply/tab_window.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/tab_window.test.mjs",
+    "file": "patches/core/mihrabTabWindow.ts",
+    "old": "this._isNew = shared.getItem(MOVED + mine) !== null;",
+    "new": "this._isNew = true;",
+    "expect": "ولا تُعدّ علامةً جديدة",
+    "why": "[T658] رسالةُ «نصٌّ في علامةٍ أخرى» عند كلّ إعادة تحميل."
+  },
+  {
+    "id": "t658-reload-no-wait",
+    "guardFile": "tests/apply/tab_window.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/tab_window.test.mjs",
+    "file": "patches/core/mihrabTabWindow.ts",
+    "old": "const RELOAD_TRIES = 6;",
+    "new": "const RELOAD_TRIES = 1;",
+    "expect": "ولو تأخّر تحرّرُ القفل قليلًا",
+    "why": "[T658] إعادةُ التحميل تفقد معرّفَها إن سبقت تحرّرَ القفل."
+  },
+  {
+    "id": "t658-reload-untouched",
+    "guardFile": "tests/apply/tab_window.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/tab_window.test.mjs",
+    "file": "patches/core/mihrabTabWindow.ts",
+    "old": "\t\tshared.removeItem(MOVED + id);\n\t\tthis.touch(id);\n",
+    "new": "\t\tshared.removeItem(MOVED + id);\n",
+    "expect": "آخرُ استعمالٍ",
+    "why": "[T658] يفسد ترتيبُ العلامات بصمت."
+  },
+  {
+    "id": "t658-slow-answer",
+    "guardFile": "tests/apply/tab_window.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/tab_window.test.mjs",
+    "file": "patches/core/mihrabTabWindow.ts",
+    "old": "if (await this.hold(locks, mine, gaveUp)) {",
+    "new": "if (await Promise.race([this.hold(locks, mine, gaveUp), new Promise<boolean>(r => setTimeout(() => r(false), 100))])) {",
+    "expect": "يتأخّر جوابُه",
+    "why": "[T658] جوابٌ متأخّرٌ يُعدّ قفلًا مأخوذًا."
+  },
+  {
+    "id": "t658-storage-throws",
+    "guardFile": "tests/apply/tab_window.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/tab_window.test.mjs",
+    "file": "patches/core/mihrabTabWindow.ts",
+    "old": "this.doClaim(() => gaveUp).catch(() => undefined)",
+    "new": "this.doClaim(() => gaveUp)",
+    "expect": "حيث لا عزل يُقلع المحرّرُ",
+    "why": "[T658] تخزينٌ محجوبٌ يوقف الإقلاع."
+  },
+  {
+    "id": "t658-takes-first-id",
+    "guardFile": "tests/apply/tab_window.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/tab_window.test.mjs",
+    "file": "patches/core/mihrabTabWindow.ts",
+    "old": "!seen.has(id) && !this.isLoading(id)",
+    "new": "!seen.has(id)",
+    "expect": "المعرّفُ الأوّلُ",
+    "why": "[T658] المعرّفُ الأوّلُ من باب الأرقام."
+  },
+  {
+    "id": "t658-takes-loading-id",
+    "guardFile": "tests/apply/tab_window.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/tab_window.test.mjs",
+    "file": "patches/core/mihrabTabWindow.ts",
+    "old": "\t\t\tif (!this.isLoading(id)) {\n\t\t\t\tyield id;\n\t\t\t}\n",
+    "new": "\t\t\tyield id;\n",
+    "expect": "وقفلُها خالٍ",
+    "why": "[T658] علامةٌ جديدةٌ تأخذ معرّفَ علامةٍ تُحمَّل."
+  },
+  {
+    "id": "t658-touch-throws",
+    "guardFile": "tests/apply/tab_window.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/tab_window.test.mjs",
+    "file": "patches/core/mihrabTabWindow.ts",
+    "old": "\t\t\t} catch {\n",
+    "new": "\t\t\t} catch (error) {\n\t\t\t\tthrow error;\n",
+    "expect": "تخزينٌ ممتلئ",
+    "why": "[T658] تخزينٌ ممتلئٌ يُفقد العلامةَ عزلَها."
+  }
+]

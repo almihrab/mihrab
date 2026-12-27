@@ -2576,5 +2576,10 @@
  "'{0}' was downloaded. It still shows as unsaved here.": "نُزِّل «⁨{0}⁩» إلى تنزيلاتك، ويبقى هنا كأنّه غير محفوظ.",
  "'{0}' was downloaded.": "نُزِّل «⁨{0}⁩» إلى تنزيلاتك.",
  "Your browser doesn't support opening local folders.\nYou can open single files instead.": "متصفّحك لا يدعم فتح المجلّدات المحلّيّة.\nيمكنك فتح ملفّات مفردة بدلًا منها.",
- "This browser cannot open folders. You can open single files.\n{0}": "هذا المتصفّح لا يفتح المجلّدات، ويمكنك فتح ملفّات مفردة.\n{0}"
+ "This browser cannot open folders. You can open single files.\n{0}": "هذا المتصفّح لا يفتح المجلّدات، ويمكنك فتح ملفّات مفردة.\n{0}",
+ "Unsaved text from closed browser tabs was restored.": "استُعيدت نصوص علامات المتصفّح المغلقة.",
+ "You have unsaved text in another browser tab.": "لديك نصّ غير محفوظ في علامة متصفّح أخرى.",
+ "Unsaved changes to '{0}' were opened in a new file.": "فُتحت في ملفّ جديد تعديلات «⁨{0}⁩».",
+ "Some unsaved text was not restored. Reload the page.": "نصّ غير محفوظ لم يُستعَد ولم يضع. أعد تحميل الصفحة.",
+ "Show Text": "عرض النصّ"
 }
