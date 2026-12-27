@@ -41,7 +41,7 @@ xcrun xcresulttool export attachments --path "$OUT/ui.xcresult" --output-path "$
 { outside "$EXT" picker; disk "$EXT" picker; } | tee -a "$OUT/host.txt"
 start again; wait_for "\[again\] .*DONE" 90; shot again
 # كتابة عربية بلوحة آبل نفسها، لا بنص يُدخل من البرنامج
-xcodebuild test-without-building -project MihrabSpike.xcodeproj -scheme MihrabSpike -destination "id=$D" -derivedDataPath build/dd -only-testing:UITests/TypingTests -resultBundlePath "$OUT/typing.xcresult" > "$OUT/typing.log" 2>&1 &&
+xcodebuild test-without-building -project MihrabSpike.xcodeproj -scheme MihrabSpike -destination "id=$D" -derivedDataPath build/dd -only-testing:UITests/FolderTests -only-testing:UITests/TypingTests -resultBundlePath "$OUT/typing.xcresult" > "$OUT/typing.log" 2>&1 &&
   echo "PASS typing: ui test" >> "$OUT/host.txt" || { echo "FAIL typing: ui test" | tee -a "$OUT/host.txt"; grep "error:" "$OUT/typing.log" | head -5; }
 xcrun xcresulttool export attachments --path "$OUT/typing.xcresult" --output-path "$OUT/typing" >/dev/null 2>&1
 # الرفض نصنعه هنا في كل جولة: رسالة، ونافذة خلفها، وأمر فتح مجلد لا يعلق. والمرحلة التالية تفتح المجلد كأن المستخدم أعاد فتح التطبيق

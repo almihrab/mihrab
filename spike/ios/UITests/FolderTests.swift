@@ -1,0 +1,34 @@
+import XCTest
+
+/// أعطال المجلد المحفوظ التي نصنعها في المحاكي. بعد مرحلة again: هذه تفتح المجلد نفسه وتغير التبويب الظاهر فيه.
+final class FolderTests: XCTestCase {
+    override func setUp() { continueAfterFailure = false; XCTAssertTrue(reopenUntilOpened(XCUIApplication()), "the folder stayed refused after three launches") }
+    /// عملية مرفوضة: رسالة بدل المنتقي في تشغيلين، ثم المنتقي مهما كان الجواب. وإغلاقه بلا اختيار يشرح ما حدث.
+    func testBlockedPicker() {
+        let app = XCUIApplication(), a = app.alerts[reopen], done = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "T376-DONE")).firstMatch
+        for i in 1...3 {
+            app.launchArguments = ["-stage", "blocked\(i)", "-refuseall", "YES"]; app.launch()
+            if i == 3 {
+                XCTAssertTrue(app.buttons["Browse"].waitForExistence(timeout: 90)); sleep(3); shot("before swipe")
+                app.coordinate(withNormalizedOffset: CGVector(dx: 0.64, dy: 0.1)).press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.64, dy: 0.98)))
+            }
+            XCTAssertTrue(a.waitForExistence(timeout: 90), "no message in launch \(i)"); shot("blocked\(i)"); a.buttons["تابع بلا مجلد"].tap()
+            XCTAssertTrue(done.waitForExistence(timeout: 60)); app.terminate(); sleep(2)
+        }
+    }
+    /// مجلد محفوظ يُرفض دائمًا: لا يُحبس المستخدم خارج مجلداته، بل يغلق الرسالة ويختار.
+    func testRepickAfterRefusal() {
+        let app = XCUIApplication(); app.launchArguments = ["-stage", "repick", "-refuse", "YES"]; app.launch()
+        XCTAssertTrue(app.alerts[reopen].waitForExistence(timeout: 60)); app.alerts[reopen].buttons["تابع بلا مجلد"].tap()
+        guard choose(app) else { return }
+        // النافذة الجديدة تفتح المجلد المختار، والرفض المصنوع باق، فتعود الرسالة
+        XCTAssertTrue(app.alerts[reopen].waitForExistence(timeout: 60)); app.terminate()
+    }
+    /// خطأ عابر لم يزل في أربع محاولات: زر «أعد المحاولة» يفتح المجلد.
+    func testRetryButton() {
+        let app = XCUIApplication(); app.launchArguments = ["-stage", "busy", "-busy", "YES"]; app.launch()
+        let a = app.alerts["تعذر فتح المجلد"]; XCTAssertTrue(a.waitForExistence(timeout: 60)); shot("busy"); a.buttons["أعد المحاولة"].tap()
+        XCTAssertTrue(a.waitForNonExistence(timeout: 10))
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "مشروع-خارجي")).firstMatch.waitForExistence(timeout: 60), "folder not opened"); shot("retried"); app.terminate()
+    }
+}

@@ -6,39 +6,19 @@ final class PickerTests: XCTestCase {
         let app = XCUIApplication(); app.launchArguments = ["-stage", "picker"]
         // هذا أول تشغيل بعد تثبيت Xcode، وقد ترفضه خدمة آبل. الرسالة تقول: أغلق وافتح
         for _ in 0..<3 {
-            app.launch(); guard choose(app) else { return }
-            if !app.alerts[reopen].waitForExistence(timeout: 8) { break }
+            app.launch()
+            for _ in 0..<120 where !app.alerts[reopen].exists && !app.buttons["Browse"].exists { sleep(1) }
+            if !app.alerts[reopen].exists { break }
             shot("refused"); app.terminate(); sleep(2)
         }
+        guard choose(app) else { return }
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "T376-DONE")).firstMatch.waitForExistence(timeout: 200), "tests did not finish"); shot("after")
         XCUIDevice.shared.press(.home); sleep(5); app.terminate()
-    }
-    /// مجلد محفوظ يُرفض دائمًا: لا يُحبس المستخدم خارج مجلداته، بل يغلق الرسالة ويختار.
-    func testRepickAfterRefusal() {
-        let app = XCUIApplication(); app.launchArguments = ["-stage", "repick", "-refuse", "YES"]; app.launch()
-        XCTAssertTrue(app.alerts[reopen].waitForExistence(timeout: 60)); app.alerts[reopen].buttons["تابع بلا مجلد"].tap()
-        guard choose(app) else { return }
-        // النافذة الجديدة تفتح المجلد المختار، والرفض المصنوع باق، فتعود الرسالة
-        XCTAssertTrue(app.alerts[reopen].waitForExistence(timeout: 60)); app.terminate()
-    }
-    /// خطأ عابر لم يزل في أربع محاولات: زر «أعد المحاولة» يفتح المجلد.
-    func testRetryButton() {
-        let app = XCUIApplication(); app.launchArguments = ["-stage", "busy", "-busy", "YES"]; app.launch()
-        let a = app.alerts["تعذر فتح المجلد"]; XCTAssertTrue(a.waitForExistence(timeout: 60)); shot("busy"); a.buttons["أعد المحاولة"].tap()
-        XCTAssertTrue(a.waitForNonExistence(timeout: 10))
-        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "مشروع-خارجي")).firstMatch.waitForExistence(timeout: 60), "folder not opened"); shot("retried"); app.terminate()
-    }
-    /// المنتقي أُغلق بلا جواب: رسالة، لا صمت.
-    func testSilentPicker() {
-        let app = XCUIApplication(); app.launchArguments = ["-stage", "silent", "-silent", "YES"]; app.launch()
-        guard choose(app) else { return }
-        XCTAssertTrue(app.alerts[reopen].waitForExistence(timeout: 20), "no message"); shot("silent")
-        app.alerts[reopen].buttons["تابع بلا مجلد"].tap()
-        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "T376-DONE")).firstMatch.waitForExistence(timeout: 60)); app.terminate()
     }
 }
 
 let reopen = "أعد فتح محراب"
+private var opened = false
 extension XCTestCase {
     func choose(_ app: XCUIApplication) -> Bool {
         func find(_ f: String, _ v: Any) -> XCUIElement { app.descendants(matching: .any).matching(NSPredicate(format: f, argumentArray: [v])).firstMatch }
@@ -70,13 +50,15 @@ extension XCTestCase {
         return true
     }
     /// أول تشغيل بعد التثبيت قد ترفضه خدمة آبل. نفعل ما تقوله الرسالة: نغلق ونفتح، ثلاث مرات على الأكثر.
+    /// مرة واحدة لكل تشغيل من Xcode، قبل أول اختبار فيه يحتاج إلى المجلد.
     func reopenUntilOpened(_ app: XCUIApplication) -> Bool {
+        if opened { return true }
         let done = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "T376-DONE")).firstMatch
         for i in 1...3 {
             app.launchArguments = ["-stage", "reopen\(i)"]; app.launch()
             for _ in 0..<90 where !done.exists && !app.alerts[reopen].exists { sleep(1) }
             let was = app.alerts[reopen].exists; if was { shot("reopen\(i)") }
-            app.terminate(); sleep(2); if !was { return true }
+            app.terminate(); sleep(2); if !was { opened = true; return true }
         }
         return false
     }
