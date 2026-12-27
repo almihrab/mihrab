@@ -89,6 +89,8 @@ final class FileBridge: NSObject, WKScriptMessageHandlerWithReply, UIDocumentPic
         case refused
         /// أغلق المستخدم المنتقي في عملية مرفوضة. المنتقي فيها يبدو سليمًا، وزر «فتح» لا يفعل شيئًا.
         case unanswered
+        /// اختار المستخدم مجلدًا ولم يصل جوابه في المهلة. لم يُحفظ بعد، فإعادة تحميل الصفحة تفتح المجلد السابق لا هذا.
+        case late
         case gone, other
         init(_ e: NSError) {
             switch (e.domain, e.code) {
@@ -117,6 +119,7 @@ final class FileBridge: NSObject, WKScriptMessageHandlerWithReply, UIDocumentPic
         case .refused: (title, text) = ("أعد فتح محراب", "لم يسمح النظام بفتح \(it) هذه المرة. أغلق محراب من مبدّل التطبيقات، ثم افتحه من جديد. وإن عادت الرسالة بعد مرتين، فاختر المجلد من جديد. لم يغيّر محراب شيئًا في مجلدك.")
         case .unanswered: (title, text) = ("أعد فتح محراب", "لم يصل إلى محراب أي مجلد. إن ضغطت «فتح» ولم يحدث شيء، فأغلق محراب من مبدّل التطبيقات، ثم افتحه واختر المجلد من جديد.")
         case .gone: (title, text) = ("المجلد غير موجود", "نُقل \(it) أو حُذف. يمكنك أن تتابع، ثم تفتح مجلدًا آخر.")
+        case .late: (title, text) = ("تأخر المجلد", "لم يصل \(it) إلى محراب خلال عشرين ثانية، ولم يُفتح. قد يكون في خدمة سحابية بطيئة. اختره من جديد بعد قليل.")
         case .other: (title, text) = ("تعذر فتح المجلد", "لم يُفتح \(it). قد يكون مكانه غير متاح الآن.")
         }
         DispatchQueue.main.async { [self] in
@@ -180,7 +183,9 @@ final class FileBridge: NSObject, WKScriptMessageHandlerWithReply, UIDocumentPic
         guard let g = folder, a["folder"] as? String == g.id else { throw BridgeError(code: "FileNotFound") }
         guard let path = a["path"] as? String else { throw BridgeError(code: "Unavailable") }
         let write = !["stat", "list", "read"].contains(op), own = ["delete", "rename"].contains(op)
-        let url = URL(fileURLWithPath: try own ? g.entry(path) : g.target(path))
+        // حل المسار يفتح المجلدات التي فوقه، وقد يعلق في مجلد سحابي، فله مهلة كذلك
+        guard let at = try within(60, { Result { try own ? g.entry(path) : g.target(path) } })?.get() else { throw BridgeError(code: "Unavailable: no answer") }
+        let url = URL(fileURLWithPath: at)
         // العملية تحل المسار مرة أخرى داخل التنسيق، فلا تعتمد على فحص سابق. ولها دقيقة: ملف سحابي معلق لا يوقف كل ما بعده
         let how: NSFileCoordinator.WritingOptions? = !write ? nil : op == "delete" ? .forDeleting : op == "rename" ? .forMoving : []
         return try coordinated(url, write: how, limit: 60) {
@@ -240,7 +245,7 @@ final class FileBridge: NSObject, WKScriptMessageHandlerWithReply, UIDocumentPic
             return store.integer(forKey: "refusals")
         }
     }
-    private var counted = false
+    private var counted = false, held = false
     /// الرد مربوط بمنتقيه: جواب منتق قديم لا يصل إلى طلب جديد.
     private func finish(_ c: UIDocumentPickerViewController, _ value: Any?, _ error: String? = nil) {
         guard let now = picking, now.picker === c else { return }
@@ -256,11 +261,13 @@ final class FileBridge: NSObject, WKScriptMessageHandlerWithReply, UIDocumentPic
         picking?.shown = false; picking?.asked = Date()
         let u = urls[0], ok = u.startAccessingSecurityScopedResource()
         DispatchQueue.main.asyncAfter(deadline: .now() + 20) { [self] in
-            if picking?.picker === c { Log.line("picked folder: no answer in 20 s"); finish(c, NSNull()); tellNotOpened(.other, u.lastPathComponent) }
+            if picking?.picker === c { Log.line("picked folder: no answer in 20 s"); finish(c, NSNull()); tellNotOpened(.late, u.lastPathComponent) }
         }
+        let hold = Self.fake("late") && !held; held = true
         // ليس على الخيط الرئيسي: مجلد سحابي قد يتأخر، والشاشة لا تتجمد
         DispatchQueue.global(qos: .userInitiated).async { [self] in
             defer { if ok { u.stopAccessingSecurityScopedResource() } }
+            if hold { Thread.sleep(forTimeInterval: 25) }
             do {
                 let real = try PathGuard.real(u.path), mark = try u.bookmarkData(), all = known
                 // المجلد نفسه يعود بمعرفه السابق. ومجلد معروف لا يجيب لا يؤخر الاختيار: أسوأ ما يقع أن يأخذ المجلد معرفًا جديدًا

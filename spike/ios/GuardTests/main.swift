@@ -59,6 +59,14 @@ ok("rename over folder") { try g.mkdir(P + "ج"); try g.write(P + "ج/١", Data(
 ok("delete link, not target") { try g.delete(P + "للخارج", recursive: true); return get(out + "/سر.txt") == "سر" && PathGuard.info(root + "/للخارج") == nil }
 ok("rename over folder leaves nothing beside") { try !fm.contentsOfDirectory(atPath: root).contains { $0 == "ج" || $0.hasPrefix(".mihrab-tmp-") } }
 ok("rename file over folder") { try g.write(P + "ملف", Data("م".utf8)); try g.mkdir(P + "هـ"); try g.write(P + "هـ/٣", Data()); try g.rename(P + "ملف", to: P + "هـ", overwrite: true); return get(root + "/هـ") == "م" && PathGuard.info(root + "/ملف") == nil }
+// الاسم الجانبي أطول من حد النظام هنا، فيفشل إبعاد القديم بعد التبديل: خطأ، والمجلدان كما كانا
+do {
+    var rel = "طويل"; while (root + "/" + rel).utf8.count < 800 { rel += "/" + String(repeating: "x", count: 150) }
+    rel += "/" + String(repeating: "x", count: 999 - (root + "/" + rel).utf8.count); let at = root + "/" + rel
+    for (d, f) in [("ج", "جديد"), ("د", "قديم")] { try fm.createDirectory(atPath: at + "/" + d, withIntermediateDirectories: true); put(at + "/" + d + "/١", f) }
+    no("replacement that cannot finish", "Unavailable: posix 63") { try g.rename(P + rel + "/ج", to: P + rel + "/د", overwrite: true) }
+    ok("both folders as they were") { get(at + "/ج/١") == "جديد" && get(at + "/د/١") == "قديم" }
+}
 // للقراءة فقط
 no("write over read-only file") { put(root + "/ثابت", "ث"); chmod(root + "/ثابت", 0o444); try g.write(P + "ثابت", Data("x".utf8)) }
 ok("read-only file intact and known") { try get(root + "/ثابت") == "ث" && g.attributes(P + "ثابت").readonly && !g.attributes(P + "أ.txt").readonly && !g.attributes(P + "مجلد").readonly }

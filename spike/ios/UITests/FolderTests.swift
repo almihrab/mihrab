@@ -44,6 +44,15 @@ final class FolderTests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "مشروع-خارجي")).firstMatch.waitForExistence(timeout: 60), "folder not opened")
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "T376-DONE")).firstMatch.waitForExistence(timeout: 120), "the folder stopped working after the late answer"); app.terminate()
     }
+    /// المجلد المختار لا يصل في مهلته: رسالة بلا «أعد المحاولة»، فهو لا يفتح المجلد المختار، ثم اختيار جديد يفتحه.
+    func testLatePick() {
+        let app = XCUIApplication(); app.launchArguments = ["-stage", "late", "-late", "YES"]; app.launch()
+        guard choose(app) else { return }
+        let a = app.alerts["تأخر المجلد"]; XCTAssertTrue(a.waitForExistence(timeout: 60)); shot("late")
+        XCTAssertFalse(a.buttons["أعد المحاولة"].exists, "a retry button that opens another folder"); a.buttons["حسنًا"].tap()
+        guard choose(app) else { return }
+        XCTAssertTrue(app.buttons["Browse"].waitForNonExistence(timeout: 20)); sleep(8); app.terminate()
+    }
     /// خدمة آبل لا تجيب عن السؤال: المنتقي يظهر بعد ثانيتين، ويفتح المجلد.
     func testSlowService() {
         let app = XCUIApplication(); app.launchArguments = ["-stage", "slow", "-slow", "YES"]; app.launch()

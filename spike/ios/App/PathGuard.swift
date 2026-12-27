@@ -163,7 +163,10 @@ struct PathGuard {
         // مجلد مكان مجلد: يتبادلان الاسم في خطوة واحدة، فلو أُغلق التطبيق في الوسط لم يضع أي منهما
         guard renamex_np(a, b, UInt32(RENAME_SWAP)) == 0 else { throw BridgeError.posix() }
         // القديم صار باسم المصدر. نبعده باسم جانبي ثم نحذفه: لو بقي باسم المصدر لأعادته محاولة ثانية وحذفت الجديد
-        let old = Self.aside(a); try move(a, old); try? FileManager.default.removeItem(atPath: old)
+        let old = Self.aside(a)
+        // إن لم يمكن إبعاده أعدنا الاسمين كما كانا، فالخطأ يعني أن شيئًا لم يتغير
+        do { try move(a, old) } catch { _ = renamex_np(a, b, UInt32(RENAME_SWAP)); throw error }
+        try? FileManager.default.removeItem(atPath: old)
     }
     private static let mark = ".mihrab-tmp-"
     private static func aside(_ p: String) -> String { String(p[...p.lastIndex(of: "/")!]) + mark + UUID().uuidString }

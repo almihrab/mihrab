@@ -16,7 +16,7 @@ HOST = ["files: outside untouched", "files: bytes on disk", "picker: ui test", "
 bad, warn = [], []
 # خدمة آبل قد ترفض عملية كاملة بعد تثبيت جديد (257)، وXcode يثبت التطبيق قبل كل اختبار. مسموح في موضعين فقط: reopen1 وreopen2 مع رسالتها،
 # بشرط أن تفتح التي تليها، والمنتقي قبل أول اختيار. وفي أي مرحلة أخرى الرمز 257 فشل
-stages = {st for st, _, _ in lines}; reopen = [f"reopen{i}" for i in (1, 2, 3) if f"reopen{i}" in stages]; REOPENED = reopen[:-1]; FAKED = ("refused", "blocked1", "blocked2", "blocked3", "repick", "busy", "hang")
+stages = {st for st, _, _ in lines}; reopen = [f"reopen{i}" for i in (1, 2, 3) if f"reopen{i}" in stages]; REOPENED = reopen[:-1]; FAKED = ("refused", "blocked1", "blocked2", "blocked3", "repick", "busy", "hang", "late")
 def order(s, *want):  # السطور في مرحلة s موجودة بهذا الترتيب
     it = iter([t for st, _, t in lines if st == s]); return all(any(t.startswith(w) for t in it) for w in want)
 stalled, during = False, set()  # أرقام السطور بين بدء الحفظ الطويل ونهاية المرحلة: هناك يوقف النظام الإضافات عمدًا
@@ -60,6 +60,7 @@ if not device:
     if not (said("slow", "picker: no answer in 2 s, shown anyway") and said("slow", "picked مشروع-خارجي")): bad.append("slow: a service that does not answer must not hold the picker")
     if not (said("busy", "folder alert shown kind=other name=مشروع-خارجي") and has("busy", "source=bookmark scoped=true")): bad.append("busy: the retry button must open the folder")
     if not (said("hang", "bookmark: no answer in 10 s") and said("hang", "folder alert shown kind=other name=مشروع-خارجي") and has("hang", "source=bookmark scoped=true") and order("hang", "late folder released scoped=true", "PASS folder works after the late answer")): bad.append("hang: a folder that does not answer needs its message, a retry that opens it, and the late answer let go")
+    if not order("late", "picked folder: no answer in 20 s", "folder alert shown kind=late name=مشروع-خارجي", "late picker answer ignored", "picked مشروع-خارجي") or sum(s == "late" and t.startswith("picked مشروع-خارجي") for s, _, t in lines) != 1: bad.append("late: a picked folder that comes too late needs its message, must not open by itself, and can be picked again")
     if not order("stall", "stall: saving", "background time over: write", "stall: written", "PASS save survives"): bad.append("stall: the background time must run out during the save, and the save must finish after it")
     if not (said("repick", "folder alert shown kind=refused name=مشروع-خارجي") and said("repick", "picker shown") and said("repick", "picked مشروع-خارجي")): bad.append("repick: after a refusal the user must be able to pick again")
     if not reopen or not has(reopen[-1], "source=bookmark scoped=true"): bad.append(f"reopen: the folder did not open after {len(reopen)} launches")
