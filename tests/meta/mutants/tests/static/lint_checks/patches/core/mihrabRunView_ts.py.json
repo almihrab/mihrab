@@ -818,5 +818,65 @@
     "new": ";",
     "expect": "بلا زرٍّ بالعرض",
     "why": "[T409] زرّان يشغّلان الملفَّ نفسَه."
+  },
+  {
+    "id": "t691-dot-inside",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "$('span.owner', undefined, $('bdi', undefined, run.name))",
+    "new": "$('bdi.owner', undefined, run.name)",
+    "expect": "نقطتَه عن يمينه",
+    "why": "[T691] الاسمُ اللاتينيُّ يضع النقطةَ عن يمينه: «توقف بخطأ ·· ld.js Cannot…». رُئي على المحاكي 2026-12-27."
+  },
+  {
+    "id": "t691-name-always",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "shown?.path !== run.command.path; //",
+    "new": "true; //",
+    "expect": "غيرُ الذي شُغّل",
+    "why": "[T691] الاسمُ مكرَّرٌ تحت الملفّ نفسِه."
+  },
+  {
+    "id": "t691-name-lost",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "\t\t\tappend(this.strip, $('span.owner', undefined, $('bdi', undefined, run.name)));\n",
+    "new": "",
+    "expect": "لمن النتيجة",
+    "why": "[T691] «توقف بخطأ» تحت ملفٍّ سليم."
+  },
+  {
+    "id": "t691-name-reversed",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "$('bdi', undefined, run.name)",
+    "new": "$('span', undefined, run.name)",
+    "expect": "يعكس الاسم",
+    "why": "[T691] «2-ld.js» يصير «ld.js-2»."
+  },
+  {
+    "id": "t691-name-stale",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "${this.whole} ${other}`",
+    "new": "${this.whole}`",
+    "expect": "يبقى الاسمُ بعد أن يتبدّل",
+    "why": "[T691] عاد إلى ملفّه والاسمُ باقٍ."
+  },
+  {
+    "id": "t691-name-unspoken",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "stripLabel(result, other)",
+    "new": "stripLabel(result, false)",
+    "expect": "لا ينطق شريطُه",
+    "why": "[T691] قارئُ الشاشة يسمع «توقف بخطأ» بلا صاحبه."
   }
 ]

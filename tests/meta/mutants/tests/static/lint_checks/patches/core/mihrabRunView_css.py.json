@@ -97,7 +97,7 @@
     "old": "max(calc(var(--mihrab-phone-bar, 0px) + 51px), var(--mihrab-editor-bottom, 0px))",
     "new": "max(var(--mihrab-phone-bar, 0px), var(--mihrab-editor-bottom, 0px))",
     "expect": "تحت شريط",
-    "why": "[T365] الزرُّ فوق شريط الناتج."
+    "why": "[T365] الزرُّ يغطّي شريطَ الناتج."
   },
   {
     "id": "t365-sheet-over-toast",
@@ -228,5 +228,35 @@
     "new": ".monaco-workbench > .mihrab-run-strip {\n\tleft: 0;\n\tright: 0;",
     "expect": "شريطُ الناتج يغطّي",
     "why": "[T409] الشريطُ يغطّي آخرَ وجهة."
+  },
+  {
+    "id": "t691-name-glued",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_css",
+    "file": "patches/core/mihrabRunView.css",
+    "old": "\tcontent: '·';\n",
+    "new": "",
+    "expect": "ملتصقٌ بآخر سطر",
+    "why": "[T691] «ld.js خطوة 11» كأنّه جملةٌ واحدة."
+  },
+  {
+    "id": "t691-name-uncut",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_css",
+    "file": "patches/core/mihrabRunView.css",
+    "old": ".mihrab-run-strip .owner > bdi {\n\toverflow: hidden;\n",
+    "new": ".mihrab-run-strip .owner > bdi {\n",
+    "expect": "يدفع آخرَ سطرٍ",
+    "why": "[T691] اسمٌ طويلٌ يخرج من حدّه فوق آخر سطر."
+  },
+  {
+    "id": "t691-name-wide",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_css",
+    "file": "patches/core/mihrabRunView.css",
+    "old": "\tmax-width: 40%;\n",
+    "new": "",
+    "expect": "يدفع آخرَ سطرٍ",
+    "why": "[T691] اسمٌ طويلٌ يخفي سببَ التوقّف."
   }
 ]

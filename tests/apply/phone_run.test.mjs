@@ -9,7 +9,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = (() => { for (let d = HERE; ; d = dirname(d)) { if (statSync(join(d, 'upstream.json'), { throwIfNoEntry: false })?.isFile()) return d; if (d === dirname(d)) throw new Error(`upstream.json غير موجود فوق ${HERE}`); } })();
-const { canRun, commandFor, commandLine, duration, endOf, isRunning, keepOutput, KEEP, lastLine, outputHeight, outputWidth, plainOutput, RUN_TITLE_HEIGHT, SETTLE, SettledTap, spokenStatus, statusText } =
+const { canRun, commandFor, commandLine, duration, endOf, isRunning, keepOutput, KEEP, lastLine, outputHeight, outputWidth, plainOutput, RUN_TITLE_HEIGHT, SETTLE, SettledTap, spokenStatus, statusText, stripLabel } =
 	await import(pathToFileURL(join(ROOT, 'patches', 'core', 'mihrabRun.ts')).href);
 const css = readFileSync(join(ROOT, 'patches', 'core', 'mihrabRunView.css'), 'utf8');
 
@@ -62,6 +62,13 @@ test('كيف انتهى، وما يُكتب وما يُنطق', () => {
 	assert.deepEqual(both({ state: 'stopped', ms: 9000 }), ['أوقفته', '', 'أوقفته']);
 	assert.deepEqual(both({ state: 'lost' }), ['انقطع', '', 'انقطع البرنامج حين غاب محراب']);
 	assert.deepEqual([82.4, 999, 1449, 59999, 125000].map(duration), ['82 م.ث', '999 م.ث', '1.4 ث', '59.9 ث', '2 د 5 ث']);
+});
+
+test('الشريطُ المطويُّ ينطق اسمَ من شُغّل إن كان الظاهرُ غيرَه، ولا يكرّره', () => {
+	const said = (state, other) => stripLabel({ name: 'ld.js', state, exitCode: 1, line: 2 }, other);
+	assert.equal(said('failed', true), 'ld.js، توقف بخطأ في السطر 2. أظهر الناتج');
+	assert.equal(said('failed', false), 'توقف بخطأ في السطر 2. أظهر الناتج');
+	assert.equal(said('running', true), 'ld.js يعمل. أظهر الناتج');
 });
 
 test('آخرُ سطرٍ كما يقرؤه صاحبُه، بلا ألوانٍ ولا أوامر', () => {

@@ -18,7 +18,7 @@
 
 /* ---- الزرّ: في ركن المحرّر الأيمن. ---- */
 
-/* من حافّة المحرّر لا حافّة الشاشة: عن يمينه شريطُ الأنشطة وتحته شريطُ الحالة، ولا يُغطّى منهما زرّ. ويقيسها mihrabRunView.ts. */
+/* من حافّة المحرّر لا حافّة الشاشة: تحته شريطُ الحالة، وعن يمينه شريطُ الأنشطة لمن أظهره، ولا يُغطّى منهما زرّ. ويقيسها mihrabRunView.ts. */
 .monaco-workbench:has(> .mihrab-run-button) {
 	--mihrab-run-bottom: max(var(--mihrab-phone-bar, 0px), var(--mihrab-editor-bottom, 0px));
 }
@@ -156,13 +156,19 @@
 }
 
 /* والاسمُ المنطوقُ في aria-label، فلا تُقرأ النقطة. */
-:is(.mihrab-run-output, .mihrab-run-strip) .state:has(+ :is(.detail, .line:not(:empty)))::after {
+:is(.mihrab-run-output, .mihrab-run-strip) .state:has(+ :is(.detail, .owner, .line:not(:empty)))::after {
 	content: ' ·';
+}
+
+/* النقطةُ خارجَ الاسم: داخلَه يضعها الاسمُ اللاتينيُّ عن يمينه، بجوار نقطة الحال. */
+.mihrab-run-strip .owner:has(+ .line:not(:empty))::after {
+	content: '·';
+	margin-inline-start: 0.3em;
 }
 
 /* لا descriptionForeground: تباينُه في السمتين دون 4.5، وهذا نصٌّ صغير. */
 .mihrab-run-output .detail,
-.mihrab-run-strip .line {
+.mihrab-run-strip :is(.owner, .line) {
 	font-size: calc(13px * var(--mihrab-text-scale, 1));
 	color: color-mix(in srgb, var(--vscode-foreground) 90%, transparent);
 }
@@ -287,6 +293,18 @@ button.error:active {
 
 .monaco-workbench:has(> .mihrab-selection-strip) > .mihrab-run-strip {
 	display: none;
+}
+
+/* واسمٌ طويلٌ لا يدفع آخرَ سطرٍ خارج الشاشة. */
+.mihrab-run-strip .owner {
+	flex: none;
+	display: flex;
+	max-width: 40%;
+}
+
+.mihrab-run-strip .owner > bdi {
+	overflow: hidden;
+	text-overflow: ellipsis;
 }
 
 .mihrab-run-strip .line {

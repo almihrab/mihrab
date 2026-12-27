@@ -103,6 +103,11 @@ export function spokenStatus({ name, state, exitCode, silent, line, file = name 
 	}
 }
 
+/** وما ينطقه في شريطه المطويّ. ‏other: الملفُّ الظاهرُ غيرُ الذي شُغّل، فيُذكر اسمُه لئلّا تُظَنّ النتيجةُ له. */
+export function stripLabel(result: IRunResult, other: boolean): string {
+	return `${other && result.state !== 'running' ? `${result.name}، ` : ''}${spokenStatus(result)}. أظهر الناتج`;
+}
+
 /** ما كتبه البرنامجُ بلا ألوانٍ ولا أوامر للطرفيّة. */
 export function plainOutput(data: string): string {
 	// eslint-disable-next-line no-control-regex

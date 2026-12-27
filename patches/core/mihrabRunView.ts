@@ -38,7 +38,7 @@ import { getWorkbenchContribution, IWorkbenchContribution, registerWorkbenchCont
 import { EditorInputCapabilities, EditorResourceAccessor, SideBySideEditor } from '../../../common/editor.js';
 import { IEditorService } from '../../../services/editor/common/editorService.js';
 import { IWorkbenchLayoutService, Parts } from '../../../services/layout/browser/layoutService.js';
-import { canRun, commandFor, isRunning, outputHeight, outputWidth, RUN_TITLE_HEIGHT, RunState, SETTLE, SettledTap, spokenStatus, statusText } from './mihrabRun.js';
+import { canRun, commandFor, isRunning, outputHeight, outputWidth, RUN_TITLE_HEIGHT, RunState, SETTLE, SettledTap, spokenStatus, statusText, stripLabel } from './mihrabRun.js';
 import { IMihrabRun, IMihrabRunner } from './mihrabRunner.js';
 import { errorIn, fileName, IRunError } from './mihrabTrace.js';
 
@@ -241,7 +241,9 @@ export class MihrabRunView extends Disposable implements IWorkbenchContribution 
 	}
 
 	private draw(run: IMihrabRun, running: boolean): void {
-		const drawn = `${run.name} ${run.state} ${this.tall} ${this.whole}`, same = drawn === this.drawn;
+		const shown = EditorResourceAccessor.getOriginalUri(this.editorService.activeEditor, { supportSideBySide: SideBySideEditor.PRIMARY });
+		const other = shown?.path !== run.command.path; // برنامجُ ملفٍّ غيرِ الظاهر: يقول الشريطُ اسمَه
+		const drawn = `${run.name} ${run.state} ${this.tall} ${this.whole} ${other}`, same = drawn === this.drawn;
 		if (!same) {
 			this.drawn = drawn;
 			this.error = run.state === 'failed' ? errorIn(run.output, run.command.cwd) : undefined;
@@ -269,9 +271,12 @@ export class MihrabRunView extends Disposable implements IWorkbenchContribution 
 			append(this.title, $(ThemeIcon.asCSSSelector(this.tall ? Codicon.screenNormal : Codicon.screenFull)));
 			this.title.ariaLabel += `. ${this.tall ? 'صغّر الناتج' : 'كبّر الناتج'}`;
 		}
+		if (other) {
+			append(this.strip, $('span.owner', undefined, $('bdi', undefined, run.name)));
+		}
 		append(this.strip, this.line);
 		append(this.strip, $(ThemeIcon.asCSSSelector(Codicon.chevronUp)));
-		this.strip.ariaLabel = `${spokenStatus(result)}. أظهر الناتج`;
+		this.strip.ariaLabel = stripLabel(result, other);
 		for (const [node, shown] of [[this.write, run.state === 'running'], [this.stopping, running], [this.again, !running], [this.copying, !running && !result.silent]] as const) {
 			node.classList.toggle('hidden', !shown);
 		}
