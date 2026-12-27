@@ -42,10 +42,11 @@
   (الداكنةُ ‏`dark` والفاتحةُ ‏`light`)، فلا يقلبه حفظُها إلى ‏`system`.
 - والنافذةُ تُنشأ بلون السمة المحفوظ كالمنبع، وتشفّ بعد إعلان الواجهة جاهزيّتَها (‏`onDidSignalReady`) وإطارَي رسم: كانت تظهر
   عند الإقلاع لوحًا فارغًا يُرى خلفه سطحُ المكتب (العيبُ قِيس على 26، وفي ‏`clear` حتّى مع «تقليل الشفافية»). وتعود إليه مع كلّ تحميل،
-  وعند انهيار الصفحة. ‏[T292] والمادّةُ في ‏`blur` تُضاف مع هذا الكشف (‏`setVibrancy`) لا عند الإنشاء، وتُنزَع مع كلّ تحميل: كانت
+  وعند انهيار الصفحة. ‏[T292] والمادّةُ في ‏`blur` تعود مع هذا الكشف (‏`setVibrancy`)، وتُنزَع قبل أوّل عرضٍ ومع كلّ تحميل: كانت
   تغطّي لونَ السمة، فتومض النافذةُ زجاجًا فارغًا ‎95–265‎ مللي ثانية قبل الواجهة، عند الإقلاع وعند إعادة الفتح (قِيس على 15 و26
-  بالسمتين بـ‎60‎ لقطةً في الثانية؛ ولا وميضَ في ‏`clear`). والمادّةُ المضافةُ بعد الرسم تُمرّر نحوَ ما كانت تُمرّره
-  (قِيس في الفاتحة بين المحرّر وشريط النشاط: ‎8.6%‎ على 15 و‎8.9%‎ على 26، وكان ‎7.8%‎).
+  بالسمتين بـ‎60‎ لقطةً في الثانية؛ ولا وميضَ في ‏`clear`). والنافذةُ تُنشأ مع ذلك بمادّتها ثمّ تُنزَع حالًا: حين أُنشئت بلا
+  مادّةٍ وأُضيفت مع الكشف وحدَه صار الزجاجُ مُصمَتًا بعد ظهوره بـ‎70–600‎ مللي ثانية، فلا يمرّ منه لونُ ما خلفه (قِيس على 15 و26
+  بالسمتين، ولم يقع حين أُنشئت بها: النقطةُ بين المحرّر وشريط النشاط كما كانت قبل ‏[T292] إلى آخر التسجيل).
   ‏[MAC-03] وتُنزَع عند الانهيار (‏`setVibrancy(null)`) ثمّ يُكتب اللون: كانت رسالةُ الانهيار
   فوق زجاجٍ فارغٍ لا لونِ السمة (قِيس على 15 و26 في قياس MAC-02). ولا تعود المادّة: المنبعُ
   يهدم النافذةَ بعد الرسالة (‏`destroyWindow`)، وزرّا «إعادة فتح» و«نافذة جديدة» يفتحان نافذةً جديدةً بزجاجها.
@@ -175,8 +176,10 @@ FILES = [
                 "			const options = instantiationService.invokeFunction(defaultBrowserWindowOptions, this.windowState, undefined, webPreferences);\n"
                 "			// " + MARK + ": نافذةٌ يُرى ما خلفها — صافيًا أو مموَّهًا بزجاج النظام (انظر windows.ts).\n"
                 "			const mihrabBackdrop = !config.isSessionsWindow && (isMacintosh || options.frame === false) ? mihrabWindowBackdrop(configurationService) : undefined;\n"
-                "			if (mihrabBackdrop === 'blur' && !isMacintosh) {\n"
-                "				options.backgroundMaterial = 'acrylic'; // وعلى ماك مادّتُه مع كشف النافذة (أدناه)\n"
+                "			if (mihrabBackdrop === 'blur' && isMacintosh) {\n"
+                "				options.vibrancy = 'fullscreen-ui'; // T292: وتُنزَع بعد الإنشاء حالًا حتّى الكشف (أدناه)؛ ومن غيرها هنا يصير الزجاجُ مُصمَتًا بعد ظهوره\n"
+                "			} else if (mihrabBackdrop === 'blur') {\n"
+                "				options.backgroundMaterial = 'acrylic';\n"
                 "			} else if (mihrabBackdrop === 'clear') {\n"
                 "				options.transparent = true;\n"
                 "			}\n"
@@ -213,13 +216,14 @@ FILES = [
                 "						if (mihrabBackdrop === 'blur' && !win.isDestroyed()) { win.setVibrancy(null); }\n"
                 "						mihrabColour(this.themeMainService.getBackgroundColor());\n"
                 "					};\n"
+                "					mihrabCover(); // T292: قبل أوّل عرض، وإلّا غطّت مادّةُ الإنشاء لونَ السمة فومضت زجاجًا فارغًا\n"
                 "					win.webContents.on('did-navigate', mihrabCover); // لا ‏did-start-navigation: يقع لنقرةٍ على رابطٍ تُلغى أيضًا، فتبقى النافذةُ مُصمَتة\n"
                 "					win.webContents.on('render-process-gone', mihrabCover); // ولا تعود المادّة: المنبعُ يهدم النافذةَ بعد رسالة الانهيار (destroyWindow)\n"
                 "					this._register(this.onDidSignalReady(() => {\n"
                 "						const load = mihrabLoads; // و‏executeJavaScript ينتظر أن يفرغ التحميل، فقد يتأخّر الزجاجُ ولا يسبق\n"
                 "						win.webContents.executeJavaScript('new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(0))))').then(() => {\n"
                 "							if (load === mihrabLoads) {\n"
-                "								// T292: المادّةُ هنا لا عند الإنشاء: كانت تغطّي اللونَ فيُرى زجاجٌ فارغٌ قبل الواجهة. وfullscreen-ui [MAC-02] لأنّ ما يمرّ من under-window لا يكاد يُرى\n"
+                "								// T292: المادّةُ تعود هنا لا قبلُ: تغطّي اللونَ فيُرى زجاجٌ فارغٌ قبل الواجهة. وfullscreen-ui [MAC-02] لأنّ ما يمرّ من under-window لا يكاد يُرى\n"
                 "								if (mihrabBackdrop === 'blur' && !win.isDestroyed()) { win.setVibrancy('fullscreen-ui'); }\n"
                 "								mihrabColour('#00000000');\n"
                 "							}\n"

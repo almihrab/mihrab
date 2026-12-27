@@ -1993,9 +1993,9 @@ def backdrop_main(mj):
                         r'html, body \{ background: transparent !important; \}`\}', mj)
     assert len(css_fn) == 1, "‏mihrabBackdropCss في الحزمة لا تُعلِم بالنوع أو تُبقي الصفحةَ مُصمَتة: " + show("--mihrab-window-backdrop")
     make = re.search(r'([\w$]+)=![\w$]+\.isSessionsWindow&&\(' + re.escape(mac_os) + r'\|\|([\w$]+)\.frame===!1\)\?' + re.escape(pick) + r'\([\w$]+\):void 0;'
-                     r'\1==="blur"&&!' + re.escape(mac_os) + r'\?\2\.backgroundMaterial="acrylic":'
+                     r'\1==="blur"&&' + re.escape(mac_os) + r'\?\2\.vibrancy="fullscreen-ui":\1==="blur"\?\2\.backgroundMaterial="acrylic":'
                      r'\1==="clear"&&\(\2\.transparent=!0\),\1&&!' + re.escape(mac_os) + r'&&\(\2\.backgroundColor="#00000000"\)', mj)
-    assert make, "إنشاءُ النافذة: ليس ‏acrylic لـblur على ويندوز وحده و‏transparent لـclear، بلونٍ شفّافٍ على ويندوز وحده، للنافذة الرئيسة بشريطٍ مخصَّص: " + show('"acrylic"')
+    assert make, "إنشاءُ النافذة: ليس ‏fullscreen-ui لـblur على ماك و‏acrylic على ويندوز و‏transparent لـclear، بلونٍ شفّافٍ على ويندوز وحده، للنافذة الرئيسة بشريطٍ مخصَّص: " + show('"acrylic"')
     mode = make.group(1)
     reg = re.search(r'"code/didCreateCodeBrowserWindow"\),' + re.escape(mode) + r'\)\{let ([\w$]+)=this\._win;if\(([\w$]+)\.add\(\1\)', mj)
     assert reg, "النافذةُ الشفّافةُ لا تُضاف إلى mihrabBackdropWindows بعد إنشائها: " + show('"code/didCreateCodeBrowserWindow"')
@@ -2011,12 +2011,12 @@ def backdrop_main(mj):
         "بعد تسجيل النافذة ليس: حالُ الشاشة الكاملة لـclear على ويندوز وحده، ثمّ --mihrab-window-backdrop بعد كلّ تحميلٍ لكلّ نظام: " + tail[:400])
     # وعلى ماك: لونُ السمة مع كلّ تحميل (‏did-navigate: بدايةُ التنقّل تقع لنقرةٍ تُلغى أيضًا) وانهيار، ثمّ شفّافةٌ بعد جاهزيّة
     # الواجهة وإطارَي رسم ما لم يقع تحميلٌ آخر (عدٌّ يزيد مع كلّ تحميل: ‏isReady تصدق لصفحةٍ مضت).
-    # ‏[T292] ومادّةُ ‏blur تُضاف مع الشفافيّة لا عند الإنشاء، وتُنزَع قبل اللون مع كلّ تحميلٍ وعند الانهيار ‏[MAC-03]: تغطّيه،
+    # ‏[T292] ومادّةُ ‏blur تعود مع الشفافيّة، وتُنزَع قبل اللون بعد الإنشاء حالًا ومع كلّ تحميلٍ وعند الانهيار ‏[MAC-03]: تغطّيه،
     # فتومض النافذةُ زجاجًا فارغًا أو تظهر رسالةُ الانهيار فوقه.
     tail = mj[reg.end():reg.end() + 1400]
     assert re.search(re.escape(mac_os) + r'\)\{let ([\w$]+)=([\w$]+)=>\{' + g + r'\.isDestroyed\(\)\|\|' + g + r'\.setBackgroundColor\(\2\)\},'
                      r'([\w$]+)=0,([\w$]+)=\(\)=>\{\3\+\+,' + re.escape(mode) + r'==="blur"&&!' + g + r'\.isDestroyed\(\)&&' + g
-                     + r'\.setVibrancy\(null\),\1\(this\.themeMainService\.getBackgroundColor\(\)\)\};' + g + r'\.webContents\.on\("did-navigate",\4\),' + g
+                     + r'\.setVibrancy\(null\),\1\(this\.themeMainService\.getBackgroundColor\(\)\)\};\4\(\),' + g + r'\.webContents\.on\("did-navigate",\4\),' + g
                      + r'\.webContents\.on\("render-process-gone",\4\),this\._register\(this\.onDidSignalReady\(\(\)=>\{let ([\w$]+)=\3;' + g
                      + r'\.webContents\.executeJavaScript\(' + re.escape('"new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(0))))"')
                      + r'\)\.then\(\(\)=>\{\5===\3&&\(' + re.escape(mode) + r'==="blur"&&!' + g + r'\.isDestroyed\(\)&&' + g
@@ -2085,7 +2085,7 @@ def backdrop_workbench(wb):
 @check("[AC-05] نافذةٌ يُرى ما خلفها: الرقعةُ في العمليّة الرئيسة، والافتراضُ في الشيفرة، وكتلةُ القشرة في الورقة — في الحزمة")
 def _window_backdrop_shipped():
     """ما يجعل النافذةَ شفّافةً (‏build/patch_window_backdrop.py) وصل إلى الحزمة بالمحتوى — والأسماءُ تتغيّر كلَّ بناء:
-    - العمليّةُ الرئيسة (‏out/mainImpl.js): الإعدادُ يُقرأ، والنافذةُ تُنشأ ‏transparent (‏clear) أو بمادّة ‏acrylic (‏blur على ويندوز؛ وعلى ماك تُضاف ‏fullscreen-ui بعد رسم الواجهة وتُنزَع مع كلّ تحميل) بلونٍ
+    - العمليّةُ الرئيسة (‏out/mainImpl.js): الإعدادُ يُقرأ، والنافذةُ تُنشأ ‏transparent (‏clear) أو بمادّة ‏acrylic (‏blur على ويندوز؛ و‏fullscreen-ui على ماك، تُنزَع قبل العرض ومع كلّ تحميلٍ وتعود بعد رسم الواجهة) بلونٍ
       شفّاف (وعلى ماك بلون السمة حتّى تُرسم الواجهة)، و‏updateBackgroundColor يتخطّاها فلا يعيدها مُصمَتة، والصفحةُ تُعلَم بـ‏--mihrab-window-backdrop بعد كلّ تحميل،
       وحالُ الشاشة الكاملة لـ‏clear محفوظة، وافتراضُ ‏window.systemColorTheme ‏auto على ويندوز وماك، وطبقةُ أزرار النظام
       شفّافةٌ عند الإنشاء وفي كلّ تحديث.
