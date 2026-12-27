@@ -42,16 +42,21 @@ xcrun xcresulttool export attachments --path "$OUT/ui.xcresult" --output-path "$
 { outside "$EXT" picker; disk "$EXT" picker; } | tee -a "$OUT/host.txt"
 start again; wait_for "\[again\] .*DONE" 90; shot again
 # كتابة عربية بلوحة آبل نفسها، لا بنص يُدخل من البرنامج
+touch "$OUT/before"
 xcodebuild test-without-building -project MihrabSpike.xcodeproj -scheme MihrabSpike -destination "id=$D" -derivedDataPath build/dd -only-testing:UITests/FolderTests -only-testing:UITests/TypingTests -resultBundlePath "$OUT/typing.xcresult" > "$OUT/typing.log" 2>&1 &&
   echo "PASS typing: ui test" >> "$OUT/host.txt" || { echo "FAIL typing: ui test" | tee -a "$OUT/host.txt"; grep "error:" "$OUT/typing.log" | head -5; }
 xcrun xcresulttool export attachments --path "$OUT/typing.xcresult" --output-path "$OUT/typing" >/dev/null 2>&1
+# الملف الذي حُفظ من «تنزيل»: محتواه على القرص، لا اسمه في السجل وحده
+F=$(find "$HOME/Library/Developer/CoreSimulator/Devices/$D/data/Containers" -type f -name '*مثال*.js' -newer "$OUT/before" 2>/dev/null | head -1)
+[ -n "$F" ] && [ "$(cat "$F")" = "$(printf 'const a = 1;\n// السلام عليكم')" ] && echo "PASS links: file on disk" >> "$OUT/host.txt" || echo "FAIL links: file on disk: ${F:-not found}" | tee -a "$OUT/host.txt"
 # الرفض نصنعه هنا في كل جولة: رسالة، ونافذة خلفها، وأمر فتح مجلد لا يعلق. والمرحلة التالية تفتح المجلد كأن المستخدم أعاد فتح التطبيق
 start refused -refuse YES; wait_for "\[refused\] .*DONE" 90; sleep 2; shot refused
 # حفظ أطول مما يسمح به النظام في الخلفية: التطبيق ينهي مهمته بنفسه، ولا يُغلق، ويكمل الحفظ حين يعود
-start stall -stall YES; wait_for "\[stall\] .*stall: saving" 90; sleep 2; xcrun simctl launch "$D" com.apple.Preferences >/dev/null; wait_for "\[stall\] .*background time over: write" 90; sleep 15
+start stall -stall YES; wait_for "\[stall\] .*stall: saving" 90; sleep 2; xcrun simctl launch "$D" com.apple.Preferences >/dev/null; wait_for "\[stall\] .*background time over: write" 90; sleep 30
 xcrun simctl launch "$D" $ID >/dev/null; wait_for "\[stall\] .*DONE" 150; shot stall
 # النظام قد يغلق التطبيق في أي وقت وهو في الخلفية. نغلقه نحن وسط حفظ: لا يضيع القديم ولا التعديل
 printf 'قديم' > "$EXT/قطع.txt"; start cut -stall YES; wait_for "\[cut\] .*stall: saving" 90; sleep 4; xcrun simctl launch "$D" com.apple.Preferences >/dev/null; wait_for "\[cut\] .*state saved" 30; sleep 1; xcrun simctl terminate "$D" $ID
+S=$(find "$EXT" -maxdepth 1 -name '.mihrab-tmp-*' | head -1); [ -n "$S" ] && [ "$(cat "$S")" = "جديد قديم" ] && echo "PASS cut: closed before the new file took its place" >> "$OUT/host.txt" || echo "FAIL cut: closed before the new file took its place: ${S:-no side file}" | tee -a "$OUT/host.txt"
 [ "$(cat "$EXT/قطع.txt")" = قديم ] && echo "PASS cut: old file whole" >> "$OUT/host.txt" || echo "FAIL cut: old file whole: $(cat "$EXT/قطع.txt")" | tee -a "$OUT/host.txt"
 start cut2; wait_for "\[cut2\] .*DONE" 90; shot cut2
 start store; wait_for "\[store\] .*DONE" 60; shot store

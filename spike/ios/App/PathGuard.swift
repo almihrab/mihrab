@@ -127,7 +127,7 @@ struct PathGuard {
     func read(_ path: String) throws -> Data { try Self.read(target(path)) }
 
     /// يكتب ملفًا جانبيًا ثم يبدله، فإن أغلق التطبيق في الوسط بقي القديم كاملًا.
-    func write(_ path: String, _ data: Data) throws {
+    func write(_ path: String, _ data: Data, beforeSwap: () -> Void = {}) throws {
         let to = try target(path), old = Self.info(to)
         if let old, Self.kind(old) == S_IFDIR { throw BridgeError(code: "FileIsADirectory") }
         // التبديل لا يسأل عن إذن الملف نفسه، فنسأل نحن: ملف للقراءة فقط لا يُستبدل
@@ -138,7 +138,7 @@ struct PathGuard {
         let h = FileHandle(fileDescriptor: fd, closeOnDealloc: false)
         do {
             if let old { fchmod(fd, old.st_mode & 0o7777); copyfile(to, tmp, nil, copyfile_flags_t(COPYFILE_XATTR)) }
-            try h.write(contentsOf: data); try h.synchronize(); try h.close()
+            try h.write(contentsOf: data); try h.synchronize(); try h.close(); beforeSwap()
             guard Darwin.rename(tmp, to) == 0 else { throw BridgeError.posix() }
         } catch { try? h.close(); unlink(tmp); throw error }
     }

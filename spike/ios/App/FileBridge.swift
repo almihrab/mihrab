@@ -217,9 +217,11 @@ final class FileBridge: NSObject, WKScriptMessageHandlerWithReply, UIDocumentPic
             case "list": return try g.list(path).map { [$0.name, $0.dir, $0.link] as [Any] }
             case "read": return try g.read(path).base64EncodedString()
             case "write":
-                if path.hasSuffix("/طويل.txt") || path.hasSuffix("/قطع.txt"), Self.fake("stall") { Log.line("stall: saving"); Thread.sleep(forTimeInterval: 90) }
+                // طويل: توقف قبل الكتابة. قطع: توقف بعد كتابة الملف الجانبي وقبل أن يحل محل القديم، وهناك يُغلق التطبيق
+                let stall = { (name: String) in if path.hasSuffix(name), Self.fake("stall") { Log.line("stall: saving"); Thread.sleep(forTimeInterval: 90) } }
+                stall("/طويل.txt")
                 guard let d = Data(base64Encoded: a["data"] as? String ?? "") else { throw BridgeError(code: "Unavailable") }
-                try g.write(path, d); if Self.fake("stall") { Log.line("stall: written") }; return true
+                try g.write(path, d) { stall("/قطع.txt") }; if Self.fake("stall") { Log.line("stall: written") }; return true
             case "mkdir": try g.mkdir(path); return true
             case "delete": try g.delete(path, recursive: a["recursive"] as? Bool ?? false); return true
             case "rename": try g.rename(path, to: a["to"] as? String ?? "", overwrite: a["overwrite"] as? Bool ?? false); return true
