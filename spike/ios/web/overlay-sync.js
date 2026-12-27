@@ -1,17 +1,17 @@
 // المعاينة وصفحات الإضافات طبقة فوق المحرر، يضعها VS Code في مكانها بخاصية CSS anchor. سفاري قبل 26 لا يعرفها، و26 لا يطبقها أحيانًا.
 // هنا نقيس المكان ونكتبه بالبكسل عند كل إطار، ما دامت الطبقة ظاهرة، ولا نكتب شيئًا إن كانت في مكانها.
-// المنطق من microsoft/vscode#340752 (رخصة MIT). هذه صورة للتجربة، والنسخة الدائمة رقعة في المصدر.
+// المنطق من microsoft/vscode#340752 (رخصة MIT) ومعه إصلاحان: محرر مخفي، والعرض في الواجهة اليمينية. هذه صورة للتجربة، والنسخة الدائمة رقعة في المصدر.
 globalThis.__mihrabOverlay = (() => {
   const live = new Map(), sum = { frames: 0, ms: 0, writes: 0 }, off = v => isNaN(parseFloat(v));
   const near = (a, b, d) => Math.abs(a.left - b.left) < d && Math.abs(a.top - b.top) < d && Math.abs(a.width - b.width) < d && Math.abs(a.height - b.height) < d;
   const sync = (el, anchor) => {
-    if (!el.isConnected || !anchor?.isConnected || !anchor.getClientRects().length) return;
+    if (!el.isConnected || !anchor?.isConnected || !el.getClientRects().length) return;
     const s = el.style; let c = getComputedStyle(el);
     if (off(c.top) || off(c.left)) { s.top = s.left = '0px'; c = getComputedStyle(el); }
     if (off(c.width) || off(c.height)) { s.width = s.height = '0px'; c = getComputedStyle(el); }
     const a = anchor.getBoundingClientRect(), e = el.getBoundingClientRect(); if (near(a, e, 0.5)) return;
-    s.left = parseFloat(c.left) + a.left - e.left + 'px'; s.top = parseFloat(c.top) + a.top - e.top + 'px';
-    s.width = parseFloat(c.width) + a.width - e.width + 'px'; s.height = parseFloat(c.height) + a.height - e.height + 'px'; sum.writes++;
+    // c حي: نقرأ الأربعة قبل أول كتابة، وإلا تغير العرض التلقائي في الواجهة اليمينية حين يكتب الموضع
+    const to = ['left', 'top', 'width', 'height'].map(k => [k, parseFloat(c[k]) + a[k] - e[k] + 'px']); for (const [k, v] of to) s[k] = v; sum.writes++;
   };
   const visible = o => o.content.style.visibility !== 'hidden';
   const run = o => { const l = live.get(o); if (!l || l.frame || !visible(o)) return;
