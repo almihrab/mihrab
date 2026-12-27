@@ -7,7 +7,7 @@ FOLDER = ["links in place", "create, edit and save in editor", "new folder, rena
     "full folder intact, then deleted when asked", "delete the opened folder itself", "outside: read sibling folder", "outside: encoded parent", "outside: read through link",
     "outside: write through link", "outside: write through broken link", "outside: delete through link", "outside: move out", "outside: another folder id", "delete link, not its target",
     "workbench storage hidden from extensions", "bridge object in worker", "test port answers stage only", "webview limited to its roots", "webview with whole folder allowed", "webview with no roots",
-    "worker cannot fetch folder addresses", "open untitled text", "markdown preview opened", "extensions active"]
+    "worker cannot fetch folder addresses", "open untitled text", "markdown preview opened", "preview moves with the editor", "extensions active"]
 NEED = {"set": ["write setting"], "get": ["setting kept"], "idle": ["extensions active"], "files": FOLDER, "picker": ["read host file"] + FOLDER,
     "again": ["folder kept after kill", "file content kept", "preview tab restored", "unsaved text restored"], "typing": ["arabic soft keyboard"], "blocked1": ["open folder ends without a folder"], "blocked2": ["open folder ends without a folder"], "blocked3": ["open folder ends without a folder"], "refused": ["open folder ends without a folder"], "store": ["install from Open VSX"]}
 if device: NEED = {k: NEED[k] for k in ("set", "get", "idle", "files")}  # على الجهاز: اختيار المجلد باليد، والباقي آلي
@@ -93,11 +93,12 @@ else:
     if statistics.median(cold) > 10000 or max(cold) > 30000: bad.append(f"cold: far too slow {cold}")
 if warm is None or warm > 60000: bad.append(f"warm: first launch {warm}")
 elif warm > 15000: (bad if strict else warn).append(f"warm: first launch {warm} ms, over 15 s")
-# الحد الأدنى iOS 26. وعلى الأقدم نعرف عيبًا واحدًا: المعاينة لا ترسم. أي عطل غيره يفشل، واختفاء المعروف يفشل حتى تحدث القائمة
-if any(re.match(r"start iOS (1\d|2[0-5])\.", t) for _, _, t in lines):
-    known = [b for b in bad if re.search(r"preview not visible, drawn=\[0(, 0)*\]$", b)]; bad = [b for b in bad if b not in known]
-    for k in known: print("KNOWN before iOS 26:", k)
-    if len(known) != len(SHOWN): bad.append(f"known problem gone in {len(SHOWN) - len(known)} stages, update the list")
+# طبقة المعاينة فوق مكانها قبل تصغير المحرر وبعده، وعلى iOS 18 كذلك. خروجها عن مكانها يكتب FAIL ويفشل أعلاه
+for s in INNER:
+    on = {m[1] for st, _, t in lines if st == s for m in [re.match(r"OVERLAY on (\S+) frames=", t)] if m}
+    if len(on) < 2: bad.append(f"{s}: the preview was not seen in two sizes: {sorted(on)}")
+    cost = [m.groups() for st, _, t in lines if st == s for m in [re.search(r"OVERLAY .* frames=(\d+) ms=([\d.]+) writes=(\d+)", t)] if m]
+    if cost and int(cost[-1][0]): f, ms, w = cost[-1]; print(f"{s}: placing the preview: {f} frames, {float(ms) / int(f):.3f} ms each, {w} corrections")
 for st in sorted({s for s, _, _ in lines} - {"warm"} - {f"cold{i}" for i in range(1, COLD + 1)}):
     t = first("WORKBENCH", st)
     if t and t > 10000: (bad if strict else warn).append(f"{st}: window after {t} ms")

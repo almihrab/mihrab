@@ -90,6 +90,8 @@ async function run(port) {
     await check("worker cannot fetch folder addresses", async () => { need((await fetch("mihrab-app://app/index.html")).ok, "control fetch failed"); let r; try { r = await fetch(`mihrab-app://mihrab-file+${root.authority}.vscode-resource.vscode-cdn.net${encodeURI(root.path)}/%D8%B3%D8%B1.svg`); } catch { return "blocked before our handler"; } need(!r.ok, "read it"); return "status " + r.status; });
     await check("open untitled text", async () => { const d = await vscode.workspace.openTextDocument({ content: "نص لم يحفظ بعد", language: "plaintext" }); await vscode.window.showTextDocument(d, { preview: false }); await sleep(2500); need(d.isDirty, "not dirty"); });
     await check("markdown preview opened", async () => { await fs.writeFile(at("اقرأني.md"), bytes("# مرحبا بك في محراب\n\nهذه معاينة عربية.\n")); await vscode.commands.executeCommand("markdown.showPreview", at("اقرأني.md")); await sleep(12000); need(vscode.window.tabGroups.all.some(g => g.tabs.some(t => t.input instanceof vscode.TabInputWebview && t.isActive)), "no preview tab"); });
+    // تصغير المحرر ثم تكبيره والمعاينة مفتوحة: overlay-sync.js يقارن المكانين ويكتب OVERLAY
+    await check("preview moves with the editor", async () => { for (let i = 0; i < 2; i++) { await vscode.commands.executeCommand("workbench.action.togglePanel"); await sleep(2500); } });
     await extensions();
   }
   if (stage === "again") {

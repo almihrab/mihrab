@@ -13,6 +13,9 @@ edit("out/vs/workbench/workbench.web.main.internal.js", [...resource,
   [/shouldFlushWhenIdle\(\)\{return \w+\(\)\.document\.hasFocus\(\)&&!this\.hasPendingUpdate\}/, "shouldFlushWhenIdle(){return globalThis.__mihrabFlush??=()=>this.flush(1),!this.hasPendingUpdate}"],
   // الجسر الأصلي يسأل الورشة عن جذور الـwebview صاحب الطلب، والورشة مصدرها الوحيد
   [/(Webview already registered"\);)(this\._webviews\.set\((\w+),(\w+)\))/, `$1(globalThis.__mihrabWebviews??=new Map).set($3,$4),$2`],
+  // مكان المعاينة بالحساب لا بخاصية CSS anchor وحدها (T662)
+  [/(this\._updateClipping\(\w+\?\.clippingContainer\),this\._updateZIndex\(\w+\))\}/, "$1,globalThis.__mihrabOverlay(this)}"],
+  [/(dispose\(\)\{)(this\.root\.remove\(\)\}get root\(\)\{return this\._root\}setAnchorElement)/, "$1globalThis.__mihrabOverlay(this,!0),$2"],
   [/this\._webviews\.delete\((\w+)\)(?=\}\)\)\}onDidClickLink)/, `globalThis.__mihrabWebviews.delete($1),$&`]]);
 // معرف الـwebview عشوائي ولا يعرفه غيره، فيدخل في عنوان كل ملف من المجلد
 edit("out/vs/workbench/api/worker/extensionHostWorkerMain.js", [...resource,
@@ -28,6 +31,8 @@ edit("boot.js", [
 const native = m => globalThis.webkit.messageHandlers.mihrabNative.postMessage(m);
 const info = await native({ op: 'info' });
 const say = t => native({ op: 'log', text: String(t).slice(0, 600) });
+globalThis.__mihrabSay = say;
+${fs.readFileSync(path.join(import.meta.dirname, "web", "overlay-sync.js"), "utf8")}
 say('origin ' + window.origin + ' secure=' + isSecureContext + ' idb=' + !!globalThis.indexedDB);
 for (const k of ['error', 'warn', 'info', 'log']) { const old = console[k].bind(console); console[k] = (...a) => { old(...a); const t = a.map(x => x?.stack ? x.message + ' ' + x.stack : typeof x === 'object' ? JSON.stringify(x) : x).join(' '); if (k === 'error' || /responsive|same-origin iframe/i.test(t)) say('console.' + k + ' ' + t); }; }
 addEventListener('error', e => say('error ' + e.message + ' ' + (e.filename || ''))); addEventListener('unhandledrejection', e => say('rejection ' + (e.reason?.message || e.reason) + ' ' + (e.reason?.stack || '')));
