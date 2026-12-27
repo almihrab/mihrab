@@ -47,7 +47,7 @@ python -m http.server -d site/public      # معاينةٌ على http://localho
 | `data/media.lock.json` | قفلُ فيديو التوثيق: اسمُ كلِّ ملفٍّ في إصدار `docs-media` وبصمتُه وحجمُه وأبعادُه ومدّتُه وهل فيه صوت |
 | `assets/mihrab-docs.css` | الرموزُ والأساسُ وصفحاتُ التوثيق |
 | `assets/mihrab-home.css` | الصفحةُ الأولى، مفصولةٌ كي لا يمسّ تعديلٌ تسويقيّ التوثيقَ |
-| `assets/docs.js` | السمة، والدرج، والبحث، وصفحةُ الاختصارات |
+| `assets/docs.js` | السمة، والقائمة، والبحث، وصفحةُ الاختصارات |
 | `assets/site.js` | تخمينُ نظام الزائر، وجلبُ المانيفست الحيّ |
 | `assets/icon.svg` | أيقونةُ الموقع |
 | `assets/fonts/` | الخطوطُ المورَّدة ورخصتُها ([README](assets/fonts/README.md)) |

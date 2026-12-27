@@ -23,7 +23,7 @@
 	border-radius: 10px; white-space: nowrap;
 }
 .site-header .site-links a:hover { color: var(--text); background: var(--glass-line); text-decoration: none; }
-/* الحاليُّ لا يُعلَّم باللون وحدَه: وزنٌ كسطر التبديل في الدرج، وخلفيّةٌ، وخطٌّ سفليّ. */
+/* الحاليُّ لا يُعلَّم باللون وحدَه: وزنٌ كروابط القائمة، وخلفيّةٌ، وخطٌّ سفليّ. */
 .site-header .site-links a[aria-current="true"] {
 	font-weight: 600; background: var(--glass-line);
 	text-decoration: underline; text-decoration-color: var(--gold); text-underline-offset: 6px; text-decoration-thickness: 2px;
@@ -405,8 +405,8 @@
 	   إخفاء البحث — فوقف أقصرُها عند ‎360.1‎: على الحدّ في ‎360‎، وفائضٌ ‎40‎ في
 	   ‎320‎. فالحكمُ حسابيٌّ لا ذوقيّ.
 
-	   **والتعويضُ شرطٌ لا تحسين**: رابطُ محرابِ المتصفّح صار **أوّلَ عنصرٍ في الدرج
-	   الجانبيّ** — وهو المكانُ الذي يفتحه زائرُ الجوّال حتمًا لأنّه تنقّلُه
+	   **والتعويضُ شرطٌ لا تحسين**: رابطُ محرابِ المتصفّح في أوّل
+	   القائمة — وهو المكانُ الذي يفتحه زائرُ الجوّال حتمًا لأنّه تنقّلُه
 	   الوحيد. ومعه زرُّ الشاشة الأولى (`order:-1`) ورابطُ التذييل. وبدونه
 	   نكون أخفينا عن زائر الجوّال الشيءَ الوحيدَ في هذا الموقع الذي يعمل
 	   على جهازه.
@@ -420,7 +420,7 @@
 	.site-header .site-links a.app-link { display: none; }
 	/* والسمةُ لا تُفقَد: زرُّها ينتقل إلى الدرج (‏`.nav-theme` في `docs.js`)، إلّا ‎404‎ فلا درجَ لها. */
 	.theme-toggle { display: none; }
-	.nav-theme { display: flex; align-items: center; min-height: 44px; width: 100%; margin: 0 0 var(--s3); }
+	.nav-theme { display: flex; align-items: center; min-height: 44px; width: 100%; padding: 10px var(--s3); border: 0; color: var(--text); }
 	/* والفجواتُ أضيق: على ‎320‎ مع تكبير النصّ ‎200%‎ كانت «القائمة» تخرج عن اللوح. */
 	.site-header { gap: var(--s2); padding-inline: var(--s4); }
 	.site-header .header-spacer { display: none; }

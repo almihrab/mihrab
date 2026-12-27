@@ -198,6 +198,39 @@
     "guard": "python tests/docs/check_site.py"
   },
   {
+    "id": "dsn01-menu-current-unseen",
+    "file": "site/assets/docs.js",
+    "old": "if (here) { nav.scrollTop",
+    "new": "if (false) { nav.scrollTop",
+    "expect": "خارجَ ما يُرى من القائمة",
+    "why": "[DSN-01] قارئُ آخرِ صفحةٍ لا يجد موضعَه في القائمة.",
+    "sec": "s38_cap04_sandbox",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py"
+  },
+  {
+    "id": "dsn01-menu-header-inert",
+    "file": "site/assets/docs.js",
+    "old": "'.site-footer, .layout",
+    "new": "'.site-header, .site-footer, .layout",
+    "expect": "لا يُغلقها ما فتحها",
+    "why": "[DSN-01] زرُّ «القائمة» خاملٌ وهي مفتوحة.",
+    "sec": "s56_dsn01_phone_menu",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py"
+  },
+  {
+    "id": "dsn01-menu-never-closes",
+    "file": "site/assets/docs.js",
+    "old": "var open = nav.classList.toggle('open');",
+    "new": "nav.classList.add('open'); var open = true;",
+    "expect": "يفتحها ولا يُغلقها",
+    "why": "[DSN-01] الزرُّ الذي فتح القائمةَ لا يُغلقها، ولا زرَّ غيرُه.",
+    "sec": "s38_cap04_sandbox",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py"
+  },
+  {
     "id": "dsn01-nav-theme-stale",
     "file": "site/assets/docs.js",
     "old": "\t\taddThemeBtn(navTheme);\n",
@@ -1000,6 +1033,50 @@
     "new": "",
     "expect": "زرُّ «القائمة» مخفيٌّ على عرض",
     "why": "[DSN-01] الدرجُ في كلّ صفحةٍ ولا زرَّ يفتحه.",
+    "sec": "s56_dsn01_phone_menu",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py"
+  },
+  {
+    "id": "dsn01-menu-closed-tabbable",
+    "file": "site/assets/mihrab-docs.css",
+    "old": "opacity: 0; visibility: hidden;",
+    "new": "opacity: 0;",
+    "expect": "للقائمة المغلقة",
+    "why": "[DSN-01] روابطُ القائمة المغلقة في ترتيب التبويب.",
+    "sec": "s56_dsn01_phone_menu",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py"
+  },
+  {
+    "id": "dsn01-menu-no-site-links",
+    "file": "site/assets/mihrab-docs.css",
+    "old": "\t.site-nav .menu-site { display: block;",
+    "new": "\t.site-nav .menu-site { display: none;",
+    "expect": "روابطُ الموقع في القائمة",
+    "why": "[DSN-01] لا طريقَ من الهاتف إلى الدليل الآخر ولا إلى محراب المتصفّح.",
+    "sec": "s56_dsn01_phone_menu",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py"
+  },
+  {
+    "id": "dsn01-menu-open-invisible",
+    "file": "site/assets/mihrab-docs.css",
+    "old": ".site-nav.open { opacity: 1; visibility",
+    "new": ".site-nav.open { visibility",
+    "expect": "القائمةُ المفتوحةُ شفّافة",
+    "why": "[DSN-01] تُظلم الصفحةُ ولا تظهر قائمة.",
+    "sec": "s56_dsn01_phone_menu",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py"
+  },
+  {
+    "id": "dsn01-menu-under-scrim",
+    "file": "site/assets/mihrab-docs.css",
+    "old": "background: rgba(0, 0, 0, .5); z-index: 35;",
+    "new": "background: rgba(0, 0, 0, .5); z-index: 45;",
+    "expect": "ترتيبُ الحاجب والقائمة",
+    "why": "[DSN-01] النقرُ على رابطٍ في القائمة يُغلقها.",
     "sec": "s56_dsn01_phone_menu",
     "guardFile": "tests/docs/check_site.py",
     "guard": "python tests/docs/check_site.py"
@@ -3485,9 +3562,9 @@
   {
     "id": "dev-switch-both-user",
     "file": "site/sitegen/templates.py",
-    "old": "% (_sw(\"user\"), _sw(\"dev\"))]",
-    "new": "% (_sw(\"user\"), _sw(\"user\"))]",
-    "expect": "سطرُ التبديل بين الدليلين ناقص",
+    "old": "% (_sw(\"user\"), html.escape(APP), _sw(\"dev\"))]",
+    "new": "% (_sw(\"user\"), html.escape(APP), _sw(\"user\"))]",
+    "expect": "رابطا الدليلين ناقصان",
     "why": "[DEV-01] درجُ الجوّال بلا طريقٍ إلى دليل المساهم.",
     "sec": "s46_dev01_guides",
     "guardFile": "tests/docs/check_site.py",
@@ -3542,7 +3619,7 @@
     "file": "site/sitegen/templates.py",
     "old": "if inside and key == guide",
     "new": "if key == guide",
-    "expect": "سطرُ التبديل بين الدليلين ناقصٌ في درج index.html",
+    "expect": "رابطا الدليلين ناقصان في قائمة index.html",
     "why": "[DEV-01] الصفحةُ الأولى تقول إنّ الزائر في «التوثيق».",
     "sec": "s46_dev01_guides",
     "guardFile": "tests/docs/check_site.py",

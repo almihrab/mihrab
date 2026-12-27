@@ -366,6 +366,13 @@ function themeCases(fx, ctx, src, expect) {
 	btn.offsetWidth = 60;
 	btn._fire('click', {});
 	expect(isOpen(), 'زرُّ «القائمة» لا يفتح الدرج [DSN-01]');
+	btn._fire('click', {});
+	expect(!isOpen() && btn.getAttribute('aria-expanded') === 'false', 'زرُّ «القائمة» يفتحها ولا يُغلقها [DSN-01]');
+	// والصفحةُ الحاليّةُ في آخر القائمة تُرى عند الفتح: أسفلُها عند ‎940‎ واللوحةُ ‎700‎.
+	const here = nav.querySelector('a[aria-current="page"]');
+	Object.assign(nav, { clientHeight: 700, scrollTop: 0 }); Object.assign(here, { offsetTop: 900, offsetHeight: 40 });
+	btn._fire('click', {});
+	expect(isOpen() && nav.scrollTop >= 240, 'الصفحةُ الحاليّةُ خارجَ ما يُرى من القائمة عند فتحها [DSN-01]');
 	p.resize.forEach(f => f({ type: 'resize' }));
 	expect(isOpen(), 'تغيُّرُ الحجم أغلق القائمةَ وزرُّها ظاهر: لوحةُ مفاتيح الهاتف تغيّر الحجم [DSN-01]');
 	btn.offsetWidth = 0;

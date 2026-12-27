@@ -326,7 +326,7 @@ pre:hover .copy-btn, .copy-btn:focus-visible { opacity: 1; }
 }
 /* لونُ النصّ لا الخافت: الزجاجُ يمرّ تحته ما يُمرَّر، وفوق رسمة النافذة الداكنة هبط الخافتُ إلى ‎4.37‎. */
 .nav-toggle { display: none; color: var(--text); }
-.nav-close, .nav-theme { display: none; }
+.nav-theme { display: none; }
 /* الدرجُ في صفحةٍ بلا عمود تنقّل (الأولى والتنزيل والفهرسان) للجوّال وحدَه: مخفيٌّ أصلًا وتُظهره كتلةُ
    ‎900‎. والعكسُ (إخفاؤه فوقها) يترك عرضًا كسريًّا أو متصفّحًا قديمًا تظهر فيه القائمةُ كلُّها فوق المتن. */
 .drawer { display: none; }
@@ -360,14 +360,13 @@ input[type="search"]:focus { border-color: var(--accent); outline: none; }
    متقطّعة كأنّها بخطٍّ آخر. تقليدُ «الحروف الكبيرة المتباعدة» لاتينيٌّ لا يُترجَم؛
    الحجمُ الصغير واللونُ والوزنُ يكفون عنوانًا فرعيًّا. وكذا التذييلُ وعنوانُ
    الفهرس ورؤوسُ الجداول والبطل. يحرسه [AND-06]. */
-/* سطرُ التبديل بين الدليلين في الدرج: يُرى حيث يُخفى رابطاهما من الترويسة (‏‎≤900px‎) وحده. */
-.guide-switch { display: none; margin: 0 0 var(--s4); font-size: 14px; }
-.guide-switch a[aria-current="true"] { color: var(--gold); font-weight: 600; }
+/* روابطُ الموقع في لوحة الهاتف: تُرى حيث تُخفى من الترويسة (‏‎≤900px‎) وحده. */
+.menu-site { display: none; }
 .site-nav h2 {
 	font-size: 15px; line-height: 1.6; color: var(--text-dim);
 	margin: var(--s5) var(--s3) var(--s1); font-weight: 600;
 }
-.guide-switch + h2 { margin-top: 0; }
+.site-nav h2:first-of-type { margin-top: 0; }
 .site-nav ul { list-style: none; padding: 0; margin: 0 0 var(--s4); }
 .site-nav li { margin: 0; }
 .site-nav a {
@@ -716,25 +715,28 @@ input:not(:placeholder-shown) ~ .search-key,
 	.nav-toggle { display: inline-block; }
 	.drawer { display: block; }
 	.header-search { max-width: none; }
-	.guide-switch { display: block; }
-	.guide-switch a { display: inline-block; padding: 10px var(--s2); }
+	.site-nav .menu-site { display: block; margin: 0; }
+	.site-nav .menu-site a[aria-current] { font-weight: 600; text-decoration: underline; text-decoration-color: var(--gold); text-underline-offset: 6px; }
+	.site-nav .menu-site ~ h2 { margin-top: var(--s4); }
+	.site-nav .menu-site ~ h2:first-of-type { margin-top: var(--s2); padding-top: var(--s4); border-top: 1px solid var(--border); }
+	/* ولونُه صريح: بعد اللمس يبقى `:hover`، ولونُه على هذه الخلفيّة ‎4.23‎. */
+	.nav-toggle[aria-expanded="true"] { background: var(--glass-line); color: var(--text); }
+	.nav-toggle { border-color: var(--text-dim); }
 
-	/* الدرجُ ينزلق **من اليمين**: اتّجاهُ الانزلاق يجب أن يطابق ضفّةَ المصدر
-	   وإلّا انكسر النموذجُ الذهنيّ. */
-	/* ⚠️ **والمغلقُ `visibility: hidden` لا منزاحٌ فحسب.** `translateX(100%)` يُخرج
-	   الدرجَ من الشاشة ويُبقيه في ترتيب التبويب: من يضغط Tab بعد «القائمة» على
-	   ‎360‎ يجد بؤرتَه على `.nav-app` عند ‎x=384‎ — رابطٌ لا يراه، ثمّ عشرون
-	   بعده. و`visibility` تُخرجه من التبويب ومن شجرة الوصول معًا، وتؤخَّر
-	   ‎.22s‎ عند الإغلاق كي لا يختفي قبل أن ينزلق. */
+	/* لوحةٌ تحت الترويسة: الزرُّ الذي فتحها يبقى ظاهرًا ويُغلقها.
+	   ⚠️ **والمغلقةُ `visibility: hidden` لا شفّافةٌ فحسب**: وإلّا بقيت روابطُها في ترتيب التبويب، فيقع Tab بعد
+	   «القائمة» على رابطٍ لا يراه أحد. وتؤخَّر عند الإغلاق كي لا تختفي قبل أن تخفت. */
 	.site-nav {
-		position: fixed; inset: 0 0 0 auto; width: min(300px, 84vw);
-		background: var(--bg-alt); border-inline-start: 1px solid var(--border);
-		padding: var(--s5); z-index: 50; max-height: none; overflow-y: auto;
-		transform: translateX(100%); visibility: hidden;
-		transition: transform .22s ease, visibility 0s linear .22s;
+		position: fixed; inset: calc(var(--header-h) + var(--s2)) var(--s3) auto; z-index: 38;
+		max-height: calc(100dvh - var(--header-h) - var(--s5)); overflow-y: auto;
+		background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
+		padding: var(--s2); box-shadow: 0 24px 60px -20px #000A;
+		opacity: 0; visibility: hidden;
+		transition: opacity .15s ease, visibility 0s linear .15s;
 	}
-	.site-nav.open { transform: translateX(0); visibility: visible; transition: transform .22s ease, visibility 0s; }
-	.nav-scrim { position: fixed; inset: 0; background: rgba(0, 0, 0, .5); z-index: 45; }
+	.site-nav.open { opacity: 1; visibility: visible; transition: opacity .15s ease, visibility 0s; }
+	.site-nav a, .nav-theme { font-size: 16px; }
+	.nav-scrim { position: fixed; inset: 0; background: rgba(0, 0, 0, .5); z-index: 35; }
 	.nav-scrim[hidden] { display: none; }
 	/* ⚠️ **والخلفيّةُ كانت تمرّ تحت الدرج.** قِيس بإصبعٍ مركَّب (الجولة ‎13‎، ‎360‎
 	   و‎412‎ و‎768‎): تمريرةٌ على الحاجب تحرّك الصفحةَ ‎285–412‎ بكسلًا والدرجُ
@@ -743,14 +745,9 @@ input:not(:placeholder-shown) ~ .search-key,
 	   (العجلةُ والفأرة — قِيست ‎300‎ على الحاجب)، و`touch-action: none` على
 	   الحاجب (الإصبع)، و`overscroll-behavior: contain` على الدرج (تسلسلُ آخرِه). */
 	html.nav-open { overflow: hidden; }
+	html.nav-open .site-header { background: none; }
 	.nav-scrim { touch-action: none; }
 	.site-nav { overscroll-behavior: contain; }
-	/* ⚠️ **وزرُّ «القائمة» يقع تحت الدرج على الهاتف** (‏x ‎130–187‎ على ‎360‎ والدرجُ
-	   من ‎60‎؛ ‎182–239‎ على ‎412‎ والدرجُ من ‎112‎ — قِيس بـ`elementFromPoint`)،
-	   فالزرُّ الذي فتحه لا يُغلقه، ولا Escape على هاتف، ويبقى شريطُ حاجبٍ ‎60‎
-	   بكسلًا لا يعرف الزائرُ أنّه زرّ. فـ`docs.js` يحقن زرَّ إغلاقٍ أوّلَ الدرج
-	   (الدرجُ نفسُه لا يعمل بلا سكربت)، وهو مخفيٌّ حيث الدرجُ عمودٌ ثابت. */
-	.nav-close { display: flex; margin: 0 0 var(--s3); min-height: 44px; align-items: center; gap: var(--s2); width: 100%; justify-content: flex-start; }
 	.content { max-width: none; }
 	body { font-size: 16px; }
 	h1 { font-size: 33px; }
@@ -759,10 +756,7 @@ input:not(:placeholder-shown) ~ .search-key,
 	.shelves { gap: var(--s6); }
 	h2 { font-size: 22px; }
 }
-/* ⚠️ **و`.site-nav.open` معها، وإلّا لم تسرِ إلّا على الإغلاق.** `.site-nav.open`
-   تزن (0,2,0) وتعلن `transition` خاصّتَها، فكانت تغلب `.site-nav` (0,1,0) هنا:
-   قِيس على ‎360‎ مع `reduce`: الفتحُ ينزلق ‎240ms‎ (‏x: 360→253→134→60) والإغلاقُ
-   وحدَه فوريّ — نصفُ الحركة التي طلب المستخدمُ إيقافَها. */
+/* ‏`.site-nav.open` معها: وزنُها أعلى وتعلن `transition` خاصّتَها، فبلاها يبقى الفتحُ وحدَه متحرّكًا. */
 @media (prefers-reduced-motion: reduce) { .site-nav, .site-nav.open { transition: none; } }
 
 /* ════════════════════════════════════════════════════════════════════════

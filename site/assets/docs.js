@@ -129,23 +129,14 @@
 	var nav = document.querySelector('.site-nav');
 	var navBtn = document.getElementById('nav-toggle');
 	var scrim = document.querySelector('.nav-scrim');
-	/* ⚠️ **زرُّ إغلاقٍ داخل الدرج، وقفلُ الخلفيّة.** على الهاتف يقع «القائمة» تحت
-	   الدرج المفتوح (قِيس: ‎360‎ و‎412‎) فلا يُغلقه، ولا Escape هناك، ويبقى شريطُ
-	   حاجبٍ ‎60‎ بكسلًا. والصفحةُ كانت تمرّ تحت الدرج بالإصبع (‏285–412 بكسلًا)
-	   فيفقد الزائرُ موضعَه عند الإغلاق. `html.nav-open` يقفلها مع CSS. */
-	var navClose = null;
+	/* القائمةُ لوحةٌ تحت الترويسة، فالزرُّ الذي يفتحها ظاهرٌ يُغلقها. و`html.nav-open` يقفل الصفحةَ خلفها مع CSS:
+	   كانت تمرّ تحتها بالإصبع (‏285–412 بكسلًا) فيفقد الزائرُ موضعَه عند الإغلاق. */
 	if (nav && navBtn) {
-		navClose = document.createElement('button');
-		navClose.type = 'button';
-		navClose.className = 'icon-btn nav-close';
-		navClose.setAttribute('aria-label', 'إغلاق القائمة');
-		navClose.textContent = '✕ إغلاق';
-		nav.insertBefore(navClose, nav.firstChild);
-		navClose.addEventListener('click', function () { closeNav(); });
 		var navTheme = document.createElement('button');
 		navTheme.type = 'button';
 		navTheme.className = 'icon-btn nav-theme';
-		nav.insertBefore(navTheme, navClose.nextSibling);
+		var menuSite = nav.querySelector('.menu-site');
+		nav.insertBefore(navTheme, menuSite ? menuSite.nextSibling : nav.firstChild);
 		addThemeBtn(navTheme);
 	}
 	/* ⚠️ **وما خلف الدرج خاملٌ (`inert`) ما دام مفتوحًا.** قِيس (الجولة ‎14‎، ‎360‎
@@ -154,7 +145,7 @@
 	   لا تُرى. الحاجبُ خارج القائمة فيبقى قابلًا للنقر. */
 	function setInert(on) {
 		Array.prototype.forEach.call(
-			document.querySelectorAll('.site-header, .site-footer, .layout > :not(.site-nav), .drawer ~ main'),
+			document.querySelectorAll('.site-footer, .layout > :not(.site-nav), .drawer ~ main'),
 			function (el) { el.inert = on; });
 	}
 	function closeNav() {
@@ -164,9 +155,8 @@
 		setInert(false);
 		if (scrim) { scrim.hidden = true; }
 		if (navBtn) { navBtn.setAttribute('aria-expanded', 'false'); }
-		/* البؤرةُ تعود إلى الزرّ الذي فتح الدرج. كانت تبقى على الرابط داخل درجٍ
-		   انزلق خارجَ الشاشة (قِيس على ‎360‎: `Escape` والبؤرةُ على `.nav-app`
-		   عند ‎x=384‎ من ‎360‎) — فالتبويبةُ التالية تمضي في قائمةٍ لا يراها أحد. */
+		/* البؤرةُ تعود إلى الزرّ الذي فتح القائمة: على رابطٍ فيها بعد أن اختفت، تمضي التبويبةُ
+		   التالية في قائمةٍ لا يراها أحد. */
 		if (navBtn && nav.contains(document.activeElement)) { navBtn.focus(); }
 	}
 	if (navBtn && nav) {
@@ -176,9 +166,9 @@
 			if (scrim) { scrim.hidden = !open; }
 			navBtn.setAttribute('aria-expanded', String(open));
 			setInert(open);
-			/* البؤرةُ إلى زرّ الإغلاق: الفاتحُ صار تحت الدرج، ولوحيٌّ بلوحةِ مفاتيحَ
-			   يبدأ التبويبَ من داخل ما فُتح لا من خلفه. */
-			if (open && navClose) { navClose.focus(); }
+			/* والصفحةُ الحاليّةُ تُرى عند الفتح وإن كانت في آخر القائمة، والبؤرةُ تبقى على الزرّ. */
+			var here = open && nav.querySelector('a[aria-current="page"]');
+			if (here) { nav.scrollTop = Math.max(0, here.offsetTop + 2 * here.offsetHeight - nav.clientHeight); }
 		});
 	}
 	if (scrim) { scrim.addEventListener('click', closeNav); }
