@@ -57,6 +57,7 @@ no("rename over own parent") { try g.rename(P + "مجلد/ب.txt", to: P + "مج
 ok("parent intact") { get(root + "/مجلد/ب.txt") == "اثنان" }
 ok("rename over folder") { try g.mkdir(P + "ج"); try g.write(P + "ج/١", Data("١".utf8)); try g.mkdir(P + "د"); try g.write(P + "د/٢", Data()); try g.rename(P + "ج", to: P + "د", overwrite: true); return get(root + "/د/١") == "١" && !fm.fileExists(atPath: root + "/د/٢") }
 ok("delete link, not target") { try g.delete(P + "للخارج", recursive: true); return get(out + "/سر.txt") == "سر" && PathGuard.info(root + "/للخارج") == nil }
+ok("rename over folder leaves nothing beside") { try !fm.contentsOfDirectory(atPath: root).contains { $0 == "ج" || $0.hasPrefix(".mihrab-tmp-") } }
 ok("rename file over folder") { try g.write(P + "ملف", Data("م".utf8)); try g.mkdir(P + "هـ"); try g.write(P + "هـ/٣", Data()); try g.rename(P + "ملف", to: P + "هـ", overwrite: true); return get(root + "/هـ") == "م" && PathGuard.info(root + "/ملف") == nil }
 // للقراءة فقط
 no("write over read-only file") { put(root + "/ثابت", "ث"); chmod(root + "/ثابت", 0o444); try g.write(P + "ثابت", Data("x".utf8)) }
@@ -64,13 +65,27 @@ ok("read-only file intact and known") { try get(root + "/ثابت") == "ث" && g
 // بقايا حفظ انقطع
 func leftover(_ n: String, days: Double, dir: Bool = false) { let p = root + "/" + n; if dir { try! fm.createDirectory(atPath: p, withIntermediateDirectories: true) } else { put(p, "ب") }; try! fm.setAttributes([.modificationDate: Date(timeIntervalSinceNow: -days * 86400)], ofItemAtPath: p) }
 let T1 = ".mihrab-tmp-" + UUID().uuidString, T2 = ".mihrab-tmp-" + UUID().uuidString, T3 = ".mihrab-tmp-" + UUID().uuidString, T4 = ".mihrab-tmp-ملاحظات"
-leftover(T1, days: 2); leftover(T2, days: 0.5); leftover(T3, days: 2, dir: true); leftover(T4, days: 2)
+// تاريخ التعديل قديم والملف وصل الآن: ليس بقية قديمة. ثم نقصر اليوم إلى ثانية وننتظر
+leftover(T1, days: 2); leftover(T3, days: 2, dir: true); put(root + "/" + T3 + "/داخل", "ق"); leftover(T4, days: 2)
+_ = try g.list("/مشروع"); ok("fresh leftover kept") { PathGuard.info(root + "/" + T1) != nil && PathGuard.info(root + "/" + T3) != nil }
+PathGuard.day = 1; sleep(3); leftover(T2, days: 2)
 let shown = try g.list("/مشروع").map(\.name)
-ok("old leftover removed") { PathGuard.info(root + "/" + T1) == nil }
-ok("fresh leftover kept") { PathGuard.info(root + "/" + T2) != nil }
-ok("folder with that name kept") { PathGuard.info(root + "/" + T3) != nil }
+PathGuard.day = 86400
+ok("old leftover removed") { PathGuard.info(root + "/" + T1) == nil && PathGuard.info(root + "/" + T3) == nil }
+ok("the newer one kept") { PathGuard.info(root + "/" + T2) != nil }
 ok("file of the user kept and shown") { PathGuard.info(root + "/" + T4) != nil && shown.contains(T4) }
 ok("leftovers hidden") { !shown.contains(T1) && !shown.contains(T2) }
+// ملف يمسكه تطبيق آخر: لا ننتظر بلا نهاية، ولا تقع الكتابة بعد أن قلنا إنها لم تقع
+do {
+    let u = URL(fileURLWithPath: root + "/مشغول"); put(u.path, "أصل"); let held = DispatchSemaphore(value: 0), free = DispatchSemaphore(value: 0)
+    DispatchQueue.global().async { NSFileCoordinator().coordinate(writingItemAt: u, options: [], error: nil) { _ in held.signal(); free.wait() } }
+    held.wait(); DispatchQueue.global().asyncAfter(deadline: .now() + 8) { free.signal() }; let t = Date()
+    no("busy file", "Unavailable: no answer") { _ = try coordinated(u, write: [], limit: 1) { put(u.path, "متأخر"); return true } }
+    ok("busy file: given up in time") { -t.timeIntervalSinceNow < 4 }
+    sleep(8); ok("busy file: no late write") { get(u.path) == "أصل" }
+    ok("free file: work done") { try coordinated(u, write: [], limit: 5) { put(u.path, "جديد"); return true } as? Bool == true && get(u.path) == "جديد" }
+    no("work refused: its own reason") { _ = try coordinated(u, write: nil, limit: 5) { throw BridgeError(code: "NoPermissions") } }
+}
 // انتظار محدود
 ok("answer in time") { within(5) { 7 } == 7 }
 ok("no answer: goes on, and the late answer is let go") {

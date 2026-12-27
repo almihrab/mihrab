@@ -20,7 +20,15 @@ final class FileBridge: NSObject, WKScriptMessageHandlerWithReply, UIDocumentPic
         get { store.data(forKey: "folders").flatMap { try? JSONDecoder().decode([Known].self, from: $0) } ?? [] }
         set { store.set(try? JSONEncoder().encode(newValue), forKey: "folders") }
     }
-    private static func locate(_ k: Known) -> URL? { var stale = false; return try? URL(resolvingBookmarkData: k.bookmark, bookmarkDataIsStale: &stale) }
+    /// موضع مجلد معروف. الإذن نأخذه ونتركه هنا، ولا نترك للنظام أن يبدأه من نفسه فيتراكم.
+    private static func place(_ k: Known) -> String? {
+        var stale = false; guard let u = try? URL(resolvingBookmarkData: k.bookmark, options: .withoutImplicitStartAccessing, bookmarkDataIsStale: &stale) else { return nil }
+        let ok = u.startAccessingSecurityScopedResource(); defer { if ok { u.stopAccessingSecurityScopedResource() } }
+        return try? PathGuard.real(u.path)
+    }
+    /// يقرأ القائمة ويكتبها معًا: خيطان لا يمحو أحدهما ما كتبه الآخر.
+    private let listLock = NSLock()
+    private func remember(_ id: String, _ mark: Data) { listLock.withLock { var all = known; if let i = all.firstIndex(where: { $0.id == id }) { all[i].bookmark = mark } else { all.append(Known(id: id, bookmark: mark)) }; known = all } }
 
     /// صفحة جديدة بدأت: يفتح المجلد المختار، ويترك إذن السابق.
     private func activate() {
@@ -43,7 +51,7 @@ final class FileBridge: NSObject, WKScriptMessageHandlerWithReply, UIDocumentPic
                 miss = got.miss
                 if let g = got.guarded {
                     next = g; source = "bookmark scoped=\(got.ok) readable=true"; if got.ok { scoped = got.url }
-                    if let mark = got.renewed { var all = known; if let i = all.firstIndex(where: { $0.id == id }) { all[i].bookmark = mark; known = all }; Log.line("bookmark renewed") }
+                    if let mark = got.renewed { remember(id, mark); Log.line("bookmark renewed") }
                 }
             } else { Log.line("bookmark: no answer in 10 s") }
             count(refused: next == nil ? miss == .refused && processRefused() : Self.fake("refuseall"))
@@ -65,7 +73,7 @@ final class FileBridge: NSObject, WKScriptMessageHandlerWithReply, UIDocumentPic
                 var stale = false
                 if fake("refuse") { throw NSError(domain: NSCocoaErrorDomain, code: NSFileReadNoPermissionError) }
                 if fake("busy"), !again { throw NSError(domain: NSCocoaErrorDomain, code: 4101) }
-                let u = try URL(resolvingBookmarkData: k.bookmark, bookmarkDataIsStale: &stale), ok = u.startAccessingSecurityScopedResource()
+                let u = try URL(resolvingBookmarkData: k.bookmark, options: .withoutImplicitStartAccessing, bookmarkDataIsStale: &stale), ok = u.startAccessingSecurityScopedResource()
                 do { r.guarded = try PathGuard(id: k.id, folder: u.path) } catch { if ok { u.stopAccessingSecurityScopedResource() }; throw error }
                 r.url = u; r.ok = ok; if stale { r.renewed = try? u.bookmarkData() }
                 return r
@@ -171,31 +179,25 @@ final class FileBridge: NSObject, WKScriptMessageHandlerWithReply, UIDocumentPic
     private func run(_ op: String, _ a: [String: Any]) throws -> Any {
         guard let g = folder, a["folder"] as? String == g.id else { throw BridgeError(code: "FileNotFound") }
         guard let path = a["path"] as? String else { throw BridgeError(code: "Unavailable") }
-        if op == "write", path.hasSuffix("/طويل.txt"), Self.fake("stall") { Log.line("stall: saving"); Thread.sleep(forTimeInterval: 45) }
         let write = !["stat", "list", "read"].contains(op), own = ["delete", "rename"].contains(op)
         let url = URL(fileURLWithPath: try own ? g.entry(path) : g.target(path))
-        let c = NSFileCoordinator(); var ce: NSError?; var result: Result<Any, Error> = .failure(BridgeError(code: "Unavailable"))
-        // العملية تحل المسار مرة أخرى داخل التنسيق، فلا تعتمد على فحص سابق
-        let body: (URL) -> Void = { _ in
-            result = Result {
-                switch op {
-                case "stat": let s = try g.attributes(path); return ["dir": s.dir, "link": s.link, "size": s.size, "mtime": s.mtime, "ctime": s.ctime, "readonly": s.readonly]
-                case "list": return try g.list(path).map { [$0.name, $0.dir, $0.link] as [Any] }
-                case "read": return try g.read(path).base64EncodedString()
-                case "write":
-                    guard let d = Data(base64Encoded: a["data"] as? String ?? "") else { throw BridgeError(code: "Unavailable") }
-                    try g.write(path, d); return true
-                case "mkdir": try g.mkdir(path); return true
-                case "delete": try g.delete(path, recursive: a["recursive"] as? Bool ?? false); return true
-                case "rename": try g.rename(path, to: a["to"] as? String ?? "", overwrite: a["overwrite"] as? Bool ?? false); return true
-                default: throw BridgeError(code: "Unavailable")
-                }
+        // العملية تحل المسار مرة أخرى داخل التنسيق، فلا تعتمد على فحص سابق. ولها دقيقة: ملف سحابي معلق لا يوقف كل ما بعده
+        let how: NSFileCoordinator.WritingOptions? = !write ? nil : op == "delete" ? .forDeleting : op == "rename" ? .forMoving : []
+        return try coordinated(url, write: how, limit: 60) {
+            switch op {
+            case "stat": let s = try g.attributes(path); return ["dir": s.dir, "link": s.link, "size": s.size, "mtime": s.mtime, "ctime": s.ctime, "readonly": s.readonly]
+            case "list": return try g.list(path).map { [$0.name, $0.dir, $0.link] as [Any] }
+            case "read": return try g.read(path).base64EncodedString()
+            case "write":
+                if path.hasSuffix("/طويل.txt"), Self.fake("stall") { Log.line("stall: saving"); Thread.sleep(forTimeInterval: 45) }
+                guard let d = Data(base64Encoded: a["data"] as? String ?? "") else { throw BridgeError(code: "Unavailable") }
+                try g.write(path, d); return true
+            case "mkdir": try g.mkdir(path); return true
+            case "delete": try g.delete(path, recursive: a["recursive"] as? Bool ?? false); return true
+            case "rename": try g.rename(path, to: a["to"] as? String ?? "", overwrite: a["overwrite"] as? Bool ?? false); return true
+            default: throw BridgeError(code: "Unavailable")
             }
         }
-        if write { c.coordinate(writingItemAt: url, options: op == "delete" ? .forDeleting : op == "rename" ? .forMoving : [], error: &ce, byAccessor: body) }
-        else { c.coordinate(readingItemAt: url, options: [], error: &ce, byAccessor: body) }
-        if let ce { throw ce }
-        return try result.get()
     }
 
     private var top: UIViewController? { var t = presenter; while let next = t?.presentedViewController, !next.isBeingDismissed { t = next }; return t }
@@ -253,19 +255,21 @@ final class FileBridge: NSObject, WKScriptMessageHandlerWithReply, UIDocumentPic
         // الجواب في الطريق: طلب جديد لا يأخذ مكانه
         picking?.shown = false; picking?.asked = Date()
         let u = urls[0], ok = u.startAccessingSecurityScopedResource()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 20) { [self] in
+            if picking?.picker === c { Log.line("picked folder: no answer in 20 s"); finish(c, NSNull()); tellNotOpened(.other, u.lastPathComponent) }
+        }
         // ليس على الخيط الرئيسي: مجلد سحابي قد يتأخر، والشاشة لا تتجمد
         DispatchQueue.global(qos: .userInitiated).async { [self] in
             defer { if ok { u.stopAccessingSecurityScopedResource() } }
             do {
-                let real = try PathGuard.real(u.path), mark = try u.bookmarkData(); var all = known
+                let real = try PathGuard.real(u.path), mark = try u.bookmarkData(), all = known
                 // المجلد نفسه يعود بمعرفه السابق. ومجلد معروف لا يجيب لا يؤخر الاختيار: أسوأ ما يقع أن يأخذ المجلد معرفًا جديدًا
-                let old = all, i: Int? = within(3) { old.firstIndex { Self.locate($0).flatMap { try? PathGuard.real($0.path) } == real } } ?? nil
+                let i: Int? = within(3) { all.firstIndex { Self.place($0) == real } } ?? nil
                 let id = i.map { all[$0].id } ?? String(UUID().uuidString.lowercased().filter { $0 != "-" }.prefix(16))
-                if let i { all[i].bookmark = mark } else { all.append(Known(id: id, bookmark: mark)) }
-                let save = all, name = (real as NSString).lastPathComponent
+                let name = (real as NSString).lastPathComponent
                 DispatchQueue.main.async { [self] in
                     guard picking?.picker === c else { Log.line("late picker answer ignored"); return }
-                    known = save; store.set(id, forKey: "current")
+                    remember(id, mark); store.set(id, forKey: "current")
                     Log.line("picked \(u.lastPathComponent) id=\(id) scoped=\(ok) outside=\(!u.path.hasPrefix(NSHomeDirectory()))")
                     finish(c, ["id": id, "name": name])
                 }

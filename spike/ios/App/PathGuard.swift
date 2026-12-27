@@ -29,6 +29,19 @@ func within<T>(_ seconds: Double, late: @escaping (T) -> Void = { _ in }, _ work
     return b.lock.withLock { () -> T? in b.over = b.value == nil; return b.value }
 }
 
+/// عملية بتنسيق النظام مع التطبيقات الأخرى وخدمات السحابة. إن لم يأت الدور في المهلة ألغينا الانتظار، ولا تبدأ العملية بعدها،
+/// فلا يقع حفظ قديم فوق حفظ أحدث. وما بدأ منها يكمل.
+func coordinated(_ url: URL, write: NSFileCoordinator.WritingOptions?, limit: Double, _ work: @escaping () throws -> Any) throws -> Any {
+    let c = NSFileCoordinator(); var ce: NSError?, result: Result<Any, Error>?
+    let stop = DispatchWorkItem { c.cancel() }
+    DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + limit, execute: stop); defer { stop.cancel() }
+    let body: (URL) -> Void = { _ in result = Result(catching: work) }
+    if let write { c.coordinate(writingItemAt: url, options: write, error: &ce, byAccessor: body) } else { c.coordinate(readingItemAt: url, options: [], error: &ce, byAccessor: body) }
+    if let result { return try result.get() }
+    if let ce, !(ce.domain == NSCocoaErrorDomain && ce.code == NSUserCancelledError) { throw ce }
+    throw BridgeError(code: "Unavailable: no answer")
+}
+
 struct PathGuard {
     let id: String, name: String, base: String
     init(id: String, folder: String) throws { self.id = id; base = try Self.real(folder); name = String(base[base.index(after: base.lastIndex(of: "/")!)...]) }
@@ -89,12 +102,12 @@ struct PathGuard {
     func list(_ path: String) throws -> [(name: String, dir: Bool, link: Bool)] {
         let d = try target(path)
         guard let h = opendir(d) else { throw BridgeError.posix() }
-        defer { closedir(h) }
-        var out: [(name: String, dir: Bool, link: Bool)] = []
+        var out: [(name: String, dir: Bool, link: Bool)] = [], left: [String] = []
+        defer { closedir(h); left.forEach { Self.sweep(d + "/" + $0) } } // بعد السرد: الحذف في وسطه قد يخفي أسماء أخرى
         while let e = readdir(h) {
             let n = withUnsafePointer(to: &e.pointee.d_name) { $0.withMemoryRebound(to: CChar.self, capacity: Int(e.pointee.d_namlen) + 1) { String(cString: $0) } }
             if n == "." || n == ".." { continue }
-            if Self.ours(n) { Self.sweep(n, in: dirfd(h)); continue }
+            if Self.ours(n) { left.append(n); continue }
             guard let s = Self.info(d + "/" + n) else { continue }
             let link = Self.kind(s) == S_IFLNK
             let to = link ? (try? target(path + "/" + n)).flatMap(Self.info) : s
@@ -147,17 +160,19 @@ struct PathGuard {
         guard overwrite else { throw BridgeError(code: "FileExists") }
         guard !Self.under(a, b), !Self.under(b, a) else { throw BridgeError(code: "NoPermissions") }
         if Self.kind(sa) != S_IFDIR, Self.kind(sb) != S_IFDIR { return try move(a, b) }
-        // مجلد مكان مجلد: يتبادلان الاسم في خطوة واحدة، ثم يُحذف القديم. فلو أُغلق التطبيق في الوسط لم يضع أي منهما
+        // مجلد مكان مجلد: يتبادلان الاسم في خطوة واحدة، فلو أُغلق التطبيق في الوسط لم يضع أي منهما
         guard renamex_np(a, b, UInt32(RENAME_SWAP)) == 0 else { throw BridgeError.posix() }
-        try FileManager.default.removeItem(atPath: a)
+        // القديم صار باسم المصدر. نبعده باسم جانبي ثم نحذفه: لو بقي باسم المصدر لأعادته محاولة ثانية وحذفت الجديد
+        let old = Self.aside(a); try move(a, old); try? FileManager.default.removeItem(atPath: old)
     }
     private static let mark = ".mihrab-tmp-"
     private static func aside(_ p: String) -> String { String(p[...p.lastIndex(of: "/")!]) + mark + UUID().uuidString }
     static func ours(_ name: String) -> Bool { name.hasPrefix(mark) && UUID(uuidString: String(name.dropFirst(mark.count))) != nil }
-    /// حفظ انقطع في وسطه يترك ملفًا جانبيًا، والملف الأصلي كامل. نحذف ما مضى عليه يوم: الأحدث قد يكون حفظًا جاريًا من جهاز آخر في مجلد سحابي.
-    private static func sweep(_ name: String, in dir: Int32) {
-        var s = stat()
-        guard fstatat(dir, name, &s, AT_SYMLINK_NOFOLLOW) == 0, kind(s) == S_IFREG, time(nil) - s.st_mtimespec.tv_sec > 86400 else { return }
-        unlinkat(dir, name, 0)
+    /// حفظ انقطع في وسطه يترك ملفًا جانبيًا، والملف الأصلي كامل. واستبدال انقطع يترك مجلدًا قديمًا طلب المستخدم استبداله. نحذف ما مضى عليه يوم: الأحدث قد يكون حفظًا جاريًا من جهاز آخر في مجلد سحابي.
+    private static func sweep(_ p: String) {
+        guard let s = info(p), time(nil) - s.st_ctimespec.tv_sec > day else { return }
+        try? FileManager.default.removeItem(atPath: p)
     }
+    /// العمر من آخر تغيير للاسم أو المحتوى (ctime)، لا من تاريخ يحمله الملف معه. متغير لتختبره GuardTests.
+    static var day = 86400
 }
