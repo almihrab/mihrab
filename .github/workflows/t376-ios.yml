@@ -1,7 +1,7 @@
 name: spike T376 iOS
-on: { push: { branches: ['spike/t376-ios'] } }
+on: { push: { branches: ['spike/t376-overlay'] } }
 permissions: { contents: read }
-concurrency: { group: t376-ios, cancel-in-progress: true }
+concurrency: { group: t376-overlay, cancel-in-progress: true }
 jobs:
   sim:
     strategy: { fail-fast: false, matrix: { os: [macos-26, macos-15] } }
