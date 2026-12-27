@@ -9,10 +9,10 @@ FOLDER = ["links in place", "create, edit and save in editor", "new folder, rena
     "workbench storage hidden from extensions", "bridge object in worker", "test port answers stage only", "webview limited to its roots", "webview with whole folder allowed", "webview with no roots",
     "worker cannot fetch folder addresses", "open untitled text", "markdown preview opened", "preview moves with the editor", "extensions active"]
 NEED = {"set": ["write setting"], "get": ["setting kept"], "idle": ["extensions active"], "files": FOLDER, "picker": ["read host file"] + FOLDER,
-    "again": ["folder kept after kill", "file content kept", "preview tab restored", "unsaved text restored"], "typing": ["arabic soft keyboard"], "wide": ["keyboard in landscape", "page not zoomed by a small field"], "blocked1": ["open folder ends without a folder"], "blocked2": ["open folder ends without a folder"], "blocked3": ["open folder ends without a folder"], "refused": ["open folder ends without a folder"], "stall": ["save survives the background"], "links": ["a link opens in the browser", "a file can be downloaded"], "hang": ["folder works after the late answer"], "store": ["install from Open VSX"]}
+    "again": ["folder kept after kill", "file content kept", "preview tab restored", "unsaved text restored"], "typing": ["arabic soft keyboard"], "wide": ["keyboard in landscape", "page not zoomed by a small field"], "blocked1": ["open folder ends without a folder"], "blocked2": ["open folder ends without a folder"], "blocked3": ["open folder ends without a folder"], "refused": ["open folder ends without a folder"], "stall": ["save survives the background"], "cut2": ["unsaved edit restored after the app was closed"], "links": ["a link opens in the browser", "a file can be downloaded"], "hang": ["folder works after the late answer"], "store": ["install from Open VSX"]}
 if device: NEED = {k: NEED[k] for k in ("set", "get", "idle", "files")}  # على الجهاز: اختيار المجلد باليد، والباقي آلي
 SHOWN = ("files",) if device else ("files", "picker", "again"); INNER = ("files",) if device else ("files", "picker"); COLD = 30 if device else 5
-HOST = ["files: outside untouched", "files: bytes on disk", "picker: ui test", "picker: outside untouched", "picker: bytes on disk", "typing: ui test", "app: no crash"]
+HOST = ["files: outside untouched", "files: bytes on disk", "picker: ui test", "picker: outside untouched", "picker: bytes on disk", "typing: ui test", "cut: old file whole", "app: no crash"]
 bad, warn = [], []
 # خدمة آبل قد ترفض عملية كاملة بعد تثبيت جديد (257)، وXcode يثبت التطبيق قبل كل اختبار. مسموح في موضعين فقط: reopen1 وreopen2 مع رسالتها،
 # بشرط أن تفتح التي تليها، والمنتقي قبل أول اختيار. وفي أي مرحلة أخرى الرمز 257 فشل
@@ -65,6 +65,11 @@ for s in {st for st, _, _ in lines}:
         if got or any(t.startswith(("picked", "late picker answer")) for t in first): bad.append(f"repick: the first launch was repeated for another reason, missing {got}")
         print("NOTE repick: no answer reached the app from the picker, the app said so, and it was opened again"); n -= k
     if n != 1: bad.append(f"{s}: {n} launches in the log")
+# بلا اسم مرحلة: عاد run.sh إلى التطبيق فوجده مغلقًا، ففتحه النظام من جديد
+if any(st == "" and t.startswith("start iOS") for st, _, t in lines): bad.append("stall: iOS closed the app in the background")
+if not device and not order("cut", "cut: edited", "stall: saving", "state saved") or said("cut", "stall: written"): bad.append("cut: the app must be closed in the middle of a save, after its state was saved")
+for st, ms, t in lines:
+    if t.startswith("background time over late"): print(f"NOTE {st}: the system's own notice came before ours at {ms} ms")
 has = lambda s, w: any(st == s and w in t for st, _, t in lines)
 if not device:
     if not (said("gone", "folder alert shown kind=gone name=مشروع-خارجي") and said("gone", "WORKBENCH") and has("gone", "source=bookmark failed")): bad.append("gone: a folder that is gone needs its message, no open folder, and a window behind it")

@@ -182,7 +182,7 @@ final class FileBridge: NSObject, WKScriptMessageHandlerWithReply, UIDocumentPic
             guard let d = (a["data"] as? String).flatMap({ Data(base64Encoded: $0) }), let top, picking == nil else { reply(nil, "Unavailable"); return }
             let e = Export(); if let why = e.show(d, (a["name"] as? String ?? "") as NSString, on: top, { [weak self] in self?.export = nil }) { reply(nil, why) } else { export = e; reply(true, nil) }
         default:
-            let end = keepAlive(op)
+            let end = Background.keep(op)
             queue.async { [self] in
                 let r = Result { try run(op, a) }
                 DispatchQueue.main.async {
@@ -217,7 +217,7 @@ final class FileBridge: NSObject, WKScriptMessageHandlerWithReply, UIDocumentPic
             case "list": return try g.list(path).map { [$0.name, $0.dir, $0.link] as [Any] }
             case "read": return try g.read(path).base64EncodedString()
             case "write":
-                if path.hasSuffix("/طويل.txt"), Self.fake("stall") { Log.line("stall: saving"); Thread.sleep(forTimeInterval: 90) }
+                if path.hasSuffix("/طويل.txt") || path.hasSuffix("/قطع.txt"), Self.fake("stall") { Log.line("stall: saving"); Thread.sleep(forTimeInterval: 90) }
                 guard let d = Data(base64Encoded: a["data"] as? String ?? "") else { throw BridgeError(code: "Unavailable") }
                 try g.write(path, d); if Self.fake("stall") { Log.line("stall: written") }; return true
             case "mkdir": try g.mkdir(path); return true

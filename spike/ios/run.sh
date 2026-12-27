@@ -50,6 +50,10 @@ start refused -refuse YES; wait_for "\[refused\] .*DONE" 90; sleep 2; shot refus
 # حفظ أطول مما يسمح به النظام في الخلفية: التطبيق ينهي مهمته بنفسه، ولا يُغلق، ويكمل الحفظ حين يعود
 start stall -stall YES; wait_for "\[stall\] .*stall: saving" 90; sleep 2; xcrun simctl launch "$D" com.apple.Preferences >/dev/null; wait_for "\[stall\] .*background time over: write" 90; sleep 15
 xcrun simctl launch "$D" $ID >/dev/null; wait_for "\[stall\] .*DONE" 150; shot stall
+# النظام قد يغلق التطبيق في أي وقت وهو في الخلفية. نغلقه نحن وسط حفظ: لا يضيع القديم ولا التعديل
+printf 'قديم' > "$EXT/قطع.txt"; start cut -stall YES; wait_for "\[cut\] .*stall: saving" 90; sleep 4; xcrun simctl launch "$D" com.apple.Preferences >/dev/null; wait_for "\[cut\] .*state saved" 30; sleep 1; xcrun simctl terminate "$D" $ID
+[ "$(cat "$EXT/قطع.txt")" = قديم ] && echo "PASS cut: old file whole" >> "$OUT/host.txt" || echo "FAIL cut: old file whole: $(cat "$EXT/قطع.txt")" | tee -a "$OUT/host.txt"
+start cut2; wait_for "\[cut2\] .*DONE" 90; shot cut2
 start store; wait_for "\[store\] .*DONE" 60; shot store
 # المجلد المحفوظ حُذف من خارج التطبيق: رسالة، لا نافذة فارغة
 rm -rf "$EXT"; start gone; wait_for "\[gone\] .*folder alert shown" 60; wait_for "\[gone\] .*WORKBENCH" 60; sleep 3; shot gone

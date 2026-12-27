@@ -24,13 +24,32 @@ enum Log {
     }
 }
 
-/// يبقى التطبيق حيًا حتى تنتهي العملية ولو انتقل إلى الخلفية. وإن انتهت المدة قبلها أنهينا المهمة، وإلا أغلق النظام التطبيق.
-/// والعملية نفسها لا تُلغى: تتوقف مع التطبيق وتكمل حين يعود. يُستدعى هو وما يعيده على الخيط الرئيسي.
-@MainActor func keepAlive(_ name: String) -> () -> Void {
-    let app = UIApplication.shared; var id = UIBackgroundTaskIdentifier.invalid
-    let end = { if id != .invalid { app.endBackgroundTask(id); id = .invalid } }
-    id = app.beginBackgroundTask(withName: name) { end(); Log.line("background time over: \(name)") }
-    return end
+/// يبقى التطبيق حيًا حتى تنتهي العملية ولو انتقل إلى الخلفية. والعملية نفسها لا تُلغى: تتوقف مع التطبيق وتكمل حين يعود.
+/// النظام ينبه بعد نحو 28 ثانية، ثم يغلق التطبيق (0x2182BAD2) إن لم ننه المهمة في ثوان. وقع ذلك مرتين في 20 لأن الجهاز توقف عندها.
+/// لذلك ننهيها نحن بعد 18 ثانية، من طابور مستقل: خيط رئيسي مشغول لا يؤخرها.
+enum Background {
+    private static let lock = NSLock(), limit = 18.0, queue = DispatchQueue(label: "background", qos: .userInteractive)
+    private static var tasks: [UUID: (id: UIBackgroundTaskIdentifier, name: String)] = [:], since: DispatchTime?, timer: DispatchSourceTimer?
+    @MainActor static func watch() {
+        let n = NotificationCenter.default
+        n.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { _ in
+            let t = DispatchSource.makeTimerSource(queue: queue); t.schedule(deadline: .now() + limit, repeating: 1)
+            t.setEventHandler { lock.withLock { Array(tasks.keys) }.forEach { finish($0, "background time over") } }
+            lock.withLock { timer?.cancel(); since = .now(); timer = t }; t.resume()
+        }
+        n.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { _ in lock.withLock { timer?.cancel(); timer = nil; since = nil } }
+    }
+    /// يعيد ما ينهي المهمة. يُنادى من أي خيط، ومرة ثانية بلا أثر.
+    @MainActor static func keep(_ name: String) -> () -> Void {
+        if lock.withLock({ since.map { DispatchTime.now() > $0 + limit } ?? false }) { return {} } // انتهت المدة: لا مهمة جديدة
+        let key = UUID(), id = UIApplication.shared.beginBackgroundTask(withName: name) { finish(key, "background time over late") }
+        if id != .invalid { lock.withLock { tasks[key] = (id, name) } }
+        return { finish(key, nil) }
+    }
+    private static func finish(_ key: UUID, _ why: String?) {
+        guard let t = lock.withLock({ tasks.removeValue(forKey: key) }) else { return }
+        UIApplication.shared.endBackgroundTask(t.id); if let why { Log.line("\(why): \(t.name)") }
+    }
 }
 
 /// هل توقف الجهاز كله؟ نبضة أصلية لا علاقة لها بالصفحة: إن تأخرت هي أيضًا فالتوقف ليس من الورشة. للفحص وحده.
@@ -64,7 +83,7 @@ final class EditorController: UIViewController, WKNavigationDelegate, WKScriptMe
         view.backgroundColor = UIColor(red: 0.05, green: 0.09, blue: 0.11, alpha: 1)
         try? FileManager.default.removeItem(at: Export.place) // تنزيل انقطع في تشغيل سابق
         Log.line("start iOS \(UIDevice.current.systemVersion)")
-        if !stage.isEmpty { Pulse.start() }
+        Background.watch(); if !stage.isEmpty { Pulse.start() }
         let c = WKWebViewConfiguration()
         // الورشة تعرف سفاري من هذا الاسم، وتشغل به معالجات خاصة به
         c.applicationNameForUserAgent = "Version/\(ProcessInfo.processInfo.operatingSystemVersion.majorVersion).0 Mobile/15E148 Safari/604.1"
@@ -144,7 +163,7 @@ final class EditorController: UIViewController, WKNavigationDelegate, WKScriptMe
     }
     /// يحفظ ما هو مفتوح قبل الخلفية، لأن الورشة لا تحفظ عندها.
     @objc private func saveState() {
-        let end = keepAlive("state")
+        let end = Background.keep("state")
         web?.evaluateJavaScript("globalThis.__mihrabSave?.(); 0")
         DispatchQueue.main.asyncAfter(deadline: .now() + 4) { end() }
     }

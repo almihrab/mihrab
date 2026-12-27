@@ -110,6 +110,9 @@ async function run(port) {
   }
   // الحفظ يطول أكثر مما يسمح به النظام في الخلفية: يكمل حين يعود التطبيق
   if (stage === "stall") await check("save survives the background", async () => { await fs.writeFile(at("طويل.txt"), bytes("كامل")); need((await text(at("طويل.txt"))) === "كامل", "other content"); }, 300000);
+  // النظام يغلق التطبيق وسط حفظ: الملف القديم كامل على القرص (يفحصه run.sh)، وتعديل المستخدم يعود في التشغيل التالي
+  if (stage === "cut") { const d = await vscode.workspace.openTextDocument(at("قطع.txt")); const e = await vscode.window.showTextDocument(d, { preview: false }); await e.edit(b => b.insert(new vscode.Position(0, 0), "جديد ")); log("cut: edited"); await sleep(1000); d.save(); return; }
+  if (stage === "cut2") await check("unsaved edit restored after the app was closed", async () => { await sleep(5000); const d = await vscode.workspace.openTextDocument(at("قطع.txt")); need(d.getText() === "جديد قديم", "text " + d.getText()); return "dirty=" + d.isDirty; });
   // المجلد فُتح بإعادة المحاولة، ثم وصل جواب المحاولة الأولى وترك إذنه: المجلد يبقى يعمل
   if (stage === "hang") { if (!root) return; await sleep(20000); await check("folder works after the late answer", async () => { await fs.writeFile(at("متأخر.txt"), bytes("بعد")); need((await text(at("متأخر.txt"))) === "بعد", "other content"); await fs.delete(at("متأخر.txt")); }); }
   if (stage === "store") await check("install from Open VSX", async () => { await vscode.commands.executeCommand("workbench.extensions.installExtension", "vscodevim.vim"); await sleep(4000); const e = vscode.extensions.getExtension("vscodevim.vim"); need(e, "not installed"); await e.activate(); need(e.isActive, "not active"); return e.packageJSON.version; });
