@@ -545,6 +545,8 @@ s.listen(0, "127.0.0.1", () => spawn("git", ["ls-remote", "http://127.0.0.1:" + 
     const depot = `0-git-${pid}`, git = `${PROJECTS}/${depot}/.git`;
     for (const at of [`0-a-git-${pid}`, depot]) inApp(`mkdir -p ${PROJECTS}/${at}/.git/objects ${PROJECTS}/${at}/.git/refs/heads; echo "ref: refs/heads/main" > ${PROJECTS}/${at}/.git/HEAD; echo ${at} > ${PROJECTS}/${at}/${at}.txt`);
     put(`${git}/config`, `[core]\n\trepositoryformatversion = 0\n[user]\n\tname = smoke\n\temail = smoke@example.com\n[remote "origin"]\n\turl = ../../remote-${pid}.git\n\tfetch = +refs/heads/*:refs/remotes/origin/*\n`); // وخادمُه مكتوبٌ من أوّل الأمر: زرُّ النشر قبل أن يُقرأ يفتح GitHub
+    put(`${PROJECTS}/0-a-git-${pid}/.git/config`, "[core]\n\trepositoryformatversion = 0\n"); // وبلا هذا الملفّ لا تفتحه إضافةُ Git
+    await openFile(`0-a-git-${pid}`); // والمستودعُ يُكتشف حين يُفتح ملفٌّ منه
     await openFile(depot); // والمستودعُ المختارُ مستودعُ الملفّ المفتوح
     await happens("الملفُّ في المحرّر", () => cdp.evaluate(`[...document.querySelectorAll('.editor-instance .view-line')].some(e => e.innerText.includes('${depot}'))`), 20000); // وفتحُه يغلق الشريط
     await chord("G");
