@@ -1,0 +1,12 @@
+[
+  {
+    "id": "t662-ci-step-soft",
+    "guardFile": "tests/static/lint_checks/tests/apply/webview_overlay_test_mjs.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.apply.webview_overlay_test_mjs",
+    "file": ".github/workflows/ci.yml",
+    "old": "      - name: L1 — مكانُ صفحات الإضافات في سفاري (رقعة 062)\n",
+    "new": "      - name: L1 — مكانُ صفحات الإضافات في سفاري (رقعة 062)\n        continue-on-error: true\n",
+    "expect": "ليست أمرًا واحدًا بلا شرط",
+    "why": "[T662] الاختبارُ يفشل والسيرُ أخضر."
+  }
+]

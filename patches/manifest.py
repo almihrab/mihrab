@@ -195,6 +195,10 @@ APPLY_STEPS = [
     # عربيّين يلتحق بهما أيًّا كان اتّجاهُ الفقرة. فعلامةُ يسارٍ بعد كلّ فاصل، حيث يُعرض المسارُ وحدَه لا حيث يُبحث فيه. تشغّلها
     # `tests/apply/display_path.test.mjs`. قبل مرقِّع الترحيب أدناه: كلاهما في gettingStarted.ts.
     ("diff", "patches/core/061-display-path-order.patch", None),
+    # ‏062 ⇐ المقترح م-٩٤ [T662]: المعاينةُ وصفحاتُ الإضافات طبقاتٌ فوق المحرّر، يضعها المتصفّحُ في مكانها بخاصّيّة CSS anchor. وسفاري قبل 26 لا يعرفها
+    # فتظهر فارغة، و26 لا يطبّقها أحيانًا فتصغر. فعلى WebKit وحدَه يُقاس مكانُها عند كلّ إطار رسمٍ ما دامت ظاهرة. وهي ملفُّ المصدر في
+    # microsoft/vscode#340752 ومعه إصلاحان (صفحةُ محرّرٍ مخفيّ، والعرضُ في الواجهة اليمينيّة): تُحذف عند الترقية إلى إصدارٍ هي فيه.
+    ("diff", "patches/core/062-webview-overlay-webkit.patch", None),
     # ‏063 ⇐ المقترح م-٩٧ [T240 · T248]: السهمان الأيمنُ والأيسر في القوائم وأشرطة الأدوات والتبويبات معكوسان في القشرة اليمينيّة. المنبعُ
     # يربط الأيمنَ بالتالي وبفتح القائمة الفرعيّة، وكلاهما يسارًا. فيُقرأ اتّجاهُ العنصر المحسوب، وما هو من اليسار يبقى على حاله.
     ("diff", "patches/core/063-arrow-keys-in-direction.patch", None),
@@ -486,6 +490,7 @@ DIFF_PROPOSED_TO = {
     "patches/core/057-list-edited-row-visible.patch": PROPOSED_MICROSOFT,
     "patches/core/058-walkthrough-step-visible.patch": PROPOSED_MICROSOFT,
     "patches/core/061-display-path-order.patch": PROPOSED_MICROSOFT,
+    "patches/core/062-webview-overlay-webkit.patch": PROPOSED_MICROSOFT,
     "patches/core/063-arrow-keys-in-direction.patch": PROPOSED_MICROSOFT,
 }
 

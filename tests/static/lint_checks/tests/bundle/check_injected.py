@@ -1713,3 +1713,25 @@ def _l2_first_launch_selftest():
     finally:
         L2._bundle_pair, L2.JS = real
         _sh.rmtree(tmp, ignore_errors=True)
+
+
+@check("مِجَسُّ L2 لمكان صفحات الإضافات في سفاري يعضّ على حزمٍ وهميّة (مرقَّعة · منبعيّة · كلُّ جزءٍ ساقطٌ وحدَه · لا حزمة) [T662]",
+       subject="tests/bundle/check_injected.py")
+def _l2_web_overlay_selftest():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        "_mihrab_check_injected_t662", os.path.join(ROOT, "tests", "bundle", "check_injected.py"))
+    L2 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(L2)
+    # المقاطعُ من ملفّ الرقعة 062 مصغَّرًا بـesbuild: ‏(بالرقعة، المنبعُ أو طلبُ الدمج بلا إصلاحنا).
+    parts = [
+        ("()=>{this._manualSyncFrame.clear(),this._syncWithAnchors(),this._updateManualSync()}", "()=>{this._manualSyncFrame.clear(),this._syncWithAnchors()}"),
+        ("this._updateClipping(t?.clippingContainer),this._updateZIndex(e),this._manualAnchorSync&&this._startManualSync(g(e))}",
+         "this._updateClipping(t?.clippingContainer),this._updateZIndex(e)}"),
+        ("const d=parseFloat(n.left)+a,u=parseFloat(n.top)+l,y=parseFloat(n.width)+h,m=parseFloat(n.height)+c;t.left=`${d}px`",
+         "t.left=`${parseFloat(n.left)+a}px`,t.top=`${parseFloat(n.top)+l}px`,t.width=`${parseFloat(n.width)+h}px`"),
+    ]
+    good = "".join(ok for ok, _bad in parts)
+    cases = [("مرقَّعة", True, good), ("منبعيّة", False, parts[1][1]), ("مكرَّرة", False, good + parts[0][0])]
+    cases += [(f"الجزءُ {i + 1}", False, good.replace(ok, bad)) for i, (ok, bad) in enumerate(parts)]
+    _judge_web_bundles(L2, L2._web_overlay_shipped, "صفحات الإضافات", good, cases)

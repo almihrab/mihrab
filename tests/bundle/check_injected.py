@@ -3134,6 +3134,23 @@ def _web_tabs_shipped():
             assert got == want, f"{what}: وُجد {got} مرّةً لا {want} في {os.path.basename(path)} — سقط patch_web_tabs.py، أو تغيّر شكلُ التصغير [T658]"
 
 
+# ‏[T662] الرقعةُ 062 كما يُخرجها المصغِّر (قِيست على ملفّها مصغَّرًا وحدَه): أسماءُ الخصائص باقية، ولا شيءَ منها في حزمة 1.143.18359. وتُقاس في حزمتَي
+# المتصفّح لا في سطح المكتب: هناك كروم، والرقعةُ لا تعمل فيه.
+_WEB_OVERLAY = (
+    ("مكانُ الصفحة يُقاس عند كلّ إطار رسم", r'this\._manualSyncFrame\.clear\(\),this\._syncWithAnchors\(\),this\._updateManualSync\(\)', 1),
+    ("والقياسُ يبدأ حين توضع الصفحة", r'this\._updateZIndex\([\w$]+\),this\._manualAnchorSync&&this\._startManualSync\(', 1),
+    ("والقيمُ تُقرأ قبل أوّل كتابة", r'=parseFloat\((?P<c>[\w$]+)\.left\)\+[\w$]+,[\w$]+=parseFloat\((?P=c)\.top\)\+[\w$]+,[\w$]+=parseFloat\((?P=c)\.width\)\+', 1),
+)
+
+
+@check("صفحاتُ الإضافات في سفاري (062): يُقاس مكانُها في حزمتَي المتصفّح [T662]")
+def _web_overlay_shipped():
+    for path, js in _web_bundle_texts():
+        for what, pat, want in _WEB_OVERLAY:
+            n = len(re.findall(pat, js))
+            assert n == want, f"{what} في {os.path.basename(path)}: {n} مرّةً لا {want} — سقطت 062، أو تغيّر شكلُ التصغير [T662]"
+
+
 # ‏[T171] فرعُ ‏auto في ‏updateSystemColorTheme كما يُخرجه المصغِّر (‏mainImpl.js في 1.143.18245): الثوابتُ مدمَجةٌ سلاسل
 # (‏`case"vs-dark":`)، والمتغيّرُ قبل ‏`.nativeTheme` يتغيّر كلَّ بناء. وقد يدمج المصغِّرُ حالتين بجسمٍ واحد (‏`case"a":case"b":`)، فتُقرأ كذلك.
 _HC_AUTO = re.compile(r'case"auto":switch\(this\.stateService\.getItem\((?:"theme"|[\w$]+)\)\?this\.getStoredBaseTheme\(\):this\.getPreferredBaseTheme\(\)\?\?this\.getStoredBaseTheme\(\)\)\{(.*?)\}break;')

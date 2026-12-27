@@ -1,0 +1,212 @@
+[
+  {
+    "id": "t662-always-writes",
+    "guardFile": "tests/apply/webview_overlay.test.mjs",
+    "guard": "node tests/apply/webview_overlay.test.mjs",
+    "file": "patches/core/062-webview-overlay-webkit.patch",
+    "old": "Math.abs(dWidth) < 0.5 && Math.abs(dHeight) < 0.5) {",
+    "new": "Math.abs(dWidth) < 0.5 && Math.abs(dHeight) < -1) {",
+    "expect": "متصفّحٌ يطبّقها",
+    "why": "[T662] يُكتب المكانُ عند كلّ إطار رسمٍ ولو كانت الصفحةُ فيه، فيُعاد حسابُ التخطيط."
+  },
+  {
+    "id": "t662-anchor-once",
+    "guardFile": "tests/apply/webview_overlay.test.mjs",
+    "guard": "node tests/apply/webview_overlay.test.mjs",
+    "file": "patches/core/062-webview-overlay-webkit.patch",
+    "old": "+\t\t\t\tthis._syncWithAnchors();\n+\t\t\t\tthis._updateManualSync();\n",
+    "new": "+\t\t\t\tthis._syncWithAnchors();\n+\n",
+    "expect": "متصفّحٌ لا يطبّق الخاصّيّة",
+    "why": "[T662] المكانُ يُحسب مرّةً ولا يتبع المحرّرَ حين يصغر."
+  },
+  {
+    "id": "t662-clipping",
+    "guardFile": "tests/apply/webview_overlay.test.mjs",
+    "guard": "node tests/apply/webview_overlay.test.mjs",
+    "file": "patches/core/062-webview-overlay-webkit.patch",
+    "old": "+\t\t\tsyncToAnchor(this._root, this._clippingAnchor.element);",
+    "new": "+\t\t\tvoid this._root;",
+    "expect": "حدُّ القصّ",
+    "why": "[T662] حدُّ القصّ في غير مكانه يقصّ الصفحة."
+  },
+  {
+    "id": "t662-coarse",
+    "guardFile": "tests/apply/webview_overlay.test.mjs",
+    "guard": "node tests/apply/webview_overlay.test.mjs",
+    "file": "patches/core/062-webview-overlay-webkit.patch",
+    "old": "Math.abs(dWidth) < 0.5 &&",
+    "new": "Math.abs(dWidth) < 20 &&",
+    "expect": "كلُّ حافّةٍ وحدَها",
+    "why": "[T662] شريطٌ ظاهرٌ بين الصفحة وحافّتها."
+  },
+  {
+    "id": "t662-dispose-frame",
+    "guardFile": "tests/apply/webview_overlay.test.mjs",
+    "guard": "node tests/apply/webview_overlay.test.mjs",
+    "file": "patches/core/062-webview-overlay-webkit.patch",
+    "old": "+\t\tthis._manualSyncFrame.dispose();",
+    "new": "+",
+    "expect": "إطارٌ واحدٌ منتظَر",
+    "why": "[T662] صفحةٌ أُغلقت ومكانُها ما زال يُقاس عند كلّ إطار رسم."
+  },
+  {
+    "id": "t662-dispose-watch",
+    "guardFile": "tests/apply/webview_overlay.test.mjs",
+    "guard": "node tests/apply/webview_overlay.test.mjs",
+    "file": "patches/core/062-webview-overlay-webkit.patch",
+    "old": "+\t\tthis._manualSyncListeners.dispose();",
+    "new": "+",
+    "expect": "إطارٌ واحدٌ منتظَر",
+    "why": "[T662] صفحةٌ أُغلقت ويُراقَب عنصرُها."
+  },
+  {
+    "id": "t662-every-browser",
+    "guardFile": "tests/apply/webview_overlay.test.mjs",
+    "guard": "node tests/apply/webview_overlay.test.mjs",
+    "file": "patches/core/062-webview-overlay-webkit.patch",
+    "old": "+const needsManualAnchorSync = isSafari || isWebkitWebView;",
+    "new": "+const needsManualAnchorSync = true;",
+    "expect": "كروم وفايرفوكس",
+    "why": "[T662] كلفةٌ على متصفّحٍ لا يحتاجها."
+  },
+  {
+    "id": "t662-hidden-anchor",
+    "guardFile": "tests/apply/webview_overlay.test.mjs",
+    "guard": "node tests/apply/webview_overlay.test.mjs",
+    "file": "patches/core/062-webview-overlay-webkit.patch",
+    "old": "+\t\t\tstyle.top = '-50000px';",
+    "new": "+",
+    "expect": "مكانٌ لا يُرسم",
+    "why": "[T662] المحرّرُ يُخفى حين تكبر اللوحة، وتبقى الصفحةُ فوقها وتأخذ النقر."
+  },
+  {
+    "id": "t662-hidden-layer",
+    "guardFile": "tests/apply/webview_overlay.test.mjs",
+    "guard": "node tests/apply/webview_overlay.test.mjs",
+    "file": "patches/core/062-webview-overlay-webkit.patch",
+    "old": " || element.getClientRects().length === 0) {",
+    "new": ") {",
+    "expect": "مكانٌ أُزيل",
+    "why": "[T662] طبقةٌ لا تُرسم حجمُها صفر، فيُزاد الفرقُ عند كلّ إطار رسمٍ بلا نهاية."
+  },
+  {
+    "id": "t662-hidden-left",
+    "guardFile": "tests/apply/webview_overlay.test.mjs",
+    "guard": "node tests/apply/webview_overlay.test.mjs",
+    "file": "patches/core/062-webview-overlay-webkit.patch",
+    "old": "+\t\t\tstyle.top = '-50000px';",
+    "new": "+\t\t\tstyle.left = '-50000px';",
+    "expect": "مكانٌ لا يُرسم",
+    "why": "[T662] في الواجهة اليمينيّة ما خرج من اليسار يُمرَّر إليه، فتُبعَد الصفحةُ إلى أعلى."
+  },
+  {
+    "id": "t662-hidden-rewrites",
+    "guardFile": "tests/apply/webview_overlay.test.mjs",
+    "guard": "node tests/apply/webview_overlay.test.mjs",
+    "file": "patches/core/062-webview-overlay-webkit.patch",
+    "old": "+\t\tif (style.top !== '-50000px') {",
+    "new": "+\t\tif (true) {",
+    "expect": "مكانٌ لا يُرسم",
+    "why": "[T662] صفحةٌ أُخفي محرّرُها يُكتب موضعُها عند كلّ إطار رسم."
+  },
+  {
+    "id": "t662-hidden-shrinks",
+    "guardFile": "tests/apply/webview_overlay.test.mjs",
+    "guard": "node tests/apply/webview_overlay.test.mjs",
+    "file": "patches/core/062-webview-overlay-webkit.patch",
+    "old": "+\tif (anchor.getClientRects().length === 0) {",
+    "new": "+\tif (false) {",
+    "expect": "مكانٌ لا يُرسم",
+    "why": "[T662] صفحةٌ أُخفي محرّرُها تُصغَّر إلى صفرٍ فيضيع موضعُ التمرير."
+  },
+  {
+    "id": "t662-hidden-works",
+    "guardFile": "tests/apply/webview_overlay.test.mjs",
+    "guard": "node tests/apply/webview_overlay.test.mjs",
+    "file": "patches/core/062-webview-overlay-webkit.patch",
+    "old": "+\t\tif (!targetWindow || this.content.style.visibility === 'hidden') {",
+    "new": "+\t\tif (!targetWindow) {",
+    "expect": "المخفيّةُ لا تعمل",
+    "why": "[T662] قياسٌ عند كلّ إطار رسمٍ لصفحةٍ لا تُرى يستهلك البطّاريّة."
+  },
+  {
+    "id": "t662-left-ignored",
+    "guardFile": "tests/apply/webview_overlay.test.mjs",
+    "guard": "node tests/apply/webview_overlay.test.mjs",
+    "file": "patches/core/062-webview-overlay-webkit.patch",
+    "old": "+\tif (Math.abs(dLeft) < 0.5 && ",
+    "new": "+\tif (",
+    "expect": "كلُّ حافّةٍ وحدَها",
+    "why": "[T662] مكانٌ تحرّك يمينًا أو يسارًا ولم يتغيّر حجمُه: الصفحةُ تبقى في القديم."
+  },
+  {
+    "id": "t662-offset",
+    "guardFile": "tests/apply/webview_overlay.test.mjs",
+    "guard": "node tests/apply/webview_overlay.test.mjs",
+    "file": "patches/core/062-webview-overlay-webkit.patch",
+    "old": "+\tconst left = parseFloat(computed.left) + dLeft;",
+    "new": "+\tconst left = anchorRect.left;",
+    "expect": "لا يبدأ عدُّ موضعها",
+    "why": "[T662] الصفحةُ منحرفةٌ حيث لا يبدأ العدُّ من أوّل النافذة."
+  },
+  {
+    "id": "t662-other-window",
+    "guardFile": "tests/apply/webview_overlay.test.mjs",
+    "guard": "node tests/apply/webview_overlay.test.mjs",
+    "file": "patches/core/062-webview-overlay-webkit.patch",
+    "old": "+\t\tif (this._manualSyncWindow !== targetWindow) {",
+    "new": "+\t\tif (!this._manualSyncWindow) {",
+    "expect": "انتقلت إلى نافذةٍ أخرى",
+    "why": "[T662] الصفحةُ في نافذةٍ والقياسُ على إطارات رسمِ نافذةٍ أخرى."
+  },
+  {
+    "id": "t662-removed-anchor",
+    "guardFile": "tests/apply/webview_overlay.test.mjs",
+    "guard": "node tests/apply/webview_overlay.test.mjs",
+    "file": "patches/core/062-webview-overlay-webkit.patch",
+    "old": "!element.isConnected || !anchor.isConnected || ",
+    "new": "!element.isConnected || ",
+    "expect": "مكانٌ أُزيل",
+    "why": "[T662] مكانٌ أُزيل من الصفحة: تُبعَد الصفحةُ بلا داع."
+  },
+  {
+    "id": "t662-rtl-width",
+    "guardFile": "tests/apply/webview_overlay.test.mjs",
+    "guard": "node tests/apply/webview_overlay.test.mjs",
+    "file": "patches/core/062-webview-overlay-webkit.patch",
+    "old": "+\tstyle.width = `${width}px`;",
+    "new": "+\tstyle.width = `${parseFloat(computed.width) + dWidth}px`;",
+    "expect": "الواجهةُ اليمينيّة",
+    "why": "[T662] العرضُ يُقرأ بعد كتابة الموضع، فتُرسم الصفحةُ أوّلَ مرّةٍ أعرضَ من مكانها في الواجهة اليمينيّة."
+  },
+  {
+    "id": "t662-safari-only",
+    "guardFile": "tests/apply/webview_overlay.test.mjs",
+    "guard": "node tests/apply/webview_overlay.test.mjs",
+    "file": "patches/core/062-webview-overlay-webkit.patch",
+    "old": "isSafari || isWebkitWebView;",
+    "new": "isSafari;",
+    "expect": "متصفّحٌ لا يطبّق الخاصّيّة",
+    "why": "[T662] تطبيقُ آيفون ليس سفاري في اسمه، فتبقى صفحاتُه فارغة."
+  },
+  {
+    "id": "t662-stops-when-gone",
+    "guardFile": "tests/apply/webview_overlay.test.mjs",
+    "guard": "node tests/apply/webview_overlay.test.mjs",
+    "file": "patches/core/062-webview-overlay-webkit.patch",
+    "old": "+\t\tif (!targetWindow || this.content.style.visibility === 'hidden') {",
+    "new": "+\t\tif (!targetWindow || this.content.style.visibility === 'hidden' || !this._currentAnchor?.element.getClientRects().length) {",
+    "expect": "مكانٌ اختفى ثمّ عاد",
+    "why": "[T662] القياسُ يتوقّف حين يختفي المكانُ لحظة، فلا تلحقه الصفحةُ حين يعود."
+  },
+  {
+    "id": "t662-web-view-only",
+    "guardFile": "tests/apply/webview_overlay.test.mjs",
+    "guard": "node tests/apply/webview_overlay.test.mjs",
+    "file": "patches/core/062-webview-overlay-webkit.patch",
+    "old": "isSafari || isWebkitWebView;",
+    "new": "isWebkitWebView;",
+    "expect": "متصفّحٌ لا يطبّق الخاصّيّة",
+    "why": "[T662] سفاري نفسُه يبقى على العيب."
+  }
+]

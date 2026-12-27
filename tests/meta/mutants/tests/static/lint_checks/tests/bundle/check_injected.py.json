@@ -1300,6 +1300,36 @@
     "why": "[T658] النسخُ في غير وقته يمرّ."
   },
   {
+    "id": "t662-l2-any-count",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "            assert n == want, f\"{what} في",
+    "new": "            assert n >= 0, f\"{what} في",
+    "expect": "صفحات الإضافات",
+    "why": "[T662] العدُّ لا يحكم، فالحزمةُ بلا الرقعة 062 تمرّ."
+  },
+  {
+    "id": "t662-l2-never-starts",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "this\\._updateZIndex\\([\\w$]+\\),this\\._manualAnchorSync&&this\\._startManualSync\\(',",
+    "new": "this\\._updateZIndex\\([\\w$]+\\)',",
+    "expect": "صفحات الإضافات",
+    "why": "[T662] القياسُ في الحزمة ولا يبدأ أبدًا، وL2 أخضر."
+  },
+  {
+    "id": "t662-l2-read-after-write",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "=parseFloat\\((?P<c>[\\w$]+)\\.left\\)\\+[\\w$]+,[\\w$]+=parseFloat\\((?P=c)\\.top\\)\\+[\\w$]+,[\\w$]+=parseFloat\\((?P=c)\\.width\\)\\+",
+    "new": "parseFloat\\([\\w$]+\\.left\\)\\+",
+    "expect": "صفحات الإضافات",
+    "why": "[T662] إصلاحُ العرض في الواجهة اليمينيّة ساقطٌ من الحزمة، وL2 أخضر."
+  },
+  {
     "id": "t781-l2-anywhere",
     "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
     "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
