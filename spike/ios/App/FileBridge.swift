@@ -36,26 +36,42 @@ final class FileBridge: NSObject, WKScriptMessageHandlerWithReply, UIDocumentPic
             next = try? PathGuard(id: "container", folder: u.path); source = "container"
         } else if let id = store.string(forKey: "current"), let k = known.first(where: { $0.id == id }) {
             source = "bookmark failed"
-            // خدمة ملفات آبل قد لا تكون جاهزة لحظة الإطلاق (خطأ 4101)، فنحاول أربع مرات ثم نخبر المستخدم. ولا ننتظر حيث لا ينفع الانتظار
-            for n in 0..<4 {
-                if n > 0 { Thread.sleep(forTimeInterval: 0.5) }
-                do {
-                    var stale = false
-                    if Self.fake("refuse") { throw NSError(domain: NSCocoaErrorDomain, code: NSFileReadNoPermissionError) }
-                    if Self.fake("busy"), !retried { throw NSError(domain: NSCocoaErrorDomain, code: 4101) }
-                    let u = try URL(resolvingBookmarkData: k.bookmark, bookmarkDataIsStale: &stale), ok = u.startAccessingSecurityScopedResource()
-                    do { next = try PathGuard(id: id, folder: u.path) } catch { if ok { u.stopAccessingSecurityScopedResource() }; throw error }
-                    if ok { scoped = u }
-                    if stale, let mark = try? u.bookmarkData() { var all = known; if let i = all.firstIndex(where: { $0.id == id }) { all[i].bookmark = mark; known = all }; Log.line("bookmark renewed") }
-                    source = "bookmark scoped=\(ok) readable=true"; break
-                } catch { Log.line("bookmark error try=\(n) \(error as NSError)"); miss = Miss(error as NSError); if miss != .other { break } }
-            }
+            let again = retried
+            // المهلة لكل المحاولات معًا: مجلد سحابي معلق لا يحبس النافذة. وإن فُتح بعدها تركنا إذنه
+            let got = within(10, late: { (r: Resolved) in if r.ok { r.url?.stopAccessingSecurityScopedResource() }; Log.line("late folder released") }) { Self.resolve(k, again) }
+            if let got {
+                miss = got.miss
+                if let g = got.guarded {
+                    next = g; source = "bookmark scoped=\(got.ok) readable=true"; if got.ok { scoped = got.url }
+                    if let mark = got.renewed { var all = known; if let i = all.firstIndex(where: { $0.id == id }) { all[i].bookmark = mark; known = all }; Log.line("bookmark renewed") }
+                }
+            } else { Log.line("bookmark: no answer in 10 s") }
             count(refused: next == nil ? miss == .refused && processRefused() : Self.fake("refuseall"))
             if next == nil { tellNotOpened(miss, URL.resourceValues(forKeys: [.nameKey], fromBookmarkData: k.bookmark)?.name) }
         }
         lock.withLock { opened = next; refused = next == nil && miss == .refused }
         if let l = try? FileManager.default.contentsOfDirectory(atPath: documents.path + "/مشروع-خارج") { Log.line("outside contains \(l.sorted().joined(separator: ","))") }
         Log.line("folder root=\(next?.name ?? "-") id=\(next?.id ?? "-") source=\(source)")
+    }
+
+    private struct Resolved { var guarded: PathGuard?, url: URL?, ok = false, renewed: Data?, miss = Miss.other }
+    /// خدمة ملفات آبل قد لا تكون جاهزة لحظة الإطلاق (خطأ 4101)، فنحاول أربع مرات ثم نخبر المستخدم. ولا ننتظر حيث لا ينفع الانتظار.
+    private static func resolve(_ k: Known, _ again: Bool) -> Resolved {
+        var r = Resolved()
+        if fake("hang"), !again { Thread.sleep(forTimeInterval: 25) }
+        for n in 0..<4 {
+            if n > 0 { Thread.sleep(forTimeInterval: 0.5) }
+            do {
+                var stale = false
+                if fake("refuse") { throw NSError(domain: NSCocoaErrorDomain, code: NSFileReadNoPermissionError) }
+                if fake("busy"), !again { throw NSError(domain: NSCocoaErrorDomain, code: 4101) }
+                let u = try URL(resolvingBookmarkData: k.bookmark, bookmarkDataIsStale: &stale), ok = u.startAccessingSecurityScopedResource()
+                do { r.guarded = try PathGuard(id: k.id, folder: u.path) } catch { if ok { u.stopAccessingSecurityScopedResource() }; throw error }
+                r.url = u; r.ok = ok; if stale { r.renewed = try? u.bookmarkData() }
+                return r
+            } catch { Log.line("bookmark error try=\(n) \(error as NSError)"); r.miss = Miss(error as NSError); if r.miss != .other { break } }
+        }
+        return r
     }
 
     /// لماذا لم يفتح المجلد المحفوظ؟
@@ -111,6 +127,7 @@ final class FileBridge: NSObject, WKScriptMessageHandlerWithReply, UIDocumentPic
         let out = d + "-خارج", fm = FileManager.default
         for x in [d + "/موارد", out] { try? fm.createDirectory(atPath: x, withIntermediateDirectories: true) }
         try? Data("سر".utf8).write(to: URL(fileURLWithPath: out + "/سر.txt"))
+        if !fm.fileExists(atPath: d + "/للقراءة.txt") { fm.createFile(atPath: d + "/للقراءة.txt", contents: Data("ثابت".utf8), attributes: [.posixPermissions: 0o444]) }
         for (at, to) in [("/رابط-للخارج", out), ("/رابط-للحذف", out), ("/رابط-مكسور", out + "/جديد.txt"), ("/موارد/رابط-للمجلد", d), ("/موارد/رابط-للخارج", out)] { unlink(d + at); symlink(to, d + at) }
     }
 
@@ -131,13 +148,12 @@ final class FileBridge: NSObject, WKScriptMessageHandlerWithReply, UIDocumentPic
             store.set(id, forKey: "current"); reply(true, nil)
         case "pick": pick(reply)
         default:
-            // يبقى التطبيق حيًا حتى تنتهي العملية ولو انتقل إلى الخلفية
-            let work = UIApplication.shared.beginBackgroundTask(withName: op)
+            let end = keepAlive(op)
             queue.async { [self] in
                 let r = Result { try run(op, a) }
                 DispatchQueue.main.async {
                     switch r { case .success(let v): reply(v, nil); case .failure(let e): reply(nil, Self.code(e)) }
-                    UIApplication.shared.endBackgroundTask(work)
+                    end()
                 }
             }
         }
@@ -155,6 +171,7 @@ final class FileBridge: NSObject, WKScriptMessageHandlerWithReply, UIDocumentPic
     private func run(_ op: String, _ a: [String: Any]) throws -> Any {
         guard let g = folder, a["folder"] as? String == g.id else { throw BridgeError(code: "FileNotFound") }
         guard let path = a["path"] as? String else { throw BridgeError(code: "Unavailable") }
+        if op == "write", path.hasSuffix("/طويل.txt"), Self.fake("stall") { Log.line("stall: saving"); Thread.sleep(forTimeInterval: 45) }
         let write = !["stat", "list", "read"].contains(op), own = ["delete", "rename"].contains(op)
         let url = URL(fileURLWithPath: try own ? g.entry(path) : g.target(path))
         let c = NSFileCoordinator(); var ce: NSError?; var result: Result<Any, Error> = .failure(BridgeError(code: "Unavailable"))
@@ -162,7 +179,7 @@ final class FileBridge: NSObject, WKScriptMessageHandlerWithReply, UIDocumentPic
         let body: (URL) -> Void = { _ in
             result = Result {
                 switch op {
-                case "stat": let s = try g.attributes(path); return ["dir": s.dir, "link": s.link, "size": s.size, "mtime": s.mtime, "ctime": s.ctime]
+                case "stat": let s = try g.attributes(path); return ["dir": s.dir, "link": s.link, "size": s.size, "mtime": s.mtime, "ctime": s.ctime, "readonly": s.readonly]
                 case "list": return try g.list(path).map { [$0.name, $0.dir, $0.link] as [Any] }
                 case "read": return try g.read(path).base64EncodedString()
                 case "write":
@@ -233,17 +250,26 @@ final class FileBridge: NSObject, WKScriptMessageHandlerWithReply, UIDocumentPic
     }
     func documentPicker(_ c: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
         guard picking?.picker === c else { Log.line("late picker answer ignored"); return }
+        // الجواب في الطريق: طلب جديد لا يأخذ مكانه
+        picking?.shown = false; picking?.asked = Date()
         let u = urls[0], ok = u.startAccessingSecurityScopedResource()
-        defer { if ok { u.stopAccessingSecurityScopedResource() } }
-        do {
-            let real = try PathGuard.real(u.path), mark = try u.bookmarkData(); var all = known
-            // المجلد نفسه يعود بمعرفه السابق
-            let i = all.firstIndex { Self.locate($0).flatMap { try? PathGuard.real($0.path) } == real }
-            let id = i.map { all[$0].id } ?? String(UUID().uuidString.lowercased().filter { $0 != "-" }.prefix(16))
-            if let i { all[i].bookmark = mark } else { all.append(Known(id: id, bookmark: mark)) }
-            known = all; store.set(id, forKey: "current")
-            Log.line("picked \(u.lastPathComponent) id=\(id) scoped=\(ok) outside=\(!u.path.hasPrefix(NSHomeDirectory()))")
-            finish(c, ["id": id, "name": (real as NSString).lastPathComponent])
-        } catch { finish(c, nil, Self.code(error)) }
+        // ليس على الخيط الرئيسي: مجلد سحابي قد يتأخر، والشاشة لا تتجمد
+        DispatchQueue.global(qos: .userInitiated).async { [self] in
+            defer { if ok { u.stopAccessingSecurityScopedResource() } }
+            do {
+                let real = try PathGuard.real(u.path), mark = try u.bookmarkData(); var all = known
+                // المجلد نفسه يعود بمعرفه السابق. ومجلد معروف لا يجيب لا يؤخر الاختيار: أسوأ ما يقع أن يأخذ المجلد معرفًا جديدًا
+                let old = all, i: Int? = within(3) { old.firstIndex { Self.locate($0).flatMap { try? PathGuard.real($0.path) } == real } } ?? nil
+                let id = i.map { all[$0].id } ?? String(UUID().uuidString.lowercased().filter { $0 != "-" }.prefix(16))
+                if let i { all[i].bookmark = mark } else { all.append(Known(id: id, bookmark: mark)) }
+                let save = all, name = (real as NSString).lastPathComponent
+                DispatchQueue.main.async { [self] in
+                    guard picking?.picker === c else { Log.line("late picker answer ignored"); return }
+                    known = save; store.set(id, forKey: "current")
+                    Log.line("picked \(u.lastPathComponent) id=\(id) scoped=\(ok) outside=\(!u.path.hasPrefix(NSHomeDirectory()))")
+                    finish(c, ["id": id, "name": name])
+                }
+            } catch { let why = Self.code(error); DispatchQueue.main.async { [self] in finish(c, nil, why) } }
+        }
     }
 }

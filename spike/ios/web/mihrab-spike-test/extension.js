@@ -41,6 +41,8 @@ async function run(port) {
     await check("new folder, rename, delete", async () => { await fs.createDirectory(at("مجلد")); await fs.writeFile(at("مجلد", "قديم.txt"), bytes("نص")); await fs.rename(at("مجلد", "قديم.txt"), at("مجلد", "جديد.txt"));
       await fs.writeFile(at("يحذف.txt"), bytes("x")); await fs.delete(at("يحذف.txt")); need((await names(at("مجلد"))).join() === "جديد.txt", "rename"); need(!(await names(root)).includes("يحذف.txt"), "delete"); });
     await check("binary 3 MB round trip", async () => { const b = new Uint8Array(3e6).map((_, i) => (i * 31) & 255), t = Date.now(); await fs.writeFile(at("ثنائي.bin"), b); const r = await fs.readFile(at("ثنائي.bin")); need(r.length === b.length && !r.some((x, i) => x !== b[i]), "bytes differ"); await fs.delete(at("ثنائي.bin")); return `${Date.now() - t} ms`; });
+    await refused("write over a read-only file", "NoPermissions", () => fs.writeFile(at("للقراءة.txt"), bytes("x")));
+    await check("read-only file is shown locked", async () => { const p = async n => (await fs.stat(at(n))).permissions; need(await p("للقراءة.txt") === vscode.FilePermission.Readonly, "not locked"); need(!await p("مثال.js"), "every file is locked"); });
     await refused("delete full folder without asking", "NotEmpty", () => fs.delete(at("مجلد")));
     await check("full folder intact, then deleted when asked", async () => { need((await names(at("مجلد"))).join() === "جديد.txt", "content lost"); await fs.createDirectory(at("مؤقت")); await fs.writeFile(at("مؤقت", "أ"), bytes("x")); await fs.delete(at("مؤقت"), { recursive: true }); need(!(await names(root)).includes("مؤقت"), "still there"); });
     await refused("delete the opened folder itself", "NoPermissions", () => fs.delete(root, { recursive: true }));
@@ -100,6 +102,8 @@ async function run(port) {
     await check("preview tab restored", async () => need(tabs.some(t => t.input instanceof vscode.TabInputWebview), "tabs " + tabs.map(t => t.label)));
     await check("unsaved text restored", async () => { const t = tabs.find(t => t.input instanceof vscode.TabInputText && t.input.uri.scheme === "untitled"); need(t, "tabs " + tabs.map(t => t.label)); const s = (await vscode.workspace.openTextDocument(t.input.uri)).getText(); need(s === "نص لم يحفظ بعد", "text " + s); });
   }
+  // الحفظ يطول أكثر مما يسمح به النظام في الخلفية: يكمل حين يعود التطبيق
+  if (stage === "stall") await check("save survives the background", async () => { await fs.writeFile(at("طويل.txt"), bytes("كامل")); need((await text(at("طويل.txt"))) === "كامل", "other content"); }, 300000);
   if (stage === "store") await check("install from Open VSX", async () => { await vscode.commands.executeCommand("workbench.extensions.installExtension", "vscodevim.vim"); await sleep(4000); const e = vscode.extensions.getExtension("vscodevim.vim"); need(e, "not installed"); await e.activate(); need(e.isActive, "not active"); return e.packageJSON.version; });
   // المستخدم يكتب بلوحة آبل، والفحص يقرأ النص من المستند
   if (stage === "typing") await check("arabic soft keyboard", async () => {

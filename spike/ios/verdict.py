@@ -3,20 +3,20 @@ import re, statistics, sys
 args = [a for a in sys.argv[1:] if not a.startswith("--")]; device = "--device" in sys.argv; strict = device or "--strict-time" in sys.argv
 lines = [m.groups() for m in (re.match(r"\[(\w*)\] (\d+) (.*)", l) for l in open(args[0], encoding="utf8")) if m]
 host = [l.strip() for l in open(args[1], encoding="utf8")] if len(args) > 1 else None
-FOLDER = ["links in place", "create, edit and save in editor", "new folder, rename, delete", "binary 3 MB round trip", "delete full folder without asking",
+FOLDER = ["links in place", "create, edit and save in editor", "new folder, rename, delete", "binary 3 MB round trip", "write over a read-only file", "read-only file is shown locked", "delete full folder without asking",
     "full folder intact, then deleted when asked", "delete the opened folder itself", "outside: read sibling folder", "outside: encoded parent", "outside: read through link",
     "outside: write through link", "outside: write through broken link", "outside: delete through link", "outside: move out", "outside: another folder id", "delete link, not its target",
     "workbench storage hidden from extensions", "bridge object in worker", "test port answers stage only", "webview limited to its roots", "webview with whole folder allowed", "webview with no roots",
     "worker cannot fetch folder addresses", "open untitled text", "markdown preview opened", "preview moves with the editor", "extensions active"]
 NEED = {"set": ["write setting"], "get": ["setting kept"], "idle": ["extensions active"], "files": FOLDER, "picker": ["read host file"] + FOLDER,
-    "again": ["folder kept after kill", "file content kept", "preview tab restored", "unsaved text restored"], "typing": ["arabic soft keyboard"], "blocked1": ["open folder ends without a folder"], "blocked2": ["open folder ends without a folder"], "blocked3": ["open folder ends without a folder"], "refused": ["open folder ends without a folder"], "store": ["install from Open VSX"]}
+    "again": ["folder kept after kill", "file content kept", "preview tab restored", "unsaved text restored"], "typing": ["arabic soft keyboard"], "blocked1": ["open folder ends without a folder"], "blocked2": ["open folder ends without a folder"], "blocked3": ["open folder ends without a folder"], "refused": ["open folder ends without a folder"], "stall": ["save survives the background"], "store": ["install from Open VSX"]}
 if device: NEED = {k: NEED[k] for k in ("set", "get", "idle", "files")}  # على الجهاز: اختيار المجلد باليد، والباقي آلي
 SHOWN = ("files",) if device else ("files", "picker", "again"); INNER = ("files",) if device else ("files", "picker"); COLD = 30 if device else 5
 HOST = ["files: outside untouched", "files: bytes on disk", "picker: ui test", "picker: outside untouched", "picker: bytes on disk", "typing: ui test", "app: no crash"]
 bad, warn = [], []
 # خدمة آبل قد ترفض عملية كاملة بعد تثبيت جديد (257)، وXcode يثبت التطبيق قبل كل اختبار. مسموح في موضعين فقط: reopen1 وreopen2 مع رسالتها،
 # بشرط أن تفتح التي تليها، والمنتقي قبل أول اختيار. وفي أي مرحلة أخرى الرمز 257 فشل
-stages = {st for st, _, _ in lines}; reopen = [f"reopen{i}" for i in (1, 2, 3) if f"reopen{i}" in stages]; REOPENED = reopen[:-1]; FAKED = ("refused", "blocked1", "blocked2", "blocked3", "repick", "busy")
+stages = {st for st, _, _ in lines}; reopen = [f"reopen{i}" for i in (1, 2, 3) if f"reopen{i}" in stages]; REOPENED = reopen[:-1]; FAKED = ("refused", "blocked1", "blocked2", "blocked3", "repick", "busy", "hang")
 said = lambda s, w: any(st == s and t.startswith(w) for st, _, t in lines)
 for s, names in NEED.items():
     for n in names:
@@ -27,7 +27,8 @@ for st, ms, t in lines:
     if t.startswith(("FAIL", "FATAL", "web process died", "nav fail")): bad.append(f"{st}: {t}")
     if st not in ("gone",) + FAKED and st not in REOPENED and not (st == "picker" and t == "folder alert shown kind=refused name=") and ("bookmark failed" in t or "folder alert" in t): bad.append(f"{st}: the saved folder did not open: {t}")
     if t.startswith("WORKBENCH") and "dir=rtl" not in t: bad.append(f"{st}: the window is not right to left")
-    if "is unresponsive" in t and int(ms) > 30000: bad.append(f"{st}: extensions stopped responding at {ms} ms")
+    if "is unresponsive" in t and int(ms) > 30000 and st != "stall": # هناك يوقفها النظام عمدًا
+        bad.append(f"{st}: extensions stopped responding at {ms} ms")
 # كل مرحلة إطلاق واحد: أكثر من واحد يعني سجل جولة سابقة أو إعادة خفية
 for s in {st for st, _, _ in lines}:
     n = sum(1 for st, _, t in lines if st == s and t.startswith("start iOS"))
@@ -47,6 +48,8 @@ if not device:
     if not all(said("blocked3", w) for w in ("picker shown", "picker skipped: one is open", "picker cancelled", "folder alert shown kind=unanswered")): bad.append("blocked3: after two refused launches the picker must be shown, and closing it must be explained")
     if not (said("slow", "picker: no answer in 2 s, shown anyway") and said("slow", "picked مشروع-خارجي")): bad.append("slow: a service that does not answer must not hold the picker")
     if not (said("busy", "folder alert shown kind=other name=مشروع-خارجي") and has("busy", "source=bookmark scoped=true")): bad.append("busy: the retry button must open the folder")
+    if not (said("hang", "bookmark: no answer in 10 s") and said("hang", "folder alert shown kind=other name=مشروع-خارجي") and has("hang", "source=bookmark scoped=true") and said("hang", "late folder released")): bad.append("hang: a folder that does not answer needs its message, a retry that opens it, and the late answer let go")
+    if not said("stall", "background time over: write"): bad.append("stall: the app did not end its background task when the time was over")
     if not (said("repick", "folder alert shown kind=refused name=مشروع-خارجي") and said("repick", "picker shown") and said("repick", "picked مشروع-خارجي")): bad.append("repick: after a refusal the user must be able to pick again")
     if not reopen or not has(reopen[-1], "source=bookmark scoped=true"): bad.append(f"reopen: the folder did not open after {len(reopen)} launches")
     for s in REOPENED:

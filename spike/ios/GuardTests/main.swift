@@ -57,6 +57,26 @@ no("rename over own parent") { try g.rename(P + "مجلد/ب.txt", to: P + "مج
 ok("parent intact") { get(root + "/مجلد/ب.txt") == "اثنان" }
 ok("rename over folder") { try g.mkdir(P + "ج"); try g.write(P + "ج/١", Data("١".utf8)); try g.mkdir(P + "د"); try g.write(P + "د/٢", Data()); try g.rename(P + "ج", to: P + "د", overwrite: true); return get(root + "/د/١") == "١" && !fm.fileExists(atPath: root + "/د/٢") }
 ok("delete link, not target") { try g.delete(P + "للخارج", recursive: true); return get(out + "/سر.txt") == "سر" && PathGuard.info(root + "/للخارج") == nil }
+ok("rename file over folder") { try g.write(P + "ملف", Data("م".utf8)); try g.mkdir(P + "هـ"); try g.write(P + "هـ/٣", Data()); try g.rename(P + "ملف", to: P + "هـ", overwrite: true); return get(root + "/هـ") == "م" && PathGuard.info(root + "/ملف") == nil }
+// للقراءة فقط
+no("write over read-only file") { put(root + "/ثابت", "ث"); chmod(root + "/ثابت", 0o444); try g.write(P + "ثابت", Data("x".utf8)) }
+ok("read-only file intact and known") { try get(root + "/ثابت") == "ث" && g.attributes(P + "ثابت").readonly && !g.attributes(P + "أ.txt").readonly && !g.attributes(P + "مجلد").readonly }
+// بقايا حفظ انقطع
+func leftover(_ n: String, days: Double, dir: Bool = false) { let p = root + "/" + n; if dir { try! fm.createDirectory(atPath: p, withIntermediateDirectories: true) } else { put(p, "ب") }; try! fm.setAttributes([.modificationDate: Date(timeIntervalSinceNow: -days * 86400)], ofItemAtPath: p) }
+let T1 = ".mihrab-tmp-" + UUID().uuidString, T2 = ".mihrab-tmp-" + UUID().uuidString, T3 = ".mihrab-tmp-" + UUID().uuidString, T4 = ".mihrab-tmp-ملاحظات"
+leftover(T1, days: 2); leftover(T2, days: 0.5); leftover(T3, days: 2, dir: true); leftover(T4, days: 2)
+let shown = try g.list("/مشروع").map(\.name)
+ok("old leftover removed") { PathGuard.info(root + "/" + T1) == nil }
+ok("fresh leftover kept") { PathGuard.info(root + "/" + T2) != nil }
+ok("folder with that name kept") { PathGuard.info(root + "/" + T3) != nil }
+ok("file of the user kept and shown") { PathGuard.info(root + "/" + T4) != nil && shown.contains(T4) }
+ok("leftovers hidden") { !shown.contains(T1) && !shown.contains(T2) }
+// انتظار محدود
+ok("answer in time") { within(5) { 7 } == 7 }
+ok("no answer: goes on, and the late answer is let go") {
+    let late = DispatchSemaphore(value: 0), t = Date(); var got = 0
+    let r: Int? = within(0.3, late: { got = $0; late.signal() }) { Thread.sleep(forTimeInterval: 1.5); return 7 }
+    return r == nil && -t.timeIntervalSinceNow < 1.2 && late.wait(timeout: .now() + 5) == .success && got == 7 }
 // رابط يظهر بين الفحص والقراءة
 no("link swapped after check") { let r = try g.target(P + "مجلد/ب.txt"); precondition(Darwin.rename(root + "/مجلد", root + "/مجلد-قديم") == 0); put(out + "/ب.txt", "مسروق"); link(out, root + "/مجلد"); _ = try PathGuard.read(r) }
 try fm.removeItem(atPath: top)

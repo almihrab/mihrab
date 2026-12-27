@@ -24,6 +24,15 @@ enum Log {
     }
 }
 
+/// يبقى التطبيق حيًا حتى تنتهي العملية ولو انتقل إلى الخلفية. وإن انتهت المدة قبلها أنهينا المهمة، وإلا أغلق النظام التطبيق.
+/// والعملية نفسها لا تُلغى: تتوقف مع التطبيق وتكمل حين يعود. يُستدعى هو وما يعيده على الخيط الرئيسي.
+@MainActor func keepAlive(_ name: String) -> () -> Void {
+    let app = UIApplication.shared; var id = UIBackgroundTaskIdentifier.invalid
+    let end = { if id != .invalid { app.endBackgroundTask(id); id = .invalid } }
+    id = app.beginBackgroundTask(withName: name) { Log.line("background time over: \(name)"); end() }
+    return end
+}
+
 @main final class AppDelegate: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
     func application(_ a: UIApplication, didFinishLaunchingWithOptions o: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
@@ -114,9 +123,9 @@ final class EditorController: UIViewController, WKNavigationDelegate, WKScriptMe
     }
     /// يحفظ ما هو مفتوح قبل الخلفية، لأن الورشة لا تحفظ عندها.
     @objc private func saveState() {
-        let work = UIApplication.shared.beginBackgroundTask(withName: "state")
+        let end = keepAlive("state")
         web?.evaluateJavaScript("globalThis.__mihrabSave?.(); 0")
-        DispatchQueue.main.asyncAfter(deadline: .now() + 4) { UIApplication.shared.endBackgroundTask(work) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 4) { end() }
     }
     func webView(_ w: WKWebView, didFail n: WKNavigation!, withError e: Error) { Log.line("nav fail \(e)") }
     func webView(_ w: WKWebView, didFailProvisionalNavigation n: WKNavigation!, withError e: Error) { Log.line("nav fail \(e)") }

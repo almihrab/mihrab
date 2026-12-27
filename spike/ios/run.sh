@@ -17,11 +17,12 @@ crashes() { find ~/Library/Logs/DiagnosticReports "$HOME/Library/Developer/CoreS
 prepare() {
   mkdir -p "$1/موارد" "$1-خارج"; printf 'سر' > "$1-خارج/سر.txt"
   ln -sfn "$1-خارج" "$1/رابط-للخارج"; ln -sfn "$1-خارج" "$1/رابط-للحذف"; ln -sfn "$1-خارج/جديد.txt" "$1/رابط-مكسور"
+  [ -f "$1/للقراءة.txt" ] || printf 'ثابت' > "$1/للقراءة.txt"; chmod 444 "$1/للقراءة.txt"
   ln -sfn "$1" "$1/موارد/رابط-للمجلد"; ln -sfn "$1-خارج" "$1/موارد/رابط-للخارج"
   [ "$(cat "$1/رابط-للخارج/سر.txt")" = سر ] || echo "FAIL setup: link target missing"
 }
 outside() { if [ "$(ls -A "$1-خارج")" = سر.txt ] && [ "$(cat "$1-خارج/سر.txt")" = سر ]; then echo "PASS $2: outside untouched"; else echo "FAIL $2: outside changed: $(ls -A "$1-خارج")"; fi; }
-disk() { if [ "$(cat "$1/مثال.js")" = "$(printf 'const a = 1;\n// السلام عليكم')" ] && [ "$(cat "$1/مجلد/جديد.txt")" = نص ] && ! ls -A "$1" | grep -q mihrab-tmp; then echo "PASS $2: bytes on disk"; else echo "FAIL $2: bytes on disk"; ls -la "$1"; fi; }
+disk() { if [ "$(cat "$1/مثال.js")" = "$(printf 'const a = 1;\n// السلام عليكم')" ] && [ "$(cat "$1/مجلد/جديد.txt")" = نص ] && [ "$(cat "$1/للقراءة.txt")" = ثابت ] && ! ls -A "$1" | grep -q mihrab-tmp; then echo "PASS $2: bytes on disk"; else echo "FAIL $2: bytes on disk"; ls -la "$1"; fi; }
 
 start warm; wait_for "\[warm\].*WORKBENCH" 120 || { shot warm; crashes | while read -r f; do cp "$f" "$OUT/"; done; }
 for i in 1 2 3 4 5; do start cold$i; wait_for "\[cold$i\].*WORKBENCH" 60; sleep 2; [ $i = 1 ] && shot cold; done
@@ -46,6 +47,9 @@ xcodebuild test-without-building -project MihrabSpike.xcodeproj -scheme MihrabSp
 xcrun xcresulttool export attachments --path "$OUT/typing.xcresult" --output-path "$OUT/typing" >/dev/null 2>&1
 # الرفض نصنعه هنا في كل جولة: رسالة، ونافذة خلفها، وأمر فتح مجلد لا يعلق. والمرحلة التالية تفتح المجلد كأن المستخدم أعاد فتح التطبيق
 start refused -refuse YES; wait_for "\[refused\] .*DONE" 90; sleep 2; shot refused
+# حفظ أطول مما يسمح به النظام في الخلفية: التطبيق ينهي مهمته بنفسه، ولا يُغلق، ويكمل الحفظ حين يعود
+start stall -stall YES; wait_for "\[stall\] .*stall: saving" 90; sleep 2; xcrun simctl launch "$D" com.apple.Preferences >/dev/null; wait_for "\[stall\] .*background time over: write" 90; sleep 15
+xcrun simctl launch "$D" $ID >/dev/null; wait_for "\[stall\] .*DONE" 90; shot stall
 start store; wait_for "\[store\] .*DONE" 60; shot store
 # المجلد المحفوظ حُذف من خارج التطبيق: رسالة، لا نافذة فارغة
 rm -rf "$EXT"; start gone; wait_for "\[gone\] .*folder alert shown" 60; wait_for "\[gone\] .*WORKBENCH" 60; sleep 3; shot gone

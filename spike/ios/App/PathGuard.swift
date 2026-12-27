@@ -16,6 +16,19 @@ struct BridgeError: Error, Equatable {
     }
 }
 
+private final class Answer<T> { let lock = NSLock(), done = DispatchSemaphore(value: 0); var value: T?, over = false }
+/// ينتظر جواب خدمة قد لا تجيب أبدًا، كمجلد سحابي معلق، ثم يمضي. والجواب المتأخر يذهب إلى late، ليترك ما أخذه.
+func within<T>(_ seconds: Double, late: @escaping (T) -> Void = { _ in }, _ work: @escaping () -> T) -> T? {
+    let b = Answer<T>()
+    DispatchQueue.global(qos: .userInitiated).async {
+        let v = work()
+        let tooLate = b.lock.withLock { () -> Bool in if !b.over { b.value = v }; return b.over }
+        if tooLate { late(v) } else { b.done.signal() }
+    }
+    _ = b.done.wait(timeout: .now() + seconds)
+    return b.lock.withLock { () -> T? in b.over = b.value == nil; return b.value }
+}
+
 struct PathGuard {
     let id: String, name: String, base: String
     init(id: String, folder: String) throws { self.id = id; base = try Self.real(folder); name = String(base[base.index(after: base.lastIndex(of: "/")!)...]) }
@@ -66,11 +79,12 @@ struct PathGuard {
     }
 
     // MARK: العمليات
-    func attributes(_ path: String) throws -> (dir: Bool, link: Bool, size: Int, mtime: Double, ctime: Double) {
+    func attributes(_ path: String) throws -> (dir: Bool, link: Bool, size: Int, mtime: Double, ctime: Double, readonly: Bool) {
         let link = (try? entry(path)).flatMap(Self.info).map { Self.kind($0) == S_IFLNK } ?? false
-        guard let s = Self.info(try target(path)) else { throw BridgeError.posix() }
+        let at = try target(path)
+        guard let s = Self.info(at) else { throw BridgeError.posix() }
         func ms(_ t: timespec) -> Double { Double(t.tv_sec) * 1000 + (Double(t.tv_nsec) / 1e6).rounded(.down) }
-        return (Self.kind(s) == S_IFDIR, link, Int(s.st_size), ms(s.st_mtimespec), ms(s.st_birthtimespec))
+        return (Self.kind(s) == S_IFDIR, link, Int(s.st_size), ms(s.st_mtimespec), ms(s.st_birthtimespec), Self.kind(s) == S_IFREG && access(at, W_OK) != 0)
     }
     func list(_ path: String) throws -> [(name: String, dir: Bool, link: Bool)] {
         let d = try target(path)
@@ -79,7 +93,8 @@ struct PathGuard {
         var out: [(name: String, dir: Bool, link: Bool)] = []
         while let e = readdir(h) {
             let n = withUnsafePointer(to: &e.pointee.d_name) { $0.withMemoryRebound(to: CChar.self, capacity: Int(e.pointee.d_namlen) + 1) { String(cString: $0) } }
-            if n == "." || n == ".." || n.hasPrefix(".mihrab-tmp-") { continue }
+            if n == "." || n == ".." { continue }
+            if Self.ours(n) { Self.sweep(n, in: dirfd(h)); continue }
             guard let s = Self.info(d + "/" + n) else { continue }
             let link = Self.kind(s) == S_IFLNK
             let to = link ? (try? target(path + "/" + n)).flatMap(Self.info) : s
@@ -102,6 +117,8 @@ struct PathGuard {
     func write(_ path: String, _ data: Data) throws {
         let to = try target(path), old = Self.info(to)
         if let old, Self.kind(old) == S_IFDIR { throw BridgeError(code: "FileIsADirectory") }
+        // التبديل لا يسأل عن إذن الملف نفسه، فنسأل نحن: ملف للقراءة فقط لا يُستبدل
+        if old != nil, access(to, W_OK) != 0 { throw BridgeError.posix() }
         let tmp = Self.aside(to)
         let fd = open(tmp, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW_ANY | O_CLOEXEC, 0o644)
         guard fd >= 0 else { throw BridgeError.posix() }
@@ -130,9 +147,17 @@ struct PathGuard {
         guard overwrite else { throw BridgeError(code: "FileExists") }
         guard !Self.under(a, b), !Self.under(b, a) else { throw BridgeError(code: "NoPermissions") }
         if Self.kind(sa) != S_IFDIR, Self.kind(sb) != S_IFDIR { return try move(a, b) }
-        let old = Self.aside(b); try move(b, old)
-        do { try move(a, b) } catch { try? move(old, b); throw error }
-        try FileManager.default.removeItem(atPath: old)
+        // مجلد مكان مجلد: يتبادلان الاسم في خطوة واحدة، ثم يُحذف القديم. فلو أُغلق التطبيق في الوسط لم يضع أي منهما
+        guard renamex_np(a, b, UInt32(RENAME_SWAP)) == 0 else { throw BridgeError.posix() }
+        try FileManager.default.removeItem(atPath: a)
     }
-    private static func aside(_ p: String) -> String { String(p[...p.lastIndex(of: "/")!]) + ".mihrab-tmp-" + UUID().uuidString }
+    private static let mark = ".mihrab-tmp-"
+    private static func aside(_ p: String) -> String { String(p[...p.lastIndex(of: "/")!]) + mark + UUID().uuidString }
+    static func ours(_ name: String) -> Bool { name.hasPrefix(mark) && UUID(uuidString: String(name.dropFirst(mark.count))) != nil }
+    /// حفظ انقطع في وسطه يترك ملفًا جانبيًا، والملف الأصلي كامل. نحذف ما مضى عليه يوم: الأحدث قد يكون حفظًا جاريًا من جهاز آخر في مجلد سحابي.
+    private static func sweep(_ name: String, in dir: Int32) {
+        var s = stat()
+        guard fstatat(dir, name, &s, AT_SYMLINK_NOFOLLOW) == 0, kind(s) == S_IFREG, time(nil) - s.st_mtimespec.tv_sec > 86400 else { return }
+        unlinkat(dir, name, 0)
+    }
 }

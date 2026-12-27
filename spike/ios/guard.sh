@@ -21,6 +21,14 @@ M = [("under without slash", 'p.utf8.starts(with: (dir + "/").utf8)', 'p.utf8.st
  ("same file not recognised", '!(sa.st_ino == sb.st_ino && sa.st_dev == sb.st_dev)', 'true'),
  ("overwrite not asked", 'guard overwrite else { throw BridgeError(code: "FileExists") }', ''),
  ("rename target unchecked", 'b = try entry(other)', 'b = String(base[..<base.lastIndex(of: "/")!]) + other'),
+ ("read-only overwritten", 'if old != nil, access(to, W_OK) != 0', 'if false'),
+ ("read-only not told", '&& access(at, W_OK) != 0', '&& false'),
+ ("leftovers never removed", 'unlinkat(dir, name, 0)', '_ = dir'),
+ ("fresh leftover removed", '> 86400', '> -1'),
+ ("leftover name not checked", ' && UUID(uuidString: String(name.dropFirst(mark.count))) != nil', ''),
+ ("folder replaced without swap", 'renamex_np(a, b, UInt32(RENAME_SWAP))', 'Darwin.rename(a, b)'),
+ ("waits for ever", 'timeout: .now() + seconds', 'timeout: .distantFuture'),
+ ("late answer kept", 'if tooLate { late(v) }', 'if tooLate { }'),
  ("dots allowed", 'Array($0.utf8) == [0x2E] || Array($0.utf8) == [0x2E, 0x2E] || ', '')]
 def one(i):
     n, a, b = M[i]

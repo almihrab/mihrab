@@ -31,6 +31,12 @@ final class FolderTests: XCTestCase {
         XCTAssertTrue(a.waitForNonExistence(timeout: 10))
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "مشروع-خارجي")).firstMatch.waitForExistence(timeout: 60), "folder not opened"); shot("retried"); app.terminate()
     }
+    /// مجلد محفوظ معلق، كمجلد سحابي بلا شبكة: رسالة بعد عشر ثوان، وزر «أعد المحاولة» يفتحه.
+    func testHangingFolder() {
+        let app = XCUIApplication(); app.launchArguments = ["-stage", "hang", "-hang", "YES"]; app.launch()
+        let a = app.alerts["تعذر فتح المجلد"]; XCTAssertTrue(a.waitForExistence(timeout: 60)); a.buttons["أعد المحاولة"].tap()
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "مشروع-خارجي")).firstMatch.waitForExistence(timeout: 60), "folder not opened"); sleep(15); app.terminate()
+    }
     /// خدمة آبل لا تجيب عن السؤال: المنتقي يظهر بعد ثانيتين، ويفتح المجلد.
     func testSlowService() {
         let app = XCUIApplication(); app.launchArguments = ["-stage", "slow", "-slow", "YES"]; app.launch()

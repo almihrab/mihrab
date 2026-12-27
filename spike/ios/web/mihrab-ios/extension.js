@@ -14,7 +14,7 @@ exports.activate = context => {
   const kind = (dir, link) => (dir ? T.Directory : T.File) | (link ? T.SymbolicLink : 0);
   const provider = {
     onDidChangeFile: changed.event, watch: () => new vscode.Disposable(() => {}),
-    async stat(u) { const s = await file("stat", u); return { type: kind(s.dir, s.link), size: s.size, mtime: s.mtime, ctime: s.ctime }; },
+    async stat(u) { const s = await file("stat", u); return { type: kind(s.dir, s.link), size: s.size, mtime: s.mtime, ctime: s.ctime, permissions: s.readonly ? vscode.FilePermission.Readonly : undefined }; },
     async readDirectory(u) { return (await file("list", u)).map(([n, d, l]) => [n, kind(d, l)]); },
     async readFile(u) { return Uint8Array.from(atob(await file("read", u)), c => c.charCodeAt(0)); },
     async writeFile(u, data, { create, overwrite }) {
