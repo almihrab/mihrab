@@ -1,0 +1,172 @@
+[
+  {
+    "id": "mac-language-arabic-prefix",
+    "guardFile": "tests/apply/mac_language.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/mac_language.test.mjs",
+    "file": "patches/core/mihrabMacLanguage.ts",
+    "old": "/^ar(-|$)/i",
+    "new": "/^ar/i",
+    "expect": "لغةٌ يبدأ رمزُها",
+    "why": "[T313] المابوتشيّة (arn) تُحسب عربيّة."
+  },
+  {
+    "id": "mac-language-double-write",
+    "guardFile": "tests/apply/mac_language.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/mac_language.test.mjs",
+    "file": "patches/core/mihrabMacLanguage.ts",
+    "old": " || list(defaults.get(APPLIED_KEY, 'array')).length) {",
+    "new": ") {",
+    "expect": "استدعاءان معًا",
+    "why": "[T313] تغييرُ الإعداد أثناء الإقلاع يكتب مرّتين."
+  },
+  {
+    "id": "mac-language-interface-from-os",
+    "guardFile": "tests/apply/mac_language.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/mac_language.test.mjs",
+    "file": "patches/core/mihrabMacLanguage.ts",
+    "old": "JSON.parse(nlsConfig ?? '').userLocale",
+    "new": "JSON.parse(nlsConfig ?? '').osLocale",
+    "expect": "لغةُ الواجهة من VSCODE_NLS_CONFIG",
+    "why": "[T313] لغةُ الواجهة تُقرأ من النظام، فلا تُكتب العربيّةُ على نظامٍ إنجليزيّ."
+  },
+  {
+    "id": "mac-language-off-direction-kept",
+    "guardFile": "tests/apply/mac_language.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/mac_language.test.mjs",
+    "file": "patches/core/mihrabMacLanguage.ts",
+    "old": "\t\t\tdefaults.remove(DIRECTION_KEY);\n",
+    "new": "",
+    "expect": "الإطفاء يزيل ما كتبناه",
+    "why": "[T313] الرسائلُ تبقى من اليمين تشغيلًا بعد الإطفاء."
+  },
+  {
+    "id": "mac-language-off-marker-kept",
+    "guardFile": "tests/apply/mac_language.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/mac_language.test.mjs",
+    "file": "patches/core/mihrabMacLanguage.ts",
+    "old": "\t\tdefaults.remove(APPLIED_KEY);\n",
+    "new": "",
+    "expect": "الإطفاء يزيل ما كتبناه",
+    "why": "[T313] العلامةُ باقية، فتشغيلُ الإعداد بعد إطفائه لا يكتب شيئًا."
+  },
+  {
+    "id": "mac-language-off-removes-user-choice",
+    "guardFile": "tests/apply/mac_language.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/mac_language.test.mjs",
+    "file": "patches/core/mihrabMacLanguage.ts",
+    "old": "if (ours) {",
+    "new": "if (true) {",
+    "expect": "الإطفاء يزيل ما كتبناه",
+    "why": "[T313] الإطفاءُ يمسح لغةً اختارها صاحبُ الجهاز بعدنا."
+  },
+  {
+    "id": "mac-language-own-choice-overwritten",
+    "guardFile": "tests/apply/mac_language.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/mac_language.test.mjs",
+    "file": "patches/core/mihrabMacLanguage.ts",
+    "old": "await defaults.hasOwnLanguages() !== false",
+    "new": "await defaults.hasOwnLanguages() === undefined",
+    "expect": "من اختار لغةً لمحراب قبلنا",
+    "why": "[T313] يكتب فوق لغةٍ اختارها صاحبُ الجهاز لمحراب."
+  },
+  {
+    "id": "mac-language-spelling-mark-kept",
+    "guardFile": "tests/apply/mac_language.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/mac_language.test.mjs",
+    "file": "patches/core/mihrabMacLanguage.ts",
+    "old": "\t\t\tdefaults.remove(APPLIED_SPELLING_KEY);\n",
+    "new": "",
+    "expect": "الإطفاء يزيل ما كتبناه",
+    "why": "[T313] العلامةُ باقية، فلغةٌ يختارها صاحبُ الجهاز بعدها تُحسب لنا."
+  },
+  {
+    "id": "mac-language-spelling-missing",
+    "guardFile": "tests/apply/mac_language.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/mac_language.test.mjs",
+    "file": "patches/core/mihrabMacLanguage.ts",
+    "old": "\t\tdefaults.set(SPELLING_KEY, languages[1]);\n",
+    "new": "",
+    "expect": "نظامٌ غيرُ عربيّ",
+    "why": "[T313] اقتراحاتُ التصحيح بلغة النظام تغيب من المتصفّح المدمج."
+  },
+  {
+    "id": "mac-language-spelling-off-kept",
+    "guardFile": "tests/apply/mac_language.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/mac_language.test.mjs",
+    "file": "patches/core/mihrabMacLanguage.ts",
+    "old": "\t\t\t\tdefaults.remove(SPELLING_KEY);\n",
+    "new": "",
+    "expect": "الإطفاء يزيل ما كتبناه",
+    "why": "[T313] الإطفاءُ يترك لغةَ التدقيق التي كتبناها."
+  },
+  {
+    "id": "mac-language-spelling-off-removes-user",
+    "guardFile": "tests/apply/mac_language.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/mac_language.test.mjs",
+    "file": "patches/core/mihrabMacLanguage.ts",
+    "old": "\t\t\tif (defaults.get(SPELLING_KEY, 'string') === spelling) {",
+    "new": "\t\t\tif (true) {",
+    "expect": "التدقيقُ الإملائيّ",
+    "why": "[T313] الإطفاءُ يزيل لغةَ تدقيقٍ اختارها صاحبُ الجهاز بعدنا."
+  },
+  {
+    "id": "mac-language-spelling-overwrites",
+    "guardFile": "tests/apply/mac_language.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/mac_language.test.mjs",
+    "file": "patches/core/mihrabMacLanguage.ts",
+    "old": "if (languages[1] && !defaults.get(SPELLING_KEY, 'string')) {",
+    "new": "if (languages[1]) {",
+    "expect": "التدقيقُ الإملائيّ",
+    "why": "[T313] لغةُ تدقيقٍ اختارها صاحبُ الجهاز تُمحى."
+  },
+  {
+    "id": "mac-language-spelling-same-as-system",
+    "guardFile": "tests/apply/mac_language.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/mac_language.test.mjs",
+    "file": "patches/core/mihrabMacLanguage.ts",
+    "old": "const spelling = defaults.get(APPLIED_SPELLING_KEY, 'string');",
+    "new": "const spelling = applied[1];",
+    "expect": "التدقيقُ الإملائيّ",
+    "why": "[T313] من اختار للتدقيق لغةَ نظامه نفسَها يفقد اختيارَه بالإطفاء."
+  },
+  {
+    "id": "mac-language-spelling-stays-on-user-language",
+    "guardFile": "tests/apply/mac_language.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/mac_language.test.mjs",
+    "file": "patches/core/mihrabMacLanguage.ts",
+    "old": "\t\tif (ours && isWanted()) {",
+    "new": "\t\tif (isWanted()) {",
+    "expect": "التدقيقُ الإملائيّ",
+    "why": "[T313] اختار لغةً لمحراب وبقي تدقيقُنا بغيرها."
+  },
+  {
+    "id": "mac-language-system-order-lost",
+    "guardFile": "tests/apply/mac_language.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/mac_language.test.mjs",
+    "file": "patches/core/mihrabMacLanguage.ts",
+    "old": "['ar', ...current.filter(language => !isArabic(language))]",
+    "new": "['ar']",
+    "expect": "تُكتب العربيّةُ أوّلًا",
+    "why": "[T313] لغاتُ النظام تسقط، فما لا ترجمةَ عربيّةً له لا يجد لغةً بعدها."
+  },
+  {
+    "id": "mac-language-toggle-during-read",
+    "guardFile": "tests/apply/mac_language.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/mac_language.test.mjs",
+    "file": "patches/core/mihrabMacLanguage.ts",
+    "old": "!== false || !isWanted() ||",
+    "new": "!== false ||",
+    "expect": "إطفاءٌ أثناء القراءة",
+    "why": "[T313] أُطفئ الإعدادُ أثناء القراءة فكُتبت اللغة."
+  },
+  {
+    "id": "mac-language-unreadable-overwritten",
+    "guardFile": "tests/apply/mac_language.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/mac_language.test.mjs",
+    "file": "patches/core/mihrabMacLanguage.ts",
+    "old": "await defaults.hasOwnLanguages() !== false",
+    "new": "await defaults.hasOwnLanguages()",
+    "expect": "كُتب بعد قراءةٍ فاشلة",
+    "why": "[T313] تعذّرت القراءة فكُتب فوق ما لم يُقرأ."
+  }
+]

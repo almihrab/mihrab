@@ -246,6 +246,9 @@ APPLY_STEPS = [
     ("patcher", "build/patch_crash_dialog_reason.py", "src/vs/platform/windows/electron-main/windowImpl.ts"),
     # افتراضُ قوائم السياق على ماك = custom [MAC-05]: قائمةُ النظام لا تبلغها أوراقُنا (LTR، واختصارُها ‎1.9:1‎).
     ("patcher", "build/patch_menu_style.py", "src/vs/workbench/electron-browser/desktop.contribution.ts"),
+    # لغةُ التطبيق على ماك عربيّة [T313]: نوافذُ النظام ورسائلُه وأزرارُ النافذة من اليمين على نظامٍ غيرِ عربيّ، وإعدادُها
+    # ‏window.nativeRightToLeft. ينسخ وحدتَي TS من patches/core/، ومنطقُه في `tests/apply/mac_language.test.mjs`.
+    ("patcher", "build/patch_mac_app_language.py", "."),
     # ترتيبُ أزرار التخطيط في شريط العنوان للقشرة اليمينيّة [LAY-01]: كلُّ زرٍّ في جهة شريطه، و«تخصيصُ التخطيط»
     # أوّلًا بلا مقارنة عناوين (layoutActions.ts وauxiliaryBarActions.ts).
     ("patcher", "build/patch_layout_control_order.py", "."),
@@ -372,6 +375,7 @@ PATCHER_PREREQUISITES = {
 # يدويّة تتباعد عن الحقيقة صامتةً، فيمرّ فحصُ المراسي على ملفٍّ لم يعد مقصودًا.
 ROOT_PATCHER_FILES_ATTR = {
     "patch_config_folder.py": "FILES",
+    "patch_mac_app_language.py": "FILES",
     "patch_settings_labels.py": "FILES",
     "patch_phone_mode.py": "FILES",
     "patch_web_tabs.py": "FILES",

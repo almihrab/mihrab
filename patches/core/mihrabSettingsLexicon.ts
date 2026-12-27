@@ -263,6 +263,8 @@ const PHRASES = new Map<string, string>(Object.entries({
 	'tool bar location': 'موضع شريط الأدوات',
 	// ‏[AC-05] إعدادُ محراب `mihrab.appearance.windowBackdrop`: طريقُ العودة من «صافية»، فيُوجَد بعنوانه.
 	'window backdrop': 'شفافيّة النافذة',
+	// ‏[T313] ‏`window.nativeRightToLeft` على ماك: ما يرسمه النظامُ لمحراب.
+	'native right to left': 'نوافذ النظام وأزراره من اليمين',
 })) as Map<string, string>;
 
 /**

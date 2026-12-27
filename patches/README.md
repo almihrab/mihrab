@@ -88,6 +88,10 @@ patches/
 │  │  │  patch_dialog_style.py
 │  │  │  patch_menu_style.py
 │  │  │  patch_crash_dialog_reason.py    ← رسالةُ انهيار الصفحة: العنوانُ جملة، والسببُ بالعربيّة في التفاصيل
+│  │  ├─ mac_app_language/               ← لغةُ التطبيق على ماك، فنوافذُ النظام ورسائلُه من اليمين [T313]
+│  │  │     patch_mac_app_language.py
+│  │  │     mihrabMacLanguage.ts
+│  │  │     mihrabMacLanguageMain.ts
 │  │  └─ settings_labels/
 │  │        patch_settings_labels.py
 │  │        mihrabSettingsLexicon.ts

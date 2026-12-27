@@ -1,0 +1,142 @@
+[
+  {
+    "id": "mac-language-text-translation-dropped",
+    "guardFile": "tests/static/lint_checks/build/patch_mac_app_language.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_mac_app_language",
+    "file": "build/mihrab_ar_supplement.json",
+    "old": "\"Shows the parts that macOS draws for Mihrab from the right",
+    "new": "\"Shows the parts macOS draws for Mihrab from the right",
+    "expect": "وصفُ الإعداد في mihrab_ar_supplement.json",
+    "why": "[T313] وصفُ الإعداد يظهر بالإنجليزيّة."
+  },
+  {
+    "id": "mac-language-default-off",
+    "guardFile": "tests/static/lint_checks/build/patch_mac_app_language.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_mac_app_language",
+    "file": "build/patch_mac_app_language.py",
+    "old": "\\t\\t\\t\\t'default': true,",
+    "new": "\\t\\t\\t\\t'default': false,",
+    "expect": "تسجيلُ الإعداد بلا 'default': true",
+    "why": "[T313] محرّرُ الإعدادات يعرضه مطفأً وهو يعمل."
+  },
+  {
+    "id": "mac-language-dev-domain",
+    "guardFile": "tests/static/lint_checks/build/patch_mac_app_language.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_mac_app_language",
+    "file": "build/patch_mac_app_language.py",
+    "old": "this.environmentMainService.isBuilt ? this.productService.darwinBundleIdentifier : undefined, ",
+    "new": "this.productService.darwinBundleIdentifier, ",
+    "expect": "بمعرّف التطبيق في البناء وحدَه",
+    "why": "[T313] التشغيلُ من المصدر يكتب في مجال Electron ويقرأ من مجال محراب."
+  },
+  {
+    "id": "mac-language-no-restart-prompt",
+    "guardFile": "tests/static/lint_checks/build/patch_mac_app_language.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_mac_app_language",
+    "file": "build/patch_mac_app_language.py",
+    "old": "\\n\\t\\t'\" + SETTING + \"', // \" + MARK + \"\\n\", 1),\n",
+    "new": "\\n\", 1),\n",
+    "expect": "لا يبلغ طلبَ إعادة التشغيل",
+    "why": "[T313] يتغيّر الإعدادُ ولا يُطلب إعادةُ التشغيل."
+  },
+  {
+    "id": "mac-language-shown-everywhere",
+    "guardFile": "tests/static/lint_checks/build/patch_mac_app_language.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_mac_app_language",
+    "file": "build/patch_mac_app_language.py",
+    "old": "'included': isMacintosh",
+    "new": "'included': true",
+    "expect": "تسجيلُ الإعداد بلا 'included'",
+    "why": "[T313] يظهر على ويندوز ولينكس ولا أثرَ له فيهما."
+  },
+  {
+    "id": "mac-language-array-as-string",
+    "guardFile": "tests/static/lint_checks/build/patch_mac_app_language.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_mac_app_language",
+    "file": "patches/core/mihrabMacLanguageMain.ts",
+    "old": "systemPreferences.setUserDefault(key, 'array', value)",
+    "new": "systemPreferences.setUserDefault(key, 'string', value.join())",
+    "expect": "النصُّ نصًّا والقائمةُ قائمة",
+    "why": "[T313] لغاتُ التطبيق تُكتب نصًّا فلا يقرؤها ماك."
+  },
+  {
+    "id": "mac-language-change-ignored",
+    "guardFile": "tests/static/lint_checks/build/patch_mac_app_language.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_mac_app_language",
+    "file": "patches/core/mihrabMacLanguageMain.ts",
+    "old": "\t\tif (e.affectsConfiguration(SETTING)) {\n\t\t\tupdate();",
+    "new": "\t\tif (e.affectsConfiguration(SETTING)) {",
+    "expect": "يُطبَّق مع التغيير",
+    "why": "[T313] الإطفاءُ يحتاج تشغيلين."
+  },
+  {
+    "id": "mac-language-get-one-type",
+    "guardFile": "tests/static/lint_checks/build/patch_mac_app_language.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_mac_app_language",
+    "file": "patches/core/mihrabMacLanguageMain.ts",
+    "old": "getUserDefault(key, type)",
+    "new": "getUserDefault(key, 'array')",
+    "expect": "القراءةُ بنوع المفتاح",
+    "why": "[T313] لغةُ التدقيق المكتوبة لا تُرى فيُكتب فوقها."
+  },
+  {
+    "id": "mac-language-main-default",
+    "guardFile": "tests/static/lint_checks/build/patch_mac_app_language.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_mac_app_language",
+    "file": "patches/core/mihrabMacLanguageMain.ts",
+    "old": "getValue(SETTING) !== false &&",
+    "new": "getValue(SETTING) === true &&",
+    "expect": "الغائبُ مفعَّل",
+    "why": "[T313] العمليّةُ الرئيسة لا تعرف الافتراض، فلا تُكتب اللغةُ لمن لم يمسّ الإعداد."
+  },
+  {
+    "id": "mac-language-other-systems",
+    "guardFile": "tests/static/lint_checks/build/patch_mac_app_language.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_mac_app_language",
+    "file": "patches/core/mihrabMacLanguageMain.ts",
+    "old": "if (!isMacintosh || !bundleIdentifier) {",
+    "new": "if (!bundleIdentifier) {",
+    "expect": "ماك وحدَه",
+    "why": "[T313] يعمل على ويندوز ولينكس."
+  },
+  {
+    "id": "mac-language-read-failure-is-absent",
+    "guardFile": "tests/static/lint_checks/build/patch_mac_app_language.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_mac_app_language",
+    "file": "patches/core/mihrabMacLanguageMain.ts",
+    "old": "!error ? true : error.code === 1 ? false : undefined",
+    "new": "!error",
+    "expect": "الغيابُ خروجٌ بـ1",
+    "why": "[T313] قراءةٌ تعذّرت تُحسب «لم يختر»، فيُكتب فوق اختياره."
+  },
+  {
+    "id": "mac-language-title-dropped",
+    "guardFile": "tests/static/lint_checks/build/patch_mac_app_language.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_mac_app_language",
+    "file": "patches/core/mihrabSettingsLexicon.ts",
+    "old": "\t'native right to left': 'نوافذ النظام وأزراره من اليمين',\n",
+    "new": "",
+    "expect": "عنوانُ الإعداد",
+    "why": "[T313] عنوانُ الإعداد يظهر بالإنجليزيّة."
+  },
+  {
+    "id": "mac-language-step-dropped",
+    "guardFile": "tests/static/lint_checks/build/patch_mac_app_language.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_mac_app_language",
+    "file": "patches/manifest.py",
+    "old": "    (\"patcher\", \"build/patch_mac_app_language.py\", \".\"),\n",
+    "new": "",
+    "expect": "ليس خطوةً في APPLY_STEPS",
+    "why": "[T313] الرقعةُ سليمةٌ ولا يطبّقها أحد."
+  },
+  {
+    "id": "mac-language-l2-blind",
+    "guardFile": "tests/static/lint_checks/build/patch_mac_app_language.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_mac_app_language",
+    "file": "tests/bundle/check_injected.py",
+    "old": "return [name for name, pat, in_main in _MAC_LANGUAGE if not",
+    "new": "return [name for name, pat, in_main in () if not",
+    "expect": "حزمةٌ بلا الرقعة",
+    "why": "[T313] مِجَسُّ الحزمة لا يفحص شيئًا."
+  }
+]

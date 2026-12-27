@@ -1227,6 +1227,26 @@ def _agents_controls_shipped():
     assert not wrong, "مكانُ أزرار النظام في نافذة الوكلاء لم يُشحن: " + " · ".join(wrong)
 
 
+# لغةُ التطبيق على ماك [T313] بعد التصغير: (الشاهد، النمط، في العمليّة الرئيسة؟). والاقتباسُ أيًّا كان.
+_MAC_LANGUAGE = (
+    ("علامةُ ما كتبه محراب", r"[\"'`]MihrabAppliedLanguages[\"'`]", True),
+    ("الاستدعاءُ عند الإقلاع بمعرّف التطبيق", r"_register\([\w$]+\([\w$.]+\.isBuilt\?[\w$.]+\.darwinBundleIdentifier:", True),
+    ("الإعدادُ مفعَّلٌ افتراضًا", r"[\"'`]window\.nativeRightToLeft[\"'`]:\{type:[\"'`]boolean[\"'`],default:(?:!0|true)", False),
+    ("طلبُ إعادة التشغيل", r"\.handleChange\([\w$.]+\.getValue\([\"'`]window\.nativeRightToLeft[\"'`]\)\)", False),
+)
+
+
+def mac_language_wrong(main_js, workbench_js):
+    """ما غاب من شواهد ‏_MAC_LANGUAGE. يحكم عليه L0 بعيّناتٍ (‏patch_mac_app_language)."""
+    return [name for name, pat, in_main in _MAC_LANGUAGE if not re.search(pat, main_js if in_main else workbench_js)]
+
+
+@check("لغةُ التطبيق على ماك: تُكتب عند الإقلاع، ولها إعدادٌ يطلب إعادةَ التشغيل [T313]")
+def _mac_language_shipped():
+    wrong = mac_language_wrong(_readtext(MAIN_JS), _readtext(JS))
+    assert not wrong, "لغةُ التطبيق على ماك لم تُشحن: " + " · ".join(wrong)
+
+
 # ورقةُ الهويّة في نافذة الوكلاء [VA-05 · BR-07]: حزمتُها مستقلّة (‏sessions.desktop.main.css)، ويحقن استيرادَها
 # ‏patch_sessions_identity.py. والشواهدُ نفسُها التي في حزمة المحرّر: أصنافُ الهويّة، وشواهدُ القواعد على أصنافٍ
 # منبعيّة بحدٍّ أدنى هو عددُها في المصدر بلا تعليقات (مصغِّرٌ يُسقط أحدَ القناعين يُحمِّر).

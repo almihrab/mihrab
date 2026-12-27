@@ -1,0 +1,12 @@
+[
+  {
+    "id": "mac-language-test-not-in-ci",
+    "guardFile": "tests/static/lint_checks/tests/apply/mac_language_test_mjs.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.apply.mac_language_test_mjs",
+    "file": ".github/workflows/ci.yml",
+    "old": "        run: node --experimental-strip-types tests/apply/mac_language.test.mjs\n",
+    "new": "        run: \"true\"\n",
+    "expect": "الاختبارُ في 0 خطوةٍ",
+    "why": "[T313] الاختبارُ السلوكيّ لا يعمل في CI."
+  }
+]
