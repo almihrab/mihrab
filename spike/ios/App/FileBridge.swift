@@ -184,8 +184,8 @@ final class FileBridge: NSObject, WKScriptMessageHandlerWithReply, UIDocumentPic
     private var top: UIViewController? { var t = presenter; while let next = t?.presentedViewController, !next.isBeingDismissed { t = next }; return t }
     /// منتق واحد في كل مرة، وكل طلب يجاب مرة واحدة.
     private func pick(_ reply: @escaping (Any?, String?) -> Void) {
-        // منتق أُغلق ولم يخبرنا، أو طُلب ولم يعرضه النظام: لا يحجز ما بعده. وعرضه يتم بعد ثوان (قيس 4)، فلا نحكم قبل عشر
-        if let old = picking, old.picker.presentingViewController == nil, old.shown || (old.asked.map { -$0.timeIntervalSinceNow > 10 } ?? false) { finish(old.picker, NSNull()) }
+        // منتق أُغلق ولم يخبرنا، أو طُلب ولم يعرضه النظام: لا يحجز ما بعده. وعرضه يتم بعد ثوان (قيس حتى 11)، فلا نحكم قبل ثلاثين
+        if let old = picking, old.picker.presentingViewController == nil, old.shown || (old.asked.map { -$0.timeIntervalSinceNow > 30 } ?? false) { finish(old.picker, NSNull()) }
         guard picking == nil, !(top is UIAlertController) else { Log.line("picker skipped: \(picking == nil ? "a message is open" : "one is open")"); reply(NSNull(), nil); return }
         let p = UIDocumentPickerViewController(forOpeningContentTypes: [.folder]); p.delegate = self
         picking = (p, reply, nil, false)
