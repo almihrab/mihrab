@@ -191,6 +191,10 @@ APPLY_STEPS = [
     # ‏058 ⇐ المقترح م-٩٠ [T461]: خطوةُ الجولة حين تُفتح قد ينزل أسفلُها، وفيه زرُّها أو اختصارُها، عن الظاهر من القائمة، أو يعلو عنوانُها عليه،
     # ولا يمرّرها المنبع. فتُمرَّر بقدر ما تظهر كلُّها، ولا يفوت أعلاها. قبل مرقِّع الترحيب أدناه: كلاهما في gettingStarted.ts.
     ("diff", "patches/core/058-walkthrough-step-visible.patch", None),
+    # ‏061 ⇐ المقترح م-٩٢ [T465]: مجلّداتٌ عربيّةٌ متتاليةٌ في المسار تُعرض معكوسةَ الترتيب، ولا تكفيها ورقةُ الأنماط: الفاصلُ بين اسمين
+    # عربيّين يلتحق بهما أيًّا كان اتّجاهُ الفقرة. فعلامةُ يسارٍ بعد كلّ فاصل، حيث يُعرض المسارُ وحدَه لا حيث يُبحث فيه. تشغّلها
+    # `tests/apply/display_path.test.mjs`. قبل مرقِّع الترحيب أدناه: كلاهما في gettingStarted.ts.
+    ("diff", "patches/core/061-display-path-order.patch", None),
     # ‏063 ⇐ المقترح م-٩٧ [T240 · T248]: السهمان الأيمنُ والأيسر في القوائم وأشرطة الأدوات والتبويبات معكوسان في القشرة اليمينيّة. المنبعُ
     # يربط الأيمنَ بالتالي وبفتح القائمة الفرعيّة، وكلاهما يسارًا. فيُقرأ اتّجاهُ العنصر المحسوب، وما هو من اليسار يبقى على حاله.
     ("diff", "patches/core/063-arrow-keys-in-direction.patch", None),
@@ -480,6 +484,7 @@ DIFF_PROPOSED_TO = {
     "patches/core/056-web-local-files.patch": PROPOSED_MICROSOFT,
     "patches/core/057-list-edited-row-visible.patch": PROPOSED_MICROSOFT,
     "patches/core/058-walkthrough-step-visible.patch": PROPOSED_MICROSOFT,
+    "patches/core/061-display-path-order.patch": PROPOSED_MICROSOFT,
     "patches/core/063-arrow-keys-in-direction.patch": PROPOSED_MICROSOFT,
 }
 

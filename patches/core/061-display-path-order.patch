@@ -1,0 +1,193 @@
+diff --git a/src/vs/base/browser/ui/iconLabel/iconLabel.ts b/src/vs/base/browser/ui/iconLabel/iconLabel.ts
+index 034c650..931ef67 100644
+--- a/src/vs/base/browser/ui/iconLabel/iconLabel.ts
++++ b/src/vs/base/browser/ui/iconLabel/iconLabel.ts
+@@ -10,6 +10,7 @@ import { HighlightedLabel } from '../highlightedlabel/highlightedLabel.js';
+ import { IHoverDelegate } from '../hover/hoverDelegate.js';
+ import { IMatch } from '../../../common/filters.js';
+ import { Disposable, DisposableStore, IDisposable } from '../../../common/lifecycle.js';
++import { toDisplayPath } from '../../../common/labels.js';
+ import { equals } from '../../../common/objects.js';
+ import { Range } from '../../../common/range.js';
+ import { getDefaultHoverDelegate } from '../hover/hoverDelegateFactory.js';
+@@ -200,10 +201,11 @@ export class IconLabel extends Disposable {
+ 			const descriptionNode = this.getOrCreateDescriptionNode();
+ 			if (descriptionNode instanceof HighlightedLabel) {
+ 				const supportIcons = options?.supportIcons ?? this.creationOptions?.supportIcons;
+-				descriptionNode.set(description || '', options ? options.descriptionMatches : undefined, undefined, options?.labelEscapeNewLines, supportIcons);
++				const descriptionMatches = options?.descriptionMatches?.map(match => ({ ...match }));
++				descriptionNode.set(toDisplayPath(description || '', descriptionMatches), descriptionMatches, undefined, options?.labelEscapeNewLines, supportIcons);
+ 				this.setupHover(descriptionNode.element, options?.descriptionTitle);
+ 			} else {
+-				descriptionNode.textContent = description && options?.labelEscapeNewLines ? HighlightedLabel.escapeNewLines(description, []) : (description || '');
++				descriptionNode.textContent = description && options?.labelEscapeNewLines ? HighlightedLabel.escapeNewLines(description, []) : toDisplayPath(description || '');
+ 				this.setupHover(descriptionNode.element, options?.descriptionTitle || '');
+ 				descriptionNode.empty = !description;
+ 			}
+diff --git a/src/vs/base/common/labels.ts b/src/vs/base/common/labels.ts
+index df52f32..22df1fd 100644
+--- a/src/vs/base/common/labels.ts
++++ b/src/vs/base/common/labels.ts
+@@ -7,7 +7,7 @@ import { hasDriveLetter, toSlashes } from './extpath.js';
+ import { posix, sep, win32 } from './path.js';
+ import { isMacintosh, isWindows, OperatingSystem, OS } from './platform.js';
+ import { extUri, extUriIgnorePathCase } from './resources.js';
+-import { rtrim, startsWithIgnoreCase } from './strings.js';
++import { containsRTL, rtrim, startsWithIgnoreCase } from './strings.js';
+ import { URI } from './uri.js';
+ 
+ export interface IPathLabelFormatting {
+@@ -455,6 +455,31 @@ export function unmnemonicLabel(label: string): string {
+ 	return label.replace(/&/g, '&&');
+ }
+ 
++/**
++ * Keeps the segments of an absolute path in order when it is displayed. The bidirectional algorithm treats adjacent
++ * right-to-left segments and the separators between them as one run and reverses it: `/home/A/B/c.txt` renders as
++ * `/home/c/B/A.txt` when A, B and c are Arabic or Hebrew. A left-to-right mark after every separator ends the run.
++ * Only for display: the marks are part of the returned string. Other labels are returned as they are.
++ *
++ * @param highlights ranges in the label, moved in place along with the text they cover.
++ */
++export function toDisplayPath(label: string, highlights?: readonly { start: number; end: number }[]): string {
++	if (!/^(?:[a-zA-Z]:|~)?[\\/]/.test(label) || !containsRTL(label)) {
++		return label;
++	}
++
++	const mark = '\u200e';
++	if (highlights) {
++		const marksBefore = (offset: number) => 1 + (label.substring(0, offset).match(/[\\/]/g)?.length ?? 0);
++		for (const highlight of highlights) {
++			highlight.start += marksBefore(highlight.start);
++			highlight.end += marksBefore(highlight.end);
++		}
++	}
++
++	return mark + label.replace(/[\\/]/g, `$&${mark}`);
++}
++
+ /**
+  * Splits a recent label in name and parent path, supporting both '/' and '\' and workspace suffixes.
+  * If the location is remote, the remote name is included in the name part.
+diff --git a/src/vs/base/test/common/labels.test.ts b/src/vs/base/test/common/labels.test.ts
+index 5abd258..36cf380 100644
+--- a/src/vs/base/test/common/labels.test.ts
++++ b/src/vs/base/test/common/labels.test.ts
+@@ -254,5 +254,24 @@ suite('Labels', () => {
+ 		assert.strictEqual(labels.getPathLabel(nixUntitledUri, { os: OperatingSystem.Linux, relative: nixRelativePathProvider }), 'folder/file.txt');
+ 	});
+ 
++	test('toDisplayPath', () => {
++		// a mark after every separator keeps adjacent right-to-left segments in order
++		assert.strictEqual(labels.toDisplayPath('C:\\u\\أ\\ب\\ج.txt'), '\u200eC:\\\u200eu\\\u200eأ\\\u200eب\\\u200eج.txt');
++		assert.strictEqual(labels.toDisplayPath('/u/أ/ب'), '\u200e/\u200eu/\u200eأ/\u200eب');
++		assert.strictEqual(labels.toDisplayPath('~/أ/ب'), '\u200e~/\u200eأ/\u200eب');
++		assert.strictEqual(labels.toDisplayPath('\\\\أ\\ب'), '\u200e\\\u200e\\\u200eأ\\\u200eب');
++
++		// nothing to reorder, or not an absolute path
++		for (const label of ['', 'C:\\u\\a.txt', '/u/a', 'قراءة/كتابة', '~5 أ', 'أ']) {
++			assert.strictEqual(labels.toDisplayPath(label), label);
++		}
++
++		// highlights still cover the same text
++		const label = '/u/أ/ب';
++		const highlights = [{ start: 1, end: 2 }, { start: 3, end: 6 }];
++		const display = labels.toDisplayPath(label, highlights);
++		assert.deepStrictEqual(highlights.map(({ start, end }) => display.substring(start, end).replace(/\u200e/g, '')), ['u', 'أ/ب']);
++	});
++
+ 	ensureNoDisposablesAreLeakedInTestSuite();
+ });
+diff --git a/src/vs/platform/quickinput/browser/quickInputList.ts b/src/vs/platform/quickinput/browser/quickInputList.ts
+index 768fa41..104018d 100644
+--- a/src/vs/platform/quickinput/browser/quickInputList.ts
++++ b/src/vs/platform/quickinput/browser/quickInputList.ts
+@@ -27,6 +27,7 @@ import { Emitter, Event, EventBufferer, IValueWithChangeEvent } from '../../../b
+ import { IMatch } from '../../../base/common/filters.js';
+ import { IMarkdownString } from '../../../base/common/htmlContent.js';
+ import { IParsedLabelWithIcons, getCodiconAriaLabel, matchesFuzzyIconAware, parseLabelWithIcons } from '../../../base/common/iconLabels.js';
++import { toDisplayPath } from '../../../base/common/labels.js';
+ import { Lazy } from '../../../base/common/lazy.js';
+ import { Disposable, DisposableStore, MutableDisposable } from '../../../base/common/lifecycle.js';
+ import { observableValue, observableValueOpts, transaction } from '../../../base/common/observable.js';
+@@ -502,10 +503,10 @@ class QuickPickItemElementRenderer extends BaseQuickInputListRenderer<QuickPickI
+ 		if (!element.saneTooltip && element.saneDescription) {
+ 			descriptionTitle = {
+ 				markdown: {
+-					value: escape(element.saneDescription),
++					value: escape(toDisplayPath(element.saneDescription)),
+ 					supportThemeIcons: true
+ 				},
+-				markdownNotSupportedFallback: element.saneDescription
++				markdownNotSupportedFallback: toDisplayPath(element.saneDescription)
+ 			};
+ 		}
+ 		const options: IIconLabelValueOptions = {
+@@ -644,10 +645,10 @@ class QuickPickSeparatorElementRenderer extends BaseQuickInputListRenderer<Quick
+ 		if (!element.saneTooltip && element.saneDescription) {
+ 			descriptionTitle = {
+ 				markdown: {
+-					value: escape(element.saneDescription),
++					value: escape(toDisplayPath(element.saneDescription)),
+ 					supportThemeIcons: true
+ 				},
+-				markdownNotSupportedFallback: element.saneDescription
++				markdownNotSupportedFallback: toDisplayPath(element.saneDescription)
+ 			};
+ 		}
+ 		const options: IIconLabelValueOptions = {
+diff --git a/src/vs/workbench/browser/parts/titlebar/menubarControl.ts b/src/vs/workbench/browser/parts/titlebar/menubarControl.ts
+index 9d3f6af..0cc0755 100644
+--- a/src/vs/workbench/browser/parts/titlebar/menubarControl.ts
++++ b/src/vs/workbench/browser/parts/titlebar/menubarControl.ts
+@@ -26,7 +26,7 @@ import { IPreferencesService } from '../../../services/preferences/common/prefer
+ import { IWorkbenchEnvironmentService } from '../../../services/environment/common/environmentService.js';
+ import { MenuBar, IMenuBarOptions } from '../../../../base/browser/ui/menu/menubar.js';
+ import { HorizontalDirection, IMenuDirection, VerticalDirection } from '../../../../base/browser/ui/menu/menu.js';
+-import { mnemonicMenuLabel, unmnemonicLabel } from '../../../../base/common/labels.js';
++import { mnemonicMenuLabel, toDisplayPath, unmnemonicLabel } from '../../../../base/common/labels.js';
+ import { IAccessibilityService } from '../../../../platform/accessibility/common/accessibility.js';
+ import { isFullscreen, onDidChangeFullscreen } from '../../../../base/browser/browser.js';
+ import { IHostService } from '../../../services/host/browser/host.js';
+@@ -254,7 +254,7 @@ export abstract class MenubarControl extends Disposable {
+ 		}
+ 
+ 		const ret = toAction({
+-			id: commandId, label: unmnemonicLabel(truncateMiddle(label, MenubarControl.MAX_MENU_RECENT_LABEL_LENGTH)), run: (browserEvent: KeyboardEvent) => {
++			id: commandId, label: unmnemonicLabel(toDisplayPath(truncateMiddle(label, MenubarControl.MAX_MENU_RECENT_LABEL_LENGTH))), run: (browserEvent: KeyboardEvent) => {
+ 				const openInNewWindow = browserEvent && ((!isMacintosh && (browserEvent.ctrlKey || browserEvent.shiftKey)) || (isMacintosh && (browserEvent.metaKey || browserEvent.altKey)));
+ 
+ 				return this.hostService.openWindow([openable], {
+diff --git a/src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.ts b/src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.ts
+index 322ec1a..0f7cef3 100644
+--- a/src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.ts
++++ b/src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.ts
+@@ -17,7 +17,7 @@ import { CancellationToken } from '../../../../base/common/cancellation.js';
+ import { Codicon } from '../../../../base/common/codicons.js';
+ import { onUnexpectedError } from '../../../../base/common/errors.js';
+ import { KeyCode } from '../../../../base/common/keyCodes.js';
+-import { splitRecentLabel } from '../../../../base/common/labels.js';
++import { splitRecentLabel, toDisplayPath } from '../../../../base/common/labels.js';
+ import { DisposableStore, MutableDisposable, toDisposable } from '../../../../base/common/lifecycle.js';
+ import { ILink, LinkedText } from '../../../../base/common/linkedText.js';
+ import { parse } from '../../../../base/common/marshalling.js';
+@@ -1057,7 +1057,7 @@ export class GettingStartedPage extends EditorPane {
+ 			const link = $('button.button-link');
+ 
+ 			link.innerText = name;
+-			link.title = fullPath;
++			link.title = toDisplayPath(fullPath);
+ 			link.setAttribute('aria-label', localize('welcomePage.openFolderWithPath', "Open folder {0} with path {1}", name, parentPath));
+ 			link.addEventListener('click', e => {
+ 				this.telemetryService.publicLog2<GettingStartedActionEvent, GettingStartedActionClassification>('gettingStarted.ActionExecuted', { command: 'openRecent', argument: undefined, walkthroughId: this.currentWalkthrough?.id });
+@@ -1073,8 +1073,8 @@ export class GettingStartedPage extends EditorPane {
+ 			const span = $('span');
+ 			span.classList.add('path');
+ 			span.classList.add('detail');
+-			span.innerText = parentPath;
+-			span.title = fullPath;
++			span.innerText = toDisplayPath(parentPath);
++			span.title = toDisplayPath(fullPath);
+ 			li.appendChild(span);
+ 
+ 			const deleteButton = $('a.codicon.codicon-close.hide-category-button.recently-opened-delete-button', {

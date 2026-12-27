@@ -1,0 +1,142 @@
+[
+  {
+    "id": "t465-any-label",
+    "guardFile": "tests/apply/display_path.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/display_path.test.mjs",
+    "file": "patches/core/061-display-path-order.patch",
+    "old": "if (!/^(?:[a-zA-Z]:|~)?[\\\\/]/.test(label) || !containsRTL(label)) {",
+    "new": "if (!containsRTL(label)) {",
+    "expect": "❌ جملةٌ فيها شرطةٌ كما هي",
+    "why": "[T465] جملةٌ عربيّةٌ فيها شرطةٌ تنقلب كلماتُها."
+  },
+  {
+    "id": "t465-drive-case",
+    "guardFile": "tests/apply/display_path.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/display_path.test.mjs",
+    "file": "patches/core/061-display-path-order.patch",
+    "old": "(?:[a-zA-Z]:|~)?[\\\\/]/.test",
+    "new": "(?:[A-Z]:|~)?[\\\\/]/.test",
+    "expect": "❌ حرفُ القرص صغيرًا",
+    "why": "[T465] مسارٌ حرفُ قرصه صغيرٌ يبقى معكوسًا."
+  },
+  {
+    "id": "t465-highlight",
+    "guardFile": "tests/apply/display_path.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/display_path.test.mjs",
+    "file": "patches/core/061-display-path-order.patch",
+    "old": "highlight.end += marksBefore(highlight.end);",
+    "new": "highlight.end += marksBefore(highlight.start);",
+    "expect": "❌ تظليلُ نتيجة البحث",
+    "why": "[T465] التظليلُ يقصر عن آخر ما بُحث عنه."
+  },
+  {
+    "id": "t465-latin",
+    "guardFile": "tests/apply/display_path.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/display_path.test.mjs",
+    "file": "patches/core/061-display-path-order.patch",
+    "old": "|| !containsRTL(label)) {",
+    "new": ") {",
+    "expect": "❌ مسارٌ لاتينيٌّ كما هو",
+    "why": "[T465] محارفُ خفيّةٌ في كلّ مسار."
+  },
+  {
+    "id": "t465-menu",
+    "guardFile": "tests/apply/display_path.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/display_path.test.mjs",
+    "file": "patches/core/061-display-path-order.patch",
+    "old": "unmnemonicLabel(toDisplayPath(truncateMiddle(label, MenubarControl.MAX_MENU_RECENT_LABEL_LENGTH)))",
+    "new": "unmnemonicLabel(truncateMiddle(label, MenubarControl.MAX_MENU_RECENT_LABEL_LENGTH))",
+    "expect": "❌ يعرض المسارَ مرتّبًا: قائمةُ «فتح العناصر الأخيرة»",
+    "why": "[T465] القائمةُ على حالها."
+  },
+  {
+    "id": "t465-no-leading",
+    "guardFile": "tests/apply/display_path.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/display_path.test.mjs",
+    "file": "patches/core/061-display-path-order.patch",
+    "old": "return mark + label.replace",
+    "new": "return label.replace",
+    "expect": "❌ ويندوز: علامةٌ بعد كلّ فاصل",
+    "why": "[T465] مسارٌ أوّلُ حرفٍ فيه عربيٌّ يبدأ من اليمين."
+  },
+  {
+    "id": "t465-one-separator",
+    "guardFile": "tests/apply/display_path.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/display_path.test.mjs",
+    "file": "patches/core/061-display-path-order.patch",
+    "old": "/[\\\\/]/g, `$&",
+    "new": "/[\\\\/]/, `$&",
+    "expect": "❌ ويندوز: علامةٌ بعد كلّ فاصل",
+    "why": "[T465] العلامةُ بعد أوّل فاصلٍ وحدَه."
+  },
+  {
+    "id": "t465-picker-hover",
+    "guardFile": "tests/apply/display_path.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/display_path.test.mjs",
+    "file": "patches/core/061-display-path-order.patch",
+    "old": "@@ -644,10 +645,10 @@ class QuickPickSeparatorElementRenderer extends BaseQuickInputListRenderer<Quick\n \t\tif (!element.saneTooltip && element.saneDescription) {\n \t\t\tdescriptionTitle = {\n \t\t\t\tmarkdown: {\n-\t\t\t\t\tvalue: escape(element.saneDescription),\n+\t\t\t\t\tvalue: escape(toDisplayPath(element.saneDescription)),",
+    "new": "@@ -644,10 +645,10 @@ class QuickPickSeparatorElementRenderer extends BaseQuickInputListRenderer<Quick\n \t\tif (!element.saneTooltip && element.saneDescription) {\n \t\t\tdescriptionTitle = {\n \t\t\t\tmarkdown: {\n-\t\t\t\t\tvalue: escape(element.saneDescription),\n+\t\t\t\t\tvalue: escape(element.saneDescription),",
+    "expect": "تلميحُ المسار في لوحة «المزيد»",
+    "why": "[T465] الصفُّ مرتَّبٌ وتلميحُه معكوس."
+  },
+  {
+    "id": "t465-plain-description",
+    "guardFile": "tests/apply/display_path.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/display_path.test.mjs",
+    "file": "patches/core/061-display-path-order.patch",
+    "old": ": toDisplayPath(description || '');",
+    "new": ": (description || '');",
+    "expect": "❌ يعرض المسارَ مرتّبًا: والوصفُ بلا تظليل",
+    "why": "[T465] الوصفُ بلا تظليلٍ على حاله."
+  },
+  {
+    "id": "t465-shared-matches",
+    "guardFile": "tests/apply/display_path.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/display_path.test.mjs",
+    "file": "patches/core/061-display-path-order.patch",
+    "old": "options?.descriptionMatches?.map(match => ({ ...match }))",
+    "new": "options?.descriptionMatches",
+    "expect": "والتظليلُ على نسخة",
+    "why": "[T465] التظليلُ ينزاح مرّةً مع كلّ رسم."
+  },
+  {
+    "id": "t465-slash-only",
+    "guardFile": "tests/apply/display_path.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/display_path.test.mjs",
+    "file": "patches/core/061-display-path-order.patch",
+    "old": "label.replace(/[\\\\/]/g",
+    "new": "label.replace(/[/]/g",
+    "expect": "❌ ويندوز: علامةٌ بعد كلّ فاصل",
+    "why": "[T465] مساراتُ ويندوز بلا علامات."
+  },
+  {
+    "id": "t465-tilde-text",
+    "guardFile": "tests/apply/display_path.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/display_path.test.mjs",
+    "file": "patches/core/061-display-path-order.patch",
+    "old": "(?:[a-zA-Z]:|~)?[\\\\/]/.test",
+    "new": "(?:[a-zA-Z]:)?[\\\\/~]/.test",
+    "expect": "❌ نصٌّ يبدأ بعلامة ~ وليس مسارًا",
+    "why": "[T465] وصفٌ مثل «~5 دقائق» ينقلب إلى اليسار."
+  },
+  {
+    "id": "t465-welcome",
+    "guardFile": "tests/apply/display_path.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/display_path.test.mjs",
+    "file": "patches/core/061-display-path-order.patch",
+    "old": "span.innerText = toDisplayPath(parentPath);",
+    "new": "span.innerText = parentPath;",
+    "expect": "❌ يعرض المسارَ مرتّبًا: المسارُ في صفحة الترحيب",
+    "why": "[T465] صفحةُ الترحيب على حالها."
+  },
+  {
+    "id": "t465-welcome-title",
+    "guardFile": "tests/apply/display_path.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/display_path.test.mjs",
+    "file": "patches/core/061-display-path-order.patch",
+    "old": "link.title = toDisplayPath(fullPath);",
+    "new": "link.title = fullPath;",
+    "expect": "❌ يعرض المسارَ مرتّبًا: تلميحُ الاسم في صفحة الترحيب",
+    "why": "[T465] التلميحُ على حاله."
+  }
+]
