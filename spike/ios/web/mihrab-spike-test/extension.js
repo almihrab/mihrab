@@ -110,11 +110,11 @@ async function run(port) {
   if (stage === "hang") { if (!root) return; await sleep(20000); await check("folder works after the late answer", async () => { await fs.writeFile(at("متأخر.txt"), bytes("بعد")); need((await text(at("متأخر.txt"))) === "بعد", "other content"); await fs.delete(at("متأخر.txt")); }); }
   if (stage === "store") await check("install from Open VSX", async () => { await vscode.commands.executeCommand("workbench.extensions.installExtension", "vscodevim.vim"); await sleep(4000); const e = vscode.extensions.getExtension("vscodevim.vim"); need(e, "not installed"); await e.activate(); need(e.isActive, "not active"); return e.packageJSON.version; });
   // المستخدم يكتب بلوحة آبل، والفحص يقرأ النص من المستند
-  if (stage === "typing") await check("arabic soft keyboard", async () => {
+  if (stage === "typing" || stage === "wide") await check(stage === "wide" ? "keyboard in landscape" : "arabic soft keyboard", async () => {
     await vscode.commands.executeCommand("workbench.action.closeSidebar");
     const d = await vscode.workspace.openTextDocument({ content: "" }); await vscode.window.showTextDocument(d);
     const s = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 1e6); s.text = "TYPE-NOW"; s.show();
-    const want = "سلام بك"; let last = "", same = 0;
+    const want = stage === "wide" ? "س" : "سلام بك"; let last = "", same = 0;
     for (let i = 0; i < 170 && same < 8; i++) { await sleep(500); const t = d.getText(); same = t && t === last ? same + 1 : 0; last = t; }
     s.dispose(); need(last === want, "got " + JSON.stringify(last)); return last; }, 90000);
   done();

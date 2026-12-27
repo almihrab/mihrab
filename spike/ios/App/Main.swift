@@ -77,7 +77,8 @@ final class EditorController: UIViewController, WKNavigationDelegate, WKScriptMe
             view.insertSubview(web, at: 0)
             NSLayoutConstraint.activate([
                 web.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
-                web.leadingAnchor.constraint(equalTo: view.leadingAnchor), web.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+                // في الوضع العرضي: لا شيء تحت الكاميرا
+                web.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor), web.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
                 web.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor)])
             web.load(URLRequest(url: URL(string: "\(appScheme)://app/index.html")!))
         }
@@ -95,6 +96,13 @@ final class EditorController: UIViewController, WKNavigationDelegate, WKScriptMe
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         NotificationCenter.default.addObserver(forName: UIResponder.keyboardDidShowNotification, object: nil, queue: .main) { n in Log.line("keyboard shown height=\((n.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect)?.height ?? 0) language=\(UITextInputMode.activeInputModes.map { $0.primaryLanguage ?? "?" })") }
+        // الصفحة لا تعرف هل اللوحة ظاهرة، وارتفاع النافذة يتغير بالتدوير أيضًا. شريط اللوحة الخارجية قصير، فلا يُحسب لوحة
+        for (n, up) in [(UIResponder.keyboardDidShowNotification, true), (UIResponder.keyboardDidHideNotification, false)] {
+            NotificationCenter.default.addObserver(forName: n, object: nil, queue: .main) { [weak self] n in
+                let h = (n.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect)?.height ?? 0
+                self?.web?.evaluateJavaScript("globalThis.__mihrabKeyboard = \(up && h > 120); 0")
+            }
+        }
         guard stage == "typing" else { return }
         // ليس تنبيهًا، لأن XCTest يغلق التنبيهات من نفسه
         let box = UIView(frame: view.bounds), field = UITextField(frame: CGRect(x: 20, y: 90, width: 220, height: 44)), done = UIButton(type: .system)

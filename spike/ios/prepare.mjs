@@ -42,12 +42,12 @@ if (info.stage === 'files' || info.stage === 'picker') setTimeout(() => { const 
 setTimeout(async () => { try { say('workbench databases ' + (await indexedDB.databases()).map(d => d.name).sort().join()); } catch (e) { say('workbench databases ? ' + e?.message); } }, 9000);
 // الورشة تركز على المحرر بلا لمس، فلا يظهر النظام اللوحة، واللمس بعدها لا يغير التركيز فلا تظهر أيضًا.
 // نرفع التركيز عند نقرة على المحرر واللوحة غائبة، والورشة تعيده داخل اللمسة نفسها فتظهر.
-{ let at, tallest = innerHeight; const where = e => [e.changedTouches[0].clientX, e.changedTouches[0].clientY, Date.now()];
-  addEventListener('resize', () => { tallest = Math.max(tallest, innerHeight); });
+// ولا نرفعه عند لمس شريط التمرير. والتطبيق هو الذي يقول هل اللوحة ظاهرة.
+{ let at; const where = e => [e.changedTouches[0].clientX, e.changedTouches[0].clientY, Date.now()];
   addEventListener('touchstart', e => { at = e.touches.length === 1 ? where(e) : undefined; }, { capture: true, passive: true });
   addEventListener('touchend', e => {
-    const editor = e.target instanceof Element && e.target.closest('.monaco-editor'), focus = document.activeElement, b = at && where(e);
-    const tap = b && Math.hypot(b[0] - at[0], b[1] - at[1]) < 10 && b[2] - at[2] < 500, shown = tallest - innerHeight > 150;
+    const editor = e.target instanceof Element && !e.target.closest('.scrollbar, .minimap') && e.target.closest('.monaco-editor'), focus = document.activeElement, b = at && where(e);
+    const tap = b && Math.hypot(b[0] - at[0], b[1] - at[1]) < 10 && b[2] - at[2] < 500, shown = globalThis.__mihrabKeyboard === true;
     if (editor && tap && !shown && focus !== document.body && editor.contains(focus)) { focus.blur(); say('editor tap: focus renewed for the keyboard'); }
   }, { capture: true, passive: true }); }
 globalThis.__mihrabSave = () => { const t = Date.now(); say('saving state, focus=' + document.hasFocus()); Promise.resolve(globalThis.__mihrabFlush?.()).then(() => say('state saved in ' + (Date.now() - t) + ' ms'), e => say('FAIL state save ' + e?.message)); };

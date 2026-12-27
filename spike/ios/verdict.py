@@ -9,7 +9,7 @@ FOLDER = ["links in place", "create, edit and save in editor", "new folder, rena
     "workbench storage hidden from extensions", "bridge object in worker", "test port answers stage only", "webview limited to its roots", "webview with whole folder allowed", "webview with no roots",
     "worker cannot fetch folder addresses", "open untitled text", "markdown preview opened", "preview moves with the editor", "extensions active"]
 NEED = {"set": ["write setting"], "get": ["setting kept"], "idle": ["extensions active"], "files": FOLDER, "picker": ["read host file"] + FOLDER,
-    "again": ["folder kept after kill", "file content kept", "preview tab restored", "unsaved text restored"], "typing": ["arabic soft keyboard"], "blocked1": ["open folder ends without a folder"], "blocked2": ["open folder ends without a folder"], "blocked3": ["open folder ends without a folder"], "refused": ["open folder ends without a folder"], "stall": ["save survives the background"], "hang": ["folder works after the late answer"], "store": ["install from Open VSX"]}
+    "again": ["folder kept after kill", "file content kept", "preview tab restored", "unsaved text restored"], "typing": ["arabic soft keyboard"], "wide": ["keyboard in landscape"], "blocked1": ["open folder ends without a folder"], "blocked2": ["open folder ends without a folder"], "blocked3": ["open folder ends without a folder"], "refused": ["open folder ends without a folder"], "stall": ["save survives the background"], "hang": ["folder works after the late answer"], "store": ["install from Open VSX"]}
 if device: NEED = {k: NEED[k] for k in ("set", "get", "idle", "files")}  # على الجهاز: اختيار المجلد باليد، والباقي آلي
 SHOWN = ("files",) if device else ("files", "picker", "again"); INNER = ("files",) if device else ("files", "picker"); COLD = 30 if device else 5
 HOST = ["files: outside untouched", "files: bytes on disk", "picker: ui test", "picker: outside untouched", "picker: bytes on disk", "typing: ui test", "app: no crash"]
@@ -33,7 +33,11 @@ for i, (st, ms, t) in enumerate(lines):
     if t.startswith(("FAIL", "FATAL", "web process died", "nav fail")): bad.append(f"{st}: {t}")
     if st not in ("gone",) + FAKED and st not in REOPENED and not (st == "picker" and t == "folder alert shown kind=refused name=") and ("bookmark failed" in t or "folder alert" in t): bad.append(f"{st}: the saved folder did not open: {t}")
     if t.startswith("WORKBENCH") and "dir=rtl" not in t: bad.append(f"{st}: the window is not right to left")
-    if "is unresponsive" in t and int(ms) > 30000 and i not in during: bad.append(f"{st}: extensions stopped responding at {ms} ms")
+    if "is unresponsive" in t and i not in during:
+        # وقفة قصيرة عقب ظهور النافذة معروفة (قيست في كل الجولات: حتى 9 ثوان بعدها، وتزول في 5). غيرها عيب، وكذلك ما لا يزول
+        seen = [int(m) for s, m, w in lines[:i] if s == st and w.startswith("WORKBENCH")]; after = [(int(m), w) for s, m, w in lines[i + 1:] if s == st]
+        back = next((m for m, w in after if "is responsive" in w), None); end = back if back is not None else max([m for m, _ in after], default=int(ms))
+        if int(ms) > (seen[-1] + 10000 if seen else 30000) or end - int(ms) > 10000: bad.append(f"{st}: extensions stopped responding at {ms} ms, " + (f"back after {back - int(ms)} ms" if back is not None else "and did not come back"))
 # كل مرحلة إطلاق واحد: أكثر من واحد يعني سجل جولة سابقة أو إعادة خفية
 for s in {st for st, _, _ in lines}:
     n = sum(1 for st, _, t in lines if st == s and t.startswith("start iOS"))
@@ -89,6 +93,8 @@ for s in INNER:
     if not any(st == s and re.match("workbench databases .*vscode", t) for st, _, t in lines): bad.append(f"{s}: control: workbench databases not seen from the workbench")
 if any("same-origin iframe" in t for _, _, t in lines): bad.append("extension host shares the workbench origin")
 if not device and not said("typing", "editor tap: focus renewed"): bad.append("typing: the keyboard was up before the tap, or the tap fix did not run")
+n = sum(st == "wide" and t.startswith("editor tap: focus renewed") for st, _, t in lines)
+if not device and n != 1: bad.append(f"wide: focus renewed {n} times, wanted once: on the first tap, not with the keyboard up")
 if not device and not any(st == "again" and "source=bookmark scoped=true" in t for st, _, t in lines): bad.append("again: the saved folder was not opened from its bookmark")
 if not device and not said("typing", "native field text=سل"): bad.append("typing: control: native field did not get the letters")
 if device and [t for _, _, t in lines if t.startswith("outside contains")][-1:] != ["outside contains سر.txt"]: bad.append("outside changed, or not checked")
