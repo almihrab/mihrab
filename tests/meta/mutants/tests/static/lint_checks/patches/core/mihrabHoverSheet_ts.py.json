@@ -64,8 +64,8 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabHoverSheet_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHoverSheet_ts",
     "file": "patches/core/mihrabHoverSheet.ts",
-    "old": "\t\tthis.request++;\n\t\tthis.shown.clear();\n",
-    "new": "\t\tthis.shown.clear();\n",
+    "old": "\t\tthis.request++;\n\t\tconst inside =",
+    "new": "\t\tconst inside =",
     "expect": "يُرسم بعد إغلاقه أثناء التحميل",
     "why": "[T672] إغلاقُ اللوح أثناء التحميل لا يُبطل الطلب، فيُرسم بعده على مشاركين أُزيلوا."
   },
@@ -288,5 +288,155 @@
     "new": ";",
     "expect": "يأخذ مشاركي التلميح",
     "why": "[T672] أجزاءُ التلميح بغير ترتيب المنبع: التشخيصُ بعد الشرح أو قبله على غير عادته."
+  },
+  {
+    "id": "t700-detail-first",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHoverSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHoverSheet_ts",
+    "file": "patches/core/mihrabHoverSheet.ts",
+    "old": "part.hoverElement.contains(button)",
+    "new": "!!part.hoverElement",
+    "expect": "جزءًا غير الذي",
+    "why": "[T700] يتّسع أوّلُ تلميحٍ وإن لُمس زرُّ غيره."
+  },
+  {
+    "id": "t700-detail-floating",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHoverSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHoverSheet_ts",
+    "file": "patches/core/mihrabHoverSheet.ts",
+    "old": "? this.detail(HoverVerbosityAction.Increase)",
+    "new": "? commands.executeCommand(id, ...args)",
+    "expect": "أمرُهما يذهب إلى العائم",
+    "why": "[T700] «+» يطلب العائمَ فلا يقع شيء: كذلك كان، وقيس على المحاكي 2026-12-27."
+  },
+  {
+    "id": "t700-detail-focus",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHoverSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHoverSheet_ts",
+    "file": "patches/core/mihrabHoverSheet.ts",
+    "old": "\t\tif (request === this.request) {\n\t\t\tthis.sheet.focus();\n\t\t}\n",
+    "new": "",
+    "expect": "يفقد التركيزَ بعد",
+    "why": "[T700] يذهب الزرُّ بتركيزه، فيُغلق اللوحُ ولا يعود شريطُ التحديد."
+  },
+  {
+    "id": "t700-detail-stale",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHoverSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHoverSheet_ts",
+    "file": "patches/core/mihrabHoverSheet.ts",
+    "old": " this.details = []; }));",
+    "new": " }));",
+    "expect": "ما رُسم في لوحٍ",
+    "why": "[T700] يبقى المرسومُ القديمُ في الذاكرة ويُبحث فيه."
+  },
+  {
+    "id": "t700-detail-swap",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHoverSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHoverSheet_ts",
+    "file": "patches/core/mihrabHoverSheet.ts",
+    "old": "? this.detail(HoverVerbosityAction.Decrease)",
+    "new": "? this.detail(HoverVerbosityAction.Increase)",
+    "expect": "أمرُهما يذهب إلى العائم",
+    "why": "[T700] «−» يوسّع."
+  },
+  {
+    "id": "t700-detail-unknown",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHoverSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHoverSheet_ts",
+    "file": "patches/core/mihrabHoverSheet.ts",
+    "old": "\t\t\t\t\tthis.details.push({ participant, rendered });\n",
+    "new": "",
+    "expect": "لا يعرف الجزءَ",
+    "why": "[T700] لا يُعرف ما رُسم فلا يتّسع."
+  },
+  {
+    "id": "t700-focus-browser",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHoverSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHoverSheet_ts",
+    "file": "patches/core/mihrabHoverSheet.ts",
+    "old": "if (inside && this.shell.app) {",
+    "new": "if (inside) {",
+    "expect": "فلا شريطَ للكلمة",
+    "why": "[T700] المتصفّحُ يفتح لوحةَ الشاشة لكلّ حقلٍ يأخذ المؤشّر."
+  },
+  {
+    "id": "t700-focus-lost",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHoverSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHoverSheet_ts",
+    "file": "patches/core/mihrabHoverSheet.ts",
+    "old": "\t\t\tthis.editor?.focus();\n",
+    "new": "",
+    "expect": "فلا شريطَ للكلمة",
+    "why": "[T700] الرجوعُ الثاني يخرج من التطبيق والكلمةُ محدَّدة."
+  },
+  {
+    "id": "t700-focus-stolen",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHoverSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHoverSheet_ts",
+    "file": "patches/core/mihrabHoverSheet.ts",
+    "old": "if (inside && this.shell.app) {",
+    "new": "if (this.shell.app) {",
+    "expect": "فلا شريطَ للكلمة",
+    "why": "[T700] ما أُغلق والمؤشّرُ في غيره يخطفه من موضعه."
+  },
+  {
+    "id": "t700-focus-types",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHoverSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHoverSheet_ts",
+    "file": "patches/core/mihrabHoverSheet.ts",
+    "old": "\t\t\tthis.shell.read();\n",
+    "new": "",
+    "expect": "فلا شريطَ للكلمة",
+    "why": "[T700] من كان يكتب قبل التلميح تُفتح له لوحةُ المفاتيح حين يغلقه."
+  },
+  {
+    "id": "t700-inside-late",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHoverSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHoverSheet_ts",
+    "file": "patches/core/mihrabHoverSheet.ts",
+    "old": "\t\tconst inside = this.sheet.contains(getActiveElement());\n\t\tthis.shown.clear();\n",
+    "new": "\t\tthis.shown.clear();\n\t\tconst inside = this.sheet.contains(getActiveElement());\n",
+    "expect": "يُغلق والرجوعُ يحسبه",
+    "why": "[T700] بعد إزالة اللوح لا مؤشّرَ فيه أبدًا."
+  },
+  {
+    "id": "t700-other-editor",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHoverSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHoverSheet_ts",
+    "file": "patches/core/mihrabHoverSheet.ts",
+    "old": "\t\tthis.editor = editor;\n",
+    "new": "",
+    "expect": "يعيد المؤشّرَ إلى محرّرٍ",
+    "why": "[T700] لا يُعرف المحرّرُ فلا يعود إليه."
+  },
+  {
+    "id": "t700-scrim-focus",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHoverSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHoverSheet_ts",
+    "file": "patches/core/mihrabHoverSheet.ts",
+    "old": "EventType.MOUSE_DOWN, e => e.preventDefault()",
+    "new": "EventType.MOUSE_DOWN, () => { }",
+    "expect": "لمسةُ الستار التركيزَ",
+    "why": "[T700] من أغلق اللوحَ بلمسةٍ خارجه بقيت كلمتُه محدَّدةً بلا شريط."
+  },
+  {
+    "id": "t700-shortcut",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHoverSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHoverSheet_ts",
+    "file": "patches/core/mihrabHoverSheet.ts",
+    "old": "label.textContent = options.label;",
+    "new": "label.textContent += '';",
+    "expect": "اختصارًا لا مفتاحَ",
+    "why": "[T700] «عرض المشكلة (Alt+F8)» على الهاتف."
+  },
+  {
+    "id": "t700-contract-dropped",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHoverSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHoverSheet_ts",
+    "file": "patches/manifest.py",
+    "old": "لمشارك التلميح [T700]\"",
+    "new": "لمشارك التلميح\"",
+    "expect": "بلا عقديهما",
+    "why": "[T700] يُرسل المنبعُ الأمرَ من طريقٍ آخر في ترقيةٍ، فيموت الزرّان وكلُّ الفحوص خضراء."
   }
 ]

@@ -120,6 +120,46 @@
     "why": "[T672] اللوحُ تحت الشريط السفليّ، فيغطّي الشريطُ أسفلَ التلميح."
   },
   {
+    "id": "t700-actions-uneven",
+    "guardFile": "tests/apply/phone_sheet.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_sheet.test.mjs",
+    "file": "patches/core/mihrabHoverSheet.css",
+    "old": ".actions {\n\talign-items: center;",
+    "new": ".actions {\n\talign-items: start;",
+    "expect": "أزرارُ التلميح على سطرين",
+    "why": "[T700] «لا حلَّ» أعلى من «عرض المشكلة»."
+  },
+  {
+    "id": "t700-more-small",
+    "guardFile": "tests/apply/phone_sheet.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_sheet.test.mjs",
+    "file": "patches/core/mihrabHoverSheet.css",
+    "old": "\twidth: 48px;\n\theight: 48px;\n\tfont-size: 20px;",
+    "new": "\tfont-size: 20px;",
+    "expect": "أصغرُ من إصبع [T700]",
+    "why": "[T700] من لمس «+» أصاب «−»."
+  },
+  {
+    "id": "t700-more-stacked",
+    "guardFile": "tests/apply/phone_sheet.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_sheet.test.mjs",
+    "file": "patches/core/mihrabHoverSheet.css",
+    "old": ".verbosity-actions-inner {\n\tdisplay: flex;",
+    "new": ".verbosity-actions-inner {\n\tdisplay: block;",
+    "expect": "«+» فوق «−»",
+    "why": "[T700] يأخذان 96 من لوحٍ قصير."
+  },
+  {
+    "id": "t700-text-at-edge",
+    "guardFile": "tests/apply/phone_sheet.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_sheet.test.mjs",
+    "file": "patches/core/mihrabHoverSheet.css",
+    "old": "padding: 4px 12px;",
+    "new": "padding: 4px 8px;",
+    "expect": "نصُّ التلميح ملتصق",
+    "why": "[T700] يخالف بقيّةَ شاشات الهاتف."
+  },
+  {
     "id": "t672-drag-up-not-full",
     "guardFile": "tests/apply/phone_sheet.test.mjs",
     "guard": "node --experimental-strip-types tests/apply/phone_sheet.test.mjs",
@@ -198,5 +238,15 @@
     "new": "Hover: 25,",
     "expect": "رتبةُ التلميح",
     "why": "[T672] الرجوعُ يغلق اللوحةَ تحت التلميح قبله، والتلميحُ باقٍ."
+  },
+  {
+    "id": "t700-output-over-hover",
+    "guardFile": "tests/apply/phone_sheet.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_sheet.test.mjs",
+    "file": "patches/core/mihrabShell.ts",
+    "old": "Output: 60,",
+    "new": "Output: 80,",
+    "expect": "يغلق ما تحت لوح التلميح قبله",
+    "why": "[T700] الرجوعُ يخفي الناتجَ واللوحُ فوقه باقٍ."
   }
 ]

@@ -53,6 +53,7 @@ test('رفعُ الإصبع: ما دون اللمسة يبدّل، وما بين
 
 test('لوحُ التلميح يغلقه الرجوعُ قبل الشريط واللوحة، وبعد لوحة الأوامر والقوائم [T672]', () => {
 	assert.ok(BackRank.Panel < BackRank.Hover && BackRank.Hover < BackRank.QuickInput, `رتبةُ التلميح ${BackRank.Hover} في غير موضعها`);
+	assert.ok(BackRank.Selection < BackRank.Output && BackRank.Output < BackRank.Hover, 'الرجوعُ يغلق ما تحت لوح التلميح قبله [T700]');
 	const back = new BackActions(() => { });
 	const closed = [];
 	const entries = {};
@@ -73,7 +74,11 @@ test('اللوحُ أقصاه نصفُ الشاشة وكلُّها إلّا رأ
 	assert.match(css, /> \.handle \{[^}]*touch-action: none;/, 'المتصفّحُ يأخذ سحبَ المقبض فلا يصل رفعُ الإصبع');
 	assert.match(css, /> \.head \{[^}]*height: 48px;/, 'رأسُ اللوح أضيقُ من إصبع');
 	assert.match(css, /> \.close \{[^}]*width: 48px;\s*height: 48px;/, 'زرُّ الإغلاق أصغرُ من إصبع');
-	assert.match(css, /\.status-bar \.action-container \{\s*min-height: 48px;/, 'أزرارُ الإصلاح السريع أصغرُ من إصبع');
+	assert.match(css, /\.status-bar \.actions > \.action-container \{\s*min-height: 48px;/, 'أزرارُ الإصلاح السريع أصغرُ من إصبع');
+	assert.match(css, /\.status-bar \.actions \{\s*align-items: center;[^}]*padding: 0 12px;/, 'أزرارُ التلميح على سطرين، أو ملتصقةٌ بالحافة [T700]');
+	assert.match(css, /\.hover-contents:not\(\.html-hover-contents\) \{\s*padding: 4px 12px;/, 'نصُّ التلميح ملتصقٌ بالحافة [T700]');
+	assert.match(css, /\.verbosity-actions-inner \{\s*display: flex;/, '«+» فوق «−» [T700]');
+	assert.match(css, /\.verbosity-actions-inner > \.codicon\[class\] \{[^}]*width: 48px;\s*height: 48px;/, '«+» و«−» أصغرُ من إصبع [T700]');
 	const z = (text, sel) => [...new RegExp(sel + ' \\{([^}]*)\\}').exec(text)[1].matchAll(/z-index: (\d+);/g)].map(m => Number(m[1])).at(-1);
 	const nav = z(readFileSync(core('mihrabPhoneNav.css'), 'utf8'), '\\.mihrab-phone-nav');
 	assert.ok(z(css, '\\.mihrab-hover-sheet') > nav, 'اللوحُ تحت الشريط السفليّ');

@@ -358,6 +358,8 @@ report("ok(written && await backCloses()," in smoke and re.search(r"return open 
 report("const answered = question && await happens(" in smoke and "async () => !await asks());" in smoke and "ok(answered && front()," in smoke, "وزرَّ الرجوع ونافذةُ السؤال مفتوحة: يلغيها ولا يخرج")
 report("ok(stays && await happens(" in smoke and "const stays = typing && shown() && await field();" in smoke and "list.height * 0.8" in smoke, "وإعادةَ تسمية ملفٍّ في أسفل المستكشف: تبقى لوحةُ المفاتيح والمؤشّرُ فيه")
 report("!await commands(), 5000);\n      await sleep(1500);" in smoke, "المُجرِّبُ ينتظر لوحةَ المفاتيح بعد فتح الملفّ، فلا يخرج بـ«رجوع» من التطبيق")
+report("const returned = opened && await happens(" in smoke and "!await sheet() && await picked()" in smoke and "ok(returned && await happens(" in smoke and "async () => !await picked()) && front()," in smoke,
+       "ورجوعين بعد التلميح: الأوّلُ يعيد شريطَ التحديد، والثاني يزيل التحديدَ ولا يخرج")
 report("for (let was; was !== (was = shown());) await sleep(500);" in smoke, "ثمّ حتّى تستقرّ، فلا يتحرّك زرُّ التشغيل من تحت الإصبع")
 report("ok(warned && await happens(" in smoke and "ok(await happens(\"المجلّدُ بعد الإنهاء\"" in smoke and 'adb(["shell", "am", "force-stop", APP]);\n    adb(["shell", "am", "start"' in smoke.replace("\r\n", "\n"), "وسؤالَ المغادرة، والمجلّدَ المفتوحَ بعد أن يُنهى التطبيق")
 report(all(s in smoke for s in ('ok(beside, `', "document.querySelector('.editor-instance .mihrab-run-error-line') && !!document.querySelector('.mihrab-run-output.beside')\")), ", 'ok(roomy && shown(), `', "return !row || document.querySelector('.mihrab-run-button') ? null : [code.top, code.bottom - row.top,",

@@ -1838,5 +1838,25 @@
     "new": "const stays = typing;",
     "expect": "في أسفل المستكشف",
     "why": "[T656] اللوحةُ تُغلق وتُفتح، ولا تراه التجربة."
+  },
+  {
+    "id": "t700-smoke-leaves",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "tests/android/smoke.mjs",
+    "old": "!await picked()) && front(), \"التلميحُ",
+    "new": "!await picked()), \"التلميحُ",
+    "expect": "ورجوعين بعد التلميح",
+    "why": "[T700] خرج من التطبيق ولا يُرى."
+  },
+  {
+    "id": "t700-smoke-no-strip",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "tests/android/smoke.mjs",
+    "old": "!await sheet() && await picked()",
+    "new": "!await sheet()",
+    "expect": "ورجوعين بعد التلميح",
+    "why": "[T700] زال التحديدُ مع اللوح ولا يُرى."
   }
 ]

@@ -104,6 +104,7 @@
   "src/vs/editor/contrib/find/browser/findWidget.css",
   "src/vs/editor/contrib/find/browser/findWidget.ts",
   "src/vs/editor/contrib/folding/browser/folding.css",
+  "src/vs/editor/contrib/hover/browser/markdownHoverParticipant.ts",
   "src/vs/editor/contrib/multicursor/browser/multicursor.ts",
   "src/vs/editor/contrib/stickyScroll/browser/stickyScroll.css",
   "src/vs/editor/contrib/stickyScroll/browser/stickyScrollWidget.ts",

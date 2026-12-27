@@ -107,10 +107,45 @@
 	unicode-bidi: isolate;
 }
 
-.mihrab-hover-sheet > .body .status-bar .action-container {
+/* [T700] النصُّ والأزرارُ على 12 من الحافة كبقيّة شاشات الهاتف. */
+.mihrab-hover-sheet > .body .hover-contents:not(.html-hover-contents) {
+	padding: 4px 12px;
+}
+
+/* [T700] «لا حلَّ» و«عرض المشكلة» على سطرٍ واحد. */
+.mihrab-hover-sheet > .body .status-bar .actions {
+	align-items: center;
+	gap: 16px;
+	min-height: 48px;
+	padding: 0 12px;
+}
+
+.mihrab-hover-sheet > .body .status-bar .actions > .action-container {
 	min-height: 48px;
 	display: flex;
 	align-items: center;
+	margin: 0;
+}
+
+/* [T700] «+» و«−» (تفصيلُ النوع): صفٌّ فوق التلميح. وقواعدُ المنبع لهما معلّقةٌ بالمحرّر. */
+.mihrab-hover-sheet > .body .verbosity-actions-inner {
+	display: flex;
+}
+
+.mihrab-hover-sheet > .body .verbosity-actions-inner > .codicon[class] {
+	display: grid;
+	place-items: center;
+	width: 48px;
+	height: 48px;
+	font-size: 20px;
+}
+
+.mihrab-hover-sheet > .body .verbosity-actions-inner > .enabled {
+	color: var(--vscode-textLink-foreground);
+}
+
+.mihrab-hover-sheet > .body .verbosity-actions-inner > .disabled {
+	opacity: 0.6;
 }
 
 .mihrab-hover-sheet > .body > .empty {

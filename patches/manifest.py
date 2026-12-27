@@ -1241,6 +1241,16 @@ UPSTREAM_CONTRACTS += [
      "\t\t\tresult.id = this.delegatingCommandId;\n\t\t\tresult.arguments = [id];\n",
      "وهو أوّلُ وسائطه [T367]"),
 ]
+# ── «+» و«−» في لوح التلميح [T700] (‏patches/core/mihrabHoverSheet.ts): يُعترض أمرُهما في طريقه إلى التلميح العائم. فإن أرسله المنبعُ
+# من طريقٍ آخر لم يفعلا شيئًا على الهاتف، والبناءُ أخضر.
+UPSTREAM_CONTRACTS += [
+    ("src/vs/editor/contrib/hover/browser/markdownHoverParticipant.ts",
+     "const actionFunction = () => this._commandService.executeCommand(action === HoverVerbosityAction.Increase ? INCREASE_HOVER_VERBOSITY_ACTION_ID : DECREASE_HOVER_VERBOSITY_ACTION_ID, { focus: true });",
+     "«+» و«−» يُرسَلان أمرًا بخدمة الأوامر التي تُعطى لمشارك التلميح [T700]"),
+    ("src/vs/editor/contrib/hover/browser/markdownHoverParticipant.ts",
+     "const actionsContainerInner = $('div.verbosity-actions-inner');",
+     "وصفُّهما بالاسم الذي في ورقة اللوح [T700]"),
+]
 # ‏يقرؤه L0 (‏_type_acquisition_default) من اللقطة: تعريفُ المفتاحين ونطاقُهما؛ ليس ملفَّ عقد.
 REFERENCE_FILES.append("extensions/typescript-language-features/package.json")
 REFERENCE_FILES += sorted({rel for rel, _n, _w in UPSTREAM_CONTRACTS} - set(REFERENCE_FILES))

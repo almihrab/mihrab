@@ -237,6 +237,22 @@ const PROJECTS = "files/home/projects", KEPT = `${PROJECTS}/.smoke-kept`, KEEPER
     await touch(strip(3));
     ok(await happens("اللصق", async () => (await wrote()).split(word).length === 3, 5000), "«نسخ» ثمّ يُنقل المؤشّر، والشريطُ باقٍ لـ«لصق»: الكلمةُ مرّتين");
 
+    // [T700] التلميحُ من «المزيد»: الرجوعُ يغلق لوحَه فيعود الشريط، ثمّ يزيل التحديدَ ولا يخرج.
+    const hint = '.action-label[aria-label^="إظهار التلميح"]', sheet = () => cdp.evaluate("!!document.querySelector('.mihrab-hover-sheet')");
+    const picked = () => cdp.evaluate("!!document.querySelector('.editor-instance .selected-text')");
+    await touch(".editor-instance .view-line > span", 900);
+    await touch(strip(7));
+    if (await happens("بندُ التلميح", () => cdp.evaluate(`!!${menu}?.querySelector('${hint}')`))) await touch(hint, 50, menu);
+    const opened = await happens("لوحُ التلميح", async () => await sheet() && !shown());
+    if (opened) back();
+    const returned = opened && await happens("الشريطُ بعد التلميح", async () => !await sheet() && await picked() && await cdp.evaluate(`!!document.querySelector('${strip(1)}')`)) && !shown();
+    await sleep(1000);
+    if (returned) back();
+    ok(returned && await happens("زوالُ التحديد", async () => !await picked()) && front(), "التلميحُ من «المزيد»، والرجوعُ يغلقه ثمّ يزيل التحديدَ ولا يخرج من التطبيق");
+    await touch(".editor-instance .editor-scrollable");
+    await happens("لوحةُ المفاتيح", async () => shown() && await known());
+    await press("rawKeyDown", { key: "End", code: "End", windowsVirtualKeyCode: 35 });
+
     // [T363] من صفّ المفاتيح: القوسُ بزوجه، و‏Tab يخرج منه. والملفُّ نصٌّ عاديّ، فسطرُه من اليمين: السهمُ الأيمنُ فيه يرجع.
     const key = name => `.mihrab-key-row .key[aria-label="${name}"]`;
     const caret = () => cdp.evaluate("document.querySelector('.editor-instance .cursor')?.getBoundingClientRect().x");

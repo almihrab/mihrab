@@ -57,6 +57,8 @@ export interface IMihrabShellService {
 	readonly onDidConnect: Event<void>;
 	/** أُجيب ضغطٌ مطوّلٌ على النصّ: رفعُ الإصبع بعده لا يفتح لوحةَ المفاتيح. */
 	held(): void;
+	/** ما سيأخذ المؤشّرَ الآن يُقرأ ولا يُكتب فيه: لا يفتح لوحةَ المفاتيح ولو كان صاحبُه يكتب قبله. */
+	read(): void;
 	/** زرٌّ يُلمس ليُكتب بعده: يؤذن للوحة المفاتيح أن تُفتح لما سيأخذ المؤشّر. */
 	type(): void;
 	/** يسأل النظامُ أين، ثمّ ينسخ التطبيقُ إلى هناك: ملفًّا كما هو، أو ‏ZIP. في التطبيق وحدَه. */
@@ -133,6 +135,10 @@ export class MihrabShellService extends Disposable implements IMihrabShellServic
 
 	held(): void {
 		this.touch = undefined;
+	}
+
+	read(): void {
+		this.intent.elsewhere();
 	}
 
 	type(): void {

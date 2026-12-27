@@ -9,22 +9,27 @@
  *--------------------------------------------------------------------------------------------*/
 
 import './media/mihrabHoverSheet.css';
-import { $, addDisposableListener, append, clearNode, EventType } from '../../base/browser/dom.js';
+import { $, addDisposableListener, append, clearNode, EventType, getActiveElement } from '../../base/browser/dom.js';
 import { mainWindow } from '../../base/browser/window.js';
 import { CancellationTokenSource } from '../../base/common/cancellation.js';
 import { onUnexpectedError } from '../../base/common/errors.js';
 import { Disposable, DisposableStore, IDisposable, isDisposable, toDisposable } from '../../base/common/lifecycle.js';
 import { isMobile } from '../../base/common/platform.js';
+import { ICodeEditor } from '../../editor/browser/editorBrowser.js';
 import { ICodeEditorService } from '../../editor/browser/services/codeEditorService.js';
 import { Range } from '../../editor/common/core/range.js';
+import { HoverVerbosityAction } from '../../editor/common/languages.js';
 import { ContentHoverComputer } from '../../editor/contrib/hover/browser/contentHoverComputer.js';
 import { EditorHoverStatusBar } from '../../editor/contrib/hover/browser/contentHoverStatusBar.js';
+import { DECREASE_HOVER_VERBOSITY_ACTION_ID, INCREASE_HOVER_VERBOSITY_ACTION_ID } from '../../editor/contrib/hover/browser/hoverActionIds.js';
 import { HoverStartSource } from '../../editor/contrib/hover/browser/hoverOperation.js';
-import { HoverParticipantRegistry, HoverRangeAnchor, IEditorHoverParticipant, IEditorHoverRenderContext, IHoverPart } from '../../editor/contrib/hover/browser/hoverTypes.js';
+import { HoverParticipantRegistry, HoverRangeAnchor, IEditorHoverParticipant, IEditorHoverRenderContext, IHoverPart, IRenderedHoverParts } from '../../editor/contrib/hover/browser/hoverTypes.js';
+import { MarkdownHoverParticipant } from '../../editor/contrib/hover/browser/markdownHoverParticipant.js';
 import { MenuId, MenuRegistry } from '../../platform/actions/common/actions.js';
-import { CommandsRegistry } from '../../platform/commands/common/commands.js';
+import { CommandsRegistry, ICommandService } from '../../platform/commands/common/commands.js';
 import { ContextKeyExpr, IContextKey, IContextKeyService, RawContextKey } from '../../platform/contextkey/common/contextkey.js';
 import { IInstantiationService } from '../../platform/instantiation/common/instantiation.js';
+import { ServiceCollection } from '../../platform/instantiation/common/serviceCollection.js';
 import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase } from '../common/contributions.js';
 import { IWorkbenchLayoutService } from '../services/layout/browser/layoutService.js';
 import { PHONE_CONTEXT } from './mihrabPhone.js';
@@ -50,15 +55,20 @@ export class MihrabHoverSheet extends Disposable implements IWorkbenchContributi
 	private readonly visible: IContextKey<boolean>;
 	private readonly back: { set(open: boolean): void } & IDisposable;
 	private participants: readonly IEditorHoverParticipant[] = [];
+	/** ما رُسم من تلميح اللغة، ومن رسمه: لزرَّي «+» و«−». */
+	private details: { participant: MarkdownHoverParticipant; rendered: IRenderedHoverParts<IHoverPart> }[] = [];
 	private state: SheetState = 'half';
 	private request = 0;
+	/** المحرّرُ الذي يُعرض تلميحُه. */
+	private editor: ICodeEditor | undefined;
 
 	constructor(
 		@ICodeEditorService private readonly editorService: ICodeEditorService,
 		@IInstantiationService private readonly instantiationService: IInstantiationService,
 		@IWorkbenchLayoutService private readonly layoutService: IWorkbenchLayoutService,
+		@ICommandService private readonly commandService: ICommandService,
 		@IContextKeyService contextKeyService: IContextKeyService,
-		@IMihrabShellService shell: IMihrabShellService,
+		@IMihrabShellService private readonly shell: IMihrabShellService,
 	) {
 		super();
 		this.visible = MihrabHoverSheetVisible.bindTo(contextKeyService);
@@ -80,6 +90,8 @@ export class MihrabHoverSheet extends Disposable implements IWorkbenchContributi
 		// النقرةُ تقع بعد رفع الإصبع حيث كان، فإن صغر اللوحُ من تحته وقعت على الستار: لا يُغلقه إلّا لمسٌ بدأ عليه.
 		let scrimDown = false;
 		this._register(addDisposableListener(this.scrim, EventType.POINTER_DOWN, () => { scrimDown = true; }));
+		// [T700] لمسُ الستار لا يأخذ التركيزَ من اللوح قبل أن يُغلق: وإلّا لم يعد المؤشّرُ إلى المحرّر.
+		this._register(addDisposableListener(this.scrim, EventType.MOUSE_DOWN, e => e.preventDefault()));
 		this._register(addDisposableListener(this.scrim, EventType.CLICK, () => { if (scrimDown) { this.hide(); } scrimDown = false; }));
 		this._register(addDisposableListener(close, EventType.CLICK, () => this.hide()));
 		let start: number | undefined;
@@ -129,9 +141,20 @@ export class MihrabHoverSheet extends Disposable implements IWorkbenchContributi
 		}
 		this.hide();
 		const request = this.request;
+		this.editor = editor;
 		const store = this.shown;
+		// [T700] أمرُ «+» و«−» عند المنبع يطلب العائم، ولا عائمَ هنا: يُوجَّه إلى ما في اللوح.
+		const commands = this.commandService;
+		const instantiation = store.add(this.instantiationService.createChild(new ServiceCollection([ICommandService, {
+			_serviceBrand: undefined,
+			onWillExecuteCommand: commands.onWillExecuteCommand,
+			onDidExecuteCommand: commands.onDidExecuteCommand,
+			executeCommand: (id, ...args) => id === INCREASE_HOVER_VERBOSITY_ACTION_ID ? this.detail(HoverVerbosityAction.Increase)
+				: id === DECREASE_HOVER_VERBOSITY_ACTION_ID ? this.detail(HoverVerbosityAction.Decrease)
+					: commands.executeCommand(id, ...args),
+		} satisfies ICommandService])));
 		const participants = HoverParticipantRegistry.getAll()
-			.map(ctor => this.instantiationService.createInstance(ctor, editor))
+			.map(ctor => instantiation.createInstance(ctor, editor))
 			.sort((a, b) => a.hoverOrdinal - b.hoverOrdinal);
 		for (const participant of participants) {
 			if (isDisposable(participant)) {
@@ -139,7 +162,7 @@ export class MihrabHoverSheet extends Disposable implements IWorkbenchContributi
 			}
 		}
 		this.participants = participants;
-		store.add(toDisposable(() => { this.participants = []; }));
+		store.add(toDisposable(() => { this.participants = []; this.details = []; }));
 		const tokens = new CancellationTokenSource();
 		store.add(toDisposable(() => tokens.dispose(true)));
 		this.open(store);
@@ -174,7 +197,7 @@ export class MihrabHoverSheet extends Disposable implements IWorkbenchContributi
 		store.add(toDisposable(() => { this.scrim.remove(); this.sheet.remove(); }));
 		this.visible.set(true);
 		this.back.set(true);
-		// يأخذ اللوحُ التركيزَ لتُغلق لوحةُ الشاشة فلا تغطّي نصفَه الأسفل، ولا يعيده إلى المحرّر بعد إغلاقه فلا تُفتح بلا طلب.
+		// يأخذ اللوحُ التركيزَ لتُغلق لوحةُ الشاشة فلا تغطّي نصفَه الأسفل.
 		this.sheet.focus();
 	}
 
@@ -184,7 +207,18 @@ export class MihrabHoverSheet extends Disposable implements IWorkbenchContributi
 		const statusBar = store.add(this.instantiationService.createInstance(EditorHoverStatusBar));
 		const context: IEditorHoverRenderContext = {
 			fragment,
-			statusBar,
+			// [T700] بلا اختصارِ الزرّ بعد اسمه: لا مفاتيحَ على الهاتف تضغطه.
+			statusBar: {
+				addAction: options => {
+					const action = statusBar.addAction(options);
+					const label = statusBar.actions.at(-1)?.actionContainer.querySelector('.action > span:last-child');
+					if (label) {
+						label.textContent = options.label;
+					}
+					return action;
+				},
+				append: element => statusBar.append(element),
+			},
 			onContentsChanged: () => participants.forEach(p => p.handleContentsChanged?.()),
 			setMinimumDimensions: () => { },
 			hide: () => this.hide(),
@@ -193,7 +227,10 @@ export class MihrabHoverSheet extends Disposable implements IWorkbenchContributi
 		for (const participant of participants) {
 			const own = parts.filter(part => part.owner === participant);
 			if (own.length) {
-				store.add(participant.renderHoverParts(context, own));
+				const rendered = store.add(participant.renderHoverParts(context, own));
+				if (participant instanceof MarkdownHoverParticipant) {
+					this.details.push({ participant, rendered });
+				}
 			}
 		}
 		if (statusBar.hasContent) {
@@ -208,12 +245,35 @@ export class MihrabHoverSheet extends Disposable implements IWorkbenchContributi
 		this.resized();
 	}
 
+	/** [T700] «+» أو «−»: يوسّع المنبعُ النوعَ أو يطويه في الجزء الذي فيه الزرُّ الملموس، ويبقى التركيزُ في اللوح وقد ذهب الزرّ. */
+	private async detail(action: HoverVerbosityAction): Promise<undefined> {
+		const request = this.request;
+		const button = getActiveElement();
+		for (const { participant, rendered } of this.details) {
+			const index = rendered.renderedHoverParts.findIndex(part => part.hoverElement.contains(button));
+			if (index >= 0) {
+				await participant.updateMarkdownHoverVerbosityLevel(action, index);
+			}
+		}
+		if (request === this.request) {
+			this.sheet.focus();
+		}
+	}
+
 	private hide(): void {
 		// كلُّ إغلاقٍ يُبطل الطلبَ الجاري، فلا يُرسم بعده على مشاركين أُزيلوا.
 		this.request++;
+		const inside = this.sheet.contains(getActiveElement());
 		this.shown.clear();
 		this.visible.set(false);
 		this.back.set(false);
+		// [T700] يعود المؤشّرُ إلى المحرّر ومعه شريطُ التحديد: وإلّا بقيت الكلمةُ محدَّدةً وخرج الرجوعُ التالي من التطبيق. وبلا لوحة
+		// مفاتيح، ولا يُضمن ذلك إلّا في التطبيق.
+		if (inside && this.shell.app) {
+			this.shell.read();
+			this.editor?.focus();
+		}
+		this.editor = undefined;
 	}
 }
 

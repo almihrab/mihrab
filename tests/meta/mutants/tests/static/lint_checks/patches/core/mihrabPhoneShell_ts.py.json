@@ -458,5 +458,15 @@
     "new": "dialog.set(model.dialogs.length === 1)",
     "expect": "لا يتبع الرجوعُ ما بقي من الأسئلة",
     "why": "[T655] سؤالان معًا: الرجوعُ يخرج من التطبيق وهما مفتوحان."
+  },
+  {
+    "id": "t700-read-types",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneShell_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneShell_ts",
+    "file": "patches/core/mihrabPhoneShell.ts",
+    "old": "\tread(): void {\n\t\tthis.intent.elsewhere();\n",
+    "new": "\tread(): void {\n",
+    "expect": "لمن أغلق لوحَ التلميح",
+    "why": "[T700] اللوحةُ تغطّي ما عاد إليه."
   }
 ]
