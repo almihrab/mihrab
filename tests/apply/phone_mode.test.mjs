@@ -9,7 +9,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = (() => { for (let d = HERE; ; d = dirname(d)) { if (statSync(join(d, 'upstream.json'), { throwIfNoEntry: false })?.isFile()) return d; if (d === dirname(d)) throw new Error(`upstream.json غير موجود فوق ${HERE}`); } })();
-const { isPhone, PHONE_CLASS, PHONE_CONTEXT, PHONE_DEFAULTS, PHONE_SOURCE, PhoneDefaults, PhonePanels, wirePhoneBack, wirePhonePanels, wirePhoneDeleteUndo, deletedMessage, DELETE_UNDO_MAX_SIZE, PHONE_NOTIFICATION_ROW_HEIGHT, PhoneNotificationRow, PHONE_ROW_HEIGHT, PHONE_ROWS_CLASS, once, rowSize, wirePhoneRowMenu, ROW_MENU_SWALLOWED } = await import(pathToFileURL(join(ROOT, 'patches', 'core', 'mihrabPhone.ts')).href);
+const { isPhone, PHONE_CLASS, PHONE_CONTEXT, PHONE_DEFAULTS, PHONE_SOURCE, PhoneDefaults, PhonePanels, wirePhoneBack, wirePhonePanels, wirePhoneDeleteUndo, deletedMessage, DELETE_UNDO_MAX_SIZE, PHONE_NOTIFICATION_ROW_HEIGHT, PhoneNotificationRow, PHONE_ROW_HEIGHT, PHONE_ROWS_CLASS, once, rowSize, wirePhoneRowMenu, ROW_MENU_SWALLOWED, PHONE_FILE_MENU, MOVE_FOLDERS_MAX, listFolders, phoneMoveTo, phonePreviousVersions, restorableBySize } = await import(pathToFileURL(join(ROOT, 'patches', 'core', 'mihrabPhone.ts')).href);
 const { BackActions, BackRank } = await import(pathToFileURL(join(ROOT, 'patches', 'core', 'mihrabShell.ts')).href);
 
 const SCREENS = [
@@ -683,3 +683,101 @@ test('ورقةُ صفوف الهاتف: الصفُّ والرأسُ 44 كما ي
 	assert.match(body(`${R} .part .monaco-pane-view .pane > .pane-header > .actions .action-label`), new RegExp(`width: 48px;[\\s\\S]*height: ${px};`), 'زرُّ الرأس أصغرُ من إصبع');
 });
 
+
+// ‏[T401] «نقل إلى...»: مساراتٌ نصّيّة بدل عناصر المستكشف، ومجلّدٌ يحوي ما تحته بالبادئة.
+const TREE = { '/w': ['/w/src', '/w/docs'], '/w/src': ['/w/src/lib'], '/w/src/lib': [], '/w/docs': [] };
+const under = (folder, item) => item === folder || item.startsWith(`${folder}/`);
+function moveWiring(source, parent, { pick = folders => folders.at(-1), exists = false, replace = true } = {}) {
+	const log = { offered: undefined, none: 0, asked: 0, moved: [] };
+	const wiring = {
+		source, parent,
+		folders: () => listFolders(['/w'], async folder => TREE[folder] ?? []),
+		contains: under,
+		pick: async folders => { log.offered = await folders; return pick(log.offered); },
+		none: () => log.none++,
+		exists: async () => exists,
+		confirmReplace: async () => { log.asked++; return replace; },
+		move: async (folder, overwrite) => { log.moved.push([folder, overwrite]); },
+	};
+	return { wiring, log };
+}
+
+test('[T401] قائمةُ الملفّ على الهاتف: أسماءُ البنود الثلاثة', () => {
+	assert.deepEqual(PHONE_FILE_MENU, { moveTo: 'نقل إلى...', versions: 'النسخ السابقة...', deleteFile: 'حذف' }, 'اسمُ بندٍ في قائمة الهاتف غيرُ ما اعتمده المالك');
+});
+
+test('[T401] listFolders: الأقربُ إلى الجذر أوّلًا، طبقةً طبقة، ولا يتجاوز الحدّ', async () => {
+	assert.deepEqual(await listFolders(['/w'], async folder => TREE[folder] ?? []), ['/w', '/w/src', '/w/docs', '/w/src/lib'], 'المجلّداتُ ليست بالعرض: البعيدُ قبل القريب');
+	const locked = await listFolders(['/w'], async folder => { if (folder === '/w/src') { throw new Error('EACCES'); } return TREE[folder] ?? []; });
+	assert.deepEqual(locked, ['/w', '/w/src', '/w/docs'], 'مجلّدٌ لا يُقرأ يُسقط القائمةَ كلَّها');
+	let asked = 0;
+	const deep = await listFolders(['/r'], async folder => { asked++; return [`${folder}/a`, `${folder}/b`]; }, 5);
+	assert.deepEqual([deep.length, asked], [5, 3], 'مشروعٌ كبيرٌ يُقرأ كلُّه قبل أن تظهر القائمة، أو تُقرأ مجلّداتُ الطبقة الأخيرة ولا مكانَ لأبنائها');
+	assert.equal(MOVE_FOLDERS_MAX, 500, 'حدُّ مجلّدات «نقل إلى...» غيرُ 500');
+});
+
+test('[T401] «نقل إلى...»: لا المجلّدُ الحاليّ ولا المنقولُ وما تحته، والنقلُ بلا استبدال', async () => {
+	const { wiring, log } = moveWiring('/w/src', '/w');
+	await phoneMoveTo(wiring);
+	assert.deepEqual(log.offered, ['/w/docs'], 'يُعرض المجلّدُ الذي هو فيه، أو المنقولُ نفسُه أو ما تحته');
+	assert.deepEqual(log.moved, [['/w/docs', false]], 'لم يُنقل إلى ما اختير، أو نُقل باستبدال');
+	assert.equal(log.asked, 0, 'يُسأل عن الاستبدال ولا ملفَّ بالاسم نفسه');
+	const file = moveWiring('/w/src/lib/a.ts', '/w/src/lib');
+	await phoneMoveTo(file.wiring);
+	assert.deepEqual(file.log.offered, ['/w', '/w/src', '/w/docs'], 'الملفُّ لا يُعرض عليه إلّا مجلّدُه');
+});
+
+test('[T401] «نقل إلى...»: الاستبدالُ بسؤال، والإغلاقُ لا ينقل، ولا مجلّدَ آخرَ يُقال', async () => {
+	const yes = moveWiring('/w/docs/a.md', '/w/docs', { exists: true });
+	await phoneMoveTo(yes.wiring);
+	assert.deepEqual([yes.log.asked, yes.log.moved], [1, [['/w/src/lib', true]]], 'ملفٌّ بالاسم نفسه يُستبدل بلا سؤال، أو يُنقل بلا استبدال بعد الموافقة');
+	const no = moveWiring('/w/docs/a.md', '/w/docs', { exists: true, replace: false });
+	await phoneMoveTo(no.wiring);
+	assert.deepEqual(no.log.moved, [], 'رُفض الاستبدالُ فنُقل');
+	const closed = moveWiring('/w/docs/a.md', '/w/docs', { pick: () => undefined });
+	await phoneMoveTo(closed.wiring);
+	assert.deepEqual([closed.log.moved, closed.log.none], [[], 0], 'أُغلقت القائمةُ فنُقل، أو قيل «لا مجلد آخر» وفيها مجلّدات');
+	const early = moveWiring('/w/docs', '/w');
+	let finish;
+	early.wiring.folders = () => new Promise(resolve => { finish = () => resolve(['/w', '/w/docs']); });
+	early.wiring.pick = async () => undefined;
+	await Promise.race([phoneMoveTo(early.wiring), new Promise((_, reject) => setTimeout(reject, 1000, new Error('الإغلاقُ قبل القراءة ينتظرها')))]);
+	finish();
+	await new Promise(resolve => setImmediate(resolve));
+	assert.equal(early.log.none, 0, 'أغلقها المستخدمُ قبل أن تُقرأ فقيل «لا مجلد آخر»');
+	const only = moveWiring('/w/docs', '/w');
+	only.wiring.folders = async () => ['/w', '/w/docs'];
+	await phoneMoveTo(only.wiring);
+	assert.deepEqual([only.log.none, only.log.offered, only.log.moved], [1, [], []], 'لا مجلّدَ آخر فلا يُقال ذلك، أو يُنقل شيء');
+});
+
+test('[T401] «النسخ السابقة...»: الأحدثُ أوّلًا، وتُفتح المختارة، ولا نسخةَ يُقال', async () => {
+	const log = { offered: undefined, opened: [], restore: [], none: 0 };
+	const wiring = (entries, choose) => ({
+		entries: async () => entries,
+		none: () => log.none++,
+		pick: async offered => { log.offered = offered; return choose(offered); },
+		open: async entry => { log.opened.push(entry); },
+		offerRestore: entry => { log.restore.push([entry, log.opened.at(-1)]); },
+	});
+	const entries = ['أقدم', 'وسط', 'أحدث'];
+	await phonePreviousVersions(wiring(entries, offered => offered[1]));
+	assert.deepEqual(log.offered, ['أحدث', 'وسط', 'أقدم'], 'النسخُ ليست الأحدثَ أوّلًا');
+	assert.deepEqual(log.opened, ['وسط'], 'لم تُفتح النسخةُ المختارة');
+	assert.deepEqual(log.restore, [['وسط', 'وسط']], 'لا «استعادة» للنسخة المختارة بعد فتحها، أو قبل فتحها');
+	assert.deepEqual(entries, ['أقدم', 'وسط', 'أحدث'], 'قلبُ القائمة غيّر ما أعطاه المنبع');
+	await phonePreviousVersions(wiring(entries, () => undefined));
+	assert.deepEqual([log.opened, log.restore.length], [['وسط'], 1], 'أُغلقت القائمةُ ففُتح شيء أو عُرضت «استعادة»');
+	log.offered = undefined;
+	await phonePreviousVersions(wiring([], offered => offered[0]));
+	assert.deepEqual([log.none, log.offered], [1, undefined], 'ملفٌّ بلا نسخٍ تُعرض له قائمةٌ فارغة');
+});
+
+test('[T733] restorableBySize: فوق الحدّ لا يعود، وعنده وما لم يُعرف حجمُه يعود', () => {
+	const max = DELETE_UNDO_MAX_SIZE;
+	assert.equal(restorableBySize([max], max), true, 'ملفٌّ عند الحدّ يُقال إنّه لا يعود');
+	assert.equal(restorableBySize([max + 1], max), false, 'الحوارُ يَعِد باستعادة ملفٍّ أكبر من الحدّ');
+	assert.equal(restorableBySize([10, max + 1], max), false, 'ملفٌّ كبيرٌ بين صغارٍ يُوعد باستعادته');
+	assert.equal(restorableBySize([undefined, 10], max), true, 'حجمٌ لم يُعرف يُقال إنّه لا يعود');
+	assert.equal(restorableBySize([], max), true, 'حذفُ مجلّداتٍ وحدَها يُقال إنّه لا يعود');
+});

@@ -36,8 +36,14 @@
 
 وينسخ شريطَ التحديد [T398] (‏`mihrabSelection.ts` و`mihrabSelectionStrip.ts` وورقتَه)، وزرَّ التشغيل وناتجَه [T365] إلى
 ‏`src/vs/workbench/contrib/mihrabRun/browser` (‏`mihrabRun.ts` و`mihrabRunner.ts` و`mihrabRunView.ts` وورقتَه)، في نسخة المتصفّح وحدَها.
-وينسخ ملفّاتِ الهاتف [T401] (‏`mihrabPhoneFiles.ts`: «تراجع» بعد الحذف) إلى ‏`src/vs/workbench/contrib/mihrabPhoneFiles/browser`، ويستوردها
-مدخلُ المتصفّح وحدَه.
+وينسخ ملفّاتِ الهاتف [T401] (‏`mihrabPhoneFiles.ts`: «تراجع» بعد الحذف، وفي قائمة الملفّ «نقل إلى...» و«النسخ السابقة...»
+و«حذف») إلى ‏`src/vs/workbench/contrib/mihrabPhoneFiles/browser`، ويستوردها مدخلُ المتصفّح وحدَه. وفي ‏`fileActions.contribution.ts`
+يخفي القصَّ والنسخَ واللصقَ على الهاتف، ويُبقي «حذف نهائياً» للمجلّد وحدَه: للملفّ «حذف» من ‏`mihrabPhoneFiles.ts`. والسياقُ لا يوضع
+على سطح المكتب، فتبقى قائمتُه كالمنبع.
+
+و**على كلّ المنصّات** [T733]: في ‏`fileActions.ts` يقرأ حوارُ الحذف حجمَ الملفّ قبل أن يَعِد بالتراجع: المنبعُ لا يحفظ للتراجع ما فوق
+‏`MAX_UNDO_FILE_SIZE`، وكان حوارُه يَعِد باستعادته. فيقول «هذا الإجراء لا يمكن التراجع عنه!» كما يقول للمجلّد، على الحاسوب
+والهاتف. ويُقرأ الحجمُ حين يُعرض النصّ وحدَه: قبل حوار الحذف النهائيّ، وحين تفشل سلّةُ المهملات.
 
 وصفوفُ المستكشف ورؤوسُ اللوحات 44 على الهاتف [T401]، تُقرَّر عند الإقلاع (‏`mihrabPhoneRows.ts` في ‏`src/vs/workbench/browser`):
 يعدّل ارتفاعَ الصفّ في ‏`explorerViewer.ts`، وما تضعه الواجهةُ الحديثة لرأس اللوحة في ‏`modernUI.contribution.ts`. والملفّان في
@@ -101,6 +107,19 @@ _EXPLORER_STATIC_HEIGHT = "\tstatic getHeight(): number {\n\t\treturn FONT.sideb
 _EXPLORER_HEIGHT = "\tgetHeight(element: ExplorerItem): number {\n\t\treturn FONT.sidebarSize22;\n"
 _MODERN_UI_IMPORT = "import { LayoutDensityMenu } from '../../../browser/actions/layoutDensityActions.js';\n"
 _PANE_HEADER = "\t\tsetGlobalPaneHeaderSize(paneHeaderSize);\n"
+_FILE_MENU_IMPORT = "import { Categories } from '../../../../platform/action/common/actionCommonCategories.js';\n"
+_NOT_PHONE = "ContextKeyExpr.not(PHONE_CONTEXT)"
+_CUT_WHEN = "\t\ttitle: nls.localize('cut', \"Cut\"),\n\t},\n\twhen: ContextKeyExpr.and(ExplorerRootContext.toNegated(), ExplorerResourceWritableContext)"
+_COPY_WHEN = "\t\ttitle: COPY_FILE_LABEL,\n\t},\n\twhen: ExplorerRootContext.toNegated()"
+_PASTE_WHEN = "\t\tprecondition: ContextKeyExpr.and(ExplorerResourceWritableContext, FileCopiedContext)\n\t},\n\twhen: ExplorerFolderContext"
+_DELETE_WHEN = "\twhen: ContextKeyExpr.and(ExplorerRootContext.toNegated(), ExplorerResourceMoveableToTrash.toNegated())"
+_DELETE_IMPORT = "import { IFileService } from '../../../../platform/files/common/files.js';\n"
+_DELETE_SIGNATURE = "skipConfirm = false, ignoreIfNotExists = false): Promise<void> {"
+_DELETE_RETRY = "elements, useTrash, skipConfirm, ignoreIfNotExists);"
+_DELETE_DETAIL = "\tconst deleteDetail = distinctElements.some(e => e.isDirectory || e.isUnknown) ?"
+_DETAIL_CONFIRM = "\t\tdetail += deleteDetail;\n"
+_DETAIL_TRASH_FAILED = "\t\t\tdetailMessage = deleteDetail;\n"
+_DELETE_CALL = "accessor.get(IFilesConfigurationService), stats, "
 
 # صنفُ الهاتف كما في ‏patches/core/mihrabPhone.ts (‏PHONE_CLASS)؛ ويطابق L0 بينهما.
 PHONE_CLASS = "mihrab-phone"
@@ -165,6 +184,38 @@ FILES = [
         [
             (_MODERN_UI_IMPORT, _MODERN_UI_IMPORT + "import { phoneRowSize } from '../../../browser/mihrabPhoneRows.js';\n", 1),
             (_PANE_HEADER, "\t\tsetGlobalPaneHeaderSize(phoneRowSize(paneHeaderSize));\n", 1),
+        ],
+    ),
+    (
+        # [T401] على الهاتف القصُّ والنسخُ واللصق مخفيّة («نقل إلى...» بدلُها في mihrabPhoneFiles.ts)، و«حذف نهائياً» للمجلّد
+        # وحدَه: للملفّ «حذف» هناك. والسياقُ ‏PHONE_CONTEXT حيٌّ لا يُقرَّر عند الإقلاع، ولا يوضع على سطح المكتب فيبقى كالمنبع.
+        "src/vs/workbench/contrib/files/browser/fileActions.contribution.ts",
+        "PHONE_CONTEXT",
+        [
+            (_FILE_MENU_IMPORT, _FILE_MENU_IMPORT + "import { PHONE_CONTEXT } from '../../../browser/mihrabPhone.js';\n", 1),
+            (_CUT_WHEN, _CUT_WHEN.replace("ExplorerResourceWritableContext)", "ExplorerResourceWritableContext, " + _NOT_PHONE + ")"), 1),
+            (_COPY_WHEN, _COPY_WHEN.replace("ExplorerRootContext.toNegated()", "ContextKeyExpr.and(ExplorerRootContext.toNegated(), " + _NOT_PHONE + ")"), 1),
+            (_PASTE_WHEN, _PASTE_WHEN.replace("when: ExplorerFolderContext", "when: ContextKeyExpr.and(ExplorerFolderContext, " + _NOT_PHONE + ")"), 1),
+            (_DELETE_WHEN, _DELETE_WHEN.replace(".toNegated())", ".toNegated(), ContextKeyExpr.or(ExplorerFolderContext, " + _NOT_PHONE + "))"), 1),
+        ],
+    ),
+    (
+        # [T733] حوارُ الحذف يَعِد باستعادة ملفٍّ لا يحفظه التراجع: المنبعُ لا يحفظ ما فوق ‏MAX_UNDO_FILE_SIZE (‏maxSize في
+        # bulkFileEdits.ts). فيُقرأ حجمُه حين يُعرض النصّ، ويُقال ما يُقال للمجلّد. على كلّ المنصّات: الوعدُ خطأٌ في كلّها.
+        "src/vs/workbench/contrib/files/browser/fileActions.ts",
+        "restorableBySize",
+        [
+            (_DELETE_IMPORT, _DELETE_IMPORT + "import { restorableBySize } from '../../../browser/mihrabPhone.js';\n", 1),
+            (_DELETE_SIGNATURE, _DELETE_SIGNATURE.replace("): Promise<void> {", ", fileService?: IFileService): Promise<void> {"), 1),
+            (_DELETE_RETRY, _DELETE_RETRY.replace(");", ", fileService);"), 1),
+            (_DELETE_DETAIL,
+             "\tconst restorable = async () => !fileService || restorableBySize(await Promise.all(distinctElements.map(e => e.isDirectory ? undefined : "
+             "fileService.stat(e.resource).then(stat => stat.size, () => undefined))), MAX_UNDO_FILE_SIZE);\n"
+             + _DELETE_DETAIL.replace("= distinctElements.some(", "= async () => !(await restorable()) || distinctElements.some("), 1),
+            (_DETAIL_CONFIRM, _DETAIL_CONFIRM.replace("deleteDetail;", "await deleteDetail();"), 1),
+            (_DETAIL_TRASH_FAILED, _DETAIL_TRASH_FAILED.replace("deleteDetail;", "await deleteDetail();"), 1),
+            (_DELETE_CALL + "true);", _DELETE_CALL + "true, false, false, accessor.get(IFileService));", 1),
+            (_DELETE_CALL + "false);", _DELETE_CALL + "false, false, false, accessor.get(IFileService));", 1),
         ],
     ),
     (

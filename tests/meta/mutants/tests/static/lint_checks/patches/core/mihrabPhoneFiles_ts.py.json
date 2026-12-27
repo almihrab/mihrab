@@ -70,6 +70,166 @@
     "why": "[T401] النقرةُ تصعد إلى القائمة فتحدّد الملفَّ وتفتحه."
   },
   {
+    "id": "t401-menu-delete-folder",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneFiles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneFiles_ts",
+    "file": "patches/core/mihrabPhoneFiles.ts",
+    "old": "ExplorerRootContext.toNegated(), ExplorerFolderContext.toNegated(), ExplorerResourceMoveableToTrash.toNegated()),",
+    "new": "ExplorerRootContext.toNegated(), ExplorerResourceMoveableToTrash.toNegated()),",
+    "expect": "قائمةُ الملفّ على الهاتف: «حذف» على مجلّد",
+    "why": "[T401] المجلّدُ على «حذف» ولا يعيده التراجع."
+  },
+  {
+    "id": "t401-menu-desktop",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneFiles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneFiles_ts",
+    "file": "patches/core/mihrabPhoneFiles.ts",
+    "old": "const onPhone = ContextKeyExpr.equals(PHONE_CONTEXT, true);",
+    "new": "const onPhone = ContextKeyExpr.true();",
+    "expect": "قائمةُ الملفّ على الهاتف: على غير الهاتف",
+    "why": "[T401] بنودُ الهاتف في قائمة الحاسوب."
+  },
+  {
+    "id": "t401-menu-move-root",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneFiles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneFiles_ts",
+    "file": "patches/core/mihrabPhoneFiles.ts",
+    "old": "when: ContextKeyExpr.and(onPhone, ExplorerRootContext.toNegated(), ExplorerResourceWritableContext),",
+    "new": "when: ContextKeyExpr.and(onPhone, ExplorerResourceWritableContext),",
+    "expect": "قائمةُ الملفّ على الهاتف: «نقل إلى...» على الجذر",
+    "why": "[T401] «نقل إلى…» على جذر مساحة العمل."
+  },
+  {
+    "id": "t401-menu-versions-folder",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneFiles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneFiles_ts",
+    "file": "patches/core/mihrabPhoneFiles.ts",
+    "old": "ExplorerFolderContext.toNegated(), ContextKeyExpr.has(",
+    "new": "ContextKeyExpr.has(",
+    "expect": "قائمةُ الملفّ على الهاتف: «النسخ السابقة...» على مجلّد",
+    "why": "[T401] «النسخ السابقة…» على مجلّدٍ لا سجلَّ له."
+  },
+  {
+    "id": "t401-move-exclude-path",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneFiles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneFiles_ts",
+    "file": "patches/core/mihrabPhoneFiles.ts",
+    "old": "relativePath(root.resource, child.resource) ?? child.name, child.name",
+    "new": "child.name, child.name",
+    "expect": "يطابق اسمَ المجلّد وحدَه",
+    "why": "[T401] استبعادٌ بمسار (‏build/out) لا يُطابَق."
+  },
+  {
+    "id": "t401-move-exclude-root",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneFiles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneFiles_ts",
+    "file": "patches/core/mihrabPhoneFiles.ts",
+    "old": "'files.exclude', { resource: root.resource }",
+    "new": "'files.exclude'",
+    "expect": "«نقل إلى...» لا يطابق",
+    "why": "[T401] إعدادُ مجلّد العمل في مشروعٍ متعدّد الجذور يُتجاهل."
+  },
+  {
+    "id": "t401-move-excluded",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneFiles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneFiles_ts",
+    "file": "patches/core/mihrabPhoneFiles.ts",
+    "old": "filter(child => child.isDirectory && !child.isExcluded && !excluded(child))",
+    "new": "filter(child => child.isDirectory && !child.isExcluded)",
+    "expect": "«نقل إلى...» يعرض ملفّاتٍ أو ما يستبعده",
+    "why": "[T401] مجلّدٌ مستبعدٌ تحت مجلّدٍ مطويّ (‏node_modules) يملأ القائمة."
+  },
+  {
+    "id": "t401-move-exists-name",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneFiles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneFiles_ts",
+    "file": "patches/core/mihrabPhoneFiles.ts",
+    "old": "exists: folder => files.exists(joinPath(folder.resource, name)),",
+    "new": "exists: folder => files.exists(folder.resource),",
+    "expect": "«نقل إلى...» يسأل عن الاستبدال في غير موضع الاسم",
+    "why": "[T401] يُسأل عن الاستبدال دائمًا لأنّ المجلّدَ موجود."
+  },
+  {
+    "id": "t401-move-overwrite",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneFiles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneFiles_ts",
+    "file": "patches/core/mihrabPhoneFiles.ts",
+    "old": "{ overwrite })]",
+    "new": "{})]",
+    "expect": "قائمةُ الملفّ على الهاتف: «نقل إلى...» لا يمرّ بالمستكشف",
+    "why": "[T401] الموافقةُ على الاستبدال لا تستبدل."
+  },
+  {
+    "id": "t401-move-pick-dispose",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneFiles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneFiles_ts",
+    "file": "patches/core/mihrabPhoneFiles.ts",
+    "old": "\t\t\t} finally {\n\t\t\t\tstore.dispose();\n\t\t\t}",
+    "new": "\t\t\t} finally {\n\t\t\t}",
+    "expect": "لا تُغلق بعد الاختيار أو الخطأ",
+    "why": "[T401] القائمةُ تبقى تدور بعد خطأ."
+  },
+  {
+    "id": "t401-move-pick-stuck",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneFiles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneFiles_ts",
+    "file": "patches/core/mihrabPhoneFiles.ts",
+    "old": "await Promise.race([load, chosen.then(() => undefined)])",
+    "new": "await load",
+    "expect": "تبقى تنتظر بعد إغلاقها",
+    "why": "[T401] إغلاقُ القائمة قبل القراءة لا يُنهي الأمر."
+  },
+  {
+    "id": "t401-move-replace-dialog",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneFiles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneFiles_ts",
+    "file": "patches/core/mihrabPhoneFiles.ts",
+    "old": "(await dialogs.confirm(getFileOverwriteConfirm(name))).confirmed",
+    "new": "(await dialogs.confirm({ message: name })).confirmed",
+    "expect": "«نقل إلى...» يستبدل بلا حوار المنبع",
+    "why": "[T401] حوارُ الاستبدال لا يقول إنّه لا رجعة فيه."
+  },
+  {
+    "id": "t401-move-root-guard",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneFiles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneFiles_ts",
+    "file": "patches/core/mihrabPhoneFiles.ts",
+    "old": "if (!source?.parent || source.isRoot) {",
+    "new": "if (!source?.parent) {",
+    "expect": "قائمةُ الملفّ على الهاتف: «نقل إلى...» يعمل على الجذر",
+    "why": "[T401] جذرٌ يُنقل من الأمر مباشرة."
+  },
+  {
+    "id": "t401-restore-handle",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneFiles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneFiles_ts",
+    "file": "patches/core/mihrabPhoneFiles.ts",
+    "old": "{ uri: resource, handle: entry.id }",
+    "new": "{ uri: resource, handle: entry.source }",
+    "expect": "قائمةُ الملفّ على الهاتف: «استعادة» بعد",
+    "why": "[T401] «استعادة» لا تجد النسخة فلا تفعل شيئًا."
+  },
+  {
+    "id": "t401-restore-sticky",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneFiles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneFiles_ts",
+    "file": "patches/core/mihrabPhoneFiles.ts",
+    "old": "}], { sticky: true }),",
+    "new": "}]),",
+    "expect": "إشعارُ «استعادة» يختفي",
+    "why": "[T401] الإشعارُ يختفي بعد عشر ثوانٍ والمقارنةُ تُقرأ."
+  },
+  {
+    "id": "t401-versions-open",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneFiles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneFiles_ts",
+    "file": "patches/core/mihrabPhoneFiles.ts",
+    "old": "...toDiffEditorArguments(entry, resource)",
+    "new": "...toDiffEditorArguments(entry, entry)",
+    "expect": "قائمةُ الملفّ على الهاتف: «النسخ السابقة...» لا تفتح",
+    "why": "[T401] النسخةُ تُقارن بنفسها لا بالملفّ."
+  },
+  {
     "id": "t401-wire-defer",
     "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneFiles_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneFiles_ts",
@@ -140,6 +300,26 @@
     "why": "[T401] منبعٌ لا يضع المصدر: «تراجع» لا يجد ما يعيده."
   },
   {
+    "id": "t401-delete-group-upstream",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneFiles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneFiles_ts",
+    "file": "tests/apply/snapshot/src/vs/workbench/contrib/files/browser/fileActions.contribution.ts",
+    "old": "\tgroup: '7_modification',\n\torder: 20,\n\tcommand: {\n\t\tid: DELETE_FILE_ID,",
+    "new": "\tgroup: '7_modification',\n\torder: 30,\n\tcommand: {\n\t\tid: DELETE_FILE_ID,",
+    "expect": "«حذف نهائياً» في المنبع لم يعد",
+    "why": "[T401] نقل المنبعُ الحذفَ: بنودُ الهاتف في غير مكانها."
+  },
+  {
+    "id": "t401-delete-id-upstream",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneFiles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneFiles_ts",
+    "file": "tests/apply/snapshot/src/vs/workbench/contrib/files/browser/fileActions.contribution.ts",
+    "old": "const DELETE_FILE_ID = 'deleteFile';",
+    "new": "const DELETE_FILE_ID = 'deleteFiles';",
+    "expect": "أمرُ الحذف في المنبع ليس",
+    "why": "[T401] غيّر المنبعُ أمرَ الحذف: «حذف» على الهاتف لا يعمل."
+  },
+  {
     "id": "t401-upstream-delete-path",
     "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneFiles_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneFiles_ts",
@@ -168,5 +348,25 @@
     "new": "",
     "expect": "المستكشفُ في المنبع لم يعد كما يُنتظر",
     "why": "[T401] المنبعُ لا يعطي المساهماتِ ملفَّ صفّها."
+  },
+  {
+    "id": "t401-restore-id-upstream",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneFiles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneFiles_ts",
+    "file": "tests/apply/snapshot/src/vs/workbench/contrib/localHistory/browser/localHistoryCommands.ts",
+    "old": "\t\t\tid: 'workbench.action.localHistory.restore',\n",
+    "new": "\t\t\tid: 'workbench.action.localHistory.restoreContents',\n",
+    "expect": "«استعادة» في المنبع لم تعد كما يُنتظر",
+    "why": "[T401] غيّر المنبعُ أمرَ الاستعادة: الزرُّ لا يفعل شيئًا."
+  },
+  {
+    "id": "t401-restore-match-upstream",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneFiles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneFiles_ts",
+    "file": "tests/apply/snapshot/src/vs/workbench/contrib/localHistory/browser/localHistoryCommands.ts",
+    "old": "\t\tif (entry.id === descriptor.handle) {\n",
+    "new": "\t\tif (entry.source === descriptor.handle) {\n",
+    "expect": "«استعادة» في المنبع لم تعد كما يُنتظر",
+    "why": "[T401] صار المنبعُ يجد النسخةَ بغير معرّفها."
   }
 ]

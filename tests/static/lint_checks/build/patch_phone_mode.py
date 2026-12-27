@@ -24,6 +24,8 @@ _SNAP = "tests/apply/snapshot/"
 _LAYOUT = "src/vs/workbench/browser/layout.ts"
 _EXPLORER = "src/vs/workbench/contrib/files/browser/views/explorerViewer.ts"
 _MODERN_UI = "src/vs/workbench/contrib/modernUI/browser/modernUI.contribution.ts"
+_FILE_MENU = "src/vs/workbench/contrib/files/browser/fileActions.contribution.ts"
+_FILE_ACTIONS = "src/vs/workbench/contrib/files/browser/fileActions.ts"
 # ملفّان يغيّرهما VSCodium قبلنا (‏FONT من رقعة الخطّ)، فيُرقَّعان كما يبنيهما البناءُ لا كما في اللقطة النقيّة [T401].
 _VSCODIUM = (_EXPLORER, _MODERN_UI)
 _NEW = {n: "src/vs/workbench/browser/" + n for n in (
@@ -74,6 +76,28 @@ _EDITS = {
         (r"import \{ phoneRowSize \} from '\.\./\.\./\.\./browser/mihrabPhoneRows\.js';\n", "", "الواجهةُ الحديثة لا تستورد صفوفَ الهاتف [T401]"),
         (r"(?<=\t\tsetGlobalPaneHeaderSize\()phoneRowSize\(paneHeaderSize\)(?=\);)", "paneHeaderSize",
          "رأسُ اللوحة يُحسب 22 أو 28 ويُرسم 44 على الهاتف [T401]"))),
+    _FILE_MENU: ("ExplorerResourceMoveableToTrash.toNegated())", (
+        (r"import \{ PHONE_CONTEXT \} from '\.\./\.\./\.\./browser/mihrabPhone\.js';\n", "", "قائمةُ الملفّ لا تستورد سياقَ الهاتف [T401]"),
+        (r"(?<=\twhen: ContextKeyExpr\.and\(ExplorerRootContext\.toNegated\(\), ExplorerResourceWritableContext), ContextKeyExpr\.not\(PHONE_CONTEXT\)(?=\))", "",
+         "«قص» في قائمة الملفّ على الهاتف [T401]"),
+        (r"(?<=\t\ttitle: COPY_FILE_LABEL,\n\t\},\n\twhen: )ContextKeyExpr\.and\(ExplorerRootContext\.toNegated\(\), ContextKeyExpr\.not\(PHONE_CONTEXT\)\)",
+         "ExplorerRootContext.toNegated()", "«نسخ» في قائمة الملفّ على الهاتف [T401]"),
+        (r"(?<=FileCopiedContext\)\n\t\},\n\twhen: )ContextKeyExpr\.and\(ExplorerFolderContext, ContextKeyExpr\.not\(PHONE_CONTEXT\)\)",
+         "ExplorerFolderContext", "«لصق» في قائمة المجلّد على الهاتف، وهو يفشل بلا إذن الحافظة [T401]"),
+        (r"(?<=ExplorerResourceMoveableToTrash\.toNegated\(\)), ContextKeyExpr\.or\(ExplorerFolderContext, ContextKeyExpr\.not\(PHONE_CONTEXT\)\)", "",
+         "«حذف نهائياً» و«حذف» معًا في قائمة الملفّ على الهاتف [T401]"))),
+    _FILE_ACTIONS: ("const deleteDetail = distinctElements.some(", (
+        (r"import \{ restorableBySize \} from '\.\./\.\./\.\./browser/mihrabPhone\.js';\n", "", "أوامرُ الملفّ لا تستورد حدَّ الاستعادة [T733]"),
+        (r", fileService\?: IFileService(?=\): Promise<void> \{)", "", "الحذفُ لا يعرف أحجامَ الملفّات [T733]"),
+        (r"(?<=useTrash, skipConfirm, ignoreIfNotExists), fileService(?=\);)", "", "إعادةُ الحذف بعد خطأٍ تنسى أحجامَ الملفّات [T733]"),
+        (r"\tconst restorable = async \(\) => !fileService \|\| restorableBySize\(await Promise\.all\(distinctElements\.map\(e => e\.isDirectory \? undefined : "
+         r"fileService\.stat\(e\.resource\)\.then\(stat => stat\.size, \(\) => undefined\)\)\), MAX_UNDO_FILE_SIZE\);\n", "",
+         "حوارُ الحذف لا يقرأ حجمَ الملفّ [T733]"),
+        (r"(?<=\tconst deleteDetail = )async \(\) => !\(await restorable\(\)\) \|\| (?=distinctElements\.some\()", "", "حوارُ الحذف يَعِد باستعادة ملفٍّ أكبر من حدّ التراجع [T733]"),
+        (r"(?<=\t\tdetail \+= )await deleteDetail\(\)(?=;\n)", "deleteDetail", "حوارُ الحذف النهائيّ لا ينتظر نصَّه [T733]"),
+        (r"(?<=\t\t\tdetailMessage = )await deleteDetail\(\)(?=;\n)", "deleteDetail", "حوارُ فشل سلّة المهملات لا ينتظر نصَّه [T733]"),
+        (r"(?<=stats, true), false, false, accessor\.get\(IFileService\)(?=\);)", "", "«نقل إلى سلّة المهملات» لا يعرف أحجامَ الملفّات [T733]"),
+        (r"(?<=stats, false), false, false, accessor\.get\(IFileService\)(?=\);)", "", "«حذف» لا يعرف أحجامَ الملفّات [T733]"))),
 }
 
 
@@ -110,7 +134,7 @@ def _raw(path):
         return f.read()
 
 
-@check("وضعُ الهاتف: المُرقِّعُ يضيف ما قُصد وحدَه مرّةً في كلّ ملفٍّ يمسّه، ويُعيد التشغيلَ بلا أثر، وعلى CRLF، ويفشل إن غابت مرساةٌ أيًّا كانت [T391، T345، T394، T363، T399، T672، T401]؛ "
+@check("وضعُ الهاتف: المُرقِّعُ يضيف ما قُصد وحدَه مرّةً في كلّ ملفٍّ يمسّه، ويُعيد التشغيلَ بلا أثر، وعلى CRLF، ويفشل إن غابت مرساةٌ أيًّا كانت [T391، T345، T394، T363، T399، T672، T401، T733]؛ "
        "وأقلُّ عرض المحرّر الرئيس صفرٌ بصنف الهاتف وحدَه [T364]",
        subject="build/patch_phone_mode.py", reads=[*(_SNAP + f for f in _EDITS), "tests/apply/snapshot/vscodium/linux.patch", "tests/apply/vscodium_tree.py", "patches/manifest.py", *("patches/core/" + n for n in _NEW)])
 def _phone_mode_patcher():

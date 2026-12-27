@@ -540,6 +540,8 @@ REFERENCE_FILES = [
     "src/vs/workbench/contrib/files/browser/files.contribution.ts",
     # ‏ويقيس منه أنّ إشعارَ «تراجع» على الهاتف يتراجع بمصدرٍ يضعه المستكشفُ في كلّ عمليّة (‏UNDO_REDO_SOURCE) [T401].
     "src/vs/workbench/contrib/files/browser/explorerService.ts",
+    # ‏ويقيس منه أنّ «استعادة» بعد «النسخ السابقة…» على الهاتف أمرٌ في المنبع يجد النسخةَ بمعرّفها [T401].
+    "src/vs/workbench/contrib/localHistory/browser/localHistoryCommands.ts",
 ]
 
 # ‏**إعداداتُ المنبع الموسومة usesOnlineServices** [NET-SETTINGS]: لكلّ ملفٍّ ما يعرّفه منها، (المفتاحُ كما يُكتب في الملفّ،

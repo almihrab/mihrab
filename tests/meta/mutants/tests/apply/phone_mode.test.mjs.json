@@ -700,6 +700,46 @@
     "why": "[T401] الضغطُ المطوّل يسحب ملفًّا فيُنقل بلا قصد."
   },
   {
+    "id": "t401-folders-depth",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "\t\tfound.push(...level);",
+    "new": "\t\tfound.push(...level.reverse());",
+    "expect": "المجلّداتُ ليست بالعرض",
+    "why": "[T401] الطبقةُ مقلوبة فلا يُعرض الأقربُ أوّلًا."
+  },
+  {
+    "id": "t401-folders-max",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "\t\tif (found.length >= max) {",
+    "new": "\t\tif (found.length > max) {",
+    "expect": "مشروعٌ كبيرٌ يُقرأ كلُّه",
+    "why": "[T401] الحدُّ لا يوقف القراءةَ عنده: تُقرأ مجلّداتُ الطبقة الأخيرة ولا مكانَ لأبنائها."
+  },
+  {
+    "id": "t401-folders-slice",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "\t\tlevel = level.slice(0, max - found.length);\n",
+    "new": "",
+    "expect": "مشروعٌ كبيرٌ يُقرأ كلُّه",
+    "why": "[T401] الطبقةُ الأخيرةُ تُضاف كلُّها فتتجاوز الحدّ."
+  },
+  {
+    "id": "t401-folders-unreadable",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "children(folder).catch(() => [])",
+    "new": "children(folder)",
+    "expect": "EACCES",
+    "why": "[T401] مجلّدٌ واحدٌ بلا إذنٍ يُسقط «نقل إلى...» في المساحة كلِّها."
+  },
+  {
     "id": "t401-header-actions-hover",
     "guardFile": "tests/apply/phone_mode.test.mjs",
     "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
@@ -708,6 +748,86 @@
     "new": "'workbench.view.alwaysShowHeaderActions': false,",
     "expect": "الافتراضاتُ المعتمدة وحدَها",
     "why": "[T401] زرّا «ملف جديد» و«مجلد جديد» لا يظهران بلا تحويم."
+  },
+  {
+    "id": "t401-menu-label",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "deleteFile: 'حذف',",
+    "new": "deleteFile: 'حذف نهائياً',",
+    "expect": "اسمُ بندٍ في قائمة الهاتف",
+    "why": "[T401] الملفُّ على «حذف نهائياً» وتراجعُه يعيده."
+  },
+  {
+    "id": "t401-move-empty-pick",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "\t\tif (loaded?.length === 0) {\n\t\t\tw.none();\n\t\t}\n",
+    "new": "",
+    "expect": "لا مجلّدَ آخر فلا يُقال ذلك",
+    "why": "[T401] لا مجلّدَ آخر فتُغلق قائمةٌ فارغةٌ بلا تفسير."
+  },
+  {
+    "id": "t401-move-no-confirm",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "if (overwrite && !await w.confirmReplace(target)) {",
+    "new": "if (false) {",
+    "expect": "ملفٌّ بالاسم نفسه يُستبدل بلا سؤال",
+    "why": "[T401] ملفٌّ في المجلّد يُكتب فوقه بلا سؤال."
+  },
+  {
+    "id": "t401-move-none-early",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "if (loaded?.length === 0) {",
+    "new": "if (!loaded?.length) {",
+    "expect": "أغلقها المستخدمُ قبل أن تُقرأ",
+    "why": "[T401] ألغى المستخدمُ قبل القراءة فقيل له «لا مجلد آخر»."
+  },
+  {
+    "id": "t401-move-none-on-close",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "if (loaded?.length === 0) {",
+    "new": "if (loaded) {",
+    "expect": "أُغلقت القائمةُ فنُقل، أو قيل",
+    "why": "[T401] كلُّ إغلاقٍ يقول «لا مجلد آخر» وفي القائمة مجلّدات."
+  },
+  {
+    "id": "t401-move-overwrite-always",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "const overwrite = await w.exists(target);",
+    "new": "const overwrite = true;",
+    "expect": "لم يُنقل إلى ما اختير",
+    "why": "[T401] كلُّ نقلٍ يسأل عن الاستبدال ويستبدل."
+  },
+  {
+    "id": "t401-move-parent",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "filter(folder => !w.contains(w.source, folder) && !isParent(folder))",
+    "new": "filter(folder => !w.contains(w.source, folder))",
+    "expect": "يُعرض المجلّدُ الذي هو فيه",
+    "why": "[T401] «نقل إلى…» يعرض المجلّدَ الذي فيه الملفّ: نقلٌ لا يغيّر شيئًا."
+  },
+  {
+    "id": "t401-move-self",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "filter(folder => !w.contains(w.source, folder) && !isParent(folder))",
+    "new": "filter(folder => !isParent(folder))",
+    "expect": "يُعرض المجلّدُ الذي هو فيه",
+    "why": "[T401] مجلّدٌ يُعرض للنقل إلى نفسه أو إلى ما تحته: يفشل النقل."
   },
   {
     "id": "t401-row-dispose",
@@ -958,5 +1078,85 @@
     "new": "operation !== w.deleteOperation ||",
     "expect": "لا إشعار على غير الهاتف",
     "why": "[T401] التراجعُ عن إنشاءٍ حذفٌ يُعرض له «تراجع» بلا نهاية."
+  },
+  {
+    "id": "t401-versions-empty-pick",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "\tif (!entries.length) {\n\t\tw.none();\n\t\treturn;\n\t}\n\tconst entry",
+    "new": "\tconst entry",
+    "expect": "ملفٌّ بلا نسخٍ تُعرض له قائمةٌ فارغة",
+    "why": "[T401] ملفٌّ بلا نسخٍ تُعرض له قائمةٌ فارغةٌ بلا تفسير."
+  },
+  {
+    "id": "t401-versions-mutate",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "const entry = await w.pick([...entries].reverse());",
+    "new": "const entry = await w.pick((entries as unknown[]).reverse() as never);",
+    "expect": "قلبُ القائمة غيّر ما أعطاه المنبع",
+    "why": "[T401] القلبُ يغيّر قائمةَ المنبع نفسَها."
+  },
+  {
+    "id": "t401-versions-no-restore",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "\t\tawait w.open(entry);\n\t\tw.offerRestore(entry);\n",
+    "new": "\t\tawait w.open(entry);\n",
+    "expect": "لا «استعادة» للنسخة المختارة",
+    "why": "[T401] المقارنةُ تُفتح ولا طريقَ إلى الاستعادة على الهاتف."
+  },
+  {
+    "id": "t401-versions-order",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "const entry = await w.pick([...entries].reverse());",
+    "new": "const entry = await w.pick([...entries]);",
+    "expect": "النسخُ ليست الأحدثَ أوّلًا",
+    "why": "[T401] أقدمُ نسخةٍ أوّلَ القائمة."
+  },
+  {
+    "id": "t401-versions-restore-first",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "\t\tawait w.open(entry);\n\t\tw.offerRestore(entry);\n",
+    "new": "\t\tw.offerRestore(entry);\n\t\tawait w.open(entry);\n",
+    "expect": "لا «استعادة» للنسخة المختارة",
+    "why": "[T401] «استعادة» تُعرض قبل أن يرى المستخدمُ ما يستعيده."
+  },
+  {
+    "id": "t733-size-edge",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "size === undefined || size <= max",
+    "new": "size === undefined || size < max",
+    "expect": "ملفٌّ عند الحدّ يُقال إنّه لا يعود",
+    "why": "[T733] المنبعُ يحفظ ما عند الحدّ (‏fileStat.size > maxSize لا يُحفظ)."
+  },
+  {
+    "id": "t733-size-some",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "return sizes.every(size =>",
+    "new": "return sizes.some(size =>",
+    "expect": "ملفٌّ كبيرٌ بين صغارٍ يُوعد باستعادته",
+    "why": "[T733] ملفٌّ صغيرٌ مع الكبير يعيد الوعد."
+  },
+  {
+    "id": "t733-size-unknown",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "size === undefined || size <= max",
+    "new": "size !== undefined && size <= max",
+    "expect": "حجمٌ لم يُعرف يُقال إنّه لا يعود",
+    "why": "[T733] تعذّرُ قراءة الحجم يغيّر وعدَ المنبع."
   }
 ]

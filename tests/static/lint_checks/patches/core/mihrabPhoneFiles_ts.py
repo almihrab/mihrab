@@ -2,6 +2,8 @@
 """فحصُ `patches/core/mihrabPhoneFiles.ts` [PHN-01 · T401]: وصلُ الملفّات على الهاتف بالمنضدة، بقراءة نصّه: لا متصفّحَ في L0.
 والسلوكُ في ‏wirePhoneDeleteUndo (‏mihrabPhone.ts)، يشغّله `tests/apply/phone_mode.test.mjs` بخدماتٍ مزيّفة؛ وهنا ما يعطيه إيّاه
 الوصل، وما يفترضه من المنبع في اللقطة: حدُّ الحجم، ورمزُ عمليّات المستكشف ومصدرُها، وأنّ حذفَ المستكشف يمرّ بهما.
+وبنودُ قائمة الملفّ على الهاتف [T401]: أوامرُها وشروطُها ووصلُها، وأمرُ الحذف ومجموعتُه في المنبع؛ وسلوكُها في ‏phoneMoveTo
+و‏phonePreviousVersions يشغّله الاختبارُ نفسُه.
 تشغيلُه وحدَه: ‏`python tests/static/lint_patchers.py --module patches.core.mihrabPhoneFiles_ts`.
 """
 import os
@@ -93,3 +95,60 @@ def _phone_row_menu_upstream():
                    "contr.setResource(templateData.currentContext?.resource);",
                    "templateData.contribs.forEach(c => c.setResource(stat.resource));"):
         assert needle in viewer, (f"المستكشفُ في المنبع لم يعد كما يُنتظر (`{needle}`): لا يظهر زرُّ النقاط، أو يبقى على صفٍّ غيرِ صفّه [T401]")
+
+
+@check("ملفّاتُ الهاتف: «نقل إلى...» و«النسخ السابقة...» و«حذف» في قائمة الملفّ على الهاتف وحدَه، وكلٌّ بأمره وشرطه ومكانه [T401]",
+       subject="patches/core/mihrabPhoneFiles.ts", reads=[])
+def _phone_file_menu_wiring():
+    flat = _flat(_read(os.path.join(ROOT, "patches", "core", "mihrabPhoneFiles.ts")))
+    for what, needle in (
+        ("على غير الهاتف", "const onPhone = ContextKeyExpr.equals(PHONE_CONTEXT, true);"),
+        ("«نقل إلى...» على الجذر أو على ما لا يُكتب، أو بعد «حذف» أو قبل «إعادة تسمية»",
+         "group: '7_modification', order: 15, command: { id: MOVE_TO_ID, title: PHONE_FILE_MENU.moveTo }, when: ContextKeyExpr.and(onPhone, ExplorerRootContext.toNegated(), ExplorerResourceWritableContext), });"),
+        ("«النسخ السابقة...» على مجلّد، أو والسجلُّ المحلّيّ مطفأ، أو بعد «حذف»",
+         "group: '7_modification', order: 18, command: { id: VERSIONS_ID, title: PHONE_FILE_MENU.versions }, when: ContextKeyExpr.and(onPhone, ExplorerFolderContext.toNegated(), ContextKeyExpr.has('config.workbench.localHistory.enabled')), });"),
+        ("«حذف» على مجلّدٍ لا يعيده التراجع، أو بجانب «نقل إلى سلّة المهملات»، أو في غير مكان حذف المنبع",
+         "group: '7_modification', order: 20, command: { id: DELETE_FILE_ID, title: PHONE_FILE_MENU.deleteFile }, when: ContextKeyExpr.and(onPhone, ExplorerRootContext.toNegated(), ExplorerFolderContext.toNegated(), ExplorerResourceMoveableToTrash.toNegated()), });"),
+        ("«نقل إلى...» يعمل على الجذر", "if (!source?.parent || source.isRoot) { return; }"),
+        ("«نقل إلى...» يعرض ملفّاتٍ أو ما يستبعده ‏files.exclude (والمستكشفُ لا يضع ‏isExcluded لما تحت مجلّدٍ مطويّ)",
+         ".filter(child => child.isDirectory && !child.isExcluded && !excluded(child))"),
+        ("«نقل إلى...» لا يطابق ‏files.exclude بمسار المجلّد من جذره",
+         "parsed = parse(configuration.getValue<IExpression>('files.exclude', { resource: root.resource }) ?? {});"),
+        ("«نقل إلى...» يطابق اسمَ المجلّد وحدَه لا مسارَه من جذره",
+         "return !!parsed(relativePath(root.resource, child.resource) ?? child.name, child.name);"),
+        ("قائمةُ «نقل إلى...» تبقى تنتظر بعد إغلاقها، أو بعد خطأٍ في القراءة",
+         "try { const folders = await Promise.race([load, chosen.then(() => undefined)]); if (!folders?.length) { return undefined; }"),
+        ("قائمةُ «نقل إلى...» لا تُغلق بعد الاختيار أو الخطأ", "return await chosen; } finally { store.dispose(); }"),
+        ("«نقل إلى...» يعرض المنقولَ أو ما تحته", "contains: (folder, item) => isEqualOrParent(item.resource, folder.resource),"),
+        ("«نقل إلى...» يسأل عن الاستبدال في غير موضع الاسم", "exists: folder => files.exists(joinPath(folder.resource, name)),"),
+        ("«نقل إلى...» يستبدل بلا حوار المنبع",
+         "confirmReplace: async () => (await dialogs.confirm(getFileOverwriteConfirm(name))).confirmed,"),
+        ("«نقل إلى...» لا يمرّ بالمستكشف فلا يعيده التراجع، أو يضيّع الاسمَ أو الاستبدال",
+         "move: (folder, overwrite) => explorer.applyBulkEdit([new ResourceFileEdit(source.resource, joinPath(folder.resource, name), { overwrite })], {"),
+        ("«النسخ السابقة...» لا تفتح المقارنةَ بالملفّ",
+         "open: async entry => { await commands.executeCommand(API_OPEN_DIFF_EDITOR_COMMAND_ID, ...toDiffEditorArguments(entry, resource)); },"),
+        ("«استعادة» بعد «النسخ السابقة...» لا تعيد النسخةَ المختارة إلى الملفّ",
+         "run: () => commands.executeCommand(RESTORE_ID, { uri: resource, handle: entry.id } satisfies ITimelineCommandArgument),"),
+        ("إشعارُ «استعادة» يختفي بعد عشر ثوانٍ والمقارنةُ تُقرأ", "}], { sticky: true }),"),
+    ):
+        assert needle in flat, f"قائمةُ الملفّ على الهاتف: {what} [T401]"
+
+
+@check("ملفّاتُ الهاتف: أمرُ الحذف في المنبع ومجموعتُه كما يفترضهما «حذف» على الهاتف، وأمرُ «استعادة» يجد النسخةَ بمعرّفها [T401]",
+       subject="patches/core/mihrabPhoneFiles.ts",
+       reads=["tests/apply/snapshot/src/vs/workbench/contrib/files/browser/fileActions.contribution.ts",
+              "tests/apply/snapshot/src/vs/workbench/contrib/localHistory/browser/localHistoryCommands.ts"])
+def _phone_file_menu_upstream():
+    ours = re.search(r"^const DELETE_FILE_ID = '([^']+)';$", _read(os.path.join(ROOT, "patches", "core", "mihrabPhoneFiles.ts")), re.M)
+    menu = _flat(_read(os.path.join(_SNAP, "fileActions.contribution.ts")))
+    assert ours and f"const DELETE_FILE_ID = '{ours.group(1)}';" in menu, (
+        f"أمرُ الحذف في المنبع ليس `{ours and ours.group(1)}`: «حذف» على الهاتف لا يحذف [T401]")
+    assert "group: '7_modification', order: 20, command: { id: DELETE_FILE_ID, title: nls.localize('deleteFile', \"Delete Permanently\") }," in menu, (
+        "«حذف نهائياً» في المنبع لم يعد في مجموعته وترتيبه (‏7_modification، 20): «حذف» على الهاتف وبنودُه في غير مكانها [T401]")
+    restore = re.search(r"^const RESTORE_ID = '([^']+)';$", _read(os.path.join(ROOT, "patches", "core", "mihrabPhoneFiles.ts")), re.M)
+    history = _flat(_read(os.path.join(ROOT, "tests", "apply", "snapshot", "src", "vs", "workbench", "contrib", "localHistory", "browser", "localHistoryCommands.ts")))
+    for needle in (f"id: '{restore and restore.group(1)}', title: RESTORE_CONTENTS_LABEL,",
+                   "async run(accessor: ServicesAccessor, item: ITimelineCommandArgument): Promise<void> { return restore(accessor, item); }",
+                   "if (entry.id === descriptor.handle) {"):
+        assert needle in history, (f"«استعادة» في المنبع لم تعد كما يُنتظر (`{needle}`): زرُّ «استعادة» بعد «النسخ السابقة…» "
+                                   "لا يعيد النسخة [T401]")

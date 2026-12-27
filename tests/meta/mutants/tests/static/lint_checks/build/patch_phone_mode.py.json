@@ -120,6 +120,36 @@
     "why": "[T398] ملفّاتٌ منسوخةٌ لا يستوردها أحد."
   },
   {
+    "id": "t401-patch-copy",
+    "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",
+    "file": "build/patch_phone_mode.py",
+    "old": "(_COPY_WHEN, _COPY_WHEN.replace(\"ExplorerRootContext.toNegated()\", \"ContextKeyExpr.and(ExplorerRootContext.toNegated(), \" + _NOT_PHONE + \")\"), 1),\n",
+    "new": "",
+    "expect": "«نسخ» في قائمة الملفّ على الهاتف",
+    "why": "[T401] «نسخ» يبقى على الهاتف بلا «لصق»."
+  },
+  {
+    "id": "t401-patch-cut",
+    "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",
+    "file": "build/patch_phone_mode.py",
+    "old": "            (_CUT_WHEN, _CUT_WHEN.replace(\"ExplorerResourceWritableContext)\", \"ExplorerResourceWritableContext, \" + _NOT_PHONE + \")\"), 1),\n",
+    "new": "",
+    "expect": "«قص» في قائمة الملفّ على الهاتف",
+    "why": "[T401] «قص» يبقى على الهاتف."
+  },
+  {
+    "id": "t401-patch-delete-folder",
+    "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",
+    "file": "build/patch_phone_mode.py",
+    "old": "ContextKeyExpr.or(ExplorerFolderContext, ",
+    "new": "ContextKeyExpr.and(ExplorerFolderContext, ",
+    "expect": "«حذف نهائياً» و«حذف» معًا",
+    "why": "[T401] المجلّدُ على الهاتف بلا بند حذف."
+  },
+  {
     "id": "t401-patch-explorer",
     "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
     "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",
@@ -150,6 +180,16 @@
     "why": "[T401] آخرُ صفٍّ لا يُمرَّر فوق الحافّة."
   },
   {
+    "id": "t401-patch-paste",
+    "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",
+    "file": "build/patch_phone_mode.py",
+    "old": "            (_PASTE_WHEN, _PASTE_WHEN.replace(\"when: ExplorerFolderContext\", \"when: ContextKeyExpr.and(ExplorerFolderContext, \" + _NOT_PHONE + \")\"), 1),\n",
+    "new": "",
+    "expect": "«لصق» في قائمة المجلّد على الهاتف",
+    "why": "[T401] «لصق» يبقى على الهاتف ويفشل بلا إذن الحافظة."
+  },
+  {
     "id": "t401-patch-rows-file",
     "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
     "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",
@@ -168,6 +208,66 @@
     "new": "",
     "expect": "لا يستورد لوحَ التلميح",
     "why": "[T672] اللوحُ يُنسخ ولا يُستورد، فلا بندَ ولا تلميحَ على الهاتف."
+  },
+  {
+    "id": "t733-patch-await",
+    "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",
+    "file": "build/patch_phone_mode.py",
+    "old": "(_DETAIL_CONFIRM, _DETAIL_CONFIRM.replace(\"deleteDetail;\", \"await deleteDetail();\"), 1),\n",
+    "new": "",
+    "expect": "حوارُ الحذف النهائيّ لا ينتظر نصَّه",
+    "why": "[T733] الحوارُ يكتب دالّةً بدل نصّها."
+  },
+  {
+    "id": "t733-patch-await-trash",
+    "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",
+    "file": "build/patch_phone_mode.py",
+    "old": "(_DETAIL_TRASH_FAILED, _DETAIL_TRASH_FAILED.replace(\"deleteDetail;\", \"await deleteDetail();\"), 1),\n",
+    "new": "",
+    "expect": "حوارُ فشل سلّة المهملات لا ينتظر نصَّه",
+    "why": "[T733] حوارُ فشل السلّة يكتب دالّةً بدل نصّها."
+  },
+  {
+    "id": "t733-patch-call",
+    "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",
+    "file": "build/patch_phone_mode.py",
+    "old": "            (_DELETE_CALL + \"false);\", _DELETE_CALL + \"false, false, false, accessor.get(IFileService));\", 1),\n",
+    "new": "",
+    "expect": "«حذف» لا يعرف أحجامَ الملفّات",
+    "why": "[T733] الحذفُ النهائيّ يَعِد بما لا يعود."
+  },
+  {
+    "id": "t733-patch-detail",
+    "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",
+    "file": "build/patch_phone_mode.py",
+    "old": "_DELETE_DETAIL.replace(\"= distinctElements.some(\", \"= async () => !(await restorable()) || distinctElements.some(\")",
+    "new": "_DELETE_DETAIL.replace(\"= distinctElements.some(\", \"= async () => distinctElements.some(\")",
+    "expect": "حوارُ الحذف يَعِد باستعادة ملفٍّ أكبر",
+    "why": "[T733] الحجمُ يُقرأ ولا يغيّر الوعد."
+  },
+  {
+    "id": "t733-patch-retry",
+    "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",
+    "file": "build/patch_phone_mode.py",
+    "old": "            (_DELETE_RETRY, _DELETE_RETRY.replace(\");\", \", fileService);\"), 1),\n",
+    "new": "",
+    "expect": "إعادةُ الحذف بعد خطأٍ تنسى",
+    "why": "[T733] بعد خطأ سلّة المهملات يَعِد الحوارُ بما لا يعود."
+  },
+  {
+    "id": "t733-patch-trash-call",
+    "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",
+    "file": "build/patch_phone_mode.py",
+    "old": "(_DELETE_CALL + \"true);\", _DELETE_CALL + \"true, false, false, accessor.get(IFileService));\", 1),\n",
+    "new": "",
+    "expect": "«نقل إلى سلّة المهملات» لا يعرف أحجامَ الملفّات",
+    "why": "[T733] حوارُ فشل السلّة يَعِد باستعادة الكبير."
   },
   {
     "id": "t391-patcher-step",

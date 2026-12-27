@@ -3,28 +3,51 @@
  *
  *  زرُّ نقاطٍ في كلّ صفٍّ من المستكشف يفتح قائمتَه، والسلوكُ في ‏wirePhoneRowMenu (‏mihrabPhone.ts)، ويُسجَّل عند الإقلاع
  *  على الهاتف وحدَه (‏phoneAtStartup في mihrabPhoneRows.ts) كما تُقرَّر صفوفُه.
+ *  وبنودُ قائمة الملفّ على الهاتف (‏PHONE_FILE_MENU): «نقل إلى...» و«النسخ السابقة...» و«حذف» للملفّ، وسلوكُها في ‏phoneMoveTo
+ *  و‏phonePreviousVersions؛ وبنودُ المنبع التي تحلّ محلَّها مخفيّةٌ على الهاتف (‏build/patch_phone_mode.py).
  *  وإشعارٌ فيه «تراجع» بعد حذف ملفّات، والسلوكُ في ‏wirePhoneDeleteUndo (‏mihrabPhone.ts). وهو في contrib لا في browser:
  *  فالتراجعُ بمصدر المستكشف (‏UNDO_REDO_SOURCE)، ولا تستورد طبقةُ browser من contrib. ويستورده ‏workbench.web.main.ts
- *  وحدَه (‏build/patch_phone_mode.py)، وعلى متصفّح الحاسوب لا يسجّل مشاركًا ولا مستمعًا.
+ *  وحدَه (‏build/patch_phone_mode.py)، وعلى متصفّح الحاسوب لا يسجّل مشاركًا ولا مستمعًا. وأوامرُ البنود وبنودُها مسجّلةٌ في كلّ
+ *  متصفّح، وشرطُها سياقُ الهاتف فلا تظهر على الحاسوب.
  *--------------------------------------------------------------------------------------------*/
 
 import { $, append, getWindow } from '../../../../base/browser/dom.js';
 import { mainWindow } from '../../../../base/browser/window.js';
 import { Gesture } from '../../../../base/browser/touch.js';
+import { CancellationToken } from '../../../../base/common/cancellation.js';
 import { Codicon } from '../../../../base/common/codicons.js';
-import { Disposable, IDisposable } from '../../../../base/common/lifecycle.js';
+import { Disposable, DisposableStore, IDisposable } from '../../../../base/common/lifecycle.js';
 import { ThemeIcon } from '../../../../base/common/themables.js';
 import { isMobile } from '../../../../base/common/platform.js';
-import { basename } from '../../../../base/common/resources.js';
+import { IExpression, parse, ParsedExpression } from '../../../../base/common/glob.js';
+import { basename, dirname, isEqualOrParent, joinPath, relativePath } from '../../../../base/common/resources.js';
+import { URI } from '../../../../base/common/uri.js';
 import Severity from '../../../../base/common/severity.js';
-import { IContextKeyService } from '../../../../platform/contextkey/common/contextkey.js';
+import { ResourceFileEdit } from '../../../../editor/browser/services/bulkEditService.js';
+import { MenuId, MenuRegistry } from '../../../../platform/actions/common/actions.js';
+import { CommandsRegistry, ICommandService } from '../../../../platform/commands/common/commands.js';
+import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
+import { ContextKeyExpr, IContextKeyService } from '../../../../platform/contextkey/common/contextkey.js';
+import { IDialogService } from '../../../../platform/dialogs/common/dialogs.js';
+import { ILabelService } from '../../../../platform/label/common/label.js';
+import { IQuickInputService, IQuickPickItem } from '../../../../platform/quickinput/common/quickInput.js';
+import { ServicesAccessor } from '../../../../platform/instantiation/common/instantiation.js';
 import { FileOperation, IFileService } from '../../../../platform/files/common/files.js';
 import { INotificationService } from '../../../../platform/notification/common/notification.js';
 import { IUndoRedoService } from '../../../../platform/undoRedo/common/undoRedo.js';
-import { PHONE_CONTEXT, wirePhoneDeleteUndo, wirePhoneRowMenu } from '../../../browser/mihrabPhone.js';
+import { listFolders, PHONE_CONTEXT, PHONE_FILE_MENU, phoneMoveTo, phonePreviousVersions, wirePhoneDeleteUndo, wirePhoneRowMenu } from '../../../browser/mihrabPhone.js';
+import { API_OPEN_DIFF_EDITOR_COMMAND_ID } from '../../../browser/parts/editor/editorCommands.js';
 import { phoneAtStartup } from '../../../browser/mihrabPhoneRows.js';
 import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase } from '../../../common/contributions.js';
+import { SaveSourceRegistry } from '../../../common/editor.js';
 import { IWorkingCopyFileService } from '../../../services/workingCopy/common/workingCopyFileService.js';
+import { IWorkingCopyHistoryEntry, IWorkingCopyHistoryService } from '../../../services/workingCopy/common/workingCopyHistory.js';
+import { IExplorerService } from '../../files/browser/files.js';
+import { ExplorerFolderContext, ExplorerResourceMoveableToTrash, ExplorerResourceWritableContext, ExplorerRootContext, IFilesConfiguration, UndoConfirmLevel } from '../../files/common/files.js';
+import { ExplorerItem } from '../../files/common/explorerModel.js';
+import { getFileOverwriteConfirm } from '../../files/browser/fileImportExport.js';
+import { getLocalHistoryDateFormatter } from '../../localHistory/browser/localHistory.js';
+import { ITimelineCommandArgument, toDiffEditorArguments } from '../../localHistory/browser/localHistoryCommands.js';
 import { explorerFileContribRegistry, IExplorerFileContribution } from '../../files/browser/explorerFileContrib.js';
 import { UNDO_REDO_SOURCE } from '../../files/browser/explorerService.js';
 
@@ -109,3 +132,137 @@ class PhoneRowMenu implements IExplorerFileContribution {
 if (phoneAtStartup()) {
 	explorerFileContribRegistry.register({ create: (_insta, container) => new PhoneRowMenu(container) });
 }
+
+/** أوامرُ بنود الهاتف في قائمة الملفّ؛ ويقرأ ‏L0 وصلَها بالبنود. */
+const MOVE_TO_ID = 'mihrab.phone.moveTo';
+const VERSIONS_ID = 'mihrab.phone.previousVersions';
+/** أمرُ الحذف في المنبع (‏DELETE_FILE_ID في fileActions.contribution.ts): «حذف» على الهاتف هو هو باسمٍ آخر. */
+const DELETE_FILE_ID = 'deleteFile';
+/** أمرُ «استعادة» في المنبع (‏localHistoryCommands.ts): يجد النسخةَ بمعرّفها (‏handle)؛ ويطابقه ‏L0 باللقطة. */
+const RESTORE_ID = 'workbench.action.localHistory.restore';
+
+const onPhone = ContextKeyExpr.equals(PHONE_CONTEXT, true);
+
+/**
+ * «نقل إلى...» [T401]: المجلّداتُ بلا ما يستبعده ‏files.exclude: يُطابَق صراحةً، فالمستكشفُ لا يضع ‏isExcluded إلّا لما عرضه،
+ * ومجلّداتُ ما طُوي لم تُعرض. والنقلُ بتعديل المستكشف فيعيد التراجعُ المنقولَ، ولا يعيد ما استُبدل: يقول ذلك حوارُ المنبع.
+ */
+CommandsRegistry.registerCommand(MOVE_TO_ID, async (accessor: ServicesAccessor, resource?: URI) => {
+	const explorer = accessor.get(IExplorerService);
+	const quickInput = accessor.get(IQuickInputService);
+	const labels = accessor.get(ILabelService);
+	const dialogs = accessor.get(IDialogService);
+	const files = accessor.get(IFileService);
+	const notifications = accessor.get(INotificationService);
+	const configuration = accessor.get(IConfigurationService);
+	const source = resource && explorer.findClosest(resource);
+	if (!source?.parent || source.isRoot) {
+		return;
+	}
+	const name = source.name;
+	const sortOrder = explorer.sortOrderConfiguration.sortOrder;
+	const excludes = new Map<ExplorerItem, ParsedExpression>();
+	const excluded = (child: ExplorerItem) => {
+		const root = explorer.findClosestRoot(child.resource);
+		if (!root) {
+			return false;
+		}
+		let parsed = excludes.get(root);
+		if (!parsed) {
+			parsed = parse(configuration.getValue<IExpression>('files.exclude', { resource: root.resource }) ?? {});
+			excludes.set(root, parsed);
+		}
+		return !!parsed(relativePath(root.resource, child.resource) ?? child.name, child.name);
+	};
+	await phoneMoveTo<ExplorerItem>({
+		source,
+		parent: source.parent,
+		folders: () => listFolders(explorer.roots, async folder => (await folder.fetchChildren(sortOrder)).filter(child => child.isDirectory && !child.isExcluded && !excluded(child))),
+		contains: (folder, item) => isEqualOrParent(item.resource, folder.resource),
+		pick: async load => {
+			const store = new DisposableStore();
+			const picker = store.add(quickInput.createQuickPick<IQuickPickItem & { folder: ExplorerItem }>());
+			picker.placeholder = `نقل «${name}» إلى...`;
+			picker.matchOnDescription = true;
+			picker.busy = true;
+			picker.show();
+			const chosen = new Promise<ExplorerItem | undefined>(resolve => {
+				store.add(picker.onDidAccept(() => resolve(picker.selectedItems.at(0)?.folder)));
+				store.add(picker.onDidHide(() => resolve(undefined)));
+			});
+			try {
+				const folders = await Promise.race([load, chosen.then(() => undefined)]);
+				if (!folders?.length) {
+					return undefined;
+				}
+				picker.items = folders.map(folder => ({
+					label: `$(folder) ${folder.isRoot ? folder.name : basename(folder.resource)}`,
+					description: folder.isRoot ? undefined : labels.getUriLabel(dirname(folder.resource), { relative: true }),
+					folder,
+				}));
+				picker.busy = false;
+				return await chosen;
+			} finally {
+				store.dispose();
+			}
+		},
+		none: () => notifications.info(`لا مجلد آخر يمكن نقل «${name}» إليه.`),
+		exists: folder => files.exists(joinPath(folder.resource, name)),
+		confirmReplace: async () => (await dialogs.confirm(getFileOverwriteConfirm(name))).confirmed,
+		move: (folder, overwrite) => explorer.applyBulkEdit([new ResourceFileEdit(source.resource, joinPath(folder.resource, name), { overwrite })], {
+			confirmBeforeUndo: configuration.getValue<IFilesConfiguration>().explorer.confirmUndo === UndoConfirmLevel.Verbose,
+			undoLabel: `نقل ${name}`,
+			progressLabel: `نقل ${name}`,
+		}),
+	});
+});
+
+/**
+ * «النسخ السابقة...» [T401]: نسخُ الملفّ في السجلّ المحلّيّ، وتُفتح النسخةُ مقارنةً بالملفّ. و«استعادة» في إشعارٍ بعدها بأمر المنبع
+ * (‏RESTORE_ID): يسأل قبل أن يكتب، ثمّ يفتح الملفّ.
+ */
+CommandsRegistry.registerCommand(VERSIONS_ID, async (accessor: ServicesAccessor, resource?: URI) => {
+	const history = accessor.get(IWorkingCopyHistoryService);
+	const quickInput = accessor.get(IQuickInputService);
+	const notifications = accessor.get(INotificationService);
+	const commands = accessor.get(ICommandService);
+	if (!resource) {
+		return;
+	}
+	const date = getLocalHistoryDateFormatter();
+	await phonePreviousVersions<IWorkingCopyHistoryEntry>({
+		entries: () => history.getEntries(resource, CancellationToken.None),
+		none: () => notifications.info(`لا نسخ سابقة لـ«${basename(resource)}» بعد. تحفظ نسخة في كل مرة يحفظ فيها الملف.`),
+		pick: async entries => (await quickInput.pick(entries.map(entry => ({
+			label: date.format(entry.timestamp),
+			description: SaveSourceRegistry.getSourceLabel(entry.source),
+			entry,
+		} satisfies IQuickPickItem & { entry: IWorkingCopyHistoryEntry })), { placeHolder: `النسخ السابقة لـ«${basename(resource)}»` }))?.entry,
+		open: async entry => { await commands.executeCommand(API_OPEN_DIFF_EDITOR_COMMAND_ID, ...toDiffEditorArguments(entry, resource)); },
+		// يبقى حتى يُغلق: إشعارُ المعلومات في المنبع يختفي بعد عشر ثوانٍ، وقراءةُ المقارنة على الهاتف أطول.
+		offerRestore: entry => notifications.prompt(Severity.Info, `نسخة ${date.format(entry.timestamp)} مفتوحة للمقارنة.`, [{
+			label: 'استعادة',
+			run: () => commands.executeCommand(RESTORE_ID, { uri: resource, handle: entry.id } satisfies ITimelineCommandArgument),
+		}], { sticky: true }),
+	});
+});
+
+// بنودُ الهاتف في قائمة الملفّ [T401]. ترتيبُ المنبع في ‏7_modification: إعادةُ التسمية 10، والحذفُ 20.
+MenuRegistry.appendMenuItem(MenuId.ExplorerContext, {
+	group: '7_modification',
+	order: 15,
+	command: { id: MOVE_TO_ID, title: PHONE_FILE_MENU.moveTo },
+	when: ContextKeyExpr.and(onPhone, ExplorerRootContext.toNegated(), ExplorerResourceWritableContext),
+});
+MenuRegistry.appendMenuItem(MenuId.ExplorerContext, {
+	group: '7_modification',
+	order: 18,
+	command: { id: VERSIONS_ID, title: PHONE_FILE_MENU.versions },
+	when: ContextKeyExpr.and(onPhone, ExplorerFolderContext.toNegated(), ContextKeyExpr.has('config.workbench.localHistory.enabled')),
+});
+MenuRegistry.appendMenuItem(MenuId.ExplorerContext, {
+	group: '7_modification',
+	order: 20,
+	command: { id: DELETE_FILE_ID, title: PHONE_FILE_MENU.deleteFile },
+	when: ContextKeyExpr.and(onPhone, ExplorerRootContext.toNegated(), ExplorerFolderContext.toNegated(), ExplorerResourceMoveableToTrash.toNegated()),
+});

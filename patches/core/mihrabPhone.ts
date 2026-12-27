@@ -547,3 +547,118 @@ export function wirePhoneRowMenu<E>(w: IPhoneRowMenuWiring<E>): { dispose(): voi
 	});
 	return { dispose: () => listeners.splice(0).forEach(remove => remove()) };
 }
+
+/**
+ * بنودُ قائمة الملفّ على الهاتف [T401]. «حذف» للملفّ وحدَه: يعيده إشعارُ «تراجع» (‏wirePhoneDeleteUndo) حتى
+ * ‏DELETE_UNDO_MAX_SIZE، وحوارُه يقول «هذا الإجراء لا يمكن التراجع عنه!» لما فوقه (‏restorableBySize). والمجلّدُ يبقى على
+ * «حذف نهائياً» من المنبع: لا يعيده التراجع. والقصُّ والنسخُ واللصق مخفيّةٌ على الهاتف: اللصقُ يطلب إذنَ الحافظة، وبلا إذنٍ قيس
+ * يفشل («لم نتمكن من القراءة من حافظة المتصفح»، بناء #349)، و«نقل إلى...» بدلُها. والنقاطُ الثلاث كبنود المنبع حولها.
+ */
+export const PHONE_FILE_MENU = {
+	moveTo: 'نقل إلى...',
+	versions: 'النسخ السابقة...',
+	deleteFile: 'حذف',
+} as const;
+
+/** أكثرُ ما يُعرض من المجلّدات في «نقل إلى...»: الأقربُ إلى الجذر أوّلًا، فلا يطول البحثُ في مشروعٍ كبير. */
+export const MOVE_FOLDERS_MAX = 500;
+
+/**
+ * مجلّداتُ مساحة العمل بالعرض (الأقربُ إلى الجذر أوّلًا) حتى ‏max. ‏children يعطي مجلّداتِ مجلّدٍ غيرَ المستبعدة (‏files.exclude).
+ * وتُقرأ مجلّداتُ المستوى الواحد معًا: كلُّ قراءةٍ رحلةٌ إلى الخادم في نسخة الويب. ولا يُقرأ ما تحت مستوى بلغ به الحدّ.
+ * وما لا يُقرأ (بلا إذن، أو حُذف أثناء القراءة) يُعرض هو ويُتخطّى ما تحته: ‏fetchChildren في المنبع يرمي الخطأ.
+ */
+export async function listFolders<T>(roots: readonly T[], children: (folder: T) => Promise<readonly T[]>, max = MOVE_FOLDERS_MAX): Promise<T[]> {
+	const found: T[] = [];
+	let level = [...roots];
+	while (level.length && found.length < max) {
+		level = level.slice(0, max - found.length);
+		found.push(...level);
+		if (found.length >= max) {
+			break;
+		}
+		level = (await Promise.all(level.map(folder => children(folder).catch(() => [])))).flat();
+	}
+	return found;
+}
+
+export interface IPhoneMoveWiring<T> {
+	/** الملفُّ أو المجلّدُ المنقول، ومجلّدُه الآن. */
+	readonly source: T;
+	readonly parent: T;
+	folders(): Promise<readonly T[]>;
+	/** ‏folder هو ‏item أو أحدُ آبائه. */
+	contains(folder: T, item: T): boolean;
+	/**
+	 * يعرض القائمةَ تنتظر (‏busy) حتى تُقرأ المجلّدات، ويعيد ما اختير، أو ‏undefined إن أُغلقت
+	 * ولو قبل أن تُقرأ. وتُغلق وحدَها إن لم يبقَ مجلّد.
+	 */
+	pick(folders: Promise<readonly T[]>): Promise<T | undefined>;
+	/** لا مجلّدَ آخرَ يُنقل إليه. */
+	none(): void;
+	/** في المجلّد ملفٌّ بالاسم نفسه. */
+	exists(folder: T): Promise<boolean>;
+	/** يسأل: أيُستبدل ما في المجلّد؟ ويقول إنّ ذلك لا رجعة فيه: التراجعُ يعيد المنقولَ لا ما استُبدل. */
+	confirmReplace(folder: T): Promise<boolean>;
+	move(folder: T, overwrite: boolean): Promise<void>;
+}
+
+/**
+ * «نقل إلى...» [T401]: بلا حافظةٍ ولا سحب، ولا يُفتح المنقول بعده. لا يُعرض المجلّدُ الذي هو فيه، ولا المنقولُ نفسُه ولا ما تحته.
+ * وإن كان في المجلّد ما يحمل اسمَه سُئل قبل الاستبدال، كما يسأل المستكشفُ عند الإفلات.
+ */
+export async function phoneMoveTo<T>(w: IPhoneMoveWiring<T>): Promise<void> {
+	const isParent = (folder: T) => w.contains(folder, w.parent) && w.contains(w.parent, folder);
+	const targets = w.folders().then(folders => folders.filter(folder => !w.contains(w.source, folder) && !isParent(folder)));
+	// يبقى ‏undefined إن أغلق المستخدمُ القائمةَ قبل أن تُقرأ: هو الذي ألغى، فلا يُقال «لا مجلد آخر».
+	let loaded: readonly T[] | undefined;
+	const target = await w.pick(targets.then(folders => loaded = folders));
+	if (!target) {
+		if (loaded?.length === 0) {
+			w.none();
+		}
+		return;
+	}
+	const overwrite = await w.exists(target);
+	if (overwrite && !await w.confirmReplace(target)) {
+		return;
+	}
+	await w.move(target, overwrite);
+}
+
+export interface IPhoneVersionsWiring<E> {
+	/** نسخُ الملفّ في السجلّ المحلّيّ، الأقدمُ أوّلًا كما يعطيها المنبع. */
+	entries(): Promise<readonly E[]>;
+	/** لا نسخةَ سابقةً بعد. */
+	none(): void;
+	pick(entries: readonly E[]): Promise<E | undefined>;
+	/** يفتح المقارنةَ بين النسخة والملفّ. */
+	open(entry: E): Promise<void>;
+	/** إشعارٌ فيه «استعادة»: زرُّ المنبع في رأس المحرّر لا يظهر والملفُّ هو المفتوح في المقارنة. */
+	offerRestore(entry: E): void;
+}
+
+/**
+ * «النسخ السابقة...» [T401]: نسخُ ملفٍّ واحدٍ من السجلّ المحلّيّ، الأحدثُ أوّلًا، بلا سؤالٍ عن الملفّ كما يسأل أمرُ المنبع.
+ * وتُفتح المختارةُ مقارنةً بالملفّ، ثمّ إشعارٌ فيه «استعادة».
+ */
+export async function phonePreviousVersions<E>(w: IPhoneVersionsWiring<E>): Promise<void> {
+	const entries = await w.entries();
+	if (!entries.length) {
+		w.none();
+		return;
+	}
+	const entry = await w.pick([...entries].reverse());
+	if (entry) {
+		await w.open(entry);
+		w.offerRestore(entry);
+	}
+}
+
+/**
+ * أيعيد التراجعُ ما يُحذف؟ [T733] المنبعُ لا يحفظ للتراجع ملفًّا أكبرَ من حدّه (‏maxSize في bulkFileEdits.ts)، وحوارُه كان يَعِد
+ * باستعادته. وحجمٌ لم يُعرف (‏undefined) يُترك على وعد المنبع.
+ */
+export function restorableBySize(sizes: readonly (number | undefined)[], max: number): boolean {
+	return sizes.every(size => size === undefined || size <= max);
+}
