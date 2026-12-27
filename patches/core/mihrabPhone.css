@@ -31,6 +31,24 @@
 	justify-content: center;
 }
 
+/* ارتفاعُ الإشعار [T804]: المنبعُ يقيس نصَّه في صندوقٍ خفيٍّ على عرض 450 وبأزرارٍ 30 وبخطٍّ لا يكبر (‏computePreferredHeight في
+   ‏notificationsViewer.ts)، والهاتفُ أضيقُ وزرُّه 48 وخطُّه يتبع خطَّ النظام: فيُقصّ زرُّ الإشعار الطويل. فيُضيَّق الصندوقُ بما نقص من
+   العرض (‏100vw - 16 كما في notificationsToasts.ts) وبزيادة الأزرار وهوامشها، ويُكتب بخطّ الإشعار. والزيادةُ 26 لزرّ الإغلاق
+   وحدَه، و32 لكلّ زرٍّ معه (الترسُ في إشعار الإضافة، والطيّ). وعددُ الأزرار من العرض الذي يكتبه المنبع: 380 لواحدٍ و354 لاثنين و328 لثلاثة. */
+.monaco-workbench.mihrab-phone .notifications-list-container .notification-offset-helper {
+	box-sizing: border-box;
+	padding-inline-end: calc(450px - min(450px, 100vw - 16px) + 26px);
+	font-size: calc(13px * var(--mihrab-text-scale, 1));
+}
+
+.monaco-workbench.mihrab-phone .notifications-list-container .notification-offset-helper[style*="width: 354px"] {
+	padding-inline-end: calc(450px - min(450px, 100vw - 16px) + 58px);
+}
+
+.monaco-workbench.mihrab-phone .notifications-list-container .notification-offset-helper[style*="width: 328px"] {
+	padding-inline-end: calc(450px - min(450px, 100vw - 16px) + 90px);
+}
+
 /* صفوفُ المستكشف ورؤوسُ اللوحات 44 لا 22 [T401]، تحت صنف الإقلاع ‏mihrab-phone-rows لا صنف الهاتف: ارتفاعُ الصفّ في القائمة
    يُقرَّر عند الإقلاع (‏phoneRowSize في mihrabPhoneRows.ts)، فتتبعه الورقةُ ولو تغيّر القياسُ بعده. والمنبعُ يضع ارتفاعَ البند
    من خطّ الشريط الجانبيّ بمحدِّدٍ فيه ‏.part.sidebar، فيُزاد عليه صنفُ الإقلاع و‏.monaco-list-row: فيغلب كذلك قاعدةَ السمتين عاليتي

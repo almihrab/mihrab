@@ -170,6 +170,46 @@
     "why": "[T401] «تراجع» أقصرُ من إصبع."
   },
   {
+    "id": "t804-gear-forgotten",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.css",
+    "old": "[style*=\"width: 354px\"]",
+    "new": "[style*=\"width: 350px\"]",
+    "expect": "شريطه 2 يُقاس على عرض الحاسوب",
+    "why": "[T804] رسالةُ إضافةٍ لها ترسٌ يُقصّ زرُّها."
+  },
+  {
+    "id": "t804-measured-small",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.css",
+    "old": "+ 26px);\n\tfont-size: calc(13px * var(--mihrab-text-scale, 1));\n",
+    "new": "+ 26px);\n",
+    "expect": "يُقاس بخطٍّ أصغرَ من خطّه",
+    "why": "[T804] من كبّر خطَّ نظامه يُقصّ زرُّ إشعاره."
+  },
+  {
+    "id": "t804-measured-wide",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.css",
+    "old": "450px - min(450px, 100vw - 16px) + 26px",
+    "new": "26px",
+    "expect": "شريطه 1 يُقاس على عرض الحاسوب",
+    "why": "[T804] زرُّ الإشعار الطويل يُقصّ على الهاتف."
+  },
+  {
+    "id": "t804-three-as-two",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.css",
+    "old": " + 90px",
+    "new": " + 58px",
+    "expect": "شريطه 3 يُقاس على عرض الحاسوب",
+    "why": "[T804] إشعارٌ بترسٍ وطيٍّ يُقصّ آخرُ نصّه."
+  },
+  {
     "id": "t362-glyph-margin",
     "guardFile": "tests/apply/phone_mode.test.mjs",
     "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",

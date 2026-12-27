@@ -1432,6 +1432,13 @@ UPSTREAM_CONTRACTS += [
      "\tleft:-999em;",
      "ما يُعلَن لقارئ الشاشة يُخفى يسارَ الشاشة [T735]"),
 ]
+# ── ارتفاعُ الإشعار على الهاتف [T804] (‏patches/core/mihrabPhone.css): تعرف القاعدةُ عددَ أزراره من العرض الذي يكتبه المنبعُ هنا (‏380 و354
+# و328). فإن غيّره عاد زرُّ الإشعار الطويل يُقصّ، والبناءُ أخضر.
+UPSTREAM_CONTRACTS += [
+    ("src/vs/workbench/browser/parts/notifications/notificationsViewer.ts",
+     "this.offsetHelper.style.width = `${450 /* notifications container width */ - (10 /* padding */ + 30 /* severity icon */ + (actions * 30) /* actions */ - (Math.max(actions - 1, 0) * 4) /* less padding for actions > 1 */)}px`;",
+     "عرضُ صندوق القياس يدلّ على عدد أزرار الإشعار [T804]"),
+]
 # ‏يقرؤه L0 (‏_type_acquisition_default) من اللقطة: تعريفُ المفتاحين ونطاقُهما؛ ليس ملفَّ عقد.
 REFERENCE_FILES.append("extensions/typescript-language-features/package.json")
 REFERENCE_FILES += sorted({rel for rel, _n, _w in UPSTREAM_CONTRACTS} - set(REFERENCE_FILES))

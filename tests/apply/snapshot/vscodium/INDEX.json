@@ -185,6 +185,7 @@
   "src/vs/workbench/browser/parts/editor/editorGroupWatermark.ts",
   "src/vs/workbench/browser/parts/editor/editorPart.ts",
   "src/vs/workbench/browser/parts/editor/multiEditorTabsControl.ts",
+  "src/vs/workbench/browser/parts/notifications/notificationsViewer.ts",
   "src/vs/workbench/browser/parts/panel/panelActions.ts",
   "src/vs/workbench/browser/parts/statusbar/statusbarPart.ts",
   "src/vs/workbench/browser/parts/titlebar/commandCenterControl.ts",

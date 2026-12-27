@@ -607,6 +607,15 @@ test('ورقةُ الهاتف: بنودُ القوائم 48 بلا اختصار�
 	const close = body(item + ' .notification-list-item-toolbar-container .action-label');
 	assert.match(close, /\bwidth: 48px;[\s\S]*\bheight: 48px;/, 'زرُّ الإغلاق أصغرُ من إصبع');
 	assert.match(close, /margin: -13px 0;/, 'زرُّ الإغلاق ينزل عن سطر الرسالة أو يمدّ صفَّها');
+	const helper = '.monaco-workbench.mihrab-phone .notifications-list-container .notification-offset-helper', measure = body(helper);
+	assert.match(measure, /box-sizing: border-box;/, 'حشوُ صندوق القياس لا يُضيّقه [T804]');
+	for (const actions of [1, 2, 3]) { // الإغلاقُ وحدَه، ومعه الترسُ أو الطيّ، والثلاثة
+		const upstream = 450 - (10 + 30 + actions * 30 - Math.max(actions - 1, 0) * 4); // كما في notificationsViewer.ts، وعقدُه في patches/manifest.py
+		const extra = 26 + (actions - 1) * (48 + 6 + 4 - (30 - 4)); // زرُّ الهاتف 48 وحشوُه 6 وهامشُه 4، والمنبعُ يحسبه 26
+		const rule = actions === 1 ? measure : body(`${helper}[style*="width: ${upstream}px"]`);
+		assert.ok(rule.includes(`padding-inline-end: calc(450px - min(450px, 100vw - 16px) + ${extra}px);`), `إشعارٌ أزرارُ شريطه ${actions} يُقاس على عرض الحاسوب فيُقصّ زرُّه [T804]`);
+	}
+	assert.match(measure, /font-size: calc\(13px \* var\(--mihrab-text-scale, 1\)\);/, 'الإشعارُ يُقاس بخطٍّ أصغرَ من خطّه فيُقصّ زرُّه [T804]');
 	assert.equal(PHONE_NOTIFICATION_ROW_HEIGHT, 48 + 2 * 4, 'صفُّ الإشعار لا يسع زرًّا بـ48 وهامشَي المنبع (4 و4)');
 	for (const selector of css.match(/^[^\s{}][^{]*\{/gm).map(s => s.trim())) {
 		assert.ok(selector.startsWith('.monaco-workbench.mihrab-phone ') || selector.startsWith(`.monaco-workbench.${PHONE_ROWS_CLASS} `),
