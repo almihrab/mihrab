@@ -100,6 +100,26 @@
     "guard": "python tests/docs/test_render_md.py"
   },
   {
+    "id": "cue-bad-time",
+    "file": "site/sitegen/text.py",
+    "old": "    if at[0] >= at[1]:",
+    "new": "    if False:",
+    "expect": "vid-cue-bad-time",
+    "why": "[DSN-08] توقيتٌ لا يقرؤه المشغّل يُسقط الجملةَ صامتًا.",
+    "guardFile": "tests/docs/test_render_md.py",
+    "guard": "python tests/docs/test_render_md.py"
+  },
+  {
+    "id": "cue-hours-lost",
+    "file": "site/sitegen/text.py",
+    "old": "float(x) * 60 ** k",
+    "new": "float(x) * 60 ** min(k, 1)",
+    "expect": "vid-cue-times",
+    "why": "[DSN-08] الساعةُ تُحسب دقيقة.",
+    "guardFile": "tests/docs/test_render_md.py",
+    "guard": "python tests/docs/test_render_md.py"
+  },
+  {
     "id": "cue-id-kept",
     "file": "site/sitegen/text.py",
     "old": "        at = next((i for i, x in enumerate(lines) if \"-->\" in x), None)\n",
@@ -110,10 +130,20 @@
     "guard": "python tests/docs/test_render_md.py"
   },
   {
+    "id": "cue-ms-lost",
+    "file": "site/sitegen/text.py",
+    "old": "return (\"%.3f\" % t)",
+    "new": "return (\"%.0f\" % t)",
+    "expect": "vid-cue-times",
+    "why": "[DSN-08] الجملةُ تُعلَّم قبل أن تُقال أو بعدها.",
+    "guardFile": "tests/docs/test_render_md.py",
+    "guard": "python tests/docs/test_render_md.py"
+  },
+  {
     "id": "cue-no-collapse",
     "file": "site/sitegen/text.py",
-    "old": "cues.append(re.sub(r\"\\s+\", \" \", cue).strip())",
-    "new": "cues.append(cue.strip())",
+    "old": "cues.append((re.sub(r\"\\s+\", \" \", cue).strip(),)",
+    "new": "cues.append((cue.strip(),)",
     "expect": "vid-vtt-empty-cue",
     "why": "[MEDIA-02] جدولةٌ أو مسافاتٌ في الجملة تبقى كما هي، فلا تطابق جملةَ السيناريو.",
     "guardFile": "tests/docs/test_render_md.py",
@@ -122,8 +152,8 @@
   {
     "id": "cue-raw",
     "file": "site/sitegen/text.py",
-    "old": "                  % (\"\".join(\"<p>%s</p>\" % html.escape(c) for c in cues), credit))\n",
-    "new": "                  % (\"\".join(\"<p>%s</p>\" % c for c in cues), credit))\n",
+    "old": "a % 60, html.escape(c)) for c, a, b",
+    "new": "a % 60, c) for c, a, b",
     "expect": "vid-transcript-cues",
     "why": "[MEDIA-02] جملةٌ فيها `<` تُكتب وسمًا في الصفحة.",
     "guardFile": "tests/docs/test_render_md.py",
@@ -136,6 +166,16 @@
     "new": "            cue = html.unescape(\" \".join(lines[at + 1:]))\n",
     "expect": "vid-transcript-cues",
     "why": "[MEDIA-02] وسومُ WebVTT (‏`<v م>`) تظهر حروفًا في نصّ الفيديو.",
+    "guardFile": "tests/docs/test_render_md.py",
+    "guard": "python tests/docs/test_render_md.py"
+  },
+  {
+    "id": "cue-zero-length",
+    "file": "site/sitegen/text.py",
+    "old": "    if at[0] >= at[1]:",
+    "new": "    if not m:",
+    "expect": "vid-cue-no-length",
+    "why": "[DSN-08] جملةٌ بلا مدّة: لا تُعلَّم ولا تُعرَض.",
     "guardFile": "tests/docs/test_render_md.py",
     "guard": "python tests/docs/test_render_md.py"
   },
@@ -682,7 +722,7 @@
   {
     "id": "strip-keeps-credit",
     "file": "site/sitegen/text.py",
-    "old": "               r'|<summary>نصُّ الفيديو</summary>|<p class=\"credit\">.*?</p>', \" \", s, flags=re.S)\n",
+    "old": "               r'|<summary>نصُّ الفيديو</summary>|<span class=\"at\".*?</span>|<p class=\"credit\">.*?</p>', \" \", s, flags=re.S)\n",
     "new": "               r'', \" \", s, flags=re.S)\n",
     "expect": "strip-video",
     "why": "[MEDIA-02] «نصُّ الفيديو» ونسبةُ الصوت يدخلان فهرسَ البحث ومقتطفاتِه.",
@@ -692,7 +732,7 @@
   {
     "id": "strip-keeps-video",
     "file": "site/sitegen/text.py",
-    "old": "    s = re.sub(r'<video\\b.*?</video>|<span class=\"dur\">\\(.*?\\)</span>'\n               r'|<summary>نصُّ الفيديو</summary>|<p class=\"credit\">.*?</p>', \" \", s, flags=re.S)\n",
+    "old": "    s = re.sub(r'<video\\b.*?</video>|<span class=\"dur\">\\(.*?\\)</span>'\n               r'|<summary>نصُّ الفيديو</summary>|<span class=\"at\".*?</span>|<p class=\"credit\">.*?</p>', \" \", s, flags=re.S)\n",
     "new": "",
     "expect": "strip-video",
     "why": "[MEDIA-01] «نزّل الفيديو» والمدّةُ يدخلان فهرسَ البحث ومقتطفاتِه.",

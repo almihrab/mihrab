@@ -307,15 +307,37 @@ li > figure { margin: var(--s3) 0; }
 .walk p::before { content: counter(list-item) ". "; color: var(--gold); font-weight: 600; }
 @media (max-width: 700px) { .walk li { grid-template-columns: minmax(0, 1fr); } }
 /* الفيديو: الوصفُ تحته ظاهرًا (لا خفيًّا كوصف الصورة) ومعه المدّة، فيعرف القارئُ ما يشغّل وكم يطول. */
-figure.video video { background: #000; }
+figure.video { scroll-margin-top: calc(var(--header-h) + var(--s3)); }
+.video .screen { position: relative; }
+.video video { border-radius: 14px; background: #000; }
+/* زرُّ التشغيل على الغلاف بشكل المحراب، يضعه `media.js` ويرفعه من أوّل تشغيل [DSN-08]. */
+.video .start { position: absolute; inset: 0; display: grid; place-items: center; width: 100%; padding: 0; border: 0; border-radius: 14px; background: #06141666; cursor: pointer; }
+.video .start[hidden] { display: none; }
+.video .start::before { content: ""; grid-area: 1 / 1; width: 92px; height: 108px; border-radius: 46px 46px 16px 16px; background: #E3BE68; box-shadow: 0 0 0 9px #E3BE6838; transition: box-shadow .2s; }
+.video .start::after { content: ""; grid-area: 1 / 1; width: 28px; height: 34px; margin: 10px 0 0 6px; background: #0B2622; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.video .start:hover::before { box-shadow: 0 0 0 16px #E3BE6838; }
+.video .start:focus-visible { outline-offset: -6px; }
+@media (max-width: 560px) { .video .start::before { width: 70px; height: 82px; } }
 figcaption { margin-top: var(--s2); color: var(--text-dim); font-size: 14px; line-height: 1.6; }
 figcaption .dur { margin-inline-start: .4em; font-variant-numeric: tabular-nums; }
 /* نصُّ الفيديو بعد الشكل مطويًّا: جملُ الترجمة نفسُها، ومعها نسبةُ الصوت [MEDIA-02]. هامشُه السالبُ
    يندمج بهامش الشكل فيقترب منه بقدر --s2، وحدُّه في جهة البداية يفصل جملَه عن متن الصفحة: ليست تعليماتِها. */
-figure.video + .transcript { margin: calc(var(--s2) - var(--s5)) 0 var(--s5); font-size: 14px; line-height: 1.8; }
-li > figure.video + .transcript { margin: calc(var(--s2) - var(--s3)) 0 var(--s3); }
-.transcript summary { cursor: pointer; width: max-content; }
-.transcript[open] { border-inline-start: 2px solid var(--border); padding-inline-start: var(--s3); }
+figure.video + .transcript { margin-block: calc(var(--s2) - var(--s5)) var(--s5); font-size: 14px; line-height: 1.8; }
+li > figure.video + .transcript { margin-block: calc(var(--s2) - var(--s3)) var(--s3); }
+/* الحدُّ في الهامش: العنوانُ على حافّة الشرح فوقه، ولا يتحرّك حين يُفتح. */
+.transcript { margin-inline-start: calc(-2px - var(--s3)); border-inline-start: 2px solid transparent; padding-inline-start: var(--s3); }
+.transcript[open] { border-color: var(--border); }
+.transcript summary { cursor: pointer; width: max-content; color: var(--accent); font-size: 16px; font-weight: 600; }
+@media (pointer: coarse) { .transcript summary { padding-block: 9px; } }
+.transcript .tip { margin: 0; color: var(--text-dim); }
+.transcript .lines { position: relative; max-height: 17rem; margin: var(--s2) 0 0; padding: 0; overflow: auto; list-style: none; font-size: 16px; }
+.transcript .lines li { margin: 0; padding: 0; }
+.transcript .lines button { display: grid; grid-template-columns: 3rem 1fr; width: 100%; padding: 7px 10px; border: 0; border-radius: 10px; background: none; color: inherit; font-family: inherit; font-size: inherit; line-height: inherit; text-align: start; cursor: pointer; }
+.transcript .lines button:is(:hover, :focus-visible, [aria-current]) { background: var(--shell); }
+.transcript .lines :focus-visible { outline-offset: -2px; }
+.transcript .at { justify-self: start; color: var(--text-dim); font-size: 14px; font-variant-numeric: tabular-nums; }
+.transcript .lines [aria-current] { box-shadow: inset -3px 0 var(--gold); }
+.transcript [aria-current] .at { color: var(--gold); }
 .transcript p { margin: var(--s2) 0 0; }
 .transcript .credit { color: var(--text-dim); font-size: 13px; }
 
@@ -833,7 +855,8 @@ input:not(:placeholder-shown) ~ .search-key,
    ════════════════════════════════════════════════════════════════════════ */
 @media print {
 	.site-header, .site-nav, .site-toc, .toc-m, .pager, .kbd-toolbar, .nav-scrim,
-	.copy-btn, .zoom, .pic .clip, .capture-box, .src-note, .search-key, .home-search { display: none !important; }
+	.copy-btn, .zoom, .pic .clip, .video .start, .transcript .tip, .capture-box, .src-note, .search-key, .home-search { display: none !important; }
+	.transcript .lines { max-height: none; overflow: visible; }
 	/* ⚠️ الرموزُ تُقلَب للورق، لا `body` وحدَه. كان الجسمُ يصير أبيضَ وأسودَ
 	   والرموزُ تبقى على قيم السمة الداكنة — فكلُّ ما لوّنَّاه بـ`--text-dim`
 	   (‏وأوّلُه **بصمةُ SHA** نفسُها، وهي علّةُ طباعة هذه الصفحة) يُطبَع

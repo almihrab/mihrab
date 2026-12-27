@@ -184,8 +184,20 @@ def video_lock():
 _CREDIT_LINK = re.compile(r"\[([^\[\]]+)\]\((https://[^()\s\"'<>]+)\)")
 
 
-def read_vtt(data):
-    """جملُ ترجمة WebVTT وملاحظاتُها: ‏(cues, notes)، كلٌّ نصٌّ بلا وسومٍ في سطرٍ واحد.
+_CUE_AT = re.compile(r"((?:\d{2,}:)?[0-5]\d:[0-5]\d\.\d{3})[ \t]+-->[ \t]+((?:\d{2,}:)?[0-5]\d:[0-5]\d\.\d{3})(?:[ \t]|$)")
+
+
+def _cue_times(line):
+    """(البداية، النهاية) بالثواني من سطر التوقيت."""
+    m = _CUE_AT.match(line)
+    at = [sum(float(x) * 60 ** k for k, x in enumerate(reversed(t.split(":")))) for t in m.groups()] if m else [0, 0]
+    if at[0] >= at[1]:
+        raise ValueError("توقيتٌ بغير صيغته، وقد تسقط جملتُه من الفيديو: «%s». صيغتُه `00:01.000 --> 00:02.500`، وبدايتُه قبل نهايته" % line)
+    return tuple(at)
+
+
+def read_cues(data):
+    """جملُ ترجمة WebVTT وملاحظاتُها: ‏(cues, notes)، والجملةُ (نصٌّ بلا وسومٍ في سطرٍ واحد، بدايتُها، نهايتُها).
     ‏`NOTE` لا يعرضه المشغّل، و`NOTE الصوت: …` نسبةُ الصوت تُكتب تحت نصّ الفيديو [MEDIA-02]."""
     text = data.decode("utf-8-sig").replace("\r\n", "\n").replace("\r", "\n")
     cues, notes = [], []
@@ -203,8 +215,18 @@ def read_vtt(data):
         at = next((i for i, x in enumerate(lines) if "-->" in x), None)
         if at is not None and lines[at + 1:]:
             cue = html.unescape(re.sub(r"<[^>]*>", "", " ".join(lines[at + 1:])))
-            cues.append(re.sub(r"\s+", " ", cue).strip())
+            cues.append((re.sub(r"\s+", " ", cue).strip(),) + _cue_times(lines[at]))
     return cues, notes
+
+
+def read_vtt(data):
+    """كما في `read_cues`، والجملُ نصوصُها وحدَها."""
+    cues, notes = read_cues(data)
+    return [c[0] for c in cues], notes
+
+
+def _sec(t):
+    return ("%.3f" % t).rstrip("0").rstrip(".")
 
 
 def _video(alt, name, path_hint, base):
@@ -229,7 +251,7 @@ def _video(alt, name, path_hint, base):
     if not re.match(rb"(?:\xef\xbb\xbf)?WEBVTT[\r\n \t]", data[:11]):
         raise SystemExit("%s: site/assets/video/%s.vtt ليست WebVTT (أوّلُها `WEBVTT`)" % (path_hint, stem))
     try:
-        cues, notes = read_vtt(data)
+        cues, notes = read_cues(data)
     except ValueError as err:
         raise SystemExit("%s: site/assets/video/%s.vtt: %s" % (path_hint, stem, err))
     if not cues:
@@ -251,12 +273,14 @@ def _video(alt, name, path_hint, base):
     # بعد `</figure>` لا داخلها: ‏`figcaption` أوّلُ أبناء الشكل أو آخرُها، وهو وحدَه اسمُه.
     credit = ('<p class="credit">%s</p>' % _CREDIT_LINK.sub(r'<a href="\2">\1</a>', html.escape(voice[0], quote=False))
               if e["audio"] else "")
-    transcript = ('<details class="transcript"><summary>نصُّ الفيديو</summary>%s%s</details>'
-                  % ("".join("<p>%s</p>" % html.escape(c) for c in cues), credit))
-    return ('<figure class="video"><video controls preload="none" playsinline width="%d" height="%d" poster="%s%s.png">'
+    # وكلُّ جملةٍ معها وقتُها: `media.js` يجعلها زرًّا ينتقل إليه، ويعلّم ما يُقال الآن [DSN-08].
+    transcript = ('<details class="transcript"><summary>نصُّ الفيديو</summary><ol class="lines" role="list">%s</ol>%s</details>'
+                  % ("".join('<li data-a="%s" data-b="%s"><span class="at" dir="ltr">%d:%02d</span> <span>%s</span></li>'
+                             % (_sec(a), _sec(b), a // 60, a % 60, html.escape(c)) for c, a, b in cues), credit))
+    return ('<figure class="video"><div class="screen"><video controls preload="none" playsinline width="%d" height="%d" poster="%s%s.png">'
             '<source src="%s%s" type="video/mp4">'
             '<track kind="captions" src="%s%s.vtt" srclang="ar" label="العربيّة" default>'
-            '<a href="%s%s">نزّل الفيديو (MP4)</a></video>'
+            '<a href="%s%s">نزّل الفيديو (MP4)</a></video></div>'
             '<figcaption>%s <span class="dur">(<span class="sr-only">المدّة </span>'
             '<time datetime="PT%dS" dir="ltr">%d:%02d</time>%s)</span></figcaption></figure>%s'
             % (e["width"], e["height"], v, stem, v, e["file"], v, stem, v, e["file"],
@@ -640,9 +664,9 @@ def plain(md):
 
 def strip_tags(s):
     # المشغّلُ (رابطُ «نزّل الفيديو» الاحتياطيّ) ومدّتُه تحت الوصف لا يدخلان نصَّ فهرس البحث: ضجيجٌ في المقتطف.
-    # ونصُّ الفيديو يدخله، بلا عنوانه ولا نسبةِ الصوت.
+    # ونصُّ الفيديو يدخله، بلا عنوانه ولا أوقاتِ جمله ولا نسبةِ الصوت.
     s = re.sub(r'<video\b.*?</video>|<span class="dur">\(.*?\)</span>'
-               r'|<summary>نصُّ الفيديو</summary>|<p class="credit">.*?</p>', " ", s, flags=re.S)
+               r'|<summary>نصُّ الفيديو</summary>|<span class="at".*?</span>|<p class="credit">.*?</p>', " ", s, flags=re.S)
     return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", s)).strip()
 
 

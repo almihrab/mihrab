@@ -301,7 +301,7 @@ def _write_page(slug, meta, body_html, headings, guide):
               % (nav_html(slug, base, guide), article, toc_html(headings)))
     page = page_shell(title, layout, base, meta.get("description", ""),
                       active="docs" if guide == "user" else "dev", canon_path=canon,
-                      with_nav=True, guide=guide, extra_js=("media.js",) if '<figure class="pic' in body_html else ())
+                      with_nav=True, guide=guide, extra_js=("media.js",) if re.search(r'<figure class="(?:pic|video)\b', body_html) else ())
     write(os.path.join(OUT, *canon.strip("/").split("/"), "index.html"), page)
 
 

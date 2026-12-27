@@ -95,6 +95,7 @@ SECTIONS = [
     release.s60_dsn05_download,
     release.s61_dsn06_home,
     guides.s62_dsn07_images,
+    guides.s63_dsn08_video,
 ]
 
 

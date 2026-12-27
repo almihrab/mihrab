@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""الدليلان وروابطُ الموقع الداخليّة وما يُرسَم من Markdown وصورُه وفيديوه [DEV-01] [DSN-01] [DSN-02] [DSN-04] [LNK-01] [MD-01] [IMG-01] [MEDIA-01] [DSN-07].
+"""الدليلان وروابطُ الموقع الداخليّة وما يُرسَم من Markdown وصورُه وفيديوه [DEV-01] [DSN-01] [DSN-02] [DSN-04] [LNK-01] [MD-01] [IMG-01] [MEDIA-01] [DSN-07] [DSN-08].
 
 للموقع دليلان: التوثيقُ على الجذر، ودليلُ المساهم تحت `/dev/`، ولكلٍّ فهرسُ بحثه يختاره `docs.js`
 من `data-index` على `<body>`. وعطوبُ هذا كلِّه لا ترمي خطأً: فهرسٌ خاطئٌ يُرجع نتائجَ الدليل الآخر،
@@ -27,7 +27,8 @@ TAGS = {
     "MD-01": "تعليقَ HTML ظاهرًا نصًّا في صفحة، أو قائمةً مرقّمةً قطعتها كتلةُ كودٍ أو فقرة، أو معرِّفًا مكرَّرًا في صفحة",
     "MEDIA-01": "فيديو بلا `controls` أو يبدأ وحدَه أو يُجلَب مع الصفحة، أو بلا غلافه أو بغلافٍ فوق ‎400‎ كيلوبايت أو بلا ترجمةٍ نصّيّةٍ عربيّةٍ مفعَّلة، أو مصدرًا ليس من `media.lock.json`، أو ملفًّا في المخرَج غيرَ ما بُصم في القفل أو فوق ‎20‎ ميغابايت أو بترميزٍ غيرِ H.264 أو بأبعادٍ أو مدّةٍ أو صوتٍ غيرِ ما في القفل أو بلا faststart، أو فيديو في القفل لا تعرضه صفحة، أو ملفًّا غريبًا في `assets/video/`",
     "IMG-01": "صورةً بلا وصفٍ أو بلا عرضٍ وارتفاع، أو صورةَ متنٍ أبعادُها غيرُ أبعاد ملفّها أو تُحمَّل قبل أن يقترب منها القارئ، أو ملفًّا في `assets/media/` ليس PNG أو في `assets/shots/` ليس WebP، أو أكبرَ من ‎400‎ كيلوبايت أو لا تعرضه صفحة",
-    "DSN-07": "لقطةً في التوثيق بلا نظيرتها في السمة الأخرى أو تظهر بغير سمة الصفحة، أو صفحةً فيها صورٌ بلا `media.js` أو تحمّله بلا صورة، أو زرَّ تكبيرٍ يظهر والصورةُ بحجمها أو بلا جافاسكربت، أو يفتح غيرَ صورته أو من غير أوّلها أو لا تعود البؤرةُ إليه، أو رقمًا على صورةٍ لا يضيء ناحيتَه أو يغيب حين تُكبَّر، أو صفحةً تنتقل تحت الفأرة فتضيء ناحيةٌ أخرى، أو نمطًا للصور يصيب غيرَها، أو زرَّ التكبير في فهرس البحث، أو خطوةً بلا رقمها أو لا تجاور صورتَها حيث يتّسع العرض",
+    "DSN-07": "لقطةً في التوثيق بلا نظيرتها في السمة الأخرى أو تظهر بغير سمة الصفحة، أو صفحةً فيها صورٌ بلا `media.js` أو تحمّله بلا صورة، أو زرَّ تكبيرٍ يظهر والصورةُ بحجمها أو بلا جافاسكربت، أو يفتح غيرَ صورته أو من غير أوّلها أو لا تعود البؤرةُ إليه، أو رقمًا على صورةٍ لا يضيء ناحيتَه أو يغيب حين تُكبَّر، أو صفحةً تنتقل تحت الفأرة أو مؤشّرًا ساكنًا فتضيء ناحيةٌ أخرى، أو صورةً تبقى خلف الترويسة حين تضيء ناحيتُها، أو نمطًا للصور يصيب غيرَها، أو زرَّ التكبير في فهرس البحث، أو خطوةً بلا رقمها أو لا تجاور صورتَها حيث يتّسع العرض",
+    "DSN-08": "فيديو في التوثيق لا يُشغَّل من زرّ غلافه أو يحجبه الزرُّ بعد التشغيل، أو بلا أزرار المتصفّح لمن لا جافاسكربت عنده، أو جملةً في نصّه لا تنتقل إلى وقتها أو لا تُعلَّم حين تُقال، أو قائمةً لا تلحق ما يُقال أو تُشدّ من يد من يتصفّحها، أو صفحةً تنتقل وحدَها والفيديو يعمل أو لا ترجع إليه باللمس ولوحة المفاتيح، أو نصًّا يُقصّ على الورق، أو وقتَ جملةٍ في فهرس البحث",
 }
 
 _BODY = re.compile(r"<body\b([^>]*)>")
@@ -687,6 +688,18 @@ def s50_media01_video(c):
                 bad("[MEDIA-01] ‏`assets/video/%s` ليس فيديو من القفل ولا غلافَه ولا ترجمتَه" % f)
 
 
+def _media_box(tag, page, tree, node):
+    """ما رآه الزائرُ في صندوق `media.js` على صفحةٍ مبنيّة."""
+    with tempfile.TemporaryDirectory() as tmp:
+        with open(os.path.join(tmp, "page.json"), "w", encoding="utf-8") as f:
+            json.dump(tree, f)
+        r = subprocess.run([node, os.path.join(ROOT, "tests", "docs", "media_sandbox.js"),
+                            os.path.join(OUT, "assets", "media.js"), os.path.join(tmp, "page.json")],
+                           capture_output=True, encoding="utf-8", errors="replace", timeout=60)
+    need(r.returncode == 0, lambda: "[%s] صندوقُ media.js رمى على %s: %s" % (tag, page, r.stderr[-300:]))
+    return json.loads(r.stdout)
+
+
 def s62_dsn07_images(c):
     # ── [DSN-07] صورُ التوثيق: لقطةٌ بالسمتين، وتكبيرٌ بالحجم الطبيعيّ، وصورةٌ مرقّمة، وخطوةٌ بجانب صورتها ──
     node = shutil.which("node")
@@ -698,8 +711,9 @@ def s62_dsn07_images(c):
         tree = _page_tree(src)[0]
         pics = _all(tree, "figure", "pic")
         loads = len(re.findall(r'<script src="[^"]*/assets/media\.js" defer>', src))
-        if loads != bool(pics):
-            bad("[DSN-07] ‏%s فيها %d صورة وتحمّل media.js ‏%d مرّة" % (page, len(pics), loads))
+        films = _all(tree, "figure", "video")
+        if loads != bool(pics or films):
+            bad("[DSN-07] ‏%s فيها %d صورة و%d فيديو وتحمّل media.js ‏%d مرّة" % (page, len(pics), len(films), loads))
         if not pics:
             continue
         shots = []
@@ -721,7 +735,7 @@ def s62_dsn07_images(c):
             nums, rows = _all(pic, "span", "n"), _all(pic, "div", "part")
             want = [str(k) for k in range(1, len(rows) + 1)]
             maps += bool(nums)
-            runs |= {" ".join(want)} if nums else set()
+            runs |= {" ".join(want)} if len(nums) > 1 else set()
             check([_text(x) for x in nums] == want == [_text(_all(r, "i")[0]) for r in rows] and len(_all(pic, "span", "box")) == len(rows)
                   and (not nums or len(_all(pic, "ol", "parts")) == 1),
                   lambda: "[DSN-07] أرقامُ الصورة %s في %s ليست أرقامَ قائمتها" % (names, page))
@@ -730,16 +744,9 @@ def s62_dsn07_images(c):
             kinds = [[k[0] for k in li[2] if not isinstance(k, str)] for li in _all(ol, "li")]
             check(kinds == [["p", "figure"]] * len(kinds), lambda: "[DSN-07] خطوةٌ في %s ليست نصًّا ثمّ صورتَه: %s" % (page, kinds))
 
-        with tempfile.TemporaryDirectory() as tmp:
-            with open(os.path.join(tmp, "page.json"), "w", encoding="utf-8") as f:
-                json.dump(tree, f)
-            r = subprocess.run([node, os.path.join(ROOT, "tests", "docs", "media_sandbox.js"),
-                                os.path.join(OUT, "assets", "media.js"), os.path.join(tmp, "page.json")],
-                               capture_output=True, encoding="utf-8", errors="replace", timeout=60)
-        need(r.returncode == 0, lambda: "[DSN-07] صندوقُ media.js رمى على %s: %s" % (page, r.stderr[-300:]))
-        got = json.loads(r.stdout)
+        got = _media_box("DSN-07", page, tree, node)
         for k, theme in enumerate(("dark", "light")):
-            want = [{"src": i[min(k, len(i) - 1)]["src"], "alt": i[0]["alt"], "size": [i[0]["width"], i[0]["height"]],
+            want = [{"src": i[min(k, len(i) - 1)]["src"], "alt": i[0]["alt"], "size": [i[0].get("width"), i[0].get("height")],
                      "left": -1232 if pic[1].get("data-start") == "left" else 0, "top": 0, "hint": True, "at": "shut",
                      "name": "الصورة مكبَّرة", "keys": "0",
                      "nums": [[_text(x), x[1]["style"], "true"] for x in _all(pic, "span", "n")], "shut": True, "back": True} for i, pic in zip(shots, pics)]
@@ -763,6 +770,7 @@ def s62_dsn07_images(c):
             check([got["quiet"], got["moved"], got["jumped"]] == [[False, 0], [0, 1, 1], [0, 1]],
                   lambda: "[DSN-07] الصفحةُ تنتقل بلا حاجةٍ أو تحت الفأرة أو لا تُري ما أُضيء باللمس ولوحة المفاتيح، أو نقرُ الرقم يكبّر الصورة: %s"
                   % [got["quiet"], got["moved"], got["jumped"]])
+            check(got["parked"] == ["0", "1"], lambda: "[DSN-07] مؤشّرٌ ساكنٌ انتقلت الصفحةُ تحته يضيء ما وقع عليه، أو لا يضيء حين يتحرّك: %s" % got["parked"])
             check(got.get("list"), "[DSN-07] قائمةُ النواحي بلا اسمٍ يقول ما تفعله أزرارُها")
     check(pairs >= 4 and maps and walks, lambda: "[DSN-07] مكوّنٌ لا تعرضه صفحة، فلا يُقاس: أزواج %d، مرقّمة %d، خطوات %d" % (pairs, maps, walks))
 
@@ -796,6 +804,7 @@ def s62_dsn07_images(c):
             ([view, ("span", {"n"}, False, False)], "position", "absolute", "أرقامُ المكبَّرة خارجها"),
             ([view, ("button", {"shut"}, False, False)], "min-height", "44px", "زرُّ الإغلاق دون ‎44‎"),
             ([fig, shot], "position", "relative", "أرقامُ الصورة خارجها"),
+            ([fig, shot], "scroll-margin-top", "calc(var(--header-h) + var(--s3))", "الصورةُ ترجع خلف الترويسة"),
             ([fig, shot, ("span", {"n"}, False, False)], "position", "absolute", "أرقامُ الصورة تحتها لا عليها"),
             ([fig, shot, ("span", {"n"}, False, False)], "translate", "-50% -50%", "الرقمُ منزاحٌ عن موضعه"),
             ([view, ("span", {"n"}, False, False)], "translate", "-50% -50%", "رقمُ المكبَّرة منزاحٌ عن موضعه"),
@@ -818,10 +827,91 @@ def s62_dsn07_images(c):
     for name in ("n", "box", "clip", "part", "parts", "shot"):
         free = [get([("div", {"win-code"}, False, False), ("span", {name}, False, False)], prop, vw) for prop in ("position", "display") for vw in (1440, 390)]
         check(free == [None] * 4, lambda: "[DSN-07] نمطُ ‎.%s‎ يخرج من الصورة إلى سائر الموقع: %s" % (name, free))
-    noise = [e["url"] for e in json.loads(read("search-index.json")) for part in e["parts"] if any(x in part["x"] for x in runs)]
+    noise = [e["url"] for e in json.loads(read("search-index.json")) for part in e["parts"] if any(" %s " % x in " %s " % part["x"] for x in runs)]
     check(not noise, lambda: "[DSN-07] زرُّ التكبير وأرقامُ الصورة في فهرس البحث: %s" % noise)
     zoom = [fig, ("button", {"zoom"}, False, False)]
     check(get(zoom, "min-height", 390, coarse=True) == "44px", "[DSN-07] زرُّ التكبير على اللمس دون ‎44‎")
     check("display: none" in get(zoom, "display", 794, prn=True).join(["display: ", ""]), "[DSN-07] زرُّ التكبير يُطبَع")
     clip = get([fig, ("div", {"shot"}, False, False), ("span", {"clip"}, False, False)], "display", 794, prn=True)
     check(clip and "none" in clip, "[DSN-07] من اختار ناحيةً ثمّ طبع تُطبَع بقيّةُ الصورة معتمة")
+
+
+def _check_films(where, tree, films, texts, node):
+    for text, v in zip(texts, _media_box("DSN-08", where, tree, node)["video"]):
+        lines = _all(text, "li")
+        spans = [(float(x[1]["data-a"]), float(x[1]["data-b"])) for x in lines]
+        at, end = spans[-1][0], 40 * (len(spans) - 1) - 30
+        check(v["start"] == ["button", "شغّل الفيديو", "screen"] and v["before"] == [True, False, 0],
+              lambda: "[DSN-08] الغلافُ %s بلا زرّ تشغيلٍ باسمه، أو معه أزرارُ المتصفّح: %s" % (where, [v["start"], v["before"]]))
+        check(v["after"] == [False, True, 1] and v["focus"],
+              lambda: "[DSN-08] زرُّ الغلاف %s لا يشغّل، أو يبقى فوق الفيديو، أو تضيع البؤرة (ظاهر، أزرارُ المتصفّح، تشغيل): %s" % (where, [v["after"], v["focus"]]))
+        check(v["rows"] == [["button", _text(x), "LI"] for x in lines], lambda: "[DSN-08] جملُ النصّ %s ليست أزرارًا بنصّها: %s" % (where, v["rows"]))
+        check(all(v["says"]), lambda: "[DSN-08] لا شيء %s يقول إنّ الجملةَ تُضغط، للعين أو لقارئ الشاشة: %s" % (where, v["says"]))
+        want = ["" if spans[0][0] else "0"] + [str(k) for k in range(len(spans))] + [""]
+        check(v["follow"] == want, lambda: "[DSN-08] الجملةُ التي تُقال %s لا تُعلَّم وحدَها: %s لا %s" % (where, v["follow"], want))
+        check(v["box"] == [end, 7, end] and v["held"] == [[7, end]] * 3 and v["focused"] == [[7, 7, end]] * 2,
+              lambda: "[DSN-08] قائمةُ النصّ %s لا تتبع الجملةَ التي تُقال، أو تُشدّ من يد من يتصفّحها: %s" % (where, [v["box"], v["held"], v["focused"]]))
+        check(v["mine"] == [[7, end], [7], [7, end], [7, end], [7, end]],
+              lambda: "[DSN-08] قائمةُ النصّ %s توقفها جملةٌ ضغطها القارئُ بعد أن يرجع إلى النافذة أو يُفلت خارجها، أو لا توقفها جملةٌ وصل إليها بلوحة المفاتيح: %s" % (where, v["mine"]))
+        check(at < v["jump"][0] < at + 0.1 and v["jump"][1] == [False, True, 1] and not v["others"],
+              lambda: "[DSN-08] نقرُ جملةٍ %s لا يشغّل من وقتها ‎%s‎، أو يشغّل غيرَ فيديوها: %s" % (where, at, [v["jump"], v["others"]]))
+        check([v["jump"][2], v["keys"], v["touch"], v["still"]] == [0, 1, 1, 1],
+              lambda: "[DSN-08] الصفحةُ تنتقل تحت الفأرة أو بلا حاجة، أو لا تُري الفيديو باللمس ولوحة المفاتيح: %s" % [v["jump"][2], v["keys"], v["touch"], v["still"]])
+
+
+def s63_dsn08_video(c):
+    # ── [DSN-08] الفيديو: زرٌّ على غلافه، ونصُّه يتبع الصوتَ وينتقل إليه ──
+    # ما يُرسَم (المشغّلُ والترجمةُ والقفل) عند [MEDIA-01]. وهنا ما يزيده `media.js`، وما يبقى بلاه.
+    node = shutil.which("node")
+    need(node, lambda: "[DSN-08] ‏node غائب: سلوكُ الفيديو لا يُقاس")
+    seen = 0
+    for page in _pages():
+        tree = _page_tree(read(page))[0]
+        films = _all(tree, "figure", "video")
+        texts = _all(tree, "details", "transcript")
+        check(len(films) == len(texts), lambda: "[DSN-08] في %s ‏%d فيديو و%d نصّ: السكربتُ يقرنها بترتيبها" % (page, len(films), len(texts)))
+        if not films:
+            continue
+        seen += len(films)
+        _check_films("في " + page, tree, films, texts, node)
+        if seen == len(films):
+            # فيديوان في صفحة: نسخةٌ من الأوّل بجملتين أولاهما من الصفر. فالاقترانُ يُقاس وإن كان في الموقع فيديو واحد.
+            film, text = json.loads(json.dumps([films[0], texts[0]]))
+            ol = _all(text, "ol", "lines")[0]
+            ol[2][:] = _all(ol, "li")[:2]
+            ol[2][0][1]["data-a"] = "0"
+            _all(tree, "body")[0][2].extend([film, text])
+            _check_films("في نسخةٍ بفيديوين من " + page, tree, _all(tree, "figure", "video"), _all(tree, "details", "transcript"), node)
+    check(seen, "[DSN-08] لا فيديو في صفحة، فلا يُقاس مشغّلُه")
+
+    get = lambda path, prop, vw, **k: c._css_get(c._rules, c._tokens, path, prop, vw, raw=True, **k)
+    fig, box = ("figure", {"video"}, False, False), ("details", {"transcript"}, False, False)
+    start, lines = [fig, ("div", {"screen"}, False, False), ("button", {"start"}, False, False)], [box, ("ol", {"lines"}, False, False)]
+    row = lines + [("li", set(), False, False), ("button", set(), False, False)]
+    for path, prop, want, why in (
+            (start[:2], "position", "relative", "زرُّ الغلاف خارج الفيديو"), (start, "position", "absolute", "زرُّ الغلاف تحت الفيديو لا عليه"),
+            (start, "inset", "0", "زرُّ الغلاف لا يملؤه"), (start, "width", "100%", "زرُّ الغلاف لا يملؤه"),
+            (start, "background", "#06141666", "زرُّ الغلاف يحجبه"), ([fig], "scroll-margin-top", "calc(var(--header-h) + var(--s3))", "الفيديو يرجع خلف الترويسة"),
+            (lines, "position", "relative", "موضعُ الجملة يُحسب من الصفحة لا من قائمتها"), (lines, "overflow", "auto", "النصُّ الطويلُ لا يُمرَّر"),
+            (lines, "overscroll-behavior", None, "العجلةُ والسحبُ فوق نصٍّ قصيرٍ لا يحرّكان الصفحة"),
+            (lines, "overscroll-behavior-y", None, "العجلةُ والسحبُ فوق نصٍّ قصيرٍ لا يحرّكان الصفحة"),
+            (lines, "max-height", "17rem", "النصُّ الطويلُ يبعد الفيديو عن جمله"),
+            (row, "display", "grid", "الوقتُ والجملةُ بلا عمودين"), (row, "grid-template-columns", "3rem 1fr", "الوقتُ والجملةُ بلا عمودين"),
+            (row, "background", "none", "الجملُ بأزرار المتصفّح الرماديّة"), (row + [("span", {"at"}, False, False)], "justify-self", "start", "الوقتُ ملتصقٌ بالجملة")):
+        got = [get(path, prop, vw) for vw in (1440, 390)]
+        check(got == [want] * 2, lambda: "[DSN-08] %s: ‏`%s` ‏%s لا %s" % (why, prop, got, want))
+    css = " ".join(read("assets/mihrab-docs.css").split())
+    check('.video .start::before { content: ""; grid-area: 1 / 1; width: 92px; height: 108px; border-radius: 46px 46px 16px 16px; background: #E3BE68;' in css
+          and re.search(r'\.video \.start::after \{ content: ""; [^}]*clip-path: polygon', css), "[DSN-08] زرُّ الغلاف بلا شكل المحراب أو بلا مثلّث التشغيل")
+    check('.transcript .lines [aria-current] { box-shadow: inset -3px 0 var(--gold); }' in css, "[DSN-08] الجملةُ التي تُقال كالتي تحت الفأرة")
+    check(get([box, ("summary", set(), False, False)], "padding-block", 390, coarse=True) == "9px", "[DSN-08] عنوانُ «نصُّ الفيديو» على اللمس دون ‎44‎")
+    tip = get([box, ("p", {"tip"}, False, False)], "display", 794, prn=True)
+    check(tip and "none" in tip, "[DSN-08] «اضغط جملةً» تُطبَع على الورق")
+    paper = [get(lines, prop, 794, prn=True) for prop in ("max-height", "overflow")]
+    check(paper == ["none", "visible"], lambda: "[DSN-08] النصُّ الطويلُ يُقصّ على الورق: %s" % paper)
+    check(".video .start[hidden] { display: none; }" in css, "[DSN-08] زرُّ الغلاف المخفيُّ ظاهرٌ فوق الفيديو")
+    check('.transcript .lines button:is(:hover, :focus-visible, [aria-current]) { background: var(--shell); }' in css, "[DSN-08] الجملةُ التي تُقال لا تُرى")
+    off = get([fig, ("button", {"start"}, False, False)], "display", 794, prn=True)
+    check(off and "none" in off, "[DSN-08] زرُّ التشغيل يُطبَع")
+    noise = [e["url"] for e in json.loads(read("dev/search-index.json")) for part in e["parts"] if re.search(r"(?<!\S)0:00 ", part["x"])]
+    check(not noise, lambda: "[DSN-08] أوقاتُ الجمل في فهرس البحث: %s" % noise)

@@ -1,7 +1,7 @@
-/* صندوقٌ سلوكيٌّ لصور المتن [DSN-07]: ‏`media.js` **المنشور** على صفحةٍ مبنيّةٍ فيها صور.
+/* صندوقٌ سلوكيٌّ لصور المتن [DSN-07] وفيديوه [DSN-08]: ‏`media.js` **المنشور** على صفحةٍ مبنيّةٍ فيها صورٌ أو فيديو.
  *
  *   node tests/docs/media_sandbox.js <media.js> <شجرة الصفحة JSON>
- *   ⇒ JSON: اسمُ السيناريو ← ما رآه الزائر، ويقابله `s62_dsn07_images` في check_site.py.
+ *   ⇒ JSON: اسمُ السيناريو ← ما رآه الزائر، ويقابله `s62_dsn07_images` و`s63_dsn08_video` في check_site.py.
  *
  * الصفحةُ من `fake_dom.js` كصندوق docs.js، والشجرةُ من `_page_tree`. وما يحسبه المتصفّحُ من الأنماط (السمةُ
  * والعرضُ والتمرير) يُعطى هنا باليد.
@@ -15,6 +15,7 @@ const src = fs.readFileSync(process.argv[2], 'utf8');
 const tree = JSON.parse(fs.readFileSync(process.argv[3], 'utf8'));
 
 /* ‏`of`: كم من حجمها تُعرَض. و`noEye`: متصفّحٌ بلا ResizeObserver. و`mouse`: جهازٌ بفأرة. */
+const clock = { now: 0 };
 function open(o) {
 	dom.buildPage({ tree });
 	const doc = dom.getDocument();
@@ -24,6 +25,12 @@ function open(o) {
 		i.hidden = i.classList.contains(o.light ? 'only-d' : 'only-l');
 		Object.defineProperty(i, 'offsetWidth', { get: () => Math[size.of < 0.75 ? 'floor' : 'ceil'](i.attrs.width * size.of) });
 	});
+	/* الترويسةُ لاصقةٌ أسفلُها عند ‎68‎. */
+	doc.querySelector('.site-header').getBoundingClientRect = () => ({ top: 12, bottom: 68 });
+	doc.querySelectorAll('video').forEach((film) => {
+		film.controls = 'controls' in film.attrs; film.currentTime = 0; film.plays = 0;
+		film.play = () => { film.plays++; return o.oldPlay ? undefined : Promise.reject(new Error('AbortError')); };
+	});
 	const make = doc.createElement;
 	doc.createElement = (t) => {
 		const e = make.call(doc, t);
@@ -31,7 +38,7 @@ function open(o) {
 		Object.defineProperty(e, 'scrollWidth', { get: () => size.big });
 		return e;
 	};
-	const ctx = { document: doc, matchMedia: (q) => ({ matches: !o.mouse && q === '(hover: none)' }) };
+	const ctx = { document: doc, Date: { now: () => clock.now }, matchMedia: (q) => ({ matches: !o.mouse && q === '(hover: none)' }) };
 	if (!o.noEye) { ctx.ResizeObserver = function (f) { this.observe = (n) => watch.push({ n, f }); }; }
 	ctx.window = ctx;
 	vm.runInNewContext(src, ctx, { filename: 'media.js' });
@@ -66,6 +73,7 @@ for (const light of [false, true]) {
 }
 /* ونقرُ الصورة يفتح كذلك، ونقرُ ما حول المكبَّرة يغلقها، ونقرُها لا. */
 let p = open({});
+if (p.pics.length) {
 dom.click($(p.pics[0], 'img')); out.byImage = !!p.seen();
 dom.click($(p.view(), 'img')); if (p.pics[0].querySelector('.n')) { dom.click($(p.view(), '.n')); } out.stays = !!p.seen();
 dom.click($(p.view(), '.pan')); out.outside = !!p.seen();
@@ -78,6 +86,7 @@ out.cursor = [$(p.pics[0], '.shot').classList.contains('can')];
 p.size.of = 0.74; p.watch.forEach((w) => w.f()); out.wide.push(p.zooms());
 out.cursor.push($(p.pics[0], '.shot').classList.contains('can'));
 out.noEye = open({ noEye: true }).zooms();
+}
 
 /* النواحي المرقّمة. */
 p = open({});
@@ -92,7 +101,8 @@ if (map) {
 	const lit = () => boxes.map((b, i) => (b.classList.contains('on') ? i : -1)).filter((i) => i >= 0).join();
 	const held = () => parts.map((b, i) => (b.attrs['aria-pressed'] === 'true' ? i : -1)).filter((i) => i >= 0).join();
 	const look = () => [lit(), held()];
-	const fire = (el, t) => { el._fire(t, { target: el }); return look(); };
+	let at = 0;
+	const fire = (el, t) => { el._fire(t === 'mouseenter' ? 'mousemove' : t, { target: el, screenX: ++at, screenY: 5 }); return look(); };
 	out.tags = parts.map((b) => b.tagName + ' ' + b.attrs.type);
 	out.words = parts.map((b) => b.textContent);
 	out.pressed = parts.map((b) => b.attrs['aria-pressed']);
@@ -103,7 +113,7 @@ if (map) {
 	dom.click(nums[last]); out.pin.push(look());
 	out.quiet = [!!p.seen(), moved]; shut();
 	dom.click(nums[last]); shut(); out.pin.push(look());
-	top = -50;
+	top = 67;
 	dom.click(nums[0]); shut(); out.moved = [moved]; dom.click(nums[0]); shut();
 	const tap = { detail: 1 };
 	dom.click(parts[0], tap); out.moved.push(moved); dom.click(parts[0], tap); out.moved.push(moved);
@@ -112,10 +122,68 @@ if (map) {
 	p = open({ mouse: true });
 	const still = p.doc.querySelector('.map .shot');
 	let jumped = 0;
-	still.getBoundingClientRect = () => ({ top: -50, bottom: 150 });
+	still.getBoundingClientRect = () => ({ top: 67, bottom: 260 });
 	still.scrollIntoView = () => { jumped++; };
 	const first = p.doc.querySelectorAll('.part')[0];
 	dom.click(first, tap); out.jumped = [jumped]; dom.click(first, tap);
 	dom.click(first, { detail: 0 }); out.jumped.push(jumped);
+	/* ومؤشّرٌ ساكنٌ وقع عليه بندٌ آخر بانتقالها لا يضيئه، وحين يتحرّك يضيء. */
+	const other = p.doc.querySelectorAll('.part')[1], on = () => p.doc.querySelectorAll('.box').map((b, i) => (b.classList.contains('on') ? i : -1)).filter((i) => i >= 0).join();
+	p.doc._ls.mousemove.forEach((f) => f({ screenX: 7, screenY: 8 }));
+	other._fire('mousemove', { screenX: 7, screenY: 8 }); out.parked = [on()];
+	other._fire('mousemove', { screenX: 7, screenY: 9 }); out.parked.push(on());
 }
+
+/* الفيديو: زرٌّ على الغلاف، ثمّ أزرارُ المتصفّح، ونصٌّ يتبع الصوتَ وينتقل إليه. كلُّ فيديو ونصُّه وحدَهما. */
+out.video = open({}).doc.querySelectorAll('.video').map((_, k) => {
+	const v = {};
+	const run = (o) => {
+		p = open(o);
+		const films = p.doc.querySelectorAll('video'), fig = p.doc.querySelectorAll('.video')[k], text = p.doc.querySelectorAll('.transcript')[k];
+		const r = { film: films[k], rows: text.querySelectorAll('.lines button'), start: p.doc.querySelectorAll('.start')[k], box: text.querySelector('.lines'), text, top: 67, moved: 0 };
+		fig.getBoundingClientRect = () => ({ top: r.top, bottom: r.top + 200 });
+		fig.scrollIntoView = () => { r.moved++; };
+		r.box.clientHeight = 100; r.box.scrollTop = 0;
+		text.querySelectorAll('.lines li').forEach((li, i) => { li.offsetTop = 40 * i; li.offsetHeight = 40; });
+		r.look = () => [!r.start.hidden, r.film.controls, r.film.plays];
+		r.others = () => films.filter((f) => f !== r.film && f.plays).length;
+		r.go = (t) => { r.film.currentTime = t; r.film._fire('timeupdate', {}); return r.rows.map((b, i) => (b.attrs['aria-current'] === 'true' ? i : -1)).filter((i) => i >= 0).join(); };
+		return r;
+	};
+	let r = run({ mouse: true });
+	const spans = r.text.querySelectorAll('.lines li').map((li) => [+li.attrs['data-a'], +li.attrs['data-b']]);
+	const last = spans.length - 1, mid = (s) => (s[0] + s[1]) / 2;
+	v.start = [r.start.attrs.type, r.start.attrs['aria-label'], r.start.parentNode.className];
+	v.before = r.look();
+	dom.click(r.start); v.after = r.look(); v.focus = p.doc.activeElement === r.film;
+	v.rows = r.rows.map((b) => [b.attrs.type, b.textContent, b.parentNode.tagName]);
+	v.says = [r.box.attrs['aria-label'], r.text.querySelector('.tip').textContent];
+	v.follow = [r.go(0)].concat(spans.map((s) => r.go(mid(s))), r.go(spans[last][1]));
+	/* القائمةُ تتبع الجملة، وما دامت الجملةُ نفسُها لا تعود إليها، ومن تصفّحها تُترك له خمسَ ثوان. */
+	r.go(spans[last][0]); v.box = [r.box.scrollTop];
+	r.box.scrollTop = 7; r.go(mid(spans[last])); v.box.push(r.box.scrollTop);
+	const later = (ms) => { r.go(spans[last][1]); r.box.scrollTop = 7; clock.now += ms; r.go(mid(spans[last])); return r.box.scrollTop; };
+	v.held = ['wheel', 'touchmove', 'pointerdown'].map((t) => { r.box._fire(t, { target: r.rows[last] }); return [later(4999), later(1)]; });
+	/* وما دامت البؤرةُ فيها لا تُمرَّر وإن طال، ولا تقصّر العجلةُ ذلك، وبعد خروجها خمسُ ثوان. */
+	v.focused = ['focusin', 'keydown'].map((t) => {
+		r.box._fire(t, { target: r.rows[0] }); r.box._fire('wheel', {}); const long = later(60000);
+		r.box._fire('focusout', {}); return [long, later(4999), later(1)];
+	});
+	r.go(spans[last][1]); r.box.scrollTop = 7; r.box._fire('pointerdown', { target: r.rows[last] }); r.box._fire('focusin', { target: r.rows[last] }); dom.click(r.rows[last], { detail: 1 }); r.go(mid(spans[last])); v.box.push(r.box.scrollTop);
+	/* وجملةٌ ضغطها لا توقف القائمةَ ببؤرتها: أُفلت الضغطُ خارجها، أو رجع إلى النافذة بعد نقرها أو بعد Enter. فإن مرّ بغيرها ثمّ وصل إليها فكغيرها. */
+	const focus = (i) => r.box._fire('focusin', { target: r.rows[i] }), back = () => { r.box._fire('focusout', {}); focus(last); return [later(4999), later(1)]; };
+	focus(0); r.box._fire('pointerdown', { target: r.rows[last].querySelector('span') || r.rows[last] }); focus(last); v.mine = [[later(4999), later(1)]];
+	focus(0); focus(last); v.mine.push([later(60000)]);
+	dom.bubble(r.rows[last], 'click', { detail: 0 }); v.mine.push(back());
+	/* وسحبةٌ بدأت على جملةٍ أخرى قبل أن يغادر، ومفتاحٌ بعد النقر: لا يوقفانها كذلك. */
+	r.box._fire('pointerdown', { target: r.rows[0] }); v.mine.push(back());
+	r.box._fire('keydown', {}); v.mine.push([later(4999), later(1)]);
+	v.others = r.others();
+	r = run({ mouse: true, oldPlay: true });
+	dom.click(r.rows[last], { detail: 1 }); v.jump = [r.film.currentTime, r.look(), r.moved];
+	dom.click(r.rows[last], { detail: 0 }); v.keys = r.moved;
+	r = run({}); dom.click(r.rows[0], { detail: 1 }); v.touch = r.moved;
+	r.top = 68; dom.click(r.rows[0], { detail: 1 }); v.still = r.moved;
+	return v;
+});
 process.stdout.write(JSON.stringify(out));

@@ -208,18 +208,20 @@ _ENTRY = {"file": "v-%s.mp4" % _SHA[:12], "sha256": _SHA, "size": 1000, "width":
           "duration": 11.13, "audio": False}
 _CREDIT = "الصوت: مولَّد"
 _VTT = ("WEBVTT\n\nNOTE %s\n\n00:00.000 --> 00:01.000\nx\n" % _CREDIT).encode("utf-8")
-_VID = ('<figure class="video"><video controls preload="none" playsinline width="10" height="20" '
+_VID = ('<figure class="video"><div class="screen"><video controls preload="none" playsinline width="10" height="20" '
         'poster="../assets/video/v.png"><source src="../assets/video/v-abababababab.mp4" type="video/mp4">'
         '<track kind="captions" src="../assets/video/v.vtt" srclang="ar" label="العربيّة" default>'
-        '<a href="../assets/video/v-abababababab.mp4">نزّل الفيديو (MP4)</a></video>'
+        '<a href="../assets/video/v-abababababab.mp4">نزّل الفيديو (MP4)</a></video></div>'
         '<figcaption>%s <span class="dur">(<span class="sr-only">المدّة </span>'
         '<time datetime="PT%dS" dir="ltr">%d:%02d</time>%s)</span></figcaption></figure>'
-        '<details class="transcript"><summary>نصُّ الفيديو</summary>%s%s</details>')
+        '<details class="transcript"><summary>نصُّ الفيديو</summary><ol class="lines" role="list">%s</ol>%s</details>')
 
 
 def VID(alt, secs=11, audio=False, cues=("x",)):
     return _VID % (alt, secs, secs // 60, secs % 60, "" if audio else "، بلا صوت",
-                   "".join("<p>%s</p>" % c for c in cues),
+                   # جملُ الحالات ثانيةٌ لكلٍّ منها من الصفر، إلّا ما قال بدايتَه ونهايتَه وساعتَه.
+                   "".join('<li data-a="%s" data-b="%s"><span class="at" dir="ltr">%s</span> <span>%s</span></li>'
+                           % (c[1:] + (c[0],) if isinstance(c, tuple) else (k, k + 1, "0:%02d" % k, c)) for k, c in enumerate(cues)),
                    '<p class="credit">%s</p>' % _CREDIT if audio else "")
 
 
@@ -294,7 +296,12 @@ VIDEO_CASES = [
      VID("x", audio=True).replace(_CREDIT, 'الصوت: [م](https://a.b/"x)'), "vid-audio-credit-link-quote"),
     # جملةٌ بتوقيتٍ بلا نصّ لا تصير سطرًا فارغًا، والجدولةُ في الجملة تُضمّ مسافة.
     ({}, {"v.vtt": _vtt("00:00.000 --> 00:01.000", "00:01.000 --> 00:02.000\nأ\tب")}, "![x](v.mp4)",
-     VID("x", cues=("أ ب",)), "vid-vtt-empty-cue"),
+     VID("x", cues=(("أ ب", 1, 2, "0:01"),)), "vid-vtt-empty-cue"),
+    # وقتُ الجملة [DSN-08]: بالثواني وأجزائها للسكربت، وبالدقائق للقارئ، بساعةٍ وبلا ساعة، ومعه ما يلي النهايةَ من موضعٍ على الشاشة.
+    ({}, {"v.vtt": _vtt("01:15.607 --> 01:16.500 line:0\nأ", "01:00:00.000 --> 01:00:01.050\nب")}, "![x](v.mp4)",
+     VID("x", cues=(("أ", "75.607", "76.5", "1:15"), ("ب", "3600", "3601.05", "60:00"))), "vid-cue-times"),
+    ({}, {"v.vtt": _vtt("0:01 --> 0:02\nx")}, "![x](v.mp4)", REJ, "vid-cue-bad-time"),
+    ({}, {"v.vtt": _vtt("00:02.000 --> 00:02.000\nx")}, "![x](v.mp4)", REJ, "vid-cue-no-length"),
     # فاصلُ الكتل سطرٌ فيه مسافة، ونهاياتُ أسطرٍ بـ`\r` وحدها (‏ماك قديم): كلاهما في المواصفة.
     ({}, {"v.vtt": b"WEBVTT\n \n" + _CUE.encode("utf-8")}, "![x](v.mp4)", VID("x"), "vid-vtt-space-separator"),
     ({}, {"v.vtt": b"WEBVTT\r\r00:00.000 --> 00:01.000\rx\r"}, "![x](v.mp4)", VID("x"), "vid-vtt-lone-cr"),
@@ -444,7 +451,7 @@ def main():
             _check("![x](v.mp4)", REJ, "vid-no-lock", fails)
         finally:
             text.VIDEO_DIR, text.VIDEO_LOCK = real
-    # نصُّ فهرس البحث من صفحةٍ فيها فيديو: الوصفُ ونصُّ الفيديو، لا «نزّل الفيديو» ولا المدّة
+    # نصُّ فهرس البحث من صفحةٍ فيها فيديو: الوصفُ ونصُّ الفيديو، لا «نزّل الفيديو» ولا المدّة ولا أوقاتُ الجمل
     # ولا عنوانُ النصّ ولا نسبةُ الصوت.
     got = text.strip_tags("<p>a</p>" + VID("وصف", audio=True) + "<p>b</p>")
     if got != "a وصف x b":
