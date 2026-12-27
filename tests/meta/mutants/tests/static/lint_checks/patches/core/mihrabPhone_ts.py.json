@@ -130,6 +130,16 @@
     "why": "[T399] قيمةٌ لا يعرفها المنبعُ لشريط النشاط: يبقى ظاهرًا بجانب التنقّل السفليّ ولا يحمرّ اختبارٌ يقارن بنصّ الرقعة."
   },
   {
+    "id": "t401-drag-type",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhone_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhone_ts",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "'explorer.enableDragAndDrop': false,",
+    "new": "'explorer.enableDragAndDrop': 'off',",
+    "expect": "explorer.enableDragAndDrop",
+    "why": "[T401] قيمةٌ ليست من نوع الإعداد فلا يُطبَّق الافتراض."
+  },
+  {
     "id": "t362-schemaless-class",
     "guardFile": "tests/static/lint_checks/patches/core/mihrabPhone_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhone_ts",

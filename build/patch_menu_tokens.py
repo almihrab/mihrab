@@ -15,6 +15,7 @@
   ‏`height: 24px` (موضعان) ⇐ ‏`height: var(--mihrab-menu-item-height, 24px)`
   ‏`blur(12px)` ⇐ ‏`blur(var(--mihrab-menu-blur, 12px))`
   ‏`opacity: 0.7` (الاختصارُ وسهمُ القائمة الفرعيّة) ⇐ ‏`opacity: var(--mihrab-menu-keybinding-opacity, 0.7)`
+  وقاعدةٌ جديدةٌ للاختصار وحده ‏`display: var(--mihrab-menu-keybinding-display, inline-block)` [T401]، بقيمة القاعدة قبلها
 فبلا ورقة الزجاج لا يتغيّر بكسلٌ واحد — في السمات كلِّها وفي التباين العالي. وورقةُ الزجاج تضبط
 الارتفاعَ والتمويهَ على مضيف القائمة (‏`.shadow-root-host` و`.menubar-menu-items-holder`)، وشفافيّةَ
 الاختصار على قاعدة السمة الفاتحة، فتعبر الظلَّ بالوراثة. والارتفاعُ لا تحسبه الشيفرةُ في موضعٍ آخر: القائمةُ تُقاس من DOM (قِيس بالبحث في
@@ -36,6 +37,7 @@ MARK = "mihrab-menu-tokens"
 HEIGHT = "var(--mihrab-menu-item-height, 24px)"
 BLUR = "blur(var(--mihrab-menu-blur, 12px))"
 KB_OPACITY = "var(--mihrab-menu-keybinding-opacity, 0.7)"
+KB_DISPLAY = "var(--mihrab-menu-keybinding-display, inline-block)"
 
 # المراسي كتلٌ لا أسطر: `height: 24px;` يقع مرّتين في الورقة نفسِها بسياقين مختلفين.
 # ‏**والوسمُ في التعديل الأوّل وحده** (‏`/* mihrab-menu-tokens */`): عليه يقوم التخطّي عند إعادة التشغيل. فلا يُنقَل
@@ -50,6 +52,11 @@ EDITS = [
     # شفافيّةُ الاختصار (وسهمِ القائمة الفرعيّة في القاعدة نفسِها): ‏0.7 رقمٌ داخل الظلّ — ورقةُ الزجاج ترفعها في الفاتحة.
     ("\tline-height: 1;\n\topacity: 0.7;\n}\n",
      "\tline-height: 1;\n\topacity: " + KB_OPACITY + ";\n}\n"),
+    # ‏وظهورُ الاختصار وحدَه [T401]: القاعدةُ قبله يشترك فيها مع سهم القائمة الفرعيّة، فتُضاف بعدها قاعدةٌ للاختصار وحده
+    # بقيمة المنبع (‏inline-block). وضعُ الهاتف يجعلها none (‏patches/core/mihrabPhone.css): لا لوحةَ مفاتيح، والاختصارُ نصفُ عرض البند.
+    (".monaco-menu .monaco-action-bar.vertical .submenu-indicator {\n\theight: 100%;\n}\n",
+     ".monaco-menu .monaco-action-bar.vertical .keybinding {\n\tdisplay: " + KB_DISPLAY + ";\n}\n\n"
+     ".monaco-menu .monaco-action-bar.vertical .submenu-indicator {\n\theight: 100%;\n}\n"),
 ]
 
 

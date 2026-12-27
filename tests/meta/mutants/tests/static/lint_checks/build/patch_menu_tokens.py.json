@@ -28,5 +28,15 @@
     "new": "KB_OPACITY = \"var(--mihrab-menu-keybinding-opacity, 0.85)\"",
     "expect": "أُضيف",
     "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] افتراضُ شفافيّة الاختصار غيرُ قيمة المنبع: تتغيّر القوائمُ في كلّ سمةٍ بلا ورقة الزجاج."
+  },
+  {
+    "id": "t401-menu-kb-default",
+    "guardFile": "tests/static/lint_checks/build/patch_menu_tokens.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_menu_tokens",
+    "file": "build/patch_menu_tokens.py",
+    "old": "KB_DISPLAY = \"var(--mihrab-menu-keybinding-display, inline-block)\"",
+    "new": "KB_DISPLAY = \"var(--mihrab-menu-keybinding-display, none)\"",
+    "expect": "متغيّراتُ القوائم",
+    "why": "[T401] اختصاراتُ القوائم تختفي على الحاسوب أيضًا."
   }
 ]

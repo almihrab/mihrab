@@ -5,8 +5,10 @@
  *  وافتراضاتُ الهاتف تُسجَّل عند استيراد الوحدة لا في المساهمة [T689]. وعلى متصفّح الحاسوب لا يسجّل افتراضًا (القياسُ عند الاستيراد: ليس هاتفًا) ولا مستمعًا، ومفتاحُ السياق ‏`false`. والقرارُ والافتراضاتُ في ‏mihrabPhone.ts.
  *--------------------------------------------------------------------------------------------*/
 
+import './media/mihrabPhone.css';
 import { mainWindow } from '../../base/browser/window.js';
 import { RunOnceScheduler } from '../../base/common/async.js';
+import { FONT } from '../../base/common/font.js';
 import { Disposable } from '../../base/common/lifecycle.js';
 import { isMobile } from '../../base/common/platform.js';
 import { Extensions, IConfigurationRegistry } from '../../platform/configuration/common/configurationRegistry.js';
@@ -17,9 +19,10 @@ import { EditorCloseContext } from '../common/editor.js';
 import { EditorInput } from '../common/editor/editorInput.js';
 import { IEditorService } from '../services/editor/common/editorService.js';
 import { IWorkbenchLayoutService, Parts } from '../services/layout/browser/layoutService.js';
-import { isPhone, PHONE_CLASS, PHONE_CONTEXT, PhoneDefaults, wirePhoneBack, wirePhonePanels } from './mihrabPhone.js';
+import { isPhone, PHONE_CLASS, PHONE_CONTEXT, PhoneDefaults, PhoneNotificationRow, wirePhoneBack, wirePhonePanels } from './mihrabPhone.js';
 import { IMihrabShellService } from './mihrabPhoneShell.js';
 import { BackRank } from './mihrabShell.js';
+import { onDidChangeNotificationRowHeight, setNotificationRowHeight } from './parts/notifications/notificationsViewer.js';
 
 export const MihrabPhoneContext = new RawContextKey<boolean>(PHONE_CONTEXT, false, true);
 
@@ -36,6 +39,9 @@ export class MihrabPhoneMode extends Disposable implements IWorkbenchContributio
 	private readonly defaults: PhoneDefaults;
 	private phone = false;
 	private readonly relayout = this._register(new RunOnceScheduler(() => this.layoutService.layout(), 0));
+	// زرُّ الإشعار 48 [T401]: الصفُّ يكبر معه على الهاتف (‏PhoneNotificationRow في mihrabPhone.ts). وما يعود إليه إن لم تضعه
+	// الواجهةُ الحديثة قيمةُ المنبع مرقَّعًا بخطّ VSCodium (‏00-ui-custom-font: ‏FONT.sidebarSize42).
+	private readonly notificationRow = this._register(new PhoneNotificationRow(setNotificationRowHeight, onDidChangeNotificationRowHeight, () => FONT.sidebarSize42));
 
 	constructor(
 		@IWorkbenchLayoutService private readonly layoutService: IWorkbenchLayoutService,
@@ -90,6 +96,7 @@ export class MihrabPhoneMode extends Disposable implements IWorkbenchContributio
 		this.layoutService.mainContainer.classList.toggle(PHONE_CLASS, phone);
 		this.context.set(phone);
 		this.defaults.set(phone);
+		this.notificationRow.set(phone);
 		if (left) {
 			// ‏واللوحةُ إن بقيت مكبَّرةً (والهاتفُ يفتحها كذلك) أخفت المحرّرَ على الشاشة الواسعة، فتعود إلى حجمها: قِيس المحرّرُ مخفيًّا على 720×840 والطرفيّةُ مكانَه.
 			if (this.layoutService.isPanelMaximized()) {

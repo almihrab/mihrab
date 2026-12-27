@@ -17,6 +17,12 @@ export const PHONE_MAX_SHORT_SIDE = 640;
 /** ما تعرضه صفحةُ الإعدادات مصدرًا لهذه الافتراضات: يقرؤه المستخدم، فهو بالعربيّة لا اسمَ المفتاح. */
 export const PHONE_SOURCE = 'وضع الهاتف';
 
+/**
+ * صفُّ الإشعار على الهاتف [T401]: زرٌّ بارتفاع 48 (هدفُ اللمس في المواصفة) وهامشاه 4 و4 كما في المنبع. والمنبعُ 42 فيه زرٌّ
+ * بارتفاع 24 قيس على «تراجع»، والصفُّ ثابتٌ في القائمة الافتراضيّة فلا يكبر الزرُّ إلّا معه (‏setNotificationRowHeight).
+ */
+export const PHONE_NOTIFICATION_ROW_HEIGHT = 56;
+
 /** افتراضاتُ الهاتف. افتراضاتٌ لا إعدادات: ما يكتبه المستخدمُ يغلبها، ولا تُزامَن إلى الحاسوب. */
 export const PHONE_DEFAULTS: Readonly<Record<string, unknown>> = {
 	// قرارُ التصميم: 13 لا 15، ليتّسع السطرُ لحروفٍ أكثر على الشاشة الضيّقة. والطرفيّةُ بحجم المحرّر كما في سطح المكتب [VA-04].
@@ -44,6 +50,11 @@ export const PHONE_DEFAULTS: Readonly<Record<string, unknown>> = {
 	'workbench.editor.useModal': 'off',
 	'extensions.allowOpenInModalEditor': false,
 	'workbench.panel.opensMaximized': 'always',
+	// إدارةُ الملفّات [T401]: أزرارُ رأس القسم (ملف جديد، مجلد جديد) لا تظهر في المنبع إلّا بالتحويم، ولا تحويمَ على الهاتف،
+	// فعرضُها 0 أغلبَ الوقت (قِيس على 412×785). والإفلاتُ في المستكشف يُعطَّل: الضغطُ المطوّل يبدأ سحبًا في كروم أندرويد
+	// فيُنقل ملفٌّ بلا قصد، والنقلُ من القائمة.
+	'workbench.view.alwaysShowHeaderActions': true,
+	'explorer.enableDragAndDrop': false,
 	// التنقّلُ السفليّ (‏mihrabPhoneNav.ts) يحلّ محلّ شريط النشاط [T399]، وما لا وجهةَ له فيه في لوحة الأوامر.
 	'workbench.activityBar.location': 'hidden',
 };
@@ -338,4 +349,148 @@ export function wirePhoneBack<P extends string>(w: IPhoneBackWiring<P>): { dispo
 	];
 	update();
 	return { dispose: () => listeners.splice(0).forEach(l => l.dispose()) };
+}
+
+/**
+ * صفُّ الإشعار على الهاتف [T401]: ‏PHONE_NOTIFICATION_ROW_HEIGHT ما دام هاتفًا، ثمّ ما وضعه غيرُه. ويضعه في المنبع مساهمةُ
+ * الواجهة الحديثة (‏modernUI.contribution.ts: ‏34 أو 42 بإعدادها)، عند الإقلاع بعد وضع الهاتف وكلّما تغيّر إعدادُها؛ فيستمع
+ * منذ إنشائه ليحفظ ما وضعه غيرُه ولو قبل أن يصير هاتفًا، ويعيد صفَّ الهاتف بعد كلّ تغييرٍ منه، ويعود إليه عند مغادرة الهاتف
+ * (أو إلى ‏fallback إن لم يضع غيرُه شيئًا). ولا يكتب شيئًا ما لم يصر هاتفًا: الحاسوبُ واللوحيُّ صفُّهما لغيره.
+ */
+export class PhoneNotificationRow {
+	private readonly setHeight: (height: number) => void;
+	private readonly fallback: () => number;
+	private readonly listener: { dispose(): void };
+	private others: number | undefined;
+	private phone = false;
+	private ours = false;
+
+	constructor(setHeight: (height: number) => void, onDidChange: PhoneEvent<number>, fallback: () => number) {
+		this.setHeight = setHeight;
+		this.fallback = fallback;
+		this.listener = onDidChange(height => {
+			if (this.ours) {
+				return;
+			}
+			this.others = height;
+			if (this.phone) {
+				this.apply(PHONE_NOTIFICATION_ROW_HEIGHT);
+			}
+		});
+	}
+
+	set(phone: boolean): void {
+		if (phone === this.phone) {
+			return;
+		}
+		this.phone = phone;
+		this.apply(phone ? PHONE_NOTIFICATION_ROW_HEIGHT : this.others ?? this.fallback());
+	}
+
+	dispose(): void {
+		this.listener.dispose();
+	}
+
+	private apply(height: number): void {
+		this.ours = true;
+		try {
+			this.setHeight(height);
+		} finally {
+			this.ours = false;
+		}
+	}
+}
+
+/**
+ * أكبرُ ملفٍّ يعيده التراجعُ عن الحذف: المنبعُ يحفظ محتوى ما لا يزيد عليه قبل حذفه ليكتبه ثانيةً
+ * (‏MAX_UNDO_FILE_SIZE في fileActions.ts، ‏`size > maxSize` في bulkFileEdits.ts). ويطابق L0 بين الرقمين.
+ */
+export const DELETE_UNDO_MAX_SIZE = 5000000;
+
+/** ما يُستعمل من خدمات المنبع لإشعار التراجع بعد الحذف [T401]؛ و‏R عنوانُ الملفّ (‏URI)، فلا استيرادَ هنا. */
+export interface IPhoneDeleteUndoWiring<R> {
+	readonly files: {
+		addFileOperationParticipant(participant: {
+			participate(files: readonly { readonly target: R }[], operation: number, undoInfo: { readonly isUndoing?: boolean } | undefined): Promise<void>;
+		}): { dispose(): void };
+		readonly onDidRunWorkingCopyFileOperation: PhoneEvent<{ readonly operation: number; readonly files: readonly { readonly target: R }[] }>;
+	};
+	/** ‏FileOperation.DELETE في المنبع. */
+	readonly deleteOperation: number;
+	stat(resource: R): Promise<{ readonly isDirectory: boolean; readonly size?: number } | undefined>;
+	name(resource: R): string;
+	notify(message: string, action: { readonly label: string; run(): void }): { close(): void };
+	/** آخرُ عنصرٍ في مكدّس التراجع لهذه الملفّات كلِّها عمليّةٌ واحدةٌ للمستكشف؟ */
+	fromExplorer(resources: readonly R[]): boolean;
+	undo(): unknown;
+	/** بعد المهمّة الجارية: يدفع المنبعُ عنصرَ التراجع بعد أن ينتهي الحذف، أي بعد الحدث. */
+	defer(run: () => void): void;
+	isPhone(): boolean;
+}
+
+/** نصُّ الإشعار: الأسماءُ ثلاثةٌ على الأكثر، وما زاد «…»، فلا يطول الإشعارُ على شاشةٍ ضيّقة. */
+export function deletedMessage(names: readonly string[]): string {
+	const shown = names.slice(0, 3).join('، ') + (names.length > 3 ? '…' : '');
+	return names.length === 1 ? `حُذف ${shown}` : `حُذفت: ${shown}`;
+}
+
+/**
+ * إشعارٌ فيه «تراجع» بعد حذف ملفّاتٍ من المستكشف على الهاتف [T401]: الحوارُ يقول «يمكنك استعادة هذا الملف باستخدام أمر
+ * التراجع»، والتراجعُ على الهاتف في لوحة الأوامر وحدها فلا يكاد يُوجد. ولا يُعرض إلّا لما يعيده التراجعُ فعلًا: ملفّاتٌ لا
+ * مجلّد بينها، وكلٌّ منها حتى ‏DELETE_UNDO_MAX_SIZE. فالمنبعُ يدفع عمليّةَ تراجعٍ للحذف دائمًا، ولا يعيد بها ملفًّا أكبر،
+ * ويعيد المجلّدَ فارغًا بلا ما فيه (‏bulkFileEdits.ts). ويُفحص ذلك قبل الحذف (المشارك) والملفّاتُ ما زالت موجودة، والحدثُ بعده
+ * لهذه الملفّات نفسِها لا لعمليّةٍ أخرى جاءت بينهما.
+ *
+ * والتراجعُ بمصدر المستكشف كما يتراجع المستكشفُ نفسُه، لا بعنوان الملفّ: فالتراجعُ بالعنوان من مصدرٍ غير مصدر العمليّة يسأل
+ * «هل تريد التراجع عن …؟» بعد لمس «تراجع» (قيس). والمصدرُ يتراجع عن آخر عمليّةٍ للمستكشف، فلا يُعرض الإشعارُ إلّا إن كان
+ * الحذفُ نفسُه تلك العمليّة: حذفٌ من إضافةٍ أو من المحادثة يمرّ بالمشارك أيضًا، و«تراجع» عنه يعيد عمليّةً قديمةً للمستكشف.
+ * ويُسأل عن ذلك بعد المهمّة (المنبعُ يدفع العنصرَ بعد الحدث)، وثانيةً عند اللمس.
+ * ويُغلق الإشعارُ مع أيّ عمليّةٍ تالية على الملفّات (ومنها التراجعُ نفسُه، وهو إنشاء)، فلا يبقى «تراجع» عن حذفٍ قديم.
+ * ومن عطّل المشاركين (‏files.participants.timeout صفرًا) لا يرى الإشعار.
+ */
+export function wirePhoneDeleteUndo<R>(w: IPhoneDeleteUndoWiring<R>): { dispose(): void } {
+	let eligible: readonly { readonly target: R }[] | undefined;
+	let shown: { close(): void } | undefined;
+	let latest = 0; // يزيد مع كلّ عمليّة: إشعارٌ مؤجَّلٌ لعمليّةٍ جاءت بعدها أخرى لا يُعرض
+	const close = () => {
+		shown?.close();
+		shown = undefined;
+	};
+	const participant = w.files.addFileOperationParticipant({
+		participate: async (files, operation, undoInfo) => {
+			eligible = undefined;
+			if (operation !== w.deleteOperation || undoInfo?.isUndoing || !files.length || !w.isPhone()) {
+				return;
+			}
+			const stats = await Promise.all(files.map(f => w.stat(f.target).catch(() => undefined)));
+			if (stats.every(s => s && !s.isDirectory && (s.size ?? 0) <= DELETE_UNDO_MAX_SIZE)) {
+				eligible = files;
+			}
+		},
+	});
+	const ran = w.files.onDidRunWorkingCopyFileOperation(e => {
+		close();
+		const ours = eligible === e.files;
+		eligible = undefined;
+		const now = ++latest;
+		if (e.operation !== w.deleteOperation || !ours) {
+			return;
+		}
+		const deleted = e.files.map(f => f.target);
+		w.defer(() => {
+			if (now !== latest || !w.fromExplorer(deleted)) {
+				return;
+			}
+			shown = w.notify(deletedMessage(deleted.map(r => w.name(r))), {
+				label: 'تراجع',
+				run: () => {
+					close();
+					if (w.fromExplorer(deleted)) {
+						w.undo();
+					}
+				},
+			});
+		});
+	});
+	return { dispose: () => { latest++; participant.dispose(); ran.dispose(); close(); } };
 }

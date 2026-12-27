@@ -16,7 +16,7 @@
 
 ## ما يمسّه
 
-ينسخ ‏`mihrabPhone.ts` (القرار والافتراضات) و`mihrabPhoneMode.ts` (الوصل) من ‏patches/core إلى
+ينسخ ‏`mihrabPhone.ts` (القرار والافتراضات) و`mihrabPhoneMode.ts` (الوصل) وورقتَه ‏`mihrabPhone.css` [T401] من ‏patches/core إلى
 ‏`src/vs/workbench/browser`، ومعهما ‏`mihrabShell.ts` و`mihrabPhoneShell.ts` [T394] (لوحةُ المفاتيح، وما بين الصفحة
 وتطبيق أندرويد) يستوردهما هو، ويستورد الثاني في ‏`src/vs/workbench/workbench.web.main.ts` وحدَه: فتأخذه
 نسخةُ المتصفّح وخادمُ محراب، ولا تأخذه نسخةُ سطح المكتب ولا نافذةُ الوكلاء.
@@ -36,6 +36,8 @@
 
 وينسخ شريطَ التحديد [T398] (‏`mihrabSelection.ts` و`mihrabSelectionStrip.ts` وورقتَه)، وزرَّ التشغيل وناتجَه [T365] إلى
 ‏`src/vs/workbench/contrib/mihrabRun/browser` (‏`mihrabRun.ts` و`mihrabRunner.ts` و`mihrabRunView.ts` وورقتَه)، في نسخة المتصفّح وحدَها.
+وينسخ ملفّاتِ الهاتف [T401] (‏`mihrabPhoneFiles.ts`: «تراجع» بعد الحذف) إلى ‏`src/vs/workbench/contrib/mihrabPhoneFiles/browser`، ويستوردها
+مدخلُ المتصفّح وحدَه.
 
 idempotent عبر الوسم mihrab-phone-mode، وعبر النصّ المضاف نفسِه فيما عداه. كتابة ذرّيّة، وسلامةُ CRLF.
 الاستعمال: python patch_phone_mode.py <جذر مصدر vscode>
@@ -58,6 +60,7 @@ MARK = "mihrab-phone-mode"
 NEW_FILES = [
     ("mihrabPhone.ts", "src/vs/workbench/browser/mihrabPhone.ts"),
     ("mihrabPhoneMode.ts", "src/vs/workbench/browser/mihrabPhoneMode.ts"),
+    ("mihrabPhone.css", "src/vs/workbench/browser/media/mihrabPhone.css"),
     ("mihrabShell.ts", "src/vs/workbench/browser/mihrabShell.ts"),
     ("mihrabPhoneShell.ts", "src/vs/workbench/browser/mihrabPhoneShell.ts"),
     ("mihrabPhoneBar.ts", "src/vs/workbench/browser/mihrabPhoneBar.ts"),
@@ -78,6 +81,7 @@ NEW_FILES = [
     ("mihrabRunner.ts", "src/vs/workbench/contrib/mihrabRun/browser/mihrabRunner.ts"),
     ("mihrabRunView.ts", "src/vs/workbench/contrib/mihrabRun/browser/mihrabRunView.ts"),
     ("mihrabRunView.css", "src/vs/workbench/contrib/mihrabRun/browser/media/mihrabRunView.css"),
+    ("mihrabPhoneFiles.ts", "src/vs/workbench/contrib/mihrabPhoneFiles/browser/mihrabPhoneFiles.ts"),
 ]
 
 _ANCHOR = "//#region --- workbench contributions\n"
@@ -100,7 +104,7 @@ FILES = [
         [
             (
                 _ANCHOR,
-                _ANCHOR + "\n// " + MARK + ": وضعُ الهاتف — في المتصفّح وحدَه\nimport './browser/mihrabPhoneMode.js';\nimport './browser/mihrabKeyRow.js';\nimport './browser/mihrabPhoneNav.js';\nimport './browser/mihrabHoverSheet.js';\nimport './browser/mihrabSelectionStrip.js';\nimport './contrib/mihrabRun/browser/mihrabRunView.js';\n",
+                _ANCHOR + "\n// " + MARK + ": وضعُ الهاتف — في المتصفّح وحدَه\nimport './browser/mihrabPhoneMode.js';\nimport './browser/mihrabKeyRow.js';\nimport './browser/mihrabPhoneNav.js';\nimport './browser/mihrabHoverSheet.js';\nimport './browser/mihrabSelectionStrip.js';\nimport './contrib/mihrabRun/browser/mihrabRunView.js';\nimport './contrib/mihrabPhoneFiles/browser/mihrabPhoneFiles.js';\n",
                 1,
             ),
         ],

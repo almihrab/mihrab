@@ -190,6 +190,36 @@
     "why": "[T400] الرتبتان مقلوبتان: الشريطُ فوق اللوحة خلافَ BackRank."
   },
   {
+    "id": "t401-row-no-listen",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneMode_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneMode_ts",
+    "file": "patches/core/mihrabPhoneMode.ts",
+    "old": "onDidChangeNotificationRowHeight, () =>",
+    "new": "() => ({ dispose() { } }), () =>",
+    "expect": "صفُّ الإشعار لا يُوصَل",
+    "why": "[T401] الصفُّ لا يسمع الواجهةَ الحديثة: تعيده 34 بعد وضع الهاتف فيُقصّ «تراجع»."
+  },
+  {
+    "id": "t401-row-not-set",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneMode_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneMode_ts",
+    "file": "patches/core/mihrabPhoneMode.ts",
+    "old": "this.notificationRow.set(phone);",
+    "new": "",
+    "expect": "صفُّ الإشعار يُضبط",
+    "why": "[T401] القياسُ لا يبلغ الصفّ: يبقى 34 أو 42 على الهاتف."
+  },
+  {
+    "id": "t401-sheet-import",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneMode_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneMode_ts",
+    "file": "patches/core/mihrabPhoneMode.ts",
+    "old": "import './media/mihrabPhone.css';\n",
+    "new": "",
+    "expect": "ورقةُ الهاتف لا تُستورد",
+    "why": "[T401] الورقةُ لا تُحمَّل: القوائمُ 24 بالاختصارات."
+  },
+  {
     "id": "t689-defaults-in-contribution",
     "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneMode_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneMode_ts",

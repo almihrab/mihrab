@@ -40,5 +40,8 @@ def _menu_tokens_output():
                                    "\topacity: 0.7;"]), f"حُذف {dels}"
     assert sorted(code) == sorted(["\theight: var(--mihrab-menu-item-height, 24px);", "\theight: var(--mihrab-menu-item-height, 24px);",
                                    "\t\t\tbackdrop-filter: blur(var(--mihrab-menu-blur, 12px));",
-                                   "\topacity: var(--mihrab-menu-keybinding-opacity, 0.7);"]), f"أُضيف {code}"
+                                   "\topacity: var(--mihrab-menu-keybinding-opacity, 0.7);",
+                                   # ‏وقاعدةُ ظهور الاختصار وحده [T401]، بقيمة المنبع افتراضًا.
+                                   ".monaco-menu .monaco-action-bar.vertical .keybinding {",
+                                   "\tdisplay: var(--mihrab-menu-keybinding-display, inline-block);", "}", ""]), f"أُضيف {code}"
     assert all(a.isascii() for a in adds), "سطرٌ مُضافٌ غيرُ ASCII"

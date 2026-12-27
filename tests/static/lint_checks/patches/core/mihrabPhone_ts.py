@@ -22,10 +22,12 @@ _EDITOR_OPTIONS = _SNAP + "src/vs/editor/common/config/editorOptions.ts"
 # ملفّاتُ التسجيل في اللقطة لما ليس خيارًا في editorOptions.ts، ومعها ما تُعرَّف فيه ثوابتُ أسمائها.
 _WORKBENCH = _SNAP + "src/vs/workbench/browser/workbench.contribution.ts"
 _EXTENSIONS = _SNAP + "src/vs/workbench/contrib/extensions/browser/extensions.contribution.ts"
+_FILES = _SNAP + "src/vs/workbench/contrib/files/browser/files.contribution.ts"
 _REGISTRIES = (
     _WORKBENCH,
     _SNAP + "src/vs/workbench/contrib/terminal/common/terminalConfiguration.ts",
     _EXTENSIONS,
+    _FILES,
 )
 _CONSTANTS = (
     _SNAP + "src/vs/workbench/services/layout/browser/layoutService.ts",
@@ -237,7 +239,12 @@ _ONE_SCREEN = {
 _NAV_REPLACES = {
     "workbench.activityBar.location": _WORKBENCH,
 }
-_CHECKED = {**_ONE_SCREEN, **_NAV_REPLACES}
+# ‏وإدارةُ الملفّات [T401]: أزرارُ الرأس ظاهرةٌ بلا تحويم، والإفلاتُ في المستكشف معطَّل.
+_FILES_T401 = {
+    "workbench.view.alwaysShowHeaderActions": _WORKBENCH,
+    "explorer.enableDragAndDrop": _FILES,
+}
+_CHECKED = {**_ONE_SCREEN, **_NAV_REPLACES, **_FILES_T401}
 
 
 def value(text):
@@ -290,11 +297,14 @@ def _phone_values_table():
            "\t'workbench.editor.useModal': 'off' as const,\n"
            "\t'extensions.allowOpenInModalEditor': false, 'x.y': 1,\n"
            "\t'workbench.panel.opensMaximized': 'always',\n"
-           "\t'workbench.activityBar.location': 'hidden'\n"
+           "\t'workbench.activityBar.location': 'hidden',\n"
+           "\t'workbench.view.alwaysShowHeaderActions': true,\n"
+           "\t'explorer.enableDragAndDrop': false\n"
            "};\n")
     got = dict((k, value(v)) for k, v in phone_entries(src))
     expected = {"editor.fontFamily": "Kawkab Mono, monospace", "workbench.editor.useModal": "off",
                 "extensions.allowOpenInModalEditor": False, "x.y": 1, "workbench.panel.opensMaximized": "always",
-                "workbench.activityBar.location": "hidden"}
+                "workbench.activityBar.location": "hidden", "workbench.view.alwaysShowHeaderActions": True,
+                "explorer.enableDragAndDrop": False}
     assert got == expected, f"قراءةُ PHONE_DEFAULTS تخالف المتوقَّع: {got}"
     assert _values(src) == {k: expected[k] for k in _CHECKED}, f"قيمُ الشاشة الواحدة: {_values(src)}"

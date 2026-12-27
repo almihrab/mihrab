@@ -1,0 +1,92 @@
+[
+  {
+    "id": "t401-wire-defer",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneFiles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneFiles_ts",
+    "file": "patches/core/mihrabPhoneFiles.ts",
+    "old": "defer: run => mainWindow.setTimeout(run, 0),",
+    "new": "defer: run => run(),",
+    "expect": "وصلُ إشعار التراجع",
+    "why": "[T401] يُسأل عن عنصر المستكشف قبل أن يُدفع، فلا إشعارَ أبدًا."
+  },
+  {
+    "id": "t401-wire-explorer-code",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneFiles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneFiles_ts",
+    "file": "patches/core/mihrabPhoneFiles.ts",
+    "old": "return last?.code === EXPLORER_UNDO_CODE &&",
+    "new": "return last !== null &&",
+    "expect": "وصلُ إشعار التراجع",
+    "why": "[T401] «تراجع» بعد حذفٍ من إضافة."
+  },
+  {
+    "id": "t401-wire-register",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneFiles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneFiles_ts",
+    "file": "patches/core/mihrabPhoneFiles.ts",
+    "old": "registerWorkbenchContribution2(MihrabPhoneFiles.ID, MihrabPhoneFiles, WorkbenchPhase.AfterRestored);",
+    "new": "",
+    "expect": "ملفّاتُ الهاتف لا تُسجَّل",
+    "why": "[T401] لا إشعارَ بعد الحذف أبدًا."
+  },
+  {
+    "id": "t401-wire-undo-op",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneFiles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneFiles_ts",
+    "file": "patches/core/mihrabPhoneFiles.ts",
+    "old": "deleteOperation: FileOperation.DELETE,",
+    "new": "deleteOperation: FileOperation.MOVE,",
+    "expect": "وصلُ إشعار التراجع",
+    "why": "[T401] الإشعارُ بعد النقل لا بعد الحذف."
+  },
+  {
+    "id": "t401-wire-undo-source",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneFiles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneFiles_ts",
+    "file": "patches/core/mihrabPhoneFiles.ts",
+    "old": "undo: () => undoRedoService.undo(UNDO_REDO_SOURCE),",
+    "new": "undo: () => undoRedoService.redo(UNDO_REDO_SOURCE),",
+    "expect": "وصلُ إشعار التراجع",
+    "why": "[T401] «تراجع» يعيد ما تُرُوجع عنه لا الحذف."
+  },
+  {
+    "id": "t401-upstream-code",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneFiles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneFiles_ts",
+    "file": "tests/apply/snapshot/src/vs/workbench/contrib/files/browser/explorerService.ts",
+    "old": "code: 'undoredo.explorerOperation',",
+    "new": "code: 'undoredo.other',",
+    "expect": "المستكشفُ في المنبع لم يعد يضع ما يُنتظر",
+    "why": "[T401] رمزٌ آخر للمستكشف: لا يُعرض «تراجع» أبدًا."
+  },
+  {
+    "id": "t401-upstream-undo-source",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneFiles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneFiles_ts",
+    "file": "tests/apply/snapshot/src/vs/workbench/contrib/files/browser/explorerService.ts",
+    "old": "undoRedoSource: UNDO_REDO_SOURCE,",
+    "new": "undoRedoSource: undefined,",
+    "expect": "المستكشفُ في المنبع لم يعد يضع ما يُنتظر",
+    "why": "[T401] منبعٌ لا يضع المصدر: «تراجع» لا يجد ما يعيده."
+  },
+  {
+    "id": "t401-upstream-delete-path",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneFiles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneFiles_ts",
+    "file": "tests/apply/snapshot/src/vs/workbench/contrib/files/browser/fileActions.ts",
+    "old": "skipTrashBin: !useTrash, maxSize: MAX_UNDO_FILE_SIZE }));",
+    "new": "skipTrashBin: !useTrash }));",
+    "expect": "حذفُ المستكشف في المنبع لم يعد",
+    "why": "[T401] حذفٌ لا يحفظ المحتوى قبله: «تراجع» لا يعيد شيئًا."
+  },
+  {
+    "id": "t401-upstream-max",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneFiles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneFiles_ts",
+    "file": "tests/apply/snapshot/src/vs/workbench/contrib/files/browser/fileActions.ts",
+    "old": "const MAX_UNDO_FILE_SIZE = 5000000;",
+    "new": "const MAX_UNDO_FILE_SIZE = 5242880;",
+    "expect": "حدُّ «تراجع»",
+    "why": "[T401] منبعٌ بحدٍّ آخر: «تراجع» لملفٍّ لا يعود."
+  }
+]

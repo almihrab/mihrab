@@ -75,3 +75,17 @@ def _phone_back_wiring():
                             "فيخرج الرجوعُ من التطبيق والشريطُ مفتوح، أو يغلقه على شاشةٍ واسعة [T400]")
     assert flat.index("onDidLayoutMainContainer(() => this.set(isPhone(") < flat.index("wirePhoneBack<"), (
         "الرجوعُ يسأل أهاتفٌ هو قبل أن يُقاس، فيأخذ جوابَ التخطيط السابق: يبقى يغلق الشريطَ على شاشةٍ صارت واسعة [T400]")
+
+
+
+@check("وضعُ الهاتف: يستورد ورقتَه، ويُسلم صفَّ الإشعار إلى ‏PhoneNotificationRow بخدمة المنبع وحدَه، مع كلّ قياس [T401]",
+       subject="patches/core/mihrabPhoneMode.ts", reads=[])
+def _phone_sheet_and_notification_row():
+    # سلوكُ ‏PhoneNotificationRow يشغّله phone_mode.test.mjs؛ وهنا ما يعطيه إيّاه الوصل.
+    flat = re.sub(r"\s+", " ", re.sub(r"//.*", "", re.sub(r"/\*.*?\*/", "", _read(os.path.join(ROOT, "patches", "core", "mihrabPhoneMode.ts")), flags=re.S)))
+    assert "import './media/mihrabPhone.css';" in flat, "ورقةُ الهاتف لا تُستورد: بنودُ القوائم 24 بالاختصارات وزرُّ «تراجع» 24 [T401]"
+    assert ("private readonly notificationRow = this._register(new PhoneNotificationRow(setNotificationRowHeight, "
+            "onDidChangeNotificationRowHeight, () => FONT.sidebarSize42));") in flat, (
+        "صفُّ الإشعار لا يُوصَل بضابط المنبع وحدثه: تعيده الواجهةُ الحديثة 34 فيُقصّ «تراجع»، أو لا يعود إليها بعد الهاتف [T401]")
+    assert "this.notificationRow.set(phone);" in flat and flat.count("setNotificationRowHeight") == 2, (
+        "صفُّ الإشعار يُضبط في غير ‏PhoneNotificationRow، أو لا يتبع القياس [T401]")

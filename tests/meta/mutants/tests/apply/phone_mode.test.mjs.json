@@ -1,5 +1,75 @@
 [
   {
+    "id": "t401-var-unread",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "build/patch_menu_tokens.py",
+    "old": "KB_DISPLAY = \"var(--mihrab-menu-keybinding-display, inline-block)\"",
+    "new": "KB_DISPLAY = \"var(--mihrab-menu-kb-display, inline-block)\"",
+    "expect": "متغيّراتُ ورقة الهاتف",
+    "why": "[T401] الورقةُ تخفي باسمٍ لا يقرؤه أحد فتبقى الاختصارات."
+  },
+  {
+    "id": "t401-css-close-off-line",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.css",
+    "old": "\tmargin: -13px 0;\n",
+    "new": "",
+    "expect": "ورقةُ الهاتف",
+    "why": "[T401] زرُّ الإغلاق يمدّ صفَّ الرسالة فينزل عنها."
+  },
+  {
+    "id": "t401-css-desktop",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.css",
+    "old": "\n.monaco-workbench.mihrab-phone {",
+    "new": "\n.monaco-workbench {",
+    "expect": "ورقةُ الهاتف",
+    "why": "[T401] بنودُ قوائم الحاسوب 48 بلا اختصارات."
+  },
+  {
+    "id": "t401-css-glass-wins",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.css",
+    "old": "--mihrab-glass-menu-item-height: 48px !important;",
+    "new": "--mihrab-glass-menu-item-height: 48px;",
+    "expect": "ورقةُ الهاتف",
+    "why": "[T401] بلا !important تغلب قيمةُ الزجاج (من 24 إلى 30 بارتفاع النافذة) بمحدِّدها الأقوى، فلا يصير البندُ 48."
+  },
+  {
+    "id": "t401-css-item-24",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.css",
+    "old": "\t--mihrab-menu-item-height: 48px;",
+    "new": "\t--mihrab-menu-item-height: 24px;",
+    "expect": "ورقةُ الهاتف",
+    "why": "[T401] بنودُ القوائم 24 أقصرُ من إصبع."
+  },
+  {
+    "id": "t401-css-keybindings",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.css",
+    "old": "--mihrab-menu-keybinding-display: none;",
+    "new": "--mihrab-menu-keybinding-display: inline-block;",
+    "expect": "ورقةُ الهاتف",
+    "why": "[T401] اختصاراتُ لوحة المفاتيح نصفُ عرض البند على الهاتف."
+  },
+  {
+    "id": "t401-css-undo-24",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.css",
+    "old": "\theight: 48px;\n\tline-height: 48px;",
+    "new": "\theight: 24px;\n\tline-height: 24px;",
+    "expect": "ورقةُ الهاتف",
+    "why": "[T401] «تراجع» أقصرُ من إصبع."
+  },
+  {
     "id": "t362-glyph-margin",
     "guardFile": "tests/apply/phone_mode.test.mjs",
     "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
@@ -488,5 +558,235 @@
     "new": "\tconst panel = w.back.add(w.ranks.panel, () => w.layout.setPartHidden(true, w.parts.sidebar));\n",
     "expect": "الرجوعُ يغلق اللوحة",
     "why": "[T400] الرجوعُ واللوحةُ ظاهرةٌ يغلق غيرَها، فتبقى."
+  },
+  {
+    "id": "t401-drag-on",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "'explorer.enableDragAndDrop': false,",
+    "new": "'explorer.enableDragAndDrop': true,",
+    "expect": "الافتراضاتُ المعتمدة وحدَها",
+    "why": "[T401] الضغطُ المطوّل يسحب ملفًّا فيُنقل بلا قصد."
+  },
+  {
+    "id": "t401-header-actions-hover",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "'workbench.view.alwaysShowHeaderActions': true,",
+    "new": "'workbench.view.alwaysShowHeaderActions': false,",
+    "expect": "الافتراضاتُ المعتمدة وحدَها",
+    "why": "[T401] زرّا «ملف جديد» و«مجلد جديد» لا يظهران بلا تحويم."
+  },
+  {
+    "id": "t401-row-dispose",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "\t\tthis.listener.dispose();\n",
+    "new": "",
+    "expect": "المستمعُ يبقى بعد التخلّص",
+    "why": "[T401] مستمعُ الصفّ يبقى بعد التخلّص من وضع الهاتف."
+  },
+  {
+    "id": "t401-row-fixed-leave",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "this.others ?? this.fallback()",
+    "new": "this.fallback()",
+    "expect": "مغادرةُ الهاتف لا تعيد ما وضعته",
+    "why": "[T401] مغادرةُ الهاتف تضع 42 ولو كانت الواجهةُ الحديثة على 34."
+  },
+  {
+    "id": "t401-row-no-reapply",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "this.others = height;\n\t\t\tif (this.phone) {",
+    "new": "this.others = height;\n\t\t\tif (false) {",
+    "expect": "الواجهةُ الحديثة تعيد الصفَّ 34",
+    "why": "[T401] الواجهةُ الحديثة تضع الصفَّ بعد وضع الهاتف فيُقصّ «تراجع»."
+  },
+  {
+    "id": "t401-row-ours",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "if (this.ours) {\n\t\t\t\treturn;\n\t\t\t}\n",
+    "new": "",
+    "expect": "مغادرةُ الهاتف لا تعيد ما وضعته",
+    "why": "[T401] يحفظ صفَّه هو (56) قيمةً لغيره فيبقى 56 بعد الهاتف."
+  },
+  {
+    "id": "t401-row-repeat",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "if (phone === this.phone) {\n\t\t\treturn;\n\t\t}\n\t\tthis.phone = phone;",
+    "new": "this.phone = phone;",
+    "expect": "لوحيٌّ لم يكن هاتفًا يُكتب صفُّه",
+    "why": "[T401] غيرُ الهاتف يُكتب صفُّه 42 فيمحو ما وضعته الواجهةُ الحديثة."
+  },
+  {
+    "id": "t401-row-too-short",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "export const PHONE_NOTIFICATION_ROW_HEIGHT = 56;",
+    "new": "export const PHONE_NOTIFICATION_ROW_HEIGHT = 48;",
+    "expect": "ورقةُ الهاتف",
+    "why": "[T401] صفٌّ لا يسع الزرَّ وهامشيه فيُقصّ."
+  },
+  {
+    "id": "t401-undo-big",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "(s.size ?? 0) <= DELETE_UNDO_MAX_SIZE",
+    "new": "true",
+    "expect": "لا «تراجع» لما لا يعيده التراجع",
+    "why": "[T401] «تراجع» بعد حذف ملفٍّ أكبر من 5 ميغابايت، ولا يعود."
+  },
+  {
+    "id": "t401-undo-desktop",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": " || !files.length || !w.isPhone()",
+    "new": " || !files.length",
+    "expect": "لا إشعار على غير الهاتف",
+    "why": "[T401] إشعارُ «تراجع» على متصفّح الحاسوب."
+  },
+  {
+    "id": "t401-undo-dispose",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "ran.dispose(); close(); } };",
+    "new": "ran.dispose(); } };",
+    "expect": "التخلّصُ يُسقط المشاركَ والمستمعَ",
+    "why": "[T401] الإشعارُ يبقى بعد التخلّص."
+  },
+  {
+    "id": "t401-undo-dispose-pending",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "dispose: () => { latest++; ",
+    "new": "dispose: () => { ",
+    "expect": "التخلّصُ يُسقط المشاركَ والمستمعَ",
+    "why": "[T401] إشعارٌ مؤجَّلٌ يُعرض بعد التخلّص."
+  },
+  {
+    "id": "t401-undo-edge",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "(s.size ?? 0) <= DELETE_UNDO_MAX_SIZE",
+    "new": "(s.size ?? 0) < DELETE_UNDO_MAX_SIZE",
+    "expect": "لا «تراجع» لما لا يعيده التراجع",
+    "why": "[T401] ملفٌّ بالحدّ تمامًا يعيده التراجع، ولا يُعرض له «تراجع»."
+  },
+  {
+    "id": "t401-undo-empty",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": " || !files.length",
+    "new": "",
+    "expect": "لا إشعار على غير الهاتف",
+    "why": "[T401] إشعارٌ نصُّه «حُذفت: » بلا اسم."
+  },
+  {
+    "id": "t401-undo-explorer",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "now !== latest || !w.fromExplorer(deleted)",
+    "new": "now !== latest",
+    "expect": "حذفٌ من غير المستكشف",
+    "why": "[T401] «تراجع» بعد حذفٍ من إضافة يعيد عمليّةً قديمةً للمستكشف."
+  },
+  {
+    "id": "t401-undo-folder",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "s && !s.isDirectory && ",
+    "new": "s && ",
+    "expect": "لا «تراجع» لما لا يعيده التراجع",
+    "why": "[T401] مجلّدٌ يُعرض له «تراجع» والمنبعُ يعيده فارغًا بلا ما فيه."
+  },
+  {
+    "id": "t401-undo-message-cap",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "names.slice(0, 3)",
+    "new": "names.slice(0, 4)",
+    "expect": "نصُّ الإشعار",
+    "why": "[T401] أربعةُ أسماءٍ في إشعارٍ على شاشةٍ ضيّقة."
+  },
+  {
+    "id": "t401-undo-missing",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "w.undo();",
+    "new": "",
+    "expect": "حذفُ ملفٍّ على الهاتف",
+    "why": "[T401] «تراجع» يُغلق الإشعارَ ولا يعيد الملفّ."
+  },
+  {
+    "id": "t401-undo-raced",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "if (now !== latest || ",
+    "new": "if (",
+    "expect": "الإشعارُ لحذف هذه الملفّات نفسِها",
+    "why": "[T401] إشعارٌ عن حذفٍ جاءت بعده عمليّةٌ قبل أن يُعرض."
+  },
+  {
+    "id": "t401-undo-same-files",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "const ours = eligible === e.files;",
+    "new": "const ours = eligible !== undefined;",
+    "expect": "الإشعارُ لحذف هذه الملفّات نفسِها",
+    "why": "[T401] حذفٌ آخر يأخذ أهليّةَ هذا الحذف."
+  },
+  {
+    "id": "t401-undo-stale",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "close();\n\t\tconst ours",
+    "new": "const ours",
+    "expect": "عمليّةٌ تالية تُغلق الإشعار",
+    "why": "[T401] يبقى «تراجع» عن حذفٍ قديمٍ بعد عمليّةٍ أخرى."
+  },
+  {
+    "id": "t401-undo-tap-explorer",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "if (w.fromExplorer(deleted)) {\n\t\t\t\t\t\tw.undo();\n\t\t\t\t\t}",
+    "new": "w.undo();",
+    "expect": "حذفٌ من غير المستكشف",
+    "why": "[T401] اللمسُ يتراجع عن عمليّةٍ للمستكشف جاءت بعد الحذف."
+  },
+  {
+    "id": "t401-undo-while-undoing",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "operation !== w.deleteOperation || undoInfo?.isUndoing ||",
+    "new": "operation !== w.deleteOperation ||",
+    "expect": "لا إشعار على غير الهاتف",
+    "why": "[T401] التراجعُ عن إنشاءٍ حذفٌ يُعرض له «تراجع» بلا نهاية."
   }
 ]

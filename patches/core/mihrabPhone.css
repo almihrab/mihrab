@@ -1,0 +1,32 @@
+/* وضعُ الهاتف: ما يعمّ المنضدةَ ولا يخصّ مكوّنًا [T401]. يستورده mihrabPhoneMode.ts، فلا يبلغ نسخةَ سطح المكتب.
+   وكلُّه تحت صنف الهاتف: متصفّحُ الحاسوب يستورده ولا يصيبه منه شيء. */
+
+/* القوائمُ المنسدلة (قائمةُ المستكشف والمحرّر وشريطُ القوائم): بنودُها 48 لا 24، وبلا اختصارات لوحة المفاتيح، فالاختصارُ
+   على الهاتف لا يُضغط ويأخذ نصفَ عرض البند. القائمةُ داخل shadow DOM فلا تبلغها قاعدةٌ من هنا، والمتغيّراتُ تعبر الظلَّ بالوراثة:
+   فتوضع على المنضدة، وتقرؤها ورقةُ القائمة (‏build/patch_menu_tokens.py). وورقةُ الزجاج تضع الارتفاعَ على مضيف القائمة من
+   متغيّرها هي (‏--mihrab-glass-menu-item-height)، وقيمتُها (من 24 إلى 30 بارتفاع النافذة) على المنضدة نفسِها بمحدِّدٍ أقوى،
+   فيُرفع متغيّرُها هنا بـ!important. وقائمةٌ أطولُ من الشاشة تُمرَّر (قيست قائمةُ المجلّد: 14 بندًا في 377 بالعرض). */
+.monaco-workbench.mihrab-phone {
+	--mihrab-menu-item-height: 48px;
+	--mihrab-glass-menu-item-height: 48px !important;
+	--mihrab-menu-keybinding-display: none;
+}
+
+/* زرّا الإشعار («تراجع» بعد الحذف وغيرُه، والإغلاق): هدفُ لمسٍ 48 لا 24 و22. وصفُّ «تراجع» يكبر معه إلى
+   ‏PHONE_NOTIFICATION_ROW_HEIGHT (‏PhoneNotificationRow في mihrabPhone.ts)، فلا يُقصّ الزرُّ ولا يغطّي ما تحته. */
+.monaco-workbench.mihrab-phone .notifications-list-container .notification-list-item .notification-list-item-buttons-container .monaco-button {
+	height: 48px;
+	line-height: 48px;
+	padding: 0 16px;
+	box-sizing: border-box;
+}
+
+/* والإغلاقُ 48 في صفٍّ ارتفاعُه 22 كما في المنبع: يمتدّ هدفُه فوقه وتحته (‏-13 = ‏(22 - 48) / 2)، فيبقى على سطر الرسالة. */
+.monaco-workbench.mihrab-phone .notifications-list-container .notification-list-item .notification-list-item-toolbar-container .action-label {
+	width: 48px;
+	height: 48px;
+	margin: -13px 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}

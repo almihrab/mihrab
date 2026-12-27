@@ -2,14 +2,14 @@
 // يشغّل patches/core/mihrabPhone.ts نفسَه (بلا استيراد، فلا يلزمه بناء):
 //   node --experimental-strip-types tests/apply/phone_mode.test.mjs
 import assert from 'node:assert/strict';
-import { statSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = (() => { for (let d = HERE; ; d = dirname(d)) { if (statSync(join(d, 'upstream.json'), { throwIfNoEntry: false })?.isFile()) return d; if (d === dirname(d)) throw new Error(`upstream.json غير موجود فوق ${HERE}`); } })();
-const { isPhone, PHONE_CLASS, PHONE_CONTEXT, PHONE_DEFAULTS, PHONE_SOURCE, PhoneDefaults, PhonePanels, wirePhoneBack, wirePhonePanels } = await import(pathToFileURL(join(ROOT, 'patches', 'core', 'mihrabPhone.ts')).href);
+const { isPhone, PHONE_CLASS, PHONE_CONTEXT, PHONE_DEFAULTS, PHONE_SOURCE, PhoneDefaults, PhonePanels, wirePhoneBack, wirePhonePanels, wirePhoneDeleteUndo, deletedMessage, DELETE_UNDO_MAX_SIZE, PHONE_NOTIFICATION_ROW_HEIGHT, PhoneNotificationRow } = await import(pathToFileURL(join(ROOT, 'patches', 'core', 'mihrabPhone.ts')).href);
 const { BackActions, BackRank } = await import(pathToFileURL(join(ROOT, 'patches', 'core', 'mihrabShell.ts')).href);
 
 const SCREENS = [
@@ -100,6 +100,7 @@ test('الافتراضاتُ المعتمدة وحدَها: خطُّ المحر�
 		'workbench.editor.useModal': 'off', 'extensions.allowOpenInModalEditor': false, 'workbench.panel.opensMaximized': 'always',
 		'workbench.activityBar.location': 'hidden',
 		'editor.padding.bottom': 80, 'editor.cursorSurroundingLines': 3,
+		'workbench.view.alwaysShowHeaderActions': true, 'explorer.enableDragAndDrop': false, // إدارةُ الملفّات [T401]
 	}));
 
 test('ولا يُخفي الوضعُ ما لم يظهر بديلُه بعد: شريطُ الحالة ومركزُ الأوامر [T362]، وشريطُ النشاط يُخفى وحدَه لأنّ التنقّلَ السفليّ بديلُه [T399]', () => {
@@ -424,4 +425,197 @@ test('التخلّصُ يُسقط المدخلين والمستمعين [T400]',
 	const w = backWired({ visible: ['sidebar', 'panel'] });
 	w.handle.dispose();
 	assert.deepEqual([w.back.any, w.layoutE.count, w.partE.count, w.back.run()], [false, 0, 0, false]);
+});
+
+// ‏[T401] إشعارُ «تراجع» بعد الحذف: يُعرض لما يعيده التراجعُ وحده من حذف المستكشف، ويُغلق مع أيّ عمليّةٍ تالية.
+const DELETE = 1, CREATE = 0;
+function undoWired({ phone = true, stats = {} } = {}) {
+	const state = { phone, explorer: true, shown: [], closed: 0, undone: 0, deferred: [], participant: undefined, listeners: [], warnings: 0 };
+	const w = {
+		files: {
+			addFileOperationParticipant: p => { state.participant = p; return { dispose: () => { state.participant = undefined; } }; },
+			onDidRunWorkingCopyFileOperation: l => { state.listeners.push(l); return { dispose: () => { state.listeners = state.listeners.filter(x => x !== l); } }; },
+		},
+		deleteOperation: DELETE,
+		stat: async r => { if (stats[r] === 'gone') { throw new Error('لا ملف'); } return stats[r] ?? { isDirectory: false, size: 10 }; },
+		name: r => r.split('/').pop(),
+		notify: (message, action) => { const n = { message, action, open: true, close: () => { if (n.open) { n.open = false; state.closed++; } } }; state.shown.push(n); return n; },
+		fromExplorer: () => state.explorer,
+		undo: () => { state.undone++; },
+		defer: run => { state.deferred.push(run); },
+		isPhone: () => state.phone,
+	};
+	const handle = wirePhoneDeleteUndo(w);
+	// كما في المنبع: مصفوفةٌ واحدةٌ للمشارك والحدث، وخطأُ المشارك يُسجَّل ولا يوقف العمليّة (‏workingCopyFileOperationParticipant.ts).
+	const participate = async (files, operation, undoInfo) => {
+		try { await state.participant?.participate(files, operation, undoInfo); } catch { state.warnings++; }
+	};
+	const announce = (operation, files) => state.listeners.forEach(l => l({ operation, files }));
+	const flush = () => state.deferred.splice(0).forEach(run => run());
+	const run = async (operation, targets, undoInfo) => {
+		const files = targets.map(target => ({ target }));
+		await participate(files, operation, undoInfo);
+		announce(operation, files);
+		flush();
+	};
+	return { state, handle, run, participate, announce, flush };
+}
+
+test('حذفُ ملفٍّ على الهاتف ⇐ إشعارٌ باسمه فيه «تراجع»، ولمسُه يتراجع عن الحذف ويُغلق الإشعار [T401]', async () => {
+	const { state, run } = undoWired();
+	await run(DELETE, ['/ws/b.txt']);
+	assert.deepEqual(state.shown.map(n => [n.message, n.action.label]), [['حُذف b.txt', 'تراجع']]);
+	state.shown[0].action.run();
+	assert.deepEqual([state.undone, state.shown[0].open], [1, false]);
+});
+
+test('لا «تراجع» لما لا يعيده التراجع: مجلّدٌ بين المحذوفات، أو ملفٌّ أكبر من الحدّ، أو ملفٌّ لا يُقرأ [T401]', async () => {
+	for (const stats of [{ '/ws/lib': { isDirectory: true } }, { '/ws/big': { isDirectory: false, size: DELETE_UNDO_MAX_SIZE + 1 } }, { '/ws/big': 'gone' }]) {
+		const { state, run } = undoWired({ stats });
+		await run(DELETE, ['/ws/a.js', Object.keys(stats)[0]]);
+		assert.deepEqual([state.shown, state.warnings], [[], 0], JSON.stringify(stats));
+	}
+	const { state, run } = undoWired({ stats: { '/ws/edge': { isDirectory: false, size: DELETE_UNDO_MAX_SIZE } } });
+	await run(DELETE, ['/ws/edge']);
+	assert.equal(state.shown.length, 1, 'ملفٌّ بالحدّ تمامًا يعيده التراجع');
+});
+
+test('لا إشعار على غير الهاتف، ولا للتراجع نفسِه، ولا لغير الحذف، ولا لحذفٍ بلا ملفّات [T401]', async () => {
+	const desk = undoWired({ phone: false });
+	await desk.run(DELETE, ['/ws/b.txt']);
+	assert.equal(desk.state.shown.length, 0, 'إشعارٌ على الحاسوب');
+	const undoing = undoWired();
+	await undoing.run(DELETE, ['/ws/b.txt'], { isUndoing: true });
+	assert.equal(undoing.state.shown.length, 0, 'إشعارٌ للتراجع نفسِه');
+	const create = undoWired();
+	await create.run(CREATE, ['/ws/c.txt']);
+	assert.equal(create.state.shown.length, 0, 'إشعارٌ لغير الحذف');
+	const empty = undoWired();
+	await empty.run(DELETE, []);
+	assert.equal(empty.state.shown.length, 0, 'إشعارٌ لحذفٍ بلا ملفّات');
+});
+
+test('حذفٌ من غير المستكشف (إضافة أو محادثة) لا إشعارَ له، ولا يتراجع اللمسُ إن تغيّر آخرُ عناصر المستكشف [T401]', async () => {
+	const other = undoWired();
+	other.state.explorer = false;
+	await other.run(DELETE, ['/ws/x.py']);
+	assert.equal(other.state.shown.length, 0, '«تراجع» عن حذفٍ لا يعيده مصدرُ المستكشف: يعيد عمليّةً قديمةً للمستكشف');
+	const late = undoWired();
+	await late.run(DELETE, ['/ws/b.txt']);
+	late.state.explorer = false;
+	late.state.shown[0].action.run();
+	assert.deepEqual([late.state.undone, late.state.shown[0].open], [0, false], 'اللمسُ يتراجع عن غير هذا الحذف');
+});
+
+test('الإشعارُ لحذف هذه الملفّات نفسِها: حدثُ عمليّةٍ أخرى لا يعرض أسماءَها، وعمليّةٌ قبل التأجيل تُلغيه [T401]', async () => {
+	const mixed = undoWired();
+	const mine = [{ target: '/ws/a.js' }];
+	await mixed.participate(mine, DELETE);
+	mixed.announce(DELETE, [{ target: '/ws/b.txt' }]);
+	mixed.flush();
+	assert.equal(mixed.state.shown.length, 0, 'حدثُ حذفٍ آخر يأخذ أهليّةَ هذا الحذف وأسماءَه');
+	const raced = undoWired();
+	const files = [{ target: '/ws/a.js' }];
+	await raced.participate(files, DELETE);
+	raced.announce(DELETE, files);
+	raced.announce(CREATE, [{ target: '/ws/c.txt' }]);
+	raced.flush();
+	assert.equal(raced.state.shown.length, 0, 'إشعارٌ عن حذفٍ جاءت بعده عمليّةٌ قبل أن يُعرض');
+});
+
+test('عمليّةٌ تالية تُغلق الإشعار، فلا يبقى «تراجع» عن حذفٍ قديم؛ وحذفٌ جديدٌ يحلّ محلَّه [T401]', async () => {
+	const { state, run } = undoWired();
+	await run(DELETE, ['/ws/a.js']);
+	await run(CREATE, ['/ws/d.md']);
+	assert.deepEqual([state.shown[0].open, state.closed], [false, 1]);
+	await run(DELETE, ['/ws/b.txt', '/ws/c.txt', '/ws/d.md', '/ws/e.md']);
+	assert.deepEqual([state.shown.length, state.shown[1].message], [2, 'حُذفت: b.txt، c.txt، d.md…']);
+});
+
+test('نصُّ الإشعار: اسمٌ واحد، أو ثلاثةٌ على الأكثر ثمّ «…» [T401]', () => {
+	assert.equal(deletedMessage(['a.js']), 'حُذف a.js');
+	assert.equal(deletedMessage(['a.js', 'b.js']), 'حُذفت: a.js، b.js');
+	assert.equal(deletedMessage(['a', 'b', 'c', 'd']), 'حُذفت: a، b، c…');
+});
+
+test('التخلّصُ يُسقط المشاركَ والمستمعَ ويُغلق الإشعار، ولا يعرض إشعارًا مؤجَّلًا [T401]', async () => {
+	const { state, handle, run } = undoWired();
+	await run(DELETE, ['/ws/a.js']);
+	const pending = undoWired();
+	const files = [{ target: '/ws/b.txt' }];
+	await pending.participate(files, DELETE);
+	pending.announce(DELETE, files);
+	pending.handle.dispose();
+	pending.flush();
+	handle.dispose();
+	assert.deepEqual([state.participant, state.listeners.length, state.shown[0].open, pending.state.shown.length], [undefined, 0, false, 0]);
+});
+
+test('ورقةُ الهاتف: بنودُ القوائم 48 بلا اختصارات، وزرّا الإشعار 48، تحت صنف الهاتف وحدَه، ويغلب متغيّرَ الزجاج [T401]', () => {
+	const css = readFileSync(join(ROOT, 'patches', 'core', 'mihrabPhone.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+	const rule = /^\.monaco-workbench\.mihrab-phone \{([^}]*)\}/m.exec(css);
+	assert.ok(rule, 'لا قاعدةَ على المنضدة تحت صنف الهاتف');
+	assert.match(rule[1], /--mihrab-menu-item-height: 48px;/, 'بندٌ أقصرُ من إصبع');
+	assert.match(rule[1], /--mihrab-glass-menu-item-height: 48px !important;/, 'الزجاجُ يعيد البندَ إلى ارتفاعه (قيمتُه بمحدِّدٍ أقوى)');
+	assert.match(rule[1], /--mihrab-menu-keybinding-display: none;/, 'اختصاراتُ لوحة المفاتيح في قوائم الهاتف');
+	const body = sel => new RegExp('^' + sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ' \\{([^}]*)\\}', 'm').exec(css)?.[1] ?? '';
+	const item = '.monaco-workbench.mihrab-phone .notifications-list-container .notification-list-item';
+	assert.match(body(item + ' .notification-list-item-buttons-container .monaco-button'), /\bheight: 48px;/, '«تراجع» أقصرُ من إصبع');
+	const close = body(item + ' .notification-list-item-toolbar-container .action-label');
+	assert.match(close, /\bwidth: 48px;[\s\S]*\bheight: 48px;/, 'زرُّ الإغلاق أصغرُ من إصبع');
+	assert.match(close, /margin: -13px 0;/, 'زرُّ الإغلاق ينزل عن سطر الرسالة أو يمدّ صفَّها');
+	assert.equal(PHONE_NOTIFICATION_ROW_HEIGHT, 48 + 2 * 4, 'صفُّ الإشعار لا يسع زرًّا بـ48 وهامشَي المنبع (4 و4)');
+	for (const selector of css.match(/^[^\s{}][^{]*\{/gm).map(s => s.trim())) {
+		assert.ok(selector.startsWith('.monaco-workbench.mihrab-phone '), `قاعدةٌ في ورقة الهاتف بلا صنف الهاتف تبلغ الحاسوب: ${selector}`);
+	}
+});
+
+test('متغيّراتُ ورقة الهاتف يقرؤها من يُنتظر: ورقةُ الزجاج وورقةُ القائمة، فلا تصير القاعدةُ بلا أثر [T401]', () => {
+	const css = readFileSync(join(ROOT, 'patches', 'core', 'mihrabPhone.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+	// ما يقرؤه الزجاجُ في قواعده (بلا تعليقاته)، وما تكتبه ورقةُ القائمة في ثوابتها (بلا توثيقها).
+	const glass = readFileSync(join(ROOT, 'patches', 'mihrab-glass.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+	const menu = [...readFileSync(join(ROOT, 'build', 'patch_menu_tokens.py'), 'utf8').matchAll(/^[A-Z_]+ = "(var\([^"]*)"$/gm)].map(m => m[1]);
+	const readers = glass + menu.join('\n');
+	const vars = [...css.matchAll(/(--mihrab-[\w-]+):/g)].map(m => m[1]);
+	assert.deepEqual(vars, ['--mihrab-menu-item-height', '--mihrab-glass-menu-item-height', '--mihrab-menu-keybinding-display']);
+	for (const name of vars) {
+		assert.ok(readers.includes(`var(${name}`), `لا يقرأ ${name} أحد`);
+	}
+});
+
+// ‏[T401] صفُّ الإشعار: الهاتفُ يضعه، والواجهةُ الحديثة تضعه في المنبع (عند الإقلاع بعده، وكلّما تغيّر إعدادُها).
+function rowWired() {
+	const state = { height: undefined, sets: [], listeners: [] };
+	const setHeight = h => { if (h !== state.height) { state.height = h; state.sets.push(h); state.listeners.slice().forEach(l => l(h)); } }; // كضابط المنبع: لا حدثَ بلا تغيير
+	const onDidChange = l => { state.listeners.push(l); return { dispose: () => { state.listeners = state.listeners.filter(x => x !== l); } }; };
+	return { state, row: new PhoneNotificationRow(setHeight, onDidChange, () => 42), modernUI: setHeight };
+}
+
+test('صفُّ الإشعار: 56 على الهاتف ولو وضعته الواجهةُ الحديثة بعده، وعند المغادرة ما وضعته هي [T401]', () => {
+	const { state, row, modernUI } = rowWired();
+	row.set(true);
+	assert.equal(state.height, PHONE_NOTIFICATION_ROW_HEIGHT, 'صفُّ الهاتف لا يُوضع');
+	modernUI(34); // مساهمةُ الواجهة الحديثة بعد وضع الهاتف، أو تغييرُ إعدادها
+	assert.equal(state.height, PHONE_NOTIFICATION_ROW_HEIGHT, 'الواجهةُ الحديثة تعيد الصفَّ 34 فيُقصّ «تراجع»');
+	row.set(false);
+	assert.equal(state.height, 34, 'مغادرةُ الهاتف لا تعيد ما وضعته الواجهةُ الحديثة');
+	modernUI(42);
+	assert.equal(state.height, 42, 'الصفُّ يُعاد إلى 56 بعد مغادرة الهاتف');
+});
+
+test('صفُّ الإشعار: لا يُكتب ما لم يكن هاتفًا، ويحفظ ما وُضع قبل الهاتف، وبلا قيمةٍ من غيره يعود إلى الاحتياط، ويتخلّص من مستمعه [T401]', () => {
+	const tablet = rowWired();
+	tablet.row.set(false);
+	tablet.modernUI(34);
+	assert.deepEqual(tablet.state.sets, [34], 'لوحيٌّ لم يكن هاتفًا يُكتب صفُّه');
+	tablet.row.set(true);
+	tablet.row.set(false);
+	assert.equal(tablet.state.height, 34, 'ما وضعته الواجهةُ الحديثة قبل الهاتف يضيع عند مغادرته');
+	const alone = rowWired();
+	alone.row.set(true);
+	alone.row.set(true);
+	alone.row.set(false);
+	assert.deepEqual(alone.state.sets, [PHONE_NOTIFICATION_ROW_HEIGHT, 42], 'تكرارُ القياس يعيد الكتابة، أو لا يعود إلى الاحتياط');
+	alone.row.dispose();
+	assert.equal(alone.state.listeners.length, 0, 'المستمعُ يبقى بعد التخلّص');
 });

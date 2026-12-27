@@ -536,6 +536,10 @@ REFERENCE_FILES = [
     # ‏يقيس منهما L0 أنّ افتراضَ الطرفيّة في وضع الهاتف (‏PHONE_DEFAULTS) إعدادٌ يسجّله المنبع [T362].
     "src/vs/platform/terminal/common/terminal.ts",
     "src/vs/workbench/contrib/terminal/common/terminalConfiguration.ts",
+    # ‏ويقيس منه أنّ افتراضَ المستكشف في وضع الهاتف (‏explorer.enableDragAndDrop) إعدادٌ يسجّله المنبع [T401].
+    "src/vs/workbench/contrib/files/browser/files.contribution.ts",
+    # ‏ويقيس منه أنّ إشعارَ «تراجع» على الهاتف يتراجع بمصدرٍ يضعه المستكشفُ في كلّ عمليّة (‏UNDO_REDO_SOURCE) [T401].
+    "src/vs/workbench/contrib/files/browser/explorerService.ts",
 ]
 
 # ‏**إعداداتُ المنبع الموسومة usesOnlineServices** [NET-SETTINGS]: لكلّ ملفٍّ ما يعرّفه منها، (المفتاحُ كما يُكتب في الملفّ،
