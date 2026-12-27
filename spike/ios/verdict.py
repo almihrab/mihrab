@@ -19,6 +19,13 @@ bad, warn = [], []
 stages = {st for st, _, _ in lines}; reopen = [f"reopen{i}" for i in (1, 2, 3) if f"reopen{i}" in stages]; REOPENED = reopen[:-1]; FAKED = ("refused", "blocked1", "blocked2", "blocked3", "repick", "busy", "hang", "late")
 def order(s, *want):  # السطور في مرحلة s موجودة بهذا الترتيب
     it = iter([t for st, _, t in lines if st == s]); return all(any(t.startswith(w) for t in it) for w in want)
+covered = set()  # منتقي الملفات فوق النافذة: النظام يبطئ الصفحة وراءه. توقف قصير هنا لا يراه أحد
+for s in stages:
+    over = False
+    for i, (st, _, t) in enumerate(lines):
+        if st != s: continue
+        over = (over or t == "picker shown") and not t.startswith(("picked", "picker cancelled", "start iOS"))
+        if over: covered.add(i)
 stalled, during = False, set()  # أرقام السطور بين بدء الحفظ الطويل ونهاية المرحلة: هناك يوقف النظام الإضافات عمدًا
 for i, (st, _, t) in enumerate(lines):
     if st == "stall": stalled = t.startswith("stall: saving") or stalled and not t.startswith("DONE")
@@ -39,7 +46,7 @@ for i, (st, ms, t) in enumerate(lines):
         # وقفة قصيرة عقب ظهور النافذة معروفة (قيست في كل الجولات: حتى 9 ثوان بعدها، وتزول في 5). غيرها عيب، وكذلك ما لا يزول
         seen = [int(m) for s, m, w in lines[:i] if s == st and w.startswith("WORKBENCH")]; after = [(int(m), w) for s, m, w in lines[i + 1:] if s == st]
         back = next((m for m, w in after if "is responsive" in w), None); end = back if back is not None else max([m for m, _ in after], default=int(ms))
-        if int(ms) > (seen[-1] + 10000 if seen else 30000) or end - int(ms) > 10000: bad.append(f"{st}: extensions stopped responding at {ms} ms, " + (f"back after {back - int(ms)} ms" if back is not None else "and did not come back"))
+        if i not in covered and int(ms) > (seen[-1] + 10000 if seen else 30000) or end - int(ms) > 10000: bad.append(f"{st}: extensions stopped responding at {ms} ms, " + (f"back after {back - int(ms)} ms" if back is not None else "and did not come back"))
 # كل مرحلة إطلاق واحد: أكثر من واحد يعني سجل جولة سابقة أو إعادة خفية
 for s in {st for st, _, _ in lines}:
     n = sum(1 for st, _, t in lines if st == s and t.startswith("start iOS"))
