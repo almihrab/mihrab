@@ -10,7 +10,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = (() => { for (let d = HERE; ; d = dirname(d)) { if (statSync(join(d, 'upstream.json'), { throwIfNoEntry: false })?.isFile()) return d; if (d === dirname(d)) throw new Error(`upstream.json غير موجود فوق ${HERE}`); } })();
 const core = name => join(ROOT, 'patches', 'core', name);
-const { SHEET_DRAG, SHEET_HANDLE, SHEET_TAP, sheetAfterDrag, sheetAfterRelease, sheetAfterTap } = await import(pathToFileURL(core('mihrabSheet.ts')).href);
+const { QuickTyping, SHEET_DRAG, SHEET_HANDLE, SHEET_TAP, sheetAfterDrag, sheetAfterRelease, sheetAfterTap } = await import(pathToFileURL(core('mihrabSheet.ts')).href);
 const { BackActions, BackRank } = await import(pathToFileURL(core('mihrabShell.ts')).href);
 const css = readFileSync(core('mihrabHoverSheet.css'), 'utf8');
 
@@ -87,4 +87,14 @@ test('اللوحُ أقصاه نصفُ الشاشة وكلُّها إلّا رأ
 	assert.match(css, /\.picked-color-presentation \{\s*direction: ltr;/, 'رمزُ اللون في المنتقي من اليمين');
 	assert.match(css, /\.body a \{\s*color: var\(--vscode-textLink-foreground\);/, 'روابطُ اللوح بلون المتصفّح لا السمة: قاعدةُ المنبع معلّقةٌ بالمحرّر');
 	assert.match(css, /\.body code \{\s*background-color: var\(--vscode-textCodeBlock-background\);/, 'الشيفرةُ المضمّنة في اللوح بلا خلفيّتها');
+});
+
+test('الاختيارُ السريع: لوحةُ المفاتيح لما يُكتب فيه، ولما يُختار منه بعد لمس حقله وحتّى يُغلق [T366]', () => {
+	const typing = new QuickTyping();
+	assert.equal(typing.shown(true), true, 'حقلُ الكتابة بلا لوحة مفاتيح');
+	assert.equal(typing.shown(false), false, 'انفتحت لوحةُ المفاتيح لما يُختار منه ولم يُلمس حقلُه');
+	typing.touched();
+	assert.equal(typing.shown(false), true, 'أُغلقت لوحةُ المفاتيح وصاحبُها يكتب حين تبدّلت القائمة');
+	typing.hidden();
+	assert.equal(typing.shown(false), false, 'لمسةٌ في لوحٍ أُغلق فتحت لوحةَ المفاتيح للتالي');
 });

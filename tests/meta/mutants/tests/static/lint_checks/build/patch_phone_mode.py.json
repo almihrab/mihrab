@@ -110,6 +110,16 @@
     "why": "[T366] القوائمُ على الهاتف تبقى عائمة."
   },
   {
+    "id": "t366-quick-import",
+    "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",
+    "file": "build/patch_phone_mode.py",
+    "old": "import './browser/mihrabQuickSheet.js';\\n",
+    "new": "",
+    "expect": "مدخلُ المتصفّح لا يستورد لوحَ الاختيار السريع",
+    "why": "[T366] لوحةُ الأوامر تبقى أعلى الشاشة."
+  },
+  {
     "id": "t367-not-imported",
     "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
     "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",

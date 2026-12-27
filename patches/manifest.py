@@ -564,6 +564,10 @@ REFERENCE_FILES = [
     # ‏ويقيس منهما أنّ «فتح» و«البحث في المجلد» في قائمة المستكشف على الهاتف أمران يسجّلهما المنبع [T366].
     "src/vs/workbench/browser/parts/editor/editorCommands.ts",
     "src/vs/workbench/contrib/search/common/constants.ts",
+    # ‏ويقيس منهما ما يفترضه لوحُ الاختيار السريع على الهاتف (‏mihrabQuickSheet.ts): الإخبارُ بالفتح قبل وضع المؤشّر، والموضعُ في سطر النمط،
+    # وأنّ حاويته ابنُ المنضدة [T366].
+    "src/vs/platform/quickinput/browser/quickInputController.ts",
+    "src/vs/platform/quickinput/browser/quickInputService.ts",
 ]
 
 # ‏**إعداداتُ المنبع الموسومة usesOnlineServices** [NET-SETTINGS]: لكلّ ملفٍّ ما يعرّفه منها، (المفتاحُ كما يُكتب في الملفّ،

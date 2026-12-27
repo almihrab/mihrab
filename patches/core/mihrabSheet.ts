@@ -1,7 +1,8 @@
 /*---------------------------------------------------------------------------------------------
- *  رُقعة نواة محراب — منطقُ اللوح السفليّ على الهاتف (الطبقة 3) [PHN-01 · T672].
+ *  رُقعة نواة محراب — منطقُ الألواح السفليّة على الهاتف (الطبقة 3) [PHN-01 · T672، T366].
  *
- *  بلا استيرادٍ من المنبع، فيختبره ‏tests/apply/phone_sheet.test.mjs بـnode وحدَه. واللوحُ نفسُه في ‏mihrabHoverSheet.ts.
+ *  بلا استيرادٍ من المنبع، فيختبره ‏tests/apply/phone_sheet.test.mjs بـnode وحدَه. السحبُ للوح التلميح (‏mihrabHoverSheet.ts) ولوح
+ *  القوائم (‏mihrabMenuSheet.ts) والاختيار السريع (‏mihrabQuickSheet.ts)، و‏QuickTyping لهذا وحدَه.
  *--------------------------------------------------------------------------------------------*/
 
 /** حالا اللوح: نصفُ الشاشة حين يُفتح، وكلُّها حين يُسحب إلى أعلى (‏ux/الهاتف). */
@@ -38,4 +39,23 @@ export function sheetAfterTap(state: SheetState): SheetState {
 /** ما يصير إليه اللوحُ حين يُرفع الإصبعُ عن المقبض بعد حركةٍ ‏`dy`: لمسةٌ تبدّل، وسحبٌ يكبّر أو يصغّر أو يُغلق. */
 export function sheetAfterRelease(state: SheetState, dy: number): SheetState | 'closed' {
 	return Math.abs(dy) < SHEET_TAP ? sheetAfterTap(state) : sheetAfterDrag(state, dy);
+}
+
+/** أتنفتح لوحةُ المفاتيح للاختيار السريع (‏mihrabQuickSheet.ts): لما يُكتب فيه دائمًا، ولما يُختار منه بعد أن يُلمس حقلُه، حتّى يُغلق [T366]. */
+export class QuickTyping {
+
+	private typing = false;
+
+	touched(): void {
+		this.typing = true;
+	}
+
+	/** فُتح لوحٌ أو حلّ محلّ لوحٍ لم يُغلق: من كتب «>» في «الانتقال إلى ملفّ» تتبدّل قائمتُه وهو يكتب. ⇒ أتنفتح. */
+	shown(input: boolean): boolean {
+		return input || this.typing;
+	}
+
+	hidden(): void {
+		this.typing = false;
+	}
 }

@@ -1,0 +1,103 @@
+/*---------------------------------------------------------------------------------------------
+ *  رُقعة نواة محراب — الاختيارُ السريع لوحًا سفليًّا على الهاتف [PHN-01 · T366]. يستورده mihrabQuickSheet.ts.
+ *  الموضعُ والعرضُ يكتبهما المنبعُ في سطر النمط (‏updateLayout في quickInputController.ts)، فلا يغلبهما إلّا ‏!important. و‏display يكتبه
+ *  كذلك (‏none حين يُغلق)، فيبقى له. والذي فوق عنصرٍ بعينه (‏overlay) يبقى مكانَه.
+ *--------------------------------------------------------------------------------------------*/
+
+.monaco-workbench.mihrab-phone > .quick-input-widget:not(.quick-input-widget-overlay) {
+	top: auto !important;
+	bottom: 0 !important;
+	left: 0 !important;
+	right: 0 !important;
+	width: 100% !important;
+	max-width: 640px; /* كلوح القوائم */
+	margin-inline: auto;
+	display: flex;
+	flex-direction: column;
+	box-sizing: border-box;
+	padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px));
+	border-radius: 16px 16px 0 0 !important;
+	box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.4);
+	transform-origin: bottom center;
+}
+
+/* لوحةُ المفاتيح تغطّي منطقةَ الإيماءات، فلا حشوةَ لها. */
+.monaco-workbench.mihrab-phone.mihrab-keyboard > .quick-input-widget:not(.quick-input-widget-overlay) {
+	padding-bottom: 6px;
+}
+
+/* الحقلُ آخرَ اللوح، وشريطُ التقدّم فوقه. والعنوانُ والشرحُ والنتائجُ قبلهما بترتيب المنبع. */
+.monaco-workbench.mihrab-phone > .quick-input-widget:not(.quick-input-widget-overlay) > .quick-input-progress {
+	order: 1;
+}
+
+.monaco-workbench.mihrab-phone > .quick-input-widget:not(.quick-input-widget-overlay) > .quick-input-header {
+	order: 2;
+	padding: 8px 6px 6px; /* كحشوة الصفوف فوقه */
+}
+
+/* شرحُ الحقل يُقرأ قبله. */
+.monaco-workbench.mihrab-phone > .quick-input-widget:not(.quick-input-widget-overlay) .quick-input-message {
+	order: -1;
+}
+
+/* العنوانُ تحت المقبض بلون اللوح، وزرُّ الرجوع وأخواتُه 44. */
+.monaco-workbench.mihrab-phone > .quick-input-widget:not(.quick-input-widget-overlay) > .quick-input-titlebar {
+	background: none !important; /* يكتبه المنبعُ في سطر النمط */
+}
+
+.monaco-workbench.mihrab-phone > .quick-input-widget:not(.quick-input-widget-overlay) > .quick-input-titlebar .action-label.codicon {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	width: 44px;
+	height: 44px;
+}
+
+/* هدفُ لمسٍ 44: لمسُه يفتح لوحةَ المفاتيح. */
+.monaco-workbench.mihrab-phone > .quick-input-widget:not(.quick-input-widget-overlay) .quick-input-filter .monaco-inputbox .input {
+	height: 44px;
+}
+
+/* وما بجانبه في وسطه: «تحديد الكلّ» (18) وأزرارُ السطر، و«موافق» بارتفاعه. */
+.monaco-workbench.mihrab-phone > .quick-input-widget:not(.quick-input-widget-overlay) > .quick-input-header > .monaco-checkbox {
+	margin-top: 13px;
+	align-self: flex-start;
+}
+
+.monaco-workbench.mihrab-phone > .quick-input-widget:not(.quick-input-widget-overlay) > .quick-input-header > .quick-input-inline-action-bar {
+	display: flex;
+	align-items: center;
+	height: 44px;
+}
+
+.monaco-workbench.mihrab-phone > .quick-input-widget:not(.quick-input-widget-overlay) > .quick-input-header > .quick-input-action > .monaco-button {
+	box-sizing: border-box;
+	height: 44px;
+}
+
+/* الاختصارُ على الهاتف لا يُضغط، ويأخذ من عرض الاسم. */
+.monaco-workbench.mihrab-phone > .quick-input-widget .quick-input-list-entry-keybinding {
+	display: none;
+}
+
+/* المقبضُ للّوح وحدَه. */
+.quick-input-widget > .mihrab-quick-head {
+	display: none;
+}
+
+.monaco-workbench.mihrab-phone > .quick-input-widget:not(.quick-input-widget-overlay) > .mihrab-quick-head {
+	display: block;
+}
+
+/* تحت اللوح (‏2550 في quickInput.css) وفوق كلّ ما في المنضدة. */
+.monaco-workbench > .mihrab-sheet-scrim.mihrab-quick-scrim {
+	z-index: 2549;
+}
+
+/* ولا ستارَ بلا لوح: خرج الجهازُ من وضع الهاتف والاختيارُ مفتوح، أو الاختيارُ فوق عنصرٍ بعينه. */
+.monaco-workbench:not(.mihrab-phone) > .mihrab-quick-scrim,
+.quick-input-widget-overlay ~ .mihrab-quick-scrim {
+	display: none;
+}

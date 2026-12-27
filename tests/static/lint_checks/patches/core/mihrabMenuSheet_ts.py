@@ -47,7 +47,8 @@ def _menu_sheet_wiring():
         ("بلا رأسٍ في صفحاته", "}); this.head(title); },"),
         ("لا يسمع قارئُ الشاشة اسمَ ما فُتحت له", "view.querySelector('[role=\"menu\"]')?.setAttribute('aria-label', title);"),
         ("يُغلق حين يُلمس رأسُه: يأخذ التركيزَ من القائمة", "addDisposableListener(head, EventType.MOUSE_DOWN, e => e.preventDefault());"),
-        ("مقبضُه لا يُسحب فيُغلق", "if (from !== undefined && sheetAfterDrag('half', e.clientY - from) === 'closed') { this.views.hideContextView(true); }"),
+        ("مقبضُه لا يُسحب فيُغلق", "if (from !== undefined && sheetAfterDrag('half', e.clientY - from) === 'closed') { close(); }"),
+        ("سحبُ مقبضه لا يغلق القائمة", "dragToClose(head, () => this.views.hideContextView(true));"),
         ("لا يعلم الانتقالَ من الإغلاق", "store.add(actionRunner.onWillRun(e => pages.willRun(e.action))); pages.show(actions);"),
     ):
         assert needle in flat, f"لوحُ القوائم {what} [T366]"

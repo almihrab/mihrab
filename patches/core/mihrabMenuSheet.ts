@@ -53,6 +53,24 @@ export function phoneMenuBack(): boolean {
 	return !!open?.back();
 }
 
+/**
+ * رأسُ لوحٍ يُسحب إلى أسفل فيُغلق (وللوحة الأوامر: ‏mihrabQuickSheet.ts). المستمعاتُ على الرأس نفسه فتزول بزواله. ولمسُه لا يأخذ
+ * التركيزَ ممّا في اللوح، وإلّا أغلقه المنبع.
+ */
+export function dragToClose(head: HTMLElement, close: () => void): void {
+	let start: number | undefined;
+	addDisposableListener(head, EventType.MOUSE_DOWN, e => e.preventDefault());
+	addDisposableListener(head, EventType.POINTER_DOWN, e => { start = e.clientY; head.setPointerCapture(e.pointerId); });
+	addDisposableListener(head, 'pointercancel', () => { start = undefined; });
+	addDisposableListener(head, EventType.POINTER_UP, e => {
+		const from = start;
+		start = undefined;
+		if (from !== undefined && sheetAfterDrag('half', e.clientY - from) === 'closed') {
+			close();
+		}
+	});
+}
+
 export class MihrabContextMenuService extends ContextMenuService {
 
 	constructor(
@@ -161,17 +179,6 @@ export class MihrabContextMenuService extends ContextMenuService {
 			view.querySelector('[role="menu"]')?.setAttribute('aria-label', title);
 		}
 		panel.prepend(head);
-		// المستمعاتُ على الرأس نفسه فتزول بزواله. ولمسُه لا يأخذ التركيزَ من القائمة، وإلّا أغلقها المنبع.
-		let start: number | undefined;
-		addDisposableListener(head, EventType.MOUSE_DOWN, e => e.preventDefault());
-		addDisposableListener(head, EventType.POINTER_DOWN, e => { start = e.clientY; head.setPointerCapture(e.pointerId); });
-		addDisposableListener(head, 'pointercancel', () => { start = undefined; });
-		addDisposableListener(head, EventType.POINTER_UP, e => {
-			const from = start;
-			start = undefined;
-			if (from !== undefined && sheetAfterDrag('half', e.clientY - from) === 'closed') {
-				this.views.hideContextView(true);
-			}
-		});
+		dragToClose(head, () => this.views.hideContextView(true));
 	}
 }

@@ -1,0 +1,442 @@
+[
+  {
+    "id": "t366-quick-scrim-base",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabQuickSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabQuickSheet_ts",
+    "file": "patches/core/mihrabHoverSheet.css",
+    "old": ".monaco-workbench > .mihrab-sheet-scrim {",
+    "new": ".monaco-workbench > .mihrab-hover-scrim {",
+    "expect": "بلا شكله",
+    "why": "[T366] الستارُ يختفي حين يُسمّى أساسُه بغير اسمه."
+  },
+  {
+    "id": "t366-quick-css-back",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabQuickSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabQuickSheet_ts",
+    "file": "patches/core/mihrabQuickSheet.css",
+    "old": "\twidth: 44px;\n",
+    "new": "",
+    "expect": "زرُّ الرجوع فيه أصغرُ",
+    "why": "[T366] زرُّ الرجوع يفوت الإصبع."
+  },
+  {
+    "id": "t366-quick-css-bottom",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabQuickSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabQuickSheet_ts",
+    "file": "patches/core/mihrabQuickSheet.css",
+    "old": "\tbottom: 0 !important;",
+    "new": "\tbottom: 0;",
+    "expect": "ليس أسفلَ الشاشة",
+    "why": "[T366] سطرُ نمط المنبع يغلب."
+  },
+  {
+    "id": "t366-quick-css-display",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabQuickSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabQuickSheet_ts",
+    "file": "patches/core/mihrabQuickSheet.css",
+    "old": "\tdisplay: flex;\n\tflex-direction: column;\n\tbox",
+    "new": "\tdisplay: flex !important;\n\tflex-direction: column;\n\tbox",
+    "expect": "يظهر وهو مغلق",
+    "why": "[T366] اللوحُ لا يختفي."
+  },
+  {
+    "id": "t366-quick-css-field",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabQuickSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabQuickSheet_ts",
+    "file": "patches/core/mihrabQuickSheet.css",
+    "old": "order: 2;",
+    "new": "order: 0;",
+    "expect": "حقلُه ليس أسفلَه",
+    "why": "[T366] الحقلُ بعيدٌ عن الإبهام."
+  },
+  {
+    "id": "t366-quick-css-fold",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabQuickSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabQuickSheet_ts",
+    "file": "patches/core/mihrabQuickSheet.css",
+    "old": ".monaco-workbench:not(.mihrab-phone) > .mihrab-quick-scrim,\n",
+    "new": "",
+    "expect": "ستارُه يبقى بلا لوح",
+    "why": "[T366] يبقى الستارُ بعد فتح جهازٍ يُطوى."
+  },
+  {
+    "id": "t366-quick-css-grip",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabQuickSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabQuickSheet_ts",
+    "file": "patches/core/mihrabQuickSheet.css",
+    "old": ".quick-input-widget > .mihrab-quick-head {\n\tdisplay: none;",
+    "new": ".quick-input-widget > .mihrab-quick-head {\n\tdisplay: block;",
+    "expect": "مقبضُه يظهر في غيره",
+    "why": "[T366] مقبضٌ فوق المنتقي في غير الهاتف."
+  },
+  {
+    "id": "t366-quick-css-keyboard",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabQuickSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabQuickSheet_ts",
+    "file": "patches/core/mihrabQuickSheet.css",
+    "old": "\tpadding-bottom: 6px;\n",
+    "new": "\tpadding-bottom: 24px;\n",
+    "expect": "حشوةُ الإيماءات فوق",
+    "why": "[T366] فراغٌ بين الحقل ولوحة المفاتيح."
+  },
+  {
+    "id": "t366-quick-css-keys",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabQuickSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabQuickSheet_ts",
+    "file": "patches/core/mihrabQuickSheet.css",
+    "old": ".quick-input-list-entry-keybinding {",
+    "new": ".quick-input-list-keybinding {",
+    "expect": "اختصاراتٌ لا تُضغط",
+    "why": "[T366] الاختصارُ يأخذ من عرض الاسم."
+  },
+  {
+    "id": "t366-quick-css-message",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabQuickSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabQuickSheet_ts",
+    "file": "patches/core/mihrabQuickSheet.css",
+    "old": "\torder: -1;\n",
+    "new": "",
+    "expect": "شرحُ حقله بعده",
+    "why": "[T366] الشرحُ يُقرأ بعد الحقل."
+  },
+  {
+    "id": "t366-quick-css-progress",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabQuickSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabQuickSheet_ts",
+    "file": "patches/core/mihrabQuickSheet.css",
+    "old": "order: 1;",
+    "new": "order: 3;",
+    "expect": "ليس فوق الحقل",
+    "why": "[T366] شريطُ التقدّم تحت الحقل."
+  },
+  {
+    "id": "t366-quick-css-title",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabQuickSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabQuickSheet_ts",
+    "file": "patches/core/mihrabQuickSheet.css",
+    "old": "background: none !important;",
+    "new": "background: none;",
+    "expect": "شريطٌ بلونٍ آخر",
+    "why": "[T366] لونُ المنبع في سطر النمط يغلب."
+  },
+  {
+    "id": "t366-quick-css-touch",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabQuickSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabQuickSheet_ts",
+    "file": "patches/core/mihrabQuickSheet.css",
+    "old": ".monaco-inputbox .input {\n\theight: 44px;",
+    "new": ".monaco-inputbox .input {\n\theight: 28px;",
+    "expect": "حقلُه أصغرُ",
+    "why": "[T366] الحقلُ يفوت الإصبع."
+  },
+  {
+    "id": "t366-quick-css-z",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabQuickSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabQuickSheet_ts",
+    "file": "patches/core/mihrabQuickSheet.css",
+    "old": "z-index: 2549;",
+    "new": "z-index: 2551;",
+    "expect": "ستارُه فوقه",
+    "why": "[T366] الستارُ يغطّي اللوح."
+  },
+  {
+    "id": "t366-quick-class",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabQuickSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabQuickSheet_ts",
+    "file": "patches/core/mihrabQuickSheet.ts",
+    "old": "div.mihrab-sheet-scrim.mihrab-quick-scrim",
+    "new": "div.mihrab-sheet-scrim.mihrab-scrim",
+    "expect": "غيرُ ما في ورقته",
+    "why": "[T366] ستارٌ تحت لوح التلميح."
+  },
+  {
+    "id": "t366-quick-drag",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabQuickSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabQuickSheet_ts",
+    "file": "patches/core/mihrabQuickSheet.ts",
+    "old": "\t\tdragToClose(head, () => this.quickInputService.cancel());\n",
+    "new": "",
+    "expect": "مقبضُه لا يغلقه",
+    "why": "[T366] سحبُ المقبض لا يغلق."
+  },
+  {
+    "id": "t366-quick-focus",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabQuickSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabQuickSheet_ts",
+    "file": "patches/core/mihrabQuickSheet.ts",
+    "old": "EventType.MOUSE_DOWN, e => e.preventDefault()",
+    "new": "EventType.MOUSE_DOWN, () => { }",
+    "expect": "المؤشّرَ إلى لا مكان",
+    "why": "[T366] لمسُ الستار لا يعيد المؤشّرَ إلى المحرّر."
+  },
+  {
+    "id": "t366-quick-ghost",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabQuickSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabQuickSheet_ts",
+    "file": "patches/core/mihrabQuickSheet.ts",
+    "old": "() => { down = true; }",
+    "new": "() => { }",
+    "expect": "بنقرة الزرّ الذي فتحه",
+    "why": "[T366] لمسُ الستار لا يغلق."
+  },
+  {
+    "id": "t366-quick-heads",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabQuickSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabQuickSheet_ts",
+    "file": "patches/core/mihrabQuickSheet.ts",
+    "old": "this.field ??= this.attach()",
+    "new": "this.attach()",
+    "expect": "مقبضَه في كلّ فتح",
+    "why": "[T366] مقبضٌ يُزاد في كلّ فتح."
+  },
+  {
+    "id": "t366-quick-hidden",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabQuickSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabQuickSheet_ts",
+    "file": "patches/core/mihrabQuickSheet.ts",
+    "old": "\t\t\tthis.typing.hidden();\n",
+    "new": "",
+    "expect": "يترك الستارَ بعد الإغلاق",
+    "why": "[T366] لمسةٌ في لوحٍ أُغلق تفتح لوحةَ المفاتيح للتالي."
+  },
+  {
+    "id": "t366-quick-input",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabQuickSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabQuickSheet_ts",
+    "file": "patches/core/mihrabQuickSheet.ts",
+    "old": "QuickInputType.InputBox",
+    "new": "QuickInputType.QuickPick",
+    "expect": "لما يُختار منه، أو يمنعها",
+    "why": "[T366] لوحةُ المفاتيح تنفتح للأوامر لا للاسم."
+  },
+  {
+    "id": "t366-quick-keep",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabQuickSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabQuickSheet_ts",
+    "file": "patches/core/mihrabQuickSheet.ts",
+    "old": "if (down && !quickInputService.currentQuickInput?.ignoreFocusOut) {",
+    "new": "if (down) {",
+    "expect": "أو يغلق ما طلب صاحبُه أن يبقى",
+    "why": "[T366] لمسُ الستار يغلق ما طُلب أن يبقى."
+  },
+  {
+    "id": "t366-quick-mobile",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabQuickSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabQuickSheet_ts",
+    "file": "patches/core/mihrabQuickSheet.ts",
+    "old": "if (!isMobile) {",
+    "new": "if (isMobile) {",
+    "expect": "مستمعين على الحاسوب",
+    "why": "[T366] اللوحُ يعمل على الحاسوب لا على الهاتف."
+  },
+  {
+    "id": "t366-quick-noscrim",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabQuickSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabQuickSheet_ts",
+    "file": "patches/core/mihrabQuickSheet.ts",
+    "old": "\t\tthis.layoutService.mainContainer.append(this.scrim); // والورقةُ تُظهره للّوح وحدَه، فيزول إن فُتح جهازٌ يُطوى\n",
+    "new": "",
+    "expect": "بلا ستار",
+    "why": "[T366] اللمسةُ خارج اللوح تعمل فيما تحته."
+  },
+  {
+    "id": "t366-quick-phone",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabQuickSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabQuickSheet_ts",
+    "file": "patches/core/mihrabQuickSheet.ts",
+    "old": "!!this.contextKeyService.getContextKeyValue(PHONE_CONTEXT)",
+    "new": "true",
+    "expect": "يعمل على غير الهاتف",
+    "why": "[T366] ستارٌ على اللوحيّ."
+  },
+  {
+    "id": "t366-quick-register",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabQuickSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabQuickSheet_ts",
+    "file": "patches/core/mihrabQuickSheet.ts",
+    "old": "WorkbenchPhase.BlockRestore",
+    "new": "WorkbenchPhase.Eventually",
+    "expect": "لا يُسجَّل في الإقلاع",
+    "why": "[T366] أوّلُ فتحٍ يسبق اللوح."
+  },
+  {
+    "id": "t366-quick-scrim-left",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabQuickSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabQuickSheet_ts",
+    "file": "patches/core/mihrabQuickSheet.ts",
+    "old": "\t\t\tthis.scrim.remove();\n",
+    "new": "",
+    "expect": "يترك الستارَ بعد الإغلاق",
+    "why": "[T366] الستارُ يبقى فوق المنضدة."
+  },
+  {
+    "id": "t366-quick-touch",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabQuickSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabQuickSheet_ts",
+    "file": "patches/core/mihrabQuickSheet.ts",
+    "old": "\t\t\tfield.inputMode = '';\n",
+    "new": "",
+    "expect": "بلمس حقله",
+    "why": "[T366] لمسُ الحقل لا يفتح لوحةَ المفاتيح."
+  },
+  {
+    "id": "t366-quick-up-input",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabQuickSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabQuickSheet_ts",
+    "file": "tests/apply/snapshot/src/vs/base/browser/ui/inputbox/inputBox.ts",
+    "old": "$(tagName + '.input.empty')",
+    "new": "$(tagName + '.field.empty')",
+    "expect": "لا يسمّي حقلَ النصّ",
+    "why": "[T366] الحقلُ لا يوجد فتنفتح لوحةُ المفاتيح."
+  },
+  {
+    "id": "t366-quick-up-current",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabQuickSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabQuickSheet_ts",
+    "file": "tests/apply/snapshot/src/vs/platform/quickinput/browser/quickInputController.ts",
+    "old": "get currentQuickInput() { return this.controller ?? undefined; }",
+    "new": "get currentQuickInput() { return this.oldController; }",
+    "expect": "لا يعطي الاختيارَ الظاهر",
+    "why": "[T366] نوعُ الاختيار لا يُعرف."
+  },
+  {
+    "id": "t366-quick-up-filter",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabQuickSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabQuickSheet_ts",
+    "file": "tests/apply/snapshot/src/vs/platform/quickinput/browser/quickInputController.ts",
+    "old": "$('.quick-input-filter')",
+    "new": "$('.quick-input-filters')",
+    "expect": "لا يسمّي حاويةَ الحقل",
+    "why": "[T366] الحقلُ لا يوجد."
+  },
+  {
+    "id": "t366-quick-up-header",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabQuickSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabQuickSheet_ts",
+    "file": "tests/apply/snapshot/src/vs/platform/quickinput/browser/quickInputController.ts",
+    "old": "$('.quick-input-header')",
+    "new": "$('.quick-input-headers')",
+    "expect": "لا يسمّي شريطَ الحقل",
+    "why": "[T366] الحقلُ يعود أعلى اللوح."
+  },
+  {
+    "id": "t366-quick-up-message",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabQuickSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabQuickSheet_ts",
+    "file": "tests/apply/snapshot/src/vs/platform/quickinput/browser/quickInputController.ts",
+    "old": "message.quick-input-message`",
+    "new": "message.quick-input-note`",
+    "expect": "لا يسمّي شرحَ الحقل",
+    "why": "[T366] الشرحُ يعود تحت الحقل."
+  },
+  {
+    "id": "t366-quick-up-order",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabQuickSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabQuickSheet_ts",
+    "file": "tests/apply/snapshot/src/vs/platform/quickinput/browser/quickInputController.ts",
+    "old": "\t\tthis.controller = controller;\n\t\toldController?.didHide();",
+    "new": "\t\toldController?.didHide();\n\t\tthis.controller = controller;",
+    "expect": "لا يُبقي الظاهرَ مقروءًا",
+    "why": "[T366] نوعُ السابق يُقرأ للّاحق."
+  },
+  {
+    "id": "t366-quick-up-overlay",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabQuickSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabQuickSheet_ts",
+    "file": "tests/apply/snapshot/src/vs/platform/quickinput/browser/quickInputController.ts",
+    "old": "'quick-input-widget-overlay'",
+    "new": "'quick-input-overlay'",
+    "expect": "ما فوق عنصرٍ بعينه",
+    "why": "[T366] ما فوق العنصر يصير لوحًا."
+  },
+  {
+    "id": "t366-quick-up-progress",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabQuickSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabQuickSheet_ts",
+    "file": "tests/apply/snapshot/src/vs/platform/quickinput/browser/quickInputController.ts",
+    "old": "add('quick-input-progress')",
+    "new": "add('quick-input-bar')",
+    "expect": "لا يسمّي شريطَ التقدّم",
+    "why": "[T366] شريطُ التقدّم أعلى اللوح."
+  },
+  {
+    "id": "t366-quick-up-reparent",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabQuickSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabQuickSheet_ts",
+    "file": "tests/apply/snapshot/src/vs/platform/quickinput/browser/quickInputController.ts",
+    "old": "dom.append(this._container, this.ui.container);",
+    "new": "dom.prepend(this._container.firstElementChild, this.ui.container);",
+    "expect": "لا يعيد الحاويةَ",
+    "why": "[T366] الحاويةُ ليست ابنَ المنضدة."
+  },
+  {
+    "id": "t366-quick-up-show",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabQuickSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabQuickSheet_ts",
+    "file": "tests/apply/snapshot/src/vs/platform/quickinput/browser/quickInputController.ts",
+    "old": "\t\tthis.onShowEmitter.fire();\n\t\tui.inputBox.setFocus();",
+    "new": "\t\tui.inputBox.setFocus();\n\t\tthis.onShowEmitter.fire();",
+    "expect": "قبل أن يضع المؤشّر",
+    "why": "[T366] المنبعُ يضع المؤشّرَ قبل أن يخبر."
+  },
+  {
+    "id": "t366-quick-up-shown",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabQuickSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabQuickSheet_ts",
+    "file": "tests/apply/snapshot/src/vs/platform/quickinput/browser/quickInputController.ts",
+    "old": "\t\tui.container.style.display = '';\n\t\tthis.updateLayout();",
+    "new": "\t\tui.container.style.display = 'block';\n\t\tthis.updateLayout();",
+    "expect": "لا يُظهره بسطر النمط",
+    "why": "[T366] ترتيبُ اللوح يضيع: ‏block في سطر النمط."
+  },
+  {
+    "id": "t366-quick-up-style",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabQuickSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabQuickSheet_ts",
+    "file": "tests/apply/snapshot/src/vs/platform/quickinput/browser/quickInputController.ts",
+    "old": "style.top = `${this.viewState?.top",
+    "new": "style.insetBlockStart = `${this.viewState?.top",
+    "expect": "الموضعَ في سطر النمط",
+    "why": "[T366] الموضعُ في المنبع بغير ما تغلبه الورقة."
+  },
+  {
+    "id": "t366-quick-up-titlebar",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabQuickSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabQuickSheet_ts",
+    "file": "tests/apply/snapshot/src/vs/platform/quickinput/browser/quickInputController.ts",
+    "old": "$('.quick-input-titlebar')",
+    "new": "$('.quick-input-title-bar')",
+    "expect": "لا يسمّي العنوان",
+    "why": "[T366] العنوانُ بلون المنبع وأزرارُه صغيرة."
+  },
+  {
+    "id": "t366-quick-up-widget",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabQuickSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabQuickSheet_ts",
+    "file": "tests/apply/snapshot/src/vs/platform/quickinput/browser/quickInputController.ts",
+    "old": "$('.quick-input-widget.show-file-icons')",
+    "new": "$('.quick-input.show-file-icons')",
+    "expect": "لا يسمّي الحاوية",
+    "why": "[T366] الورقةُ لا تصيب شيئًا."
+  },
+  {
+    "id": "t366-quick-up-keybinding",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabQuickSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabQuickSheet_ts",
+    "file": "tests/apply/snapshot/src/vs/platform/quickinput/browser/quickInputList.ts",
+    "old": "$('.quick-input-list-entry-keybinding')",
+    "new": "$('.quick-input-list-keybinding')",
+    "expect": "لا يسمّي الاختصار",
+    "why": "[T366] الاختصاراتُ تعود."
+  },
+  {
+    "id": "t366-quick-up-container",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabQuickSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabQuickSheet_ts",
+    "file": "tests/apply/snapshot/src/vs/platform/quickinput/browser/quickInputService.ts",
+    "old": "container: host.activeContainer,",
+    "new": "container: host.mainContainer.firstElementChild,",
+    "expect": "في المنضدة نفسِها",
+    "why": "[T366] اللوحُ يعود أعلى الشاشة وتنفتح لوحةُ المفاتيح."
+  }
+]
