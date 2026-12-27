@@ -13,6 +13,21 @@ final class PickerTests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "T376-DONE")).firstMatch.waitForExistence(timeout: 200), "tests did not finish"); shot("after")
         XCUIDevice.shared.press(.home); sleep(5); app.terminate()
     }
+    /// مجلد محفوظ يُرفض دائمًا: لا يُحبس المستخدم خارج مجلداته، بل يغلق الرسالة ويختار.
+    func testRepickAfterRefusal() {
+        let app = XCUIApplication(); app.launchArguments = ["-stage", "repick", "-refuse", "YES"]; app.launch()
+        XCTAssertTrue(app.alerts[reopen].waitForExistence(timeout: 60)); app.alerts[reopen].buttons["تابع بلا مجلد"].tap()
+        guard choose(app) else { return }
+        // النافذة الجديدة تفتح المجلد المختار، والرفض المصنوع باق، فتعود الرسالة
+        XCTAssertTrue(app.alerts[reopen].waitForExistence(timeout: 60)); app.terminate()
+    }
+    /// خطأ عابر لم يزل في أربع محاولات: زر «أعد المحاولة» يفتح المجلد.
+    func testRetryButton() {
+        let app = XCUIApplication(); app.launchArguments = ["-stage", "busy", "-busy", "YES"]; app.launch()
+        let a = app.alerts["تعذر فتح المجلد"]; XCTAssertTrue(a.waitForExistence(timeout: 60)); shot("busy"); a.buttons["أعد المحاولة"].tap()
+        XCTAssertTrue(a.waitForNonExistence(timeout: 10))
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "مشروع-خارجي")).firstMatch.waitForExistence(timeout: 60), "folder not opened"); shot("retried"); app.terminate()
+    }
     /// المنتقي أُغلق بلا جواب: رسالة، لا صمت.
     func testSilentPicker() {
         let app = XCUIApplication(); app.launchArguments = ["-stage", "silent", "-silent", "YES"]; app.launch()

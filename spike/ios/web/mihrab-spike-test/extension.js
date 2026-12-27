@@ -21,8 +21,12 @@ async function run(port) {
   if (stage === "get") await check("setting kept", async () => { const v = vscode.workspace.getConfiguration("editor").get("fontSize"); need(v === 17, "fontSize " + v); });
   if (stage === "idle") { await sleep(45000); await extensions(); }
   if (stage === "picker" && !root) { log("picker via command"); await vscode.commands.executeCommand("mihrab.ios.openFolder"); return; }
-  // عملية مرفوضة، أو منتقٍ لا يجيب: الأمر ينتهي ولا يعلق، والمستخدم يرى الرسالة
-  if (stage === "refused" || stage === "silent") await check("open folder ends without a folder", async () => { await vscode.commands.executeCommand("mihrab.ios.openFolder"); }, 180000);
+  // refused: والرسالة ظاهرة. silent: طلبان معًا، ومنتقٍ لا يجيب. كل طلب ينتهي ولا يعلق
+  const open = () => vscode.commands.executeCommand("mihrab.ios.openFolder");
+  if (stage === "refused") await check("open folder ends without a folder", open);
+  if (stage === "silent") await check("open folder ends without a folder", () => Promise.all([open(), open()]), 180000);
+  // رفض دائم لمجلد محفوظ: بعد إغلاق الرسالة يستطيع المستخدم أن يختار من جديد
+  if (stage === "repick") { await sleep(15000); await open(); return; }
   // الفحوص تكتب وتحذف، فلا تعمل إلا في مجلد الاختبار
   if (root && (stage === "files" && root.authority !== "container" || stage === "picker" && !root.path.endsWith("/مشروع-خارجي"))) { log("FAIL wrong folder for tests " + root.path); return; }
   if ((stage === "files" || stage === "picker") && root) {
