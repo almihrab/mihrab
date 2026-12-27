@@ -561,6 +561,9 @@ REFERENCE_FILES = [
     # ‏ويقيس منهما ما يرثه لوحُ القوائم على الهاتف (‏mihrabMenuSheet.ts): أنّ القائمةَ تُخفى قبل تشغيل البند، وأنّ صنفَها على حاويتها [T366].
     "src/vs/platform/contextview/browser/contextMenuHandler.ts",
     "src/vs/platform/contextview/browser/contextMenuService.ts",
+    # ‏ويقيس منهما أنّ «فتح» و«البحث في المجلد» في قائمة المستكشف على الهاتف أمران يسجّلهما المنبع [T366].
+    "src/vs/workbench/browser/parts/editor/editorCommands.ts",
+    "src/vs/workbench/contrib/search/common/constants.ts",
 ]
 
 # ‏**إعداداتُ المنبع الموسومة usesOnlineServices** [NET-SETTINGS]: لكلّ ملفٍّ ما يعرّفه منها، (المفتاحُ كما يُكتب في الملفّ،

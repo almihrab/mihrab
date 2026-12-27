@@ -3,8 +3,9 @@
  *
  *  اللوحُ لِما يمرّ بـ‏IContextMenuService من قوائم السياق والمنسدلات. ولا يمرّ بها الإصلاحُ السريع (‏ActionWidget) ولا شريطُ القوائم
  *  ولا منتقي الخيارات (‏SelectBox)، فتبقى كما هي.
- *  يرث هذا الصنفُ خدمةَ المنبع ويعدّل الطلبَ على الهاتف وحدَه قبل أن يمرّره إليها: القائمةُ وتركيزُها وقارئُ الشاشة وإغلاقُها من المنبع كما هي، والموضعُ من ‏mihrabMenuSheet.css، والفرعيّةُ
- *  صفحةٌ في اللوح نفسه (‏PhoneMenuPages في mihrabPhone.ts). وقائمةُ المستكشف وحدَها تُختصر (‏phoneExplorerMenu)، وفوقها اسمُ ملفّها.
+ *  يرث هذا الصنفُ خدمةَ المنبع ويعدّل الطلبَ على الهاتف وحدَه قبل أن يمرّره إليها: القائمةُ وتركيزُها وقارئُ الشاشة وإغلاقُها من
+ *  المنبع كما هي، والموضعُ من ‏mihrabMenuSheet.css، والفرعيّةُ صفحةٌ في اللوح نفسه (‏PhoneMenuPages في mihrabPhone.ts).
+ *  وقائمةُ المستكشف وحدَها تُختصر (‏phoneExplorerMenu)، وفوقها اسمُ ملفّها. وغيرُها يأخذ رأسًا إن أعطى ‏phoneTitle.
  *  ولا تُغلقه لوحةُ المفاتيح حين تُفتح أو تُغلق: ‏contextview.ts يستثني الهاتفَ من إغلاق القائمة بتغيّر القياس [T394].
  *  يُسجَّل في ‏workbench.web.main.ts مكانَ خدمة المنبع (‏build/patch_phone_mode.py)، فلا يبلغ نسخةَ سطح المكتب.
  *--------------------------------------------------------------------------------------------*/
@@ -37,10 +38,15 @@ export const MENU_ICON_CLASS = 'mihrab-menu-icon';
 /** أقصى اللوح من ارتفاع الشاشة، وارتفاعُ مقبضه، ورأسِه حين يكون له اسم. والورقةُ تقرأ أقصى القائمة من المتغيّر. */
 const SHEET_MAX = 0.75;
 const GRIP_HEIGHT = 20;
-const TITLE_HEIGHT = 36;
+const TITLE_HEIGHT = 28;
 const MENU_HEIGHT = '--mihrab-menu-height';
 
 let open: PhoneMenuPages<IAction> | undefined;
+
+/** قائمةٌ نفتحها نحن ولها اسمٌ فوق بنودها (‏mihrabPhoneNav.ts). */
+export interface IPhoneMenuDelegate extends IContextMenuDelegate {
+	readonly phoneTitle?: string;
+}
 
 /** زرُّ الرجوع في الجهاز وقائمةٌ مفتوحة (‏mihrabPhoneShell.ts): ⇒ هل عاد اللوحُ إلى الصفحة السابقة. وإلّا فالقائمةُ تُغلق. */
 export function phoneMenuBack(): boolean {
@@ -60,7 +66,7 @@ export class MihrabContextMenuService extends ContextMenuService {
 		super(telemetryService, notificationService, views, keybindingService, menus, keys);
 	}
 
-	override showContextMenu(delegate: IContextMenuDelegate | IContextMenuMenuDelegate): void {
+	override showContextMenu(delegate: IPhoneMenuDelegate | IContextMenuMenuDelegate): void {
 		if (!this.keys.getContextKeyValue(PHONE_CONTEXT)) {
 			super.showContextMenu(delegate);
 			return;
@@ -76,7 +82,7 @@ export class MihrabContextMenuService extends ContextMenuService {
 			isSeparator: item => item instanceof Separator,
 			more: items => new SubmenuAction('mihrab.phone.menuMore', PHONE_EXPLORER_MENU.more, items),
 		}) : all;
-		const title = explorer ? this.title(menu, delegate.menuActionOptions?.arg) : undefined;
+		const title = explorer ? this.title(menu, delegate.menuActionOptions?.arg) : 'phoneTitle' in delegate ? delegate.phoneTitle : undefined;
 		const store = new DisposableStore();
 		const actionRunner = menu.actionRunner ?? store.add(new ActionRunner());
 		const pages = new PhoneMenuPages<IAction>({

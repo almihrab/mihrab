@@ -25,7 +25,7 @@ import { IAuthenticationService, INTERNAL_AUTH_PROVIDER_PREFIX } from '../servic
 import { IWorkbenchLayoutService, Parts } from '../services/layout/browser/layoutService.js';
 import { IPaneCompositePartService } from '../services/panecomposite/browser/panecomposite.js';
 import { ACCOUNT_COMMAND, ALL_MENUS, INavItem, INavState, MORE_COMMAND, moreItems, moreRows, NAV_HEIGHT, NAV_SIDE_WIDTH, navAction, navActive, navItems, phoneAccounts } from './mihrabNav.js';
-import { MENU_ICON_CLASS } from './mihrabMenuSheet.js';
+import { IPhoneMenuDelegate, MENU_ICON_CLASS } from './mihrabMenuSheet.js';
 import { isSideBySide, PHONE_CLASS } from './mihrabPhone.js';
 import { reservePhoneBar } from './mihrabPhoneBar.js';
 import { IMihrabShellService } from './mihrabPhoneShell.js';
@@ -181,7 +181,7 @@ export class MihrabPhoneNav extends Disposable implements IWorkbenchContribution
 		]));
 		const others = this.actions(MenuId.AccountsContext);
 		const all = rows.length && others.length ? [...rows, new Separator(), ...others] : [...rows, ...others];
-		this.sheet(all.length ? all : [toAction({ id: 'mihrab.phone.account.none', label: 'لا حساب بعد. يظهر هنا حين تطلب إضافة تسجيل الدخول.', enabled: false, run: () => { } })]);
+		this.sheet(all.length ? all : [toAction({ id: 'mihrab.phone.account.none', label: 'لا حساب بعد. يظهر هنا حين تطلب إضافة تسجيل الدخول.', enabled: false, run: () => { } })], 'الحساب');
 	}
 
 	private actions(menu: MenuId): readonly IAction[] {
@@ -198,15 +198,17 @@ export class MihrabPhoneNav extends Disposable implements IWorkbenchContribution
 		});
 	}
 
-	private sheet(rows: readonly IAction[]): void {
+	private sheet(rows: readonly IAction[], phoneTitle?: string): void {
 		const button = this.element.querySelector<HTMLElement>('button[aria-haspopup]') ?? this.element;
 		button.setAttribute('aria-expanded', 'true');
-		this.contextMenuService.showContextMenu({
+		const menu: IPhoneMenuDelegate = {
+			phoneTitle,
 			getAnchor: () => button,
 			getActions: () => rows,
 			getMenuClassName: () => ABOVE_NAV_CLASS,
 			onHide: () => button.setAttribute('aria-expanded', 'false'),
-		});
+		};
+		this.contextMenuService.showContextMenu(menu);
 	}
 
 	private run(item: INavItem): void {

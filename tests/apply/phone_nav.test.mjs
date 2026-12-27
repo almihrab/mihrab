@@ -80,7 +80,7 @@ test('«المزيد» في المتصفّح: الملفُّ الجديد أوّ
 		'workbench.action.files.save', 'workbench.action.files.saveAs', 'undo', 'redo', 'workbench.action.selectTheme',
 		'workbench.action.openSettings', 'workbench.action.openGlobalKeybindings', 'mihrab.phone.account', 'mihrab.phone.allMenus', 'workbench.action.showCommands',
 	]);
-	assert.deepEqual(items.map(i => i.label), ['ملف نصي جديد', 'فتح ملف…', 'فتح مجلد…', 'حفظ', 'حفظ باسم…', 'تراجع', 'إعادة', 'السمة…', 'الإعدادات', 'اختصارات لوحة المفاتيح', 'الحساب', 'كل القوائم', 'كل الأوامر…']);
+	assert.deepEqual(items.map(i => i.label), ['ملف نصي جديد', 'فتح ملف...', 'فتح مجلد...', 'حفظ', 'حفظ باسم...', 'تراجع', 'إعادة', 'السمة...', 'الإعدادات', 'اختصارات لوحة المفاتيح', 'الحساب', 'كل القوائم', 'كل الأوامر...']);
 	assert.equal(new Set(items.map(i => i.icon)).size, items.length, 'بندان بأيقونةٍ واحدة');
 	assert.ok(!items.some(i => i.command === MORE_COMMAND), '«المزيد» يفتح نفسَه');
 });
@@ -113,21 +113,21 @@ test('«المزيد» لا يعرض أمرًا لا يسجّله المنبع،
 test('«المزيد» بفواصلَ بين مجموعاته: التغييرات، فالملفّ، فالتحرير، فالضبطُ والحساب، فالقوائمُ والأوامر [T671، T681]', () => {
 	const shape = items => moreRows(items, i => i.label, () => '|').join(' ');
 	assert.equal(shape(moreItems(true, false, all)),
-		'التغييرات | فتح مجلد… ملف نصي جديد فتح ملف… حفظ حفظ باسم… | تراجع إعادة | السمة… الإعدادات اختصارات لوحة المفاتيح الحساب | كل القوائم كل الأوامر…');
+		'التغييرات | فتح مجلد... ملف نصي جديد فتح ملف... حفظ حفظ باسم... | تراجع إعادة | السمة... الإعدادات اختصارات لوحة المفاتيح الحساب | كل القوائم كل الأوامر...');
 	assert.equal(shape(moreItems(false, true, all)),
-		'ملف نصي جديد فتح ملف… فتح مجلد… حفظ حفظ باسم… | تراجع إعادة | السمة… الإعدادات اختصارات لوحة المفاتيح الحساب | كل القوائم كل الأوامر…');
+		'ملف نصي جديد فتح ملف... فتح مجلد... حفظ حفظ باسم... | تراجع إعادة | السمة... الإعدادات اختصارات لوحة المفاتيح الحساب | كل القوائم كل الأوامر...');
 	const lone = moreItems(false, true, c => c === 'undo' || c === 'workbench.action.showCommands');
-	assert.equal(shape(lone), 'تراجع | كل القوائم كل الأوامر…', 'فاصلٌ في أوّل القائمة، أو فاصلان متتاليان');
+	assert.equal(shape(lone), 'تراجع | كل القوائم كل الأوامر...', 'فاصلٌ في أوّل القائمة، أو فاصلان متتاليان');
 	assert.deepEqual(moreRows([], i => i, () => '|'), []);
 	assert.deepEqual([ACCOUNT_COMMAND, ALL_MENUS], ['mihrab.phone.account', 'mihrab.phone.allMenus']);
 });
 
-test('«الحساب»: حساباتُ المزوّدات بلا الداخليّة ولا تكرار، ومزوّدٌ لا يجيب لا يُخفي غيرَه [T681]', async () => {
+test('«الحساب»: حساباتُ المزوّدات بلا الداخليّة ولا تكرار، ومزوّدٌ يفشل أو أُزيل لا يُخفي غيرَه [T681]', async () => {
 	const asked = [];
 	const accounts = async id => { asked.push(id); if (id === 'broken') { throw new Error('لا يجيب'); } return { github: [{ label: 'سارة' }, { label: 'سارة' }, { label: 'عمل' }], microsoft: [] }[id] ?? []; };
-	const found = await phoneAccounts(['__internal', 'broken', 'github', 'microsoft'], '__', id => id.toUpperCase(), accounts).catch(e => e.message);
-	assert.deepEqual(found, [{ provider: 'github', providerLabel: 'GITHUB', label: 'سارة' }, { provider: 'github', providerLabel: 'GITHUB', label: 'عمل' }], 'حسابٌ مكرّر، أو مزوّدٌ لا يجيب يُسقط «الحساب» كلَّه');
-	assert.deepEqual(asked, ['broken', 'github', 'microsoft'], 'يُسأل مزوّدٌ داخليّ');
+	const found = await phoneAccounts(['__internal', 'broken', 'gone', 'github', 'microsoft'], '__', id => { if (id === 'gone') { throw new Error('أُزيل'); } return id.toUpperCase(); }, accounts).catch(e => e.message);
+	assert.deepEqual(found, [{ provider: 'github', providerLabel: 'GITHUB', label: 'سارة' }, { provider: 'github', providerLabel: 'GITHUB', label: 'عمل' }], 'حسابٌ مكرّر، أو مزوّدٌ يفشل يُسقط «الحساب» كلَّه');
+	assert.deepEqual(asked, ['broken', 'gone', 'github', 'microsoft'], 'يُسأل مزوّدٌ داخليّ');
 });
 
 test('مكانُ الشريط: 60 من أسفل المنضدة، يتبادله مع صفّ المفاتيح ولا يُجمع إليه', () => {

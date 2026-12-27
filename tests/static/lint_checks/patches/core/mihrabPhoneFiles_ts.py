@@ -156,7 +156,8 @@ def _phone_file_menu_upstream():
 
 @check("ملفّاتُ الهاتف: «فتح» و«عرض التغييرات» في قائمة الملفّ على الهاتف وحدَه، والثاني لما تغيّر، ويتبع مزوّداتِ إدارة المصدر [T366]",
        subject="patches/core/mihrabPhoneFiles.ts",
-       reads=["patches/core/mihrabPhone.ts", "tests/apply/snapshot/src/vs/workbench/contrib/files/browser/fileActions.contribution.ts"])
+       reads=["patches/core/mihrabPhone.ts", "tests/apply/snapshot/src/vs/workbench/contrib/files/browser/fileActions.contribution.ts",
+              "tests/apply/snapshot/src/vs/workbench/browser/parts/editor/editorCommands.ts", "tests/apply/snapshot/src/vs/workbench/contrib/search/common/constants.ts"])
 def _phone_explorer_items():
     flat = _flat(_read(os.path.join(ROOT, "patches", "core", "mihrabPhoneFiles.ts")))
     for what, needle in (
@@ -173,12 +174,16 @@ def _phone_explorer_items():
         assert needle in flat, f"قائمةُ الملفّ على الهاتف: {what} [T366]"
     core = _read(os.path.join(ROOT, "patches", "core", "mihrabPhone.ts"))
     ordered = set(re.findall(r"'([a-zA-Z.]+)'", re.search(r"export const PHONE_EXPLORER_MENU = \{(.*?)\n\} as const;", re.sub(r"/\*.*?\*/", "", core, flags=re.S), re.S).group(1)))
-    ours = set(re.findall(r"_ID = '([\w.]+)';", _read(os.path.join(ROOT, "patches", "core", "mihrabPhoneFiles.ts"))))
+    ours = set(re.findall(r"_ID = '([\w.]+)';", _read(os.path.join(ROOT, "patches", "core", "mihrabPhoneFiles.ts")))) - {"vscode.open"}
     upstream = _flat(_read(os.path.join(_SNAP, "fileActions.contribution.ts")))
     # ما ليس لنا فمن أوامر المنبع: الثوابتُ التي تستعملها قائمتُه، والبحثُ في المجلّد من contrib/search.
     for name, command in (("renameFile", "const RENAME_ID = 'renameFile';"), ("moveFileToTrash", "const MOVE_FILE_TO_TRASH_ID = 'moveFileToTrash';"),
                           ("explorer.newFile", "id: NEW_FILE_COMMAND_ID,"), ("explorer.newFolder", "id: NEW_FOLDER_COMMAND_ID,"),
                           ("explorer.openToSide", "command: openToSideCommand,"), ("copyFilePath", "command: copyPathCommand,")):
         assert name in ordered and command in upstream, f"«{name}» خرج من قائمة المستكشف في المنبع أو من ترتيبنا: يقع في «المزيد...» [T366]"
-    known = {"renameFile", "moveFileToTrash", "explorer.newFile", "explorer.newFolder", "explorer.openToSide", "copyFilePath", "filesExplorer.findInFolder"}
+    snap = os.path.join(ROOT, "tests", "apply", "snapshot", "src", "vs", "workbench")
+    for name, f, needle in (("filesExplorer.findInFolder", "contrib/search/common/constants.ts", "FindInFolderId = 'filesExplorer.findInFolder',"),
+                            ("vscode.open", "browser/parts/editor/editorCommands.ts", "CommandsRegistry.registerCommand({ id: 'vscode.open', handler: (accessor, arg) => {")):
+        assert name in ordered and needle in _flat(_read(os.path.join(snap, *f.split("/")))), f"«{name}» لا يسجّله المنبعُ في {f}: بندُه لا يعمل أو يقع في «المزيد...» [T366]"
+    known = {"vscode.open", "renameFile", "moveFileToTrash", "explorer.newFile", "explorer.newFolder", "explorer.openToSide", "copyFilePath", "filesExplorer.findInFolder"}
     assert ordered <= ours | known, f"أمرٌ في ترتيب القائمة لا يُعرف: {sorted(ordered - ours - known)} [T366]"

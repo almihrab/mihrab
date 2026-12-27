@@ -60,7 +60,7 @@ export const ALL_MENUS = 'mihrab.phone.allMenus';
 export const ACCOUNT_COMMAND = 'mihrab.phone.account';
 
 const more = (group: MoreGroup, id: string, label: string, icon: string, command: string): IMoreItem => ({ id, label, icon, command, group });
-const OPEN_FOLDER = more('file', 'openFolder', 'فتح مجلد…', 'folder-opened', 'workbench.action.files.openFolder');
+const OPEN_FOLDER = more('file', 'openFolder', 'فتح مجلد...', 'folder-opened', 'workbench.action.files.openFolder');
 
 /**
  * بنودُ «المزيد» بترتيبها [T671]: في التطبيق التغييراتُ أوّلًا (خرجت من الشريط). وبلا مجلّدٍ مفتوحٍ «فتح مجلد» أوّلُ ما يُرى
@@ -73,18 +73,18 @@ export function moreItems(app: boolean, folder: boolean, has: (command: string) 
 		...(app ? [more('changes', 'changes', CHANGES.label, CHANGES.icon, CHANGES.command)] : []),
 		...(folder ? [] : [OPEN_FOLDER]),
 		more('file', 'newFile', 'ملف نصي جديد', 'new-file', 'workbench.action.files.newUntitledFile'),
-		more('file', 'openFile', 'فتح ملف…', 'go-to-file', 'workbench.action.files.openFile'),
+		more('file', 'openFile', 'فتح ملف...', 'go-to-file', 'workbench.action.files.openFile'),
 		...(folder ? [OPEN_FOLDER] : []),
 		more('file', 'save', 'حفظ', 'save', 'workbench.action.files.save'),
-		more('file', 'saveAs', 'حفظ باسم…', 'save-as', 'workbench.action.files.saveAs'),
+		more('file', 'saveAs', 'حفظ باسم...', 'save-as', 'workbench.action.files.saveAs'),
 		more('edit', 'undo', 'تراجع', 'discard', 'undo'),
 		more('edit', 'redo', 'إعادة', 'redo', 'redo'),
-		more('settings', 'theme', 'السمة…', 'color-mode', 'workbench.action.selectTheme'),
+		more('settings', 'theme', 'السمة...', 'color-mode', 'workbench.action.selectTheme'),
 		more('settings', 'settings', 'الإعدادات', 'settings-gear', 'workbench.action.openSettings'),
 		more('settings', 'keybindings', 'اختصارات لوحة المفاتيح', 'keyboard', 'workbench.action.openGlobalKeybindings'),
 		more('settings', 'account', 'الحساب', 'account', ACCOUNT_COMMAND),
 		more('commands', 'menus', 'كل القوائم', 'menu', ALL_MENUS),
-		more('commands', 'commands', 'كل الأوامر…', 'list-flat', COMMANDS.command),
+		more('commands', 'commands', 'كل الأوامر...', 'list-flat', COMMANDS.command),
 	].filter(i => i.command === ALL_MENUS || has(i.command));
 }
 
@@ -103,11 +103,16 @@ export interface IPhoneAccount {
 	readonly label: string;
 }
 
-/** حساباتُ المزوّدات كلِّها. مزوّدٌ لا يجيب يُتخطّى، ولا يُخفي حساباتِ غيره. وما يبدأ بـ‏`internal` داخليٌّ في المنبع. */
+/** حساباتُ المزوّدات كلِّها. مزوّدٌ يفشل، أو أُزيل أثناء القراءة، يُتخطّى ولا يُخفي حساباتِ غيره. وما يبدأ بـ‏`internal` داخليٌّ في المنبع. */
 export async function phoneAccounts(providers: readonly string[], internal: string, label: (provider: string) => string, accounts: (provider: string) => Promise<readonly { readonly label: string }[]>): Promise<readonly IPhoneAccount[]> {
 	const found = await Promise.all(providers.filter(id => !id.startsWith(internal)).map(async provider => {
-		const list = await accounts(provider).catch(() => []);
-		return [...new Set(list.map(account => account.label))].map(name => ({ provider, providerLabel: label(provider), label: name }));
+		try {
+			const names = new Set((await accounts(provider)).map(account => account.label));
+			const providerLabel = label(provider);
+			return [...names].map(name => ({ provider, providerLabel, label: name }));
+		} catch {
+			return [];
+		}
 	}));
 	return found.flat();
 }

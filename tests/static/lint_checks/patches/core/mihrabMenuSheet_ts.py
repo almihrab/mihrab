@@ -38,7 +38,7 @@ def _menu_sheet_wiring():
         ("لا يرسم أيقوناتِ «المزيد»، أو يقرؤها قارئُ الشاشة", "if (icon) { item?.prepend($('span', { class: icon, 'aria-hidden': 'true' })); }"),
         ("لا يختصر قائمةَ المستكشف، أو يختصر غيرَها", "const explorer = 'menuId' in delegate && delegate.menuId === MenuId.ExplorerContext; const actions = explorer ? phoneExplorerMenu<IAction>(all, {"),
         ("يعطي «المزيد...» بندًا لا يُفتح", "more: items => new SubmenuAction('mihrab.phone.menuMore', PHONE_EXPLORER_MENU.more, items),"),
-        ("لا يقول لأيّ ملفٍّ القائمة", "const title = explorer ? this.title(menu, delegate.menuActionOptions?.arg) : undefined;"),
+        ("لا يقول لأيّ ملفٍّ القائمة، أو يُسقط اسمًا أعطاه صاحبُها", "const title = explorer ? this.title(menu, delegate.menuActionOptions?.arg) : 'phoneTitle' in delegate ? delegate.phoneTitle : undefined;"),
         ("يسمّي ملفًّا واحدًا والمحدَّدُ أكثر", "if (Array.isArray(selected) && selected.length > 1) { return `المحدد: ${selected.length}`; } return URI.isUri(resource) ? basename(resource) : undefined;"),
         ("لا يعود به زرُّ الجهاز صفحة", "export function phoneMenuBack(): boolean { return !!open?.back(); }"),
         ("لا يعرف زرُّ الجهاز صفحتَه، أو لا تُخفى", "hide: () => this.views.hideContextView(false), show: rows => { open = pages;"),
@@ -57,12 +57,13 @@ def _menu_sheet_wiring():
        subject="patches/core/mihrabMenuSheet.css",
        reads=["patches/core/mihrabMenuSheet.ts", *("tests/apply/snapshot/src/vs/" + f for f in (
            "platform/contextview/browser/contextMenuHandler.ts", "platform/contextview/browser/contextMenuService.ts",
-           "base/browser/ui/contextview/contextview.ts", "base/browser/ui/menu/menu.ts"))])
+           "base/browser/ui/contextview/contextview.ts", "base/browser/ui/menu/menu.ts", "workbench/contrib/files/browser/views/explorerView.ts")),
+              "patches/core/mihrabPhone.ts", "patches/core/mihrabPhone.css"])
 def _menu_sheet_upstream():
     css = _flat(_read(os.path.join(_CORE, "mihrabMenuSheet.css")))
     names = dict(re.findall(r"^(?:export )?const (\w+_CLASS) = '([^']+)';$", _read(os.path.join(_CORE, "mihrabMenuSheet.ts")), re.M))
     for rule in (".monaco-workbench > .context-view.{SHEET_CLASS} { top: auto !important; bottom: 0 !important; left: 0 !important; right: 0 !important; width: 100% !important; max-width: 640px; margin-inline: auto; }",
-                 ".{SHEET_CLASS} > .context-view-block {", ".{SHEET_CLASS} .monaco-menu { max-width: none; max-height: var(--mihrab-menu-height, 75vh) !important; }",
+                 ".{SHEET_CLASS} > .context-view-block {", ".{SHEET_CLASS} .monaco-menu { max-width: none; max-height: var(--mihrab-menu-height, 75vh) !important; border: none; }",
                  ".{SHEET_CLASS} .{LINK_CLASS}::after {", ".{SHEET_CLASS} .{BACK_CLASS}::before {", ".{SHEET_CLASS} .monaco-menu .action-menu-item > .{MENU_ICON_CLASS} {"):
         rule = re.sub(r"\{(\w+_CLASS)\}", lambda m: names[m.group(1)], rule)
         assert rule in css, f"ورقةُ لوح القوائم بلا «{rule}»: القائمةُ عند المؤشّر، أو بلا ستارٍ أو سهم [T366]"
@@ -95,3 +96,20 @@ def _menu_sheet_upstream():
             "if (prevAction instanceof Separator) { return false; } } return true; });") in menu, "المنبعُ يحذف من القائمة غيرَ الفواصل الزائدة: السهمُ على غير بنده [T366]"
     separator = menu.split("class MenuSeparatorActionViewItem extends ActionViewItem {")
     assert len(separator) == 2 and "action-menu-item" not in separator[1].split(" } }")[0], "فاصلُ المنبع صار بندًا: السهمُ على غير بنده [T366]"
+    # قائمةُ المستكشف تُعرف بمعرّفها، ويُؤخذ اسمُ ملفّها من ‏arg، وعددُ المحدَّد من ‏getActionsContext: لو تغيّر واحدٌ منها عادت الطويلةُ أو ضاع الاسمُ بلا خطأ.
+    explorer = read("workbench/contrib/files/browser/views/explorerView.ts")
+    for what, needle in (
+        ("لا يفتح قائمةَ المستكشف بمعرّفها: تعود القائمةُ الطويلة", "this.contextMenuService.showContextMenu({ menuId: MenuId.ExplorerContext,"),
+        ("لا يعطي القائمةَ عنوانَ ملفّها: الرأسُ بلا اسم", "menuActionOptions: { arg, shouldForwardArgs: true },"),
+        ("عنوانُ القائمة فيه ليس عنوانَ الصفّ", "arg = compressedControllers?.length ? compressedControllers[0].current.resource : stat.resource;"),
+        ("لا يعطي القائمةَ عناوينَ المحدَّد: الرأسُ لا يعدّها", "getActionsContext: () => stat && selection && selection.indexOf(stat) >= 0 ? selection.map((fs: ExplorerItem) => fs.resource) : stat instanceof ExplorerItem ? [stat.resource] : []"),
+    ):
+        assert needle in explorer, f"المنبعُ {what}: explorerView.ts [T366]"
+    # نصفُ البند الأخير يُحسب من ارتفاعاتٍ لا يقيسها: البندُ من ورقة الهاتف، والفاصلُ (خطٌّ بهامشين) والحشوةُ من ورقة المنبع.
+    size = dict(re.findall(r"^const (MENU_\w+) = (\d+);$", _read(os.path.join(_CORE, "mihrabPhone.ts")), re.M))
+    row = re.search(r"--mihrab-menu-item-height: (\d+)px;", _read(os.path.join(_CORE, "mihrabPhone.css"))).group(1)
+    assert size["MENU_ROW"] == row, "‏MENU_ROW في mihrabPhone.ts غيرُ ارتفاع البند في mihrabPhone.css: القائمةُ لا تنتهي في نصف بند [T366]"
+    margin = re.search(r"\.monaco-menu \.monaco-action-bar\.vertical \.action-label\.separator \{ font-size: inherit; margin: (\d+)px 0 !important;", menu)
+    line = re.search(r"\.monaco-menu \.monaco-action-bar\.vertical \.action-label\.separator \{ display: block; border-bottom: (\d+)px solid", menu)
+    assert margin and line and int(size["MENU_SEPARATOR"]) == 2 * int(margin.group(1)) + int(line.group(1)), "‏MENU_SEPARATOR في mihrabPhone.ts غيرُ ارتفاع الفاصل في المنبع [T366]"
+    assert f".monaco-menu .monaco-action-bar.vertical {{ padding: {size['MENU_PADDING']}px 0; }}" in menu, "‏MENU_PADDING في mihrabPhone.ts غيرُ حشوة القائمة في المنبع [T366]"

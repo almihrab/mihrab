@@ -10,7 +10,7 @@ from lint_checks._framework import ROOT, _read, check
 
 
 @check("التنقّلُ السفليّ: لا يعمل على الحاسوب، ولا يأخذ المؤشّرَ من المحرّر، ويغيب حين تُفتح لوحةُ الشاشة، ويحلّ محلّ شريط النشاط، واسمُه ما يبحث عنه L2 [T399]، و«المزيد» يفتح قائمتَه ويشغّل ما يُختار [T671]",
-       subject="patches/core/mihrabPhoneNav.ts", reads=["tests/bundle/check_injected.py", "patches/core/mihrabPhone.ts", "patches/core/mihrabNav.ts", "patches/core/mihrabMenuSheet.css"])
+       subject="patches/core/mihrabPhoneNav.ts", reads=["tests/bundle/check_injected.py", "patches/core/mihrabPhone.ts", "patches/core/mihrabNav.ts", "patches/core/mihrabMenuSheet.css", "patches/core/mihrabPhoneNav.css"])
 def _phone_nav_wiring():
     src = _read(os.path.join(ROOT, "patches", "core", "mihrabPhoneNav.ts"))
     flat = re.sub(r"\s+", " ", re.sub(r"(?<!:)//.*", "", re.sub(r"/\*.*?\*/", "", src, flags=re.S)))
@@ -48,16 +48,21 @@ def _phone_nav_wiring():
         ("«الإضافات الموثوقة» لا تُفتح لحسابها [T681]", "executeCommand('_manageTrustedExtensionsForAccount', { providerId, accountLabel })"),
         ("«الحساب» بلا ما يضعه المنبعُ والإضافات [T681]", "const others = this.actions(MenuId.AccountsContext);"),
         ("«الحساب» لا يُفتح حين لا حساب [T681]", "this.sheet(all.length ? all : [toAction({ id: 'mihrab.phone.account.none',"),
+        ("«الحساب» بلا اسمٍ فوقه [T681]", "enabled: false, run: () => { } })], 'الحساب'); }"),
+        ("لا يعطي اللوحَ اسمَه [T681]", "const menu: IPhoneMenuDelegate = { phoneTitle,"),
         ("زرُّ «المزيد» لا يقول إنّه يفتح قائمة [T682]", "if (item.command === MORE_COMMAND) { button.setAttribute('aria-haspopup', 'menu'); button.setAttribute('aria-expanded', 'false'); }"),
-        ("زرُّ «المزيد» لا يقول أمفتوحةٌ قائمتُه [T682]", "button.setAttribute('aria-expanded', 'true'); this.contextMenuService.showContextMenu({"),
+        ("زرُّ «المزيد» لا يقول أمفتوحةٌ قائمتُه [T682]", "button.setAttribute('aria-expanded', 'true'); const menu: IPhoneMenuDelegate = {"),
         ("زرُّ «المزيد» يقول إنّ قائمتَه مفتوحةٌ بعد إغلاقها [T682]", "onHide: () => button.setAttribute('aria-expanded', 'false'),"),
         ("لوحُ «المزيد» يغطّي زرَّه: اللمسةُ الثانية تشغّل بندًا [T682]", "getMenuClassName: () => ABOVE_NAV_CLASS,"),
     ):
         assert needle in flat, f"التنقّلُ السفليّ {what}"
     above = re.search(r"const ABOVE_NAV_CLASS = '([^']+)';", flat).group(1)
-    height = re.search(r"^export const NAV_HEIGHT = (\d+);$", _read(os.path.join(ROOT, "patches", "core", "mihrabNav.ts")), re.M).group(1)
+    height, side = (re.search(rf"^export const {name} = (\d+);$", _read(os.path.join(ROOT, "patches", "core", "mihrabNav.ts")), re.M).group(1) for name in ("NAV_HEIGHT", "NAV_SIDE_WIDTH"))
     sheet = re.sub(r"\s+", " ", _read(os.path.join(ROOT, "patches", "core", "mihrabMenuSheet.css")))
     assert f".mihrab-menu-sheet.{above} {{ bottom: {height}px !important; }}" in sheet, "لوحُ «المزيد» ليس فوق الشريط السفليّ بارتفاعه: يغطّي زرَّه أو يبتعد عنه [T682]"
+    assert f".monaco-workbench:has(> .mihrab-phone-nav.side) > .context-view.mihrab-menu-sheet.{above} {{ bottom: 0 !important; right: {side}px !important; width: auto !important; }}" in sheet, "لوحُ «المزيد» والهاتفُ بالعرض ليس بجانب العمود: يغطّي زرَّه أو يبقى تحته فراغ [T409، T682]"
+    nav = re.sub(r"\s+", " ", _read(os.path.join(ROOT, "patches", "core", "mihrabPhoneNav.css")))
+    assert '.mihrab-phone-nav > button[aria-expanded="true"] .icon { background: color-mix(' in nav, "زرُّ «المزيد» لا يُرى مفتوحًا [T682]"
     assert "innerHTML" not in flat, "التنقّلُ السفليّ يكتب ‏innerHTML، والمنضدةُ تمنعه"
     ident = re.search(r"static readonly ID = '([^']+)'", flat).group(1)
     l2 = re.search(r"^_NAV_ID = '\"([^\"]+)\"'$", _read(os.path.join(ROOT, "tests", "bundle", "check_injected.py")), re.M)

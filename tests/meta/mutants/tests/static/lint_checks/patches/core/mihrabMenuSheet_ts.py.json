@@ -10,6 +10,16 @@
     "why": "[T366] لا يُعلم أنّ البندَ يفتح صفحة."
   },
   {
+    "id": "t366-css-border",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabMenuSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabMenuSheet_ts",
+    "file": "patches/core/mihrabMenuSheet.css",
+    "old": "\tborder: none; /* حدُّ المنبع لقائمةٍ عائمة: خطٌّ تحت الاسم في السمة الفاتحة */\n",
+    "new": "",
+    "expect": "القائمةُ عند المؤشّر",
+    "why": "[T366] خطٌّ تحت الاسم في السمة الفاتحة."
+  },
+  {
     "id": "t366-css-class",
     "guardFile": "tests/static/lint_checks/patches/core/mihrabMenuSheet_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabMenuSheet_ts",
@@ -34,8 +44,8 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabMenuSheet_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabMenuSheet_ts",
     "file": "patches/core/mihrabMenuSheet.css",
-    "old": "\tbottom: 0 !important;",
-    "new": "\tbottom: 0;",
+    "old": "\ttop: auto !important;\n\tbottom: 0 !important;",
+    "new": "\ttop: auto !important;\n\tbottom: 0;",
     "expect": "القائمةُ عند المؤشّر",
     "why": "[T366] نمطُ المنبع في السطر يغلب الورقة."
   },
@@ -44,7 +54,7 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabMenuSheet_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabMenuSheet_ts",
     "file": "patches/core/mihrabMenuSheet.css",
-    "old": "\theight: 36px;",
+    "old": "\theight: 28px;",
     "new": "\theight: 44px;",
     "expect": "غيرُ ارتفاعه في الورقة",
     "why": "[T366] آخرُ القائمة خارج الشاشة."
@@ -320,6 +330,26 @@
     "why": "[T681] «كل القوائم» بلا أيقونتها."
   },
   {
+    "id": "t681-title-given",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabMenuSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabMenuSheet_ts",
+    "file": "patches/core/mihrabMenuSheet.ts",
+    "old": "'phoneTitle' in delegate ? delegate.phoneTitle : undefined",
+    "new": "undefined",
+    "expect": "يُسقط اسمًا أعطاه صاحبُها",
+    "why": "[T681] «الحساب» بلا اسم."
+  },
+  {
+    "id": "t366-peek-row-height",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabMenuSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabMenuSheet_ts",
+    "file": "patches/core/mihrabPhone.css",
+    "old": "\t--mihrab-menu-item-height: 48px;",
+    "new": "\t--mihrab-menu-item-height: 44px;",
+    "expect": "غيرُ ارتفاع البند",
+    "why": "[T366] القائمةُ لا تنتهي في نصف بند."
+  },
+  {
     "id": "t366-upstream-left",
     "guardFile": "tests/static/lint_checks/patches/core/mihrabMenuSheet_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabMenuSheet_ts",
@@ -328,6 +358,26 @@
     "new": "this.view.style.insetInlineStart = `${left - positioningOrigin.left}px`;",
     "expect": "لا يكتب موضعَ القائمة",
     "why": "[T366] موضعُ المنبع يغلب اللوح."
+  },
+  {
+    "id": "t366-peek-padding",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabMenuSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabMenuSheet_ts",
+    "file": "tests/apply/snapshot/src/vs/base/browser/ui/menu/menu.ts",
+    "old": ".monaco-menu .monaco-action-bar.vertical {\n\tpadding: 4px 0;",
+    "new": ".monaco-menu .monaco-action-bar.vertical {\n\tpadding: 8px 0;",
+    "expect": "غيرُ حشوة القائمة",
+    "why": "[T366] القائمةُ لا تنتهي في نصف بند."
+  },
+  {
+    "id": "t366-peek-separator-height",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabMenuSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabMenuSheet_ts",
+    "file": "tests/apply/snapshot/src/vs/base/browser/ui/menu/menu.ts",
+    "old": "\tmargin: 5px 0 !important;",
+    "new": "\tmargin: 3px 0 !important;",
+    "expect": "غيرُ ارتفاع الفاصل",
+    "why": "[T366] القائمةُ لا تنتهي في نصف بند."
   },
   {
     "id": "t366-upstream-filter",
@@ -408,5 +458,45 @@
     "new": "const { menuActionOptions, contextKeyService } = delegate;",
     "expect": "بغير ما يفترضه لوحُ القوائم",
     "why": "[T366] بنودُ القائمة تتكرّر أو تغيب."
+  },
+  {
+    "id": "t366-upstream-explorer-arg",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabMenuSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabMenuSheet_ts",
+    "file": "tests/apply/snapshot/src/vs/workbench/contrib/files/browser/views/explorerView.ts",
+    "old": "menuActionOptions: { arg, shouldForwardArgs: true },",
+    "new": "menuActionOptions: { shouldForwardArgs: true },",
+    "expect": "الرأسُ بلا اسم",
+    "why": "[T366] «حذف» بلا اسم ملفّه."
+  },
+  {
+    "id": "t366-upstream-explorer-id",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabMenuSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabMenuSheet_ts",
+    "file": "tests/apply/snapshot/src/vs/workbench/contrib/files/browser/views/explorerView.ts",
+    "old": "menuId: MenuId.ExplorerContext,",
+    "new": "menuId: MenuId.ExplorerContextShare,",
+    "expect": "تعود القائمةُ الطويلة",
+    "why": "[T366] القائمةُ القصيرة تختفي بلا خطأ."
+  },
+  {
+    "id": "t366-upstream-explorer-row",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabMenuSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabMenuSheet_ts",
+    "file": "tests/apply/snapshot/src/vs/workbench/contrib/files/browser/views/explorerView.ts",
+    "old": "arg = compressedControllers?.length ? compressedControllers[0].current.resource : stat.resource;",
+    "new": "arg = roots[0].resource;",
+    "expect": "ليس عنوانَ الصفّ",
+    "why": "[T366] الرأسُ يسمّي غيرَ ما يُحذف."
+  },
+  {
+    "id": "t366-upstream-explorer-selected",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabMenuSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabMenuSheet_ts",
+    "file": "tests/apply/snapshot/src/vs/workbench/contrib/files/browser/views/explorerView.ts",
+    "old": "? selection.map((fs: ExplorerItem) => fs.resource)",
+    "new": "? [stat.resource]",
+    "expect": "الرأسُ لا يعدّها",
+    "why": "[T366] «حذف» لكثيرٍ والرأسُ باسم واحد."
   }
 ]

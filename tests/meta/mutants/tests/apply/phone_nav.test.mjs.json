@@ -94,7 +94,7 @@
     "guardFile": "tests/apply/phone_nav.test.mjs",
     "guard": "node --experimental-strip-types tests/apply/phone_nav.test.mjs",
     "file": "patches/core/mihrabNav.ts",
-    "old": "\t\tmore('commands', 'commands', 'كل الأوامر…', 'list-flat', COMMANDS.command),\n",
+    "old": "\t\tmore('commands', 'commands', 'كل الأوامر...', 'list-flat', COMMANDS.command),\n",
     "new": "",
     "expect": "«المزيد» في المتصفّح",
     "why": "[T671] لا «كل الأوامر» آخرَ القائمة، فما ليس فيها لا يُبلغ منها."
@@ -190,13 +190,23 @@
     "why": "[T681] لا بابَ إلى الحساب على الهاتف."
   },
   {
+    "id": "t681-account-gone",
+    "guardFile": "tests/apply/phone_nav.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_nav.test.mjs",
+    "file": "patches/core/mihrabNav.ts",
+    "old": "\t\ttry {\n\t\t\tconst names",
+    "new": "\t\tlabel(provider);\n\t\ttry {\n\t\t\tconst names",
+    "expect": "مزوّدٌ يفشل يُسقط",
+    "why": "[T681] مزوّدٌ أُزيل أثناء القراءة يُخفي الحسابات."
+  },
+  {
     "id": "t681-accounts-broken",
     "guardFile": "tests/apply/phone_nav.test.mjs",
     "guard": "node --experimental-strip-types tests/apply/phone_nav.test.mjs",
     "file": "patches/core/mihrabNav.ts",
-    "old": "accounts(provider).catch(() => [])",
-    "new": "accounts(provider)",
-    "expect": "مزوّدٌ لا يجيب يُسقط",
+    "old": "\t\t} catch {\n\t\t\treturn [];\n\t\t}\n",
+    "new": "\t\t} finally { }\n",
+    "expect": "مزوّدٌ يفشل يُسقط",
     "why": "[T681] مزوّدٌ واحدٌ معطّلٌ يُخفي الحسابات."
   },
   {
@@ -214,8 +224,8 @@
     "guardFile": "tests/apply/phone_nav.test.mjs",
     "guard": "node --experimental-strip-types tests/apply/phone_nav.test.mjs",
     "file": "patches/core/mihrabNav.ts",
-    "old": "[...new Set(list.map(account => account.label))]",
-    "new": "list.map(account => account.label)",
+    "old": "return [...names].map(name =>",
+    "new": "return (await accounts(provider)).map(({ label: name }) =>",
     "expect": "حسابٌ مكرّر",
     "why": "[T681] حسابٌ بجلستين يظهر مرّتين."
   },

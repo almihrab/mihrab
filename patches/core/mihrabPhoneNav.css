@@ -60,6 +60,15 @@
 	background: color-mix(in srgb, var(--vscode-focusBorder) 30%, transparent);
 }
 
+/* «المزيد» ولوحُه مفتوحٌ فوقه: كالوجهة الظاهرة، فيُعلم أيُّ زرٍّ فتحه [T682]. */
+.mihrab-phone-nav > button[aria-expanded="true"] {
+	color: var(--vscode-foreground);
+}
+
+.mihrab-phone-nav > button[aria-expanded="true"] .icon {
+	background: color-mix(in srgb, var(--vscode-focusBorder) 30%, transparent);
+}
+
 /* الأوامرُ في الوسط بقوس محراب، وقنديلُه بلون المؤشّر، وتسميتُها أوضحُ من جيرانها وإن لم تكن ظاهرة. */
 .mihrab-phone-nav > button.cmd {
 	color: var(--vscode-foreground);

@@ -915,15 +915,15 @@ test('[T366] قائمةُ المستكشف: ما اختير بترتيبه، و�
 		return { rows: ids(rows), more };
 	};
 	const file = run(['mihrab.phone.openChanges', 'vscode.open', 'explorer.openToSide', 'explorer.openWith', '|', 'ext.a', '|', 'copyFilePath', '|', 'renameFile', 'mihrab.phone.moveTo', 'mihrab.phone.previousVersions', 'deleteFile', '|', 'ext.b']);
+	assert.deepEqual(run(['vscode.open', '|', 'ext.a', 'ext.b', '|', 'renameFile']).more, ['ext.a', 'ext.b'], '«المزيد...» تبدأ بفاصلٍ أو تنتهي به: مجموعةٌ أُخذت بنودُها كلُّها');
 	assert.deepEqual(file.rows, ['vscode.open', 'renameFile', 'mihrab.phone.moveTo', 'copyFilePath', 'mihrab.phone.openChanges', 'mihrab.phone.previousVersions', 'المزيد', '|', 'deleteFile'], 'قائمةُ الملفّ ليست بترتيب القرار');
-	assert.deepEqual(file.more, ['explorer.openWith', '|', 'ext.a', '|', 'ext.b'], 'بندُ إضافةٍ يضيع، أو «فتح على الجانب» يبقى، أو فاصلان متتاليان');
+	assert.deepEqual(file.more, ['explorer.openWith', 'ext.a', 'ext.b'], 'بندُ إضافةٍ يضيع، أو «فتح على الجانب» يبقى، أو فاصلٌ بين بندٍ وبند');
+	assert.deepEqual(run(['vscode.open', '|', 'ext.a', '|', '|', 'ext.b', 'ext.c', '|', 'ext.d', '|', 'ext.e', '|']).more, ['ext.a', '|', 'ext.b', 'ext.c', '|', 'ext.d', 'ext.e'], 'مجموعةٌ من بندين بلا فاصلٍ يميّزها');
 	const folder = run(['explorer.newFile', 'explorer.newFolder', '|', 'filesExplorer.findInFolder', '|', 'copyFilePath', '|', 'renameFile', 'mihrab.phone.moveTo', 'deleteFile']);
 	assert.deepEqual(folder.rows, ['explorer.newFile', 'explorer.newFolder', 'filesExplorer.findInFolder', 'renameFile', 'mihrab.phone.moveTo', 'المزيد', '|', 'deleteFile'], 'قائمةُ المجلّد ليست بترتيب القرار');
-	assert.deepEqual(folder.more, ['copyFilePath'], '«المزيد...» في المجلّد تبدأ بفاصلٍ أو تنتهي به');
+	assert.deepEqual(folder.more, ['copyFilePath'], '«المزيد...» في المجلّد ليس فيها ما لم يُختر وحدَه');
 	assert.deepEqual(run(['explorer.newFile', 'explorer.newFolder']).rows, ['explorer.newFile', 'explorer.newFolder'], '«المزيد...» فارغة، أو فاصلٌ بلا حذفٍ بعده');
 	assert.deepEqual(run(['ext.a', '|', 'ext.b']).rows, ['ext.a', '|', 'ext.b'], 'قائمةٌ ليس فيها ما اختير تُخفى كلُّها في «المزيد...»');
-	const known = Object.values(PHONE_EXPLORER_MENU).filter(Array.isArray).flat();
-	assert.equal(known.includes('mihrab.phone.previousVersions'), true, 'النسخُ السابقة خرجت من القائمة');
 });
 
 test('[T366] menuPeek: قائمةٌ لا تسعها الشاشةُ تنتهي في نصف بند، وما تسعه لا يُقصّ', () => {

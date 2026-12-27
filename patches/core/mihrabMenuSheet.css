@@ -18,6 +18,13 @@
 	bottom: 60px !important;
 }
 
+/* وبالعرض بجانب العمود عن اليمين (‏NAV_SIDE_WIDTH)، للسبب نفسه [T409]. */
+.monaco-workbench:has(> .mihrab-phone-nav.side) > .context-view.mihrab-menu-sheet.mihrab-menu-above-nav {
+	bottom: 0 !important;
+	right: 64px !important;
+	width: auto !important;
+}
+
 /* ستارٌ يعتم ما وراء اللوح. لمسُه يغلق القائمة كما كان (‏mihrabPhoneShell.ts). */
 .mihrab-menu-sheet > .context-view-block {
 	background: rgba(0, 0, 0, 0.32);
@@ -37,9 +44,10 @@
 .mihrab-menu-sheet .monaco-menu {
 	max-width: none;
 	max-height: var(--mihrab-menu-height, 75vh) !important;
+	border: none; /* حدُّ المنبع لقائمةٍ عائمة: خطٌّ تحت الاسم في السمة الفاتحة */
 }
 
-/* المقبضُ يُسحب إلى أسفل فيُغلق اللوح، والاسمُ لما فُتحت له القائمة. والارتفاعان في mihrabMenuSheet.ts. */
+/* المقبضُ يُسحب إلى أسفل فيُغلق اللوح، والاسمُ لما فُتحت له القائمة. ويطابق الارتفاعين ‏GRIP_HEIGHT و‏TITLE_HEIGHT في mihrabMenuSheet.ts. */
 .mihrab-menu-head {
 	touch-action: none;
 }
@@ -56,13 +64,13 @@
 	height: 4px;
 	border-radius: 2px;
 	background: currentColor;
-	opacity: 0.4;
+	opacity: 0.55; /* 3:1 على الأقلّ في السمة الفاتحة */
 }
 
 .mihrab-menu-head > .title {
 	box-sizing: border-box;
-	height: 36px;
-	padding: 4px 18px 0;
+	height: 28px;
+	padding: 2px 22px 0;
 	overflow: hidden;
 	font-weight: 600;
 	text-align: start;

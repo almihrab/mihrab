@@ -4,10 +4,10 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneFiles_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneFiles_ts",
     "file": "patches/core/mihrabPhone.ts",
-    "old": "'filesExplorer.findInFolder'",
-    "new": "'search.findInFolder'",
+    "old": "'mihrab.phone.previousVersions'",
+    "new": "'mihrab.phone.versions'",
     "expect": "أمرٌ في ترتيب القائمة لا يُعرف",
-    "why": "[T366] البحثُ يقع في «المزيد...»."
+    "why": "[T366] «النسخ السابقة...» تقع في «المزيد...»."
   },
   {
     "id": "t366-changes-add",
@@ -350,6 +350,16 @@
     "why": "[T401] «تراجع» يعيد ما تُرُوجع عنه لا الحذف."
   },
   {
+    "id": "t366-upstream-open",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneFiles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneFiles_ts",
+    "file": "tests/apply/snapshot/src/vs/workbench/browser/parts/editor/editorCommands.ts",
+    "old": "\t\tid: 'vscode.open',",
+    "new": "\t\tid: 'workbench.open',",
+    "expect": "لا يسجّله المنبعُ",
+    "why": "[T366] «فتح» لا يفعل شيئًا."
+  },
+  {
     "id": "t401-upstream-code",
     "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneFiles_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneFiles_ts",
@@ -438,5 +448,15 @@
     "new": "\t\tif (entry.source === descriptor.handle) {\n",
     "expect": "«استعادة» في المنبع لم تعد كما يُنتظر",
     "why": "[T401] صار المنبعُ يجد النسخةَ بغير معرّفها."
+  },
+  {
+    "id": "t366-upstream-find",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneFiles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneFiles_ts",
+    "file": "tests/apply/snapshot/src/vs/workbench/contrib/search/common/constants.ts",
+    "old": "'filesExplorer.findInFolder'",
+    "new": "'explorer.findInFolder'",
+    "expect": "لا يسجّله المنبعُ",
+    "why": "[T366] «البحث في المجلد» يقع في «المزيد...»."
   }
 ]

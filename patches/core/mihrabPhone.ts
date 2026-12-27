@@ -603,6 +603,7 @@ export function wirePhoneRowMenu<E>(w: IPhoneRowMenuWiring<E>): { dispose(): voi
  * ‏DELETE_UNDO_MAX_SIZE، وحوارُه يقول «هذا الإجراء لا يمكن التراجع عنه!» لما فوقه (‏restorableBySize). والمجلّدُ يبقى على
  * «حذف نهائياً» من المنبع: لا يعيده التراجع. والقصُّ والنسخُ واللصق مخفيّةٌ على الهاتف: اللصقُ يطلب إذنَ الحافظة، وبلا إذنٍ قيس
  * يفشل («لم نتمكن من القراءة من حافظة المتصفح»، بناء #349)، و«نقل إلى...» بدلُها. والنقاطُ الثلاث كبنود المنبع حولها.
+ * و«فتح» لأنّ المنبعَ لا يعطي إلّا «فتح على الجانب» و«فتح بواسطة...»، و«عرض التغييرات» لملفٍّ تغيّر في مستودعه وحدَه [T366].
  */
 export const PHONE_FILE_MENU = {
 	moveTo: 'نقل إلى...',
@@ -784,6 +785,7 @@ export class PhoneMenuPages<A> {
 /**
  * قائمةُ المستكشف على الهاتف [T366، T762]، وترتيبُها قرارُ المالك (2026-12-27): ما يكثر طلبُه للملفّ وللمجلّد، ثمّ «المزيد...» وفيه كلُّ ما لم
  * يُختر (وبنودُ الإضافات كلُّها فيه)، ثمّ الحذفُ بعد فاصل. والبنودُ بأوامرها، فما لا يعطيه المنبعُ هنا لا يظهر.
+ * وفي «المزيد...» لا فاصلَ بين مجموعتين في كلٍّ منهما بندٌ واحد: أكثرُ مجموعات المنبع كذلك بعد الاختيار، فتتقطّع الصفحة.
  */
 export const PHONE_EXPLORER_MENU = {
 	file: ['vscode.open', 'renameFile', 'mihrab.phone.moveTo', 'copyFilePath', 'mihrab.phone.openChanges', 'mihrab.phone.previousVersions'],
@@ -802,16 +804,16 @@ export function phoneExplorerMenu<A extends { readonly id: string }>(items: read
 	if (!first.length) {
 		return items;
 	}
-	const rest: A[] = [];
+	const groups: A[][] = [[]];
 	for (const item of items) {
-		const separator = w.isSeparator(item);
-		if (separator ? rest.length && !w.isSeparator(rest[rest.length - 1]) : ![first, last, hidden].some(taken => taken.includes(item))) {
-			rest.push(item);
+		if (w.isSeparator(item)) {
+			groups.push([]);
+		} else if (![first, last, hidden].some(taken => taken.includes(item))) {
+			groups[groups.length - 1].push(item);
 		}
 	}
-	if (rest.length && w.isSeparator(rest[rest.length - 1])) {
-		rest.pop();
-	}
+	const rest = groups.filter(group => group.length).flatMap((group, i, all) =>
+		i > 0 && Math.max(group.length, all[i - 1].length) > 1 ? [w.separator(), ...group] : group);
 	return [...first, ...(rest.length ? [w.more(rest)] : []), ...(last.length ? [w.separator(), ...last] : [])];
 }
 

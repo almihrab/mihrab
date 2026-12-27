@@ -10,6 +10,26 @@
     "why": "[T682] اللوحُ يغطّي زرَّه."
   },
   {
+    "id": "t682-beside-css",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneNav_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneNav_ts",
+    "file": "patches/core/mihrabMenuSheet.css",
+    "old": "\tright: 64px !important;",
+    "new": "\tright: 0 !important;",
+    "expect": "ليس بجانب العمود",
+    "why": "[T682] يغطّي زرَّه والهاتفُ بالعرض."
+  },
+  {
+    "id": "t682-beside-floor",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneNav_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneNav_ts",
+    "file": "patches/core/mihrabMenuSheet.css",
+    "old": "\tbottom: 0 !important;\n\tright: 64px",
+    "new": "\tright: 64px",
+    "expect": "ليس بجانب العمود",
+    "why": "[T409] فراغٌ تحته والهاتفُ بالعرض."
+  },
+  {
     "id": "t399-activity-bar-stays",
     "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneNav_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneNav_ts",
@@ -18,6 +38,16 @@
     "new": "",
     "expect": "شريطُ النشاط",
     "why": "[T399] شريطُ النشاط يأخذ عرضَ الهاتف بجانب التنقّل السفليّ."
+  },
+  {
+    "id": "t682-open-seen",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneNav_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneNav_ts",
+    "file": "patches/core/mihrabPhoneNav.css",
+    "old": ".mihrab-phone-nav > button[aria-expanded=\"true\"] .icon {",
+    "new": ".mihrab-phone-nav > button[aria-pressed=\"true\"] .icon {",
+    "expect": "لا يُرى مفتوحًا",
+    "why": "[T682] لا يُعلم أيُّ زرٍّ فتح اللوح."
   },
   {
     "id": "t399-nav-app-not-redrawn",
@@ -240,6 +270,16 @@
     "why": "[T681] لمسةٌ لا تفعل شيئًا."
   },
   {
+    "id": "t681-account-title",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneNav_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneNav_ts",
+    "file": "patches/core/mihrabPhoneNav.ts",
+    "old": "run: () => { } })], 'الحساب');",
+    "new": "run: () => { } })]);",
+    "expect": "بلا اسمٍ فوقه",
+    "why": "[T681] بنودٌ لا يُعلم ما هي."
+  },
+  {
     "id": "t681-icons",
     "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneNav_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneNav_ts",
@@ -278,6 +318,16 @@
     "new": "'_signOutOfAccount', { providerId }",
     "expect": "لا يخرج من حسابه",
     "why": "[T681] يخرج من غير حسابه."
+  },
+  {
+    "id": "t681-title-sent",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneNav_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneNav_ts",
+    "file": "patches/core/mihrabPhoneNav.ts",
+    "old": "\t\t\tphoneTitle,\n",
+    "new": "",
+    "expect": "لا يعطي اللوحَ اسمَه",
+    "why": "[T681] الاسمُ لا يبلغ اللوح."
   },
   {
     "id": "t682-above",
