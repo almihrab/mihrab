@@ -144,7 +144,7 @@
     "guardFile": "tests/apply/phone_nav.test.mjs",
     "guard": "node --experimental-strip-types tests/apply/phone_nav.test.mjs",
     "file": "patches/core/mihrabNav.ts",
-    "old": "\t].filter(i => has(i.command));",
+    "old": "\t].filter(i => i.command === ALL_MENUS || has(i.command));",
     "new": "\t];",
     "expect": "«المزيد» لا يعرض أمرًا",
     "why": "[T671] بندٌ لأمرٍ لا يسجّله المنبعُ هنا يظهر ولا يفعل شيئًا."
@@ -158,36 +158,6 @@
     "new": "false",
     "expect": "«المزيد» بفواصلَ",
     "why": "[T671] أحدَ عشرَ بندًا بلا فواصل، يصعب مسحُها بالعين."
-  },
-  {
-    "id": "t671-pick-id-not-command",
-    "guardFile": "tests/apply/phone_nav.test.mjs",
-    "guard": "node --experimental-strip-types tests/apply/phone_nav.test.mjs",
-    "file": "patches/core/mihrabNav.ts",
-    "old": "{ id: i.command, label:",
-    "new": "{ id: i.id, label:",
-    "expect": "«المزيد» للاختيار السريع",
-    "why": "[T671] الاختيارُ يشغّل معرّفَ البند ('save') لا أمرَه، فلا يحدث شيء."
-  },
-  {
-    "id": "t671-pick-no-aria",
-    "guardFile": "tests/apply/phone_nav.test.mjs",
-    "guard": "node --experimental-strip-types tests/apply/phone_nav.test.mjs",
-    "file": "patches/core/mihrabNav.ts",
-    "old": ", ariaLabel: i.label }",
-    "new": " }",
-    "expect": "«المزيد» للاختيار السريع",
-    "why": "[T671] يقرأ TalkBack اسمَ الأيقونة بالإنجليزيّة قبل كلّ بند."
-  },
-  {
-    "id": "t671-placeholder",
-    "guardFile": "tests/apply/phone_nav.test.mjs",
-    "guard": "node --experimental-strip-types tests/apply/phone_nav.test.mjs",
-    "file": "patches/core/mihrabNav.ts",
-    "old": "= 'اختر، أو اكتب للتصفية';",
-    "new": "= 'المزيد';",
-    "expect": "«المزيد» للاختيار السريع",
-    "why": "[T671] حقلُ القائمة يكرّر اسمَ الزرّ ولا يعلّم أنّها تُصفّى بالكتابة."
   },
   {
     "id": "t671-separator-first",
@@ -208,6 +178,56 @@
     "new": "'workbench.action.files.newFile'",
     "expect": "«المزيد» في المتصفّح",
     "why": "[T671] «ملف نصي جديد» يشغّل أمرًا آخر، فيسأل عن نوع الملفّ أو لا يعمل."
+  },
+  {
+    "id": "t681-account-dropped",
+    "guardFile": "tests/apply/phone_nav.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_nav.test.mjs",
+    "file": "patches/core/mihrabNav.ts",
+    "old": "\t\tmore('settings', 'account', 'الحساب', 'account', ACCOUNT_COMMAND),\n",
+    "new": "",
+    "expect": "«المزيد» في المتصفّح",
+    "why": "[T681] لا بابَ إلى الحساب على الهاتف."
+  },
+  {
+    "id": "t681-accounts-broken",
+    "guardFile": "tests/apply/phone_nav.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_nav.test.mjs",
+    "file": "patches/core/mihrabNav.ts",
+    "old": "accounts(provider).catch(() => [])",
+    "new": "accounts(provider)",
+    "expect": "مزوّدٌ لا يجيب يُسقط",
+    "why": "[T681] مزوّدٌ واحدٌ معطّلٌ يُخفي الحسابات."
+  },
+  {
+    "id": "t681-accounts-internal",
+    "guardFile": "tests/apply/phone_nav.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_nav.test.mjs",
+    "file": "patches/core/mihrabNav.ts",
+    "old": "providers.filter(id => !id.startsWith(internal))",
+    "new": "providers",
+    "expect": "يُسأل مزوّدٌ داخليّ",
+    "why": "[T681] مزوّدٌ داخليٌّ يُعرض."
+  },
+  {
+    "id": "t681-accounts-twice",
+    "guardFile": "tests/apply/phone_nav.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_nav.test.mjs",
+    "file": "patches/core/mihrabNav.ts",
+    "old": "[...new Set(list.map(account => account.label))]",
+    "new": "list.map(account => account.label)",
+    "expect": "حسابٌ مكرّر",
+    "why": "[T681] حسابٌ بجلستين يظهر مرّتين."
+  },
+  {
+    "id": "t681-menus-filtered",
+    "guardFile": "tests/apply/phone_nav.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_nav.test.mjs",
+    "file": "patches/core/mihrabNav.ts",
+    "old": "i.command === ALL_MENUS || ",
+    "new": "",
+    "expect": "تُعرض دائمًا",
+    "why": "[T681] «كل القوائم» لا تظهر أبدًا: لا أحد يسجّلها."
   },
   {
     "id": "t399-bar-sum",

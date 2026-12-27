@@ -174,7 +174,7 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabMenuSheet_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabMenuSheet_ts",
     "file": "patches/core/mihrabMenuSheet.ts",
-    "old": "items.item(i)?.classList.add(row.class);",
+    "old": "\t\t\t\t\t\titem?.classList.add(kind);\n",
     "new": "",
     "expect": "لا يميّز بندَي الانتقال",
     "why": "[T366] الفرعيّةُ كأيّ بند."
@@ -234,7 +234,7 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabMenuSheet_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabMenuSheet_ts",
     "file": "patches/core/mihrabMenuSheet.ts",
-    "old": "items.item(i)?.setAttribute('aria-haspopup', 'menu');",
+    "old": "\t\t\t\t\t\titem?.setAttribute('aria-haspopup', 'menu');\n",
     "new": "",
     "expect": "لا يقول لقارئ الشاشة",
     "why": "[T366] قارئُ الشاشة لا يعلم أنّها تفتح قائمة."
@@ -298,6 +298,26 @@
     "new": "",
     "expect": "لا يعلم الانتقالَ من الإغلاق",
     "why": "[T366] فتحُ الفرعيّة يُحسب إغلاقًا."
+  },
+  {
+    "id": "t681-icon-drawn",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabMenuSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabMenuSheet_ts",
+    "file": "patches/core/mihrabMenuSheet.ts",
+    "old": "\t\t\t\t\t\titem?.prepend($('span', { class: icon, 'aria-hidden': 'true' }));\n",
+    "new": "",
+    "expect": "لا يرسم أيقوناتِ",
+    "why": "[T681] الأيقونةُ صنفٌ بلا عنصر."
+  },
+  {
+    "id": "t681-icon-link",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabMenuSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabMenuSheet_ts",
+    "file": "patches/core/mihrabMenuSheet.ts",
+    "old": "item.class?.startsWith(MENU_ICON_CLASS) ? `${LINK_CLASS} ${item.class}` : LINK_CLASS",
+    "new": "LINK_CLASS",
+    "expect": "بندُ الفرعيّة فيه",
+    "why": "[T681] «كل القوائم» بلا أيقونتها."
   },
   {
     "id": "t366-upstream-left",

@@ -13,6 +13,11 @@
 	margin-inline: auto;
 }
 
+/* لوحُ «المزيد» فوق الشريط السفليّ (‏NAV_HEIGHT في mihrabNav.ts)، فتقع اللمسةُ الثانية على زرّه على الستار فتغلقه. */
+.monaco-workbench > .context-view.mihrab-menu-sheet.mihrab-menu-above-nav {
+	bottom: 60px !important;
+}
+
 /* ستارٌ يعتم ما وراء اللوح. لمسُه يغلق القائمة كما كان (‏mihrabPhoneShell.ts). */
 .mihrab-menu-sheet > .context-view-block {
 	background: rgba(0, 0, 0, 0.32);
@@ -84,4 +89,11 @@
 	content: '‹';
 	font-size: 22px;
 	margin-inline-end: 12px;
+}
+
+/* أيقونةُ البند في «المزيد»: أوّلَ السطر. */
+.mihrab-menu-sheet .monaco-menu .action-menu-item > .mihrab-menu-icon {
+	flex: none;
+	margin-inline-end: 14px;
+	font-size: 18px;
 }

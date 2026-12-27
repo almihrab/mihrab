@@ -54,8 +54,10 @@ export interface IMoreItem {
 	readonly group: MoreGroup;
 }
 
-/** النصُّ في حقل القائمة: يقول ما تفعل، ويعلّم أنّها تُصفّى بالكتابة. */
-export const MORE_PLACEHOLDER = 'اختر، أو اكتب للتصفية';
+/** «كل القوائم»: قوائمُ «ملف» و«تحرير» وأخواتُها صفحاتٍ في اللوح، وشريطُها مخفيٌّ على الهاتف. قائمةٌ لا أمر، فلا يسجّلها أحد. */
+export const ALL_MENUS = 'mihrab.phone.allMenus';
+/** «الحساب»: تُقرأ الحساباتُ من مزوّداتها ثمّ تُفتح قائمتُها، فهو أمرٌ يفتح لوحًا. */
+export const ACCOUNT_COMMAND = 'mihrab.phone.account';
 
 const more = (group: MoreGroup, id: string, label: string, icon: string, command: string): IMoreItem => ({ id, label, icon, command, group });
 const OPEN_FOLDER = more('file', 'openFolder', 'فتح مجلد…', 'folder-opened', 'workbench.action.files.openFolder');
@@ -64,7 +66,7 @@ const OPEN_FOLDER = more('file', 'openFolder', 'فتح مجلد…', 'folder-ope
  * بنودُ «المزيد» بترتيبها [T671]: في التطبيق التغييراتُ أوّلًا (خرجت من الشريط). وبلا مجلّدٍ مفتوحٍ «فتح مجلد» أوّلُ ما يُرى
  * (قرارُ المالك 2026-12-26): بلا مجلّدٍ لا يرى المطوّرُ ملفّاتِه في «الملفّات». ثمّ الحفظ، فالتراجع، فما يُضبط، وآخرُها كلُّ الأوامر.
  * و‏`has` يُسقط أمرًا لا يسجّله المنبعُ هنا. وهو يسأل عن التسجيل لا عن شرط التفعيل: أمرٌ مسجَّلٌ شرطُه كاذبٌ يبقى بندُه.
- * والحسابُ مؤجَّلٌ إلى اللوح السفليّ، لأنّه قائمةٌ لا أمرٌ واحد.
+ * و«الحساب» مع ما يُضبط، و«كل القوائم» قبل «كل الأوامر» [T681].
  */
 export function moreItems(app: boolean, folder: boolean, has: (command: string) => boolean): readonly IMoreItem[] {
 	return [
@@ -80,26 +82,34 @@ export function moreItems(app: boolean, folder: boolean, has: (command: string) 
 		more('settings', 'theme', 'السمة…', 'color-mode', 'workbench.action.selectTheme'),
 		more('settings', 'settings', 'الإعدادات', 'settings-gear', 'workbench.action.openSettings'),
 		more('settings', 'keybindings', 'اختصارات لوحة المفاتيح', 'keyboard', 'workbench.action.openGlobalKeybindings'),
+		more('settings', 'account', 'الحساب', 'account', ACCOUNT_COMMAND),
+		more('commands', 'menus', 'كل القوائم', 'menu', ALL_MENUS),
 		more('commands', 'commands', 'كل الأوامر…', 'list-flat', COMMANDS.command),
-	].filter(i => has(i.command));
+	].filter(i => i.command === ALL_MENUS || has(i.command));
 }
 
-/** بندٌ في الاختيار السريع: معرّفُه الأمرُ الذي يُشغَّل، واسمُه المسموعُ عربيٌّ بلا اسم الأيقونة. */
-export interface IMorePick {
-	readonly id: string;
-	readonly label: string;
-	readonly ariaLabel: string;
-}
-
-/**
- * ما يُعطى للاختيار السريع: البنودُ بأيقوناتها، وفاصلٌ بين مجموعتين. والاسمُ المسموع يُكتب صراحةً: بدونه يبنيه المنبعُ من العنوان،
- * فيقرأ TalkBack اسمَ الأيقونة بالإنجليزيّة قبل البند («discard تراجع»).
- */
-export function morePicks(items: readonly IMoreItem[]): readonly (IMorePick | { readonly type: 'separator' })[] {
+/** صفوفُ اللوح: البنودُ بترتيبها، وفاصلٌ بين مجموعتين. */
+export function moreRows<A>(items: readonly IMoreItem[], row: (item: IMoreItem) => A, separator: () => A): readonly A[] {
 	return items.flatMap((i, n) => [
-		...(n > 0 && items[n - 1].group !== i.group ? [{ type: 'separator' as const }] : []),
-		{ id: i.command, label: `$(${i.icon}) ${i.label}`, ariaLabel: i.label },
+		...(n > 0 && items[n - 1].group !== i.group ? [separator()] : []),
+		row(i),
 	]);
+}
+
+/** حسابٌ في «الحساب»: مزوّدُه واسمُه، وما يُفعل به بأوامر المنبع (‏globalCompositeBar.ts). */
+export interface IPhoneAccount {
+	readonly provider: string;
+	readonly providerLabel: string;
+	readonly label: string;
+}
+
+/** حساباتُ المزوّدات كلِّها. مزوّدٌ لا يجيب يُتخطّى، ولا يُخفي حساباتِ غيره. وما يبدأ بـ‏`internal` داخليٌّ في المنبع. */
+export async function phoneAccounts(providers: readonly string[], internal: string, label: (provider: string) => string, accounts: (provider: string) => Promise<readonly { readonly label: string }[]>): Promise<readonly IPhoneAccount[]> {
+	const found = await Promise.all(providers.filter(id => !id.startsWith(internal)).map(async provider => {
+		const list = await accounts(provider).catch(() => []);
+		return [...new Set(list.map(account => account.label))].map(name => ({ provider, providerLabel: label(provider), label: name }));
+	}));
+	return found.flat();
 }
 
 /** ما يظهر الآن: الشريطُ الجانبيّ ووجهتُه، واللوحة. */

@@ -31,6 +31,8 @@ import { sheetAfterDrag } from './mihrabSheet.js';
 const SHEET_CLASS = 'mihrab-menu-sheet';
 const LINK_CLASS = 'mihrab-menu-link';
 const BACK_CLASS = 'mihrab-menu-back';
+/** بندٌ بأيقونة: صنفُه هذا وبعده صنفا ‏codicon. لِما نفتحه نحن وحدَه: المنبعُ يضع أيقوناتٍ على بنودٍ ولا يرسمها في القوائم. */
+export const MENU_ICON_CLASS = 'mihrab-menu-icon';
 
 /** أقصى اللوح من ارتفاع الشاشة، وارتفاعُ مقبضه، ورأسِه حين يكون له اسم. والورقةُ تقرأ أقصى القائمة من المتغيّر. */
 const SHEET_MAX = 0.75;
@@ -79,7 +81,7 @@ export class MihrabContextMenuService extends ContextMenuService {
 		const actionRunner = menu.actionRunner ?? store.add(new ActionRunner());
 		const pages = new PhoneMenuPages<IAction>({
 			children: item => item instanceof SubmenuAction ? item.actions : undefined,
-			link: (item, run) => toAction({ id: item.id, label: item.label, enabled: item.enabled, class: LINK_CLASS, run }),
+			link: (item, run) => toAction({ id: item.id, label: item.label, enabled: item.enabled, class: item.class?.startsWith(MENU_ICON_CLASS) ? `${LINK_CLASS} ${item.class}` : LINK_CLASS, run }),
 			back: (parent, run) => [toAction({ id: 'mihrab.phone.menuBack', label: `رجوع من «${parent.label.replace(/\.{3}$/, '')}»`, class: BACK_CLASS, run }), new Separator()],
 			hide: () => this.views.hideContextView(false),
 			show: rows => {
@@ -109,11 +111,17 @@ export class MihrabContextMenuService extends ContextMenuService {
 				// المنبعُ لا يضع صنفَ البند على سطره، فيُضاف هنا بترتيبه: لا يحذف المنبعُ من القائمة الأولى إلّا فواصلَ زائدة، والفاصلُ ليس ‏action-menu-item.
 				const items = this.views.getContextViewElement().getElementsByClassName('action-menu-item');
 				rows.filter(row => !(row instanceof Separator)).forEach((row, i) => {
-					if (row.class === LINK_CLASS || row.class === BACK_CLASS) {
-						items.item(i)?.classList.add(row.class);
+					const item = items.item(i);
+					const [kind] = row.class?.split(' ') ?? [];
+					if (kind === LINK_CLASS || kind === BACK_CLASS) {
+						item?.classList.add(kind);
 					}
-					if (row.class === LINK_CLASS) {
-						items.item(i)?.setAttribute('aria-haspopup', 'menu');
+					if (kind === LINK_CLASS) {
+						item?.setAttribute('aria-haspopup', 'menu');
+					}
+					const icon = row.class?.match(/mihrab-menu-icon .*/)?.[0];
+					if (icon) {
+						item?.prepend($('span', { class: icon, 'aria-hidden': 'true' }));
 					}
 				});
 				this.head(title);

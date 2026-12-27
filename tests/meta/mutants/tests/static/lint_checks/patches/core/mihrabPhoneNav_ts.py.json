@@ -1,5 +1,15 @@
 [
   {
+    "id": "t682-above-css",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneNav_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneNav_ts",
+    "file": "patches/core/mihrabMenuSheet.css",
+    "old": "\tbottom: 60px !important;",
+    "new": "\tbottom: 0 !important;",
+    "expect": "ليس فوق الشريط",
+    "why": "[T682] اللوحُ يغطّي زرَّه."
+  },
+  {
     "id": "t399-activity-bar-stays",
     "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneNav_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneNav_ts",
@@ -164,8 +174,8 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneNav_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneNav_ts",
     "file": "patches/core/mihrabPhoneNav.ts",
-    "old": "\t\t\tawait this.commandService.executeCommand(picked.id);\n",
-    "new": "",
+    "old": "run: () => this.commandService.executeCommand(command) });\n\t\t}",
+    "new": "run: () => { } });\n\t\t}",
     "expect": "لا يشغّل ما يُختار من «المزيد»",
     "why": "[T671] اختيارُ بندٍ يُغلق القائمةَ ولا يفعل ما اختير."
   },
@@ -204,9 +214,109 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneNav_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneNav_ts",
     "file": "patches/core/mihrabPhoneNav.ts",
-    "old": "[...morePicks(items)]",
-    "new": "items.map(i => ({ id: i.command, label: i.label }))",
-    "expect": "لا يعطي الاختيارَ السريع",
+    "old": "moreRows<IAction>(items,",
+    "new": "moreRows<IAction>(items.slice(1),",
+    "expect": "لا يعرض «المزيد» لوحًا",
     "why": "[T671] البنودُ بلا فواصلَ ولا أيقوناتٍ ولا اسمٍ مسموعٍ عربيّ."
+  },
+  {
+    "id": "t681-account-command",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneNav_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneNav_ts",
+    "file": "patches/core/mihrabPhoneNav.ts",
+    "old": "\t\tthis._register(CommandsRegistry.registerCommand(ACCOUNT_COMMAND, () => this.account()));\n",
+    "new": "",
+    "expect": "«الحساب» لا يُفتح",
+    "why": "[T681] بندُه لا يظهر."
+  },
+  {
+    "id": "t681-account-none",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneNav_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneNav_ts",
+    "file": "patches/core/mihrabPhoneNav.ts",
+    "old": "all.length ? all : ",
+    "new": "all; [",
+    "expect": "حين لا حساب",
+    "why": "[T681] لمسةٌ لا تفعل شيئًا."
+  },
+  {
+    "id": "t681-icons",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneNav_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneNav_ts",
+    "file": "patches/core/mihrabPhoneNav.ts",
+    "old": "`${MENU_ICON_CLASS} codicon codicon-${icon}`",
+    "new": "`codicon codicon-${icon}`",
+    "expect": "بلا أيقونات",
+    "why": "[T681] «المزيد» بلا أيقوناته."
+  },
+  {
+    "id": "t681-menubar",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneNav_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneNav_ts",
+    "file": "patches/core/mihrabPhoneNav.ts",
+    "old": "new SubmenuAction(command, label, this.menubar(), cssClass)",
+    "new": "new SubmenuAction(command, label, [], cssClass)",
+    "expect": "لا تُفتح",
+    "why": "[T681] «كل القوائم» فارغة."
+  },
+  {
+    "id": "t681-menubar-titles",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneNav_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneNav_ts",
+    "file": "patches/core/mihrabPhoneNav.ts",
+    "old": "mnemonicMenuLabel(title.mnemonicTitle, true)",
+    "new": "title.value",
+    "expect": "بالإنجليزيّة",
+    "why": "[T681] ‏File وEdit في واجهةٍ عربيّة."
+  },
+  {
+    "id": "t681-sign-out",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneNav_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneNav_ts",
+    "file": "patches/core/mihrabPhoneNav.ts",
+    "old": "'_signOutOfAccount', { providerId, accountLabel }",
+    "new": "'_signOutOfAccount', { providerId }",
+    "expect": "لا يخرج من حسابه",
+    "why": "[T681] يخرج من غير حسابه."
+  },
+  {
+    "id": "t682-above",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneNav_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneNav_ts",
+    "file": "patches/core/mihrabPhoneNav.ts",
+    "old": "\t\t\tgetMenuClassName: () => ABOVE_NAV_CLASS,\n",
+    "new": "",
+    "expect": "اللمسةُ الثانية تشغّل بندًا",
+    "why": "[T682] لمستان سريعتان تشغّلان «كل الأوامر»."
+  },
+  {
+    "id": "t682-collapsed",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneNav_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneNav_ts",
+    "file": "patches/core/mihrabPhoneNav.ts",
+    "old": "\t\t\tonHide: () => button.setAttribute('aria-expanded', 'false'),\n",
+    "new": "",
+    "expect": "بعد إغلاقها",
+    "why": "[T682] تبقى مفتوحةً لقارئ الشاشة."
+  },
+  {
+    "id": "t682-expanded",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneNav_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneNav_ts",
+    "file": "patches/core/mihrabPhoneNav.ts",
+    "old": "\t\tbutton.setAttribute('aria-expanded', 'true');\n",
+    "new": "",
+    "expect": "أمفتوحةٌ قائمتُه",
+    "why": "[T682] قارئُ الشاشة لا يعلم."
+  },
+  {
+    "id": "t682-popup",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneNav_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneNav_ts",
+    "file": "patches/core/mihrabPhoneNav.ts",
+    "old": "\t\t\t\tbutton.setAttribute('aria-haspopup', 'menu');\n",
+    "new": "",
+    "expect": "لا يقول إنّه يفتح قائمة",
+    "why": "[T682] قارئُ الشاشة لا يعلم."
   }
 ]

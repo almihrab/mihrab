@@ -4,27 +4,35 @@
  *  شريطٌ واحدٌ في الأسفل: تنقّلٌ حين تقرأ، وصفُّ المفاتيح حين تكتب (‏mihrabKeyRow.ts). فيُحجز مكانُه ولوحةُ الشاشة مغلقة،
  *  ويُترك بصفرٍ حين تُفتح (‏mihrabPhoneBar.ts). وبالعرض عمودٌ عن اليمين بأيقوناتٍ بلا تسميات [T409]: الارتفاعُ أضيقُ من أن يُؤخذ منه. ويحلّ محلّ شريط النشاط، ويُخفيه افتراضٌ في ‏PHONE_DEFAULTS.
  *  يستورده ‏workbench.web.main.ts وحدَه (‏build/patch_phone_mode.py). والوجهاتُ ومنطقُها في ‏mihrabNav.ts.
- *  والخامسةُ «المزيد» تفتح من هنا اختيارًا سريعًا ببنود ‏moreItems [T671].
+ *  والخامسةُ «المزيد» تفتح من هنا لوحًا سفليًّا ببنود ‏moreItems [T671، T681]: قائمةٌ بخدمة القوائم، فتأخذ لوحَها ورجوعَها (‏mihrabMenuSheet.ts).
  *--------------------------------------------------------------------------------------------*/
 
 import './media/mihrabPhoneNav.css';
 import { $, addDisposableListener, append, clearNode, EventType } from '../../base/browser/dom.js';
 import { mainWindow } from '../../base/browser/window.js';
+import { IAction, Separator, SubmenuAction, toAction } from '../../base/common/actions.js';
+import { mnemonicMenuLabel } from '../../base/common/labels.js';
 import { Disposable, DisposableStore } from '../../base/common/lifecycle.js';
 import { isMobile } from '../../base/common/platform.js';
+import { IMenuService, MenuId, SubmenuItemAction } from '../../platform/actions/common/actions.js';
 import { CommandsRegistry, ICommandService } from '../../platform/commands/common/commands.js';
-import { IQuickInputService } from '../../platform/quickinput/common/quickInput.js';
+import { IContextKeyService } from '../../platform/contextkey/common/contextkey.js';
+import { IContextMenuService } from '../../platform/contextview/browser/contextView.js';
 import { IWorkspaceContextService, WorkbenchState } from '../../platform/workspace/common/workspace.js';
 import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase } from '../common/contributions.js';
 import { ViewContainerLocation } from '../common/views.js';
+import { IAuthenticationService, INTERNAL_AUTH_PROVIDER_PREFIX } from '../services/authentication/common/authentication.js';
 import { IWorkbenchLayoutService, Parts } from '../services/layout/browser/layoutService.js';
 import { IPaneCompositePartService } from '../services/panecomposite/browser/panecomposite.js';
-import { IMorePick, INavItem, INavState, MORE_COMMAND, MORE_PLACEHOLDER, moreItems, morePicks, NAV_HEIGHT, NAV_SIDE_WIDTH, navAction, navActive, navItems } from './mihrabNav.js';
+import { ACCOUNT_COMMAND, ALL_MENUS, INavItem, INavState, MORE_COMMAND, moreItems, moreRows, NAV_HEIGHT, NAV_SIDE_WIDTH, navAction, navActive, navItems, phoneAccounts } from './mihrabNav.js';
+import { MENU_ICON_CLASS } from './mihrabMenuSheet.js';
 import { isSideBySide, PHONE_CLASS } from './mihrabPhone.js';
 import { reservePhoneBar } from './mihrabPhoneBar.js';
 import { IMihrabShellService } from './mihrabPhoneShell.js';
 
 const OWNER = 'mihrabPhoneNav';
+/** لوحٌ فوق الشريط لا عليه: لو غطّى زرَّه لوقعت اللمسةُ الثانية على بندٍ فشغّلته [T682]. والورقةُ ‏mihrabMenuSheet.css. */
+const ABOVE_NAV_CLASS = 'mihrab-menu-above-nav';
 
 const SVG = 'http://www.w3.org/2000/svg';
 
@@ -62,8 +70,11 @@ export class MihrabPhoneNav extends Disposable implements IWorkbenchContribution
 		@IPaneCompositePartService private readonly paneCompositeService: IPaneCompositePartService,
 		@ICommandService private readonly commandService: ICommandService,
 		@IMihrabShellService private readonly shell: IMihrabShellService,
-		@IQuickInputService private readonly quickInputService: IQuickInputService,
 		@IWorkspaceContextService private readonly contextService: IWorkspaceContextService,
+		@IContextMenuService private readonly contextMenuService: IContextMenuService,
+		@IContextKeyService private readonly contextKeyService: IContextKeyService,
+		@IMenuService private readonly menuService: IMenuService,
+		@IAuthenticationService private readonly authenticationService: IAuthenticationService,
 	) {
 		super();
 		if (!isMobile) {
@@ -74,6 +85,7 @@ export class MihrabPhoneNav extends Disposable implements IWorkbenchContribution
 			this._register(addDisposableListener(this.element, type, e => e.preventDefault()));
 		}
 		this._register(CommandsRegistry.registerCommand(MORE_COMMAND, () => this.more()));
+		this._register(CommandsRegistry.registerCommand(ACCOUNT_COMMAND, () => this.account()));
 		this.draw();
 		const update = () => this.update();
 		this._register(shell.onDidChangeKeyboard(update));
@@ -138,19 +150,63 @@ export class MihrabPhoneNav extends Disposable implements IWorkbenchContribution
 				append(icon, $(`span.codicon.codicon-${item.icon}`));
 			}
 			append(button, $('span.label')).textContent = item.label;
+			if (item.command === MORE_COMMAND) {
+				button.setAttribute('aria-haspopup', 'menu');
+				button.setAttribute('aria-expanded', 'false');
+			}
 			this.buttons.add(addDisposableListener(button, EventType.CLICK, () => this.run(item)));
 		}
 	}
 
-	/** قائمةُ «المزيد» [T671]: اختيارٌ سريعٌ في موضع لوحة الأوامر، ويُغلقه زرُّ الرجوع في التطبيق كما يُغلق كلَّ إدخالٍ سريع (‏BackRank.QuickInput). */
-	private async more(): Promise<void> {
+	/** لوحُ «المزيد» [T671، T681]. لمسةٌ ثانية على زرّه تقع على الستار فتغلقه، والأمرُ يُشغَّل بعد أن يعود المؤشّرُ إلى المحرّر. */
+	private more(): void {
 		const folder = this.contextService.getWorkbenchState() !== WorkbenchState.EMPTY;
 		const app = this.shell.app;
 		const items = moreItems(app, folder, id => !!CommandsRegistry.getCommand(id));
-		const picked = await this.quickInputService.pick<IMorePick>([...morePicks(items)], { placeHolder: MORE_PLACEHOLDER });
-		if (picked?.id) {
-			await this.commandService.executeCommand(picked.id);
-		}
+		this.sheet(moreRows<IAction>(items, ({ command, label, icon }) => {
+			const cssClass = `${MENU_ICON_CLASS} codicon codicon-${icon}`;
+			return command === ALL_MENUS
+				? new SubmenuAction(command, label, this.menubar(), cssClass)
+				: toAction({ id: command, label, class: cssClass, run: () => this.commandService.executeCommand(command) });
+		}, () => new Separator()));
+	}
+
+	/** «الحساب» [T681]: الحساباتُ وما يُفعل بها، ثمّ ما يضعه المنبعُ والإضافاتُ في قائمة الحسابات (تسجيلُ الدخول، والمزامنة). */
+	private async account(): Promise<void> {
+		const auth = this.authenticationService;
+		const accounts = await phoneAccounts(auth.getProviderIds(), INTERNAL_AUTH_PROVIDER_PREFIX, id => auth.getProvider(id).label, id => auth.getAccounts(id));
+		const rows: IAction[] = accounts.map(({ provider: providerId, providerLabel, label: accountLabel }) => new SubmenuAction(`mihrab.phone.account.${providerId}.${accountLabel}`, `${accountLabel} (${providerLabel})`, [
+			toAction({ id: 'mihrab.phone.account.extensions', label: 'الإضافات الموثوقة', run: () => this.commandService.executeCommand('_manageTrustedExtensionsForAccount', { providerId, accountLabel }) }),
+			toAction({ id: 'mihrab.phone.account.signOut', label: 'تسجيل الخروج', run: () => this.commandService.executeCommand('_signOutOfAccount', { providerId, accountLabel }) }),
+		]));
+		const others = this.actions(MenuId.AccountsContext);
+		const all = rows.length && others.length ? [...rows, new Separator(), ...others] : [...rows, ...others];
+		this.sheet(all.length ? all : [toAction({ id: 'mihrab.phone.account.none', label: 'لا حساب بعد. يظهر هنا حين تطلب إضافة تسجيل الدخول.', enabled: false, run: () => { } })]);
+	}
+
+	private actions(menu: MenuId): readonly IAction[] {
+		return this.menuService.getMenuActions(menu, this.contextKeyService, { renderShortTitle: true }).flatMap(([, actions], n) => n > 0 ? [new Separator(), ...actions] : actions);
+	}
+
+	/** قوائمُ المنضدة الكبرى. اسمُها المعرَّب في ‏mnemonicTitle: المنبعُ يكتب ‏title.value بالإنجليزيّة، وشريطُ القوائم يقرأ الأوّلَ (‏menubarControl.ts). */
+	private menubar(): readonly IAction[] {
+		return this.actions(MenuId.MenubarMainMenu).map(action => {
+			const title = action instanceof SubmenuItemAction ? action.item.title : undefined;
+			return action instanceof SubmenuItemAction && typeof title === 'object' && title.mnemonicTitle
+				? new SubmenuAction(action.id, mnemonicMenuLabel(title.mnemonicTitle, true), action.actions)
+				: action;
+		});
+	}
+
+	private sheet(rows: readonly IAction[]): void {
+		const button = this.element.querySelector<HTMLElement>('button[aria-haspopup]') ?? this.element;
+		button.setAttribute('aria-expanded', 'true');
+		this.contextMenuService.showContextMenu({
+			getAnchor: () => button,
+			getActions: () => rows,
+			getMenuClassName: () => ABOVE_NAV_CLASS,
+			onHide: () => button.setAttribute('aria-expanded', 'false'),
+		});
 	}
 
 	private run(item: INavItem): void {

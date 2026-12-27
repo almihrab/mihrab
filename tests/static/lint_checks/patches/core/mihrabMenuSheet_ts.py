@@ -24,7 +24,7 @@ def _menu_sheet_wiring():
     for what, needle in (
         ("يعمل على غير الهاتف، أو لا يمرّر القائمةَ كما هي", "if (!this.keys.getContextKeyValue(PHONE_CONTEXT)) { super.showContextMenu(delegate); return; }"),
         ("لا يفتح القائمةَ الفرعيّة صفحةً", "children: item => item instanceof SubmenuAction ? item.actions : undefined,"),
-        ("بندُ الفرعيّة فيه بلا اسمها، أو يُلمس وهو معطّل", "toAction({ id: item.id, label: item.label, enabled: item.enabled, class: LINK_CLASS, run })"),
+        ("بندُ الفرعيّة فيه بلا اسمها، أو يُلمس وهو معطّل", "toAction({ id: item.id, label: item.label, enabled: item.enabled, class: item.class?.startsWith(MENU_ICON_CLASS) ? `${LINK_CLASS} ${item.class}` : LINK_CLASS, run })"),
         ("صفحةُ الفرعيّة فيه بلا رجوع", "back: (parent, run) => [toAction({ id: 'mihrab.phone.menuBack', label: `رجوع من «${parent.label.replace(/\\.{3}$/, '')}»`, class: BACK_CLASS, run }), new Separator()],"),
         ("يكرّر بنودَ قائمةٍ لها معرّف", "super.showContextMenu({ ...menu, menuId: undefined, getActions: () => [...rows],"),
         ("لا يعلم بالبند قبل أن تُخفى القائمة", "actionRunner, getAnchor:"),
@@ -33,8 +33,9 @@ def _menu_sheet_wiring():
         ("بلا صنف الورقة، أو يُسقط صنفَ صاحب القائمة", "getMenuClassName: () => `${menu.getMenuClassName?.() ?? ''} ${SHEET_CLASS}`.trim(),"),
         ("يخبر صاحبَ القائمة بالإغلاق وهو ينتقل بين صفحتين، أو لا يخبره حين تُغلق", "onHide: didCancel => { if (!pages.moving) { open = undefined; store.dispose(); menu.onHide?.(didCancel); } },"),
         ("يعلّم غيرَ بنده: الفواصلُ تُعدّ", "rows.filter(row => !(row instanceof Separator)).forEach((row, i) => {"),
-        ("لا يميّز بندَي الانتقال", "if (row.class === LINK_CLASS || row.class === BACK_CLASS) { items.item(i)?.classList.add(row.class); }"),
-        ("لا يقول لقارئ الشاشة إنّ البندَ يفتح قائمة", "if (row.class === LINK_CLASS) { items.item(i)?.setAttribute('aria-haspopup', 'menu'); }"),
+        ("لا يميّز بندَي الانتقال", "if (kind === LINK_CLASS || kind === BACK_CLASS) { item?.classList.add(kind); }"),
+        ("لا يقول لقارئ الشاشة إنّ البندَ يفتح قائمة", "if (kind === LINK_CLASS) { item?.setAttribute('aria-haspopup', 'menu'); }"),
+        ("لا يرسم أيقوناتِ «المزيد»، أو يقرؤها قارئُ الشاشة", "if (icon) { item?.prepend($('span', { class: icon, 'aria-hidden': 'true' })); }"),
         ("لا يختصر قائمةَ المستكشف، أو يختصر غيرَها", "const explorer = 'menuId' in delegate && delegate.menuId === MenuId.ExplorerContext; const actions = explorer ? phoneExplorerMenu<IAction>(all, {"),
         ("يعطي «المزيد...» بندًا لا يُفتح", "more: items => new SubmenuAction('mihrab.phone.menuMore', PHONE_EXPLORER_MENU.more, items),"),
         ("لا يقول لأيّ ملفٍّ القائمة", "const title = explorer ? this.title(menu, delegate.menuActionOptions?.arg) : undefined;"),
@@ -59,10 +60,10 @@ def _menu_sheet_wiring():
            "base/browser/ui/contextview/contextview.ts", "base/browser/ui/menu/menu.ts"))])
 def _menu_sheet_upstream():
     css = _flat(_read(os.path.join(_CORE, "mihrabMenuSheet.css")))
-    names = dict(re.findall(r"^const (\w+_CLASS) = '([^']+)';$", _read(os.path.join(_CORE, "mihrabMenuSheet.ts")), re.M))
+    names = dict(re.findall(r"^(?:export )?const (\w+_CLASS) = '([^']+)';$", _read(os.path.join(_CORE, "mihrabMenuSheet.ts")), re.M))
     for rule in (".monaco-workbench > .context-view.{SHEET_CLASS} { top: auto !important; bottom: 0 !important; left: 0 !important; right: 0 !important; width: 100% !important; max-width: 640px; margin-inline: auto; }",
                  ".{SHEET_CLASS} > .context-view-block {", ".{SHEET_CLASS} .monaco-menu { max-width: none; max-height: var(--mihrab-menu-height, 75vh) !important; }",
-                 ".{SHEET_CLASS} .{LINK_CLASS}::after {", ".{SHEET_CLASS} .{BACK_CLASS}::before {"):
+                 ".{SHEET_CLASS} .{LINK_CLASS}::after {", ".{SHEET_CLASS} .{BACK_CLASS}::before {", ".{SHEET_CLASS} .monaco-menu .action-menu-item > .{MENU_ICON_CLASS} {"):
         rule = re.sub(r"\{(\w+_CLASS)\}", lambda m: names[m.group(1)], rule)
         assert rule in css, f"ورقةُ لوح القوائم بلا «{rule}»: القائمةُ عند المؤشّر، أو بلا ستارٍ أو سهم [T366]"
     ts = _read(os.path.join(_CORE, "mihrabMenuSheet.ts"))

@@ -506,7 +506,7 @@
     "file": "patches/core/mihrabPhone.ts",
     "old": "\t\tthis.previous = previous;\n",
     "new": "\t\tthis.previous ??= previous;\n",
-    "expect": "الرجوعُ بعد العودة إلى أوّل القائمة",
+    "expect": "الرجوعُ من العميقة لا يعود إلى ما قبلها",
     "why": "[T366] زرُّ الجهاز لا يغلق القائمةَ أبدًا."
   },
   {
