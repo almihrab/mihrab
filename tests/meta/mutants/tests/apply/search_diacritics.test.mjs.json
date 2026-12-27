@@ -4,7 +4,7 @@
     "guardFile": "tests/apply/search_diacritics.test.mjs",
     "guard": "node --no-warnings tests/apply/search_diacritics.test.mjs",
     "file": "patches/core/051-search-arabic-diacritics.patch",
-    "old": "+\tif (word && !strippedWord) {",
+    "old": "+\tif (word && !foldedWord) {",
     "new": "+\tif (false) {",
     "expect": "سقط منها: matchesBaseContiguousSubString, Arabic diacritics",
     "why": "[T325] حركةٌ وحدَها تُطابِق كلَّ أمر."
@@ -14,8 +14,8 @@
     "guardFile": "tests/apply/search_diacritics.test.mjs",
     "guard": "node --no-warnings tests/apply/search_diacritics.test.mjs",
     "file": "patches/core/051-search-arabic-diacritics.patch",
-    "old": "+\tif (word && !strippedWord) {",
-    "new": "+\tif (!strippedWord) {",
+    "old": "+\tif (word && !foldedWord) {",
+    "new": "+\tif (!foldedWord) {",
     "expect": "❌ اللوحة: بلا بحثٍ",
     "why": "[T325] لوحةٌ تُفتح بلا بحثٍ فتختفي منها الأوامرُ المشكولة."
   },
@@ -44,7 +44,7 @@
     "guardFile": "tests/apply/search_diacritics.test.mjs",
     "guard": "node --no-warnings tests/apply/search_diacritics.test.mjs",
     "file": "patches/core/051-search-arabic-diacritics.patch",
-    "old": "+\tconst matches = filter(strippedWord, value);",
+    "old": "+\tconst matches = filter(foldedWord, value);",
     "new": "+\tconst matches = filter(word, value);",
     "expect": "❌ اللوحة: تشكيلٌ غيرُ",
     "why": "[T325] من يكتب التشكيلَ لا يجد شيئًا."
@@ -54,7 +54,7 @@
     "guardFile": "tests/apply/search_diacritics.test.mjs",
     "guard": "node --no-warnings tests/apply/search_diacritics.test.mjs",
     "file": "patches/core/051-search-arabic-diacritics.patch",
-    "old": "+\treturn matchesWithoutArabicDiacritics(word, wordToMatchAgainst, _matchesBaseContiguousSubString);",
+    "old": "+\treturn matchesFoldingArabic(word, wordToMatchAgainst, _matchesBaseContiguousSubString);",
     "new": "+\treturn _matchesBaseContiguousSubString(word, wordToMatchAgainst);",
     "expect": "❌ الأوصاف: «المضمنة»",
     "why": "[T325] أوصافُ الإعدادات لا تجد المشكول."
@@ -64,8 +64,8 @@
     "guardFile": "tests/apply/search_diacritics.test.mjs",
     "guard": "node --no-warnings tests/apply/search_diacritics.test.mjs",
     "file": "patches/core/051-search-arabic-diacritics.patch",
-    "old": "+const arabicDiacriticsPattern = /[\\u064B-\\u0652\\u0670]/;",
-    "new": "+const arabicDiacriticsPattern = /[\\u064B-\\u0652]/;",
+    "old": "+const arabicDiacriticsPattern = /[\\u064B-\\u0655\\u0670]/;",
+    "new": "+const arabicDiacriticsPattern = /[\\u064B-\\u0655]/;",
     "expect": "❌ الأوصاف: الألفُ الخنجريّة",
     "why": "[T325] الألفُ الخنجريّة تُعدّ حرفًا."
   },
@@ -84,9 +84,149 @@
     "guardFile": "tests/apply/search_diacritics.test.mjs",
     "guard": "node --no-warnings tests/apply/search_diacritics.test.mjs",
     "file": "patches/core/051-search-arabic-diacritics.patch",
-    "old": "+\treturn matchesWithoutArabicDiacritics(word, target, (word, target) => _matchesWordsFromAnyWord(word, target, contiguous));",
+    "old": "+\treturn matchesFoldingArabic(word, target, (word, target) => _matchesWordsFromAnyWord(word, target, contiguous));",
     "new": "+\treturn _matchesWordsFromAnyWord(word, target, contiguous);",
     "expect": "❌ اللوحة: كلمتان متباعدتان",
     "why": "[T325] كلمتان متباعدتان في اللوحة لا تجدان المشكول."
+  },
+  {
+    "id": "t454-alef-hamza-above",
+    "guardFile": "tests/apply/search_diacritics.test.mjs",
+    "guard": "node --no-warnings tests/apply/search_diacritics.test.mjs",
+    "file": "patches/core/051-search-arabic-diacritics.patch",
+    "old": "['\\u0623', '\\u0627']",
+    "new": "['\\u0623', '\\u0623']",
+    "expect": "❌ الأوصاف: «امر»",
+    "why": "[T454] «امر» لا تجد «أمر»."
+  },
+  {
+    "id": "t454-alef-hamza-below",
+    "guardFile": "tests/apply/search_diacritics.test.mjs",
+    "guard": "node --no-warnings tests/apply/search_diacritics.test.mjs",
+    "file": "patches/core/051-search-arabic-diacritics.patch",
+    "old": "['\\u0625', '\\u0627']",
+    "new": "['\\u0625', '\\u0625']",
+    "expect": "❌ الأوصاف: «اظهار»",
+    "why": "[T454] «اظهار» لا تجد «إظهار»."
+  },
+  {
+    "id": "t454-alef-madda",
+    "guardFile": "tests/apply/search_diacritics.test.mjs",
+    "guard": "node --no-warnings tests/apply/search_diacritics.test.mjs",
+    "file": "patches/core/051-search-arabic-diacritics.patch",
+    "old": "['\\u0622', '\\u0627']",
+    "new": "['\\u0622', '\\u0622']",
+    "expect": "❌ الأوصاف: «الان»",
+    "why": "[T454] «الان» لا تجد «الآن»."
+  },
+  {
+    "id": "t454-class-no-alef-hamza-above",
+    "guardFile": "tests/apply/search_diacritics.test.mjs",
+    "guard": "node --no-warnings tests/apply/search_diacritics.test.mjs",
+    "file": "patches/core/051-search-arabic-diacritics.patch",
+    "old": "+const arabicFoldablePattern = /[\\u0622-\\u0626\\u0629\\u064B-\\u0655\\u0670]/;",
+    "new": "+const arabicFoldablePattern = /[\\u0622\\u0624-\\u0626\\u0629\\u064B-\\u0655\\u0670]/;",
+    "expect": "❌ الأوصاف: «امر»",
+    "why": "[T454] الحرفُ في الجدول لا في الصنف: «امر» لا تجد «أمر»."
+  },
+  {
+    "id": "t454-class-no-alef-hamza-below",
+    "guardFile": "tests/apply/search_diacritics.test.mjs",
+    "guard": "node --no-warnings tests/apply/search_diacritics.test.mjs",
+    "file": "patches/core/051-search-arabic-diacritics.patch",
+    "old": "+const arabicFoldablePattern = /[\\u0622-\\u0626\\u0629\\u064B-\\u0655\\u0670]/;",
+    "new": "+const arabicFoldablePattern = /[\\u0622-\\u0624\\u0626\\u0629\\u064B-\\u0655\\u0670]/;",
+    "expect": "❌ الأوصاف: «اظهار»",
+    "why": "[T454] الحرفُ في الجدول لا في الصنف: «اظهار» لا تجد «إظهار»."
+  },
+  {
+    "id": "t454-class-no-alef-madda",
+    "guardFile": "tests/apply/search_diacritics.test.mjs",
+    "guard": "node --no-warnings tests/apply/search_diacritics.test.mjs",
+    "file": "patches/core/051-search-arabic-diacritics.patch",
+    "old": "+const arabicFoldablePattern = /[\\u0622-\\u0626\\u0629\\u064B-\\u0655\\u0670]/;",
+    "new": "+const arabicFoldablePattern = /[\\u0623-\\u0626\\u0629\\u064B-\\u0655\\u0670]/;",
+    "expect": "❌ الأوصاف: «الان»",
+    "why": "[T454] الحرفُ في الجدول لا في الصنف: «الان» لا تجد «الآن»."
+  },
+  {
+    "id": "t454-class-no-teh-marbuta",
+    "guardFile": "tests/apply/search_diacritics.test.mjs",
+    "guard": "node --no-warnings tests/apply/search_diacritics.test.mjs",
+    "file": "patches/core/051-search-arabic-diacritics.patch",
+    "old": "+const arabicFoldablePattern = /[\\u0622-\\u0626\\u0629\\u064B-\\u0655\\u0670]/;",
+    "new": "+const arabicFoldablePattern = /[\\u0622-\\u0626\\u064B-\\u0655\\u0670]/;",
+    "expect": "❌ الأوصاف: «نافذه»",
+    "why": "[T454] الحرفُ في الجدول لا في الصنف: «نافذه» لا تجد «نافذة»."
+  },
+  {
+    "id": "t454-class-no-waw-hamza",
+    "guardFile": "tests/apply/search_diacritics.test.mjs",
+    "guard": "node --no-warnings tests/apply/search_diacritics.test.mjs",
+    "file": "patches/core/051-search-arabic-diacritics.patch",
+    "old": "+const arabicFoldablePattern = /[\\u0622-\\u0626\\u0629\\u064B-\\u0655\\u0670]/;",
+    "new": "+const arabicFoldablePattern = /[\\u0622\\u0623\\u0625\\u0626\\u0629\\u064B-\\u0655\\u0670]/;",
+    "expect": "❌ الأوصاف: «موشر»",
+    "why": "[T454] الحرفُ في الجدول لا في الصنف: «موشر» لا تجد «مؤشر»."
+  },
+  {
+    "id": "t454-class-no-yeh-hamza",
+    "guardFile": "tests/apply/search_diacritics.test.mjs",
+    "guard": "node --no-warnings tests/apply/search_diacritics.test.mjs",
+    "file": "patches/core/051-search-arabic-diacritics.patch",
+    "old": "+const arabicFoldablePattern = /[\\u0622-\\u0626\\u0629\\u064B-\\u0655\\u0670]/;",
+    "new": "+const arabicFoldablePattern = /[\\u0622-\\u0625\\u0629\\u064B-\\u0655\\u0670]/;",
+    "expect": "❌ الأوصاف: «نتايج»",
+    "why": "[T454] الحرفُ في الجدول لا في الصنف: «نتايج» لا تجد «نتائج»."
+  },
+  {
+    "id": "t454-combining-hamza",
+    "guardFile": "tests/apply/search_diacritics.test.mjs",
+    "guard": "node --no-warnings tests/apply/search_diacritics.test.mjs",
+    "file": "patches/core/051-search-arabic-diacritics.patch",
+    "old": "+const arabicDiacriticsPattern = /[\\u064B-\\u0655\\u0670]/;",
+    "new": "+const arabicDiacriticsPattern = /[\\u064B-\\u0652\\u0670]/;",
+    "expect": "سقط منها: matchesBaseContiguousSubString, Arabic hamza",
+    "why": "[T454] الهمزةُ المفصولةُ عن ألفها تُعدّ حرفًا."
+  },
+  {
+    "id": "t454-query-fast-path",
+    "guardFile": "tests/apply/search_diacritics.test.mjs",
+    "guard": "node --no-warnings tests/apply/search_diacritics.test.mjs",
+    "file": "patches/core/051-search-arabic-diacritics.patch",
+    "old": "+\tif (!arabicFoldablePattern.test(word) && !arabicFoldablePattern.test(target)) {",
+    "new": "+\tif (!arabicFoldablePattern.test(target)) {",
+    "expect": "❌ الأوصاف: من يكتب الهمزةَ",
+    "why": "[T454] من يكتب الهمزةَ لا يجد ما كُتب بلاها."
+  },
+  {
+    "id": "t454-teh-marbuta",
+    "guardFile": "tests/apply/search_diacritics.test.mjs",
+    "guard": "node --no-warnings tests/apply/search_diacritics.test.mjs",
+    "file": "patches/core/051-search-arabic-diacritics.patch",
+    "old": "['\\u0629', '\\u0647']",
+    "new": "['\\u0629', '\\u0629']",
+    "expect": "❌ الأوصاف: «نافذه»",
+    "why": "[T454] «نافذه» لا تجد «نافذة»."
+  },
+  {
+    "id": "t454-waw-hamza",
+    "guardFile": "tests/apply/search_diacritics.test.mjs",
+    "guard": "node --no-warnings tests/apply/search_diacritics.test.mjs",
+    "file": "patches/core/051-search-arabic-diacritics.patch",
+    "old": "['\\u0624', '\\u0648']",
+    "new": "['\\u0624', '\\u0624']",
+    "expect": "❌ الأوصاف: «موشر»",
+    "why": "[T454] «موشر» لا تجد «مؤشر»."
+  },
+  {
+    "id": "t454-yeh-hamza",
+    "guardFile": "tests/apply/search_diacritics.test.mjs",
+    "guard": "node --no-warnings tests/apply/search_diacritics.test.mjs",
+    "file": "patches/core/051-search-arabic-diacritics.patch",
+    "old": "['\\u0626', '\\u064A']",
+    "new": "['\\u0626', '\\u0626']",
+    "expect": "❌ الأوصاف: «نتايج»",
+    "why": "[T454] «نتايج» لا تجد «نتائج»."
   }
 ]
