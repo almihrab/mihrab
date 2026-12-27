@@ -44,6 +44,16 @@ final class FolderTests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "مشروع-خارجي")).firstMatch.waitForExistence(timeout: 60), "folder not opened")
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "T376-DONE")).firstMatch.waitForExistence(timeout: 120), "the folder stopped working after the late answer"); app.terminate()
     }
+    /// رابط خارجي: تسأل الورشة عن النطاق، ثم يفتحه المتصفح. وتنزيل ملف يسأل أين يحفظ. ثم تحاول الصفحة أن تغادر فلا تغادر.
+    func testLinkAndDownload() {
+        let app = XCUIApplication(), browser = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari"); app.launchArguments = ["-stage", "links"]; app.launch()
+        let open = app.buttons["فتح"].firstMatch; XCTAssertTrue(open.waitForExistence(timeout: 90), "no question about the site"); shot("link"); open.tap()
+        XCTAssertTrue(browser.wait(for: .runningForeground, timeout: 30), "the browser did not open"); sleep(2); app.activate()
+        let save = app.buttons.matching(NSPredicate(format: "label IN %@", ["Save", "حفظ"])).firstMatch
+        XCTAssertTrue(save.waitForExistence(timeout: 60), "not asked where to save"); sleep(2); shot("download"); save.tap()
+        let both = app.buttons["Keep Both"]; if both.waitForExistence(timeout: 5) { both.tap() }
+        sleep(6); shot("after leaving"); XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "T376-DONE")).firstMatch.waitForExistence(timeout: 30), "the window left the workbench"); app.terminate()
+    }
     /// المجلد المختار لا يصل في مهلته: رسالة بلا «أعد المحاولة»، فهو لا يفتح المجلد المختار، ثم اختيار جديد يفتحه.
     func testLatePick() {
         let app = XCUIApplication(); app.launchArguments = ["-stage", "late", "-late", "YES"]; app.launch()

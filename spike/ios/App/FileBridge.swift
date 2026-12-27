@@ -4,6 +4,22 @@ import WebKit
 import UniformTypeIdentifiers
 import FileProvider
 
+/// يسأل المستخدم أين يحفظ ملفًا نزله، ثم يحذف النسخة المؤقتة.
+final class Export: NSObject, UIDocumentPickerDelegate {
+    static let place = FileManager.default.temporaryDirectory.appendingPathComponent("export")
+    private var end: () -> Void = {}
+    func show(_ data: Data, _ name: NSString, on top: UIViewController, _ done: @escaping () -> Void) -> String? {
+        let n = name.lastPathComponent, dir = Self.place.appendingPathComponent(UUID().uuidString), u = dir.appendingPathComponent(["", "/", ".", ".."].contains(n) ? "ملف" : n)
+        do { try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true); try data.write(to: u) } catch { return "Unavailable: \(error)" }
+        end = { try? FileManager.default.removeItem(at: dir); done() }
+        let p = UIDocumentPickerViewController(forExporting: [u], asCopy: true); p.delegate = self
+        top.present(p, animated: true) { Log.line("export shown \(u.lastPathComponent) bytes=\(data.count)") }
+        return nil
+    }
+    func documentPicker(_ c: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) { Log.line("exported \(urls.first?.lastPathComponent ?? "-")"); end() }
+    func documentPickerWasCancelled(_ c: UIDocumentPickerViewController) { Log.line("export cancelled"); end() }
+}
+
 final class FileBridge: NSObject, WKScriptMessageHandlerWithReply, UIDocumentPickerDelegate {
     weak var presenter: UIViewController?
     private var picking: (picker: UIDocumentPickerViewController, reply: (Any?, String?) -> Void, asked: Date?, shown: Bool)?
@@ -158,6 +174,13 @@ final class FileBridge: NSObject, WKScriptMessageHandlerWithReply, UIDocumentPic
             guard let id = a["folder"] as? String, known.contains(where: { $0.id == id }) else { reply(nil, "FileNotFound"); return }
             store.set(id, forKey: "current"); reply(true, nil)
         case "pick": pick(reply)
+        case "external":
+            // بعد سؤال الورشة عن النطاق. وغير هذه العناوين قد يشغل تطبيقًا آخر بطلب من إضافة
+            guard let u = (a["url"] as? String).flatMap({ URL(string: $0) }), ["https", "http"].contains(u.scheme?.lowercased()) else { Log.line("external refused"); reply(false, nil); return }
+            UIApplication.shared.open(u) { Log.line("external opened=\($0) \(u.scheme ?? "") \(u.host() ?? "")"); reply($0, nil) }
+        case "export":
+            guard let d = (a["data"] as? String).flatMap({ Data(base64Encoded: $0) }), let top, picking == nil else { reply(nil, "Unavailable"); return }
+            let e = Export(); if let why = e.show(d, (a["name"] as? String ?? "") as NSString, on: top, { [weak self] in self?.export = nil }) { reply(nil, why) } else { export = e; reply(true, nil) }
         default:
             let end = keepAlive(op)
             queue.async { [self] in
@@ -245,7 +268,7 @@ final class FileBridge: NSObject, WKScriptMessageHandlerWithReply, UIDocumentPic
             return store.integer(forKey: "refusals")
         }
     }
-    private var counted = false, held = false
+    private var counted = false, held = false, export: Export?
     /// الرد مربوط بمنتقيه: جواب منتق قديم لا يصل إلى طلب جديد.
     private func finish(_ c: UIDocumentPickerViewController, _ value: Any?, _ error: String? = nil) {
         guard let now = picking, now.picker === c else { return }

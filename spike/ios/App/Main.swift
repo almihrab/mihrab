@@ -51,6 +51,7 @@ final class EditorController: UIViewController, WKNavigationDelegate, WKScriptMe
         super.viewDidLoad()
         for n in [UIApplication.willResignActiveNotification, UIApplication.didEnterBackgroundNotification] { NotificationCenter.default.addObserver(self, selector: #selector(saveState), name: n, object: nil) }
         view.backgroundColor = UIColor(red: 0.05, green: 0.09, blue: 0.11, alpha: 1)
+        try? FileManager.default.removeItem(at: Export.place) // تنزيل انقطع في تشغيل سابق
         Log.line("start iOS \(UIDevice.current.systemVersion)")
         let c = WKWebViewConfiguration()
         // الورشة تعرف سفاري من هذا الاسم، وتشغل به معالجات خاصة به
@@ -134,6 +135,15 @@ final class EditorController: UIViewController, WKNavigationDelegate, WKScriptMe
         let end = keepAlive("state")
         web?.evaluateJavaScript("globalThis.__mihrabSave?.(); 0")
         DispatchQueue.main.asyncAfter(deadline: .now() + 4) { end() }
+    }
+    /// النافذة لا تغادر صفحة الورشة مهما طلبت صفحة أو إضافة. والبريد والهاتف يفتحهما النظام.
+    func webView(_ w: WKWebView, decidePolicyFor a: WKNavigationAction) async -> WKNavigationActionPolicy {
+        if a.shouldPerformDownload { Log.line("download refused"); return .cancel }
+        if let t = a.targetFrame, !t.isMainFrame { return .allow }
+        guard let u = a.request.url, let s = u.scheme?.lowercased() else { return .cancel }
+        if s == appScheme, u.host() == "app", u.path() == "/index.html", a.targetFrame != nil { return .allow }
+        if ["mailto", "tel"].contains(s), a.sourceFrame.isMainFrame { _ = await UIApplication.shared.open(u) }
+        Log.line("navigation refused \(s) \(u.host() ?? "")"); return .cancel
     }
     func webView(_ w: WKWebView, didFail n: WKNavigation!, withError e: Error) { Log.line("nav fail \(e)") }
     func webView(_ w: WKWebView, didFailProvisionalNavigation n: WKNavigation!, withError e: Error) { Log.line("nav fail \(e)") }

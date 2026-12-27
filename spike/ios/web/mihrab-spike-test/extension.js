@@ -27,6 +27,10 @@ async function run(port) {
   if (stage.startsWith("blocked")) await check("open folder ends without a folder", async () => { await Promise.all([open(), open()]); }, 180000);
   // رفض دائم لمجلد محفوظ: بعد إغلاق الرسالة يستطيع المستخدم أن يختار من جديد
   if (stage === "repick" || stage === "slow") { await sleep(15000); await open(); return; }
+  if (stage === "links") {
+    await check("a link opens in the browser", async () => need(await vscode.env.openExternal(vscode.Uri.parse("https://example.com/page")), "not opened"), 120000);
+    await sleep(5000); await check("a file can be downloaded", async () => { await vscode.commands.executeCommand("revealInExplorer", at("مثال.js")); await sleep(2000); await vscode.commands.executeCommand("explorer.download"); });
+  }
   // المجلد المختار يتأخر عن مهلته، ثم يختاره المستخدم من جديد
   if (stage === "late") { await sleep(15000); await open(); await sleep(15000); await open(); return; }
   // الفحوص تكتب وتحذف، فلا تعمل إلا في مجلد الاختبار

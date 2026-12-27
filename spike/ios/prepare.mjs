@@ -15,6 +15,9 @@ edit("out/vs/workbench/workbench.web.main.internal.js", [...resource,
   [/(Webview already registered"\);)(this\._webviews\.set\((\w+),(\w+)\))/, `$1(globalThis.__mihrabWebviews??=new Map).set($3,$4),$2`],
   // إضافة من المتجر بمعرف محجوز وإصدار أعلى كانت تأخذ مكان إضافة محراب، ومعها جسر الملفات (T451)
   [/(\.isBuiltin\)\{if\()(\w+\((\w+)\.version,(\w+)\.version\)\)\{\w+\.warn\(`Skipping extension \$\{\4\.extensionLocation\.path\} in favour of the builtin)/, `$1/^mihrab\\.mihrab-/i.test($3.identifier.value)||$2`],
+  // الرابط الخارجي يفتحه النظام في المتصفح، والتنزيل يسأل أين يحفظ: النافذة نفسها لا تفتح نافذة ولا تنزل (T453)
+  [/(\w+\|\|\w+\(\)\?)\w+\(e,!t\)(\|\|await this\.dialogService\.prompt)/, "$1await globalThis.__mihrabOpen(e)$2"],
+  [/(function \w+\((\w+),(\w+)\)\{)(let \w+;if\((\w+)\.isUri\(\2\)\)\w+=\2\.toString\(!0\);else\{let \w+=new Blob\(\[\2\]\))/, "$1if(!$5.isUri($2))return void globalThis.__mihrabDownload($2,$3);$4"],
   // مكان المعاينة بالحساب لا بخاصية CSS anchor وحدها (T662)
   [/(this\._updateClipping\(\w+\?\.clippingContainer\),this\._updateZIndex\(\w+\))\}/, "$1,globalThis.__mihrabOverlay(this)}"],
   [/(dispose\(\)\{)(this\.root\.remove\(\)\}get root\(\)\{return this\._root\}setAnchorElement)/, "$1globalThis.__mihrabOverlay(this,!0),$2"],
@@ -42,6 +45,8 @@ const native = m => globalThis.webkit.messageHandlers.mihrabNative.postMessage(m
 const info = await native({ op: 'info' });
 const say = t => native({ op: 'log', text: String(t).slice(0, 600) });
 globalThis.__mihrabSay = say;
+globalThis.__mihrabOpen = url => native({ op: 'external', url }).catch(() => false);
+globalThis.__mihrabDownload = (data, name) => { const r = new FileReader(); r.onload = () => native({ op: 'export', name, data: r.result.slice(r.result.indexOf(',') + 1) }).catch(e => say('FAIL export ' + e)); r.readAsDataURL(new Blob([data])); };
 ${fs.readFileSync(path.join(import.meta.dirname, "web", "overlay-sync.js"), "utf8")}
 say('origin ' + window.origin + ' secure=' + isSecureContext + ' idb=' + !!globalThis.indexedDB);
 for (const k of ['error', 'warn', 'info', 'log']) { const old = console[k].bind(console); console[k] = (...a) => { old(...a); const t = a.map(x => x?.stack ? x.message + ' ' + x.stack : typeof x === 'object' ? JSON.stringify(x) : x).join(' '); if (k === 'error' || /responsive|same-origin iframe/i.test(t)) say('console.' + k + ' ' + t); }; }
@@ -70,7 +75,7 @@ if (info.stage === 'store') { const t = setInterval(() => { const b = document.q
 const filesPort = new MessageChannel(), testPort = new MessageChannel();
 const FILE_OPS = ['stat', 'list', 'read', 'write', 'mkdir', 'delete', 'rename', 'pick'];
 filesPort.port1.onmessage = async ({ data: { id, op, ...a } }) => { if (!FILE_OPS.includes(op)) return; try { filesPort.port1.postMessage({ id, ok: true, value: await native({ ...a, op }) }); } catch (e) { filesPort.port1.postMessage({ id, ok: false, value: e?.message || String(e) }); } };
-testPort.port1.onmessage = ({ data }) => { if (data.op === 'log') say(data.text); if (data.op === 'stage') testPort.port1.postMessage({ stage: info.stage }); };
+testPort.port1.onmessage = ({ data }) => { if (data.op === 'log') { say(data.text); if (data.text === 'DONE links') location.href = 'https://example.com/leave'; } if (data.op === 'stage') testPort.port1.postMessage({ stage: info.stage }); };
 const builtin = n => ({ scheme: '${S}', authority: 'app', path: '/extensions/' + n });
 new MutationObserver((_, o) => { const e = document.querySelector('.monaco-workbench .part.editor'); if (e?.offsetWidth) { o.disconnect(); requestAnimationFrame(() => say('WORKBENCH ' + Math.round(Date.now() - info.launched) + ' ms dir=' + getComputedStyle(document.querySelector('.monaco-workbench')).direction)); } }).observe(document, { childList: true, subtree: true });
 if (info.folder) new MutationObserver((_, o) => { if (document.querySelector('.explorer-folders-view .monaco-list-row')) { o.disconnect(); say('FILES ' + Math.round(Date.now() - info.launched) + ' ms'); } }).observe(document, { childList: true, subtree: true });`],
