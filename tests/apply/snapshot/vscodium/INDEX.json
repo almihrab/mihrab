@@ -37,6 +37,7 @@
   "extensions/typescript-language-features/src/utils/configuration.ts",
   "src/mainImpl.ts",
   "src/vs/base/browser/dom.ts",
+  "src/vs/base/browser/ui/aria/aria.css",
   "src/vs/base/browser/ui/contextview/contextview.ts",
   "src/vs/base/browser/ui/dialog/dialog.css",
   "src/vs/base/browser/ui/dialog/dialog.ts",

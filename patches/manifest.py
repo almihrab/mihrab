@@ -1251,6 +1251,12 @@ UPSTREAM_CONTRACTS += [
      "const actionsContainerInner = $('div.verbosity-actions-inner');",
      "وصفُّهما بالاسم الذي في ورقة اللوح [T700]"),
 ]
+# ── حاويةُ قارئ الشاشة خارجَ الشاشة [T735] (‏القسم 62 من ‏patches/mihrab-rtl.css). لو أخفاها المنبعُ بطريقٍ آخر بقيت القاعدةُ بلا داعٍ.
+UPSTREAM_CONTRACTS += [
+    ("src/vs/base/browser/ui/aria/aria.css",
+     "\tleft:-999em;",
+     "ما يُعلَن لقارئ الشاشة يُخفى يسارَ الشاشة [T735]"),
+]
 # ‏يقرؤه L0 (‏_type_acquisition_default) من اللقطة: تعريفُ المفتاحين ونطاقُهما؛ ليس ملفَّ عقد.
 REFERENCE_FILES.append("extensions/typescript-language-features/package.json")
 REFERENCE_FILES += sorted({rel for rel, _n, _w in UPSTREAM_CONTRACTS} - set(REFERENCE_FILES))

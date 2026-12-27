@@ -450,6 +450,8 @@ BUNDLE_MARKERS = [
      ".monaco-workbench[dir=rtl] .xterm .xterm-scrollable-element,.monaco-workbench[dir=rtl] .xterm .xterm-decoration-container{direction:ltr}", 1),
     ("CSS2: محتوى علامة الطرفيّة يمينيّ، ومنه تلميحُها [RTL-16]", CSS,
      ".monaco-workbench[dir=rtl] .xterm .xterm-decoration-container>.xterm-decoration{direction:rtl}", 1),
+    # القسم 62 [T735]: ما يُعلَن لقارئ الشاشة لا يترك في الواجهة مساحةً تُمرَّر.
+    ("CSS62: حاويةُ قارئ الشاشة خارجَ الشاشة من يمينها [T735]", CSS, ".monaco-workbench[dir=rtl] .monaco-aria-container{left:auto;right:-999em}", 1),
     # إشاراتُ المرور على ماك [MAC-01]: الجهةُ من getTextInfo (لا يذكرها المنبعُ في القشرة)، وإزاحةُ شريط الأدوات معكوسة.
     ("جهةُ إشارات المرور من getTextInfo [MAC-01]", JS, ".getTextInfo?.()", 1),
     ("CSS50: شريطُ الأدوات داخل النافذة على ماك [MAC-01]", CSS,

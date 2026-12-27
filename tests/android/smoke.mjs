@@ -486,6 +486,9 @@ const PROJECTS = "files/home/projects", KEPT = `${PROJECTS}/.smoke-kept`, KEEPER
         // واللوحةُ تصعد على مهل: تُؤخذ القراءةُ حين تتكرّر، وإلّا قالت 13 سطرًا في وسط الطريق.
         const roomy = await happens("الشيفرةُ وصفُّ المفاتيح وحدَهما", async () => { const was = String(seen); seen = await lines(); return !!seen && String(seen) === was && seen[3] < full * 0.6 && Math.abs(seen[0]) <= 1 && Math.abs(seen[1]) <= 2 && seen[2] >= 2.5; });
         ok(roomy && shown(), `ومن يكتب بالعرض لا يرى إلّا الشيفرةَ وصفَّ المفاتيح (${seen?.[2]} أسطر)${roomy ? "" : ` — ${JSON.stringify(seen)}`}`);
+        // [T735] ما يُمرَّر إليه خارجَ الشاشة تنزاح إليه الواجهةُ كلُّها حين يُظهر المتصفّحُ موضعَ الكتابة، ولا تعود.
+        const spill = await cdp.evaluate("(e => [e.scrollWidth - e.clientWidth, e.scrollLeft])(document.querySelector('.monaco-workbench'))");
+        ok(spill.every(v => Math.abs(v) <= 1), `والواجهةُ لا تنزاح جانبًا (${spill})`);
         if (shown()) back();
         ok(await happens("شريطُ العنوان", async () => !shown() && await bottom() === null && await top() >= 0), "ومن أغلق اللوحةَ عاد له شريطُ العنوان");
       } finally {

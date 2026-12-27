@@ -983,6 +983,14 @@ def _bidi_panels():
             "`plaintext` شيئًا (مقيس). الهدف هو `> span` الداخليّة [القاعدة 24]")
 
 
+@check("ما يُعلَن لقارئ الشاشة لا يترك يسارَ الواجهة مساحةً تُمرَّر [T735]", subject=M.CSS_PATCH)
+def _announcements_off_the_start_side():
+    css = re.sub(r"\s+", " ", re.sub(r"/\*.*?\*/", "", _read(os.path.join(ROOT, M.CSS_PATCH)), flags=re.S))
+    assert '.monaco-workbench[dir="rtl"] .monaco-aria-container { left: auto; right: -999em; }' in css, (
+        "القسم 62 [T735]: حاويةُ قارئ الشاشة تعود يسارًا، فتنزاح الواجهةُ كلُّها حين يُظهر المتصفّحُ موضعَ الكتابة")
+    assert any("[T735]" in why for _rel, _needle, why in M.UPSTREAM_CONTRACTS), "لا عقدَ [T735] في UPSTREAM_CONTRACTS"
+
+
 def _all_positions(hay, needle):
     """كلّ مواضع `needle` في `hay` (لا أوّلها فقط) — القاعدة مكرّرة لكلّ منصّة."""
     out, i = [], hay.find(needle)
