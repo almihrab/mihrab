@@ -64,7 +64,9 @@
 	color: inherit;
 }
 
+/* ‏.monaco-hover في المنبع مطلقُ الموضع، فيخرج من اللوح ويبقى اللوحُ برأسه وحده. */
 .mihrab-hover-sheet > .body {
+	position: relative;
 	flex: 1 1 auto;
 	min-height: 0;
 	overflow: auto;
@@ -80,6 +82,27 @@
 
 .mihrab-hover-sheet > .body .hover-contents pre,
 .mihrab-hover-sheet > .body .hover-contents code {
+	direction: ltr;
+	unicode-bidi: isolate;
+}
+
+/* قواعدُ تلميح المنبع معلّقةٌ بالمحرّر (.monaco-editor .monaco-hover)، واللوحُ خارجه في المنضدة: يُنقل منها لونُ الروابط وخلفيّةُ الشيفرة. */
+.mihrab-hover-sheet > .body a {
+	color: var(--vscode-textLink-foreground);
+}
+
+.mihrab-hover-sheet > .body a:hover,
+.mihrab-hover-sheet > .body a:active,
+.mihrab-hover-sheet > .body a:focus {
+	color: var(--vscode-textLink-activeForeground);
+}
+
+.mihrab-hover-sheet > .body code {
+	background-color: var(--vscode-textCodeBlock-background);
+}
+
+/* رمزُ اللون في رأس المنتقي من اليسار، وإلّا قُرئ «ff0000#». */
+.mihrab-hover-sheet > .body .picked-color-presentation {
 	direction: ltr;
 	unicode-bidi: isolate;
 }

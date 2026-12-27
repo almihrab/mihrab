@@ -77,10 +77,13 @@ export class MihrabHoverSheet extends Disposable implements IWorkbenchContributi
 		const when = ContextKeyExpr.has(PHONE_CONTEXT);
 		this._register(MenuRegistry.appendMenuItem(MenuId.EditorContext, { command: { id: HOVER_SHEET_COMMAND, title: 'إظهار التلميح' }, group: 'navigation', order: 0, when }));
 		this._register(MenuRegistry.appendMenuItem(MenuId.CommandPalette, { command: { id: HOVER_SHEET_COMMAND, title: 'إظهار التلميح' }, when }));
-		this._register(addDisposableListener(this.scrim, EventType.CLICK, () => this.hide()));
+		// النقرةُ تقع بعد رفع الإصبع حيث كان، فإن صغر اللوحُ من تحته وقعت على الستار: لا يُغلقه إلّا لمسٌ بدأ عليه.
+		let scrimDown = false;
+		this._register(addDisposableListener(this.scrim, EventType.POINTER_DOWN, () => { scrimDown = true; }));
+		this._register(addDisposableListener(this.scrim, EventType.CLICK, () => { if (scrimDown) { this.hide(); } scrimDown = false; }));
 		this._register(addDisposableListener(close, EventType.CLICK, () => this.hide()));
 		let start: number | undefined;
-		this._register(addDisposableListener(this.handle, EventType.POINTER_DOWN, e => { start = e.clientY; this.handle.setPointerCapture(e.pointerId); }));
+		this._register(addDisposableListener(this.handle, EventType.POINTER_DOWN, e => { start = e.clientY; scrimDown = false; this.handle.setPointerCapture(e.pointerId); }));
 		// سحبٌ يقطعه النظامُ لا يُحسب، ولا تبقى بدايتُه لما بعده.
 		this._register(addDisposableListener(this.handle, 'pointercancel', () => { start = undefined; }));
 		this._register(addDisposableListener(this.handle, EventType.POINTER_UP, e => {
@@ -93,6 +96,8 @@ export class MihrabHoverSheet extends Disposable implements IWorkbenchContributi
 				this.hide();
 			} else {
 				this.setState(next);
+				// المقبضُ لا يأخذ التركيز، فيذهب إلى الصفحة: يعود إلى الحوار ولا يضيع موضعُ قارئ الشاشة.
+				this.sheet.focus();
 			}
 		}));
 	}

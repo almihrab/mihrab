@@ -69,6 +69,7 @@ test('اللوحُ أقصاه نصفُ الشاشة وكلُّها إلّا رأ
 	assert.match(css, /\.mihrab-hover-sheet \{[^}]*bottom: 0;[^}]*max-height: 50%;/, 'اللوحُ في غير أسفل المنضدة أو يتجاوز نصفَها');
 	assert.doesNotMatch(css, /\.mihrab-hover-sheet \{[^}]*[^-]height: \d/, 'اللوحُ بارتفاعٍ ثابتٍ لا بأقصى، فتلميحٌ قصيرٌ في لوحٍ أغلبُه فارغ');
 	assert.match(css, /\.mihrab-hover-sheet\.full \{\s*height: calc\(100% - 48px\);\s*max-height: calc\(100% - 48px\);/, 'اللوحُ المكبَّر يغطّي رأسَ المنضدة أو لا يكبر');
+	assert.match(css, /\.mihrab-hover-sheet > \.body \{[^}]*position: relative;/, 'جسمُ اللوح مطلقُ الموضع كتلميح المنبع، فيخرج من اللوح ويبقى اللوحُ برأسه');
 	assert.match(css, /> \.handle \{[^}]*touch-action: none;/, 'المتصفّحُ يأخذ سحبَ المقبض فلا يصل رفعُ الإصبع');
 	assert.match(css, /> \.head \{[^}]*height: 48px;/, 'رأسُ اللوح أضيقُ من إصبع');
 	assert.match(css, /> \.close \{[^}]*width: 48px;\s*height: 48px;/, 'زرُّ الإغلاق أصغرُ من إصبع');
@@ -78,4 +79,7 @@ test('اللوحُ أقصاه نصفُ الشاشة وكلُّها إلّا رأ
 	assert.ok(z(css, '\\.mihrab-hover-sheet') > nav, 'اللوحُ تحت الشريط السفليّ');
 	assert.ok(z(css, '\\.mihrab-hover-sheet') > z(css, '\\.mihrab-sheet-scrim'), 'اللوحُ تحت ستاره، فلمسُه يُغلقه');
 	assert.match(css, /pre,\s*[^{]*code \{\s*direction: ltr;/, 'الشيفرةُ في اللوح من اليمين');
+	assert.match(css, /\.picked-color-presentation \{\s*direction: ltr;/, 'رمزُ اللون في المنتقي من اليمين');
+	assert.match(css, /\.body a \{\s*color: var\(--vscode-textLink-foreground\);/, 'روابطُ اللوح بلون المتصفّح لا السمة: قاعدةُ المنبع معلّقةٌ بالمحرّر');
+	assert.match(css, /\.body code \{\s*background-color: var\(--vscode-textCodeBlock-background\);/, 'الشيفرةُ المضمّنة في اللوح بلا خلفيّتها');
 });

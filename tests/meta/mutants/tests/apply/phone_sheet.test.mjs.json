@@ -1,13 +1,33 @@
 [
   {
+    "id": "t672-code-no-bg",
+    "guardFile": "tests/apply/phone_sheet.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_sheet.test.mjs",
+    "file": "patches/core/mihrabHoverSheet.css",
+    "old": ".body code {\n\tbackground-color: var(--vscode-textCodeBlock-background);\n}",
+    "new": ".body code {\n}",
+    "expect": "الشيفرةُ المضمّنة في اللوح بلا خلفيّتها",
+    "why": "[T672] الشيفرةُ المضمّنة في اللوح بلا خلفيّة المنبع، فلا تتميّز من الشرح."
+  },
+  {
     "id": "t672-code-rtl",
     "guardFile": "tests/apply/phone_sheet.test.mjs",
     "guard": "node --experimental-strip-types tests/apply/phone_sheet.test.mjs",
     "file": "patches/core/mihrabHoverSheet.css",
-    "old": "\tdirection: ltr;\n\tunicode-bidi: isolate;",
-    "new": "\tunicode-bidi: isolate;",
+    "old": "code {\n\tdirection: ltr;\n\tunicode-bidi: isolate;",
+    "new": "code {\n\tunicode-bidi: isolate;",
     "expect": "الشيفرةُ في اللوح من اليمين",
     "why": "[T672] الشيفرةُ في اللوح تُقلب من اليمين في واجهةٍ عربيّة."
+  },
+  {
+    "id": "t672-color-code-rtl",
+    "guardFile": "tests/apply/phone_sheet.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_sheet.test.mjs",
+    "file": "patches/core/mihrabHoverSheet.css",
+    "old": ".picked-color-presentation {\n\tdirection: ltr;\n",
+    "new": ".picked-color-presentation {\n",
+    "expect": "رمزُ اللون في المنتقي من اليمين",
+    "why": "[T672] رمزُ اللون في رأس المنتقي يُقرأ «ff0000#» في واجهةٍ عربيّة (قيس على بناء #349)."
   },
   {
     "id": "t672-fixed-height",
@@ -30,6 +50,16 @@
     "why": "[T672] اللوحُ المكبَّر يغطّي رأسَ المنضدة."
   },
   {
+    "id": "t672-link-browser-blue",
+    "guardFile": "tests/apply/phone_sheet.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_sheet.test.mjs",
+    "file": "patches/core/mihrabHoverSheet.css",
+    "old": ".body a {\n\tcolor: var(--vscode-textLink-foreground);\n}",
+    "new": ".body a {\n}",
+    "expect": "روابطُ اللوح بلون المتصفّح",
+    "why": "[T672] «MDN Reference» في اللوح بأزرق المتصفّح، يكاد لا يُقرأ في الداكنة (قيس على بناء #349)."
+  },
+  {
     "id": "t672-no-touch-action",
     "guardFile": "tests/apply/phone_sheet.test.mjs",
     "guard": "node --experimental-strip-types tests/apply/phone_sheet.test.mjs",
@@ -38,6 +68,16 @@
     "new": "",
     "expect": "المتصفّحُ يأخذ سحبَ المقبض",
     "why": "[T672] المتصفّحُ يمرّر الصفحةَ بسحب المقبض ويرسل pointercancel، فلا يكبر اللوحُ ولا يُغلق بالسحب."
+  },
+  {
+    "id": "t672-sheet-body-absolute",
+    "guardFile": "tests/apply/phone_sheet.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_sheet.test.mjs",
+    "file": "patches/core/mihrabHoverSheet.css",
+    "old": ".body {\n\tposition: relative;\n",
+    "new": ".body {\n",
+    "expect": "جسمُ اللوح مطلقُ الموضع",
+    "why": "[T672] جسمُ اللوح يبقى مطلقَ الموضع كتلميح المنبع، فيخرج من اللوح ويبقى اللوحُ برأسه وحده، ويغطّي النصُّ المقبضَ وزرَّ الإغلاق (قيس على بناء #349)."
   },
   {
     "id": "t672-sheet-not-half",
