@@ -27,28 +27,31 @@ enum Log {
 /// يبقى التطبيق حيًا حتى تنتهي العملية ولو انتقل إلى الخلفية. والعملية نفسها لا تُلغى: تتوقف مع التطبيق وتكمل حين يعود.
 /// النظام ينبه بعد نحو 28 ثانية، ثم يغلق التطبيق (0x2182BAD2) إن لم ننه المهمة في ثوان. وقع ذلك مرتين في 20 لأن الجهاز توقف عندها.
 /// لذلك ننهيها نحن بعد 18 ثانية، من طابور مستقل: خيط رئيسي مشغول لا يؤخرها.
+/// والثواني بالوقت الفعلي (ContinuousClock): مؤقت النظام يعد بساعة تقف مع الجهاز، فبلغ 18 بعد 26 ثانية فعلية وسبقه تنبيه النظام.
 enum Background {
     private static let lock = NSLock(), limit = 18.0, queue = DispatchQueue(label: "background", qos: .userInteractive)
-    private static var tasks: [UUID: (id: UIBackgroundTaskIdentifier, name: String)] = [:], since: DispatchTime?, timer: DispatchSourceTimer?
+    private static var tasks: [UUID: (id: UIBackgroundTaskIdentifier, name: String)] = [:], since: (real: ContinuousClock.Instant, up: SuspendingClock.Instant)?, timer: DispatchSourceTimer?
+    private static var over: Bool { since.map { ContinuousClock.now - $0.real >= .seconds(limit) } ?? false } // تحت القفل
     @MainActor static func watch() {
         let n = NotificationCenter.default
         n.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { _ in
-            let t = DispatchSource.makeTimerSource(queue: queue); t.schedule(deadline: .now() + limit, repeating: 1)
-            t.setEventHandler { lock.withLock { Array(tasks.keys) }.forEach { finish($0, "background time over") } }
-            lock.withLock { timer?.cancel(); since = .now(); timer = t }; t.resume()
+            let t = DispatchSource.makeTimerSource(queue: queue); t.schedule(deadline: .now() + 0.5, repeating: 0.5)
+            t.setEventHandler { lock.withLock { over ? Array(tasks.keys) : [] }.forEach { finish($0, "background time over") } }
+            lock.withLock { timer?.cancel(); since = (ContinuousClock.now, SuspendingClock.now); timer = t }; t.resume()
         }
         n.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { _ in lock.withLock { timer?.cancel(); timer = nil; since = nil } }
     }
     /// يعيد ما ينهي المهمة. يُنادى من أي خيط، ومرة ثانية بلا أثر.
     @MainActor static func keep(_ name: String) -> () -> Void {
-        if lock.withLock({ since.map { DispatchTime.now() > $0 + limit } ?? false }) { return {} } // انتهت المدة: لا مهمة جديدة
+        if lock.withLock({ over }) { return {} } // انتهت المدة: لا مهمة جديدة
         let key = UUID(), id = UIApplication.shared.beginBackgroundTask(withName: name) { finish(key, "background time over late") }
         if id != .invalid { lock.withLock { tasks[key] = (id, name) } }
         return { finish(key, nil) }
     }
     private static func finish(_ key: UUID, _ why: String?) {
-        guard let t = lock.withLock({ tasks.removeValue(forKey: key) }) else { return }
-        UIApplication.shared.endBackgroundTask(t.id); if let why { Log.line("\(why): \(t.name)") }
+        let (t, since) = lock.withLock { (tasks.removeValue(forKey: key), since) }; guard let t else { return }
+        UIApplication.shared.endBackgroundTask(t.id)
+        if let why { Log.line("\(why): \(t.name)" + (since.map { ", real \(ContinuousClock.now - $0.real), uptime \(SuspendingClock.now - $0.up)" } ?? "")) }
     }
 }
 
@@ -56,9 +59,9 @@ enum Background {
 enum Pulse {
     private static let timer = DispatchSource.makeTimerSource(queue: DispatchQueue(label: "pulse"))
     static func start() {
-        var last = DispatchTime.now()
+        var last = ContinuousClock.now
         timer.schedule(deadline: .now() + 0.25, repeating: 0.25)
-        timer.setEventHandler { let now = DispatchTime.now(), gap = Int((now.uptimeNanoseconds - last.uptimeNanoseconds) / 1_000_000); last = now; if gap > 1000 { Log.line("device paused \(gap) ms") } }
+        timer.setEventHandler { let now = ContinuousClock.now, gap = Int((now - last) / .milliseconds(1)); last = now; if gap > 1000 { Log.line("device paused \(gap) ms") } }
         timer.resume()
     }
 }
