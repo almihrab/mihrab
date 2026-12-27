@@ -38,6 +38,8 @@ for s in {st for st, _, _ in lines}:
         if k > 2: bad.append(f"picker: {k} refused launches in a row")
         if k: print(f"NOTE picker: Apple refused {k} launches after a new install, opened again as the message says")
         n -= k
+    if s == "repick" and (k := sum(1 for st, _, t in lines if st == s and t.startswith("folder alert shown kind=unanswered"))):
+        print("NOTE repick: Apple's picker did not answer, the app said so, and it was opened again"); n -= k
     if n != 1: bad.append(f"{s}: {n} launches in the log")
 has = lambda s, w: any(st == s and w in t for st, _, t in lines)
 if not device:

@@ -10,19 +10,25 @@ final class FolderTests: XCTestCase {
             app.launchArguments = ["-stage", "blocked\(i)", "-refuseall", "YES"]; app.launch()
             if i == 3 {
                 XCTAssertTrue(app.buttons["Browse"].waitForExistence(timeout: 90)); sleep(3); shot("before swipe")
-                app.coordinate(withNormalizedOffset: CGVector(dx: 0.64, dy: 0.1)).press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.64, dy: 0.98)))
+                swipeAway(app)
             }
             XCTAssertTrue(a.waitForExistence(timeout: 90), "no message in launch \(i)"); shot("blocked\(i)"); a.buttons["حسنًا"].tap()
             XCTAssertTrue(done.waitForExistence(timeout: 60)); app.terminate(); sleep(2)
         }
     }
+    private func swipeAway(_ app: XCUIApplication) { app.coordinate(withNormalizedOffset: CGVector(dx: 0.64, dy: 0.1)).press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.64, dy: 0.98))) }
     /// مجلد محفوظ يُرفض دائمًا: لا يُحبس المستخدم خارج مجلداته، بل يغلق الرسالة ويختار.
     func testRepickAfterRefusal() {
-        let app = XCUIApplication(); app.launchArguments = ["-stage", "repick", "-refuse", "YES"]; app.launch()
-        XCTAssertTrue(app.alerts[reopen].waitForExistence(timeout: 60)); app.alerts[reopen].buttons["تابع بلا مجلد"].tap()
-        guard choose(app) else { return }
-        // النافذة الجديدة تفتح المجلد المختار، والرفض المصنوع باق، فتعود الرسالة
-        XCTAssertTrue(app.alerts[reopen].waitForExistence(timeout: 60)); app.terminate()
+        let app = XCUIApplication(), a = app.alerts[reopen]; app.launchArguments = ["-stage", "repick", "-refuse", "YES"]
+        for _ in 0..<2 {
+            app.launch(); XCTAssertTrue(a.waitForExistence(timeout: 60)); a.buttons["تابع بلا مجلد"].tap()
+            guard choose(app) else { return }
+            // النافذة الجديدة تفتح المجلد المختار، والرفض المصنوع باق، فتعود الرسالة
+            if a.waitForExistence(timeout: 60) { app.terminate(); return }
+            // منتقي آبل لا يجيب أحيانًا، ولا يكشفه سؤالنا قبله. يغلقه المستخدم، فتقول له الرسالة أن يعيد فتح التطبيق
+            shot("no answer"); swipeAway(app); XCTAssertTrue(a.waitForExistence(timeout: 30), "a picker that does not answer was closed, and nothing was said"); shot("told"); app.terminate(); sleep(2)
+        }
+        XCTFail("the picker did not answer in two launches")
     }
     /// خطأ عابر لم يزل في أربع محاولات: زر «أعد المحاولة» يفتح المجلد.
     func testRetryButton() {
