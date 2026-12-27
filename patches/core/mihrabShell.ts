@@ -160,6 +160,49 @@ export class BackActions {
 	}
 }
 
+/** ما يعطيه المتصفّحُ لمن يريد أن يسمع الرجوع: ‏`CloseWatcher`. ولا نوعَ له في المنبع، وليس في كلّ متصفّح. */
+export interface ICloseWatcher {
+	onclose: (() => void) | null;
+	destroy(): void;
+}
+
+/**
+ * زرُّ الرجوع في متصفّح الهاتف [T424]: بلا هذا يغادر الصفحةَ والقائمةُ مفتوحة. نطلبه ما دام شيءٌ مفتوحًا، ونتركه حين لا يبقى شيء،
+ * فيغادر الرجوعُ كما في كلّ صفحة. ويُسمع به رجوعٌ واحد، فيُطلب غيرُه لما بقي تحته.
+ */
+export class BrowserBack {
+
+	private readonly create: () => ICloseWatcher | undefined;
+	private readonly run: () => void;
+	private watcher: ICloseWatcher | undefined;
+	private any = false;
+
+	constructor(create: () => ICloseWatcher | undefined, run: () => void) {
+		this.create = create;
+		this.run = run;
+	}
+
+	set(any: boolean): void {
+		this.any = any;
+		if (!any) {
+			this.watcher?.destroy();
+			this.watcher = undefined;
+		} else if (!this.watcher) {
+			this.watcher = this.create();
+			if (this.watcher) {
+				this.watcher.onclose = () => {
+					this.watcher = undefined;
+					try {
+						this.run();
+					} finally {
+						this.set(this.any);
+					}
+				};
+			}
+		}
+	}
+}
+
 /**
  * رُتَبُ ما يغلقه الرجوع: الأعلى يُغلق أوّلًا. ولوحةُ المفاتيح ليست منها: يغلقها النظامُ قبل أن يبلغنا الرجوع.
  * والشريطُ الجانبيّ واللوحةُ أدناها [T400]: شاشتان تملآن الهاتف (‏T364) لا تظهران معًا إلّا من جلسةٍ سابقةٍ قبل أن يُخفي T364

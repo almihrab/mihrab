@@ -228,5 +228,45 @@
     "new": "Sidebar: 40, Panel: 30,",
     "expect": "والشريطُ الجانبيّ واللوحةُ أدنى ما يُغلق",
     "why": "[T400] الشريطُ فوق اللوحة: إن ظهرا معًا (من جلسةٍ سابقة) أغلق الرجوعُ الشريطَ قبل اللوحة."
+  },
+  {
+    "id": "t424-failed-close-ends-back",
+    "guardFile": "tests/apply/phone_shell.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_shell.test.mjs",
+    "file": "patches/core/mihrabShell.ts",
+    "old": "\t\t\t\t\t} finally {\n\t\t\t\t\t\tthis.set(this.any);\n\t\t\t\t\t}\n",
+    "new": "\t\t\t\t\t\tthis.set(this.any);\n\t\t\t\t\t} finally {\n\t\t\t\t\t}\n",
+    "expect": "ما زال مفتوحًا",
+    "why": "[T424] إغلاقٌ يرمي يُسكت الرجوعَ، فيغادر التالي وشيءٌ مفتوح."
+  },
+  {
+    "id": "t424-one-back-only",
+    "guardFile": "tests/apply/phone_shell.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_shell.test.mjs",
+    "file": "patches/core/mihrabShell.ts",
+    "old": "\t\t\t\t\t\tthis.set(this.any);\n",
+    "new": "",
+    "expect": "سؤالٌ لا يُلغى",
+    "why": "[T424] الرجوعُ الثاني يغادر وتحت القائمة لوحةٌ مفتوحة."
+  },
+  {
+    "id": "t424-watcher-every-time",
+    "guardFile": "tests/apply/phone_shell.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_shell.test.mjs",
+    "file": "patches/core/mihrabShell.ts",
+    "old": "} else if (!this.watcher) {",
+    "new": "} else {",
+    "expect": "سمعه اثنان",
+    "why": "[T424] كلُّ ما يُفتح يطلب رجوعًا."
+  },
+  {
+    "id": "t424-watcher-left-behind",
+    "guardFile": "tests/apply/phone_shell.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_shell.test.mjs",
+    "file": "patches/core/mihrabShell.ts",
+    "old": "\t\t\tthis.watcher?.destroy();\n",
+    "new": "",
+    "expect": "أُغلق بلمسةٍ",
+    "why": "[T424] أُغلقت القائمةُ بلمسة، والرجوعُ بعدها لا يغادر."
   }
 ]

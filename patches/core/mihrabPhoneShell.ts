@@ -20,7 +20,7 @@ import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase 
 import { DialogService } from '../services/dialogs/common/dialogService.js';
 import { IWorkbenchLayoutService } from '../services/layout/browser/layoutService.js';
 import { phoneMenuBack } from './mihrabMenuSheet.js';
-import { BackActions, BackRank, IExported, KEYBOARD_CLASS, KEYBOARD_CONTEXT, KeyboardGuess, parseShellMessage, SHELL_HELLO, TypingIntent } from './mihrabShell.js';
+import { BackActions, BackRank, BrowserBack, ICloseWatcher, IExported, KEYBOARD_CLASS, KEYBOARD_CONTEXT, KeyboardGuess, parseShellMessage, SHELL_HELLO, TypingIntent } from './mihrabShell.js';
 
 export const MihrabKeyboardContext = new RawContextKey<boolean>(KEYBOARD_CONTEXT, false, true);
 
@@ -49,7 +49,7 @@ export interface IMihrabShellService {
 	/** نسبةُ خطّ النظام كما اختارها المستخدمُ في إعدادات الهاتف. و1 في المتصفّح: لا يخبر بها. */
 	readonly fontScale: number;
 	readonly onDidChangeFontScale: Event<number>;
-	/** ما يغلقه زرُّ الرجوع في التطبيق. */
+	/** ما يغلقه زرُّ الرجوع، في التطبيق وفي المتصفّح. */
 	readonly back: BackActions;
 	/** نقرةُ اهتزازٍ خفيفة، إن سمح بها النظام. */
 	tap(): void;
@@ -77,7 +77,14 @@ export class MihrabShellService extends Disposable implements IMihrabShellServic
 	private readonly _onDidConnect = this._register(new Emitter<void>());
 	readonly onDidConnect = this._onDidConnect.event;
 
-	readonly back = new BackActions(any => this.send({ type: 'back', any }));
+	readonly back = new BackActions(any => {
+		this.send({ type: 'back', any });
+		this.browserBack.set(any && !this.port);
+	});
+	private readonly browserBack = new BrowserBack(() => {
+		const { CloseWatcher } = mainWindow as unknown as { CloseWatcher?: new () => ICloseWatcher };
+		return CloseWatcher && new CloseWatcher();
+	}, () => this.back.run());
 	keyboard = false;
 	fontScale = 1;
 
@@ -173,6 +180,7 @@ export class MihrabShellService extends Disposable implements IMihrabShellServic
 		this.pastes.clear();
 		this.port?.close();
 		this.port = e.ports[0];
+		this.browserBack.set(false); // الرجوعُ للتطبيق من الآن
 		this._onDidConnect.fire(); // صار ‏app صادقًا: يرسم التنقّلُ وجهاتِ التطبيق [T399]
 		this.port.onmessage = m => this.receive(m.data);
 		this.send({ type: 'ready' });
@@ -288,7 +296,7 @@ export class MihrabPhoneShell extends Disposable implements IWorkbenchContributi
 		}, true));
 	}
 
-	/** المنضدةُ لا تعطي ما يغلق نافذةَ سؤال، ومفتاحُ الهروب يلغيها. وما لا يُلغى منها يبقى، ولا يخرج الرجوعُ من التطبيق. */
+	/** المنضدةُ لا تعطي ما يغلق نافذةَ سؤال، ومفتاحُ الهروب يلغيها. وما لا يُلغى منها يبقى، ولا يغادر الرجوعُ محراب. */
 	private pressEscape(): void {
 		for (const type of [EventType.KEY_DOWN, EventType.KEY_UP]) {
 			(getActiveElement() ?? mainWindow).dispatchEvent(new KeyboardEvent(type, { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true, cancelable: true, composed: true }));

@@ -10,7 +10,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = (() => { for (let d = HERE; ; d = dirname(d)) { if (statSync(join(d, 'upstream.json'), { throwIfNoEntry: false })?.isFile()) return d; if (d === dirname(d)) throw new Error(`upstream.json غير موجود فوق ${HERE}`); } })();
 const load = name => import(pathToFileURL(join(ROOT, 'patches', 'core', name)).href);
-const { BackActions, BackRank, KeyboardGuess, KEYBOARD_CLASS, KEYBOARD_CONTEXT, parseShellMessage, SHELL_HELLO, TAP_MAX_MOVE, TAP_MAX_MS, TypingIntent } = await load('mihrabShell.ts');
+const { BackActions, BackRank, BrowserBack, KeyboardGuess, KEYBOARD_CLASS, KEYBOARD_CONTEXT, parseShellMessage, SHELL_HELLO, TAP_MAX_MOVE, TAP_MAX_MS, TypingIntent } = await load('mihrabShell.ts');
 const { PHONE_DEFAULTS, PhoneDefaults, phoneDefaults } = await load('mihrabPhone.ts');
 
 test('الرسالة: ما اكتمل يُقرأ، وما نقص أو لم يُعرف لا يُخمَّن', () => {
@@ -80,6 +80,50 @@ test('والمسجَّلُ إذا تخلّص منه صاحبُه وهو مفتو
 	entry.dispose();
 	entry.dispose();
 	assert.deepEqual([told, back.run()], [[true, false], false]);
+});
+
+/** متصفّحٌ مزيّف: رجوعُه يصل من يسمعه ثمّ ينساه، وإلّا غادر الصفحة. */
+const fakeBrowser = () => {
+	const alive = [];
+	const browser = { made: 0, create: () => { const w = { onclose: null, destroy: () => { if (alive.includes(w)) { alive.splice(alive.indexOf(w), 1); } } }; browser.made++; alive.push(w); return w; },
+		back: () => { const w = alive.pop(); w?.onclose(); return !!w; } };
+	return { browser, alive };
+};
+
+test('الرجوعُ في المتصفّح [T424]: يغلق المفتوحَ واحدًا بعد واحد، ثمّ يغادر', () => {
+	const { browser, alive } = fakeBrowser(), closed = [];
+	const back = new BackActions(any => page.set(any)), page = new BrowserBack(browser.create, () => back.run());
+	const low = back.add(1, () => { closed.push('low'); low.set(false); }), high = back.add(5, () => { closed.push('high'); high.set(false); });
+	assert.equal(browser.back(), false, 'لا شيءَ مفتوحًا ومُنع الرجوع');
+	low.set(true); high.set(true);
+	assert.equal(alive.length, 1, 'سمعه اثنان، فيغلق رجوعٌ واحدٌ شيئين');
+	assert.deepEqual([browser.back(), closed], [true, ['high']]);
+	assert.deepEqual([browser.back(), closed], [true, ['high', 'low']]);
+	assert.deepEqual([browser.back(), alive.length], [false, 0], 'أُغلق كلُّ شيءٍ وبقي الزائرُ محبوسًا');
+});
+
+test('وسؤالٌ يليه سؤال: ما فُتح والرجوعُ يغلق ما قبله يسمعه واحد', () => {
+	const { browser, alive } = fakeBrowser(), page = new BrowserBack(browser.create, () => { page.set(false); page.set(true); });
+	page.set(true);
+	browser.back();
+	assert.equal(alive.length, 1, 'سمعه اثنان، فيبقى أحدُهما بعد أن يُغلق كلُّ شيء');
+});
+
+test('وما أُغلق بغير الرجوع لا يبقي أثرًا، وما لا يُغلق يبقى يسمعه، ومتصفّحٌ بلا الواجهة كما كان', () => {
+	const { browser, alive } = fakeBrowser(), page = new BrowserBack(browser.create, () => { });
+	page.set(true); page.set(false); page.set(false);
+	assert.deepEqual([browser.back(), alive.length], [false, 0], 'أُغلق بلمسةٍ وبقي الرجوعُ محبوسًا');
+	page.set(true);
+	assert.deepEqual([browser.back(), browser.back(), alive.length], [true, true, 1], 'سؤالٌ لا يُلغى: الرجوعُ الثاني غادر');
+	const none = new BrowserBack(() => undefined, () => assert.fail('أُغلق بلا رجوع'));
+	none.set(true); none.set(false);
+});
+
+test('وإغلاقٌ أخفق لا يُسكت الرجوعَ بعده', () => {
+	const { browser, alive } = fakeBrowser(), page = new BrowserBack(browser.create, () => { throw new Error('أخفق'); });
+	page.set(true);
+	assert.throws(() => browser.back(), /أخفق/);
+	assert.equal(alive.length, 1, 'ما زال مفتوحًا والرجوعُ التالي يغادر');
 });
 
 test('القائمةُ تعلو لوحةَ الأوامر، ونافذةُ السؤال تعلوهما: كلٌّ تُفتح فوق ما قبلها', () => assert.ok(BackRank.Dialog > BackRank.Menu && BackRank.Menu > BackRank.QuickInput));

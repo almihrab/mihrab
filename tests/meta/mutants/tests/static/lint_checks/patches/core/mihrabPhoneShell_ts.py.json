@@ -400,6 +400,46 @@
     "why": "[T398] لصقٌ لا يُجاب بعد إعادة الوصل."
   },
   {
+    "id": "t424-app-hears-twice",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneShell_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneShell_ts",
+    "file": "patches/core/mihrabPhoneShell.ts",
+    "old": "any && !this.port",
+    "new": "any",
+    "expect": "لا تسمع الرجوعَ في المتصفّح",
+    "why": "[T424] في التطبيق يُسمع الرجوعُ مرّتين."
+  },
+  {
+    "id": "t424-app-keeps-browser-back",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneShell_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneShell_ts",
+    "file": "patches/core/mihrabPhoneShell.ts",
+    "old": "\t\tthis.browserBack.set(false); // الرجوعُ للتطبيق من الآن\n",
+    "new": "",
+    "expect": "تبقي رجوعَ المتصفّح",
+    "why": "[T424] لوحةٌ فُتحت قبل أن يتّصل التطبيقُ تُبقي رجوعَ المتصفّح."
+  },
+  {
+    "id": "t424-browser-back-not-wired",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneShell_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneShell_ts",
+    "file": "patches/core/mihrabPhoneShell.ts",
+    "old": "\t\tthis.browserBack.set(any && !this.port);\n",
+    "new": "",
+    "expect": "لا تسمع الرجوعَ في المتصفّح",
+    "why": "[T424] الرجوعُ في متصفّح الهاتف يغادر الصفحةَ والقائمةُ مفتوحة."
+  },
+  {
+    "id": "t424-watcher-not-made",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneShell_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneShell_ts",
+    "file": "patches/core/mihrabPhoneShell.ts",
+    "old": "return CloseWatcher && new CloseWatcher();",
+    "new": "return undefined;",
+    "expect": "لا تطلب الرجوعَ",
+    "why": "[T424] لا يُطلب من المتصفّح شيء."
+  },
+  {
     "id": "t655-dialog-forever",
     "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneShell_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneShell_ts",
