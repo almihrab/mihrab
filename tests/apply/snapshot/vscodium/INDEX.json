@@ -128,6 +128,8 @@
   "src/vs/platform/configuration/common/configuration.ts",
   "src/vs/platform/configuration/common/configurationService.ts",
   "src/vs/platform/configuration/common/configurations.ts",
+  "src/vs/platform/contextview/browser/contextMenuHandler.ts",
+  "src/vs/platform/contextview/browser/contextMenuService.ts",
   "src/vs/platform/diagnostics/node/diagnosticsService.ts",
   "src/vs/platform/extensionManagement/common/extensionManagement.ts",
   "src/vs/platform/languagePacks/browser/languagePacks.ts",

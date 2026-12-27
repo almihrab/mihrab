@@ -1,0 +1,79 @@
+# -*- coding: utf-8 -*-
+"""فحصُ `patches/core/mihrabMenuSheet.ts` وورقتِه [PHN-01 · T366]: وصلُ لوح القوائم بخدمة المنبع، بقراءة نصّه: لا متصفّحَ في L0.
+والانتقالُ بين صفحات اللوح في ‏PhoneMenuPages (‏mihrabPhone.ts)، يشغّله `tests/apply/phone_mode.test.mjs`؛ وهنا ما يعطيه إيّاه
+الوصل، وما يفترضه من المنبع في اللقطة، وأنّ الورقةَ تصيب الأصنافَ التي يضعها. وتسجيلُ الخدمة في فحص `build/patch_phone_mode.py`.
+تشغيلُه وحدَه: ‏`python tests/static/lint_patchers.py --module patches.core.mihrabMenuSheet_ts`.
+"""
+import os
+import re
+
+from lint_checks._framework import ROOT, _read, check
+
+_CORE = os.path.join(ROOT, "patches", "core")
+_SNAP = os.path.join(ROOT, "tests", "apply", "snapshot", "src", "vs")
+
+
+def _flat(src):
+    return re.sub(r"\s+", " ", re.sub(r"//.*", "", re.sub(r"/\*.*?\*/", "", src, flags=re.S)))
+
+
+@check("لوحُ القوائم: على الهاتف وحدَه، بلا بنودٍ مكرّرة ولا ‏shadow DOM، وصاحبُ القائمة لا يُخبَر بانتقالٍ بين صفحتين [T366]",
+       subject="patches/core/mihrabMenuSheet.ts")
+def _menu_sheet_wiring():
+    flat = _flat(_read(os.path.join(_CORE, "mihrabMenuSheet.ts")))
+    for what, needle in (
+        ("يعمل على غير الهاتف، أو لا يمرّر القائمةَ كما هي", "if (!this.keys.getContextKeyValue(PHONE_CONTEXT)) { super.showContextMenu(delegate); return; }"),
+        ("لا يفتح القائمةَ الفرعيّة صفحةً", "children: item => item instanceof SubmenuAction ? item.actions : undefined,"),
+        ("بندُ الفرعيّة فيه بلا اسمها، أو يُلمس وهو معطّل", "toAction({ id: item.id, label: item.label, enabled: item.enabled, class: LINK_CLASS, run })"),
+        ("صفحةُ الفرعيّة فيه بلا رجوع", "back: (parent, run) => [toAction({ id: 'mihrab.phone.menuBack', label: `رجوع من «${parent.label}»`, class: BACK_CLASS, run }), new Separator()],"),
+        ("يكرّر بنودَ قائمةٍ لها معرّف", "super.showContextMenu({ ...menu, menuId: undefined, getActions: () => [...rows],"),
+        ("لا يعلم بالبند قبل أن تُخفى القائمة", "actionRunner, getAnchor:"),
+        ("لا تبلغ ورقتُه قائمةَ المحرّر (‏shadow DOM)", "domForShadowRoot: undefined, useWindowContainerForShadowRoot: undefined,"),
+        ("تبقى الصفحةُ السابقة تحت التالية بحركة الإغلاق", "closeAnimation: undefined,"),
+        ("بلا صنف الورقة، أو يُسقط صنفَ صاحب القائمة", "getMenuClassName: () => `${menu.getMenuClassName?.() ?? ''} ${SHEET_CLASS}`.trim(),"),
+        ("يخبر صاحبَ القائمة بالإغلاق وهو ينتقل بين صفحتين، أو لا يخبره حين تُغلق", "onHide: didCancel => { if (!pages.moving) { store.dispose(); menu.onHide?.(didCancel); } },"),
+        ("يعلّم غيرَ بنده: الفواصلُ تُعدّ", "rows.filter(row => !(row instanceof Separator)).forEach((row, i) => {"),
+        ("لا يميّز بندَي الانتقال", "if (row.class === LINK_CLASS || row.class === BACK_CLASS) { items.item(i)?.classList.add(row.class); }"),
+        ("لا يقول لقارئ الشاشة إنّ البندَ يفتح قائمة", "if (row.class === LINK_CLASS) { items.item(i)?.setAttribute('aria-haspopup', 'menu'); }"),
+        ("لا يعلم الانتقالَ من الإغلاق", "store.add(actionRunner.onWillRun(e => pages.willRun(e.action))); pages.show(actions);"),
+    ):
+        assert needle in flat, f"لوحُ القوائم {what} [T366]"
+
+
+@check("لوحُ القوائم: ورقتُه تصيب أصنافَه، وما يفترضه من المنبع ما زال فيه: الإخفاءُ قبل التشغيل، والصنفُ على الحاوية، والستار [T366]",
+       subject="patches/core/mihrabMenuSheet.css",
+       reads=["patches/core/mihrabMenuSheet.ts", *("tests/apply/snapshot/src/vs/" + f for f in (
+           "platform/contextview/browser/contextMenuHandler.ts", "platform/contextview/browser/contextMenuService.ts",
+           "base/browser/ui/contextview/contextview.ts", "base/browser/ui/menu/menu.ts"))])
+def _menu_sheet_upstream():
+    css = _flat(_read(os.path.join(_CORE, "mihrabMenuSheet.css")))
+    names = dict(re.findall(r"^const (\w+_CLASS) = '([^']+)';$", _read(os.path.join(_CORE, "mihrabMenuSheet.ts")), re.M))
+    for rule in (".monaco-workbench > .context-view.{SHEET_CLASS} { top: auto !important; bottom: 0 !important; left: 0 !important; right: 0 !important; width: 100% !important; }",
+                 ".{SHEET_CLASS} > .context-view-block {", ".{SHEET_CLASS} .monaco-menu { max-width: none; max-height: 75vh !important; }",
+                 ".{SHEET_CLASS} .{LINK_CLASS}::after {", ".{SHEET_CLASS} .{BACK_CLASS}::before {"):
+        rule = re.sub(r"\{(\w+_CLASS)\}", lambda m: names[m.group(1)], rule)
+        assert rule in css, f"ورقةُ لوح القوائم بلا «{rule}»: القائمةُ عند المؤشّر، أو بلا ستارٍ أو سهم [T366]"
+    read = lambda f: _flat(_read(os.path.join(_SNAP, *f.split("/"))))  # noqa: E731
+    handler = read("platform/contextview/browser/contextMenuHandler.ts")
+    for what, needle in (
+        ("لا يضع صنفَ القائمة على حاويتها", "if (className) { container.className += ' ' + className; }"),
+        ("لا يضع الستارَ في الحاوية", "this.block = container.appendChild($('.context-view-block'));"),
+        ("لا يُخفي القائمةَ قبل أن يشغّل البند", "actionRunner.onWillRun(evt => this.onActionRun(evt, !delegate.skipTelemetry), this, menuDisposables);"),
+        ("لا يشغّل بمشغّل صاحبها", "const actionRunner = delegate.actionRunner || menuDisposables.add(new ActionRunner());"),
+    ):
+        assert needle in handler, f"المنبعُ {what} كما يفترض لوحُ القوائم: contextMenuHandler.ts [T366]"
+    assert re.search(r"private onActionRun\([^)]*\): void \{ (?:(?!private ).)*?this\.contextViewService\.hideContextView\(false\); \}", handler), (
+        "المنبعُ لا يُخفي القائمةَ حين يبدأ البند: الصفحةُ التالية تُفتح ثمّ تُخفى [T366]")
+    service = read("platform/contextview/browser/contextMenuService.ts")
+    assert "const { menuId, menuActionOptions, contextKeyService } = delegate; return { ...delegate, getActions: () => {" in service, (
+        "المنبعُ يجمع بنودَ المعرّف بغير ما يفترضه لوحُ القوائم: contextMenuService.ts [T366]")
+    assert "this.view.style.left = `${left - positioningOrigin.left}px`;" in read("base/browser/ui/contextview/contextview.ts"), (
+        "المنبعُ لا يكتب موضعَ القائمة في سطر النمط: راجع ‏!important في mihrabMenuSheet.css [T366]")
+    menu = read("base/browser/ui/menu/menu.ts")
+    assert "this.item = append(this.element, $('a.action-menu-item'));" in menu, "صنفُ البند في المنبع تغيّر: لا سهمَ على بندَي الانتقال [T366]"
+    # التعليمُ بترتيب البنود بلا الفواصل: فلو حذف المنبعُ غيرَ الفواصل، أو صار الفاصلُ ‏action-menu-item، انزاح السهمُ إلى بندٍ آخر.
+    assert ("actions = actions.filter((a, idx) => { if (options.submenuIds?.has(a.id)) { console.warn(`Found submenu cycle: ${a.id}`); return false; } "
+            "if (a instanceof Separator) { if (idx === actions.length - 1 || idx === 0) { return false; } const prevAction = actions[idx - 1]; "
+            "if (prevAction instanceof Separator) { return false; } } return true; });") in menu, "المنبعُ يحذف من القائمة غيرَ الفواصل الزائدة: السهمُ على غير بنده [T366]"
+    separator = menu.split("class MenuSeparatorActionViewItem extends ActionViewItem {")
+    assert len(separator) == 2 and "action-menu-item" not in separator[1].split(" } }")[0], "فاصلُ المنبع صار بندًا: السهمُ على غير بنده [T366]"

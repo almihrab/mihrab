@@ -712,3 +712,52 @@ export async function phonePreviousVersions<E>(w: IPhoneVersionsWiring<E>): Prom
 export function restorableBySize(sizes: readonly (number | undefined)[], max: number): boolean {
 	return sizes.every(size => size === undefined || size <= max);
 }
+
+/** ما تحتاجه صفحاتُ قائمة الهاتف من المنضدة. */
+export interface IPhoneMenuWiring<A> {
+	/** بنودُ القائمة الفرعيّة، أو ‏undefined لما ليس قائمةً فرعيّة. */
+	children(item: A): readonly A[] | undefined;
+	/** بندٌ يفتح صفحةَ ‏item. */
+	link(item: A, run: () => void): A;
+	/** ما يسبق بنودَ صفحةِ ‏parent: الرجوعُ إلى ما قبلها. */
+	back(parent: A, run: () => void): readonly A[];
+	show(rows: readonly A[]): void;
+}
+
+/**
+ * قائمةٌ في لوحٍ سفليّ [T366]: الفرعيّةُ صفحةٌ في اللوح نفسه، فلا يتّسع عرضُ الهاتف لقائمةٍ بجانبها. والمنبعُ يُخفي القائمةَ قبل أن
+ * يشغّل البند، فيُسأل ‏moving عند الإخفاء: أإغلاقٌ هو أم انتقالٌ بين صفحتين؟ وصاحبُ القائمة لا يُخبَر إلّا بالإغلاق.
+ */
+export class PhoneMenuPages<A> {
+
+	private readonly links = new Set<A>();
+	private _moving = false;
+	get moving(): boolean { return this._moving; }
+
+	private readonly w: IPhoneMenuWiring<A>;
+
+	constructor(w: IPhoneMenuWiring<A>) {
+		this.w = w;
+	}
+
+	show(items: readonly A[], before: readonly A[] = []): void {
+		this._moving = false;
+		this.links.clear();
+		const rows = [...before, ...items.map(item => {
+			const children = this.w.children(item);
+			return children?.length ? this.track(this.w.link(item, () => this.show(children, this.w.back(item, () => this.show(items, before))))) : item;
+		})];
+		before.forEach(row => this.links.add(row));
+		this.w.show(rows);
+	}
+
+	/** يُنادى قبل أن يُشغَّل البندُ وقبل أن تُخفى القائمة. */
+	willRun(item: A): void {
+		this._moving = this.links.has(item);
+	}
+
+	private track(row: A): A {
+		this.links.add(row);
+		return row;
+	}
+}

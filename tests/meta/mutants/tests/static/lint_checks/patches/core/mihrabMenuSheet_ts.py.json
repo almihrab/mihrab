@@ -1,0 +1,262 @@
+[
+  {
+    "id": "t366-css-arrow",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabMenuSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabMenuSheet_ts",
+    "file": "patches/core/mihrabMenuSheet.css",
+    "old": ".mihrab-menu-link::after",
+    "new": ".mihrab-menu-links::after",
+    "expect": "أو بلا ستارٍ أو سهم",
+    "why": "[T366] لا يُعلم أنّ البندَ يفتح صفحة."
+  },
+  {
+    "id": "t366-css-class",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabMenuSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabMenuSheet_ts",
+    "file": "patches/core/mihrabMenuSheet.css",
+    "old": ".monaco-workbench > .context-view.mihrab-menu-sheet {",
+    "new": ".monaco-workbench > .context-view.mihrab-sheet {",
+    "expect": "القائمةُ عند المؤشّر",
+    "why": "[T366] الورقةُ لا تصيب صنفَ القائمة."
+  },
+  {
+    "id": "t366-css-important",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabMenuSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabMenuSheet_ts",
+    "file": "patches/core/mihrabMenuSheet.css",
+    "old": "\tbottom: 0 !important;",
+    "new": "\tbottom: 0;",
+    "expect": "القائمةُ عند المؤشّر",
+    "why": "[T366] نمطُ المنبع في السطر يغلب الورقة."
+  },
+  {
+    "id": "t366-animation",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabMenuSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabMenuSheet_ts",
+    "file": "patches/core/mihrabMenuSheet.ts",
+    "old": "\t\t\t\t\tcloseAnimation: undefined,\n",
+    "new": "",
+    "expect": "بحركة الإغلاق",
+    "why": "[T366] صفحتان معًا في لحظة الانتقال."
+  },
+  {
+    "id": "t366-back-label",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabMenuSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabMenuSheet_ts",
+    "file": "patches/core/mihrabMenuSheet.ts",
+    "old": "`رجوع من «${parent.label}»`",
+    "new": "'رجوع'",
+    "expect": "صفحةُ الفرعيّة فيه بلا رجوع",
+    "why": "[T366] لا يُدرى أيُّ صفحةٍ هذه."
+  },
+  {
+    "id": "t366-children",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabMenuSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabMenuSheet_ts",
+    "file": "patches/core/mihrabMenuSheet.ts",
+    "old": "item instanceof SubmenuAction ? item.actions : undefined",
+    "new": "undefined",
+    "expect": "لا يفتح القائمةَ الفرعيّة صفحةً",
+    "why": "[T366] الفرعيّةُ قائمةٌ بجانب اللوح، خارج الشاشة."
+  },
+  {
+    "id": "t366-desktop",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabMenuSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabMenuSheet_ts",
+    "file": "patches/core/mihrabMenuSheet.ts",
+    "old": "if (!this.keys.getContextKeyValue(PHONE_CONTEXT)) {",
+    "new": "if (false) {",
+    "expect": "يعمل على غير الهاتف",
+    "why": "[T366] قوائمُ الحاسوب في المتصفّح تصير لوحًا."
+  },
+  {
+    "id": "t366-enabled",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabMenuSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabMenuSheet_ts",
+    "file": "patches/core/mihrabMenuSheet.ts",
+    "old": "enabled: item.enabled, ",
+    "new": "",
+    "expect": "أو يُلمس وهو معطّل",
+    "why": "[T366] فرعيّةٌ معطّلةٌ تُفتح."
+  },
+  {
+    "id": "t366-mark",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabMenuSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabMenuSheet_ts",
+    "file": "patches/core/mihrabMenuSheet.ts",
+    "old": "items.item(i)?.classList.add(row.class);",
+    "new": "",
+    "expect": "لا يميّز بندَي الانتقال",
+    "why": "[T366] الفرعيّةُ كأيّ بند."
+  },
+  {
+    "id": "t366-menuid",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabMenuSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabMenuSheet_ts",
+    "file": "patches/core/mihrabMenuSheet.ts",
+    "old": "\t\t\t\t\tmenuId: undefined,\n",
+    "new": "",
+    "expect": "يكرّر بنودَ قائمةٍ لها معرّف",
+    "why": "[T366] كلُّ بندٍ في قائمة الملفّ مرّتين."
+  },
+  {
+    "id": "t366-onhide",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabMenuSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabMenuSheet_ts",
+    "file": "patches/core/mihrabMenuSheet.ts",
+    "old": "if (!pages.moving) {",
+    "new": "{",
+    "expect": "يخبر صاحبَ القائمة بالإغلاق وهو ينتقل",
+    "why": "[T366] صاحبُ القائمة ينظّف ما تحتاجه صفحتُها."
+  },
+  {
+    "id": "t366-owner-class",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabMenuSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabMenuSheet_ts",
+    "file": "patches/core/mihrabMenuSheet.ts",
+    "old": "${menu.getMenuClassName?.() ?? ''} ",
+    "new": "",
+    "expect": "يُسقط صنفَ صاحب القائمة",
+    "why": "[T366] قوائمُ لها ورقتُها تفقد شكلَها."
+  },
+  {
+    "id": "t366-popup",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabMenuSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabMenuSheet_ts",
+    "file": "patches/core/mihrabMenuSheet.ts",
+    "old": "items.item(i)?.setAttribute('aria-haspopup', 'menu');",
+    "new": "",
+    "expect": "لا يقول لقارئ الشاشة",
+    "why": "[T366] قارئُ الشاشة لا يعلم أنّها تفتح قائمة."
+  },
+  {
+    "id": "t366-runner",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabMenuSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabMenuSheet_ts",
+    "file": "patches/core/mihrabMenuSheet.ts",
+    "old": "\t\t\t\t\tactionRunner,\n",
+    "new": "",
+    "expect": "لا يعلم بالبند قبل أن تُخفى",
+    "why": "[T366] الانتقالُ إلى الفرعيّة يُحسب إغلاقًا."
+  },
+  {
+    "id": "t366-separators",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabMenuSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabMenuSheet_ts",
+    "file": "patches/core/mihrabMenuSheet.ts",
+    "old": "rows.filter(row => !(row instanceof Separator)).forEach",
+    "new": "rows.forEach",
+    "expect": "يعلّم غيرَ بنده",
+    "why": "[T366] السهمُ على بندٍ غيرِ الفرعيّة."
+  },
+  {
+    "id": "t366-shadow",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabMenuSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabMenuSheet_ts",
+    "file": "patches/core/mihrabMenuSheet.ts",
+    "old": "\t\t\t\t\tdomForShadowRoot: undefined,\n",
+    "new": "",
+    "expect": "shadow DOM",
+    "why": "[T366] قائمةُ المحرّر تبقى عائمة."
+  },
+  {
+    "id": "t366-willrun",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabMenuSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabMenuSheet_ts",
+    "file": "patches/core/mihrabMenuSheet.ts",
+    "old": "\t\tstore.add(actionRunner.onWillRun(e => pages.willRun(e.action)));\n",
+    "new": "",
+    "expect": "لا يعلم الانتقالَ من الإغلاق",
+    "why": "[T366] فتحُ الفرعيّة يُحسب إغلاقًا."
+  },
+  {
+    "id": "t366-upstream-left",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabMenuSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabMenuSheet_ts",
+    "file": "tests/apply/snapshot/src/vs/base/browser/ui/contextview/contextview.ts",
+    "old": "this.view.style.left = `${left - positioningOrigin.left}px`;",
+    "new": "this.view.style.insetInlineStart = `${left - positioningOrigin.left}px`;",
+    "expect": "لا يكتب موضعَ القائمة",
+    "why": "[T366] موضعُ المنبع يغلب اللوح."
+  },
+  {
+    "id": "t366-upstream-filter",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabMenuSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabMenuSheet_ts",
+    "file": "tests/apply/snapshot/src/vs/base/browser/ui/menu/menu.ts",
+    "old": "\t\t\t// Filter out consecutive or useless separators\n",
+    "new": "\t\t\tif (!a.enabled) { return false; }\n",
+    "expect": "يحذف من القائمة غيرَ الفواصل",
+    "why": "[T366] السهمُ على البند التالي."
+  },
+  {
+    "id": "t366-upstream-item",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabMenuSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabMenuSheet_ts",
+    "file": "tests/apply/snapshot/src/vs/base/browser/ui/menu/menu.ts",
+    "old": "this.item = append(this.element, $('a.action-menu-item'));",
+    "new": "this.item = append(this.element, $('a.menu-row'));",
+    "expect": "صنفُ البند في المنبع تغيّر",
+    "why": "[T366] لا سهمَ على الفرعيّة."
+  },
+  {
+    "id": "t366-upstream-separator",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabMenuSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabMenuSheet_ts",
+    "file": "tests/apply/snapshot/src/vs/base/browser/ui/menu/menu.ts",
+    "old": "\tconstructor(context: unknown, action: IAction, options: IActionViewItemOptions, private readonly menuStyles: IMenuStyles) {\n\t\tsuper(context, action, options);\n\t}\n",
+    "new": "\tconstructor(context: unknown, action: IAction, options: IActionViewItemOptions, private readonly menuStyles: IMenuStyles) {\n\t\tsuper(context, action, options);\n\t\tthis.cssClass = 'action-menu-item';\n\t}\n",
+    "expect": "صار بندًا",
+    "why": "[T366] السهمُ على البند السابق."
+  },
+  {
+    "id": "t366-upstream-block",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabMenuSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabMenuSheet_ts",
+    "file": "tests/apply/snapshot/src/vs/platform/contextview/browser/contextMenuHandler.ts",
+    "old": "this.block = container.appendChild($('.context-view-block'));",
+    "new": "this.block = container.ownerDocument.body.appendChild($('.context-view-block'));",
+    "expect": "لا يضع الستارَ في الحاوية",
+    "why": "[T366] اللوحُ بلا ستار."
+  },
+  {
+    "id": "t366-upstream-class",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabMenuSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabMenuSheet_ts",
+    "file": "tests/apply/snapshot/src/vs/platform/contextview/browser/contextMenuHandler.ts",
+    "old": "container.className += ' ' + className;",
+    "new": "container.dataset.menu = className;",
+    "expect": "لا يضع صنفَ القائمة",
+    "why": "[T366] الورقةُ خاملةٌ بصمت."
+  },
+  {
+    "id": "t366-upstream-hide",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabMenuSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabMenuSheet_ts",
+    "file": "tests/apply/snapshot/src/vs/platform/contextview/browser/contextMenuHandler.ts",
+    "old": "\t\tthis.contextViewService.hideContextView(false);\n",
+    "new": "",
+    "expect": "لا يُخفي القائمةَ حين يبدأ البند",
+    "why": "[T366] المنبعُ يُخفي بعد التشغيل: الصفحةُ التالية تختفي."
+  },
+  {
+    "id": "t366-upstream-runner",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabMenuSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabMenuSheet_ts",
+    "file": "tests/apply/snapshot/src/vs/platform/contextview/browser/contextMenuHandler.ts",
+    "old": "const actionRunner = delegate.actionRunner || menuDisposables",
+    "new": "const actionRunner = menuDisposables",
+    "expect": "لا يشغّل بمشغّل صاحبها",
+    "why": "[T366] الانتقالُ يُحسب إغلاقًا."
+  },
+  {
+    "id": "t366-upstream-menuid",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabMenuSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabMenuSheet_ts",
+    "file": "tests/apply/snapshot/src/vs/platform/contextview/browser/contextMenuService.ts",
+    "old": "const { menuId, menuActionOptions, contextKeyService } = delegate;",
+    "new": "const { menuActionOptions, contextKeyService } = delegate;",
+    "expect": "بغير ما يفترضه لوحُ القوائم",
+    "why": "[T366] بنودُ القائمة تتكرّر أو تغيب."
+  }
+]

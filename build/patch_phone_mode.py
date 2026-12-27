@@ -55,6 +55,9 @@
 يعدّل ارتفاعَ الصفّ في ‏`explorerViewer.ts`، وما تضعه الواجهةُ الحديثة لرأس اللوحة في ‏`modernUI.contribution.ts`. والملفّان في
 النسختين، وعلى سطح المكتب ليس هاتفًا فيبقى ما يعطيه المنبع. وزرُّ النقاط في الصفّ من ‏`mihrabPhoneFiles.ts` بسجلّ المستكشف نفسه.
 
+وما يمرّ بخدمة القوائم من قوائم السياق والمنسدلات لوحٌ سفليٌّ على الهاتف [T366]: ‏`mihrabMenuSheet.ts` يرث ‏`ContextMenuService`، ويُسجَّل مكانَها في
+‏`workbench.web.main.ts`. ويُبدَل سطرُ التسجيل نفسُه: تسجيلٌ ثانٍ من ملفٍّ يُستورد يسبقه فيغلبه تسجيلُ المنبع.
+
 idempotent عبر الوسم mihrab-phone-mode، وعبر النصّ المضاف نفسِه فيما عداه. كتابة ذرّيّة، وسلامةُ CRLF.
 الاستعمال: python patch_phone_mode.py <جذر مصدر vscode>
 """
@@ -109,9 +112,13 @@ NEW_FILES = [
     ("mihrabCommit.ts", "src/vs/workbench/contrib/mihrabCommit/browser/mihrabCommit.ts"),
     ("mihrabCommitBar.ts", "src/vs/workbench/contrib/mihrabCommit/browser/mihrabCommitBar.ts"),
     ("mihrabCommitBar.css", "src/vs/workbench/contrib/mihrabCommit/browser/media/mihrabCommitBar.css"),
+    ("mihrabMenuSheet.ts", "src/vs/workbench/browser/mihrabMenuSheet.ts"),
+    ("mihrabMenuSheet.css", "src/vs/workbench/browser/media/mihrabMenuSheet.css"),
 ]
 
 _ANCHOR = "//#region --- workbench contributions\n"
+_MENU_IMPORT = "import { ContextMenuService } from '../platform/contextview/browser/contextMenuService.js';\n"
+_MENU_REGISTER = "registerSingleton(IContextMenuService, ContextMenuService, InstantiationType.Delayed);\n"
 _LAYOUT_IMPORT = "import { SidebarPart } from './parts/sidebar/sidebarPart.js';\n"
 _LAYOUT_PLATFORM = "isWeb, isIOS }"
 _CHAT_HIDDEN = "if (isWeb && !this.environmentService.remoteAuthority) {"
@@ -163,6 +170,8 @@ FILES = [
                 _ANCHOR + "\n// " + MARK + ": وضعُ الهاتف — في المتصفّح وحدَه\nimport './browser/mihrabPhoneMode.js';\nimport './browser/mihrabKeyRow.js';\nimport './browser/mihrabPhoneNav.js';\nimport './browser/mihrabHoverSheet.js';\nimport './browser/mihrabSelectionStrip.js';\nimport './contrib/mihrabRun/browser/mihrabRunView.js';\nimport './contrib/mihrabPhoneFiles/browser/mihrabPhoneFiles.js';\nimport './contrib/mihrabExport/browser/mihrabExport.js';\nimport './contrib/mihrabCommit/browser/mihrabCommitBar.js';\nimport './browser/mihrabPinchZoom.js';\nimport './browser/mihrabSuggestStrip.js';\n",
                 1,
             ),
+            (_MENU_IMPORT, "import { MihrabContextMenuService } from './browser/mihrabMenuSheet.js';\n", 1),
+            (_MENU_REGISTER, _MENU_REGISTER.replace(", ContextMenuService,", ", MihrabContextMenuService,"), 1),
         ],
     ),
     (

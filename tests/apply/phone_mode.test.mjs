@@ -9,7 +9,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = (() => { for (let d = HERE; ; d = dirname(d)) { if (statSync(join(d, 'upstream.json'), { throwIfNoEntry: false })?.isFile()) return d; if (d === dirname(d)) throw new Error(`upstream.json غير موجود فوق ${HERE}`); } })();
-const { isLargeText, isPhone, isSideBySide, LARGE_TEXT_CLASS, phoneDefaults, PHONE_CLASS, PHONE_CONTEXT, PHONE_DEFAULTS, PHONE_SOURCE, PhoneDefaults, PhonePanels, TEXT_SCALE_VARIABLE, textScale, wirePhoneBack, wirePhonePanels, wirePhoneDeleteUndo, deletedMessage, DELETE_UNDO_MAX_SIZE, PHONE_NOTIFICATION_ROW_HEIGHT, PhoneNotificationRow, PHONE_ROW_HEIGHT, PHONE_ROWS_CLASS, once, rowSize, wirePhoneRowMenu, ROW_MENU_SWALLOWED, PHONE_FILE_MENU, MOVE_FOLDERS_MAX, listFolders, phoneMoveTo, phonePreviousVersions, restorableBySize } = await import(pathToFileURL(join(ROOT, 'patches', 'core', 'mihrabPhone.ts')).href);
+const { isLargeText, isPhone, isSideBySide, LARGE_TEXT_CLASS, phoneDefaults, PHONE_CLASS, PHONE_CONTEXT, PHONE_DEFAULTS, PHONE_SOURCE, PhoneDefaults, PhonePanels, TEXT_SCALE_VARIABLE, textScale, wirePhoneBack, wirePhonePanels, wirePhoneDeleteUndo, deletedMessage, DELETE_UNDO_MAX_SIZE, PHONE_NOTIFICATION_ROW_HEIGHT, PhoneNotificationRow, PHONE_ROW_HEIGHT, PHONE_ROWS_CLASS, once, rowSize, wirePhoneRowMenu, ROW_MENU_SWALLOWED, PHONE_FILE_MENU, MOVE_FOLDERS_MAX, listFolders, phoneMoveTo, phonePreviousVersions, restorableBySize, PhoneMenuPages } = await import(pathToFileURL(join(ROOT, 'patches', 'core', 'mihrabPhone.ts')).href);
 const { BackActions, BackRank } = await import(pathToFileURL(join(ROOT, 'patches', 'core', 'mihrabShell.ts')).href);
 const { Pinch, PINCH_SLOP, storedZoom, ZOOM_MAX, ZOOM_MIN, zoomScale } = await import(pathToFileURL(join(ROOT, 'patches', 'core', 'mihrabPinch.ts')).href);
 
@@ -751,7 +751,7 @@ test('[T401] قائمةُ الملفّ على الهاتف: أسماءُ الب�
 
 test('[T401] listFolders: الأقربُ إلى الجذر أوّلًا، طبقةً طبقة، ولا يتجاوز الحدّ', async () => {
 	assert.deepEqual(await listFolders(['/w'], async folder => TREE[folder] ?? []), ['/w', '/w/src', '/w/docs', '/w/src/lib'], 'المجلّداتُ ليست بالعرض: البعيدُ قبل القريب');
-	const locked = await listFolders(['/w'], async folder => { if (folder === '/w/src') { throw new Error('EACCES'); } return TREE[folder] ?? []; });
+	const locked = await listFolders(['/w'], async folder => { if (folder === '/w/src') { throw new Error('EACCES'); } return TREE[folder] ?? []; }).catch(e => e.message);
 	assert.deepEqual(locked, ['/w', '/w/src', '/w/docs'], 'مجلّدٌ لا يُقرأ يُسقط القائمةَ كلَّها');
 	let asked = 0;
 	const deep = await listFolders(['/r'], async folder => { asked++; return [`${folder}/a`, `${folder}/b`]; }, 5);
@@ -781,10 +781,10 @@ test('[T401] «نقل إلى...»: الاستبدالُ بسؤال، والإغ�
 	await phoneMoveTo(closed.wiring);
 	assert.deepEqual([closed.log.moved, closed.log.none], [[], 0], 'أُغلقت القائمةُ فنُقل، أو قيل «لا مجلد آخر» وفيها مجلّدات');
 	const early = moveWiring('/w/docs', '/w');
-	let finish;
+	let finish, timer;
 	early.wiring.folders = () => new Promise(resolve => { finish = () => resolve(['/w', '/w/docs']); });
 	early.wiring.pick = async () => undefined;
-	await Promise.race([phoneMoveTo(early.wiring), new Promise((_, reject) => setTimeout(reject, 1000, new Error('الإغلاقُ قبل القراءة ينتظرها')))]);
+	await Promise.race([phoneMoveTo(early.wiring), new Promise((_, reject) => { timer = setTimeout(reject, 1000, new Error('الإغلاقُ قبل القراءة ينتظرها')); })]).finally(() => clearTimeout(timer));
 	finish();
 	await new Promise(resolve => setImmediate(resolve));
 	assert.equal(early.log.none, 0, 'أغلقها المستخدمُ قبل أن تُقرأ فقيل «لا مجلد آخر»');
@@ -848,4 +848,43 @@ test('[T407] والطرفيّةُ تتبعه، ولا يُضرب خطُّ الم
 	assert.deepEqual(sizes(), [17, 34]);
 	phone.setFontScale(1);
 	assert.deepEqual(sizes(), [13, 13]);
+});
+
+/** قائمةٌ بدلاليّة المنبع: حين يُلمس بندٌ يُعلَم به، ثمّ تُخفى القائمة، ثمّ يُشغَّل. */
+function menuPages(items) {
+	const log = { rows: [], hidden: [], ran: [] };
+	const pages = new PhoneMenuPages({
+		children: item => item.children,
+		link: (item, run) => ({ name: `${item.name} ›`, run }),
+		back: (parent, run) => [{ name: `‹ ${parent.name}`, run }, { name: '—' }],
+		show: rows => { log.rows = rows; },
+	});
+	pages.show(items);
+	const names = () => log.rows.map(row => row.name);
+	const touch = name => {
+		const row = log.rows.find(r => r.name === name);
+		assert.ok(row, `لا بندَ باسم «${name}» في: ${names().join('، ')}`);
+		pages.willRun(row);
+		log.hidden.push(pages.moving ? 'انتقال' : 'إغلاق');
+		row.run ? row.run() : log.ran.push(row.name);
+	};
+	return { log, names, touch, pages };
+}
+
+test('[T366] صفحاتُ القائمة: الفرعيّةُ تُفتح في اللوح نفسه ويُرجَع منها، ولا يُحسب الانتقالُ إغلاقًا', () => {
+	const deep = { name: 'أعمق', children: [{ name: 'د' }] };
+	const menu = menuPages([{ name: 'أ' }, { name: 'فرعيّة', children: [{ name: 'ب' }, deep] }, { name: 'خالية', children: [] }]);
+	assert.deepEqual(menu.names(), ['أ', 'فرعيّة ›', 'خالية'], 'الفرعيّةُ ليست بندًا يفتح صفحة، أو فُتحت لما لا بنودَ فيه');
+	menu.touch('فرعيّة ›');
+	assert.deepEqual(menu.names(), ['‹ فرعيّة', '—', 'ب', 'أعمق ›'], 'صفحةُ الفرعيّة بلا رجوعٍ أو بلا بنودها');
+	assert.equal(menu.pages.moving, false, 'بقي الانتقالُ بعد أن عُرضت الصفحة: إغلاقُها بعد ذلك لا يبلغ صاحبَ القائمة');
+	menu.touch('أعمق ›');
+	assert.deepEqual(menu.names(), ['‹ أعمق', '—', 'د'], 'الفرعيّةُ في الفرعيّة لا تُفتح');
+	menu.touch('‹ أعمق');
+	assert.deepEqual(menu.names(), ['‹ فرعيّة', '—', 'ب', 'أعمق ›'], 'الرجوعُ من العميقة لا يعود إلى صفحتها، أو يُسقط رجوعَها');
+	menu.touch('‹ فرعيّة');
+	assert.deepEqual(menu.names(), ['أ', 'فرعيّة ›', 'خالية'], 'الرجوعُ لا يعود إلى أوّل القائمة');
+	assert.deepEqual(menu.log.hidden, ['انتقال', 'انتقال', 'انتقال', 'انتقال'], 'الانتقالُ بين صفحتين يُحسب إغلاقًا فيُخبَر به صاحبُ القائمة');
+	menu.touch('أ');
+	assert.deepEqual([menu.log.ran, menu.log.hidden.at(-1)], [['أ'], 'إغلاق'], 'تشغيلُ بندٍ عاديّ لا يُحسب إغلاقًا، أو لا يُشغَّل');
 });

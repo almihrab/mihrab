@@ -80,6 +80,36 @@
     "why": "[T365] ملفّاتٌ منسوخةٌ لا يستوردها أحد."
   },
   {
+    "id": "t366-patch-css",
+    "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",
+    "file": "build/patch_phone_mode.py",
+    "old": "    (\"mihrabMenuSheet.css\", \"src/vs/workbench/browser/media/mihrabMenuSheet.css\"),\n",
+    "new": "",
+    "expect": "ملفّاتٌ غيرُ المقصودة",
+    "why": "[T366] ورقةُ اللوح لا تُنسخ."
+  },
+  {
+    "id": "t366-patch-import",
+    "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",
+    "file": "build/patch_phone_mode.py",
+    "old": "./browser/mihrabMenuSheet.js';\\n\"",
+    "new": "./browser/mihrabMenuSheets.js';\\n\"",
+    "expect": "لا يستورد خدمةَ لوح القوائم",
+    "why": "[T366] استيرادٌ لملفٍّ لا يُنسخ يكسر البناء."
+  },
+  {
+    "id": "t366-patch-register",
+    "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",
+    "file": "build/patch_phone_mode.py",
+    "old": "            (_MENU_REGISTER, _MENU_REGISTER.replace(\", ContextMenuService,\", \", MihrabContextMenuService,\"), 1),\n",
+    "new": "",
+    "expect": "خدمتُها غيرُ مسجَّلة",
+    "why": "[T366] القوائمُ على الهاتف تبقى عائمة."
+  },
+  {
     "id": "t367-not-imported",
     "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
     "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",

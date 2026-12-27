@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """فحصُ `build/patch_phone_mode.py` [PHN-01 · T391]: المُرقِّعُ على لقطة L1.
 والوصلُ بالمنضدة في `patches/core/mihrabPhoneMode_ts.py` و`mihrabPhoneShell_ts.py` و`mihrabKeyRow_ts.py` و`mihrabSelectionStrip_ts.py` و`mihrabHandles_ts.py` و`mihrabSuggestStrip_ts.py` و`mihrabPinchZoom_ts.py`
-و`mihrabRunView_ts.py` و`mihrabRunner_ts.py` و`mihrabPhoneFiles_ts.py` و`mihrabCommitBar_ts.py`، والمنطقُ نفسُه يقيسه `tests/apply/phone_mode.test.mjs` و`phone_shell.test.mjs` و`phone_keys.test.mjs`
+و`mihrabRunView_ts.py` و`mihrabRunner_ts.py` و`mihrabPhoneFiles_ts.py` و`mihrabCommitBar_ts.py` و`mihrabMenuSheet_ts.py`، والمنطقُ نفسُه يقيسه `tests/apply/phone_mode.test.mjs` و`phone_shell.test.mjs` و`phone_keys.test.mjs`
 و`phone_selection.test.mjs` و`phone_suggest.test.mjs` و`phone_run.test.mjs` و`phone_trace.test.mjs` و`phone_export.test.mjs` و`phone_commit.test.mjs`.
 
 يكتشفه L0 (‏`_discover`) بلا سطرِ استيراد.
@@ -39,6 +39,8 @@ _NEW["mihrabPhoneRows.ts"] = "src/vs/workbench/browser/mihrabPhoneRows.ts"
 _NEW["mihrabExport.ts"] = "src/vs/workbench/contrib/mihrabExport/browser/mihrabExport.ts"
 _NEW.update({n: "src/vs/workbench/contrib/mihrabCommit/browser/" + n for n in ("mihrabCommit.ts", "mihrabCommitBar.ts")})
 _NEW["mihrabCommitBar.css"] = "src/vs/workbench/contrib/mihrabCommit/browser/media/mihrabCommitBar.css"
+_NEW["mihrabMenuSheet.ts"] = "src/vs/workbench/browser/mihrabMenuSheet.ts"
+_NEW["mihrabMenuSheet.css"] = "src/vs/workbench/browser/media/mihrabMenuSheet.css"
 _NEW["mihrabRunView.css"] = "src/vs/workbench/contrib/mihrabRun/browser/media/mihrabRunView.css"
 _NEW["mihrabPhone.css"] = "src/vs/workbench/browser/media/mihrabPhone.css"
 _NEW["mihrabKeyRow.css"] = "src/vs/workbench/browser/media/mihrabKeyRow.css"
@@ -61,7 +63,11 @@ _EDITS = {
         (r"import '\./browser/mihrabPhoneNav\.js';\n", "", "مدخلُ المتصفّح لا يستورد التنقّلَ السفليّ [T399]"),
         (r"import '\./browser/mihrabHoverSheet\.js';\n", "", "مدخلُ المتصفّح لا يستورد لوحَ التلميح [T672]"),
         (r"import '\./browser/mihrabKeyRow\.js';\n", "", "مدخلُ المتصفّح لا يستورد صفَّ المفاتيح [T363]"),
-        (r"\n// mihrab-phone-mode: .*\nimport '\./browser/mihrabPhoneMode\.js';\n", "", "مدخلُ المتصفّح لا يستورد وضعَ الهاتف مرّةً واحدة"))),
+        (r"\n// mihrab-phone-mode: .*\nimport '\./browser/mihrabPhoneMode\.js';\n", "", "مدخلُ المتصفّح لا يستورد وضعَ الهاتف مرّةً واحدة"),
+        (r"import \{ MihrabContextMenuService \} from '\./browser/mihrabMenuSheet\.js';\n", "import { ContextMenuService } from '../platform/contextview/browser/contextMenuService.js';\n",
+         "مدخلُ المتصفّح لا يستورد خدمةَ لوح القوائم مكانَ خدمة المنبع [T366]"),
+        (r"(?<=registerSingleton\(IContextMenuService, )MihrabContextMenuService(?=, InstantiationType\.Delayed\);\n)", "ContextMenuService",
+         "القوائمُ على الهاتف ليست لوحًا سفليًّا: خدمتُها غيرُ مسجَّلة [T366]"))),
     _PART: ("mainWindow.vscodeWindowId, instantiationService, themeService", (
         (r"\n\t// mihrab-phone-mode: .*\n\toverride get minimumWidth\(\): number \{ return this\.layoutService\.mainContainer\.classList\.contains\('@CLASS@'\) \? 0 : super\.minimumWidth; \}\n",
          "", "أقلُّ عرض المحرّر ليس صفرًا بصنف الهاتف وحدَه [T364]"),)),
@@ -156,7 +162,7 @@ def _raw(path):
         return f.read()
 
 
-@check("وضعُ الهاتف: المُرقِّعُ يضيف ما قُصد وحدَه مرّةً في كلّ ملفٍّ يمسّه، ويُعيد التشغيلَ بلا أثر، وعلى CRLF، ويفشل إن غابت مرساةٌ أيًّا كانت [T391، T345، T394، T363، T399، T672، T401، T733، T636]؛ "
+@check("وضعُ الهاتف: المُرقِّعُ يضيف ما قُصد وحدَه مرّةً في كلّ ملفٍّ يمسّه، ويُعيد التشغيلَ بلا أثر، وعلى CRLF، ويفشل إن غابت مرساةٌ أيًّا كانت [T391، T345، T394، T363، T399، T672، T401، T733، T636، T366]؛ "
        "وأقلُّ عرض المحرّر الرئيس صفرٌ بصنف الهاتف وحدَه [T364]",
        subject="build/patch_phone_mode.py", reads=[*(_SNAP + f for f in _EDITS), "tests/apply/snapshot/vscodium/linux.patch", "tests/apply/vscodium_tree.py", "patches/manifest.py", *("patches/core/" + n for n in _NEW)])
 def _phone_mode_patcher():

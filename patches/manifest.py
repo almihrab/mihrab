@@ -558,6 +558,9 @@ REFERENCE_FILES = [
     # ‏ومنهما كذلك إعداداتُ شاشة التغييرات على الهاتف [T367].
     "src/vs/editor/common/config/editorConfigurationSchema.ts",
     "src/vs/workbench/contrib/scm/browser/scm.contribution.ts",
+    # ‏ويقيس منهما ما يرثه لوحُ القوائم على الهاتف (‏mihrabMenuSheet.ts): أنّ القائمةَ تُخفى قبل تشغيل البند، وأنّ صنفَها على حاويتها [T366].
+    "src/vs/platform/contextview/browser/contextMenuHandler.ts",
+    "src/vs/platform/contextview/browser/contextMenuService.ts",
 ]
 
 # ‏**إعداداتُ المنبع الموسومة usesOnlineServices** [NET-SETTINGS]: لكلّ ملفٍّ ما يعرّفه منها، (المفتاحُ كما يُكتب في الملفّ،
