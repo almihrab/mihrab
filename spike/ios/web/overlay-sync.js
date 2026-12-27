@@ -6,7 +6,10 @@ globalThis.__mihrabOverlay = (() => {
   const near = (a, b, d) => Math.abs(a.left - b.left) < d && Math.abs(a.top - b.top) < d && Math.abs(a.width - b.width) < d && Math.abs(a.height - b.height) < d;
   const sync = (el, anchor) => {
     if (!el.isConnected || !anchor?.isConnected || !el.getClientRects().length) return;
-    const s = el.style; let c = getComputedStyle(el);
+    const s = el.style;
+    // المحرر مخفي: نبعد الصفحة إلى أعلى بحجمها. لو صغرناها إلى صفر لضاع موضع التمرير
+    if (!anchor.getClientRects().length) { if (s.top !== '-50000px') { s.top = '-50000px'; sum.writes++; } return; }
+    let c = getComputedStyle(el);
     if (off(c.top) || off(c.left)) { s.top = s.left = '0px'; c = getComputedStyle(el); }
     if (off(c.width) || off(c.height)) { s.width = s.height = '0px'; c = getComputedStyle(el); }
     const a = anchor.getBoundingClientRect(), e = el.getBoundingClientRect(); if (near(a, e, 0.5)) return;
