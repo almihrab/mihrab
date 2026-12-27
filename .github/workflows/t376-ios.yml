@@ -17,7 +17,7 @@ jobs:
           echo "D=$D" >> "$GITHUB_ENV"; xcrun simctl rename "$D" Mihrab-Tests; xcrun simctl boot "$D"; eval "$(grep '^WEB=' spike/ios/lib.sh)"; (gh release download "$XG" -R yonaskolb/XcodeGen -p xcodegen.zip -D /tmp/xg && echo "$XG_SHA  /tmp/xg/xcodegen.zip" | shasum -a 256 -c && unzip -q /tmp/xg/xcodegen.zip -d /tmp/xg; echo $? > /tmp/brew.done) &
           cd spike/ios; mkdir -p build/web
           gh release download "$WEB" -p '*-web.tar.gz' -O build/web.tar.gz && echo "$WEB_SHA  build/web.tar.gz" | shasum -a 256 -c - && tar xzf build/web.tar.gz -C build/web
-          node prepare.mjs build/web ../../web/boot.js
+          node prepare.mjs build/web ../../web/boot.js && node reserved.mjs build/web
           # Xcode على macos-15 لا يعرف iOS 26: نخفض الحد الأدنى هناك وحده، للفحص لا للنشر
           if [ "${{ matrix.os }}" = macos-15 ]; then sed -i '' 's/iOS: "26.0"/iOS: "18.0"/' project.yml; grep -q 'iOS: "18.0"' project.yml; fi
           until [ -f /tmp/brew.done ]; do sleep 1; done; /tmp/xg/xcodegen/bin/xcodegen

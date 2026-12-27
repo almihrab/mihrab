@@ -28,6 +28,8 @@ for s, names in NEED.items():
     for n in names:
         if not any(st == s and re.match(re.escape("PASS " + n) + r"( \||$)", t) for st, _, t in lines): bad.append(f"{s}: {n}: " + next((t for st, _, t in lines if st == s and t.startswith("FAIL " + n)), "did not run"))
     if not said(s, "DONE"): bad.append(f"{s}: did not finish")
+    for w in ("inline script refused", "other pages not served"):
+        if not said(s, "PASS " + w): bad.append(f"{s}: {w}: not proven")
     if s != "store" and not said(s, "PASS offline"): bad.append(f"{s}: offline not proven")
 for i, (st, ms, t) in enumerate(lines):
     if t.startswith(("FAIL", "FATAL", "web process died", "nav fail")): bad.append(f"{st}: {t}")

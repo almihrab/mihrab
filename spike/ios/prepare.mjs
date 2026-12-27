@@ -1,5 +1,5 @@
 // يجهز شجرة الويب المنشورة لتعمل من عنوان mihrab-app. كل تبديل يجب أن يقع مرة واحدة، وإلا توقف.
-import fs from "node:fs"; import path from "node:path";
+import fs from "node:fs"; import path from "node:path"; import { execFileSync } from "node:child_process";
 const [tree, bootSource] = process.argv.slice(2), S = "mihrab-app";
 const edit = (file, list) => { const p = path.join(tree, file); let s = fs.readFileSync(p, "utf8");
   for (const [re, to] of list) { const n = [...s.matchAll(new RegExp(re.source, "g"))].length; if (n !== 1) throw new Error(`${file}: ${re} found ${n}`); s = s.replace(re, to); }
@@ -13,6 +13,8 @@ edit("out/vs/workbench/workbench.web.main.internal.js", [...resource,
   [/shouldFlushWhenIdle\(\)\{return \w+\(\)\.document\.hasFocus\(\)&&!this\.hasPendingUpdate\}/, "shouldFlushWhenIdle(){return globalThis.__mihrabFlush??=()=>this.flush(1),!this.hasPendingUpdate}"],
   // الجسر الأصلي يسأل الورشة عن جذور الـwebview صاحب الطلب، والورشة مصدرها الوحيد
   [/(Webview already registered"\);)(this\._webviews\.set\((\w+),(\w+)\))/, `$1(globalThis.__mihrabWebviews??=new Map).set($3,$4),$2`],
+  // إضافة من المتجر بمعرف محجوز وإصدار أعلى كانت تأخذ مكان إضافة محراب، ومعها جسر الملفات (T451)
+  [/(\.isBuiltin\)\{if\()(\w+\((\w+)\.version,(\w+)\.version\)\)\{\w+\.warn\(`Skipping extension \$\{\4\.extensionLocation\.path\} in favour of the builtin)/, `$1/^mihrab\\.mihrab-/i.test($3.identifier.value)||$2`],
   // مكان المعاينة بالحساب لا بخاصية CSS anchor وحدها (T662)
   [/(this\._updateClipping\(\w+\?\.clippingContainer\),this\._updateZIndex\(\w+\))\}/, "$1,globalThis.__mihrabOverlay(this)}"],
   [/(dispose\(\)\{)(this\.root\.remove\(\)\}get root\(\)\{return this\._root\}setAnchorElement)/, "$1globalThis.__mihrabOverlay(this,!0),$2"],
@@ -25,6 +27,12 @@ edit("out/vs/workbench/api/worker/extensionHostWorkerMain.js", [...resource,
 // مضيف الإضافات في أصل وحده: لا يصل إلى مخازن الورشة. الشيفرة تأتيه من أصل الورشة
 edit("out/vs/workbench/services/extensions/worker/webWorkerExtensionHostIframe.html", [
   [/(script-src 'self' [^;]*) blob:;/, `$1 blob: ${S}://app;`], [/connect-src 'self'/, `$& ${S}:`]]);
+// سياسة أمان النافذة: هي سياسة المحرر المنشور نفسها، بعناوين التطبيق. يرسلها Main.swift مع index.html وحده
+{ const lib = path.join(import.meta.dirname, "../../build/lib"), py = process.platform === "win32" ? "python" : "python3";
+  const live = execFileSync(py, ["-X", "utf8", "-c", "import app_host; print(app_host.CSP)"], { cwd: lib, encoding: "utf8" }).trim();
+  const app = live.replaceAll("'self'", `'self' ${S}://app`).replace(/(frame-src [^;]*?) https:[^;]*/, `$1 ${S}://*.webview ${S}://*.host`);
+  if (!/^default-src 'none'; /.test(app) || !app.includes(`${S}://*.webview`) || /unsafe-inline/.test(app.match(/script-src[^;]*/)[0])) throw new Error("csp: " + app);
+  fs.writeFileSync(path.join(tree, "csp.txt"), app); console.log("ok csp.txt"); }
 fs.copyFileSync(bootSource, path.join(tree, "boot.js"));
 edit("boot.js", [
   [/const product = globalThis\._MIHRAB_PRODUCT;/, `$&
@@ -37,6 +45,10 @@ say('origin ' + window.origin + ' secure=' + isSecureContext + ' idb=' + !!globa
 for (const k of ['error', 'warn', 'info', 'log']) { const old = console[k].bind(console); console[k] = (...a) => { old(...a); const t = a.map(x => x?.stack ? x.message + ' ' + x.stack : typeof x === 'object' ? JSON.stringify(x) : x).join(' '); if (k === 'error' || /responsive|same-origin iframe/i.test(t)) say('console.' + k + ' ' + t); }; }
 addEventListener('error', e => say('error ' + e.message + ' ' + (e.filename || ''))); addEventListener('unhandledrejection', e => say('rejection ' + (e.reason?.message || e.reason) + ' ' + (e.reason?.stack || '')));
 if (info.stage && info.stage !== 'store') fetch('https://mihrab.dev/favicon.ico', { mode: 'no-cors' }).then(() => say('FAIL offline: request left the app'), () => say('PASS offline'));
+// سياسة الأمان تعمل: سكربت داخل الصفحة لا يعمل، وصفحة أخرى من الحزمة لا تفتح في أصل الورشة. وأي منع آخر يعني أن السياسة تعطل محراب
+if (info.stage) { let own = 1; addEventListener('securitypolicyviolation', e => { if (e.blockedURI === 'inline' && own-- > 0) return; say('FAIL csp blocked ' + e.effectiveDirective + ' ' + e.blockedURI + ' ' + (e.sourceFile || '') + ':' + e.lineNumber); });
+  const s = document.createElement('script'); s.textContent = 'globalThis.__cspRan = true'; document.head.append(s); s.remove(); say((globalThis.__cspRan ? 'FAIL' : 'PASS') + ' inline script refused');
+  fetch('/out/vs/workbench/contrib/webview/browser/pre/index.html').then(r => say((r.ok ? 'FAIL' : 'PASS') + ' other pages not served ' + r.status)); }
 // الجسر من إطار في أصل الورشة نفسه: يجب أن يرفضه شرط الإطار الرئيسي وحده
 if (info.stage === 'files' || info.stage === 'picker') setTimeout(() => { const f = document.createElement('iframe'); f.hidden = true; f.src = '/manifest.json'; f.onload = async () => { try { await f.contentWindow.webkit.messageHandlers.mihrabNative.postMessage({ op: 'info' }); say('FAIL framed bridge answered'); } catch (e) { say('PASS framed bridge | ' + (e?.message || e)); } f.remove(); }; document.body.append(f); }, 6000);
 setTimeout(async () => { try { say('workbench databases ' + (await indexedDB.databases()).map(d => d.name).sort().join()); } catch (e) { say('workbench databases ? ' + e?.message); } }, 9000);

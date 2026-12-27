@@ -143,6 +143,7 @@ final class EditorController: UIViewController, WKNavigationDelegate, WKScriptMe
 /// يخدم الورشة، وإطارات webview، ومواردها من الحزمة. وموارد المجلد المفتوح للقراءة فقط.
 final class BundleSchemeHandler: NSObject, WKURLSchemeHandler {
     private let root = Bundle.main.resourceURL!.appendingPathComponent("web").standardizedFileURL
+    private lazy var policy = (try? String(contentsOf: root.appendingPathComponent("csp.txt"), encoding: .utf8)) ?? "default-src 'none'"
     private let files: FileBridge
     private var live = Set<ObjectIdentifier>()
     private let queue = DispatchQueue(label: "scheme", attributes: .concurrent)
@@ -170,8 +171,9 @@ final class BundleSchemeHandler: NSObject, WKURLSchemeHandler {
                 if url.host() == "app", ["index.html", "boot.js", "workbench.web.main.internal.js"].contains(url.lastPathComponent) { Log.line("served \(url.lastPathComponent)") }
                 if data == nil { Log.line("404 \(url.absoluteString.prefix(200))") }
                 let type = Self.types[url.pathExtension.lowercased()] ?? "application/octet-stream"
-                let head = ["Content-Type": type.hasPrefix("text") || type.hasSuffix("json") ? type + "; charset=utf-8" : type,
+                var head = ["Content-Type": type.hasPrefix("text") || type.hasSuffix("json") ? type + "; charset=utf-8" : type,
                             "Content-Length": "\(data?.count ?? 0)", "Access-Control-Allow-Origin": "*", "Cache-Control": "no-cache"]
+                if url.host() == "app", type == "text/html" { head["Content-Security-Policy"] = policy }
                 task.didReceive(HTTPURLResponse(url: url, statusCode: data == nil ? 404 : 200, httpVersion: "HTTP/1.1", headerFields: head)!)
                 task.didReceive(data ?? Data()); task.didFinish()
             }
@@ -187,7 +189,7 @@ final class BundleSchemeHandler: NSObject, WKURLSchemeHandler {
             guard path.hasPrefix("/out/vs/workbench/contrib/webview/browser/pre/") else { return nil }
         } else if host.hasSuffix(".host") {
             guard path == "/out/vs/workbench/services/extensions/worker/webWorkerExtensionHostIframe.html" else { return nil }
-        } else if host != "app" { return nil }
+        } else if host != "app" || (path.lowercased().hasSuffix(".html") && path != "/index.html") { return nil } // صفحات webview والإضافات لا تعمل في أصل الورشة
         let f = root.appendingPathComponent(path).standardizedFileURL
         return f.path.hasPrefix(root.path + "/") ? f : nil
     }

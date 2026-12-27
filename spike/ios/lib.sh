@@ -8,7 +8,7 @@ xcodebuild -version >/dev/null 2>&1 || [ ! -d /Applications/Xcode.app ] || expor
 xcodebuild -version >/dev/null 2>&1 || stop "ثبت Xcode من متجر آبل وافتحه مرة، ثم: sudo xcode-select -s /Applications/Xcode.app"
 project() {
   # تتغير البصمة مع تغير سكربت التجهيز أو إضافاتنا، فتعاد الشجرة من الأصل
-  local stamp; stamp=$WEB-$(cat prepare.mjs ../../web/boot.js web/*/* | shasum -a 256 | cut -c1-16); mkdir -p build
+  local stamp; stamp=$WEB-$(cat prepare.mjs ../../build/lib/app_host.py ../../web/boot.js web/*/* | shasum -a 256 | cut -c1-16); mkdir -p build
   if [ "$(cat build/web.stamp 2>/dev/null)" != "$stamp" ]; then
     local tgz=build/web-$WEB.tar.gz
     if [ ! -f "$tgz" ]; then say "تنزيل محراب المتصفح $WEB"; curl -fL --retry 3 "https://github.com/almihrab/mihrab/releases/download/$WEB/Mihrab-${WEB#v}-web.tar.gz" -o build/web.part.gz; mv build/web.part.gz "$tgz"; fi
