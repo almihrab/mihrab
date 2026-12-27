@@ -661,12 +661,6 @@ def s61_dsn06_home(c):
             shown = int(x["width"]), int(x["height"])
             check(abs(shown[1] - real[1] * shown[0] / real[0]) < 1,
                   lambda: "[DSN-06] أبعادُ %s في الصفحة %s وملفُّها %s: التخطيطُ يقفز" % (x["src"], shown, real))
-    swap = [sel + " { display: %s; }" % d for sel, d in (
-        (".show .only-l", "none"), (':root[data-theme="light"] .show .only-l', "block"), (':root[data-theme="light"] .show .only-d', "none"),
-        (':root:not([data-theme="dark"]) .show .only-l', "block"), (':root:not([data-theme="dark"]) .show .only-d', "none"))]
-    lost = [x for x in swap if x not in css]
-    check(not lost, lambda: "[DSN-06] اللقطةُ لا تتبع سمةَ الصفحة: %s" % lost)
-
     # الأرقام من المانيفست.
     sizes = [round(a["size"] / 1e6) for a in assets.values()]
     desk = [_text(x) for x in _all(tree, "td") if "ميغابايت" in _text(x) and x[1].get("data-l") == "المكتب"]

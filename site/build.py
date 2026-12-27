@@ -301,7 +301,7 @@ def _write_page(slug, meta, body_html, headings, guide):
               % (nav_html(slug, base, guide), article, toc_html(headings)))
     page = page_shell(title, layout, base, meta.get("description", ""),
                       active="docs" if guide == "user" else "dev", canon_path=canon,
-                      with_nav=True, guide=guide)
+                      with_nav=True, guide=guide, extra_js=("media.js",) if '<figure class="pic' in body_html else ())
     write(os.path.join(OUT, *canon.strip("/").split("/"), "index.html"), page)
 
 
@@ -342,7 +342,8 @@ def _parts(title, description, body_html):
     """
     # جدولُ الاختصارات: رأسُه ومعرّفُ الأمر واختصارُ ماك (المخفيّ) تملأ المقتطفَ ولا تُقرأ فيه، فيُبحَث في
     # الأخيرَين ولا يُعرَضان. و`<wbr>` كان يصير فراغًا فلا يوجد `workbench.action…` بالبحث.
-    body_html = re.sub(r"<wbr>|<thead>.*?</thead>", "", body_html, flags=re.S).replace("</tr>", " · </tr>")
+    # ومن الصورة شرحُها وقائمتُها، لا زرُّ تكبيرها ولا الأرقامُ التي عليها [DSN-07].
+    body_html = re.sub(r'<wbr>|<thead>.*?</thead>|<button class="zoom".*?</button>|<span class="n".*?</span>', "", body_html, flags=re.S).replace("</tr>", " · </tr>")
     unseen = r'<td class="id">.*?</td>|<span class="keys" data-platform="mac" hidden>.*?</span></td>'
     chunks = re.split(r'<h[23] id="([^"]*)">(.*?)</h[23]>', body_html, flags=re.S)
     chunks[0] = html.escape(description) + " " + chunks[0]

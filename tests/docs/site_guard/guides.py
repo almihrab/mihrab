@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""الدليلان وروابطُ الموقع الداخليّة وما يُرسَم من Markdown وصورُه وفيديوه [DEV-01] [DSN-01] [DSN-02] [DSN-04] [LNK-01] [MD-01] [IMG-01] [MEDIA-01].
+"""الدليلان وروابطُ الموقع الداخليّة وما يُرسَم من Markdown وصورُه وفيديوه [DEV-01] [DSN-01] [DSN-02] [DSN-04] [LNK-01] [MD-01] [IMG-01] [MEDIA-01] [DSN-07].
 
 للموقع دليلان: التوثيقُ على الجذر، ودليلُ المساهم تحت `/dev/`، ولكلٍّ فهرسُ بحثه يختاره `docs.js`
 من `data-index` على `<body>`. وعطوبُ هذا كلِّه لا ترمي خطأً: فهرسٌ خاطئٌ يُرجع نتائجَ الدليل الآخر،
@@ -10,9 +10,13 @@ import html as _html
 import json
 import posixpath
 import re
+import shutil
+import subprocess
+import tempfile
 from urllib.parse import unquote
 
 from .core import *  # noqa: F401,F403
+from .release import _all, _text
 
 TAGS = {
     "DEV-01": "صفحةً تبحث في فهرس الدليل الآخر أو في فهرسٍ غائب، أو «لا نتائج» لا تدلّ على الدليل الآخر باسمه، أو نتيجةَ بحثٍ إلى صفحةٍ غائبة أو في الدليل الخطأ، أو صفحةً في `site/dev/` بلا نتيجة، أو بابًا غائبًا عن الصفحة الأولى، أو ترويسةً أو تذييلًا بلا رابط دليل المساهم، أو تذييلَ صفحة مساهمٍ يقود إلى التوثيق، أو قائمةً بلا رابطَي الدليلين، أو رابطًا خارجيًّا في متن دليل المساهم بلا علامة «موقعٌ آخر»",
@@ -22,7 +26,8 @@ TAGS = {
     "LNK-01": "رابطًا نسبيًّا أو سكربتًا أو صورةً أو ورقةً في أيّ صفحةٍ لا يجد هدفَه في المخرَج، أو مرساةً (‏`#…`) لا عنوانَ بها في صفحتها، أو رابطًا من جذر النطاق، أو حرفَ تحكّمٍ في صفحة",
     "MD-01": "تعليقَ HTML ظاهرًا نصًّا في صفحة، أو قائمةً مرقّمةً قطعتها كتلةُ كودٍ أو فقرة، أو معرِّفًا مكرَّرًا في صفحة",
     "MEDIA-01": "فيديو بلا `controls` أو يبدأ وحدَه أو يُجلَب مع الصفحة، أو بلا غلافه أو بغلافٍ فوق ‎400‎ كيلوبايت أو بلا ترجمةٍ نصّيّةٍ عربيّةٍ مفعَّلة، أو مصدرًا ليس من `media.lock.json`، أو ملفًّا في المخرَج غيرَ ما بُصم في القفل أو فوق ‎20‎ ميغابايت أو بترميزٍ غيرِ H.264 أو بأبعادٍ أو مدّةٍ أو صوتٍ غيرِ ما في القفل أو بلا faststart، أو فيديو في القفل لا تعرضه صفحة، أو ملفًّا غريبًا في `assets/video/`",
-    "IMG-01": "صورةً بلا وصفٍ أو بلا عرضٍ وارتفاع، أو صورةَ متنٍ أبعادُها غيرُ أبعاد ملفّها أو تُحمَّل قبل أن يقترب منها القارئ، أو ملفًّا في `assets/media/` ليس PNG أو أكبرَ من ‎400‎ كيلوبايت أو لا تعرضه صفحة",
+    "IMG-01": "صورةً بلا وصفٍ أو بلا عرضٍ وارتفاع، أو صورةَ متنٍ أبعادُها غيرُ أبعاد ملفّها أو تُحمَّل قبل أن يقترب منها القارئ، أو ملفًّا في `assets/media/` ليس PNG أو في `assets/shots/` ليس WebP، أو أكبرَ من ‎400‎ كيلوبايت أو لا تعرضه صفحة",
+    "DSN-07": "لقطةً في التوثيق بلا نظيرتها في السمة الأخرى أو تظهر بغير سمة الصفحة، أو صفحةً فيها صورٌ بلا `media.js` أو تحمّله بلا صورة، أو زرَّ تكبيرٍ يظهر والصورةُ بحجمها أو بلا جافاسكربت، أو يفتح غيرَ صورته أو من غير أوّلها أو لا تعود البؤرةُ إليه، أو رقمًا على صورةٍ لا يضيء ناحيتَه أو يغيب حين تُكبَّر، أو صفحةً تنتقل تحت الفأرة فتضيء ناحيةٌ أخرى، أو نمطًا للصور يصيب غيرَها، أو زرَّ التكبير في فهرس البحث، أو خطوةً بلا رقمها أو لا تجاور صورتَها حيث يتّسع العرض",
 }
 
 _BODY = re.compile(r"<body\b([^>]*)>")
@@ -530,6 +535,16 @@ def _png_size(path):
     return int.from_bytes(head[16:20], "big"), int.from_bytes(head[20:24], "big")
 
 
+def _webp_size(path):
+    with open(path, "rb") as f:
+        head = f.read(30)
+    if len(head) < 30 or head[8:15] != b"WEBPVP8" or head[15:16] not in (b"X", b" "):
+        return None
+    if head[15:16] == b"X":
+        return int.from_bytes(head[24:27], "little") + 1, int.from_bytes(head[27:30], "little") + 1
+    return int.from_bytes(head[26:28], "little") & 0x3FFF, int.from_bytes(head[28:30], "little") & 0x3FFF
+
+
 def s49_img01_media(c):
     # ── [IMG-01] الصورةُ تُقرأ بلا عين، وتحجز مكانَها، ولا تُثقل الصفحة ──
     # ‏`render_md` يرسم `![وصف](اسم.png)` صورةً بأبعاد ملفّها. وعطوبُها كلُّها صامتة: صورةٌ بلا `alt`
@@ -538,7 +553,8 @@ def s49_img01_media(c):
     # أحد، وملفٌّ في `media/` لا تعرضه صفحةٌ يُشحَن مع كلّ نشر.
     # والوصفُ والأبعادُ مطلوبةٌ من **كلّ** `<img>` في الموقع لا من صور المتن وحدَها، عمدًا: لا صورةَ
     # زخرفيّةً اليوم، ومن يضيف واحدةً بـ`alt=""` يقرّر ذلك هنا صراحةً.
-    media = os.path.join(OUT, "assets", "media")
+    # ولقطاتُ محراب في `shots/` كذلك: ‏WebP، والملفُّ ضعفُ ما يُعرَض. وأبعادُها في الصفحة الأولى يقيسها [DSN-06].
+    dirs = {"media": ("PNG", _png_size, 1), "shots": ("WebP", _webp_size, 2)}
     used = set()
     for page in _pages():
         for tag in _IMG.findall(read(page)):
@@ -549,28 +565,32 @@ def s49_img01_media(c):
                 bad("[IMG-01] صورةٌ بلا عرضٍ وارتفاعٍ في %s — تقفز الصفحةُ حين تصل: %s" % (page, tag[:100]))
                 continue
             rel = _target(page, a.get("src", "")) or ""
-            if not rel.startswith("assets/media/"):
+            kind = rel.split("/")[1] if rel.startswith("assets/") else ""
+            if kind not in dirs:
                 continue
-            used.add(rel[len("assets/media/"):])
+            used.add(rel[len("assets/"):])
+            if page == "index.html":
+                continue
             if a.get("loading") != "lazy" or a.get("decoding") != "async":
                 bad("[IMG-01] صورةُ متنٍ بلا `loading=\"lazy\" decoding=\"async\"` في %s: %s" % (page, a.get("src")))
             full = os.path.join(OUT, *rel.split("/"))
-            size = _png_size(full) if os.path.isfile(full) else None
-            if size and size != (int(a["width"]), int(a["height"])):
+            size = dirs[kind][1](full) if os.path.isfile(full) else None
+            if size and any(abs(int(a[k]) - px / dirs[kind][2]) > .5 for k, px in zip(("width", "height"), size)):
                 bad("[IMG-01] أبعادُ %s في %s ‎%sx%s‎ وأبعادُ ملفّها ‎%dx%d‎"
                     % (a.get("src"), page, a["width"], a["height"], size[0], size[1]))
-    if os.path.isdir(media):
-        for f in sorted(os.listdir(media)):
-            full = os.path.join(media, f)
+    for kind, (form, size_of, _) in dirs.items():
+        folder = os.path.join(OUT, "assets", kind)
+        for f in sorted(os.listdir(folder)) if os.path.isdir(folder) else ():
+            full, name = os.path.join(folder, f), "%s/%s" % (kind, f)
             if not os.path.isfile(full):
-                bad("[IMG-01] ‏`assets/media/%s` ليس ملفًّا — الصورُ بلا مجلّداتٍ فرعيّة" % f)
+                bad("[IMG-01] ‏`assets/%s` ليس ملفًّا — الصورُ بلا مجلّداتٍ فرعيّة" % name)
                 continue
-            if not _png_size(full):
-                bad("[IMG-01] ‏`assets/media/%s` ليس PNG" % f)
+            if not size_of(full):
+                bad("[IMG-01] ‏`assets/%s` ليس %s" % (name, form))
             if os.path.getsize(full) > _MEDIA_MAX:
-                bad("[IMG-01] ‏`assets/media/%s` ‎%d‎ كيلوبايت، والحدُّ ‎%d‎" % (f, os.path.getsize(full) // 1024, _MEDIA_MAX // 1024))
-            if f not in used:
-                bad("[IMG-01] ‏`assets/media/%s` لا تعرضه صفحة — يُشحَن بلا قارئ" % f)
+                bad("[IMG-01] ‏`assets/%s` ‎%d‎ كيلوبايت، والحدُّ ‎%d‎" % (name, os.path.getsize(full) // 1024, _MEDIA_MAX // 1024))
+            if name not in used:
+                bad("[IMG-01] ‏`assets/%s` لا تعرضه صفحة — يُشحَن بلا قارئ" % name)
 
 
 _VIDEO = re.compile(r"<video\b[^>]*>.*?</video>", re.S)
@@ -665,3 +685,143 @@ def s50_media01_video(c):
         for f in sorted(os.listdir(vdir)):
             if f not in known:
                 bad("[MEDIA-01] ‏`assets/video/%s` ليس فيديو من القفل ولا غلافَه ولا ترجمتَه" % f)
+
+
+def s62_dsn07_images(c):
+    # ── [DSN-07] صورُ التوثيق: لقطةٌ بالسمتين، وتكبيرٌ بالحجم الطبيعيّ، وصورةٌ مرقّمة، وخطوةٌ بجانب صورتها ──
+    node = shutil.which("node")
+    need(node, lambda: "[DSN-07] ‏node غائب: سلوكُ الصور لا يُقاس")
+    pairs = maps = walks = 0
+    runs = {"كبِّر الصورة"}
+    for page in _pages():
+        src = read(page)
+        tree = _page_tree(src)[0]
+        pics = _all(tree, "figure", "pic")
+        loads = len(re.findall(r'<script src="[^"]*/assets/media\.js" defer>', src))
+        if loads != bool(pics):
+            bad("[DSN-07] ‏%s فيها %d صورة وتحمّل media.js ‏%d مرّة" % (page, len(pics), loads))
+        if not pics:
+            continue
+        shots = []
+        for pic in pics:
+            imgs = [x[1] for x in _all(pic, "img")]
+            names = [x["src"].rsplit("/", 1)[-1] for x in imgs]
+            shots.append(imgs)
+            if len(imgs) == 2:
+                pairs += 1
+                check([x.get("class") for x in imgs] == ["only-d", "only-l"] and names[0].endswith("-dark.webp")
+                      and names[1] == names[0].replace("-dark.", "-light.") and imgs[0]["alt"] == imgs[1]["alt"],
+                      lambda: "[DSN-07] لقطةٌ في %s بلا نظيرتها في السمة الأخرى: %s" % (page, names))
+                # الصندوقُ يقيس أنّ السكربتَ يطيع السمة؛ وهذا أنّها على لقطة الكود، وأوّلُها يسار.
+                check(not names[0].startswith("code-") or pic[1].get("data-start") == "left",
+                      lambda: "[DSN-07] لقطةُ الكود في %s تُفتح من يمينها" % page)
+            zoom = _all(pic, "button", "zoom")
+            check(len(zoom) == 1 and "hidden" in zoom[0][1] and zoom[0][1].get("aria-label") == "كبِّر الصورة: " + imgs[0]["alt"],
+                  lambda: "[DSN-07] زرُّ التكبير في %s يظهر بلا جافاسكربت أو لا يسمّي صورتَه: %s" % (page, names))
+            nums, rows = _all(pic, "span", "n"), _all(pic, "div", "part")
+            want = [str(k) for k in range(1, len(rows) + 1)]
+            maps += bool(nums)
+            runs |= {" ".join(want)} if nums else set()
+            check([_text(x) for x in nums] == want == [_text(_all(r, "i")[0]) for r in rows] and len(_all(pic, "span", "box")) == len(rows)
+                  and (not nums or len(_all(pic, "ol", "parts")) == 1),
+                  lambda: "[DSN-07] أرقامُ الصورة %s في %s ليست أرقامَ قائمتها" % (names, page))
+        for ol in _all(tree, "ol", "walk"):
+            walks += 1
+            kinds = [[k[0] for k in li[2] if not isinstance(k, str)] for li in _all(ol, "li")]
+            check(kinds == [["p", "figure"]] * len(kinds), lambda: "[DSN-07] خطوةٌ في %s ليست نصًّا ثمّ صورتَه: %s" % (page, kinds))
+
+        with tempfile.TemporaryDirectory() as tmp:
+            with open(os.path.join(tmp, "page.json"), "w", encoding="utf-8") as f:
+                json.dump(tree, f)
+            r = subprocess.run([node, os.path.join(ROOT, "tests", "docs", "media_sandbox.js"),
+                                os.path.join(OUT, "assets", "media.js"), os.path.join(tmp, "page.json")],
+                               capture_output=True, encoding="utf-8", errors="replace", timeout=60)
+        need(r.returncode == 0, lambda: "[DSN-07] صندوقُ media.js رمى على %s: %s" % (page, r.stderr[-300:]))
+        got = json.loads(r.stdout)
+        for k, theme in enumerate(("dark", "light")):
+            want = [{"src": i[min(k, len(i) - 1)]["src"], "alt": i[0]["alt"], "size": [i[0]["width"], i[0]["height"]],
+                     "left": -1232 if pic[1].get("data-start") == "left" else 0, "top": 0, "hint": True, "at": "shut",
+                     "name": "الصورة مكبَّرة", "keys": "0",
+                     "nums": [[_text(x), x[1]["style"], "true"] for x in _all(pic, "span", "n")], "shut": True, "back": True} for i, pic in zip(shots, pics)]
+            check(got["zoom"][theme] == want, lambda: "[DSN-07] التكبيرُ في %s بالسمة %s (ما فُتح، ما يُنتظَر): %s"
+                  % (page, theme, [(a, b) for a, b in zip(got["zoom"][theme], want) if a != b]))
+        some, none = [True] * len(pics), [False] * len(pics)
+        check([got[k] for k in ("byImage", "stays", "outside", "noHint", "tall")] == [True, True, False, False, True],
+              lambda: "[DSN-07] الصورةُ في %s لا تُفتح بنقرها، أو لا تُغلَق بنقر ما حولها، أو يُطلب تمريرُ ما يظهر كلُّه أو لا يُطلب لما يطول: %s"
+              % (page, {k: got[k] for k in ("byImage", "stays", "outside", "noHint", "tall")}))
+        check([got["wide"], got["noEye"], got["cursor"]] == [[none, None, some], some, [False, True]],
+              lambda: "[DSN-07] زرُّ التكبير في %s لا يتبع عرضَ الصورة: %s" % (page, {k: got[k] for k in ("wide", "noEye", "cursor")}))
+        rows = [_text(x) for m in _all(tree, "figure", "map")[:1] for x in _all(m, "div", "part")]
+        if rows:
+            end = str(len(rows) - 1)
+            check(got["tags"] == ["BUTTON button"] * len(rows) and got["words"] == rows and got["pressed"] == ["false"] * len(rows),
+                  lambda: "[DSN-07] بنودُ الصورة المرقّمة في %s ليست أزرارًا بنصّها: %s" % (page, got["tags"]))
+            check(got["hover"] == [[["0", ""], ["", ""], [end, ""], ["", ""]]] * 2,
+                  lambda: "[DSN-07] الناحيةُ لا تضيء بالمرور أو التركيز، أو تبقى مضيئةً بعدهما: %s" % got["hover"])
+            check(got["pin"] == [["0", "0"], [end, "0"], ["0", "0"], [end, end], ["", ""]],
+                  lambda: "[DSN-07] الناحيةُ المختارةُ لا تبقى مضيئةً أو لا تُطفأ بنقرةٍ ثانية: %s" % got["pin"])
+            check([got["quiet"], got["moved"], got["jumped"]] == [[False, 0], [0, 1, 1], [0, 1]],
+                  lambda: "[DSN-07] الصفحةُ تنتقل بلا حاجةٍ أو تحت الفأرة أو لا تُري ما أُضيء باللمس ولوحة المفاتيح، أو نقرُ الرقم يكبّر الصورة: %s"
+                  % [got["quiet"], got["moved"], got["jumped"]])
+            check(got.get("list"), "[DSN-07] قائمةُ النواحي بلا اسمٍ يقول ما تفعله أزرارُها")
+    check(pairs >= 4 and maps and walks, lambda: "[DSN-07] مكوّنٌ لا تعرضه صفحة، فلا يُقاس: أزواج %d، مرقّمة %d، خطوات %d" % (pairs, maps, walks))
+
+    # الأنماط: السمةُ تختار اللقطة، والمخفيُّ يبقى مخفيًّا، والترتيبُ للعين صورةٌ فشرحٌ فزرٌّ فقائمة.
+    css = " ".join(read("assets/mihrab-docs.css").split())
+    rules = [sel + " { display: %s; }" % d for sel, d in (
+        (":root .only-l", "none"), (':root[data-theme="light"] .only-l', "block"), (':root[data-theme="light"] .only-d', "none"),
+        (':root:not([data-theme="dark"]) .only-l', "block"), (':root:not([data-theme="dark"]) .only-d', "none"), (".zoom[hidden]", "none"))]
+    lost = [x for x in rules if x not in css]
+    check(not lost, lambda: "[DSN-07] اللقطةُ لا تتبع سمةَ الصفحة، أو زرُّ التكبير المخفيُّ ظاهر: %s" % lost)
+    # وما يتبع سمةَ الجهاز داخل شرطها: خارجَه يرى من جهازُه داكنٌ اللقطةَ الفاتحة.
+    where = [bool(re.search(r"prefers-color-scheme:\s*light", m)) for m, sel, _ in c._rules if "only-" in sel and ":not(" in sel]
+    check(where == [True, True], lambda: "[DSN-07] قاعدةُ سمة الجهاز خارج شرطها: %s" % where)
+    get = lambda path, prop, vw, **k: c._css_get(c._rules, c._tokens, path, prop, vw, raw=True, **k)
+    fig = ("figure", {"pic"}, False, False)
+    order = [get([fig, (tag, {cls}, False, False)], "order", 1440) for tag, cls in (("div", "shot"), ("figcaption", "cap"), ("button", "zoom"), ("ol", "parts"))]
+    check(order == [None, None, "1", "2"], lambda: "[DSN-07] ترتيبُ ما تحت الصورة: %s" % order)
+    step = [("ol", {"walk"}, False, False), ("li", set(), False, False)]
+    cols = [get(step, "grid-template-columns", vw) for vw in (1440, 600)]
+    check(cols[0] and cols[0].count("minmax") == 2 and cols[1].count("minmax") == 1, lambda: "[DSN-07] الخطوةُ وصورتُها: الأعمدةُ على ‎1440‎ و‎600‎ %s" % cols)
+    check(get(step, "counter-increment", 1440) == "list-item" and '.walk p::before { content: counter(list-item) ". ";' in css, "[DSN-07] الخطوةُ بلا رقمها")
+    # وما يجعل المكوّنَ يعمل على الشاشة، ولا يراه الصندوق: كلُّ سطرٍ منه إن حُذف بقي السكربتُ سليمًا والصورةُ مكسورة.
+    view, shot = ("dialog", {"view"}, False, False), ("div", {"shot"}, False, False)
+    for path, prop, want, why in (
+            ([view], "display", None, "نافذةُ التكبير لا تختفي حين تُغلَق"),
+            ([view], "width", "100vw", "نافذةُ التكبير لا تملأ الشاشة"), ([view], "height", "100dvh", "نافذةُ التكبير لا تملأ الشاشة"),
+            ([view], "max-width", "none", "نافذةُ التكبير لا تملأ الشاشة"), ([view], "max-height", "none", "نافذةُ التكبير لا تملأ الشاشة"),
+            ([view, ("div", {"pan"}, False, False)], "overflow", "auto", "الصورةُ المكبَّرة لا تُمرَّر"),
+            ([view, ("div", {"sheet"}, False, False)], "position", "relative", "أرقامُ المكبَّرة خارجها"),
+            ([view, ("div", {"sheet"}, False, False)], "flex", "none", "المكبَّرةُ تنضغط إلى عرض الشاشة"),
+            ([view, ("span", {"n"}, False, False)], "position", "absolute", "أرقامُ المكبَّرة خارجها"),
+            ([view, ("button", {"shut"}, False, False)], "min-height", "44px", "زرُّ الإغلاق دون ‎44‎"),
+            ([fig, shot], "position", "relative", "أرقامُ الصورة خارجها"),
+            ([fig, shot, ("span", {"n"}, False, False)], "position", "absolute", "أرقامُ الصورة تحتها لا عليها"),
+            ([fig, shot, ("span", {"n"}, False, False)], "translate", "-50% -50%", "الرقمُ منزاحٌ عن موضعه"),
+            ([view, ("span", {"n"}, False, False)], "translate", "-50% -50%", "رقمُ المكبَّرة منزاحٌ عن موضعه"),
+            ([fig, ("div", {"shot", "can"}, False, False)], "cursor", "zoom-in", "المؤشّرُ لا يقول إنّ الصورةَ تُكبَّر"),
+            ([fig, shot, ("span", {"clip"}, False, False)], "position", "absolute", "إطاراتُ النواحي خارج الصورة"),
+            ([fig, shot, ("span", {"clip"}, False, False)], "overflow", "hidden", "عتمةُ الناحية تغطّي الصفحة"),
+            ([fig, shot, ("span", {"box"}, False, False)], "position", "absolute", "إطاراتُ النواحي خارج الصورة"),
+            ([fig, shot, ("span", {"box"}, False, False)], "opacity", "0", "النواحي مضاءةٌ دائمًا"),
+            ([fig, shot, ("span", {"box", "on"}, False, False)], "opacity", "1", "الناحيةُ المختارةُ لا تضيء")):
+        seen = [get(path, prop, vw) for vw in (1440, 390)]
+        check(seen == [want] * 2, lambda: "[DSN-07] %s: ‏`%s` ‏%s لا %s" % (why, prop, seen, want))
+    check('.view[open] { display: flex;' in css and '.pic button.part:is(:hover, :focus-visible, [aria-pressed="true"]) { background: var(--shell);' in css,
+          "[DSN-07] نافذةُ التكبير بلا تخطيطها، أو البندُ المختارُ لا يُرى")
+    # وقواعدُ السمة تغلب كلَّ `display` على الصورة، في التوثيق وفي الصفحة الأولى: وزنُها صنفان، فما دونه أقلّ.
+    for path in ([fig, shot, ("img", {"only-l"}, False, False)], [("main", {"page", "home"}, False, False), ("div", {"show"}, False, False), ("img", {"only-l"}, False, False)]):
+        strong = [sel for _, sel, decls in c._rules if "only-" not in sel and len(re.findall(r"[.:][\w-]+|\[", sel)) > 1
+                  and c._css_get([("", re.sub(r"^:root\S*\s+", "", sel), decls)], c._tokens, path, "display", 1440, raw=True)]
+        check(not strong, lambda: "[DSN-07] قاعدةٌ تُظهر لقطتَي السمتين معًا: %s" % strong)
+    # والورقةُ في كلّ الصفحات: أرقامُ الكود في نافذة الصفحة الأولى صنفُها `n` كأرقام الصورة، فتبقى في سطرها.
+    for name in ("n", "box", "clip", "part", "parts", "shot"):
+        free = [get([("div", {"win-code"}, False, False), ("span", {name}, False, False)], prop, vw) for prop in ("position", "display") for vw in (1440, 390)]
+        check(free == [None] * 4, lambda: "[DSN-07] نمطُ ‎.%s‎ يخرج من الصورة إلى سائر الموقع: %s" % (name, free))
+    noise = [e["url"] for e in json.loads(read("search-index.json")) for part in e["parts"] if any(x in part["x"] for x in runs)]
+    check(not noise, lambda: "[DSN-07] زرُّ التكبير وأرقامُ الصورة في فهرس البحث: %s" % noise)
+    zoom = [fig, ("button", {"zoom"}, False, False)]
+    check(get(zoom, "min-height", 390, coarse=True) == "44px", "[DSN-07] زرُّ التكبير على اللمس دون ‎44‎")
+    check("display: none" in get(zoom, "display", 794, prn=True).join(["display: ", ""]), "[DSN-07] زرُّ التكبير يُطبَع")
+    clip = get([fig, ("div", {"shot"}, False, False), ("span", {"clip"}, False, False)], "display", 794, prn=True)
+    check(clip and "none" in clip, "[DSN-07] من اختار ناحيةً ثمّ طبع تُطبَع بقيّةُ الصورة معتمة")

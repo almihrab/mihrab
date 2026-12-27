@@ -3,37 +3,27 @@
 import html
 import json
 import os
-import struct
 import urllib.parse
 
 from .data import APP, ASSETS, DATA, NETWORK, ORIGIN, RELEASES, REPO, SITE
 from .privacy import titles as privacy_titles
 from .templates import GUIDES, MARK_SVG, data_island, page_shell
-from .text import _chord_inner, inline
+from .text import _chord_inner, inline, webp_size
 
 
 # ═════════════════════════════════════════════════════════════════════════
 #  واجهةُ المنتج — الصفحةُ الأولى وصفحةُ التنزيل
 # ═════════════════════════════════════════════════════════════════════════
 
-def _webp_size(path):
-    """عرضُ الصورة وارتفاعُها من ترويستها: رقمٌ مكتوبٌ باليد يقفز به التخطيطُ يومَ تُستبدَل."""
-    with open(path, "rb") as f:
-        head = f.read(30)
-    if head[8:16] == b"WEBPVP8X":  # بشفافيّة
-        return int.from_bytes(head[24:27], "little") + 1, int.from_bytes(head[27:30], "little") + 1
-    if head[8:16] != b"WEBPVP8 ":
-        raise SystemExit("❌ %s ليست WebP نعرف ترويستَها (‏VP8 أو VP8X)" % path)
-    w, h = struct.unpack("<HH", head[26:30])
-    return w & 0x3FFF, h & 0x3FFF
-
-
 def _shot(s):
     """لقطةٌ بالسمتين، والمعروضةُ منهما ما يوافق سمةَ الصفحة (‏`.only-d` و`.only-l`). و`lazy` تمنع تنزيلَ الأخرى."""
     out = []
     for theme, cls in (("dark", "only-d"), ("light", "only-l")):
         name = "%s-%s.webp" % (s["img"], theme)
-        w, h = _webp_size(os.path.join(ASSETS, "shots", name))
+        size = webp_size(os.path.join(ASSETS, "shots", name))
+        if not size:
+            raise SystemExit("❌ ‏site/assets/shots/%s ليست WebP نعرف ترويستَها (‏VP8 أو VP8X)" % name)
+        w, h = size
         out.append('<img class="%s" src="./assets/shots/%s" width="%d" height="%d" loading="lazy" alt="%s">'
                    % (cls, name, s["shown"], round(h * s["shown"] / w), html.escape(s["alt"])))
     return "".join(out)

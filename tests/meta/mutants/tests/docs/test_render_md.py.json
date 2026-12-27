@@ -10,6 +10,16 @@
     "guard": "python tests/docs/test_render_md.py"
   },
   {
+    "id": "caption-raw",
+    "file": "site/sitegen/text.py",
+    "old": "% inline(caption) if caption",
+    "new": "% caption if caption",
+    "expect": "img-caption",
+    "why": "[DSN-07] شرحُ الصورة يظهر بعلامات Markdown.",
+    "guardFile": "tests/docs/test_render_md.py",
+    "guard": "python tests/docs/test_render_md.py"
+  },
+  {
     "id": "credit-anywhere",
     "file": "site/sitegen/text.py",
     "old": "n.startswith(\"الصوت:\")",
@@ -182,8 +192,8 @@
   {
     "id": "img-alt-quote-raw",
     "file": "site/sitegen/text.py",
-    "old": "            'loading=\"lazy\" decoding=\"async\"></figure>' % (base, name, html.escape(alt), size[0], size[1]))\n",
-    "new": "            'loading=\"lazy\" decoding=\"async\"></figure>' % (base, name, html.escape(alt, quote=False), size[0], size[1]))\n",
+    "old": "            % (cls, src, html.escape(alt), size[0], size[1]))\n",
+    "new": "            % (cls, src, html.escape(alt, quote=False), size[0], size[1]))\n",
     "expect": "img-alt-escaped",
     "why": "[IMG-01] علامةُ تنصيصٍ في الوصف لا تُهرَّب: تُغلق السِّمةَ فيُقطع الوصفُ ويتسرّب باقيه وسمًا.",
     "guardFile": "tests/docs/test_render_md.py",
@@ -192,8 +202,8 @@
   {
     "id": "img-cap-inclusive",
     "file": "site/sitegen/text.py",
-    "old": "    if os.path.getsize(path) > MEDIA_MAX:\n",
-    "new": "    if os.path.getsize(path) >= MEDIA_MAX:\n",
+    "old": "        if os.path.getsize(path) > MEDIA_MAX:\n            raise SystemExit(\"%s: الصورةُ",
+    "new": "        if os.path.getsize(path) >= MEDIA_MAX:\n            raise SystemExit(\"%s: الصورةُ",
     "expect": "img-at-cap",
     "why": "[IMG-01] صورةٌ على السقف تمامًا تُرفَض: الحدُّ المكتوب في الصفحة غيرُ ما يُطبَّق.",
     "guardFile": "tests/docs/test_render_md.py",
@@ -202,8 +212,8 @@
   {
     "id": "img-cap-off",
     "file": "site/sitegen/text.py",
-    "old": "    if os.path.getsize(path) > MEDIA_MAX:\n",
-    "new": "    if False:\n",
+    "old": "        if os.path.getsize(path) > MEDIA_MAX:\n            raise SystemExit(\"%s: الصورةُ",
+    "new": "        if False:\n            raise SystemExit(\"%s: الصورةُ",
     "expect": "img-too-big",
     "why": "[IMG-01] سقفُ حجم الصورة لا يُقاس في المولِّد: لقطةٌ بميغابايتاتٍ تُشحَن في صفحة.",
     "guardFile": "tests/docs/test_render_md.py",
@@ -242,8 +252,8 @@
   {
     "id": "img-name-free",
     "file": "site/sitegen/text.py",
-    "old": "    if not (_IMG_NAME.match(name) or _VID_NAME.match(name)):\n",
-    "new": "    if False:\n",
+    "old": "if not (_IMG_NAME.match(name) or _VID_NAME.match(name) or pair):",
+    "new": "if False:",
     "expect": "img-path",
     "why": "[IMG-01] اسمٌ بمسارٍ يمرّ: `../` يخرج من `media/`، وصورةٌ في مجلّدٍ لا يُنسَخ تُكسر.",
     "guardFile": "tests/docs/test_render_md.py",
@@ -316,6 +326,56 @@
     "new": "        ok = (isinstance(e, dict)\n",
     "expect": "lock-stem-path",
     "why": "[MEDIA-01] اسمُ المدخل `../x` يُقبل: الجلبُ والبناءُ يكتبان خارج المخبأ والمخرَج.",
+    "guardFile": "tests/docs/test_render_md.py",
+    "guard": "python tests/docs/test_render_md.py"
+  },
+  {
+    "id": "map-box-overflow-x",
+    "file": "site/sitegen/text.py",
+    "old": "k[\"box\"][0] + k[\"box\"][2] <= 100 and ",
+    "new": "",
+    "expect": "map-box-past-side",
+    "why": "[DSN-07] إطارُ ناحيةٍ خارج الصورة.",
+    "guardFile": "tests/docs/test_render_md.py",
+    "guard": "python tests/docs/test_render_md.py"
+  },
+  {
+    "id": "map-box-overflow-y",
+    "file": "site/sitegen/text.py",
+    "old": " and k[\"box\"][1] + k[\"box\"][3] <= 100",
+    "new": "",
+    "expect": "map-box-past-bottom",
+    "why": "[DSN-07] إطارُ ناحيةٍ تحت الصورة.",
+    "guardFile": "tests/docs/test_render_md.py",
+    "guard": "python tests/docs/test_render_md.py"
+  },
+  {
+    "id": "map-count-free",
+    "file": "site/sitegen/text.py",
+    "old": "if [r.split(\" \", 1)[0] for r in rows] != want or",
+    "new": "if",
+    "expect": "map-list-longer",
+    "why": "[DSN-07] بنودٌ أكثرُ من النواحي أو أقلّ.",
+    "guardFile": "tests/docs/test_render_md.py",
+    "guard": "python tests/docs/test_render_md.py"
+  },
+  {
+    "id": "map-empty-item",
+    "file": "site/sitegen/text.py",
+    "old": "any(\" \" not in r or ",
+    "new": "any(",
+    "expect": "map-item-empty",
+    "why": "[DSN-07] ناحيةٌ بلا شرح.",
+    "guardFile": "tests/docs/test_render_md.py",
+    "guard": "python tests/docs/test_render_md.py"
+  },
+  {
+    "id": "map-links-allowed",
+    "file": "site/sitegen/text.py",
+    "old": " or _LINK.search(r) for r in rows",
+    "new": "  for r in rows",
+    "expect": "map-item-link",
+    "why": "[DSN-07] رابطٌ داخل زرّ: لا يُضغط أيُّهما كما يُنتظَر.",
     "guardFile": "tests/docs/test_render_md.py",
     "guard": "python tests/docs/test_render_md.py"
   },
@@ -460,6 +520,46 @@
     "guard": "python tests/docs/test_render_md.py"
   },
   {
+    "id": "pair-cap-off",
+    "file": "site/sitegen/text.py",
+    "old": "        if os.path.getsize(path) > MEDIA_MAX:\n            raise SystemExit(\"%s: اللقطةُ",
+    "new": "        if False:\n            raise SystemExit(\"%s: اللقطةُ",
+    "expect": "pair-too-big",
+    "why": "[DSN-07] لقطةٌ فوق الحدّ تُشحَن.",
+    "guardFile": "tests/docs/test_render_md.py",
+    "guard": "python tests/docs/test_render_md.py"
+  },
+  {
+    "id": "pair-odd-free",
+    "file": "site/sitegen/text.py",
+    "old": "        if size[0] % 2:",
+    "new": "        if False:",
+    "expect": "pair-odd-width",
+    "why": "[DSN-07] عرضٌ فرديٌّ لا نصفَ له: تُعرَض ضبابيّة.",
+    "guardFile": "tests/docs/test_render_md.py",
+    "guard": "python tests/docs/test_render_md.py"
+  },
+  {
+    "id": "pair-sizes-free",
+    "file": "site/sitegen/text.py",
+    "old": "    if sizes[0] != sizes[1]:",
+    "new": "    if False:",
+    "expect": "pair-two-sizes",
+    "why": "[DSN-07] لقطتان بمقاسين: تقفز الصفحةُ مع السمة، ورقمُ الناحية في غيرها.",
+    "guardFile": "tests/docs/test_render_md.py",
+    "guard": "python tests/docs/test_render_md.py"
+  },
+  {
+    "id": "pair-truncated-free",
+    "file": "site/sitegen/text.py",
+    "old": "if not size:\n            raise SystemExit(\"%s: ‏site/assets/shots",
+    "new": "if False:\n            raise SystemExit(\"%s: ‏site/assets/shots",
+    "expect": "pair-lossless",
+    "why": "[DSN-07] ملفٌّ لا يُقرأ مقاسُه يُسقط البناءَ بلا رسالة.",
+    "guardFile": "tests/docs/test_render_md.py",
+    "guard": "python tests/docs/test_render_md.py"
+  },
+  {
     "id": "poster-cap-ge",
     "file": "site/sitegen/text.py",
     "old": "    if os.path.getsize(poster) > MEDIA_MAX:",
@@ -506,6 +606,56 @@
     "new": "_SHA = re.compile(r\"^[0-9a-f]{64}\")",
     "expect": "lock-sha-long",
     "why": "[MEDIA-01] بصمةٌ بحرفٍ زائدٍ تُقبل.",
+    "guardFile": "tests/docs/test_render_md.py",
+    "guard": "python tests/docs/test_render_md.py"
+  },
+  {
+    "id": "shot-entry-any",
+    "file": "site/sitegen/text.py",
+    "old": "isinstance(d, dict) and ",
+    "new": "",
+    "expect": "shot-entry-list",
+    "why": "[DSN-07] مدخلٌ ليس قاموسًا يُسقط البناءَ بلا رسالة.",
+    "guardFile": "tests/docs/test_render_md.py",
+    "guard": "python tests/docs/test_render_md.py"
+  },
+  {
+    "id": "shot-keys-any",
+    "file": "site/sitegen/text.py",
+    "old": "set(d) <= {\"start\", \"marks\"} and ",
+    "new": "",
+    "expect": "shot-unknown-key",
+    "why": "[DSN-07] مفتاحٌ أُخطئ في كتابته يُهمَل صامتًا، فلا ترقيم.",
+    "guardFile": "tests/docs/test_render_md.py",
+    "guard": "python tests/docs/test_render_md.py"
+  },
+  {
+    "id": "shot-mark-any",
+    "file": "site/sitegen/text.py",
+    "old": "all(isinstance(k, dict) for k in d.get(\"marks\", []))\n          and ",
+    "new": "",
+    "expect": "shot-mark-text",
+    "why": "[DSN-07] ناحيةٌ ليست قاموسًا تُسقط البناءَ بلا رسالة.",
+    "guardFile": "tests/docs/test_render_md.py",
+    "guard": "python tests/docs/test_render_md.py"
+  },
+  {
+    "id": "shot-marks-any",
+    "file": "site/sitegen/text.py",
+    "old": "isinstance(d.get(\"marks\", []), list) and ",
+    "new": "",
+    "expect": "shot-marks-null",
+    "why": "[DSN-07] `marks` ليست قائمةً تُسقط البناءَ بلا رسالة.",
+    "guardFile": "tests/docs/test_render_md.py",
+    "guard": "python tests/docs/test_render_md.py"
+  },
+  {
+    "id": "shot-start-any",
+    "file": "site/sitegen/text.py",
+    "old": "d.get(\"start\", \"left\") == \"left\"",
+    "new": "True",
+    "expect": "shot-start-other",
+    "why": "[DSN-07] قيمةٌ لا يفهمها السكربتُ تُقبل صامتة.",
     "guardFile": "tests/docs/test_render_md.py",
     "guard": "python tests/docs/test_render_md.py"
   },
@@ -576,6 +726,16 @@
     "new": "               alt, secs, secs // 60, secs % 60, \"\" if e[\"audio\"] else \"، بلا صوت\", transcript))\n",
     "expect": "vid-alt-escaped",
     "why": "[MEDIA-01] الوصفُ لا يُهرَّب: وسمٌ في الوصف يُحقَن في الصفحة.",
+    "guardFile": "tests/docs/test_render_md.py",
+    "guard": "python tests/docs/test_render_md.py"
+  },
+  {
+    "id": "vid-caption-dropped",
+    "file": "site/sitegen/text.py",
+    "old": "        if caption:\n            raise SystemExit(\"%s: الفيديو",
+    "new": "        if False:\n            raise SystemExit(\"%s: الفيديو",
+    "expect": "vid-caption",
+    "why": "[DSN-07] شرحٌ كُتب للفيديو يُهمَل صامتًا.",
     "guardFile": "tests/docs/test_render_md.py",
     "guard": "python tests/docs/test_render_md.py"
   },
@@ -666,6 +826,46 @@
     "new": "",
     "expect": "vid-vtt-no-cue",
     "why": "[MEDIA-02] ترجمةٌ بلا جملةٍ تمرّ: نصُّ الفيديو تحته فارغ.",
+    "guardFile": "tests/docs/test_render_md.py",
+    "guard": "python tests/docs/test_render_md.py"
+  },
+  {
+    "id": "walk-bullets",
+    "file": "site/sitegen/text.py",
+    "old": "if ordered and all(len(extra) == 1",
+    "new": "if all(len(extra) == 1",
+    "expect": "walk-not-bullets",
+    "why": "[DSN-07] قائمةٌ نقطيّةٌ تُرسَم خطواتٍ مرقّمة.",
+    "guardFile": "tests/docs/test_render_md.py",
+    "guard": "python tests/docs/test_render_md.py"
+  },
+  {
+    "id": "walk-drops-rest",
+    "file": "site/sitegen/text.py",
+    "old": "all(len(extra) == 1 and extra[0]",
+    "new": "all(extra and extra[0]",
+    "expect": "walk-not-more",
+    "why": "[DSN-07] ما بعد الصورة في الخطوة يسقط صامتًا.",
+    "guardFile": "tests/docs/test_render_md.py",
+    "guard": "python tests/docs/test_render_md.py"
+  },
+  {
+    "id": "walk-start-lost",
+    "file": "site/sitegen/text.py",
+    "old": "role=\"list\"%s>%s</ol>' % (attr, \"\".join(\n                    \"<li><p>",
+    "new": "role=\"list\"%s>%s</ol>' % (\"\", \"\".join(\n                    \"<li><p>",
+    "expect": "\"walk\"",
+    "why": "[DSN-07] قائمةٌ تبدأ من 3 تُرسَم من 1.",
+    "guardFile": "tests/docs/test_render_md.py",
+    "guard": "python tests/docs/test_render_md.py"
+  },
+  {
+    "id": "webp-short-read",
+    "file": "site/sitegen/text.py",
+    "old": "if len(head) == 30 and head[8:16] == b\"WEBPVP8X\"",
+    "new": "if head[8:16] == b\"WEBPVP8X\"",
+    "expect": "pair-truncated",
+    "why": "[DSN-07] ملفٌّ مبتورٌ يُقرأ مقاسُه رقمًا خاطئًا.",
     "guardFile": "tests/docs/test_render_md.py",
     "guard": "python tests/docs/test_render_md.py"
   }

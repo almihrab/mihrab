@@ -45,6 +45,7 @@ python -m http.server -d site/public      # معاينةٌ على http://localho
 | `data/keybindings.json` | مصدرُ صفحة الاختصارات |
 | `data/releases.json` | المانيفستُ المخبوز، احتياطُ صفحة التنزيل |
 | `data/media.lock.json` | قفلُ فيديو التوثيق: اسمُ كلِّ ملفٍّ في إصدار `docs-media` وبصمتُه وحجمُه وأبعادُه ومدّتُه وهل فيه صوت |
+| `data/shots.json` | نواحي اللقطات المرقّمة ومواضعُها |
 | `assets/mihrab-docs.css` | الرموزُ والأساسُ وصفحاتُ التوثيق |
 | `assets/mihrab-home.css` | الصفحةُ الأولى، مفصولةٌ كي لا يمسّ تعديلٌ تسويقيّ التوثيقَ |
 | `assets/docs.js` | السمة، والقائمة، والبحث، وصفحةُ الاختصارات |
@@ -52,7 +53,8 @@ python -m http.server -d site/public      # معاينةٌ على http://localho
 | `assets/icon.svg` | أيقونةُ الموقع |
 | `assets/fonts/` | الخطوطُ المورَّدة ورخصتُها ([README](assets/fonts/README.md)) |
 | `assets/home.js` | نافذةُ المحرّر في الصفحة الأولى: اتّجاهُها وملفّاها |
-| `assets/shots/` | لقطاتُ الصفحة الأولى بالسمتين (‏`<الاسم>-dark.webp` و`<الاسم>-light.webp`)، بأسمائها في `data/site.json` |
+| `assets/media.js` | صورُ التوثيق: تكبيرُها، ونواحيها المرقّمة. في الصفحات التي فيها صورةٌ وحدَها |
+| `assets/shots/` | لقطاتُ محرابٍ بالسمتين (‏`<الاسم>-dark.webp` و`<الاسم>-light.webp`): للصفحة الأولى بأسمائها في `data/site.json`، وللتوثيق بصيغتها في [كتابة المحتوى](dev/authoring.md) |
 | `assets/media/` | صورُ المتن، PNG تُدرَج بـ`![وصف](اسم.png)` ([كتابة المحتوى](dev/authoring.md)) |
 | `assets/video/` | غلافُ كلِّ فيديو (`اسم.png`) وترجمتُه النصّيّة (`اسم.vtt`)، ومنها نصُّ الفيديو تحته؛ والفيديو يُدرَج بـ`![وصف](اسم.mp4)` |
 | `videos/` | سيناريو كلِّ فيديو مولَّد (`اسم.json`): جملُه وأفعالُه في الصفحة. منه يولّد `python build/make_docs_video.py اسم` الفيديو وصوتَه وترجمتَه وغلافَه |

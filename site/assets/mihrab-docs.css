@@ -249,6 +249,63 @@ li > pre { margin: var(--s2) 0; }
 figure { margin: var(--s5) 0; }
 figure img, figure video { display: block; max-width: 100%; height: auto; border: 1px solid var(--border); border-radius: 8px; }
 li > figure { margin: var(--s3) 0; }
+/* لقطةٌ بالسمتين [DSN-07]: تظهر منها ما يوافق سمةَ الصفحة، كأيقونتَي زرّ السمة. و`:root` قبلها لتغلب `.show img` في mihrab-home.css. */
+:root .only-l { display: none; }
+:root[data-theme="light"] .only-l { display: block; }
+:root[data-theme="light"] .only-d { display: none; }
+@media (prefers-color-scheme: light) {
+	:root:not([data-theme="dark"]) .only-l { display: block; }
+	:root:not([data-theme="dark"]) .only-d { display: none; }
+}
+/* الصورةُ وشرحُها وزرُّ تكبيرها (سلوكُه في `media.js`) وقائمةُ أرقامها، بهذا الترتيب للعين. وكلُّ قاعدةٍ هنا محصورةٌ في
+   `.pic` أو `.view`: الورقةُ في كلّ الصفحات، و`.n` وحدَها أخرجت أرقامَ الكود من نافذة الصفحة الأولى. */
+.pic { display: flex; flex-direction: column; align-items: flex-start; }
+.pic > .zoom { order: 1; }
+.pic > .parts { order: 2; }
+.pic > .shot { position: relative; max-width: 100%; scroll-margin-top: calc(var(--header-h) + var(--s3)); }
+.pic > .can { cursor: zoom-in; }
+.pic img { border-radius: 14px; }
+.zoom {
+	display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 2px 0; border: 0;
+	background: none; color: var(--accent); font-family: inherit; font-size: 15px; cursor: pointer;
+}
+.zoom[hidden] { display: none; }
+.zoom:hover { text-decoration: underline; text-underline-offset: 5px; }
+.zoom svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.view { width: 100vw; height: 100dvh; max-width: none; max-height: none; padding: 0; border: 0; background: none; color: #E3ECEA; }
+.view[open] { display: flex; flex-direction: column; }
+.view::backdrop { background: #061416; }
+.view .pan { flex: 1; display: flex; min-height: 0; padding: var(--s4); overflow: auto; overscroll-behavior: contain; }
+.view .sheet { position: relative; flex: none; margin: auto; }
+.view img { display: block; border-radius: 12px; }
+.view .foot { display: flex; justify-content: center; align-items: center; gap: 18px; padding: 10px var(--s4) var(--s4); font-size: 15px; }
+.view .shut { min-height: 44px; padding: 4px 28px; border: 0; border-radius: 12px; background: #E3BE68; color: #1C1605; font-family: inherit; font-weight: 600; cursor: pointer; }
+.view :focus-visible { outline-color: #FFF; }
+.view .pan:focus-visible { outline-offset: -4px; }
+/* الصورةُ المرقّمة: الألوانُ ثابتةٌ في السمتين، فهي فوق لقطةٍ لا فوق الصفحة. */
+.pic .clip { position: absolute; inset: 0; overflow: hidden; border-radius: 14px; pointer-events: none; }
+.pic .box { position: absolute; border: 3px solid #E3BE68; border-radius: 12px; opacity: 0; box-shadow: 0 0 0 2000px #06141699; transition: opacity .15s; }
+.pic .box.on { opacity: 1; }
+.pic .n, .view .n, .pic .part i {
+	display: grid; place-items: center; padding-top: 2px; border-radius: 17px 17px 6px 6px;
+	background: #E3BE68; color: #1C1605; font-weight: 600; font-style: normal; line-height: 1;
+}
+.pic .n, .view .n { position: absolute; translate: -50% -50%; width: 34px; height: 39px; border: 2px solid #0B1D1E; font-size: 17px; }
+.pic .n { cursor: pointer; }
+.pic .parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: var(--s1) var(--s4); width: 100%; margin: var(--s1) 0 0; padding: 0; list-style: none; }
+.pic .parts li { margin: 0; }
+.pic .part { display: flex; gap: var(--s3); width: 100%; height: 100%; padding: 10px var(--s3); border: 0; border-radius: 12px; background: none; color: var(--text-dim); font-family: inherit; font-size: 16px; line-height: 1.75; text-align: start; }
+.pic button.part { cursor: pointer; }
+.pic button.part:is(:hover, :focus-visible, [aria-pressed="true"]) { background: var(--shell); color: var(--text); }
+.pic .part i { flex: none; width: 27px; height: 31px; border-radius: 13px 13px 5px 5px; font-size: 15px; }
+.pic .part b { display: block; color: var(--text); }
+@media (max-width: 560px) { .pic .n { width: 28px; height: 32px; font-size: 15px; border-radius: 14px 14px 5px 5px; } }
+/* خطوةٌ وصورتُها [DSN-07]. والبندُ شبكةٌ لا `list-item`، فلا يزيد المتصفّحُ عدّادَه بنفسه. */
+.walk { margin: var(--s5) 0; padding: 0; list-style: none; }
+.walk li { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 14px var(--s6); align-items: center; margin: 0; padding-block: var(--s5); border-top: 1px solid var(--border); counter-increment: list-item; }
+.walk :is(p, figure) { margin: 0; }
+.walk p::before { content: counter(list-item) ". "; color: var(--gold); font-weight: 600; }
+@media (max-width: 700px) { .walk li { grid-template-columns: minmax(0, 1fr); } }
 /* الفيديو: الوصفُ تحته ظاهرًا (لا خفيًّا كوصف الصورة) ومعه المدّة، فيعرف القارئُ ما يشغّل وكم يطول. */
 figure.video video { background: #000; }
 figcaption { margin-top: var(--s2); color: var(--text-dim); font-size: 14px; line-height: 1.6; }
@@ -554,6 +611,7 @@ th { color: var(--text-dim); font-size: 13px; font-weight: 600; }
 	   زرُّ السمة على الأعراض ‎561–900‎ حيث يبقى ظاهرًا لأصابع الأجهزة اللوحيّة.
 	   والترويسةُ لا تعلو: العلامةُ ‎44‎ سلفًا فيبقى الارتفاعُ ‎72‎. */
 	.site-header .icon-btn { min-width: 44px; min-height: 44px; }
+	.zoom { min-height: 44px; }
 	/* ⚠️ وحقولُ النصّ ‎16px‎ لا ‎15‎ على اللمس: سفاري iOS يكبّر الصفحةَ كلَّها عند
 	   تبئير حقلٍ خطُّه دون ‎16‎ ولا يعيدها — وحقلُ الترشيح أوّلُ ما يُلمَس في أهمّ
 	   صفحة. سلوكٌ معروفٌ من سفاري iOS ولا يفعله Chromium — ولم يُقَس هنا (لا
@@ -775,7 +833,7 @@ input:not(:placeholder-shown) ~ .search-key,
    ════════════════════════════════════════════════════════════════════════ */
 @media print {
 	.site-header, .site-nav, .site-toc, .toc-m, .pager, .kbd-toolbar, .nav-scrim,
-	.copy-btn, .capture-box, .src-note, .search-key, .home-search { display: none !important; }
+	.copy-btn, .zoom, .pic .clip, .capture-box, .src-note, .search-key, .home-search { display: none !important; }
 	/* ⚠️ الرموزُ تُقلَب للورق، لا `body` وحدَه. كان الجسمُ يصير أبيضَ وأسودَ
 	   والرموزُ تبقى على قيم السمة الداكنة — فكلُّ ما لوّنَّاه بـ`--text-dim`
 	   (‏وأوّلُه **بصمةُ SHA** نفسُها، وهي علّةُ طباعة هذه الصفحة) يُطبَع

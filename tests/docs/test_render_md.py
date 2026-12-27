@@ -29,8 +29,22 @@ for _s in (sys.stdout, sys.stderr):
 
 REJ = SystemExit   # «يُرفَض»: المولِّدُ يوقف البناءَ برسالة
 DOCS_BASE = ".."   # أصلُ الموقع من صفحةٍ في التوثيق (‏`/<slug>/`) كما يمرّره build.py، إلّا في حالة «لا أصل»
-FIG = ('<figure><img src="../assets/media/steps-with-code.png" alt="%s" width="737" height="447" '
-       'loading="lazy" decoding="async"></figure>')
+
+
+def FIG(alt, imgs=None, start="", more="", cls="", cap=""):
+    """شكلُ صورةٍ كما يرسمه المولِّد: الصورةُ (أو لقطتاها) وزرُّ تكبيرها، ثمّ قائمةُ أرقامها، ثمّ شرحُها [DSN-07]."""
+    imgs = imgs or _IMG("media/steps-with-code.png", alt, 737, 447)
+    return ('<figure class="pic%s"%s><div class="shot">%s</div><button class="zoom" type="button" aria-label="كبِّر الصورة: %s" hidden>'
+            '%s كبِّر الصورة</button>%s%s</figure>' % (cls, start, imgs, alt, text._PLUS, more, "<figcaption>%s</figcaption>" % cap if cap else ""))
+
+
+def _IMG(src, alt, w, h, cls=""):
+    return '<img%s src="../assets/%s" alt="%s" width="%d" height="%d" loading="lazy" decoding="async">' % (cls, src, alt, w, h)
+
+
+def PAIR(alt, stem="p", w=10, h=20):
+    return "".join(_IMG("shots/%s-%s.webp" % (stem, t), alt, w, h, ' class="only-%s"' % t[0]) for t in ("dark", "light"))
+
 
 # (المدخل، المتوقَّع بالبايت أو REJ، الوسم) — الوسمُ في سطر الفشل لتُقرأ المُصاباتُ عليه.
 CASES = [
@@ -70,10 +84,10 @@ CASES = [
     ("3. a\n4. b", '<ol start="3"><li>a</li><li>b</li></ol>', "ol-start"),
     ("1. a\n   ## h", REJ, "heading-in-item"),
     # ── الصور: سطرٌ كاملٌ، ووصفٌ شرط، وأبعادُ الملفّ ──
-    ("![خطوات](steps-with-code.png)", FIG % "خطوات", "img-block"),
-    ('![a "<b>" &](steps-with-code.png)', FIG % "a &quot;&lt;b&gt;&quot; &amp;", "img-alt-escaped"),
-    ("a\n![x](steps-with-code.png)", "<p>a</p>\n" + FIG % "x", "img-ends-para"),
-    ("1. a\n   ![x](steps-with-code.png)\n2. b", "<ol><li>a" + FIG % "x" + "</li><li>b</li></ol>", "img-in-item"),
+    ("![خطوات](steps-with-code.png)", FIG("خطوات"), "img-block"),
+    ('![a "<b>" &](steps-with-code.png)', FIG("a &quot;&lt;b&gt;&quot; &amp;"), "img-alt-escaped"),
+    ("a\n![x](steps-with-code.png)", "<p>a</p>\n" + FIG("x"), "img-ends-para"),
+    ("1. a\n   ![x](steps-with-code.png)\n2. b", "<ol><li>a" + FIG("x") + "</li><li>b</li></ol>", "img-in-item"),
     ("`![x](y.png)`", "<p><code>![x](y.png)</code></p>", "img-in-code"),
     ("![](steps-with-code.png)", REJ, "img-no-alt"),
     ("![ ](steps-with-code.png)", REJ, "img-blank-alt"),
@@ -83,7 +97,14 @@ CASES = [
     ("> ![x](steps-with-code.png)", REJ, "img-in-quote"),
     ("- ![x](steps-with-code.png)", REJ, "img-item-text"),
     ("![x](steps-with-code.png) b", REJ, "img-trailing-text"),
-    ('![x](steps-with-code.png "t")', REJ, "img-title"),
+    ('![x](steps-with-code.png "شرح **مهمّ**")', FIG("x", cap="شرح <b>مهمّ</b>"), "img-caption"),
+    ('![x](steps-with-code.png "")', REJ, "img-caption-empty"),
+    ('![x](steps-with-code.png "شرح" ب)', REJ, "img-caption-tail"),
+    # خطواتٌ لكلٍّ منها صورتُها وحدَها تُرسَم متجاورة، وتبدأ من رقمها؛ وغيرُها قائمةٌ كما كانت.
+    ("3. a\n   ![x](steps-with-code.png)\n4. b\n\n   ![y](steps-with-code.png)",
+     '<ol class="walk" role="list" start="3"><li><p>a</p>' + FIG("x") + "</li><li><p>b</p>" + FIG("y") + "</li></ol>", "walk"),
+    ("- a\n  ![x](steps-with-code.png)", "<ul><li>a" + FIG("x") + "</li></ul>", "walk-not-bullets"),
+    ("1. a\n   ![x](steps-with-code.png)\n\n   c", "<ol><li>a" + FIG("x") + "\n<p>c</p></li></ol>", "walk-not-more"),
     ("![x](absent.png)", REJ, "img-missing"),
     # ملفٌّ موجودٌ بحالة أحرفٍ أخرى: على ويندوز لا يرفضه إلّا شرطُ الاسم (‏`isfile` لا يفرّق بين الأحرف)،
     # ويُكسر على مضيف لينكس.
@@ -106,9 +127,78 @@ FIXTURES = [
     ("noihdr.png", _HEAD[:12] + b"tEXt" + _HEAD[16:], REJ, "img-no-ihdr"),
     ("big.png", _HEAD.ljust(text.MEDIA_MAX + 1, b"\x00"), REJ, "img-too-big"),
     ("edge.png", _HEAD.ljust(text.MEDIA_MAX, b"\x00"),
-     '<figure><img src="../assets/media/edge.png" alt="x" width="10" height="20" loading="lazy" decoding="async"></figure>',
+     FIG("x", _IMG("media/edge.png", "x", 10, 20)),
      "img-at-cap"),
 ]
+
+
+# اللقطةُ بالسمتين [DSN-07]: ملفّاها وبياناتُها في مجلّدٍ مؤقّتٍ يُشار إليه بـ`SHOTS_DIR`/`SHOTS_DATA` أثناءها.
+# ‏(تعديلٌ على الملفّات، مدخلُ `p` في البيانات، المدخل، المتوقَّع، الوسم) — `None` يحذف الملفّ.
+def _webp(w, h, kind=b"X"):
+    size = (b"\x10\x00\x00\x00" + (w - 1).to_bytes(3, "little") + (h - 1).to_bytes(3, "little") if kind == b"X"
+            else b"\x00\x00\x00\x9d\x01\x2a" + (w | 0x4000).to_bytes(2, "little") + (h | 0x8000).to_bytes(2, "little"))
+    return b"RIFF\x00\x00\x00\x00WEBPVP8" + kind + b"\x00\x00\x00\x00" + size
+
+
+_BOX = {"box": [10, 20, 30, 40]}
+_P = "![x](p-{dark,light}.webp)"
+
+
+def MAP(rows, at=("25%", "40%"), after=""):
+    marks = ('<span class="clip" aria-hidden="true"><span class="box" style="left:10%;top:20%;width:30%;height:40%"></span></span>'
+             '<span class="n" aria-hidden="true" style="left:{};top:{}">1</span>'.format(*at))
+    return FIG("x", PAIR("x") + marks, cls=" map", more='<ol class="parts" role="list">%s</ol>' % "".join(
+        '<li><div class="part"><i>%d</i><span>%s</span></div></li>' % (n, t) for n, t in enumerate(rows, 1))) + after
+
+
+SHOT_CASES = [
+    ({}, None, _P, FIG("x", PAIR("x")), "pair"),
+    ({"p-dark.webp": _webp(20, 41, b" "), "p-light.webp": _webp(20, 41, b" ")}, None, _P, FIG("x", PAIR("x", h=21)), "pair-vp8"),
+    ({"p-light.webp": None}, None, _P, REJ, "pair-one-theme"),
+    ({"p-light.webp": _webp(20, 42)}, None, _P, REJ, "pair-two-sizes"),
+    ({"p-dark.webp": _webp(21, 40), "p-light.webp": _webp(21, 40)}, None, _P, REJ, "pair-odd-width"),
+    ({"p-dark.webp": _webp(20, 40, b"L")}, None, _P, REJ, "pair-lossless"),
+    ({"p-dark.webp": _webp(20, 40)[:29], "p-light.webp": _webp(20, 40)[:29]}, None, _P, REJ, "pair-truncated"),
+    ({"p-dark.webp": _webp(20, 40).ljust(text.MEDIA_MAX, b"\x00")}, None, _P, FIG("x", PAIR("x")), "pair-at-cap"),
+    ({"p-dark.webp": _webp(20, 40).ljust(text.MEDIA_MAX + 1, b"\x00")}, None, _P, REJ, "pair-too-big"),
+    ({}, None, "![x](p-dark.webp)", REJ, "pair-single-file"),
+    ({}, None, "![x](../shots/p-{dark,light}.webp)", REJ, "pair-path"),
+    ({}, {"start": "left"}, _P, FIG("x", PAIR("x"), start=' data-start="left"'), "shot-start"),
+    ({}, {"start": "right"}, _P, REJ, "shot-start-other"),
+    ({}, {"mark": []}, _P, REJ, "shot-unknown-key"),
+    ({}, [_BOX], _P + "\n\n1. أ", REJ, "shot-entry-list"),
+    ({}, {"marks": None}, _P + "\n\n1. أ", REJ, "shot-marks-null"),
+    ({}, {"marks": [""]}, _P + "\n\n1. أ", REJ, "shot-mark-text"),
+    # المرقّمة: القائمةُ تحتها تُرسَم معها، وما بعدها كما هو.
+    ({}, {"marks": [_BOX]}, _P + "\n\n1. **أ** ب\n\nج", MAP(["<b>أ</b> ب"], after="\n<p>ج</p>"), "map"),
+    ({}, {"marks": [dict(_BOX, at=[1.5, 2])]}, _P + "\n1. أ", MAP(["أ"], at=("1.5%", "2%")), "map-at"),
+    ({}, {"marks": [_BOX]}, _P, REJ, "map-no-list"),
+    ({}, {"marks": [_BOX]}, _P + "\n\nج", REJ, "map-text-after"),
+    ({}, {"marks": [_BOX]}, _P + "\n\n1. أ\n2. ب", REJ, "map-list-longer"),
+    ({}, {"marks": [_BOX, _BOX]}, _P + "\n\n1. أ", REJ, "map-list-shorter"),
+    ({}, {"marks": [_BOX]}, _P + "\n\n2. أ", REJ, "map-list-from-two"),
+    ({}, {"marks": [_BOX]}, _P + "\n\n1. أ\n   تتمّة", REJ, "map-item-two-lines"),
+    ({}, {"marks": [_BOX]}, _P + "\n\n1. [أ](../b/)", REJ, "map-item-link"),
+    ({}, {"marks": [_BOX]}, _P + "\n\n1.", REJ, "map-item-empty"),
+    ({}, {"marks": [{"box": [10, 20, 30]}]}, _P + "\n\n1. أ", REJ, "map-box-short"),
+    ({}, {"marks": [{"box": [80, 20, 30, 40]}]}, _P + "\n\n1. أ", REJ, "map-box-past-side"),
+    ({}, {"marks": [{"box": [10, 70, 30, 40]}]}, _P + "\n\n1. أ", REJ, "map-box-past-bottom"),
+    ({}, {"marks": [dict(_BOX, at=[1, 101])]}, _P + "\n\n1. أ", REJ, "map-at-outside"),
+    ({}, {"marks": [{}]}, _P + "\n\n1. أ", REJ, "map-no-box"),
+]
+
+
+def _shot_case(d, files, data, src, want, tag, fails):
+    for name, raw in {**{"p-%s.webp" % t: _webp(20, 40) for t in ("dark", "light")}, **files}.items():
+        p = os.path.join(d, name)
+        if os.path.exists(p):
+            os.remove(p)
+        if raw is not None:
+            with open(p, "wb") as f:
+                f.write(raw)
+    with open(text.SHOTS_DATA, "w", encoding="utf-8") as f:
+        json.dump({} if data is None else {"p": data}, f)
+    _check(src, want, tag, fails)
 
 
 # الفيديو: قفلٌ وغلافٌ وترجمةٌ في مجلّدٍ مؤقّتٍ يُشار إليه بـ`VIDEO_LOCK`/`VIDEO_DIR` أثناءها.
@@ -331,6 +421,16 @@ def main():
                 _check("![x](%s)" % name, want, tag, fails)
         finally:
             text.MEDIA_DIR = real
+    real = text.SHOTS_DIR, text.SHOTS_DATA
+    with tempfile.TemporaryDirectory() as d:
+        text.SHOTS_DIR, text.SHOTS_DATA = d, os.path.join(d, "shots.json")
+        try:
+            for case in SHOT_CASES:
+                _shot_case(d, *case, fails)
+        finally:
+            text.SHOTS_DIR, text.SHOTS_DATA = real
+    # ولا شرحَ ثانيًا تحت الفيديو: وصفُه ظاهر. والفيديو من القفل الحقيقيّ، فلا يرفضه غيابُه.
+    _check('![x](docs-search.mp4 "شرح")', REJ, "vid-caption", fails)
     real = text.VIDEO_DIR, text.VIDEO_LOCK
     with tempfile.TemporaryDirectory() as d:
         text.VIDEO_DIR, text.VIDEO_LOCK = d, os.path.join(d, "media.lock.json")
@@ -357,7 +457,7 @@ def main():
         msg = str(e)
     if not (msg and msg.startswith("page.md: ") and msg.endswith("`a` ![ b") and "\x00" not in msg):
         fails.append("[MD-01/img-inline-msg] رسالةُ الرفض لا تسمّي الملفَّ أو لا تقتبس النصَّ كما كُتب: %r" % msg)
-    total = len(CASES) + len(FIXTURES) + len(VIDEO_CASES) + len(LOCK_CASES) + 3
+    total = len(CASES) + len(FIXTURES) + len(SHOT_CASES) + len(VIDEO_CASES) + len(LOCK_CASES) + 4
     if fails:
         print("❌ %d حالةً خاطئة من %d:" % (len(fails), total))
         for f in fails:

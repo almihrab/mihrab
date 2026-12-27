@@ -186,14 +186,6 @@ body:has(.home) .site-header { background: linear-gradient(var(--shell) 12px, tr
 .show.r .t { order: 2; }
 .show p, .ext p { max-width: 36em; color: var(--text-dim); }
 .show img { display: block; max-width: 100%; height: auto; border: 1px solid var(--border); border-radius: 18px; }
-/* لقطةٌ لكلّ سمة، كأيقونتَي زرّ السمة في mihrab-docs.css. */
-.show .only-l { display: none; }
-:root[data-theme="light"] .show .only-l { display: block; }
-:root[data-theme="light"] .show .only-d { display: none; }
-@media (prefers-color-scheme: light) {
-	:root:not([data-theme="dark"]) .show .only-l { display: block; }
-	:root:not([data-theme="dark"]) .show .only-d { display: none; }
-}
 .ext { display: grid; grid-template-columns: 5fr 7fr; gap: var(--s3) var(--s8); margin-top: 68px; padding-top: 34px; border-top: 1px solid var(--border); }
 
 .cmp { margin-top: var(--s6); table-layout: fixed; font-size: 17px; }

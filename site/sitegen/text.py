@@ -85,11 +85,15 @@ def _indent(line):
 
 # ── الصور: سطرٌ كاملٌ `![وصف](اسم.png)`، والملفُّ في `site/assets/media/` ──
 # سطرًا لا داخل جملة: الصورةُ كتلةٌ في المتن لا كلمة. والوصفُ شرطٌ (قارئُ الشاشة يقرؤه بدلَ الصورة)،
-# والأبعادُ من الملفّ نفسِه في `width`/`height` فلا تقفز الصفحةُ حين تصل الصورة. وPNG وحدَه الآن.
+# والأبعادُ من الملفّ نفسِه في `width`/`height` فلا تقفز الصفحةُ حين تصل الصورة.
+# ولقطةُ محرابٍ زوجٌ بالسمتين (‏`اسم-{dark,light}.webp` من `site/assets/shots/`)، والملفُّ ضعفُ عرضها على
+# الصفحة لتكون حادّةً على الشاشات الشبكيّة. ولها في `site/data/shots.json` ما لا يقوله الملفّ: أرقامُها
+# ومواضعُها، والجهةُ التي تُفتح منها مكبَّرة [DSN-07].
 MEDIA_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "media")
 MEDIA_MAX = 400 * 1024   # حدُّ الصورة الواحدة بالبايت: لقطةُ شاشةٍ مضغوطةٌ دونه بكثير
-_IMG = re.compile(r"^!\[([^\]]*)\]\(([^)\s]*)\)$")
+_IMG = re.compile(r'^!\[([^\]]*)\]\(([^)\s]*)(?:\s+"([^"]+)")?\)$')
 _IMG_NAME = re.compile(r"^[a-z0-9][a-z0-9-]*\.png$")
+_PAIR_NAME = re.compile(r"^([a-z0-9][a-z0-9-]*)-\{dark,light\}\.webp$")
 
 
 def png_size(path):
@@ -99,6 +103,17 @@ def png_size(path):
     if len(head) < 24 or head[:8] != b"\x89PNG\r\n\x1a\n" or head[12:16] != b"IHDR":
         return None
     return int.from_bytes(head[16:20], "big"), int.from_bytes(head[20:24], "big")
+
+
+def webp_size(path):
+    """(العرض، الارتفاع) من ترويسة WebP (‏VP8 أو VP8X)، أو None إن لم يكن الملفُّ كذلك."""
+    with open(path, "rb") as f:
+        head = f.read(30)
+    if len(head) == 30 and head[8:16] == b"WEBPVP8X":  # بشفافيّة
+        return int.from_bytes(head[24:27], "little") + 1, int.from_bytes(head[27:30], "little") + 1
+    if len(head) == 30 and head[8:16] == b"WEBPVP8 ":
+        return int.from_bytes(head[26:28], "little") & 0x3FFF, int.from_bytes(head[28:30], "little") & 0x3FFF
+    return None
 
 
 # ── الفيديو: سطرٌ كاملٌ `![وصف](اسم.mp4)`، والفيديو نفسُه ليس في المستودع ──
@@ -111,6 +126,8 @@ _SITE_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 VIDEO_DIR = os.path.join(_SITE_ROOT, "assets", "video")
 VIDEO_LOCK = os.path.join(_SITE_ROOT, "data", "media.lock.json")
 VIDEO_MAX = 20 * 1024 * 1024   # حدُّ الفيديو الواحد بالبايت: المضيفُ يرفض ما فوق ‎25‎ ميغابايت للملفّ
+SHOTS_DIR = os.path.join(_SITE_ROOT, "assets", "shots")
+SHOTS_DATA = os.path.join(_SITE_ROOT, "data", "shots.json")
 _VID_NAME = re.compile(r"^[a-z0-9][a-z0-9-]*\.mp4$")
 _SHA = re.compile(r"^[0-9a-f]{64}$")
 _TAG = re.compile(r"^[a-z0-9][a-z0-9.-]*$")   # وسمُ الإصدار يُلصَق في رابط الجلب: لا شرطةَ مائلةً ولا `..`
@@ -246,32 +263,125 @@ def _video(alt, name, path_hint, base):
                html.escape(alt), secs, secs // 60, secs % 60, "" if e["audio"] else "، بلا صوت", transcript))
 
 
-def _figure(line, path_hint, base):
+def _img(src, alt, size, cls=""):
+    return ('<img%s src="%s" alt="%s" width="%d" height="%d" loading="lazy" decoding="async">'
+            % (cls, src, html.escape(alt), size[0], size[1]))
+
+
+def _pair(alt, stem, path_hint, base):
+    """لقطةُ محرابٍ بالسمتين: صورتان، والأنماطُ تُظهر منهما ما يوافق سمةَ الصفحة، و`lazy` تمنع تنزيلَ الأخرى."""
+    out, sizes = "", []
+    for theme, cls in (("dark", "only-d"), ("light", "only-l")):
+        name = "%s-%s.webp" % (stem, theme)
+        path = os.path.join(SHOTS_DIR, name)
+        if not os.path.isfile(path):
+            raise SystemExit("%s: اللقطةُ بالسمتين، وغاب منها site/assets/shots/%s" % (path_hint, name))
+        if os.path.getsize(path) > MEDIA_MAX:
+            raise SystemExit("%s: اللقطةُ %s أكبرُ من %d كيلوبايت" % (path_hint, name, MEDIA_MAX // 1024))
+        size = webp_size(path)
+        if not size:
+            raise SystemExit("%s: ‏site/assets/shots/%s ليست WebP بفقد (lossy)؛ احفظها بغير خيار lossless" % (path_hint, name))
+        if size[0] % 2:
+            raise SystemExit("%s: عرضُ site/assets/shots/%s ‎%d‎ وهو فرديّ، والملفُّ ضعفُ ما يُعرَض" % (path_hint, name, size[0]))
+        sizes.append(size)
+        out += _img("%s/assets/shots/%s" % (base, name), alt, (size[0] // 2, (size[1] + 1) // 2), ' class="%s"' % cls)
+    if sizes[0] != sizes[1]:
+        raise SystemExit("%s: لقطتا %s بمقاسين: ‎%dx%d‎ داكنةً و‎%dx%d‎ فاتحة" % ((path_hint, stem) + sizes[0] + sizes[1]))
+    return out
+
+
+def _shot_data(stem, path_hint):
+    """مدخلُ اللقطة في `site/data/shots.json` بعد التحقّق منه، أو قاموسٌ فارغ."""
+    with open(SHOTS_DATA, encoding="utf-8") as f:
+        d = json.load(f).get(stem, {})
+
+    def pct(v, count):
+        return (isinstance(v, list) and len(v) == count
+                and all(isinstance(x, (int, float)) and 0 <= x <= 100 for x in v))
+    ok = (isinstance(d, dict) and isinstance(d.get("marks", []), list) and all(isinstance(k, dict) for k in d.get("marks", []))
+          and set(d) <= {"start", "marks"} and d.get("start", "left") == "left"
+          and all(set(k) <= {"box", "at"} and pct(k.get("box"), 4) and pct(k.get("at", [0, 0]), 2)
+                  and k["box"][0] + k["box"][2] <= 100 and k["box"][1] + k["box"][3] <= 100 for k in d.get("marks", [])))
+    if not ok:
+        raise SystemExit("%s: مدخلُ «%s» في site/data/shots.json غيرُ صالح: `start` قيمتُه `left`، و`marks` لكلٍّ منها "
+                         "`box` ‏[يسار، أعلى، عرض، ارتفاع] و`at` ‏[يسار، أعلى] نِسبًا مئويّةً داخل الصورة" % (path_hint, stem))
+    return d
+
+
+# عدسةٌ فيها علامةُ زائد، لزرّ التكبير.
+_PLUS = ('<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6"/>'
+         '<path d="m13 13 5 5M8.5 6v5M6 8.5h5"/></svg>')
+
+
+def _parts(lines, i, count, path_hint):
+    """(بنودُ القائمة تحت لقطةٍ مرقّمة، السطرُ بعدها): بندٌ في سطرٍ لكلّ رقم، يليها سطرٌ فارغ."""
+    while i < len(lines) and not lines[i].strip():
+        i += 1
+    rows = []
+    while i < len(lines) and lines[i].strip():
+        rows.append(lines[i].strip())
+        i += 1
+    want = ["%d." % k for k in range(1, count + 1)]
+    if [r.split(" ", 1)[0] for r in rows] != want or any(" " not in r or _LINK.search(r) for r in rows):
+        raise SystemExit("%s: تحت اللقطة المرقّمة قائمةٌ من 1 إلى %d، كلُّ بندٍ في سطرٍ وبلا روابط، يليها سطرٌ فارغ"
+                         % (path_hint, count))
+    return [inline(r.split(" ", 1)[1]) for r in rows], i
+
+
+def _figure(lines, i, path_hint, base):
+    """(وسمُ الشكل، السطرُ بعده). واللقطةُ المرقّمة تأخذ قائمتَها معها."""
+    line = lines[i].strip()
     m = _IMG.match(line)
     if not m:
-        raise SystemExit("%s: الصورةُ سطرٌ كاملٌ بصيغة `![وصف](اسم.png)` لا غير: %s" % (path_hint, line))
-    alt, name = m.group(1).strip(), m.group(2)
+        raise SystemExit('%s: الصورةُ سطرٌ كاملٌ بصيغة `![وصف](اسم.png)` أو `![وصف](اسم.png "شرح")` لا غير: %s' % (path_hint, line))
+    alt, name, caption = m.group(1).strip(), m.group(2), (m.group(3) or "").strip()
     if not alt:
         raise SystemExit("%s: صورةٌ بلا وصف — اكتب ما فيها بين القوسين المربّعين: %s" % (path_hint, line))
-    if not (_IMG_NAME.match(name) or _VID_NAME.match(name)):
-        raise SystemExit("%s: اسمُ الصورة ملفُّ PNG في `site/assets/media/` (أو اسمُ فيديو MP4 من "
+    pair = _PAIR_NAME.match(name)
+    if not (_IMG_NAME.match(name) or _VID_NAME.match(name) or pair):
+        raise SystemExit("%s: اسمُ الصورة ملفُّ PNG في `site/assets/media/` (أو لقطةٌ `اسم-{dark,light}.webp` من "
+                         "`site/assets/shots/`، أو اسمُ فيديو MP4 من "
                          "`site/data/media.lock.json`) بحروفٍ لاتينيّةٍ صغيرةٍ وأرقامٍ وشرطات، بلا مجلّد: %s"
                          % (path_hint, name))
     if base is None:
         raise SystemExit("%s: صورةٌ في نصٍّ لا يعرف موضعَ صفحته: %s" % (path_hint, line))
     if name.endswith(".mp4"):
-        return _video(alt, name, path_hint, base)
-    path = os.path.join(MEDIA_DIR, name)
-    if not os.path.isfile(path):
-        raise SystemExit("%s: الصورةُ غيرُ موجودة: site/assets/media/%s" % (path_hint, name))
-    if os.path.getsize(path) > MEDIA_MAX:
-        raise SystemExit("%s: الصورةُ %s أكبرُ من %d كيلوبايت — اضغطها أو قُصّها"
-                         % (path_hint, name, MEDIA_MAX // 1024))
-    size = png_size(path)
-    if not size:
-        raise SystemExit("%s: ليست PNG: site/assets/media/%s" % (path_hint, name))
-    return ('<figure><img src="%s/assets/media/%s" alt="%s" width="%d" height="%d" '
-            'loading="lazy" decoding="async"></figure>' % (base, name, html.escape(alt), size[0], size[1]))
+        if caption:
+            raise SystemExit("%s: الفيديو يظهر وصفُه تحته، فلا شرحَ ثانيًا بين علامتَي اقتباس: %s" % (path_hint, line))
+        return _video(alt, name, path_hint, base), i + 1
+    data = {}
+    if pair:
+        imgs, data = _pair(alt, pair.group(1), path_hint, base), _shot_data(pair.group(1), path_hint)
+    else:
+        path = os.path.join(MEDIA_DIR, name)
+        if not os.path.isfile(path):
+            raise SystemExit("%s: الصورةُ غيرُ موجودة: site/assets/media/%s" % (path_hint, name))
+        if os.path.getsize(path) > MEDIA_MAX:
+            raise SystemExit("%s: الصورةُ %s أكبرُ من %d كيلوبايت — اضغطها أو قُصّها"
+                             % (path_hint, name, MEDIA_MAX // 1024))
+        size = png_size(path)
+        if not size:
+            raise SystemExit("%s: ليست PNG: site/assets/media/%s" % (path_hint, name))
+        imgs = _img("%s/assets/media/%s" % (base, name), alt, size)
+    i, marks, parts = i + 1, data.get("marks", []), ""
+    if marks:
+        rows, i = _parts(lines, i, len(marks), path_hint)
+        # الإطاراتُ والأرقامُ للعين: من لا يراها يقرأ القائمةَ والوصف. وmedia.js يجعل كلَّ بندٍ زرًّا يضيء ناحيتَه،
+        # فبلا سكربتٍ لا زرَّ لا يعمل. و`role="list"`: سفاري يُسقط دلالةَ قائمةٍ بلا علامات.
+        imgs += '<span class="clip" aria-hidden="true">%s</span>' % "".join(
+            '<span class="box" style="left:%g%%;top:%g%%;width:%g%%;height:%g%%"></span>' % tuple(k["box"]) for k in marks)
+        for n, k in enumerate(marks, 1):
+            x, y, w, h = k["box"]
+            imgs += '<span class="n" aria-hidden="true" style="left:%g%%;top:%g%%">%d</span>' % (
+                tuple(k.get("at", [x + w / 2, y + h / 2])) + (n,))
+        parts = '<ol class="parts" role="list">%s</ol>' % "".join(
+            '<li><div class="part"><i>%d</i><span>%s</span></div></li>' % (n, r) for n, r in enumerate(rows, 1))
+    # ‏`figcaption` آخرُ أبناء الشكل، والأنماطُ ترسمه تحت الصورة قبل الزرّ. والزرُّ مخفيٌّ حتّى يرى media.js أنّ الصورةَ
+    # معروضةٌ أصغرَ من حجمها.
+    return ('<figure class="pic%s"%s><div class="shot">%s</div>'
+            '<button class="zoom" type="button" aria-label="كبِّر الصورة: %s" hidden>%s كبِّر الصورة</button>%s%s</figure>'
+            % (" map" if marks else "", ' data-start="left"' if data.get("start") else "", imgs, html.escape(alt), _PLUS, parts,
+               "<figcaption>%s</figcaption>" % inline(caption) if caption else ""), i)
 
 
 def render_md(src, path_hint, _parts=False, base=None):
@@ -478,14 +588,19 @@ def _render_md(src, path_hint, _parts, base):
                 break
             tag = "ol" if ordered else "ul"
             attr = ' start="%d"' % start if start != 1 else ""
+            # خطواتٌ لكلٍّ منها صورةٌ وحدَها: الخطوةُ بجانب صورتها. والترقيمُ من العدّاد نفسِه (‏`list-item`) فيتبع `start`.
+            if ordered and all(len(extra) == 1 and extra[0].startswith('<figure class="pic"') for _, extra in items):
+                out.append('<ol class="walk" role="list"%s>%s</ol>' % (attr, "".join(
+                    "<li><p>%s</p>%s</li>" % (txt, extra[0]) for txt, extra in items)))
+                continue
             out.append("<%s%s>%s</%s>" % (tag, attr, "".join(
                 "<li>%s%s</li>" % (txt, "\n".join(extra)) for txt, extra in items), tag))
             continue
 
         # صورة: سطرٌ كاملٌ يبدأ بـ`![`
         if stripped.startswith("!["):
-            out.append(_figure(stripped, path_hint, base))
-            i += 1
+            fig, i = _figure(lines, i, path_hint, base)
+            out.append(fig)
             continue
 
         # فقرة
