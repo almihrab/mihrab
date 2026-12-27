@@ -2,7 +2,7 @@
  *  رُقعة نواة محراب — وضعُ الهاتف موصولًا بالمنضدة (الطبقة 3) [PHN-01 · T391].
  *
  *  يستورده ‏workbench.web.main.ts وحدَه (‏build/patch_phone_mode.py): فلا شيفرةَ منه في نسخة سطح المكتب.
- *  وعلى متصفّح الحاسوب لا يسجّل افتراضًا ولا مستمعًا، ومفتاحُ السياق ‏`false`. والقرارُ والافتراضاتُ في ‏mihrabPhone.ts.
+ *  وافتراضاتُ الهاتف تُسجَّل عند استيراد الوحدة لا في المساهمة [T689]. وعلى متصفّح الحاسوب لا يسجّل افتراضًا (القياسُ عند الاستيراد: ليس هاتفًا) ولا مستمعًا، ومفتاحُ السياق ‏`false`. والقرارُ والافتراضاتُ في ‏mihrabPhone.ts.
  *--------------------------------------------------------------------------------------------*/
 
 import { mainWindow } from '../../base/browser/window.js';
@@ -23,6 +23,11 @@ import { BackRank } from './mihrabShell.js';
 
 export const MihrabPhoneContext = new RawContextKey<boolean>(PHONE_CONTEXT, false, true);
 
+// ‏افتراضاتُ الهاتف تُسجَّل عند الاستيراد، قبل أن تُنشأ خدمةُ الإعدادات والتخطيط [T689]. ولو سُجّلت في المساهمة لبلغ تغييرُها
+// التخطيطَ قبل أن تُبنى شبكتُه، فأخفى شريطَ النشاط في شبكةٍ لم توجد («setViewVisible» في السجلّ).
+const phoneDefaultsEntry = new PhoneDefaults(Registry.as<IConfigurationRegistry>(Extensions.Configuration));
+phoneDefaultsEntry.set(isPhone(isMobile, mainWindow.screen));
+
 export class MihrabPhoneMode extends Disposable implements IWorkbenchContribution {
 
 	static readonly ID = 'workbench.contrib.mihrabPhoneMode';
@@ -41,7 +46,7 @@ export class MihrabPhoneMode extends Disposable implements IWorkbenchContributio
 		super();
 		const registry = Registry.as<IConfigurationRegistry>(Extensions.Configuration);
 		this.context = MihrabPhoneContext.bindTo(contextKeyService);
-		this.defaults = new PhoneDefaults(registry);
+		this.defaults = phoneDefaultsEntry;
 		if (!isMobile) {
 			return;
 		}

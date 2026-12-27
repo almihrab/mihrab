@@ -348,5 +348,35 @@
     "new": "return [...reserved].filter(([owner]) => owner !== except).reduce((sum, [, height]) => sum + height, 0);",
     "expect": "مكانُ الشريط",
     "why": "[T363] فراغٌ فوق الصفّ بقدر شريط التنقّل المخفيّ."
+  },
+  {
+    "id": "t689-bar-layout-each",
+    "guardFile": "tests/apply/phone_keys.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
+    "file": "patches/core/mihrabPhoneBar.ts",
+    "old": "} else if (!pending) {",
+    "new": "} else {",
+    "expect": "مكانُ الشريط قبل شبكة المنضدة",
+    "why": "[T689] تخطيطٌ لكلّ حجزٍ قبل الترميم بدل واحد."
+  },
+  {
+    "id": "t689-bar-layout-early",
+    "guardFile": "tests/apply/phone_keys.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
+    "file": "patches/core/mihrabPhoneBar.ts",
+    "old": "if (host.isRestored()) {",
+    "new": "if (true) {",
+    "expect": "مكانُ الشريط قبل شبكة المنضدة",
+    "why": "[T689] التنقّلُ يُخطّط المنضدةَ قبل شبكتها: «Unable to create workbench contribution»."
+  },
+  {
+    "id": "t689-bar-never-layout",
+    "guardFile": "tests/apply/phone_keys.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
+    "file": "patches/core/mihrabPhoneBar.ts",
+    "old": "host.whenRestored.then(() => { pending = false; host.layout(); });",
+    "new": "host.whenRestored.then(() => { pending = false; });",
+    "expect": "مكانُ الشريط قبل شبكة المنضدة",
+    "why": "[T689] حجزٌ بين أوّل تخطيطٍ والترميم لا يُخطَّط له، فيبقى المحرّرُ تحت الشريط حتى تخطيطٍ آخر."
   }
 ]

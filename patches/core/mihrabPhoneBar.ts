@@ -12,9 +12,12 @@ export const PHONE_BAR_VARIABLE = '--mihrab-phone-bar';
 export interface IPhoneBarHost {
 	readonly mainContainer: { readonly style: { setProperty(name: string, value: string): void } };
 	layout(): void;
+	isRestored(): boolean;
+	readonly whenRestored: Promise<void>;
 }
 
 const reserved = new Map<string, number>();
+let pending = false;
 
 /** يحجز ‏`owner` هذا الارتفاعَ من أسفل المنضدة، أو يتركه بصفر. وتُخطَّط المنضدةُ إن تغيّر المحجوز. */
 export function reservePhoneBar(host: IPhoneBarHost, owner: string, height: number): void {
@@ -27,7 +30,14 @@ export function reservePhoneBar(host: IPhoneBarHost, owner: string, height: numb
 	const now = phoneBarHeight();
 	if (now !== before) {
 		host.mainContainer.style.setProperty(PHONE_BAR_VARIABLE, `${now}px`);
-		host.layout();
+		// ‏التنقّلُ وصفُّ المفاتيح يُنشآن قبل شبكة المنضدة [T689]، و‏layout() قبلها يرمي فتفشل المساهمة («Unable to create workbench contribution»).
+		// وأوّلُ تخطيطٍ يقرأ المتغيّرَ بنفسه (قيس: المحرّرُ فوق التنقّل من أوّل رسم)، وحجزٌ بينه وبين الترميم يُخطَّط له بعد الترميم مرّةً واحدة.
+		if (host.isRestored()) {
+			host.layout();
+		} else if (!pending) {
+			pending = true;
+			host.whenRestored.then(() => { pending = false; host.layout(); });
+		}
 	}
 }
 

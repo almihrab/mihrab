@@ -16,8 +16,13 @@ def _phone_mode_wiring():
     src = _read(os.path.join(ROOT, "patches", "core", "mihrabPhoneMode.ts"))
     code = re.sub(r"//.*", "", re.sub(r"/\*.*?\*/", "", src, flags=re.S))
     flat = re.sub(r"\s+", " ", code)
+    # ‏T689: الافتراضاتُ تُسجَّل عند الاستيراد قبل المنضدة؛ ولو سُجّلت في المساهمة لبلغ تغييرُ شريط النشاط تخطيطًا بلا شبكة.
+    head = ("const phoneDefaultsEntry = new PhoneDefaults(Registry.as<IConfigurationRegistry>(Extensions.Configuration)); "
+            "phoneDefaultsEntry.set(isPhone(isMobile, mainWindow.screen)); export class MihrabPhoneMode ")
+    assert head in flat and flat.count("new PhoneDefaults(") == 1 and "this.defaults = phoneDefaultsEntry;" in flat, (
+        "افتراضاتُ الهاتف لا تُسجَّل عند الاستيراد، أو تُنشأ في المساهمة: يرمي التخطيطُ «setViewVisible» قبل شبكته [T689]")
     calls = re.findall(r"isPhone\(([^()]*)\)", flat)
-    assert calls == ["isMobile, mainWindow.screen"] * 2, f"القياسُ ليس من الشاشة في الموضعين: {calls}"
+    assert calls == ["isMobile, mainWindow.screen"] * 3, f"القياسُ ليس من الشاشة في المواضع الثلاثة: {calls}"
     for what, needle in (
         ("لا يتبع التخطيط", "layoutService.onDidLayoutMainContainer(() => this.set(isPhone("),
         ("لا يبقى آخرَ السجلّ بعد تسجيل إضافة", "if (e.defaultsOverrides) { this.defaults.keepLast(); }"),

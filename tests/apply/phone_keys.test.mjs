@@ -152,7 +152,7 @@ test('السحبُ حركة: حرفٌ لكلّ خطوة، والبطيءُ لا 
 });
 
 test('مكانُ الشريط: يُخطَّط حين يتغيّر وحدَه، والأطولُ لا المجموع، ومتغيّرُ CSS معه', () => {
-	const seen = [], host = { mainContainer: { style: { setProperty: (name, value) => seen.push([name, value]) } }, layout: () => seen.push(phoneBarHeight()) };
+	const seen = [], host = { mainContainer: { style: { setProperty: (name, value) => seen.push([name, value]) } }, layout: () => seen.push(phoneBarHeight()), isRestored: () => true, whenRestored: Promise.resolve() };
 	reservePhoneBar(host, 'صفّ', 0);
 	assert.deepEqual([seen, phoneBarHeight()], [[], 0], 'خُطِّطت المنضدةُ ولم يُحجز شيء');
 	reservePhoneBar(host, 'صفّ', KEY_ROW_HEIGHT);
@@ -164,4 +164,22 @@ test('مكانُ الشريط: يُخطَّط حين يتغيّر وحدَه، �
 	assert.equal(phoneBarHeight(), 0, 'بقي مكانٌ لا يشغله أحد');
 	assert.ok(css.includes(`margin-bottom: var(${PHONE_BAR_VARIABLE}, 0px);`), 'الإشعاراتُ تغطّي المفاتيح');
 	assert.match(css, new RegExp(`\\.keys \\{[^}]*height: ${KEY_ROW_HEIGHT - 1}px;[^}]*border-top: 1px `), 'ارتفاعُ الصفّ في الورقة ليس ما يُحجز له');
+});
+
+test('مكانُ الشريط قبل شبكة المنضدة [T689]: يُكتب المتغيّرُ فورًا، والتخطيطُ بعد الترميم مرّةً واحدة', async () => {
+	let restored = false, done;
+	const seen = [], whenRestored = new Promise(resolve => { done = resolve; });
+	const host = { mainContainer: { style: { setProperty: (name, value) => seen.push([name, value]) } }, layout: () => seen.push('layout'), isRestored: () => restored, whenRestored };
+	assert.equal(phoneBarHeight(), 0, 'بقي حجزٌ من اختبارٍ سابق');
+	reservePhoneBar(host, 'تنقّل', 40);
+	reservePhoneBar(host, 'صفّ', 50);
+	assert.deepEqual(seen, [[PHONE_BAR_VARIABLE, '40px'], [PHONE_BAR_VARIABLE, '50px']], 'خُطِّطت المنضدةُ قبل أن تُبنى شبكتُها');
+	restored = true;
+	done();
+	await whenRestored;
+	await Promise.resolve();
+	assert.deepEqual(seen.slice(2), ['layout'], 'لم تُخطَّط بعد الترميم، أو خُطِّطت لكلّ حجز');
+	reservePhoneBar(host, 'صفّ', 0);
+	reservePhoneBar(host, 'تنقّل', 0);
+	assert.deepEqual(seen.slice(3), [[PHONE_BAR_VARIABLE, '40px'], 'layout', [PHONE_BAR_VARIABLE, '0px'], 'layout'], 'بعد الترميم لا يُخطَّط فورًا');
 });

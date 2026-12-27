@@ -136,7 +136,7 @@ test('مكانُ الشريط: 60 من أسفل المنضدة، يتبادله 
 	assert.match(css, /\.mihrab-phone-nav > button \{\s*flex: 1 1 0;\s*min-width: 48px;/, 'الوجهاتُ غيرُ متساوية أو أضيقُ من إصبع');
 	assert.ok(320 / navItems(true).length >= 48, 'خمسُ وجهاتٍ لا تسعها شاشةٌ بعرض 320');
 	assert.match(css, /button\.cmd svg \{\s*width: 26px;\s*height: 33px;/, 'القوسُ بحجم أيقونةٍ عاديّة، لا يعلو على جيرانه');
-	const host = { mainContainer: { style: { setProperty() { } } }, layout() { } };
+	const host = { mainContainer: { style: { setProperty() { } } }, layout() { }, isRestored: () => true, whenRestored: Promise.resolve() };
 	reservePhoneBar(host, 'mihrabPhoneNav', NAV_HEIGHT);
 	assert.equal(phoneBarHeight(), 60);
 	reservePhoneBar(host, 'mihrabKeyRow', 50);

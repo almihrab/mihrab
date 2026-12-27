@@ -188,5 +188,25 @@
     "new": "ranks: { sidebar: BackRank.Panel, panel: BackRank.Sidebar },",
     "expect": "وصلُ زرّ الرجوع في mihrabPhoneMode.ts غيرُ ما يُنتظر",
     "why": "[T400] الرتبتان مقلوبتان: الشريطُ فوق اللوحة خلافَ BackRank."
+  },
+  {
+    "id": "t689-defaults-in-contribution",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneMode_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneMode_ts",
+    "file": "patches/core/mihrabPhoneMode.ts",
+    "old": "this.defaults = phoneDefaultsEntry;",
+    "new": "this.defaults = new PhoneDefaults(registry);",
+    "expect": "افتراضاتُ الهاتف لا تُسجَّل عند الاستيراد",
+    "why": "[T689] الافتراضاتُ تُسجَّل في المساهمة قبل شبكة المنضدة: «setViewVisible» في السجلّ."
+  },
+  {
+    "id": "t689-defaults-not-at-import",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneMode_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneMode_ts",
+    "file": "patches/core/mihrabPhoneMode.ts",
+    "old": "phoneDefaultsEntry.set(isPhone(isMobile, mainWindow.screen));\n",
+    "new": "",
+    "expect": "افتراضاتُ الهاتف لا تُسجَّل عند الاستيراد",
+    "why": "[T689] الهاتفُ يبدأ بشريط النشاط ثمّ تُخفيه المساهمةُ قبل الشبكة، فيرمي التخطيط."
   }
 ]
