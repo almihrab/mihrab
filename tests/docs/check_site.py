@@ -91,6 +91,7 @@ SECTIONS = [
     guides.s56_dsn01_phone_menu,
     guides.s57_dsn01_theme_colours,
     guides.s58_dsn02_docs_layout,
+    guides.s59_dsn04_search,
 ]
 
 

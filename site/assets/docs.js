@@ -231,80 +231,15 @@
 		pre.appendChild(btn);
 	});
 
-	/* ── البحث: فهرسٌ ساكن يُحمَّل عند أوّل استعمال، لا شبكةَ بعده ──
-
-	   ⚠️ **وكلُّ صندوقٍ في الصفحة لا الأوّلُ وحدَه.** كان الربطُ بـ
-	   `getElementById('site-search')`، وصفحةُ `/docs/` تحمل صندوقين: واحدًا في
-	   الترويسة وآخرَ كبيرًا في وسط الصفحة. فكان الحدثُ يُربَط بحقل الترويسة،
-	   و**الحقلُ الأوسطُ الضخم — أبرزُ عنصرٍ تفاعليٍّ في الصفحة — يبتلع الكتابةَ
-	   ولا يردّ شيئًا أبدًا**: لا نتائج، ولا رسالة، ولا مؤشّرَ انتظار. حقلٌ يَعِد
-	   ولا يفي، في الصفحة التي كلُّ غرضها أن تدلّ.
-
-	   والفهرسُ مشتركٌ بين الصندوقين: طلبٌ واحدٌ لا طلبان، وأوّلُ من يُركَّز عليه
-	   يجلبه للجميع. */
-	var boxes = [];
-	Array.prototype.forEach.call(document.querySelectorAll('.search-box'), function (box) {
-		var input = box.querySelector('.search-input') || box.querySelector('input[type="search"]');
-		var results = box.querySelector('.search-results');
-		var status = box.querySelector('.search-status');
-		if (input && results) {
-			boxes.push({ input: input, results: results, status: status });
-		}
-	});
-	/* حقلُ الترويسة هو ما يقصده اختصارُ «/»، وهو واحدٌ في كلّ صفحة. */
-	var searchInput = document.getElementById('site-search');
+	/* ── البحث: نافذةٌ واحدة، وفهرسٌ ساكنٌ يُحمَّل عند أوّل فتحٍ لا شبكةَ بعده ──
+	   [DSN-04] كان في الترويسة حقلٌ وفي الفهرسين حقلٌ ثانٍ بقائمتين منسدلتين، ولا بحثَ تحت ‎560px‎ البتّة.
+	   فصار الحقلُ واحدًا في `<dialog id="ask">` (يكتبه `ask_html` في `sitegen/templates.py`)، وكلُّ `.seek`
+	   في الصفحة زرٌّ يفتحه: الترويسةُ على كلّ عرضٍ، والفهرسان، و«/». */
+	var ask = document.getElementById('ask');
 	var index = null;
 	var indexPending = false;
 
 	function base() { return document.body.getAttribute('data-base') || '.'; }
-
-	function loadIndex() {
-		if (index || indexPending) { return; }
-		indexPending = true;
-		/* لكلّ دليلٍ فهرسُه: ‏`data-index` يكتبه المولِّد (‏`GUIDES` في `sitegen/templates.py`). */
-		fetch(base() + '/' + (document.body.getAttribute('data-index') || 'search-index.json'))
-			.then(function (r) { return r.json(); })
-			.then(function (data) {
-				index = data;
-				/* يُعاد الرسمُ لكلّ صندوقٍ فيه نصّ: قد يكون الزائرُ كتب أثناء
-				   الجلب، وقد يكون الصندوقُ غيرَ الذي بدأ الجلب. */
-				boxes.forEach(function (b) { render(b, b.input.value); });
-			})
-			.catch(function () { indexPending = false; });
-	}
-
-	/* الإخفاءُ والإظهارُ في موضعٍ واحد: `hidden` و`aria-expanded` يجب أن
-	   يتغيّرا معًا، وفصلُهما يترك قارئَ الشاشة يسمع «مطويّ» ونتائجُ ظاهرة. */
-	function show(box, on) {
-		box.results.hidden = !on;
-		box.input.setAttribute('aria-expanded', String(!!on));
-		/* ⚠️ **والنتائجُ تحت الطيّة على الجوّال.** صندوقُ `/docs/` الأوسط يقف عند
-		   ‎552–603‎ على ‎360×640‎، ونتائجُه تبدأ عند ‎607‎: قِيس (الجولة الحاديةَ عشرة)
-		   **‎33‎ بكسلًا مرئيّةً من ‎282‎ وصفرٌ من أربع نتائج** — ومع لوحة المفاتيح
-		   المفتوحة لا شيء. فيكتب الزائرُ «الامتداد» ويرى الصفحةَ لم تردّ. فحين يفيض
-		   أسفلُ النتائج عن المنظار يُرفَع الصندوقُ إلى ما تحت الترويسة (‏`--header-h`
-		   المقيسة + ‎12‎): بعده الحقلُ ‎77–128‎ والنتائجُ ‎132–414‎ (‏‎282‎ بكسلًا كلُّها
-		   مرئيّة) والأربعُ كلُّها مرئيّة — أُعيد قياسُها على Chromium 1228 بترويسةٍ
-		   ‎65‎ بكسلًا؛ والرقمُ يتبع الترويسةَ المقيسةَ لا قيمةً مكتوبة. ونزولًا فقط:
-		   صندوقُ الترويسة لاصقٌ فوق فلا يتحرّك شيء. */
-		if (on) {
-			var over = box.results.getBoundingClientRect().bottom - window.innerHeight;
-			if (over > 0) {
-				var hh = parseFloat(getComputedStyle(root).getPropertyValue('--header-h')) || 65;
-				var lift = box.input.getBoundingClientRect().top - hh - 12;
-				if (lift > 0) { window.scrollBy(0, lift); }
-			}
-		}
-	}
-
-	/* المنطوقُ سطرٌ قصيرٌ يصف العدد لا القائمةُ كلُّها — انظر التعليل في `sitegen/templates.py`.
-	   والكتابةُ مشروطةٌ بتغيّر النصّ: إعادةُ الإسناد بالقيمة نفسِها تُعيد
-	   الإعلانَ في بعض القرّاء، فيُنطَق «٧ نتائج» سبعَ مرّاتٍ على التوالي. */
-	function announce(box, msg) {
-		if (box.status && box.status.textContent !== msg) {
-			box.status.textContent = msg;
-		}
-	}
 
 	/* ‏«نتيجة/نتيجتان/نتائج» — الإفرادُ والتثنيةُ والجمعُ في العربيّة ثلاثةٌ لا
 	   اثنان، و«1 نتائج» لحنٌ يسمعه قارئُ الشاشة بوضوحٍ أشدَّ ممّا تراه العين. */
@@ -315,112 +250,184 @@
 		return n + ' نتيجة';
 	}
 
-	/* والهمزةُ على الألف تُوحَّد أيضًا: «الاضافة» و«الإضافة» سؤالٌ واحدٌ عند من يكتب
-	   من هاتفٍ بلا مفتاح همزة (قِيس: الأولى صفرٌ والثانيةُ ‎4‎ قبل التوحيد). */
-	function plain(s) { return s.replace(/[ً-ْٰـ]/g, '').replace(/[أإآ]/g, 'ا'); }
+	/* ⚠️ **بلا تشكيلٍ في الطرفين.** المتنُ مشكولٌ («قُصُّ السطر») والزائرُ لا يكتب حركةً واحدة، فتُنزَع
+	   الحركاتُ والشدّةُ والتطويلُ من السؤال ومن المتن معًا. والهمزةُ على الألف تُوحَّد أيضًا: «الاضافة»
+	   و«الإضافة» سؤالٌ واحدٌ عند من يكتب من هاتفٍ بلا مفتاح همزة. و«GIT» هي «git». */
+	function plain(s) { return s.replace(/[ً-ْٰـ]/g, '').replace(/[أإآ]/g, 'ا').toLowerCase(); }
 
-	/* ما طابق عنوانَه يتقدّم: «الطرفية» كانت تُظهِر «الطرفيّة المدمجة» **سادسةً**
-	   بعد خمس صفحاتٍ تذكرها عرَضًا — الترتيبُ ترتيبُ الفهرس لا الصلة. */
-	function titleRank(p, terms) {
-		var t = plain(p.title);
-		return terms.every(function (w) { return t.indexOf(w) !== -1; }) ? 0 : 1;
+	/* كلماتُ السؤال: ‏`Ctrl + P` كما تُعرَض كلمةٌ واحدة، وواوُ العطف تسقط عمّا بعد الأولى: «بحث واستبدال» ليست
+	   في «البحث والاستبدال» بحروفها. */
+	function words(q) {
+		return plain(q).replace(/(\w)\s*\+\s*(?=\S)/g, '$1+').split(/\s+/).filter(Boolean)
+			.map(function (w, i) { return i ? w.replace(/^و(?=[ء-ي]{4,}$)/, '') : w; });
 	}
 
-	function render(box, q) {
-		var resultsBox = box && box.results;
-		if (!resultsBox) { return; }
-		q = (q || '').trim();
-		if (!q || !index) { show(box, false); resultsBox.innerHTML = ''; announce(box, ''); return; }
-		/* ⚠️ **بلا تشكيلٍ في الطرفين.** المتنُ مشكولٌ («قُصُّ السطر»، «نقطةَ توقّفٍ»)
-		   والزائرُ لا يكتب حركةً واحدة: «قص السطر» و«نقطة توقف» كانتا تقرآن
-		   «لا نتائج» والصفحةُ أمامهما (قِيس في الجولة الحاديةَ عشرة). فتُنزَع
-		   الحركاتُ والشدّةُ والتطويلُ من السؤال ومن المتن معًا — ومرّةً واحدةً لكلّ
-		   صفحة، لا مع كلّ ضغطة. و`alt` بدائلُ المسرد التي يعرفها الزائرُ من شاشة
-		   المحرِّر (انظر `alt` في `build.py`، و`glossary_aliases` في `sitegen/text.py`). */
-		var terms = plain(q).split(/\s+/);
-		var hits = index.filter(function (p) {
-			if (!p._hay) { p._hay = plain(p.title + ' ' + p.section + ' ' + p.text + ' ' + (p.alt || '')); }
-			return terms.every(function (t) { return p._hay.indexOf(t) !== -1; });
-		}).map(function (p, i) { return { p: p, r: titleRank(p, terms), i: i }; })
-			.sort(function (a, b) { return a.r - b.r || a.i - b.i; })
-			.map(function (x) { return x.p; })
-			.slice(0, 12);
-
-		resultsBox.innerHTML = '';
-		if (!hits.length) {
-			/* رسالةٌ لا رابط: كانت `<a href="#">` — عنصرٌ يقبل التركيز ويُفعَّل
-			   بـEnter فيقفز بالقارئ إلى رأس الصفحة ويُفقِده ما كتب. */
-			var none = document.createElement('div');
-			none.className = 'dim no-hits';
-			none.textContent = 'لا نتائج';
-			resultsBox.appendChild(none);
-			/* والدليلُ الآخر بعدها: من بحث عن «الطرفيّة» في دليل المساهم كان يقف عند «لا نتائج»
-			   والصفحةُ في التوثيق. رابطٌ حقيقيّ إلى صفحته الأولى لا إلى `#`، فـEnter عليه ينقل
-			   ولا يقفز إلى رأس الصفحة. ‏`data-other` يكتبه المولِّد (‏`GUIDES` في `sitegen/templates.py`). */
-			var other = document.body.getAttribute('data-other');
-			if (other) {
-				var away = document.createElement('a');
-				away.className = 'other-guide';
-				away.href = base() + '/' + other;
-				away.textContent = 'ابحث في ' + (document.body.getAttribute('data-other-name') || '');
-				resultsBox.appendChild(away);
-			}
-			show(box, true);
-			announce(box, 'لا نتائج');
-			return;
+	/* جزءُ الكلمة يكفي، إلّا اختصارًا تمّ: `Ctrl+S` ليس في `Ctrl+Shift+P`. */
+	function has(hay, w) {
+		if (!/\+(.|f\d+)$/.test(w)) { return hay.indexOf(w) !== -1; }
+		for (var at = hay.indexOf(w); at !== -1; at = hay.indexOf(w, at + 1)) {
+			if (!/[a-z0-9]/.test(hay.charAt(at + w.length))) { return true; }
 		}
-		hits.forEach(function (p) {
-			var a = document.createElement('a');
-			a.href = base() + '/' + p.url;
-			var strong = document.createElement('span');
-			strong.textContent = p.title;
-			var sm = document.createElement('small');
-			sm.textContent = p.section;
-			a.appendChild(strong);
-			a.appendChild(sm);
-			resultsBox.appendChild(a);
+		return false;
+	}
+	function every(terms, hay) { return terms.every(function (w) { return has(hay, w); }); }
+
+	/* نتائجُ صفحةٍ واحدة: ما طابق عنوانَها، ثمّ أقسامُها. `r` رتبةُ النتيجة: ‎0‎ عنوانُ الصفحة، و‎1‎ عنوانُ
+	   القسم، و‎2‎ ثمّ ‎3‎ بديلاهما في المسرد (‏`aka`)، و‎4‎ نصُّه، و‎5‎ كلماتٌ بعضُها في عنوان الصفحة
+	   وبعضُها في القسم، و‎6‎ كلماتٌ متفرّقةٌ في الصفحة. و`alt` بدائلُ ما في النصّ. والبدائلُ ما يقرؤه الزائرُ على شاشة
+	   المحرِّر (انظر `_collect` في `build.py`): من كتب «الإضافات» يريد صفحةَ «الامتدادات» لا كلَّ ما يذكرها. */
+	function pageHits(p, terms) {
+		if (!p._title) {
+			p._title = plain(p.title);
+			p.parts.forEach(function (s) { s._h = plain(s.h); s._aka = plain(s.aka || ''); s._x = plain(s.h + ' ' + s.x + ' ' + (s.alt || '')); });
+			p._hay = plain(p.title + ' ' + p.section + ' ') + p.parts.map(function (s) { return s._x; }).join(' ');
+		}
+		if (!every(terms, p._hay)) { return []; }
+		var found = every(terms, p._title) ? [{ p: p, s: p.parts[0], r: 0 }] : [];
+		p.parts.forEach(function (s, i) {
+			var r = i && every(terms, s._h) ? 1 : every(terms, s._aka) ? (i ? 3 : 2) : every(terms, s._x) ? 4
+				: every(terms, p._title + ' ' + s._x) && terms.some(function (w) { return has(s._x, w); }) ? 5 : 0;
+			if (r && !(i === 0 && found.length)) { found.push({ p: p, s: s, r: r }); }
 		});
-		show(box, true);
-		announce(box, hitsWord(hits.length));
+		if (!found.length) { found.push({ p: p, s: p.parts[0], r: 6 }); }
+		return found.sort(function (a, b) { return a.r - b.r; }).slice(0, 3);
 	}
 
-	boxes.forEach(function (b) {
-		b.input.addEventListener('focus', loadIndex);
-		b.input.addEventListener('input', function () { loadIndex(); render(b, this.value); });
-	});
-	if (boxes.length) {
-		/* نقرةٌ خارج الصناديق تُغلقها كلَّها — مستمعٌ واحدٌ لا واحدٌ لكلّ صندوق. */
-		document.addEventListener('click', function (e) {
-			boxes.forEach(function (b) {
-				if (!b.results.contains(e.target) && e.target !== b.input) {
-					show(b, false);
-				}
+	/* ثلاثٌ من الصفحة على الأكثر، والأولى من كلّ صفحةٍ قبل ثانية غيرها: كلمةٌ شائعةٌ كانت تملأ القائمةَ
+	   بأقسام أوّل صفحتين. */
+	function find(terms) {
+		var all = [];
+		index.forEach(function (p, i) {
+			pageHits(p, terms).forEach(function (h, n) { h.n = n; h.i = i; all.push(h); });
+		});
+		return all.sort(function (a, b) { return a.r - b.r || a.n - b.n || a.i - b.i; }).slice(0, 12);
+	}
+
+	/* ما كُتب باللاتينيّة يُعزَل من اليسار: ‏`Ctrl+`` في سطرٍ عربيّ كان يُقرأ «`+Ctrl»، وتنتقل نقطةُ
+	   `.code-workspace` إلى آخره، وتنقلب أقواسُ `{ "a": true }`. والترقيمُ حوله من الجملة لا منه، ونقطةٌ تنهي
+	   جملةً تقطعه. ومسارٌ فيه اسمٌ عربيٌّ (‏`.محراب/settings.json`) قطعةٌ واحدة: بعزل نصفه تقع الشرطةُ في آخره. */
+	var PATH = '[.a-z][^\\s«»()،؛؟]*(?:[ء-ي]\\/[.a-z]|[a-z]\\/[ء-ي])[^\\s«»()،؛؟]*[a-z0-9ء-ي/]';
+	var WORD = '[^\\s\\u200e\\u200f؀-ۿ«»·—–…]+';
+	var LATIN = new RegExp('(' + PATH + ')|' + WORD + '(?: (?!' + PATH + ')' + WORD + ')*', 'gi');
+	function isolate(s) {
+		return s.replace(LATIN, function (run, path) {
+			if (path) { return '\u2066' + path + '\u2069'; }
+			return run.replace(/.+?(?:[.!?](?= )|$)/g, function (part) {
+				if (!/[a-z]/i.test(part)) { return part; }
+				var m = /^((?:[.,:;!?)]+ )?\(? ?)(.*?)([.,:;!?)]*(?: [()])?[.,:;!?)]*)$/.exec(part);
+				/* ومفتاحٌ بعد `+` منه (‏`Ctrl+,`)، وقوسٌ يُغلق ما فُتح داخله (‏`f(x)`). */
+				var own = /[^+]\+$/.test(m[2]) || (m[2].indexOf('(') !== -1 && m[3].charAt(0) === ')') ? 1 : 0;
+				return m[1] + '\u2066' + m[2] + m[3].slice(0, own) + '\u2069' + m[3].slice(own);
 			});
 		});
-		/* ‏`Escape` يُغلق النتائجَ ويُبقي النصّ. كان يُغلق الدرجَ وحدَه، فمن فتح
-		   نتائجَ بلوحة المفاتيح لم يملك طريقًا لإغلاقها إلّا مسحَ ما كتب —
-		   و`Escape` هو أوّلُ ما تجرّبه اليدُ أمام لوحةٍ منسدلة. والبؤرةُ تبقى
-		   في الحقل: من أغلق النتائجَ لم يطلب مغادرةَ البحث. */
-		/* ⚠️ **والوعدُ أعلاه كان مكسورًا على Chromium/Edge**: `input[type=search]`
-		   يمسح نصَّه بنفسه عند Escape (سلوكٌ أصليّ) ويُطلق `input` فيُخفي النتائج —
-		   قِيس على الحيّ (الجولة ‎15‎): بعد Escape واحدة القيمةُ `""`. فتُمنَع
-		   الحركةُ الأصليّة **ما دامت النتائجُ ظاهرة**: الضغطةُ الأولى تطوي القائمة
-		   وتُبقي السؤال، والثانيةُ — والقائمةُ مطويّة — تمسح النصَّ كما اعتاد الزائر. */
-		document.addEventListener('keydown', function (e) {
-			if (e.key !== 'Escape') { return; }
-			boxes.forEach(function (b) {
-				if (!b.results.hidden) {
-					e.preventDefault(); show(b, false); announce(b, '');
-					if (b.results.contains(document.activeElement)) { b.input.focus(); }
-				}
-			});
+	}
+
+	/* مقتطفٌ حول أطول كلمةٍ من السؤال (لا أوّلِ ما طابق: «في» في كلّ سطر)، من النصّ الأصليّ
+	   بتشكيله: الموضعُ يُحسب بالكلمات لأنّ `plain` يُسقط محارف. */
+	function excerpt(text, terms) {
+		var all = text.split(' '), at = 0;
+		terms.slice().sort(function (a, b) { return b.length - a.length; }).some(function (t) {
+			at = all.findIndex(function (w) { return has(plain(w), t); });
+			return at !== -1;
 		});
-		/* ⚠️ **والأسهمُ تسير في النتائج.** الحقلُ يعلن `role="combobox"
-		   aria-autocomplete="list"` — وعدٌ للوحة المفاتيح بأنّ ↓ يدخل القائمة —
-		   وكان ↓ وEnter لا يفعلان شيئًا (قِيس على الحيّ: البؤرةُ تبقى في الحقل
-		   والعنوانُ لا يتغيّر). فـ↓ من الحقل يركّز أوّلَ نتيجة، و↓/↑ بين النتائج،
-		   و↑ من الأولى يعود إلى الحقل؛ وEnter على رابطٍ مركَّزٍ يفتحه بلا شيفرة.
-		   Tab يبقى كما هو: الروابطُ في ترتيب التبويب أصلًا. */
+		var from = Math.max(0, at - 4), to = from + 16;
+		return (from ? '…\u00a0' : '')
+			+ isolate(all.slice(from, to).join(' ')) + (to < all.length ? '\u00a0…' : '');
+	}
+
+	if (ask) {
+		var box = { input: ask.querySelector('.search-input'), results: ask.querySelector('.search-results') };
+		var askStatus = ask.querySelector('.search-status');
+		var seeks = Array.prototype.slice.call(document.querySelectorAll('.seek'));
+		var kbdFilter = document.getElementById('kbd-filter');
+		var opener = null, pressed = false;
+
+		var addResult = function (href, cls) {
+			var li = document.createElement('li'), a = document.createElement('a');
+			a.href = href;
+			if (cls) { a.className = cls; }
+			li.appendChild(a);
+			box.results.appendChild(li);
+			return a;
+		};
+		var render = function () {
+			if (!index) { return; }
+			var terms = words(box.input.value);
+			/* وقبل الكتابة أوائلُ الدليل: نافذةٌ فارغةٌ لا تقول ما الذي يُبحَث فيه. */
+			var hits = terms.length ? find(terms) : index.slice(0, 5).map(function (p) { return { p: p, s: p.parts[0] }; });
+			box.results.textContent = '';
+			hits.forEach(function (h) {
+				var a = addResult(base() + '/' + h.p.url + (h.s.id ? '#' + h.s.id : ''));
+				var name = document.createElement('b'), where = document.createElement('i'), text = document.createElement('span');
+				name.textContent = h.s.h || h.p.title;
+				where.textContent = h.s.h ? h.p.title : h.p.section;
+				text.textContent = excerpt(h.s.x, terms);
+				name.appendChild(where);
+				a.appendChild(name);
+				a.appendChild(text);
+			});
+			if (!hits.length) {
+				/* رسالةٌ لا رابط: `<a href="#">` عنصرٌ يقبل التركيز ويقفز بالقارئ إلى رأس الصفحة. */
+				var none = document.createElement('li');
+				none.className = 'no-hits';
+				none.textContent = 'لا نتائج. جرّب كلمةً أقصر أو كلماتٍ أقلّ.';
+				box.results.appendChild(none);
+				/* والدليلُ الآخر بعدها: من بحث عن «الطرفيّة» في دليل المساهم كان يقف عند «لا نتائج» والصفحةُ
+				   في التوثيق. ‏`data-other` يكتبه المولِّد (‏`GUIDES` في `sitegen/templates.py`). */
+				var other = document.body.getAttribute('data-other');
+				if (other) {
+					addResult(base() + '/' + other, 'other-guide').textContent =
+						'افتح ' + (document.body.getAttribute('data-other-name') || '');
+				}
+			}
+			/* المنطوقُ سطرٌ قصيرٌ يصف العدد لا القائمةُ كلُّها. والكتابةُ مشروطةٌ بتغيّر النصّ: إعادةُ الإسناد
+			   بالقيمة نفسِها تُعيد الإعلانَ في بعض القرّاء. */
+			var msg = !terms.length ? '' : hits.length ? hitsWord(hits.length) : 'لا نتائج';
+			if (askStatus.textContent !== msg) { askStatus.textContent = msg; }
+		};
+		var loadIndex = function () {
+			if (index || indexPending) { return; }
+			indexPending = true;
+			/* لكلّ دليلٍ فهرسُه: ‏`data-index` يكتبه المولِّد (‏`GUIDES` في `sitegen/templates.py`).
+			   ويُعاد الرسمُ بعد الجلب: قد يكون الزائرُ كتب أثناءه. */
+			fetch(base() + '/' + (document.body.getAttribute('data-index') || 'search-index.json'))
+				.then(function (r) { return r.json(); })
+				.then(function (data) { index = data; render(); })
+				.catch(function () { indexPending = false; });
+		};
+
+		/* القائمةُ تُغلَق أوّلًا: لوحتان فوق الصفحة معًا، والتي تحت النافذة خاملةٌ لا تُغلق. و`closeNav` قد تنقل
+		   البؤرةَ إلى زرّها، فيُحفظ ما فتح النافذةَ بعدها. والسؤالُ السابقُ يبقى محدَّدًا: كتابةٌ جديدةٌ تمحوه. */
+		var openAsk = function (from) {
+			if (!ask.open) {
+				closeNav();
+				opener = from || document.activeElement;
+				loadIndex();
+				render();
+				ask.showModal();
+			}
+			box.input.focus();
+			box.input.select();
+		};
+		/* المتصفّحُ يعيد البؤرةَ إلى ما كانت عليه، إلّا أنّ سفاري لا يبئّر زرًّا نُقر: فتُعاد باليد. */
+		ask.addEventListener('close', function () {
+			if (opener) { opener.focus({ preventScroll: true }); }
+			opener = null;
+		});
+		seeks.forEach(function (b) { b.addEventListener('click', function () { openAsk(b); }); });
+		box.input.addEventListener('input', function () { loadIndex(); render(); });
+		/* خارجُ النافذة يُغلقها (الهدفُ هو `dialog` نفسُه لأنّ ما فيه يملؤه)، إلّا تحديدًا بدأ في الحقل وانتهى خارجها. */
+		ask.addEventListener('pointerdown', function (e) { pressed = e.target === ask; });
+		ask.addEventListener('click', function (e) {
+			var link = e.target.closest('a');
+			if (e.target === ask ? pressed : e.target.closest('.shut')) { ask.close(); }
+			/* والنتيجةُ قد تكون قسمًا في الصفحة نفسِها، فتُغلَق النافذةُ عنه ولا تعود البؤرةُ إلى الزرّ.
+			   ومن فتحها في لسانٍ آخر باقٍ في بحثه. */
+			if (link && !e.ctrlKey && !e.metaKey && !e.shiftKey) { opener = null; ask.close(); }
+		});
+
+		/* ⚠️ **والأسهمُ تسير في النتائج**: ↓ من الحقل يركّز أوّلَ نتيجة، و↓/↑ بينها، و↑ من الأولى يعود إلى
+		   الحقل. وEnter في الحقل يفتح الأولى، وعلى رابطٍ مركَّزٍ يفتحه بلا شيفرة. وTab يبقى كما هو. */
 		function moveIn(b, from, dir) {
 			var links = b.results.querySelectorAll('a');
 			if (!links.length) { return false; }
@@ -431,100 +438,36 @@
 			links[next].focus();
 			return true;
 		}
-		boxes.forEach(function (b) {
-			b.input.addEventListener('keydown', function (e) {
-				if (e.key !== 'ArrowDown' || b.results.hidden) { return; }
-				if (moveIn(b, null, 1)) { e.preventDefault(); }
-			});
-			b.results.addEventListener('keydown', function (e) {
-				if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') { return; }
-				var a = e.target.closest ? e.target.closest('a') : null;
-				if (a && moveIn(b, a, e.key === 'ArrowDown' ? 1 : -1)) { e.preventDefault(); }
-			});
-		});
-		/* «/» يركّز البحث — عادةٌ راسخة عند من يقرأ توثيقًا تقنيًّا.
-		   ويقصد حقلَ الترويسة لأنّه ثابتٌ في كلّ صفحة؛ فإن غاب فأوّلُ صندوق. */
-		/* ⚠️ **إلّا صندوقَ الصفحة الرئيسيّة وهو أمام العين.** في `/docs/` صندوقٌ كبيرٌ وسطَ الصفحة
-		   هو ما ينظر إليه الزائر، فكان `/` يركّز حقلَ الترويسة الصغيرَ في الزاوية ولا يتغيّر
-		   ما ينظر إليه شيء. فإن كان حقلُ `.home-search` كلُّه ظاهرًا — تحت الترويسة اللاصقة
-		   (حقلٌ خلفها في المنظار لكنّه مغطًّى، و`focus()` لا يمرّر إليه) وفوق أسفل المنظار —
-		   فهو الهدف؛ وإن مُرِّر عنه فوقًا أو تحتًا فحقلُ الترويسة كما كان. */
-		/* ⚠️ **ويُختار الهدفُ عند الضغطة لا عند التحميل، وظاهرًا.** حقلُ الترويسة
-		   `display:none` تحت ‎560px‎، و`focus()` على المخفيّ لا يفعل شيئًا ولا
-		   يشكو — فكان `/` يُبتلَع (‏`preventDefault`) بلا أثر، وفي `/docs/`
-		   صندوقٌ أوسطُ ظاهرٌ يصلح هدفًا. ومن لا هدفَ ظاهرًا له تبقى ضغطتُه له. */
-		/* ⚠️ **وفي صفحة الاختصارات حقلُ الترشيح أوّلًا.** من يقرأ جدولَ الاختصارات
-		   ويضغط `/` يريد أن يرشّح **هذا الجدول**، لا أن يبحث في الموقع كلِّه —
-		   والحقلُ لاصقٌ أمام عينيه على كلّ عرض، بينما حقلُ الترويسة مخفيٌّ تحت
-		   ‎560px‎ فكان `/` هناك ميتًا (قِيس على ‎360‎: البؤرةُ تبقى على `body`). */
-		var kbdFilter = document.getElementById('kbd-filter');
-		/* ⚠️ **والإعلانُ على ما يستقبل «/» وحدَه.** الترميزُ يعلن «/» على كلّ حقلٍ قد يستقبله
-		   (مفتاحٌ مرسومٌ `.search-key` على حافّته للعين، و`aria-keyshortcuts` للأذن)، وهنا يُرفَع
-		   حيث لا يصدق: عن حقل الترويسة في صفحة الاختصارات (حقلُ الترشيح يأخذه دائمًا)، وعن كلّ
-		   حقلٍ في جهازٍ لا مؤشّرَ دقيقًا فيه — لوحةُ اللمس لا «/» فيها اختصارًا (والـCSS يخفي
-		   المفتاحَ هناك أيضًا؛ وهذا للأذن). وفي الصفحة الرئيسيّة يبقى على الصندوقين: كلٌّ يستقبله
-		   بحسب موضع التمرير. */
-		function unhint(el) {
-			if (!el) { return; }
-			el.removeAttribute('aria-keyshortcuts');
-			var key = el.parentNode && el.parentNode.querySelector('.search-key');
-			if (key) { key.hidden = true; }
-		}
-		var fine = !window.matchMedia || window.matchMedia('(any-pointer: fine)').matches;
-		if (!fine) {
-			unhint(kbdFilter);
-			boxes.forEach(function (b) { unhint(b.input); });
-		} else if (kbdFilter) {
-			unhint(searchInput);
-		}
-		/* ⚠️ **وتلميحُ حقل الترويسة يقصر حين لا يتّسع له.** بين ‎561‎ و‎~720px‎ يضيق الحقلُ عن تلميحه
-		   الكامل فيُقصّ وسطَ كلمة («ابحث في التو»). والضيقُ يختلف من صفحةٍ لأخرى (أزرارُ الترويسة،
-		   وتلميحُ دليل المساهم أطول، ومفتاحُ «/» يأخذ ‎40px‎ فوق ‎640‎): حدٌّ واحدٌ ثابتٌ كان يقصّر تلميحَ
-		   ‎/docs/‎ وحقلُها ‎250px‎، أو يترك ‎/dev/checks/‎ مقصوصًا. فيُقاس التلميحُ الكاملُ بخطّ الحقل على
-		   عرضه الداخليّ (بهامش ‎2px‎ لتقريب `clientWidth` والتكبيرِ الكسريّ)، ويأخذ `data-placeholder-short`
-		   الذي يكتبه المولِّد إن لم يتّسع — عند التحميل، وتغيُّرِ الحجم، وانتهاءِ تحميل خطّ، وفقدِ التركيز.
-		   **ولا يُقاس الحقلُ مركَّزًا:** التركيزُ يُخفي المفتاحَ وفسحتَه، فكان التلميحُ يطول عند التركيز ويقصر
-		   عند فقده (قِيس بين ‎641‎ و‎713‎) — نصٌّ يتبدّل تحت عين الزائر. فيبقى ما قِيس والحقلُ غيرُ مركَّز.
-		   وبعد رفع المفتاح عن حقل الترويسة أعلاه (صفحةُ الاختصارات واللمس)، فلا تُحسب له فسحةٌ رُفعت.
-		   وبلا جافاسكربت الحقلُ مخفيٌّ أصلًا، فلا تلميحَ يُقصّ. */
-		var hintFull = searchInput && searchInput.getAttribute('placeholder');
-		var hintShort = searchInput && searchInput.getAttribute('data-placeholder-short');
-		var hintCanvas = hintShort && document.createElement('canvas');
-		var hintPen = hintCanvas && hintCanvas.getContext && hintCanvas.getContext('2d');
-		function fitHint() {
-			if (document.activeElement === searchInput) { return; }
-			var cs = getComputedStyle(searchInput);
-			var room = searchInput.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
-			/* الخطُّ من أجزائه: ‏`font` المختصرُ فارغٌ في بعض المتصفّحات. والحقلُ المخفيُّ (‏`room <= 0`) لا يُقاس. */
-			hintPen.font = [cs.fontStyle, cs.fontWeight, cs.fontSize, cs.fontFamily].join(' ');
-			if (room <= 0) { return; }
-			var want = hintPen.measureText(hintFull).width > room - 2 ? hintShort : hintFull;
-			if (searchInput.getAttribute('placeholder') !== want) { searchInput.setAttribute('placeholder', want); }
-		}
-		if (hintPen) {
-			fitHint();
-			window.addEventListener('resize', fitHint);
-			searchInput.addEventListener('blur', fitHint);
-			if (document.fonts && document.fonts.addEventListener) { document.fonts.addEventListener('loadingdone', fitHint); }
-			if (document.fonts && document.fonts.ready) { document.fonts.ready.then(fitHint); }
-		}
-		function inView(el) {
-			var r = el.getBoundingClientRect();
-			var top = header ? header.getBoundingClientRect().bottom : 0;
-			return r.top >= top && r.bottom <= (document.documentElement.clientHeight || window.innerHeight);
-		}
-		function visibleSearch() {
-			var cands = kbdFilter ? [kbdFilter] : [];
-			boxes.forEach(function (b) {
-				if (b.input.closest('.home-search') && inView(b.input)) { cands.push(b.input); }
-			});
-			if (searchInput) { cands.push(searchInput); }
-			boxes.forEach(function (b) { cands.push(b.input); });
-			for (var i = 0; i < cands.length; i++) {
-				if (cands[i].offsetParent !== null) { return cands[i]; }
+		ask.addEventListener('keydown', function (e) {
+			var link = e.target.closest('a');
+			if (e.key === 'Escape' && !e.isComposing) {
+				/* حقلُ البحث يبتلع Escape الأولى ليُفرغ نفسَه (‏Chromium)، والمنتظَرُ أن تُغلق النافذةُ ويبقى السؤال. */
+				e.preventDefault();
+				ask.close();
+			} else if (e.key === 'ArrowDown' && (link || e.target === box.input)) {
+				if (moveIn(box, link, 1)) { e.preventDefault(); }
+			} else if (e.key === 'ArrowUp' && link) {
+				if (moveIn(box, link, -1)) { e.preventDefault(); }
+			} else if (e.key === 'Enter' && e.target === box.input && !e.isComposing && plain(box.input.value).trim()) {
+				/* وبلا سؤالٍ لا يفتح شيئًا: ما يظهر حينها أوائلُ الدليل لا نتائج. ولا الدليلَ الآخر: ليس نتيجةً اختارها. */
+				var first = box.results.querySelector('a');
+				if (first && first.className !== 'other-guide') { e.preventDefault(); first.click(); }
 			}
-			return null;
-		}
+		});
+
+		/* ⚠️ **و«/» يُعلَن على ما يستقبله وحدَه.** الترميزُ يعلنه على كلّ `.seek` وعلى حقل ترشيح الاختصارات
+		   (مفتاحٌ مرسومٌ `.search-key` للعين، و`aria-keyshortcuts` للأذن)، وهنا يُرفَع حيث لا يصدق: عن أزرار
+		   البحث في صفحة الاختصارات (حقلُ الترشيح يأخذه)، وعن الجميع في جهازٍ لا مؤشّرَ دقيقًا فيه — لوحةُ
+		   اللمس لا «/» فيها اختصارًا (والـCSS يخفي المفتاحَ هناك أيضًا؛ وهذا للأذن). */
+		var unhint = function (el) {
+			el.removeAttribute('aria-keyshortcuts');
+			var key = el.querySelector('.search-key') || el.parentNode.querySelector('.search-key');
+			if (key) { key.hidden = true; }
+		};
+		var fine = window.matchMedia('(any-pointer: fine)').matches;
+		if (!fine || kbdFilter) { seeks.forEach(unhint); }
+		if (!fine && kbdFilter) { unhint(kbdFilter); }
+
 		/* ⚠️ **وبلوحةٍ على العربيّة.** موضعُ «/» يكتب «ظ» في تخطيط العربيّة (101) على ويندوز، فكان
 		   `e.key` وحدَه يجعل الاختصارَ ميّتًا عند من لوحتُه على العربيّة — وهو قارئُ هذا التوثيق.
 		   فموضعُ المفتاح (`e.code`) يكفي **إن كتب حرفًا غيرَ لاتينيّ**: في تخطيطاتٍ لاتينيّةٍ يكتب
@@ -543,12 +486,12 @@
 		function typing(el) {
 			return /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable === true;
 		}
+		/* ⚠️ **وفي صفحة الاختصارات حقلُ الترشيح أوّلًا.** من يقرأ جدولَ الاختصارات ويضغط `/` يريد أن يرشّح
+		   **هذا الجدول**، لا أن يبحث في الموقع كلِّه. إلّا والنافذةُ مفتوحة: ما خلفها خامل. */
 		document.addEventListener('keydown', function (e) {
 			if (!isSlash(e) || typing(document.activeElement)) { return; }
-			var target = visibleSearch();
-			if (!target || document.activeElement === target) { return; }
 			e.preventDefault();
-			target.focus();
+			if (kbdFilter && !ask.open) { closeNav(); kbdFilter.focus(); } else { openAsk(); }
 		});
 	}
 

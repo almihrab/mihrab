@@ -50,7 +50,29 @@ class El {
 	addEventListener(t, fn) { (this._ls[t] = this._ls[t] || []).push(fn); }
 	_fire(t, ev) { (this._ls[t] || []).slice().forEach(fn => fn.call(this, ev)); }
 	// والمخفيُّ (هو أو سلفُه) لا يقبل البؤرة: `focus()` عليه لا يفعل شيئًا ولا يشكو، كالمتصفّح.
-	focus() { for (let x = this; x; x = x.parentNode) { if (x.hidden) return; } doc._focus(this); }
+	// وما في نافذةٍ مغلقةٍ أو في قائمة الهاتف مغلقةً (‏`visibility: hidden`) مخفيّ، وما خلف نافذةٍ مفتوحةٍ خامل.
+	focus() {
+		for (let x = this; x; x = x.parentNode) { if (x.hidden || (x.tagName === 'DIALOG' && !x.open)) return; }
+		const nav = this.closest('.site-nav');
+		if (nav && !nav.classList.contains('open')) return;
+		const modal = doc.querySelectorAll('dialog').find(d => d.open);
+		if (modal && !modal.contains(this)) return;
+		doc._focus(this);
+	}
+	select() { this.selected = true; }
+	click() { click(this); }
+	// ‏`<dialog>`: يبئّر أوّلَ حقلٍ فيه. وعند الإغلاق **لا يعيد البؤرةَ** إلى ما فتحه، كسفاري الذي لا يبئّر زرًّا
+	// نُقر: فإعادتُها عملُ `docs.js`، وصندوقٌ يعيدها بنفسه يخفي غيابَه.
+	showModal() {
+		if (this.open) throw new Error('InvalidStateError: dialog مفتوح');
+		this.open = true; const f = this.querySelector('input'); if (f) f.focus();
+	}
+	close() {
+		if (!this.open) return;
+		this.open = false;
+		if (this.contains(doc.activeElement)) doc._focus(doc.body);
+		this._fire('close', { target: this });
+	}
 	blur() { if (doc.activeElement === this) doc._focus(doc.body); }
 	scrollIntoView() {}
 	getBoundingClientRect() { return { top: 0, bottom: 0 }; }
@@ -131,9 +153,10 @@ function buildPage(fx) {
 		addEventListener(t, fn) { (this._ls[t] = this._ls[t] || []).push(fn); },
 	};
 	const sInput = doc.getElementById('site-search');
-	const sBox = sInput && sInput.closest('.search-box');
+	const ask = doc.getElementById('ask');
 	const P = {
-		sInput, sResults: sBox && sBox.querySelector('.search-results'),
+		sInput, ask, sResults: ask && ask.querySelector('.search-results'), sStatus: ask && ask.querySelector('.search-status'),
+		shut: ask && ask.querySelector('.shut'), seek: doc.querySelector('.site-header .seek'),
 		filter: doc.getElementById('kbd-filter'), btn: doc.getElementById('capture-btn'),
 		field: doc.getElementById('capture-field'), box: doc.querySelector('.capture-box'),
 		out: doc.querySelector('.capture-box .result'), empty: doc.querySelector('.no-results'),
@@ -162,10 +185,17 @@ function key(target, k, extra) {
 	}
 	return ev;
 }
+// حدثٌ بفقاعته من `el` إلى الجذر: النافذةُ تسمع نقرَ ما فيها بمستمعٍ واحد.
+function bubble(el, type, extra) {
+	const ev = Object.assign({ type, target: el, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; } }, extra || {});
+	for (let x = el; x; x = x.parentNode) x._fire(type, ev);
+	return ev;
+}
+function click(el, extra) { bubble(el, 'pointerdown', extra); return bubble(el, 'click', extra); }
 function input(el, v) { el.value = v; el._fire('input', { target: el }); }
 
 function pendingTimers() { return timers; }
 function getDocument() { return doc; }
 
 module.exports = { El, walk, match, setTimeout_, clearTimeout_, fireTimers, pendingTimers,
-	buildPage, getDocument, key, input };
+	buildPage, getDocument, key, input, bubble, click };

@@ -54,6 +54,7 @@ from sitegen.templates import (
     nav_html,
     page_shell,
     pager_html,
+    seek_html,
     src_note_html,
     toc_html,
     toc_phone_html,
@@ -305,7 +306,7 @@ def _write_page(slug, meta, body_html, headings, guide):
 
 
 def _hub(guide, lede, item_href, descs, other):
-    """الصفحةُ الأولى لدليل: عنوانُه، وصندوقُ بحثٍ في فهرسه، وأقسامُه بصفحاتها، وبابُ الدليل الآخر.
+    """الصفحةُ الأولى لدليل: عنوانُه، وزرُّ البحث في فهرسه، وأقسامُه بصفحاتها، وبابُ الدليل الآخر.
 
     ‏`item_href` قالبُ رابطِ الصفحة من موضع الصفحة الأولى (‏`../%s/` لـ`/docs/` و`./%s/` لـ`/dev/`)،
     و`descs` وصفُ كلّ صفحةٍ من ترويستها، و`other` سؤالُ الباب ونصُّه.
@@ -315,29 +316,8 @@ def _hub(guide, lede, item_href, descs, other):
         '<main class="hub">'
         + "<h1>%s</h1>" % html.escape(GUIDES[guide]["name"])
         + '<p class="lede">%s</p>' % html.escape(lede)
-        # ── لا `autofocus` ──
-        # كان يخطف البؤرةَ إلى حقلٍ **لا يعمل بلا جافاسكربت**، فيصير أوّلَ ما
-        # يقع عليه قارئُ الشاشة ونقطةَ انطلاق التنقّل بلوحة المفاتيح: وعدٌ
-        # يُقدَّم قبل أن يكون قابلًا للوفاء. وعلى الجوّال يرفع لوحةَ المفاتيح
-        # فيحجب نصفَ الشاشة قبل أن يقرأ الزائرُ سطرًا. والفهرسُ الكامل أدناه
-        # هو الطريقُ الذي يعمل دائمًا، فلا حاجةَ إلى خطفِ البؤرة أصلًا.
-        # ⚠️ لا `id` هنا: الصفحةُ تحمل صندوقَي بحثٍ — واحدًا في الترويسة
-        #    وهذا — وكانا يتقاسمان `id="site-search"` و`id="search-results"`.
-        #    و`getElementById` يردّ **الأوّلَ** أي حقلَ الترويسة، فالحقلُ الأوسطُ
-        #    الضخم — أبرزُ عنصرٍ تفاعليٍّ في الصفحة — يبتلع الكتابةَ ولا يردّ أبدًا.
-        #    و`docs.js` صار يربط كلَّ `.search-box` بنتائجه **المجاورة**.
-        # ── ويحمل مفتاحَ «/» كحقل الترويسة ──
-        # «/» يركّز هذا الصندوقَ ما دام ظاهرًا (‏`docs.js`)، فمفتاحُه هنا لا هناك وحدَه:
-        # كان الحقلُ الذي يستقبل الاختصارَ صامتًا عنه، والذي يعلنه لا يستقبله.
-        + '<div class="home-search search-box">'
-          '<input type="search" class="search-input" '
-          'placeholder="%s" aria-label="بحث" aria-keyshortcuts="/" '
-          'role="combobox" aria-expanded="false" aria-autocomplete="list" '
-          'aria-controls="home-search-results">'
-          '<kbd class="search-key" aria-hidden="true">/</kbd>'
-          '<div class="search-results" id="home-search-results" hidden></div>'
-          '<div class="sr-only search-status" role="status" aria-live="polite">'
-          '</div></div>' % html.escape(GUIDES[guide]["placeholder"])
+        # البحثُ أبرزُ ما في الصفحة، زرًّا يفتح النافذةَ نفسَها التي يفتحها زرُّ الترويسة و«/» [DSN-04].
+        + '<div class="home-search">' + seek_html(guide, " seek-big") + "</div>"
         # ووصفُ كلّ رابطٍ تحته من ترويسة صفحته (‏`description`): من لم يستعمل محرّرًا حديثًا لا يعرف من
         # العنوان وحدَه ما «الإكمال والتلميحات» ولا «مصادر التحكّم».
         + '<div class="shelves">'
@@ -353,6 +333,35 @@ def _hub(guide, lede, item_href, descs, other):
           % (html.escape(other[0]), html.escape(other[1]), there["href"], html.escape(there["name"]))
         + "</main>"
     )
+
+
+def _parts(title, description, body_html):
+    """نصُّ الصفحة مقسومًا عند عناوينها، ليقود البحثُ إلى القسم لا إلى رأس صفحته [DSN-04].
+
+    الأوّلُ وصفُ الصفحة وما قبل أوّل عنوان (بلا `id`، ونتيجتُه الصفحةُ نفسُها)، ولكلٍّ `id` مرساتِه و`h` عنوانُه و`x` نصُّه.
+    """
+    # جدولُ الاختصارات: رأسُه ومعرّفُ الأمر واختصارُ ماك (المخفيّ) تملأ المقتطفَ ولا تُقرأ فيه، فيُبحَث في
+    # الأخيرَين ولا يُعرَضان. و`<wbr>` كان يصير فراغًا فلا يوجد `workbench.action…` بالبحث.
+    body_html = re.sub(r"<wbr>|<thead>.*?</thead>", "", body_html, flags=re.S).replace("</tr>", " · </tr>")
+    unseen = r'<td class="id">.*?</td>|<span class="keys" data-platform="mac" hidden>.*?</span></td>'
+    chunks = re.split(r'<h[23] id="([^"]*)">(.*?)</h[23]>', body_html, flags=re.S)
+    chunks[0] = html.escape(description) + " " + chunks[0]
+    out = []
+    for hid, head, body in zip([""] + chunks[1::3], [""] + chunks[2::3], chunks[0::3]):
+        # وسمٌ بين كلمةٍ وترقيمها يترك فراغًا في موضعه («‏`settings.json` :»)، والمقتطفُ يُقرأ. ومفاتيحُ
+        # الاختصار تُوصَل: ‏`Ctrl+S` كما يكتبها السائل.
+        def read(h):
+            t = re.sub(r"(?<=\S) \+ (?=\S)", "+", html.unescape(strip_tags(h)))
+            return re.sub(r" ([:،.؛؟!»)])(?=\s|$)", r"\1", t)
+        name, text = read(head), read(re.sub(unseen, "</td>", body, flags=re.S)).removesuffix(" ·")
+        part = {"h": name, "x": text, "alt": " ".join(
+            filter(None, [glossary_aliases((name or title) + " " + text)] + [read(u) for u in re.findall(unseen, body, re.S)]))}
+        # وبدائلُ العنوان وحدَها (صفحةٍ أو قسم): من كتب «الإضافات» يريد «الامتدادات» قبل كلّ قسمٍ يذكرها.
+        aka = glossary_aliases(name or title)
+        if aka:
+            part["aka"] = aka
+        out.append(dict(part, id=html.unescape(hid)) if hid else part)
+    return out
 
 
 def _collect(content_dir, titles, sections, url_prefix, nav_name):
@@ -385,7 +394,7 @@ def _collect(content_dir, titles, sections, url_prefix, nav_name):
             kbd_html, kbd_heads = build_keyboard_page()
             body_html += kbd_html
             headings += kbd_heads
-        page_text = strip_tags(body_html)
+        page_html = body_html
         if url_prefix:
             # روابطُ دليل المساهم إلى ملفّات المستودع تخرج إلى GitHub: علامةُ «موقعٌ آخر» كرابط محرابِ
             # المتصفّح في الدرج (السهمُ للعين، والنصُّ المخفيّ للأذن). وبعد نصّ الفهرس، فلا يُبحَث فيها.
@@ -393,22 +402,16 @@ def _collect(content_dir, titles, sections, url_prefix, nav_name):
                                r'\1\2 <span aria-hidden="true">↗</span>'
                                r'<span class="sr-only">(موقعٌ آخر)</span></a>', body_html)
         pages.append((slug, meta, body_html, headings))
-        # ⚠️ **النصُّ كاملًا لا ‎1200‎ محرفًا.** كان القطعُ يُسقط ما بعد ‎1200‎ من كلّ صفحة:
-        # تسعٌ من ثلاثَ عشرةَ صفحةً أطولُ من ذلك (‏`folders` ‎2103‎، و`keyboard` ‎6107‎ —
-        # فجدولُ الاختصارات كلُّه، ‎80%‎ من الصفحة التي بُني الموقعُ لأجلها، لم يكن في
-        # بحث الموقع أصلًا). والفهرسُ كاملًا ‎24‎ ألفَ محرف ≈ ‎43‎ كيلوبايت، يُجلَب مرّةً
-        # عند أوّل تبئير (قِيس في الجولة الحاديةَ عشرة).
+        # ⚠️ **النصُّ كاملًا لا أوّلُه.** قطعٌ عند ‎1200‎ محرفٍ كان يُسقط جدولَ الاختصارات كلَّه من بحث الموقع.
+        # والفهرسُ يُجلَب مرّةً عند أوّل فتحٍ للنافذة.
         # و`alt` بدائلُ المسرد الممنوعة: حزمةُ اللغة المورَّدة تعرض على الشاشة «الإضافات»
         # والمسردُ يعتمد «الامتداد» (‏`_gap` في `glossary.json`) — فمن قرأ الكلمةَ في
-        # المحرِّر وكتبها هنا كان يقرأ «لا نتائج» (قِيس: «الإضافة» صفرٌ، «الامتداد» ‎4‎).
-        # البدائلُ لا تظهر في المتن ولا في النتائج؛ يقرؤها البحثُ وحدَه، فلا تُناقض المسرد.
-        index.append({
-            "url": url_prefix + slug + "/",
-            "title": titles[slug],
-            "section": sections[slug],
-            "text": page_text,
-            "alt": glossary_aliases(titles[slug] + " " + page_text),
-        })
+        # المحرِّر وكتبها هنا كان يقرأ «لا نتائج». البدائلُ لا تظهر في المتن ولا في النتائج.
+        index.append({"url": url_prefix + slug + "/", "title": titles[slug], "section": sections[slug],
+                      "parts": _parts(titles[slug], meta["description"], page_html)})
+    # بترتيب التنقّل لا بترتيب أسماء الملفّات: أوائلُه تُعرَض في النافذة قبل الكتابة، وبه يُفصَل بين متساويَين.
+    order = [url_prefix + slug + "/" for slug in titles]
+    index.sort(key=lambda e: order.index(e["url"]))
     return pages, index
 
 

@@ -278,9 +278,9 @@ pre:hover .copy-btn, .copy-btn:focus-visible { opacity: 1; }
 /* المرساةُ المقصودةُ تنزل **تحت** الترويسة اللاصقة لا خلفَها. */
 [id] { scroll-margin-top: calc(var(--header-h) + var(--s3)); }
 /* ⚠️ **ولا على ما في الترويسة نفسِها.** `focus()` يحترم `scroll-margin`، فكان
-   التبويبُ إلى زرّ السمة أو «القائمة»، والضغطُ على `/` لحقل البحث — وهي عناصرُ
+   التبويبُ إلى زرّ السمة أو «القائمة»، وعودةُ البؤرة إلى زرّ البحث — وهي عناصرُ
    لاصقةٌ ظاهرةٌ دائمًا — يمرّر الصفحةَ فجأةً ‎61–63‎ بكسلًا إلى أعلى (قِيس على
-   ‎1280‎: ‎1500→1437‎). والحقلُ في `.kbd-toolbar` مثلُها: لاصقٌ تحتها على كلّ عرض. */
+   ‎1280‎: ‎1500→1437‎). وحقلُ الترشيح في `.kbd-toolbar` مثلُها: لاصقٌ تحتها على كلّ عرض. */
 .site-header [id], .kbd-toolbar [id] { scroll-margin-top: 0; }
 /* ⚠️ **وما تحت شريط الاختصارات يحسب الشريطَ.** لاصقان فوق بعضهما — الترويسةُ ثمّ
    `.kbd-toolbar` — وهامشُ الترويسة وحدَها كان يُهبط عناوينَ الأقسام **خلف الشريط
@@ -305,7 +305,6 @@ pre:hover .copy-btn, .copy-btn:focus-visible { opacity: 1; }
 .brand { display: flex; align-items: center; gap: var(--s2); font-family: var(--font-show); font-size: 23px; line-height: 1.4; font-weight: 500; color: var(--text); }
 .brand:hover { color: var(--text); text-decoration: none; }
 .brand .mark { width: 24px; height: 30px; flex: none; }
-.header-search { flex: 1; max-width: 420px; }
 .header-spacer { flex: 1; }
 
 .icon-btn {
@@ -313,7 +312,23 @@ pre:hover .copy-btn, .copy-btn:focus-visible { opacity: 1; }
 	color: var(--text-dim); cursor: pointer; padding: 5px 10px;
 	font-family: var(--font-ar); font-size: 14px; line-height: 1.4;
 }
-.icon-btn:hover { color: var(--accent); border-color: var(--accent); }
+/* التحويمُ خلفيّةٌ كروابط الترويسة، والتركيزُ الحلقةُ الذهبيّةُ العامّة: كان لكلٍّ من الأزرار والروابط والحقول إشارتُه. */
+.icon-btn:hover, .seek:hover { color: var(--text); background: var(--glass-line); }
+/* وكلُّ ما في الترويسة بارتفاع ‎40‎ واستدارة ‎10‎ [DSN-04]: «القائمة» كانت ‎32‎ بجوار ‎40‎. */
+.site-header .icon-btn { min-height: 40px; }
+/* ════════ زرُّ البحث ════════ يفتح `.ask`، وله هيئةُ حقلٍ حيث يتّسع.
+   ⚠️ **وارتفاعُه مكتوبٌ لا من نصّه**: الحقلُ الذي كان هنا أخذ ارتفاعَ خطّه، فكانت الترويسةُ ‎78‎ ثمّ ‎68‎ حين يصل
+   خطُّ المتن. والالتفافُ مع `overflow` يُسقط النصَّ كلَّه إلى سطرٍ لا يُرى حين لا يتّسع له الزرّ، فتبقى العدسةُ
+   ولا تُقصّ كلمة؛ والاسمُ للأذن في `aria-label`. */
+.seek {
+	--h: 40px; position: relative; box-sizing: border-box; height: var(--h); overflow: hidden;
+	display: flex; flex-wrap: wrap; gap: 0 9px; padding: 0 10px;
+	border: 1px solid var(--border); border-radius: 10px; background: var(--bg); color: var(--text-dim);
+	font-family: var(--font-ar); font-size: 15px; line-height: calc(var(--h) - 2px); text-align: start; cursor: pointer;
+}
+.seek svg { flex: none; width: 20px; height: calc(var(--h) - 2px); }
+.seek span { white-space: nowrap; }
+.site-header .seek { flex: 1; min-width: 0; max-width: 420px; }
 /* زرُّ السمة أيقونةٌ اسمُها الوجهة (`docs.js`): شمسٌ على الداكن وقمرٌ على الفاتح. */
 .theme-toggle { display: inline-flex; align-items: center; justify-content: center; min-width: 40px; min-height: 40px; padding: 0; border-color: transparent; }
 .theme-toggle svg { width: 20px; height: 20px; }
@@ -334,11 +349,10 @@ pre:hover .copy-btn, .copy-btn:focus-visible { opacity: 1; }
 input[type="search"], input[type="text"] {
 	width: 100%; font-family: var(--font-ar); font-size: 15px;
 	background: var(--bg); color: var(--text);
-	border: 1px solid var(--border); border-radius: 8px;
+	border: 1px solid var(--border); border-radius: 10px;
 	padding: 8px var(--s3);
 }
 input[type="search"]::placeholder { color: var(--text-dim); }
-input[type="search"]:focus { border-color: var(--accent); outline: none; }
 
 /* ════════ التخطيط ════════
    التنقّلُ يمينًا: نقطةُ دخول العين في RTL أعلى اليمين، والتنقّلُ الأولويّةُ الأولى —
@@ -443,8 +457,7 @@ input[type="search"]:focus { border-color: var(--accent); outline: none; }
 /* ════════ فهرسا الدليلين: `/docs/` و`/dev/` ════════ */
 .hub { max-width: 1248px; margin: 0 auto; padding: var(--s7) var(--s5) var(--s8); }
 .hub h1 { margin-bottom: var(--s2); }
-.home-search { max-width: 620px; }
-.home-search input { font-size: 17px; padding: 14px var(--s4); border-radius: 14px; background: var(--surface); }
+.seek-big { --h: 58px; width: min(620px, 100%); padding: 0 var(--s4); border-radius: 14px; background: var(--surface); font-size: 17px; }
 .shelves { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: var(--s7); margin-top: var(--s7); }
 .shelves h2 { font-size: 23px; margin: 0; padding-bottom: var(--s2); border-bottom: 2px solid var(--gold); }
 .shelves ul { list-style: none; margin: 0; padding: 0; }
@@ -497,7 +510,8 @@ input[type="search"]:focus { border-color: var(--accent); outline: none; }
 	.stack thead:has(th:nth-child(3)) { display: none; }
 	.stack td:first-child { font-weight: 600; }
 	.stack td:first-child > code:only-child { white-space: normal; }
-	/* أمرٌ لا يسعه باقي السطر ينزل كاملًا، فلا ينقسم عند الشرطتين (`--offline`). */
+	/* أمرٌ لا يسعه باقي السطر ينزل إلى سطرٍ وحدَه، فلا ينقسم عند شرطتيه (`--offline`) ما وسعه السطرُ كاملًا.
+	   وما هو أطولُ من الشاشة نفسِها (‏‎320‎) يلتفّ فيها ولا يُقصّ: `max-width` و`overflow-wrap`. */
 	.stack td code { display: inline-block; max-width: 100%; line-height: 1.5; }
 	.stack [data-l]::before { content: attr(data-l) ": "; color: var(--text-dim); }
 }
@@ -565,9 +579,7 @@ th { color: var(--text-dim); font-size: 13px; font-weight: 600; }
 	/* وحقلا الترشيح والالتقاط ‎40‎ ⇒ ‎44‎: أهمُّ عنصرٍ في أهمّ صفحة. يرفع اللاصقَ
 	   على الجوّال من ‎134‎ إلى ‎138‎ — أربعةُ بكسلاتٍ لا صفٌّ كامل. */
 	#kbd-filter, #capture-field { min-height: 44px; }
-	/* وحقلُ بحث الترويسة ‎42‎ على اللوحيّ (‏768 و1024 باللمس، الجولة ‎13‎) — لا يظهر
-	   على الهاتف أصلًا (‏≤560 مخفيّ) فلا يغيّر ارتفاعَ الترويسة هناك. */
-	.search-input { min-height: 44px; }
+	.site-header .seek { --h: 44px; min-width: 44px; }
 	/* وروابطُ الدرج الجانبيّ ‎34‎ (قِيست في الجولة ‎12‎): فوق ‎24‎ AA ودون ‎44‎ AAA.
 	   تُرفَع إلى ‎44‎ فيصير الدرجُ ‎880‎ على ‎800‎ ويمرّ — وهو `overflow-y: auto`
 	   أصلًا، وتمريرةٌ أهونُ من هدفٍ يُخطئه الإبهام.
@@ -653,41 +665,47 @@ kbd.chord {
 .no-results[hidden] { display: none; }
 
 /* ════════ البحث ════════ */
-.search-results {
-	position: absolute; z-index: 60; margin-top: var(--s1);
-	background: var(--bg-alt); border: 1px solid var(--border); border-radius: 8px;
-	max-height: 60vh; overflow-y: auto; width: 100%; padding: var(--s2);
-	box-shadow: 0 8px 28px rgba(0, 0, 0, .35);
+/* نافذةٌ واحدةٌ [DSN-04] (‏`ask_html` في `sitegen/templates.py`، وسلوكُها في `docs.js`). والقائمةُ وحدَها تُمرَّر،
+   فالحقلُ وزرُّ الإغلاق ظاهران دائمًا. */
+/* قفلُ الصفحة خلفها لأصابع اللمس وحدَها: مع شريط تمريرٍ يأخذ عرضًا يقفز المتنُ خلفها، أو يبقى مكانُه شريطًا مضيئًا
+   لا يغطّيه الحاجب. */
+@media (pointer: coarse) { html:has(dialog[open]) { overflow: hidden; } }
+.ask {
+	width: min(640px, 100% - 32px); max-width: none; margin: 10vh auto auto; padding: 0;
+	border: 1px solid var(--border); border-radius: 20px; background: var(--surface); color: var(--text);
+	box-shadow: 0 30px 80px -20px #000A;
 }
-.search-results[hidden] { display: none; }
-.search-results a { display: block; padding: 7px var(--s3); border-radius: 6px; color: var(--text); }
-/* ‏`.sel` زالت مع التنقّل بالأسهم الذي لم يُبنَ — قاعدةٌ تشهد على ميزةٍ
-   غير موجودة تُغري قارئًا لاحقًا بأنّها موجودة. */
-.search-results a:hover { background: var(--surface); text-decoration: none; }
-.search-results a small { display: block; color: var(--text-dim); }
-.search-results .no-hits { padding: 7px var(--s3); }
-.search-box { position: relative; }
-/* ════════ مفتاحُ «/» على حافّة حقل البحث ════════
-   ‏«/» يركّز البحثَ (‏`docs.js`)، والمفتاحُ المرسومُ يقول ذلك للعين — وكان «  /» في آخر التلميح،
-   فتُقرأ في نصٍّ عربيٍّ شرطةً لا مفتاحًا إلّا عند من يعرف العادة. على الحافّة الأخرى من النصّ
-   (يسارًا في RTL)، ولا يأخذ نقرة. ويختفي حين لا يصدق: الحقلُ مركَّزٌ (الضغطةُ وصلت) أو فيه نصّ،
+.ask::backdrop { background: #061416CC; }
+.ask-in { padding: var(--s3); }
+.ask .row { display: flex; gap: var(--s2); }
+.ask .search-input { flex: 1; min-width: 0; min-height: 52px; padding: 4px 18px; border-radius: 13px; font-size: 17px; }
+/* علامةُ المسح من المتصفّح زرقاءُ في السمة الفاتحة، وليس في الموقع أزرق. */
+.ask ::-webkit-search-cancel-button { margin-inline-start: 10px; filter: grayscale(1); }
+.ask .shut { border-radius: 13px; color: var(--text); }
+.search-results { list-style: none; margin: var(--s2) 0 0; padding: 0; max-height: 56vh; overflow-y: auto; overscroll-behavior: contain; }
+.search-results li { margin: 0; }
+.search-results a { display: block; padding: 10px 14px; border-radius: 12px; color: var(--text); line-height: 1.7; overflow-wrap: break-word; }
+.search-results a:is(:hover, :focus-visible) { background: var(--shell); text-decoration: none; outline-offset: -3px; }
+.search-results b { display: flex; justify-content: space-between; gap: 14px; font-weight: 600; }
+.search-results i { flex: none; max-width: 45%; font-style: normal; font-weight: 400; font-size: 14px; color: var(--text-dim); }
+.search-results span { color: var(--text-dim); font-size: 15px; }
+.search-results .no-hits { padding: 10px 14px; color: var(--text-dim); }
+.search-results .other-guide { text-decoration: underline; text-underline-offset: 6px; }
+/* ════════ مفتاحُ «/» على حافّة ما يستقبله ════════
+   ‏«/» يفتح البحثَ أو يركّز حقلَ الترشيح (‏`docs.js`)، والمفتاحُ المرسومُ يقول ذلك للعين. على الحافّة الأخرى من
+   النصّ (يسارًا في RTL)، ولا يأخذ نقرة. ويختفي حين لا يصدق: الحقلُ مركَّزٌ (الضغطةُ وصلت) أو فيه نصّ،
    وعلى جهازٍ لا مؤشّرَ دقيقًا فيه (لوحةُ اللمس لا «/» فيها اختصارًا)، و`[hidden]` حيث يرفعه `docs.js`.
-   ‏`input` لا `.search-input` في الإخفاء: حقلُ الترشيح `#kbd-filter` بلا الصنف، فكان مفتاحُه يبقى فوق ما يُكتب.
-   والفسحةُ له حيث يظهر وحدَه: حقلٌ رُفع مفتاحُه (الترويسةُ في صفحة الاختصارات، واللمس) يستعيد عرضَه،
-   ومركَّزًا أو فيه نصٌّ (‏`:not(:focus):placeholder-shown`) يأخذ ما يُكتب عرضَه كلَّه.
-   وحقلُ الترويسة بلا مفتاحٍ حتّى ‎640‎: بين ‎561‎ و‎619‎ عرضُه ‎95…153‎ فتأكل فسحةُ ‎40‎ تلميحَه
-   (‏‎99‎) فيُقصّ وسطَ كلمة («ابحث في التو»)، و«/» يركّزه هناك على كلّ حال. وما بقي ضيّقًا بعد ذلك
-   يعالجه `docs.js`: تلميحٌ قصيرٌ («ابحث…») حين لا يتّسع الحقلُ للكامل. وبصيغة النطاق
-   (‏`width <= 640px` / `width > 640px`) لا `max-width: 640px` / `min-width: 641px`: بينهما عرضٌ كسريٌّ
-   عند التكبير لا تقع فيه أيٌّ منهما. */
+   والفسحةُ له حيث يظهر وحدَه: زرٌّ أو حقلٌ رُفع مفتاحُه يستعيد عرضَه، وحقلٌ مركَّزٌ أو فيه نصٌّ يأخذ ما
+   يُكتب عرضَه كلَّه. وزرُّ الترويسة على الهاتف عدسةٌ وحدَها فلا مفتاحَ عليه. وبصيغة النطاق (‏`width <= 560px`)
+   لا `max-width: 560px` / `min-width: 561px`: بينهما عرضٌ كسريٌّ عند التكبير لا تقع فيه أيٌّ منهما. */
+@media (any-pointer: fine) and (width > 560px) {
+	.site-header .seek:has(> .search-key:not([hidden])) { padding-inline-end: 40px; }
+}
 @media (any-pointer: fine) {
-	.home-search:has(> .search-key:not([hidden])) > .search-input:not(:focus):placeholder-shown,
+	.seek-big:has(> .search-key:not([hidden])),
 	.grow:has(> .search-key:not([hidden])) > #kbd-filter:not(:focus):placeholder-shown { padding-inline-end: 40px; }
 }
-@media (any-pointer: fine) and (width > 640px) {
-	.header-search:has(> .search-key:not([hidden])) > .search-input:not(:focus):placeholder-shown { padding-inline-end: 40px; }
-}
-@media (width <= 640px) { .header-search .search-key { display: none; } }
+@media (width <= 560px) { .site-header .search-key { display: none; } }
 .search-key {
 	/* ‏`left` لا `inset-inline-end`: الخاصّيّةُ المنطقيّةُ تُحسب باتّجاه المفتاح نفسِه، و`kbd` LTR
 	   (قاعدةُ `pre, code, kbd`)، فكان «آخرُ السطر» يمينًا فوق أوّل التلميح. والموقعُ RTL كلُّه. */
@@ -714,7 +732,7 @@ input:not(:placeholder-shown) ~ .search-key,
 	.layout { display: block; padding: var(--s5) var(--s4) var(--s8); }
 	.nav-toggle { display: inline-block; }
 	.drawer { display: block; }
-	.header-search { max-width: none; }
+	.site-header .seek { max-width: none; }
 	.site-nav .menu-site { display: block; margin: 0; }
 	.site-nav .menu-site a[aria-current] { font-weight: 600; text-decoration: underline; text-decoration-color: var(--gold); text-underline-offset: 6px; }
 	.site-nav .menu-site ~ h2 { margin-top: var(--s4); }
@@ -729,7 +747,15 @@ input:not(:placeholder-shown) ~ .search-key,
 	.site-nav {
 		position: fixed; inset: calc(var(--header-h) + var(--s2)) var(--s3) auto; z-index: 38;
 		max-height: calc(100dvh - var(--header-h) - var(--s5)); overflow-y: auto;
-		background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
+		/* وظلٌّ عند حافّةٍ وراءها بقيّة: تُفتح على الصفحة الحاليّة، ففي آخر الدليل كانت روابطُ الموقع وزرُّ السمة
+		   فوق الحافّة ولا شيءَ يقول ذلك. الغطاءان يتحرّكان مع المحتوى (`local`) فيكشفان الظلَّ حين يُمرَّر. */
+		background:
+			linear-gradient(var(--surface) 40%, transparent) top / 100% 48px local,
+			linear-gradient(transparent, var(--surface) 60%) bottom / 100% 48px local,
+			linear-gradient(var(--glass-line), transparent) top / 100% 20px scroll,
+			linear-gradient(transparent, var(--glass-line)) bottom / 100% 20px scroll,
+			var(--surface);
+		background-repeat: no-repeat; border: 1px solid var(--border); border-radius: 18px;
 		padding: var(--s2); box-shadow: 0 24px 60px -20px #000A;
 		opacity: 0; visibility: hidden;
 		transition: opacity .15s ease, visibility 0s linear .15s;
@@ -765,7 +791,7 @@ input:not(:placeholder-shown) ~ .search-key,
    ════════════════════════════════════════════════════════════════════════ */
 @media print {
 	.site-header, .site-nav, .site-toc, .toc-m, .pager, .kbd-toolbar, .nav-scrim,
-	.copy-btn, .capture-box, .src-note, .search-key { display: none !important; }
+	.copy-btn, .capture-box, .src-note, .search-key, .home-search { display: none !important; }
 	/* ⚠️ الرموزُ تُقلَب للورق، لا `body` وحدَه. كان الجسمُ يصير أبيضَ وأسودَ
 	   والرموزُ تبقى على قيم السمة الداكنة — فكلُّ ما لوّنَّاه بـ`--text-dim`
 	   (‏وأوّلُه **بصمةُ SHA** نفسُها، وهي علّةُ طباعة هذه الصفحة) يُطبَع

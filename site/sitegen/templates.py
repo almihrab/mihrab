@@ -26,15 +26,15 @@ THEME_ICONS = (
 
 
 # الدليلان: لكلٍّ اسمٌ واحدٌ يُقال به في كلّ موضع (الترويسةُ والدرجُ والبابُ والتذييل)،
-# ومسارُه من الجذر، وفهرسُ بحثه ونصُّ حقله، وتنقّلُه. اسمٌ ثانٍ لدليلٍ واحد يترك الزائرَ يربط
+# ومسارُه من الجذر، وفهرسُ بحثه واسمُ البحث فيه، وتنقّلُه. اسمٌ ثانٍ لدليلٍ واحد يترك الزائرَ يربط
 # بين «دليل المستخدم» على البطاقة و«التوثيق» في العنوان بنفسه. و«المساهم» لا «المطوّر»: كلُّ من
 # يستعمل محرّرَ أكوادٍ مطوّر، فـ«للمطوّرين» تُقرأ صفحةَ واجهاتٍ برمجيّة لا دليلَ بناء المحرّر.
 # ‏`data-index` و`data-other` على `<body>` يقرؤهما `docs.js`.
 GUIDES = {
     "user": {"name": "التوثيق", "href": "docs/", "index": "search-index.json",
-             "placeholder": "ابحث في التوثيق…", "nav": NAV, "prefix": ""},
+             "search": "ابحث في التوثيق", "nav": NAV, "prefix": ""},
     "dev": {"name": "دليل المساهم", "href": "dev/", "index": "dev/search-index.json",
-            "placeholder": "ابحث في دليل المساهم…", "nav": DEV_NAV, "prefix": "dev/"},
+            "search": "ابحث في دليل المساهم", "nav": DEV_NAV, "prefix": "dev/"},
 }
 OTHER_GUIDE = {"user": "dev", "dev": "user"}
 
@@ -156,60 +156,51 @@ FOOTER_LINKS = [
 ]
 
 
+LENS = ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" '
+        'aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>')
+
+
+def seek_html(guide, cls=""):
+    """زرٌّ يفتح نافذةَ البحث: في الترويسة، وكبيرًا في الفهرسين. ولا يُركَّز تلقائيًّا في أيٍّ منهما.
+
+    ‏`aria-label` لأنّ النصّ يختفي حيث لا يتّسع الزرُّ له فتبقى العدسة. و«/» يُعلَن مرّتين: مفتاحٌ مرسومٌ
+    للعين (`.search-key`، مخفيٌّ عن الأذن)، و`aria-keyshortcuts` للأذن؛ و`docs.js` يرفعهما حيث لا يصدق.
+    """
+    label = html.escape(GUIDES[guide]["search"])
+    return ('<button class="seek%s" type="button" aria-label="%s" aria-haspopup="dialog" aria-keyshortcuts="/">'
+            '%s<span>%s</span><kbd class="search-key" aria-hidden="true">/</kbd></button>'
+            % (cls, label, LENS, label))
+
+
+def ask_html(guide):
+    """نافذةُ البحث [DSN-04]: واحدةٌ في الصفحة، فيها الحقلُ الوحيدُ وقائمةُ نتائجه.
+
+    المنطوقُ سطرٌ واحدٌ (`role="status"`) يصف العدد، **ولا `aria-live` على القائمة**: محتواها يُعاد بناؤه مع
+    كلّ حرف، فكانت كلمةٌ واحدةٌ تُنطق نحوَ مئةِ سطر. و`.ask-in` تملأ `dialog` كي تكون النقرةُ على `dialog`
+    نفسِه نقرةً خارجَه.
+    """
+    label = html.escape(GUIDES[guide]["search"])
+    return ('<dialog class="ask" id="ask" aria-label="%s"><div class="ask-in"><div class="row">'
+            '<input type="search" id="site-search" class="search-input" placeholder="%s…" aria-label="%s" '
+            'autocomplete="off" spellcheck="false" enterkeyhint="go">'
+            '<button class="icon-btn shut" type="button">أغلق</button></div>'
+            '<p class="sr-only search-status" role="status" aria-live="polite"></p>'
+            '<ul class="search-results"></ul></div></dialog>' % (label, label, label))
+
+
 def header_html(base, active, with_search, with_nav=False, guide="user"):
     """ترويسةٌ واحدة لكلّ الصفحات.
 
-    البحثُ يظهر في صفحات التوثيق وحدها: حقلُ بحثٍ في صفحةٍ لا فهرسَ لها يَعِد
-    بما لا يفي، وحقلٌ فارغٌ في الصفحة الأولى يزاحم الزرَّ الوحيد الذي أتى له الزائر.
+    البحثُ يظهر في صفحات التوثيق وحدها: بحثٌ في صفحةٍ لا فهرسَ لها يَعِد
+    بما لا يفي، وفي الصفحة الأولى يزاحم الزرَّ الوحيد الذي أتى له الزائر.
     """
-    # ‏`id` باقٍ على حقل الترويسة وحدَه: اختصارُ `/` يقصده بالاسم، وهو واحدٌ
-    # في كلّ صفحة. وصندوقُ `/docs/` الأوسطُ بلا `id` — انظر التعليل هناك.
-    # ‏`aria-expanded` و`role="status"`: قارئُ الشاشة كان لا يُخبَر أنّ نتائجَ
-    # ظهرت البتّة — يكتب المستخدمُ ولا شيءَ يُعلَن، فيبدو الحقلُ معطوبًا كما بدا
-    # للمبصر حين كان الصندوقُ الأوسطُ ميّتًا. و`status` لا `alert`: إعلانٌ مهذّبٌ
-    # ينتظر صمتَ القارئ ولا يقطع ما يقرؤه بعد كلّ ضغطةِ مفتاح.
-    # ── ⛔ ولا `aria-live` على **قائمة** النتائج ──
-    # كانت `role="status" aria-live="polite"` على الحاوية التي يُعاد بناءُ
-    # محتواها كلِّه عند كلّ ضغطةِ مفتاح. فكتابةُ «طرفيّة» — سبعةُ محارف — تُنتج
-    # سبعَ إعلاناتٍ متتالية، كلٌّ منها **اثنتا عشرة نتيجةً بعناوينها وأقسامها**:
-    # نحو مئةِ سطرٍ منطوقٍ لكلمةٍ واحدة. و`polite` لا تُنقذ — هي تؤجّل ولا
-    # تُلغي، فالطابورُ يتراكم ويُنطَق بعد فراغ اليد. وقارئُ الشاشة الذي أُضيف
-    # الإعلانُ لأجله يصير أسوأَ حالًا ممّن لا إعلانَ عنده.
-    #
-    # فالمنطوقُ سطرٌ واحدٌ قصيرٌ يصف العدد، والقائمةُ نفسُها صامتةٌ يبلغها
-    # المستخدمُ بـTab كأيّ روابط. و`aria-expanded` باقٍ يصف الحالة.
-    # ── ⚠️ والإخفاءُ بلا جافاسكربت يشمل **كلّ** صندوق، لا الأوسطَ وحدَه ──
-    # كانت `<noscript>` تُخفي `.home-search` في `/docs/` فقط، وحقلُ الترويسة
-    # — وهو في **أربعَ عشرةَ صفحةَ توثيقٍ كلِّها** — يبقى ظاهرًا وهو جافاسكربت
-    # خالصٌ لا يجلب فهرسًا ولا يردّ حرفًا. فمن عطّل السكربتات نجا من الحقل في
-    # الصفحة الواحدة التي تحته فيها فهرسٌ كامل، ووقع فيه في الثلاثَ عشرةَ
-    # التي لا بديلَ فيها إلّا الدرجُ الجانبيّ. وهو العلاجُ عينُه يُطبَّق نصفَ
-    # تطبيق. و`.site-links` تُدفَع إلى الحافّة بدلَ الحقل الذاهب كي لا تلتصقَ
-    # بالعلامة.
-    # وزرّا «القائمة» والسمة مثلُه: لا يفعلان شيئًا بلا سكربت، فيُخفَيان في كلّ صفحة.
-    noscript_hide = ('<noscript><style>.search-box,.search-key,.nav-toggle,.theme-toggle{display:none}'
-                     '.site-header .site-links{margin-inline-start:auto}'
+    # ── وبلا جافاسكربت لا يُعرَض ما لا يعمل ──
+    # البحثُ جافاسكربت خالص (يجلب فهرسًا)، وزرّا «القائمة» والسمة مثلُه: فتُخفى أزرارُه كلُّها في كلّ صفحة،
+    # لا الكبيرُ في الفهرسين وحدَه. و`.site-links` تُدفَع إلى الحافّة بدلَ ما ذهب كي لا تلتصقَ بالعلامة.
+    noscript_hide = ('<noscript><style>.seek,.search-key,.nav-toggle,.theme-toggle{display:none}'
+                     '.site-header .site-links,.site-header .seek~.site-links{margin-inline-start:auto}'
                      '</style></noscript>')
-
-    # ── و«/» يُعلَن على كلّ حقلٍ قد يستقبله: مفتاحٌ مرسومٌ على حافّة الحقل للعين، و`aria-keyshortcuts` للأذن ──
-    # والمفتاحُ `aria-hidden` (الإعلانُ للأذن هو `aria-keyshortcuts`)، ولا يُكتب في التلميح: «/» في آخر نصٍّ
-    # عربيٍّ تُقرأ شرطةً لا مفتاحًا. و`.search-key` في `mihrab-docs.css` يخفيه حين يُكتب في الحقل أو
-    # يُركَّز وعلى جهاز لمس؛ و`docs.js` يرفعه حيث لا يصدق: عن هذا الحقل في صفحة الاختصارات وعلى اللمس.
-    # ── وتلميحٌ قصيرٌ للضيّق (‏`data-placeholder-short`، يضعه `docs.js` حين لا يتّسع الحقلُ للكامل) ──
-    # الحقلُ بين ‎561‎ و‎720‎ يضيق عن التلميح الكامل فيُقصّ وسطَ كلمة («ابحث في التو»، و«ابحث في دليل
-    # المساهم» أطول): قِيس عرضُه ‎95px‎ عند ‎561‎ في صفحة توثيق، والتلميحُ ‎~99px‎ والدليلُ أطولُ منه.
-    # والحقلُ نفسُه مخفيٌّ بلا جافاسكربت (‏`noscript_hide`)، فلا يفوت أحدًا أن يضعه السكربت.
-    mid = ('<div class="header-search search-box">'
-           '<input type="search" id="site-search" class="search-input" '
-           'placeholder="%s" data-placeholder-short="ابحث…" aria-label="بحث" aria-keyshortcuts="/" '
-           'role="combobox" aria-expanded="false" aria-autocomplete="list" '
-           'aria-controls="site-search-results">'
-           '<kbd class="search-key" aria-hidden="true">/</kbd>'
-           '<div class="search-results" id="site-search-results" hidden></div>'
-           '<div class="sr-only search-status" role="status" aria-live="polite">'
-           '</div></div>' % html.escape(GUIDES[guide]["placeholder"])
-           if with_search else '<div class="header-spacer"></div>')
-    mid = noscript_hide + mid
+    mid = noscript_hide + (seek_html(guide) if with_search else '<div class="header-spacer"></div>')
 
     def link(href, text, cls="", key=None):
         cur = ' aria-current="true"' if key and key == active else ""
@@ -331,7 +322,7 @@ def page_shell(title, body, base, description="", active=None, canon_path="",
 {header}
 <div class="nav-scrim" hidden></div>
 {body}
-{footer}
+{footer}{ask}
 {scripts}
 </html>
 """.format(title=html.escape(full_title), desc=html.escape(description), base=base,
@@ -342,7 +333,7 @@ def page_shell(title, body, base, description="", active=None, canon_path="",
            other=html.escape(GUIDES[OTHER_GUIDE[guide]]["href"]),
            other_name=html.escape(GUIDES[OTHER_GUIDE[guide]]["name"]),
            header=header_html(base, active, with_search, with_nav, guide),
-           body=body, footer=footer_html(base, guide), scripts="\n".join(scripts))
+           body=body, footer=footer_html(base, guide), ask=ask_html(guide) if with_search else "", scripts="\n".join(scripts))
 
 
 # ── جزيرةُ بيانات: لواجهة المنتج (`pages`) ──

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""الدليلان وروابطُ الموقع الداخليّة وما يُرسَم من Markdown وصورُه وفيديوه [DEV-01] [DSN-01] [DSN-02] [LNK-01] [MD-01] [IMG-01] [MEDIA-01].
+"""الدليلان وروابطُ الموقع الداخليّة وما يُرسَم من Markdown وصورُه وفيديوه [DEV-01] [DSN-01] [DSN-02] [DSN-04] [LNK-01] [MD-01] [IMG-01] [MEDIA-01].
 
 للموقع دليلان: التوثيقُ على الجذر، ودليلُ المساهم تحت `/dev/`، ولكلٍّ فهرسُ بحثه يختاره `docs.js`
 من `data-index` على `<body>`. وعطوبُ هذا كلِّه لا ترمي خطأً: فهرسٌ خاطئٌ يُرجع نتائجَ الدليل الآخر،
@@ -18,6 +18,7 @@ TAGS = {
     "DEV-01": "صفحةً تبحث في فهرس الدليل الآخر أو في فهرسٍ غائب، أو «لا نتائج» لا تدلّ على الدليل الآخر باسمه، أو نتيجةَ بحثٍ إلى صفحةٍ غائبة أو في الدليل الخطأ، أو صفحةً في `site/dev/` بلا نتيجة، أو بابًا غائبًا عن الصفحة الأولى أو سطرَ المساهم تحت أزرارها، أو ترويسةً أو تذييلًا بلا رابط دليل المساهم، أو تذييلَ صفحة مساهمٍ يقود إلى التوثيق، أو قائمةً بلا رابطَي الدليلين، أو رابطًا خارجيًّا في متن دليل المساهم بلا علامة «موقعٌ آخر»",
     "DSN-01": "صفحةً بلا قائمةٍ على الهاتف، أو متنًا يبقى في التبويب خلف القائمة المفتوحة، أو قائمةً لا يُغلقها زرُّها أو تبقى روابطُها في التبويب وهي مغلقة، أو قائمةً تبقى مفتوحةً وقد اتّسعت النافذة، أو تُفتح ولا تُرى أو تحت حاجبها أو والصفحةُ الحاليّةُ خارجها، أو زرَّ ترويسةٍ ميّتًا بلا جافاسكربت، أو زرَّ سمةٍ اسمُه الحالةُ لا الوجهة، أو سمةً اختيرت ولا تُحفظ، أو لونَ سمةٍ يختلف بين نسخه (ومنها شريطُ المتصفّح)، أو تباينًا دون ‎4.5‎، أو زرَّ «نزِّل» بلا خطٍّ سفليٍّ يُرى في صفحة التنزيل، أو عنوانًا بغير خطّ العناوين أو بلاتينيّةٍ من وزنٍ آخر",
     "DSN-02": "مقالًا بلا وصفٍ تحت عنوانه، أو سابقًا وتاليًا بغير ترتيب عمود التنقّل، أو «في هذه الصفحة» مطويًّا (‏‎1200px‎ فأقلّ) بغير أقسام العمود أو ظاهرًا معه أو غائبَين معًا، أو قسمًا مقروءًا لا يُعلَّم فيها أو يُعلَّم غيرُه أو يُعلَّم مخفيٌّ، أو صفحةً في فهرس دليلها بلا وصف، أو جدولًا يُقصّ على الهاتف أو خليّةً فيه بلا اسم عمودها ظاهرًا، أو بابًا في فهرسٍ يعود إليه لا إلى الدليل الآخر، أو اختصارًا في متن صفحة الاختصارات يختفي، أو زرَّ نظامٍ لا يبدّل اختصاراتِ الجدول، أو اختصارًا من ضغطتين ثانيتُه قبل أولاه",
+    "DSN-04": "صفحةَ توثيقٍ بلا زرِّ بحثٍ في ترويستها أو بلا نافذته أو بنافذتين، أو زرَّ بحثٍ مخفيًّا على عرضٍ أو ظاهرًا بلا جافاسكربت أو يقصّ اسمَه وسطَ كلمةٍ أو يتبع ارتفاعُه خطَّه، أو أزرارَ ترويسةٍ دون ‎40‎، أو نتيجةً إلى مرساةٍ غائبة أو قسمًا بلا نتيجة، أو مقتطفًا فيه رمزُ HTML، أو نافذةً لا يفتحها زرٌّ أو تُفتح فوق القائمة أو لا تعيد البؤرةَ أو تمحو السؤال، أو كلمةً في نصّ قسمٍ لا تقود إليه، أو قائمةً مُرِّرت ولا شيءَ يقول إنّ فوقها بقيّة",
     "LNK-01": "رابطًا نسبيًّا أو سكربتًا أو صورةً أو ورقةً في أيّ صفحةٍ لا يجد هدفَه في المخرَج، أو مرساةً (‏`#…`) لا عنوانَ بها في صفحتها، أو رابطًا من جذر النطاق، أو حرفَ تحكّمٍ في صفحة",
     "MD-01": "تعليقَ HTML ظاهرًا نصًّا في صفحة، أو قائمةً مرقّمةً قطعتها كتلةُ كودٍ أو فقرة، أو معرِّفًا مكرَّرًا في صفحة",
     "MEDIA-01": "فيديو بلا `controls` أو يبدأ وحدَه أو يُجلَب مع الصفحة، أو بلا غلافه أو بغلافٍ فوق ‎400‎ كيلوبايت أو بلا ترجمةٍ نصّيّةٍ عربيّةٍ مفعَّلة، أو مصدرًا ليس من `media.lock.json`، أو ملفًّا في المخرَج غيرَ ما بُصم في القفل أو فوق ‎20‎ ميغابايت أو بترميزٍ غيرِ H.264 أو بأبعادٍ أو مدّةٍ أو صوتٍ غيرِ ما في القفل أو بلا faststart، أو فيديو في القفل لا تعرضه صفحة، أو ملفًّا غريبًا في `assets/video/`",
@@ -294,6 +295,86 @@ def s58_dsn02_docs_layout(c):
     heads = [x.strip() for m, x, d in c._rules if ".stack thead" in x and "none" in str(d)]
     if heads != [".stack thead:has(th:nth-child(3))"]:
         bad("[DSN-02] رأسُ جدولِ المحتوى يُخفى على الهاتف بـ%s: جدولُ العمودين يفقد رأسَه بلا بديل" % heads)
+
+
+def s59_dsn04_search(c):
+    # ── [DSN-04] نافذةُ بحثٍ واحدة، يفتحها زرٌّ في ترويسة كلّ صفحةٍ لها فهرس، على كلّ عرض ──
+    # والسلوكُ (الفتحُ والإغلاقُ والبؤرةُ والنتائج) يقيسه صندوقُ [CAP-04]؛ وهنا ما لا يراه: الصفحاتُ كلُّها، والفهرسُ، والأنماط.
+    without = {"index.html", "download/index.html", "404.html"}
+    for page in _pages():
+        src = read(page)
+        head = re.search(r'<header class="site-header">(.*?)</header>', src, re.S)
+        got = [len(re.findall(r'<button class="seek"', head.group(1) if head else "")), src.count("<dialog"),
+               len(re.findall(r'<input type="search" id="site-search"', src))]
+        if got != [int(page not in without)] * 3:
+            bad("[DSN-04] %s: زرُّ البحث في الترويسة ونافذتُه وحقلُها %s لا %d من كلٍّ" % (page, got, page not in without))
+            continue
+        if page in without:
+            continue
+        # والزرُّ بلا نصٍّ على الهاتف، والنافذةُ بلا عنوانٍ مرئيّ: اسمُهما في `aria-label` وحدَه.
+        names = [re.search(pat, src) for pat in (r'<button class="seek"[^>]*\baria-label="([^"]+)"', r'<dialog[^>]*\baria-label="([^"]+)"',
+                                                 r'id="site-search"[^>]*\baria-label="([^"]+)"')]
+        if not all(names) or len({m.group(1) for m in names}) != 1:
+            bad("[DSN-04] %s: زرُّ البحث أو نافذتُه أو حقلُها بلا اسمٍ لقارئ الشاشة، أو باسمين" % page)
+        dialog = re.search(r"<dialog.*?</dialog>", src, re.S).group(0)
+        if not re.search(r'class="sr-only search-status" role="status"', dialog) or re.search(r'<ul[^>]*aria-live', dialog):
+            bad("[DSN-04] %s: عددُ النتائج لا يُنطَق، أو تُنطَق القائمةُ كلُّها مع كلّ حرف" % page)
+        hidden = re.search(r"<noscript><style>([^<]*)\{display:none\}", src)
+        if ".site-header .seek~.site-links{margin-inline-start:auto}" not in src:
+            bad("[DSN-04] %s: بلا جافاسكربت يلتصق «نزِّل» بالعلامة على الهاتف" % page)
+        if not hidden or ".seek" not in hidden.group(1).split(","):
+            bad("[DSN-04] %s: زرُّ البحث ظاهرٌ بلا جافاسكربت ولا يفتح شيئًا" % page)
+    # وكلُّ نتيجةٍ إلى مرساةٍ في صفحتها، وكلُّ قسمٍ له نتيجة.
+    for name, hub in (("search-index.json", "docs/index.html"), ("dev/search-index.json", "dev/index.html")):
+        entries = json.loads(read(name))
+        # وترتيبُه ترتيبُ رفوف الدليل: أوائلُه تُعرَض قبل الكتابة، وبه يُفصَل بين نتيجتين متساويتين.
+        shelves = [x.strip("./") for x in re.findall(r'<li><a href="([^"]*)"><b>', read(hub))]
+        if [e["url"].strip("/").split("/")[-1] for e in entries] != shelves:
+            bad("[DSN-04] ‏%s: ترتيبُ صفحاته %s لا ترتيبُ الدليل %s" % (name, [e["url"] for e in entries], shelves))
+        for e in entries:
+            src = read(e["url"] + "index.html")
+            main = re.search(r'<main class="content">(.*?)</main>', src, re.S)
+            want = [_html.unescape(x) for x in re.findall(r'<h[23][^>]*\bid="([^"]*)"', main.group(1) if main else "")]
+            ids = [p.get("id") for p in e["parts"]]
+            if ids != [None] + want:
+                bad("[DSN-04] ‏%s: أقسامُ %s في الفهرس %s لا أقسامُها %s" % (name, e["url"], ids, want))
+            for p in e["parts"]:
+                # ورمزٌ يكتبه المتنُ قصدًا (‏«كيانَ `&lt;`») مهروبٌ في مصدر الصفحة، فليس عطبًا.
+                raw = [m for m in re.findall(r"&(?:amp|lt|gt|quot|#\w+);", p["h"] + p["x"]) if _html.escape(m) not in src]
+                if not (p["x"] or p["h"]) or raw:
+                    bad("[DSN-04] ‏%s: قسمٌ فارغٌ أو مقتطفٌ فيه رمزُ HTML في %s: %r" % (name, e["url"], p["h"]))
+            if e["parts"][0]["x"].find(_html.unescape(re.search(r'<meta name="description" content="([^"]*)">', src).group(1))) != 0:
+                bad("[DSN-04] ‏%s: %s لا تبدأ بوصف صفحتها، وهو ما يُعرَض قبل الكتابة" % (name, e["url"]))
+    # والزرُّ ظاهرٌ على كلّ عرض: كان الحقلُ `display: none` تحت ‎560‎ فلا بحثَ على الهاتف.
+    header = ("header", {"site-header"}, False, False)
+    get = lambda cls, prop, vw, **k: c._css_get(c._rules, c._tokens, [header, ("button", cls, False, False)], prop, vw, raw=True, **k)
+    for vw in (320, 390, 560, 561, 768, 900, 901, 1440):
+        if get({"seek"}, "display", vw) != "flex" or get({"seek"}, "visibility", vw) == "hidden":
+            bad("[DSN-04] زرُّ البحث في الترويسة مخفيٌّ على عرض %d" % vw)
+        # وارتفاعٌ مكتوبٌ لا من الخطّ، والتفافٌ يُسقط النصَّ كلَّه حين لا يسعه الزرّ.
+        look = [get({"seek"}, p, vw) for p in ("height", "overflow", "flex-wrap")]
+        if look[1:] != ["hidden", "wrap"] or look[0] in (None, "auto"):
+            bad("[DSN-04] زرُّ البحث على عرض %d ‏%s: ارتفاعُه من خطّه فتقفز الترويسةُ حين يصل الخطّ، أو يُقصّ اسمُه وسطَ كلمة" % (vw, look))
+    if c._css_get(c._rules, c._tokens, [("button", {"seek"}, False, False), ("span", set(), False, False)], "white-space", 768, raw=True) != "nowrap":
+        bad("[DSN-04] اسمُ زرِّ البحث يلتفّ كلمةً كلمة فيبقى نصفُه ظاهرًا")
+    for cls in ({"icon-btn", "nav-toggle"}, {"icon-btn", "theme-toggle"}):
+        if get(cls, "min-height", 768) != "40px":
+            bad("[DSN-04] زرُّ الترويسة %s ارتفاعُه %s لا ‎40px‎ كجيرانه" % (sorted(cls)[1], get(cls, "min-height", 768)))
+    # والنافذةُ المغلقةُ يخفيها المتصفّح، و`display` على `.ask` يُظهرها في كلّ صفحة. والنتائجُ تُمرَّر داخلها.
+    ask = lambda path, prop: c._css_get(c._rules, c._tokens, [("dialog", {"ask"}, False, False)] + path, prop, 768, raw=True)
+    if ask([], "display"):
+        bad("[DSN-04] نافذةُ البحث المغلقةُ ظاهرة: `.ask` تعلن `display: %s`" % ask([], "display"))
+    listed = [("ul", {"search-results"}, False, False)]
+    if not ask(listed, "max-height") or ask(listed, "overflow-y") != "auto":
+        bad("[DSN-04] نتائجُ البحث تخرج من نافذتها: القائمةُ بلا `max-height` أو بلا تمرير")
+    if not any("coarse" in str(m) and "hidden" in str(d) for m, x, d in c._rules if x.strip() == "html:has(dialog[open])"):
+        bad("[DSN-04] إصبعٌ على النافذة يُمرّر الصفحةَ خلفها")
+    if not any("--shell" in str(d) for m, x, d in c._rules if x.strip().startswith(".search-results a:") and "hover" in x):
+        bad("[DSN-04] النتيجةُ تحت المؤشّر لا تتميّز على الداكن: خلفيّتُها غيرُ `--shell`")
+    # والقائمةُ تُفتح على الصفحة الحاليّة، فقد يكون فوقها بقيّة: الظلُّ ثابتٌ مع الحافّة، وغطاؤه يتحرّك مع المحتوى.
+    bg = c._css_get(c._rules, c._tokens, [("nav", {"site-nav"}, False, False)], "background", 390, raw=True) or ""
+    if [len(re.findall(r"\b%s\b" % k, bg)) for k in ("local", "scroll")] != [2, 2]:
+        bad("[DSN-04] القائمةُ المُمرَّرة لا يقول شيءٌ إنّ فوقها أو تحتها بقيّة")
 
 
 def _theme_blocks(css):

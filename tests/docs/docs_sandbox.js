@@ -14,7 +14,7 @@
 'use strict';
 const fs = require('fs');
 const vm = require('vm');
-const { setTimeout_, clearTimeout_, fireTimers, pendingTimers, buildPage, getDocument, key, input }
+const { setTimeout_, clearTimeout_, fireTimers, pendingTimers, buildPage, getDocument, key, input, bubble, click }
 	= require('./fake_dom.js');
 
 const [, , DOCS_JS, FIXTURE] = process.argv;
@@ -56,6 +56,10 @@ async function main() {
 	const ctrlK = () => key(P.field, 'k', C('k', 'KeyK', { ctrlKey: true }));
 	const S = () => key(P.field, 's', { code: 'KeyS' });
 	const ALL = fx.save_all, ONE = fx.save_one, INITIAL = P.out.textContent;
+	const settle = async () => { await new Promise(r => setImmediate(r)); await new Promise(r => setImmediate(r)); };
+	const links = () => P.sResults.querySelectorAll('a');
+	const url = (p, part) => getDocument().body.getAttribute('data-base') + '/' + p.url + (part && part.id ? '#' + part.id : '');
+	const hitsRef = n => (n === 1 ? 'نتيجةٌ واحدة' : n === 2 ? 'نتيجتان' : n <= 10 ? n + ' نتائج' : n + ' نتيجة');
 	// الحدثُ الأخير — يعبر السيناريوهات كما كان يعبر مقاطعَ الدالّة الواحدة.
 	let ev;
 
@@ -152,47 +156,178 @@ async function main() {
 			expect(!P.empty.hidden && P.status.textContent === 'لا اختصارَ يطابق', 'سؤالٌ بلا مطابقٍ لا يُظهر «لا اختصار» ولا يُنطَق');
 			input(P.filter, '');
 		}],
-		['البحث: الأسهمُ تسير، وEscape يطوي ولا يمسح', async function () {
-			P.sInput.focus();
-			input(P.sInput, fx.search_query);
-			await new Promise(r => setImmediate(r));
-			await new Promise(r => setImmediate(r));
-			const links = P.sResults.querySelectorAll('a');
+		['البحث: زرُّ الترويسة يفتح النافذة، والفهرسُ يُجلَب مرّةً', async function () {
+			click(P.seek);
+			expect(P.ask.open === true && getDocument().activeElement === P.sInput, 'زرُّ البحث في الترويسة لا يفتح النافذةَ أو لا يبئّر حقلَها [DSN-04]');
+			await settle();
 			const want = getDocument().body.getAttribute('data-base') + '/' + fx.index_attr;
 			expect(fetched.length === 1 && fetched[0] === want,
 				'البحثُ لا يجلب الفهرسَ الذي يسمّيه `data-index` — جلب ' + JSON.stringify(fetched) + ' والمنتظَر ' + want + ' [DEV-01]');
-			expect(!P.sResults.hidden && links.length >= 2, 'البحثُ عن «' + fx.search_query + '» لا يعرض نتيجتين على الأقلّ (' + links.length + ')');
-			if (links.length >= 2) {
-				ev = key(P.sInput, 'ArrowDown');
-				expect(ev.defaultPrevented && getDocument().activeElement === links[0], '↓ من الحقل لا يركّز أوّلَ نتيجة');
-				key(links[0], 'ArrowDown');
-				expect(getDocument().activeElement === links[1], '↓ بين النتائج لا يسير إلى الثانية');
-				key(links[1], 'ArrowUp');
-				expect(getDocument().activeElement === links[0], '↑ بين النتائج لا يعود إلى الأولى');
-				key(links[0], 'ArrowUp');
-				expect(getDocument().activeElement === P.sInput, '↑ من أوّل نتيجةٍ لا يعود إلى الحقل');
-				// ‏Escape والبؤرةُ على نتيجة: تُطوى القائمةُ وتعود البؤرةُ إلى الحقل لا إلى body
-				key(P.sInput, 'ArrowDown');
-				ev = key(links[0], 'Escape');
-				expect(ev.defaultPrevented && P.sResults.hidden && getDocument().activeElement === P.sInput,
-					'Escape على نتيجةٍ مركَّزة لا يطوي القائمةَ أو لا يعيد البؤرةَ إلى الحقل');
-				input(P.sInput, fx.search_query);
-				ev = key(P.sInput, 'Escape');
-				expect(ev.defaultPrevented && P.sResults.hidden && P.sInput.value === fx.search_query,
-					'Escape والنتائجُ ظاهرةٌ لا يمنع الحركةَ الأصليّة (مسحَ السؤال) أو لا يطوي القائمة');
-				ev = key(P.sInput, 'Escape');
-				expect(!ev.defaultPrevented, 'Escape الثانية والقائمةُ مطويّةٌ تُمنَع — الحقلُ لا يُمسَح كما اعتاد الزائر');
+			expect(links().length === 5 && links()[0].href === url(fx.index[0]) && P.sStatus.textContent === '',
+				'النافذةُ قبل الكتابة لا تعرض أوائلَ الدليل، أو تنطق عددًا لم يُسأل عنه [DSN-04]');
+			ev = key(P.sInput, 'Enter');
+			expect(!ev.defaultPrevented && P.ask.open, 'Enter والحقلُ فارغٌ يفتح صفحةً لم يخترها أحد [DSN-04]');
+		}],
+		['البحث: الأسهمُ تسير، وEscape يغلق ولا يمسح', async function () {
+			input(P.sInput, fx.search_query);
+			const at = links();
+			expect(at.length >= 2 && P.sStatus.textContent === hitsRef(at.length), 'البحثُ عن «' + fx.search_query
+				+ '» لا يعرض نتيجتين على الأقلّ (' + at.length + ')، أو لا يُنطَق عددُها — «' + P.sStatus.textContent + '»');
+			if (at.length < 2) return;
+			ev = key(P.sInput, 'ArrowDown');
+			expect(ev.defaultPrevented && getDocument().activeElement === at[0], '↓ من الحقل لا يركّز أوّلَ نتيجة');
+			key(at[0], 'ArrowDown');
+			expect(getDocument().activeElement === at[1], '↓ بين النتائج لا يسير إلى الثانية');
+			key(at[1], 'ArrowUp');
+			expect(getDocument().activeElement === at[0], '↑ بين النتائج لا يعود إلى الأولى');
+			key(at[0], 'ArrowUp');
+			expect(getDocument().activeElement === P.sInput, '↑ من أوّل نتيجةٍ لا يعود إلى الحقل');
+			ev = key(P.sInput, 'ArrowUp');
+			expect(!ev.defaultPrevented && getDocument().activeElement === P.sInput, '↑ في الحقل يُخطَف: لا ينتقل المؤشّرُ إلى أوّل ما كُتب [DSN-04]');
+			// ‏«/» والبؤرةُ على نتيجة: يعود إلى حقل النافذة لا إلى حقل الترشيح الخامل خلفها.
+			key(P.sInput, 'ArrowDown'); key(at[0], '/', { code: 'Slash' });
+			expect(getDocument().activeElement === P.sInput, '«/» والنافذةُ مفتوحةٌ لا يعود إلى حقلها [DSN-04]');
+			for (const [from, what] of [[() => { key(P.sInput, 'ArrowDown'); return at[0]; }, 'نتيجةٍ مركَّزة'], [() => P.sInput, 'الحقل']]) {
+				if (!P.ask.open) click(P.seek);
+				ev = key(from(), 'Escape');
+				expect(ev.defaultPrevented && !P.ask.open && P.sInput.value === fx.search_query && getDocument().activeElement === P.seek,
+					'Escape من ' + what + ' لا يغلق النافذة، أو يمسح السؤال، أو لا يعيد البؤرةَ إلى ما فتحها — القيمةُ «' + P.sInput.value + '»');
 			}
+			P.sInput.selected = false;
+			click(P.seek);
+			expect(P.sInput.selected && P.sInput.value === fx.search_query && links().length === at.length,
+				'النافذةُ تُفتح ثانيةً بلا سؤالها محدَّدًا ونتائجِه [DSN-04]');
+		}],
+		['البحث: ما يغلق النافذةَ وما لا يغلقها', async function () {
+			const d = getDocument();
+			click(P.shut);
+			expect(!P.ask.open && d.activeElement === P.seek, '«أغلق» لا يغلق نافذةَ البحث أو لا يعيد البؤرة [DSN-04]');
+			click(P.seek); click(P.ask);
+			expect(!P.ask.open, 'النقرُ خارج نافذة البحث لا يغلقها [DSN-04]');
+			click(P.seek); click(P.sInput);
+			expect(P.ask.open, 'النقرُ داخل نافذة البحث يغلقها [DSN-04]');
+			bubble(P.sInput, 'pointerdown'); bubble(P.ask, 'click');
+			expect(P.ask.open, 'تحديدُ نصِّ السؤال بالفأرة إلى خارج النافذة يغلقها [DSN-04]');
+			click(links()[0], { ctrlKey: true });
+			expect(P.ask.open, 'فتحُ نتيجةٍ في لسانٍ آخر يغلق النافذة [DSN-04]');
+			// ‏Enter في الحقل يفتح الأولى؛ وضغطةُ لوحةٍ تركّب الحروف ليست طلبًا.
+			let went = 0;
+			links()[0].addEventListener('click', () => { went++; });
+			ev = key(P.sInput, 'Enter', { isComposing: true });
+			expect(!ev.defaultPrevented && !went, 'Enter وهو يُتمّ حرفًا مركَّبًا يفتح نتيجة [DSN-04]');
+			ev = key(P.sInput, 'Enter');
+			expect(ev.defaultPrevented && went === 1 && !P.ask.open, 'Enter في الحقل لا يفتح أولى النتائج [DSN-04]');
+			expect(d.activeElement !== P.seek, 'اختيارُ نتيجةٍ يعيد البؤرةَ إلى زرّ البحث: والنتيجةُ قد تكون قسمًا في الصفحة نفسِها [DSN-04]');
+		}],
+		['البحث: النتيجةُ قسمٌ بمرساته ومقتطفه، وما طابق العنوانَ أوّلًا', async function () {
+			click(P.seek);
+			const P0 = t => t.replace(/[ً-ْٰـ]/g, '').replace(/[أإآ]/g, 'ا').toLowerCase();
+			// ورابطُ الدليل الآخر مع «لا نتائج» ليس نتيجة.
+			const ask = q => { input(P.sInput, q); return links().filter(a => a.className !== 'other-guide'); };
+			const parts = [].concat(...fx.index.map(p => p.parts.map(s => ({ p, s }))));
+			const all = parts.map(({ p, s }) => P0(p.title + ' ' + p.section + ' ' + s.h + ' ' + s.x + ' ' + (s.alt || '')));
+			// كلمةٌ مشكولةٌ في نصّ قسمٍ واحدٍ لا في عنوانه: البحثُ بها بلا تشكيلٍ يقود إلى مرساته، والمقتطفُ يريها كما كُتبت.
+			let one = null;
+			parts.some(({ p, s }, i) => s.id && s.x.split(' ').some(w => {
+				const q = P0(w);
+				if (q === w.toLowerCase() || !/^[ء-ي]{5,}$/.test(q) || all.filter(h => h.indexOf(q) !== -1).length !== 1) return false;
+				one = { p, s, w, q, lead: P0(s.x.split(' ')[0]), late: s.x.split(' ').indexOf(w) > 20 && s.x.split(' ')[0].length > 1 && P0(s.x.split(' ')[0]).length < q.length }; return one.late;
+			}));
+			expect(one && one.late, 'لا قسمَ في الفهرس يصلح شاهدًا لبحث النصّ [DSN-04]');
+			let got = ask(one.q);
+			expect(got.length === 1 && got[0].href === url(one.p, one.s), 'البحثُ عن «' + one.q + '» يقود إلى '
+				+ JSON.stringify(got.map(a => a.href)) + ' لا إلى قسمها ' + url(one.p, one.s) + ' [DSN-04]');
+			const bit = got[0] ? got[0].querySelector('span').textContent : '';
+			expect(bit.indexOf(one.w) !== -1 && /^…/.test(bit) && bit.length < 220, 'المقتطفُ لا يري ما طابق في موضعه: «' + bit + '» وليس فيه «' + one.w + '» [DSN-04]');
+			expect(got[0] && got[0].querySelector('b').textContent === one.s.h + one.p.title, 'نتيجةُ القسم بلا اسمه واسمِ صفحته [DSN-04]');
+			// وكلمةٌ من عنوان الصفحة مع كلمةٍ من نصّ القسم، وكلمةٌ أقصرُ في أوّله لا تجرّ المقتطفَ إليها.
+			got = ask(P0(one.p.title).split(' ')[0] + ' ' + one.q);
+			expect(got.length && got[0].href === url(one.p, one.s), 'كلمةٌ من عنوان الصفحة وأخرى من نصّ قسمها لا تقودان إلى القسم [DSN-04]');
+			got = ask(one.lead + ' ' + one.q);
+			expect(got.length && got[0].querySelector('span').textContent.indexOf(one.w) !== -1, 'المقتطفُ حول «' + one.lead + '» لا حول الكلمة المقصودة «' + one.w + '» [DSN-04]');
+			// عنوانُ كلّ صفحةٍ يقود إليها أوّلًا، وعنوانُ القسم قبل ما يذكره.
+			const twice = [], unnamed = [];
+			const lost = fx.index.filter(p => {
+				const l = ask(P0(p.title));
+				if (new Set(l.map(a => a.href)).size !== l.length) twice.push(p.title);
+				if (l.length && l[0].querySelector('b').textContent !== p.title + p.section) unnamed.push(p.title);
+				return !l.length || l[0].href !== url(p);
+			}).map(p => p.title);
+			expect(!twice.length, 'الصفحةُ مكرَّرةٌ في نتائج عنوانها: ' + JSON.stringify(twice) + ' [DSN-04]');
+			expect(!unnamed.length, 'نتيجةُ الصفحة بلا اسمها واسمِ قسمها في الدليل: ' + JSON.stringify(unnamed) + ' [DSN-04]');
+			expect(!lost.length, 'البحثُ بعنوان الصفحة لا يضعها أولى: ' + JSON.stringify(lost));
+			const deep = parts.filter(({ s }) => s.id && all.filter(h => h.indexOf(P0(s.h)) !== -1).length > 1
+				&& !fx.index.some(p => P0(p.title).indexOf(P0(s.h)) !== -1) && parts.filter(o => P0(o.s.h).indexOf(P0(s.h)) !== -1).length === 1);
+			const under = deep.filter(({ p, s }) => ask(P0(s.h))[0].href !== url(p, s)).map(({ s }) => s.h);
+			expect(deep.length > 0 && !under.length, 'البحثُ بعنوان القسم لا يضعه أوّلًا: ' + JSON.stringify(under) + ' من ' + deep.length + ' [DSN-04]');
+			// وكلمةٌ شائعةٌ لا تملأ القائمةَ بأقسام صفحةٍ واحدة.
+			const perPage = q => ask(q).reduce((o, a) => { const u = a.href.split('#')[0]; o[u] = (o[u] || 0) + 1; return o; }, {});
+			let per = perPage(fx.search_query);
+			expect(links().length === 12 && Object.keys(per).length >= 6, '«' + fx.search_query + '» تملأ القائمةَ بأقسام صفحاتٍ قليلة: ' + JSON.stringify(per) + ' [DSN-04]');
+			const flood = [].concat(...fx.index.map(p => P0(p.title).split(' '))).filter(w => Math.max(...Object.values(perPage(w))) > 3);
+			expect(!flood.length, 'أكثرُ من ثلاث نتائجَ من صفحةٍ واحدة: ' + JSON.stringify(flood) + ' [DSN-04]');
+			// وبدائلُ المسرد تُبحَث ولا تُعرَض، والاختصارُ يُكتب متّصلًا ويُعزَل اتّجاهُه، ومعرّفُ الأمر يوجد.
+			const shown = P0(fx.index.map(p => p.title + ' ' + p.parts.map(s => s.h + ' ' + s.x).join(' ')).join(' '));
+			const alias = [].concat(...parts.map(({ s }) => (s.alt || '').split(' '))).find(w => /^[ء-ي]{5,}$/.test(P0(w)) && shown.indexOf(P0(w)) === -1);
+			expect(alias && ask(alias).length > 0, 'بديلُ المسرد «' + alias + '» لا نتيجةَ له');
+			// واسمُ الصفحة على شاشة المحرِّر يقود إليها قبل ما يذكره، وواوُ العطف لا تُضيع العنوان.
+			for (const [q, to] of [['الاضافات', 'extensions/'], ['تصحيح الأخطاء', 'debug/'], ['بحث واستبدال', 'search/']]) {
+				got = ask(q);
+				expect(got.length && got[0].href === url({ url: to }), '«' + q + '» تقود أوّلًا إلى ' + (got[0] || {}).href + ' لا إلى ' + to + ' [DSN-04]');
+			}
+			// وكلمتان كلٌّ منهما في قسمٍ من صفحةٍ واحدة: الصفحةُ لا «لا نتائج».
+			const only = parts.map((o, i) => all[i].split(' ').find(w => /^[ء-ي]{5,}$/.test(w) && all.filter(h => h.indexOf(w) !== -1).length === 1));
+			const a1 = parts.findIndex((o, i) => only[i] && parts.some((b, j) => j > i && b.p === o.p && only[j]));
+			const b1 = parts.findIndex((o, j) => j > a1 && o.p === parts[a1].p && only[j]);
+			got = ask(only[a1] + ' ' + only[b1]);
+			expect(got.length === 1 && got[0].href === url(parts[a1].p), 'كلمتان في قسمين من صفحةٍ واحدةٍ لا تقودان إليها: «' + only[a1] + ' ' + only[b1] + '» [DSN-04]');
+			// والاختصارُ التامُّ لا يطابق أطولَ منه، وبمسافاته كما يُعرَض، واختصارُ ماك يوجد.
+			const chord = ask('Ctrl+S').map(a => a.href);
+			const wrong = parts.filter(({ p, s }, i) => chord.indexOf(url(p, s)) !== -1 && !/ctrl\+s(?![a-z0-9])/.test(all[i])).map(({ s }) => s.h);
+			expect(chord.length && !wrong.length, '‏`Ctrl+S` يطابق اختصارًا أطولَ في ' + JSON.stringify(wrong) + ' [DSN-04]');
+			expect(['Ctrl + S', 'ctrl +s', 'ctrl+ s'].every(q => ask(q).map(a => a.href).join() === chord.join()), '‏`Ctrl + S` بمسافاته ليس `Ctrl+S` [DSN-04]');
+			expect(ask('cmd+s').some(a => a.href.indexOf('keyboard/') !== -1), 'اختصارُ ماك لا يوجد بالبحث [DSN-04]');
+			got = ask('code-workspace');
+			expect(got.length && /\u2066\.code-workspace\u2069/.test(got.map(a => a.querySelector('span').textContent).join(' ')), 'نقطةُ `.code-workspace` في المقتطف تنتقل إلى آخره [DSN-04]');
+			got = ask('formatonsave');
+			expect(got.length && /واحدة: \u2066\{ "editor\.formatOnSave": true \}\u2069/.test(got.map(a => a.querySelector('span').textContent).join(' ')),
+				'الشيفرةُ في المقتطف تنقلب أقواسُها أو تجرّ ترقيمَ الجملة: ' + JSON.stringify(got.map(a => a.querySelector('span').textContent)) + ' [DSN-04]');
+			const bits = q => ask(q).map(a => a.querySelector('span').textContent).join('\n');
+			expect(/\u2066\.محراب\/settings\.json\u2069/.test(bits('settings.json')) && /\u2066\.محراب\/tasks\.json\u2069،/.test(bits('tasks.json')),
+				'مسارٌ فيه اسمٌ عربيٌّ ينشقّ في المقتطف: ' + bits('tasks.json') + ' [DSN-04]');
+			expect(/\u2066Ctrl\+Space\u2069\. \u2066Tab\u2069/.test(bits('ctrl+space')), 'جملتان في المقتطف تُعزلان قطعةً واحدة، فتُقرأ الثانيةُ قبل الأولى: ' + bits('ctrl+space') + ' [DSN-04]');
+			expect(/\u2066Ctrl\+,\u2069/.test(bits('ctrl+,')) && !/[^+]\+\u2069/.test(bits('ctrl+,')), 'مفتاحُ `Ctrl+,` يقع خارج العزل فيُقرأ مقلوبًا: ' + bits('ctrl+,') + ' [DSN-04]');
+			// والمقتطفاتُ كلُّها: لا عزلَ يبدأ بفراغٍ أو ينتهي به، ولا بقوسٍ فُتح لما بعده.
+			const torn = [].concat(...['ctrl', 'json', 'git', 'محراب'].map(q => ask(q).map(a => a.querySelector('span').textContent)))
+				.filter(t => /\u2066\s|\s\u2069|\(\u2069/.test(t));
+			expect(!torn.length, 'عزلُ الشيفرة في المقتطف يجرّ فراغَ الجملة أو قوسَها: ' + JSON.stringify(torn) + ' [DSN-04]');
+			got = ask('ctrl+');
+			expect(got.length && got.some(a => /\u2066Ctrl\+[^\s.،:]+\u2069/.test(a.querySelector('span').textContent)), 'الاختصارُ في المقتطف بلا عزل: يُقرأ مقلوبًا [DSN-04]');
+			got = ask('workbench.action.quickopen');
+			expect(got.length === 1 && got[0].href.indexOf('keyboard/#') !== -1, 'معرّفُ الأمر لا يوجد بالبحث [DSN-04]');
+			input(P.sInput, ''); P.ask.close();
+		}],
+		['البحث: يغلق القائمةَ المفتوحة', async function () {
+			const d = getDocument(), nav = d.querySelector('.site-nav'), btn = d.getElementById('nav-toggle');
+			btn._fire('click', {});
+			click(P.seek);
+			expect(P.ask.open && !nav.classList.contains('open') && !d.documentElement.classList.contains('nav-open'),
+				'نافذةُ البحث تُفتح والقائمةُ مفتوحةٌ تحتها [DSN-04]');
+			P.ask.close();
 		}],
 		['«/» يركّز حقلَ الترشيح بأيّ لغةٍ للوحة، ولا يخطف ما معه معدِّل', async function () {
 			const d = getDocument();
-			// وهو وحدَه يعلن «/» فيها: حقلُ الترويسة لا يستقبله هنا، فلا يعلنه.
+			// وهو وحدَه يعلن «/» فيها: زرُّ البحث لا يستقبله هنا، فلا يعلنه.
 			expect(says(P.filter), 'حقلُ الترشيح يستقبل «/» في صفحة الاختصارات ولا يعلنه: ' + JSON.stringify(P.filter.attrs));
-			expect(silent(d.getElementById('site-search')), 'حقلُ الترويسة في صفحة الاختصارات يعلن «/» وهو لا يستقبله: '
-				+ JSON.stringify(d.getElementById('site-search') && d.getElementById('site-search').attrs));
+			expect(silent(P.seek), 'زرُّ البحث في صفحة الاختصارات يعلن «/» وهو لا يستقبله: ' + JSON.stringify(P.seek.attrs));
 			const from = (k, mods) => { d._focus(d.body); const e = key(d.body, k, Object.assign({ code: 'Slash' }, mods || {})); return e; };
 			ev = from('/');
 			expect(ev.defaultPrevented && d.activeElement === P.filter, '«/» لا يركّز حقلَ الترشيح في صفحة الاختصارات');
+			const nav = d.querySelector('.site-nav');
+			d.getElementById('nav-toggle')._fire('click', {});
+			const wasOpen = nav.classList.contains('open');
+			from('/');
+			expect(wasOpen && !nav.classList.contains('open') && d.activeElement === P.filter, '«/» يركّز حقلَ الترشيح والقائمةُ مفتوحةٌ فوقه [DSN-04]');
 			ev = from('ظ');
 			expect(ev.defaultPrevented && d.activeElement === P.filter,
 				'«/» على لوحةٍ عربيّة (يكتب «ظ»، وموضعُه Slash) لا يركّز البحث — الاختصارُ ميّتٌ عند قارئ هذا التوثيق');
@@ -237,14 +372,21 @@ async function main() {
 			d._focus(d.body);
 		}],
 		['البحث: «لا نتائج» تدلّ على الدليل الآخر', async function () {
+			click(P.seek);
 			input(P.sInput, 'لاشيءيطابقهذاقطعا');
-			await new Promise(r => setImmediate(r));
 			const body = getDocument().body;
 			const away = P.sResults.querySelectorAll('a.other-guide');
 			const want = body.getAttribute('data-base') + '/' + body.getAttribute('data-other');
-			expect(!P.sResults.hidden && away.length === 1 && (away[0].href || away[0].getAttribute('href')) === want,
+			expect(P.sStatus.textContent === 'لا نتائج' && P.sResults.querySelectorAll('.no-hits').length === 1 && away.length === 1 && away[0].href === want
+				&& away[0].textContent.indexOf(body.getAttribute('data-other-name')) !== -1,
 				'«لا نتائج» بلا رابطٍ إلى الدليل الآخر (' + want + ') — من بحث في الدليل الخطأ يقف عندها [DEV-01]');
-			input(P.sInput, '');
+			let left = 0;
+			away[0].addEventListener('click', () => { left++; });
+			ev = key(P.sInput, 'Enter');
+			expect(!ev.defaultPrevented && !left && P.ask.open, 'Enter بلا نتائجَ ينقل الزائرَ إلى الدليل الآخر [DSN-04]');
+			key(P.sInput, 'Escape', { isComposing: true });
+			expect(P.ask.open, 'Escape الذي يُلغي حرفًا مركَّبًا يغلق النافذة [DSN-04]');
+			input(P.sInput, ''); P.ask.close();
 		}],
 	];
 	// سيناريو ينهار يُسمّى: «انهار الصندوق» وحدَها لا تقول أيَّها.
@@ -256,9 +398,6 @@ async function main() {
 	}
 	try { touchCases(fx, ctx, src, expect); } catch (e) {
 		fails.push('انهار سيناريو «جهاز اللمس»: ' + (e && e.stack || e) + ' [CAP-04]');
-	}
-	try { narrowCases(fx, ctx, src, expect); } catch (e) {
-		fails.push('انهار سيناريو «الشاشة الضيّقة»: ' + (e && e.stack || e) + ' [AND-08]');
 	}
 	try { themeCases(fx, ctx, src, expect); } catch (e) {
 		fails.push('انهار سيناريو «زرّ السمة والقائمة»: ' + (e && e.stack || e) + ' [DSN-01]');
@@ -380,123 +519,65 @@ function themeCases(fx, ctx, src, expect) {
 	expect(!isOpen(), 'اتّسعت النافذةُ واختفى زرُّ «القائمة» وبقي الدرجُ مفتوحًا: المتنُ خاملٌ بلا ما يُغلقه [DSN-01]');
 }
 
-// حقلٌ يعلن «/»: مفتاحُه المرسومُ ظاهرٌ بجواره، و`aria-keyshortcuts`. وحقلٌ لا يعلنه: لا هذا ولا ذاك.
-const keyOf = el => el && el.parentNode ? el.parentNode.querySelector('.search-key') : null;
+// ما يستقبل «/» يعلنه: مفتاحُه المرسومُ ظاهرٌ (في الزرّ، أو بجوار الحقل)، و`aria-keyshortcuts`. وما لا يستقبله: لا هذا ولا ذاك.
+const keyOf = el => el && (el.querySelector('.search-key') || el.parentNode.querySelector('.search-key'));
 const says = el => !!el && el.getAttribute('aria-keyshortcuts') === '/' && !!keyOf(el) && !keyOf(el).hidden;
 const silent = el => !!el && el.getAttribute('aria-keyshortcuts') === null && !!keyOf(el) && keyOf(el).hidden === true;
 
-// صفحةٌ رئيسيّة: الصفحةُ نفسُها بلا حقل الترشيح، ومعها صندوقُ `.home-search` كما في `/docs/`.
+// صفحةُ فهرس: الصفحةُ نفسُها بلا حقل الترشيح، ومعها زرُّ البحث الكبير كما في `/docs/`.
 function homeTree(fx) {
 	const tree = JSON.parse(JSON.stringify(fx.tree));
 	(function strip(n) {
 		if (typeof n === 'string') return;
 		if (n[1].id === 'kbd-filter') delete n[1].id;
 		if (n[0] === 'body') {
-			n[2].push(['div', { class: 'home-search search-box' }, [['input', { class: 'search-input', type: 'search',
-				placeholder: 'ابحث في التوثيق…', 'aria-keyshortcuts': '/' }, []],
-				['kbd', { class: 'search-key', 'aria-hidden': 'true' }, ['/']],
-				['div', { class: 'search-results', hidden: '' }, []], ['div', { class: 'search-status' }, []]]]);
+			n[2].push(['button', { class: 'seek seek-big', type: 'button', 'aria-keyshortcuts': '/' }, [
+				['kbd', { class: 'search-key', 'aria-hidden': 'true' }, ['/']]]]);
 		}
 		n[2].forEach(strip);
 	})(tree);
 	return tree;
 }
 
-// «/» يركّز الصندوقَ الكبير ما دام في الشاشة، وحقلَ الترويسة إن مُرِّر عنه.
+// الزرّان و«/» يفتحون النافذةَ نفسَها، وكلٌّ يستعيد بؤرتَه.
 function homeCases(fx, ctx, src, expect) {
 	buildPage(Object.assign({}, fx, { tree: homeTree(fx) }));
-	const d = getDocument();
-	const home = d.querySelector('.home-search .search-input');
-	const header = d.getElementById('site-search');
-	const bar = d.querySelector('.site-header');
+	const d = getDocument(), ask = d.getElementById('ask'), field = d.getElementById('site-search');
+	const big = d.querySelector('.seek-big'), top = d.querySelector('.site-header .seek');
 	vm.runInNewContext(src, Object.assign({}, ctx, { document: d }), { filename: 'docs.js' });
-	// وكلاهما يعلن «/»: كلٌّ يستقبله بحسب موضع التمرير.
-	expect(says(home) && says(header), 'في الصفحة الرئيسيّة حقلٌ يستقبل «/» ولا يعلنه: الصندوقُ '
-		+ JSON.stringify(home && home.attrs) + ' والترويسةُ ' + JSON.stringify(header && header.attrs));
-	// المنظارُ ‎800‎ (‏`innerHeight` في الصندوق)، والترويسةُ اللاصقةُ إلى ‎65‎.
-	if (bar) { bar.getBoundingClientRect = () => ({ top: 0, bottom: 65 }); }
-	const at = (rect, want, msg) => {
-		home.getBoundingClientRect = () => rect;
-		d._focus(d.body);
-		key(d.body, '/', { code: 'Slash' });
-		expect(d.activeElement === want, msg);
-	};
-	at({ top: 200, bottom: 250 }, home, '«/» في الصفحة الرئيسيّة لا يركّز صندوقَها الكبيرَ وهو أمام العين');
-	at({ top: -80, bottom: -20 }, header, '«/» وقد مُرِّر عن صندوق الصفحة الرئيسيّة لا يركّز حقلَ الترويسة');
-	at({ top: 30, bottom: 80 }, header, '«/» والصندوقُ تحت الترويسة اللاصقة يركّزه مغطًّى لا حقلَ الترويسة');
-	at({ top: 820, bottom: 870 }, header, '«/» والصندوقُ تحت أسفل الشاشة يركّزه فتقفز الصفحة، لا حقلَ الترويسة');
-	at({ top: 780, bottom: 830 }, header, '«/» والصندوقُ نصفُه تحت أسفل الشاشة يركّزه، لا حقلَ الترويسة');
+	expect(says(big) && says(top), 'في الفهرس زرُّ بحثٍ لا يعلن «/»: الكبيرُ ' + JSON.stringify(big && big.attrs)
+		+ ' والترويسةُ ' + JSON.stringify(top && top.attrs));
+	for (const [btn, name] of [[big, 'الكبير'], [top, 'الترويسة']]) {
+		click(btn);
+		expect(ask.open && d.activeElement === field, 'زرُّ البحث (' + name + ') في الفهرس لا يفتح النافذة [DSN-04]');
+		key(field, 'Escape');
+		expect(!ask.open && d.activeElement === btn, 'إغلاقُ البحث لا يعيد البؤرةَ إلى زرّه (' + name + ') [DSN-04]');
+	}
+	d._focus(d.body);
+	const ev = key(d.body, '/', { code: 'Slash' });
+	expect(ev.defaultPrevented && ask.open && d.activeElement === field, '«/» لا يفتح نافذةَ البحث في الفهرس');
+	key(field, 'Escape');
+	// ومن رابطٍ في القائمة المفتوحة: تُغلَق فتعود البؤرةُ إلى زرّها لا إلى رابطٍ اختفى.
+	const nav = d.querySelector('.site-nav'), btn = d.getElementById('nav-toggle');
+	btn._fire('click', {}); d._focus(nav.querySelector('a'));
+	key(d.activeElement, '/', { code: 'Slash' });
+	expect(ask.open && !nav.classList.contains('open'), '«/» والقائمةُ مفتوحةٌ لا يفتح البحثَ أو لا يغلقها [DSN-04]');
+	key(field, 'Escape');
+	expect(d.activeElement === btn, 'إغلاقُ البحث الذي فُتح من القائمة يعيد البؤرةَ إلى رابطٍ اختفى [DSN-04]');
 }
 
-// جهازٌ بلا مؤشّرٍ دقيق (هاتفٌ أو لوحيٌّ باللمس): لا مفتاحَ «/» يُضغط، فلا حقلَ يعلنه — في صفحة
-// الاختصارات (الترويسةُ وحقلُ الترشيح) ولا في الصفحة الرئيسيّة (الترويسةُ والصندوق).
+// جهازٌ بلا مؤشّرٍ دقيق (هاتفٌ أو لوحيٌّ باللمس): لا مفتاحَ «/» يُضغط، فلا شيءَ يعلنه — لا في صفحة
+// الاختصارات (زرُّ الترويسة وحقلُ الترشيح) ولا في الفهرس (الزرّان).
 function touchCases(fx, ctx, src, expect) {
 	const touch = Object.assign({}, ctx, { window: Object.assign({}, ctx.window, { matchMedia: () => ({ matches: false }) }) });
 	for (const [tree, where, sel] of [[JSON.parse(JSON.stringify(fx.tree)), 'صفحة الاختصارات', '#kbd-filter'],
-		[homeTree(fx), 'الصفحة الرئيسيّة', '.home-search .search-input']]) {
+		[homeTree(fx), 'الفهرس', '.seek-big']]) {
 		buildPage(Object.assign({}, fx, { tree }));
 		const d = getDocument();
 		vm.runInNewContext(src, Object.assign({}, touch, { document: d }), { filename: 'docs.js' });
-		const fields = [d.getElementById('site-search'), d.querySelector(sel)];
-		expect(fields.every(silent), 'على جهاز لمسٍ في ' + where + ' حقلٌ يعلن «/» ولا مفتاحَ يضغطه: '
+		const fields = [d.querySelector('.site-header .seek'), d.querySelector(sel)];
+		expect(fields.every(silent), 'على جهاز لمسٍ في ' + where + ' ما يعلن «/» ولا مفتاحَ يضغطه: '
 			+ JSON.stringify(fields.map(f => f && f.attrs)));
 	}
-}
-// حقلُ ترويسةٍ ضيّق: لا يتّسع للتلميح الكامل فيأخذ القصير، ويعود الكاملُ إن اتّسع (تغيُّرُ الحجم).
-// القلمُ يقيس ‎7px‎ للحرف بخطّ الحقل (‏‎1px‎ بغيره: قلمٌ لم يُعطَ الخطَّ يرى كلَّ تلميحٍ متّسعًا)، والحقلُ
-// بفسحتَي ‎12px‎ وهامشِ ‎2px‎؛ فالكاملُ يتّسع له حقلٌ لا يقلّ عن طوله ‎×7+26‎. ومركَّزًا لا يتبدّل تلميحُه.
-function narrowCases(fx, ctx, src, expect) {
-	const resize = [];
-	const env = Object.assign({}, ctx, {
-		getComputedStyle: el => Object.assign(ctx.getComputedStyle(el), { paddingLeft: '12px', paddingRight: '12px',
-			fontStyle: 'normal', fontWeight: '400', fontSize: '15px', fontFamily: 'Plex' }),
-		window: Object.assign({}, ctx.window, { addEventListener: (t, f) => { if (t === 'resize') resize.push(f); } }),
-	});
-	const run = width => {
-		buildPage(Object.assign({}, fx, { tree: JSON.parse(JSON.stringify(fx.tree)) }));
-		const d = getDocument();
-		const mk = d.createElement.bind(d);
-		d.createElement = t => (t === 'canvas'
-			? { getContext: () => { const pen = { font: '', measureText: x => ({ width: (/Plex/.test(pen.font) ? 7 : 1) * x.length }) };
-				return pen; } } : mk(t));
-		const header = d.getElementById('site-search');
-		header.clientWidth = width;
-		resize.length = 0;
-		vm.runInNewContext(src, Object.assign({}, env, { document: d }), { filename: 'docs.js' });
-		return header;
-	};
-	// التلميحان كما كتبهما المولِّد، قبل أن يمسّهما `docs.js`.
-	buildPage(Object.assign({}, fx, { tree: JSON.parse(JSON.stringify(fx.tree)) }));
-	const page = getDocument().getElementById('site-search');
-	const full = page && page.getAttribute('placeholder');
-	const short = page && page.getAttribute('data-placeholder-short');
-	expect(full && short && short.length < full.length, 'حقلُ الترويسة بلا تلميحٍ قصيرٍ أقصرَ من الكامل: '
-		+ JSON.stringify(page && page.attrs) + ' [AND-08]');
-	if (!(full && short && short.length < full.length)) return;
-	const probe = run(1000);
-	expect(probe.getAttribute('placeholder') === full, 'حقلٌ يتّسع للتلميح الكامل قُصِّر تلميحُه: '
-		+ JSON.stringify(probe.getAttribute('placeholder')) + ' [AND-08]');
-	const tight = run(7 * full.length + 26 - 1);
-	expect(tight.getAttribute('placeholder') === short, 'حقلُ الترويسة لا يتّسع للتلميح الكامل ويبقى به فيُقصّ وسطَ كلمة: '
-		+ JSON.stringify(tight.getAttribute('placeholder')) + ' [AND-08]');
-	// مركَّزًا يبقى ما قِيس وإن اتّسع (فسحةُ المفتاح تختفي بالتركيز)، ويُعاد القياسُ حين يفقده.
-	tight.clientWidth = 7 * full.length + 26;
-	const d = getDocument();
-	d._focus(tight);
-	resize.forEach(f => f({ type: 'resize' }));
-	expect(tight.getAttribute('placeholder') === short, 'تلميحُ الترويسة يتبدّل والحقلُ مركَّز: '
-		+ JSON.stringify(tight.getAttribute('placeholder')) + ' [AND-08]');
-	d._focus(d.body);
-	(tight._ls.blur || []).forEach(f => f({ type: 'blur' }));
-	expect(tight.getAttribute('placeholder') === full, 'فقد الحقلُ التركيزَ وقد اتّسع ولم يعد تلميحُ الترويسة الكامل: '
-		+ JSON.stringify(tight.getAttribute('placeholder')) + ' [AND-08]');
-	// وتغيُّرُ الحجم وحدَه (لا تركيزَ ولا فقدَه) يُعيد القياس.
-	tight.clientWidth = 7 * full.length + 26 - 1;
-	resize.forEach(f => f({ type: 'resize' }));
-	expect(tight.getAttribute('placeholder') === short, 'ضاق الحقلُ ولم يقصر تلميحُ الترويسة: '
-		+ JSON.stringify(tight.getAttribute('placeholder')) + ' [AND-08]');
-	const hidden = run(0);
-	expect(hidden.getAttribute('placeholder') === full, 'حقلٌ مخفيٌّ (عرضُه ‎0‎) قُصِّر تلميحُه: '
-		+ JSON.stringify(hidden.getAttribute('placeholder')) + ' [AND-08]');
 }
 main().catch(e => { process.stdout.write(JSON.stringify({ ran: 0, fails: ['انهار الصندوق: ' + (e && e.stack || e) + ' [CAP-04]'] })); });
