@@ -33,6 +33,7 @@ if command -v node >/dev/null 2>&1; then
   node --experimental-strip-types "$HERE/apply/phone_trace.test.mjs" || rc=1
   node --experimental-strip-types "$HERE/apply/phone_commit.test.mjs" || rc=1
   node --experimental-strip-types "$HERE/apply/phone_suggest.test.mjs" || rc=1
+  node --experimental-strip-types "$HERE/apply/phone_mirror.test.mjs" || rc=1
   if [[ -n "${JAVA_HOME:-}" ]] || command -v javac >/dev/null 2>&1; then
     node --experimental-strip-types "$HERE/apply/phone_export.test.mjs" || rc=1
   else

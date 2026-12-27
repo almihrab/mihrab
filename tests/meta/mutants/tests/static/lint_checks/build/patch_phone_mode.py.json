@@ -410,6 +410,16 @@
     "why": "[T733] حوارُ فشل السلّة يَعِد باستعادة الكبير."
   },
   {
+    "id": "t781-not-imported",
+    "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",
+    "file": "build/patch_phone_mode.py",
+    "old": "import './contrib/mihrabMirror/browser/mihrabSettingsMirror.js';\\n",
+    "new": "",
+    "expect": "نسخةَ الإعدادات",
+    "why": "[T781] ملفٌّ منسوخٌ لا يستورده أحد."
+  },
+  {
     "id": "t391-patcher-step",
     "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
     "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",

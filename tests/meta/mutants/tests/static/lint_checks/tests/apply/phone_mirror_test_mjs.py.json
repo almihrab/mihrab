@@ -1,0 +1,12 @@
+[
+  {
+    "id": "t781-test-not-in-ci",
+    "guardFile": "tests/static/lint_checks/tests/apply/phone_mirror_test_mjs.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.apply.phone_mirror_test_mjs",
+    "file": ".github/workflows/ci.yml",
+    "old": "phone_mirror.test.mjs\n",
+    "new": "phone_mirror.test.mjs || true\n",
+    "expect": "خطوةُ الاختبار",
+    "why": "[T781] اختبارٌ يفشل ولا يُسقط السير."
+  }
+]

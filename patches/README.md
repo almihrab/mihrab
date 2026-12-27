@@ -138,6 +138,8 @@ patches/
 │  │        mihrabPinch.ts               ← حجمُ الشيفرة بإصبعين، محفوظًا على الجهاز [T407]
 │  │        mihrabPinchZoom.ts
 │  │        mihrabExport.ts              ← تصديرُ المشروع ZIP من تطبيق أندرويد [T402]
+│  │        mihrabMirror.ts              ← الإعداداتُ منسوخةٌ خارج الصفحة، وتُعاد إن حُذف تخزينُها [T781]
+│  │        mihrabSettingsMirror.ts
 │  │        mihrabRun.ts                 ← تشغيلُ الملفّ: ما يُشغَّل وما يقال عنه [T365]
 │  │        mihrabRunner.ts              ← طرفيّةٌ للبرنامج وحدَه، وإيقافُه وما ولّده
 │  │        mihrabTrace.ts               ← الخطأُ من ناتج البرنامج: رسالتُه وملفُّه وسطرُه [T403]

@@ -1,0 +1,112 @@
+[
+  {
+    "id": "t781-absent-deleted",
+    "guardFile": "tests/apply/phone_mirror.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mirror.test.mjs",
+    "file": "patches/core/mihrabMirror.ts",
+    "old": "for (const name of [...this.seen.keys()]) {",
+    "new": "for (const name of await this.mirror.list()) {",
+    "expect": "وما حذفه صاحبُه",
+    "why": "[T781] صفحةٌ ضاع بعضُها تمحو نسختَه."
+  },
+  {
+    "id": "t781-counts-now-only",
+    "guardFile": "tests/apply/phone_mirror.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mirror.test.mjs",
+    "file": "patches/core/mihrabMirror.ts",
+    "old": "const settings = lost && (await page.list()).length > 0;",
+    "new": "const settings = lost && (await restore(page, mirror)).length > 0;",
+    "expect": "في وسط الإعادة",
+    "why": "[T781] يقال إنّ الإعدادات لم توجد وقد أُعيدت في فتحٍ قبله."
+  },
+  {
+    "id": "t781-delete-kept",
+    "guardFile": "tests/apply/phone_mirror.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mirror.test.mjs",
+    "file": "patches/core/mihrabMirror.ts",
+    "old": "\t\t\t\tawait this.mirror.delete(name);\n",
+    "new": "",
+    "expect": "وما حذفه صاحبُه",
+    "why": "[T781] ما حذفه يعود إليه."
+  },
+  {
+    "id": "t781-empty-skipped",
+    "guardFile": "tests/apply/phone_mirror.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mirror.test.mjs",
+    "file": "patches/core/mihrabMirror.ts",
+    "old": "if (text !== undefined) {",
+    "new": "if (text) {",
+    "expect": "وملفٌّ فارغٌ",
+    "why": "[T781] ملفٌّ فارغٌ يبقى غائبًا."
+  },
+  {
+    "id": "t781-first-copy-unmarked",
+    "guardFile": "tests/apply/phone_mirror.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mirror.test.mjs",
+    "file": "patches/core/mihrabMirror.ts",
+    "old": "\t\tawait place.mark(); // قبل",
+    "new": "\t\t// قبل",
+    "expect": "في أوّل نسخة",
+    "why": "[T781] يقال لمن لم يضع له شيءٌ إنّ بياناته تلفت."
+  },
+  {
+    "id": "t781-marked-early",
+    "guardFile": "tests/apply/phone_mirror.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mirror.test.mjs",
+    "file": "patches/core/mihrabMirror.ts",
+    "old": "\tif (lost) {\n\t\tawait restore",
+    "new": "\tif (lost) {\n\t\tawait place.mark();\n\t\tawait restore",
+    "expect": "في وسط الإعادة",
+    "why": "[T781] من أُغلق تطبيقُه في وسط الإعادة لا تكمل له."
+  },
+  {
+    "id": "t781-page-overwritten",
+    "guardFile": "tests/apply/phone_mirror.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mirror.test.mjs",
+    "file": "patches/core/mihrabMirror.ts",
+    "old": "present.has(name) ? undefined : await",
+    "new": "await",
+    "expect": "ولا يُكتب فوق ما في الصفحة",
+    "why": "[T781] نسخةٌ قديمةٌ تمحو إعدادًا جديدًا."
+  },
+  {
+    "id": "t781-projects-assumed",
+    "guardFile": "tests/apply/phone_mirror.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mirror.test.mjs",
+    "file": "patches/core/mihrabMirror.ts",
+    "old": "projects ? 'مشاريعك",
+    "new": "true ? 'مشاريعك",
+    "expect": "الرسالةُ تقول ما وقع",
+    "why": "[T781] طمأنةٌ على مشاريعَ لم توجد."
+  },
+  {
+    "id": "t781-restored-assumed",
+    "guardFile": "tests/apply/phone_mirror.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mirror.test.mjs",
+    "file": "patches/core/mihrabMirror.ts",
+    "old": "settings ? 'تلفت",
+    "new": "true ? 'تلفت",
+    "expect": "الرسالةُ تقول ما وقع",
+    "why": "[T781] يقول إنّ الإعدادات عادت ولم تعد."
+  },
+  {
+    "id": "t781-stale",
+    "guardFile": "tests/apply/phone_mirror.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mirror.test.mjs",
+    "file": "patches/core/mihrabMirror.ts",
+    "old": "if (this.seen.has(name) || await",
+    "new": "if (!this.seen.has(name) && await",
+    "expect": "يُنسخ ما تغيّر وحدَه",
+    "why": "[T781] النسخةُ تقف عند أوّل فتح."
+  },
+  {
+    "id": "t781-trust-always",
+    "guardFile": "tests/apply/phone_mirror.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mirror.test.mjs",
+    "file": "patches/core/mihrabMirror.ts",
+    "old": "...untrusted ? [",
+    "new": "...true ? [",
+    "expect": "الرسالةُ تقول ما وقع",
+    "why": "[T781] يذكر سؤالَ الثقة ولا مجلّد."
+  }
+]

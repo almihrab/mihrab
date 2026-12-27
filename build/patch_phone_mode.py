@@ -60,6 +60,9 @@
 
 ولوحةُ الأوامر وكلُّ اختيارٍ سريعٍ لوحٌ سفليٌّ على الهاتف [T366]: ‏`mihrabQuickSheet.ts` وورقتُه، في نسخة المتصفّح وحدَها وبلا تعديلٍ في المنبع.
 
+وينسخ نسخةَ الإعدادات خارج الصفحة [T781] إلى ‏`src/vs/workbench/contrib/mihrabMirror/browser` (‏`mihrabMirror.ts` و`mihrabSettingsMirror.ts`)،
+في نسخة المتصفّح وحدَها، ولا تعمل إلّا في تطبيق أندرويد: محرّكُه يحذف تخزينَ الصفحة إن تلف، وفيه الإعدادات.
+
 idempotent عبر الوسم mihrab-phone-mode، وعبر النصّ المضاف نفسِه فيما عداه. كتابة ذرّيّة، وسلامةُ CRLF.
 الاستعمال: python patch_phone_mode.py <جذر مصدر vscode>
 """
@@ -88,6 +91,8 @@ NEW_FILES = [
     ("mihrabPinch.ts", "src/vs/workbench/browser/mihrabPinch.ts"),
     ("mihrabPinchZoom.ts", "src/vs/workbench/browser/mihrabPinchZoom.ts"),
     ("mihrabExport.ts", "src/vs/workbench/contrib/mihrabExport/browser/mihrabExport.ts"),
+    ("mihrabMirror.ts", "src/vs/workbench/contrib/mihrabMirror/browser/mihrabMirror.ts"),
+    ("mihrabSettingsMirror.ts", "src/vs/workbench/contrib/mihrabMirror/browser/mihrabSettingsMirror.ts"),
     ("mihrabKeys.ts", "src/vs/workbench/browser/mihrabKeys.ts"),
     ("mihrabKeyRow.ts", "src/vs/workbench/browser/mihrabKeyRow.ts"),
     ("mihrabKeyRow.css", "src/vs/workbench/browser/media/mihrabKeyRow.css"),
@@ -171,7 +176,7 @@ FILES = [
         [
             (
                 _ANCHOR,
-                _ANCHOR + "\n// " + MARK + ": وضعُ الهاتف — في المتصفّح وحدَه\nimport './browser/mihrabPhoneMode.js';\nimport './browser/mihrabKeyRow.js';\nimport './browser/mihrabPhoneNav.js';\nimport './browser/mihrabHoverSheet.js';\nimport './browser/mihrabQuickSheet.js';\nimport './browser/mihrabSelectionStrip.js';\nimport './contrib/mihrabRun/browser/mihrabRunView.js';\nimport './contrib/mihrabPhoneFiles/browser/mihrabPhoneFiles.js';\nimport './contrib/mihrabExport/browser/mihrabExport.js';\nimport './contrib/mihrabCommit/browser/mihrabCommitBar.js';\nimport './browser/mihrabPinchZoom.js';\nimport './browser/mihrabSuggestStrip.js';\n",
+                _ANCHOR + "\n// " + MARK + ": وضعُ الهاتف — في المتصفّح وحدَه\nimport './browser/mihrabPhoneMode.js';\nimport './browser/mihrabKeyRow.js';\nimport './browser/mihrabPhoneNav.js';\nimport './browser/mihrabHoverSheet.js';\nimport './browser/mihrabQuickSheet.js';\nimport './browser/mihrabSelectionStrip.js';\nimport './contrib/mihrabRun/browser/mihrabRunView.js';\nimport './contrib/mihrabPhoneFiles/browser/mihrabPhoneFiles.js';\nimport './contrib/mihrabExport/browser/mihrabExport.js';\nimport './contrib/mihrabMirror/browser/mihrabSettingsMirror.js';\nimport './contrib/mihrabCommit/browser/mihrabCommitBar.js';\nimport './browser/mihrabPinchZoom.js';\nimport './browser/mihrabSuggestStrip.js';\n",
                 1,
             ),
             (_MENU_IMPORT, "import { MihrabContextMenuService } from './browser/mihrabMenuSheet.js';\n", 1),

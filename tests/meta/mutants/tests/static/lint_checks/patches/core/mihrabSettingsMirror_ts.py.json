@@ -1,0 +1,122 @@
+[
+  {
+    "id": "t781-projects-moved",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSettingsMirror_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSettingsMirror_ts",
+    "file": "android/src/dev/mihrab/android/ServerService.java",
+    "old": "\"home/projects\"",
+    "new": "\"home/work\"",
+    "expect": "ليس حيث تنظر",
+    "why": "[T781] لا يقال إنّ المشاريعَ سالمة وهي سالمة."
+  },
+  {
+    "id": "t781-browser-too",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSettingsMirror_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSettingsMirror_ts",
+    "file": "patches/core/mihrabSettingsMirror.ts",
+    "old": "if (shell.app && !started)",
+    "new": "if (!started)",
+    "expect": "لا تطبيقَ وراءه",
+    "why": "[T781] تكتب إعداداتِ متصفّحٍ على خادمٍ لغيره."
+  },
+  {
+    "id": "t781-fleeting",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSettingsMirror_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSettingsMirror_ts",
+    "file": "patches/core/mihrabSettingsMirror.ts",
+    "old": "{ sticky: true }",
+    "new": "{ sticky: false }",
+    "expect": "قبل أن يُقرأ",
+    "why": "[T781] الخبرُ يزول قبل أن يُقرأ."
+  },
+  {
+    "id": "t781-half-file",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSettingsMirror_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSettingsMirror_ts",
+    "file": "patches/core/mihrabSettingsMirror.ts",
+    "old": "joinPath(folder, name), true)",
+    "new": "joinPath(folder, name), false)",
+    "expect": "تترك نصفَ",
+    "why": "[T781] إغلاقٌ أثناء الكتابة يُتلف النسخةَ نفسَها."
+  },
+  {
+    "id": "t781-late-app",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSettingsMirror_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSettingsMirror_ts",
+    "file": "patches/core/mihrabSettingsMirror.ts",
+    "old": "\t\tthis._register(shell.onDidConnect(start));\n",
+    "new": "",
+    "expect": "اتّصل التطبيقُ بعدها",
+    "why": "[T781] القناةُ تصل بعد البدء، فلا نسخةَ أبدًا."
+  },
+  {
+    "id": "t781-mark-unflushed",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSettingsMirror_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSettingsMirror_ts",
+    "file": "patches/core/mihrabSettingsMirror.ts",
+    "old": "\t\treturn this.storageService.flush();",
+    "new": "\t\treturn Promise.resolve();",
+    "expect": "في الذاكرة وحدَها",
+    "why": "[T781] العلامةُ لا تبلغ القرصَ قبل النسخ: إغلاقٌ بعدها يبدو ضياعًا."
+  },
+  {
+    "id": "t781-missing-is-error",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSettingsMirror_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSettingsMirror_ts",
+    "file": "patches/core/mihrabSettingsMirror.ts",
+    "old": "\t\t\tthrow e;\n\t\t}\n\t}\n\n\tasync write",
+    "new": "\t\t\treturn undefined;\n\t\t}\n\t}\n\n\tasync write",
+    "expect": "غائبًا",
+    "why": "[T781] خطأُ قراءةٍ يُحسب حذفًا فتُحذف النسخة."
+  },
+  {
+    "id": "t781-silent",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSettingsMirror_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSettingsMirror_ts",
+    "file": "patches/core/mihrabSettingsMirror.ts",
+    "old": "if (lost) {\n\t\t\tthis",
+    "new": "if (lost && settings) {\n\t\t\tthis",
+    "expect": "تسكت",
+    "why": "[T781] من لم يكن له إعدادٌ يجد التطبيقَ كأنّه جديدٌ بلا تفسير."
+  },
+  {
+    "id": "t781-snippets-forgotten",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSettingsMirror_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSettingsMirror_ts",
+    "file": "patches/core/mihrabSettingsMirror.ts",
+    "old": " || e.affects(snippetsHome)",
+    "new": "",
+    "expect": "لا تتبع",
+    "why": "[T781] المقتطفاتُ تُنسخ عند الفتح وحدَه."
+  },
+  {
+    "id": "t781-tmp-copied",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSettingsMirror_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSettingsMirror_ts",
+    "file": "patches/core/mihrabSettingsMirror.ts",
+    "old": " && !c.name.endsWith(TMP)",
+    "new": "",
+    "expect": "كتابةٍ لم تتمّ",
+    "why": "[T781] بقيّةُ كتابةٍ مقطوعةٍ تعود مقتطفًا."
+  },
+  {
+    "id": "t781-trust-assumed",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSettingsMirror_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSettingsMirror_ts",
+    "file": "patches/core/mihrabSettingsMirror.ts",
+    "old": "this.contextService.getWorkbenchState() !== WorkbenchState.EMPTY && ",
+    "new": "",
+    "expect": "ولا مجلّدَ ينتظرها",
+    "why": "[T781] يعد بسؤالٍ لا يأتي."
+  },
+  {
+    "id": "t781-unseen-is-absent",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSettingsMirror_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSettingsMirror_ts",
+    "file": "patches/core/mihrabSettingsMirror.ts",
+    "old": "\t\t\treturn false;\n\t\t}\n\t\tthrow e;\n",
+    "new": "\t\t}\n\t\treturn false;\n",
+    "expect": "تعذّر النظرُ إليه",
+    "why": "[T781] خطأٌ عابرٌ في الخادم يُظنّ مجلّدًا غائبًا فتُنسخ الصفحةُ الفارغة."
+  }
+]

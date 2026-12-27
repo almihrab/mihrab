@@ -1300,7 +1300,8 @@ def _l2_phone_mode_selftest():
     run = 'ue(rn,"ID","workbench.contrib.mihrabRunView");'
     export = 'ue(xp,"ID","workbench.contrib.mihrabExport");'
     commit = 'ue(cb,"ID","workbench.contrib.mihrabCommitBar");'
-    mode = 'ue(gt,"ID","workbench.contrib.mihrabPhoneMode");ue(ht,"ID","workbench.contrib.mihrabPhoneShell");' + keys + nav + strip + suggest + pinch + run + export + commit
+    mirror = 'ue(mr,"ID","workbench.contrib.mihrabSettingsMirror");'
+    mode = 'ue(gt,"ID","workbench.contrib.mihrabPhoneMode");ue(ht,"ID","workbench.contrib.mihrabPhoneShell");' + keys + nav + strip + suggest + pinch + run + export + mirror + commit
     lone = 'ue(gt,"ID","workbench.contrib.mihrabPhoneMode");'
     page = ('<meta name="viewport" content="user-scalable=no, interactive-widget=resizes-content">'
             "globalThis._VSCODE_NLS_LANGUAGE = 'ar';settings.productConfiguration.builtInExtensionsLanguagePackUrlTemplate = baseUrl + '/extensions/language-pack-{language}';")
@@ -1347,8 +1348,8 @@ def _l2_phone_mode_selftest():
             ("غائبٌ عن الشجرة الثابتة", "فشل", {"static": copy}),
             ("مكرَّر", "فشل", {"static": lone + good}),
             ("ويبٌ بلا الرقعة 049", "فشل", {"static": good.replace("this._configurationModel=this._configurationModel.merge()", "")}),
-            ("بلا قناة التطبيق", "فشل", {"reh": lone + keys + nav + strip + suggest + pinch + run + export + commit + copy}),
-            ("قناةُ التطبيق في سطح المكتب", "فشل", {"desktop": mode.replace(lone, "").replace(keys, "").replace(nav + strip + suggest + pinch + run + export + commit, "") + copy}),
+            ("بلا قناة التطبيق", "فشل", {"reh": lone + keys + nav + strip + suggest + pinch + run + export + mirror + commit + copy}),
+            ("قناةُ التطبيق في سطح المكتب", "فشل", {"desktop": mode.replace(lone, "").replace(keys, "").replace(nav + strip + suggest + pinch + run + export + mirror + commit, "") + copy}),
             ("بلا صفّ المفاتيح", "فشل", {"static": good.replace(keys, "")}),
             ("صفُّ المفاتيح في سطح المكتب", "فشل", {"desktop": keys + copy}),
             ("بلا التنقّل السفليّ", "فشل", {"static": good.replace(nav, "")}),
@@ -1364,6 +1365,8 @@ def _l2_phone_mode_selftest():
             ("زرُّ التشغيل في سطح المكتب", "فشل", {"desktop": run + copy}),
             ("بلا تصدير المشروع", "فشل", {"reh": good.replace(export, "")}),
             ("تصديرُ المشروع في سطح المكتب", "فشل", {"desktop": export + copy}),
+            ("بلا نسخة الإعدادات", "فشل", {"reh": good.replace(mirror, "")}),
+            ("نسخةُ الإعدادات في سطح المكتب", "فشل", {"desktop": mirror + copy}),
             ("بلا شريط الإيداع", "فشل", {"reh": good.replace(commit, "")}),
             ("شريطُ الإيداع في سطح المكتب", "فشل", {"desktop": commit + copy}),
             ("صفُّ المفاتيح يغطّي المحرّر", "فشل", {"reh": good.replace("-Bh()", "")}),
