@@ -320,6 +320,16 @@
     "why": "[WEB-30] ‏‎--verify‎ لا يفحص الحزمةَ المشحونة: شجرةٌ بلاها تُنشر وكلُّ إضافةٍ مدمجةٍ تطلب ما لا يُخدَم."
   },
   {
+    "id": "t740-server-installs-pack",
+    "guardFile": "tests/static/lint_checks/build/patch_web_host.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_web_host",
+    "file": "patches/core/048-web-shipped-language-pack.patch",
+    "old": "+\t\tif (this.productService.builtInExtensionsLanguagePackUrlTemplate) {\n+\t\t\treturn undefined;\n",
+    "new": "+\t\tif (this.productService.builtInExtensionsLanguagePackUrlTemplate) {\n+\t\t\tthis.logService.trace('');\n",
+    "expect": "الخادمُ يثبّت حزمةَ لغة",
+    "why": "[T740] أوّلُ فتحٍ يثبّت الحزمةَ الإسبانيّة من السوق: وقع على المحاكي 2026-12-27."
+  },
+  {
     "id": "web30-patch-asks-gallery",
     "guardFile": "tests/static/lint_checks/build/patch_web_host.py",
     "guard": "python tests/static/lint_patchers.py --module build.patch_web_host",

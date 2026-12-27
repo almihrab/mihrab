@@ -80,3 +80,28 @@ index b0b64c6..6b9bc05 100644
  	// Web doesn't have a concept of language packs, so we just return an empty array
  	getInstalledLanguages(): Promise<ILanguagePackItem[]> {
  		return Promise.resolve([]);
+diff --git a/src/vs/workbench/services/localization/browser/localeService.ts b/src/vs/workbench/services/localization/browser/localeService.ts
+index 554ecb2..7cfd5d4 100644
+--- a/src/vs/workbench/services/localization/browser/localeService.ts
++++ b/src/vs/workbench/services/localization/browser/localeService.ts
+@@ -114,7 +114,8 @@ class WebActiveLanguagePackService implements IActiveLanguagePackService {
+ 
+ 	constructor(
+ 		@IExtensionGalleryService private readonly galleryService: IExtensionGalleryService,
+-		@ILogService private readonly logService: ILogService
++		@ILogService private readonly logService: ILogService,
++		@IProductService private readonly productService: IProductService
+ 	) { }
+ 
+ 	async getExtensionIdProvidingCurrentLocale(): Promise<string | undefined> {
+@@ -122,6 +123,10 @@ class WebActiveLanguagePackService implements IActiveLanguagePackService {
+ 		if (language === LANGUAGE_DEFAULT) {
+ 			return undefined;
+ 		}
++		// A build that ships its own language pack needs none from the gallery: the server would install the one named here.
++		if (this.productService.builtInExtensionsLanguagePackUrlTemplate) {
++			return undefined;
++		}
+ 		const extensionId = localeStorage.getExtensionId();
+ 		if (extensionId) {
+ 			return extensionId;

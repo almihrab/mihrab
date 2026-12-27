@@ -281,7 +281,8 @@ def _web_gallery_resources():
        subject="build/patch_web_host.py",
        reads=["web/boot.js", "product-overrides/product.json", "extensions/language-pack-ar/package.json",
               "patches/core/048-web-shipped-language-pack.patch",
-              "tests/apply/snapshot/src/vs/platform/languagePacks/browser/languagePacks.ts"])
+              "tests/apply/snapshot/src/vs/platform/languagePacks/browser/languagePacks.ts",
+              "tests/apply/snapshot/src/vs/workbench/services/localization/browser/localeService.ts"])
 def _web_shipped_language_pack():
     import contextlib
     import io
@@ -348,3 +349,9 @@ def _web_shipped_language_pack():
     _added = [ln for ln in patch.splitlines() if ln.startswith("+") and not ln.startswith("+++")]
     _asks = [ln for ln in _added if "extensionGalleryService" in ln or "query(" in ln]
     assert not _asks, f"الرقعة 048 تضيف سؤالًا للسوق: {_asks[0].strip()} [WEB-30]"
+    # (5) [T740] ومع خادمٍ (أندرويد) يسمّي هذا الموضعُ حزمةً من السوق فيثبّتها الخادم: كانت الإسبانيّة. والمحفوظُ من قبل لا يُقرأ كذلك.
+    snap = _read(os.path.join(ROOT, "tests", "apply", "snapshot", "src", "vs", "workbench", "services", "localization", "browser", "localeService.ts"))
+    assert "query({ text: `tag:lp-${language}` }" in snap, "اللقطة: المنبعُ غيّر كيف يسمّي حزمةَ اللغة للخادم؛ أعِد قياسَ الرقعة 048 [T740]"
+    _none_at = patch.find("+\t\tif (this.productService." + key + ") {\n+\t\t\treturn undefined;\n+\t\t}\n")
+    assert 0 <= _none_at < patch.find(" \t\tconst extensionId = localeStorage.getExtensionId();"), \
+        "الرقعة 048: الخادمُ يثبّت حزمةَ لغةٍ يجدها البحثُ في السوق [T740]"

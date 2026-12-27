@@ -285,6 +285,7 @@
   "src/vs/workbench/services/integrity/electron-browser/integrityService.ts",
   "src/vs/workbench/services/label/common/labelService.ts",
   "src/vs/workbench/services/layout/browser/layoutService.ts",
+  "src/vs/workbench/services/localization/browser/localeService.ts",
   "src/vs/workbench/services/policies/browser/accountPolicyGateContribution.ts",
   "src/vs/workbench/services/preferences/browser/keybindingsEditorModel.ts",
   "src/vs/workbench/services/preferences/common/preferences.ts",
