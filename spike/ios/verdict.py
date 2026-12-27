@@ -80,7 +80,7 @@ if not device:
     if not (said("slow", "picker: no answer in 2 s, shown anyway") and said("slow", "picked مشروع-خارجي")): bad.append("slow: a service that does not answer must not hold the picker")
     if not (said("busy", "folder alert shown kind=other name=مشروع-خارجي") and has("busy", "source=bookmark scoped=true")): bad.append("busy: the retry button must open the folder")
     if not (said("hang", "bookmark: no answer in 10 s") and said("hang", "folder alert shown kind=other name=مشروع-خارجي") and has("hang", "source=bookmark scoped=true") and order("hang", "late folder released scoped=true", "PASS folder works after the late answer")): bad.append("hang: a folder that does not answer needs its message, a retry that opens it, and the late answer let go")
-    # محاكي iOS 18 يحيط الاسم العربي بعلامات اتجاه عند الحفظ. الاسم الذي نعطيه بلا علامات (السطر export shown)، وiOS 26 لا يفعل ذلك
+    # المحاكي يحيط الاسم العربي بعلامات اتجاه عند الحفظ. الاسم الذي نعطيه بلا علامات (السطر export shown). رأيناه على 18.5 و26.5، ولا يقع كل مرة على 26.5
     if any(s == "links" and re.search("exported.*[\u200e\u200f\u2066-\u2069]", t) for s, _, t in lines):
         print("NOTE links: Apple's save window put direction marks in the name"); lines = [(s, m, re.sub("[\u200e\u200f\u2066-\u2069]", "", t) if s == "links" and t.startswith("exported") else t) for s, m, t in lines]
     if not order("links", "external opened=true https example.com", "export shown مثال.js bytes=", "exported مثال") or not said("links", "navigation refused https example.com"): bad.append("links: a link must open in the browser, a download must ask where to save, and the window must not leave the workbench")
