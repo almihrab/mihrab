@@ -27,7 +27,7 @@ enum Log {
 /// يبقى التطبيق حيًا حتى تنتهي العملية ولو انتقل إلى الخلفية. والعملية نفسها لا تُلغى: تتوقف مع التطبيق وتكمل حين يعود.
 /// النظام ينبه بعد نحو 28 ثانية، ثم يغلق التطبيق (0x2182BAD2) إن لم ننه المهمة في ثوان. وقع ذلك مرتين في 20 لأن الجهاز توقف عندها.
 /// لذلك ننهيها نحن بعد 18 ثانية، من طابور مستقل: خيط رئيسي مشغول لا يؤخرها.
-/// وكل مهمة تُنهى وحدها: طلب الإنهاء من النظام قد يحجز ثوانيَ، فلا يؤخر مهمةً أخرى.
+/// وقد نتأخر ثوانيَ حين يبطئ الجهاز (قيس حتى 27)، وطلب الإنهاء نفسه أجزاء من الثانية. لذلك الحد 18 لا 25.
 enum Background {
     private static let lock = NSLock(), limit = 18.0, queue = DispatchQueue(label: "background", qos: .userInteractive)
     private static var tasks: [UUID: (id: UIBackgroundTaskIdentifier, name: String)] = [:], since: ContinuousClock.Instant?, timer: DispatchSourceTimer?
