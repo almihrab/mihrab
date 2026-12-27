@@ -10,21 +10,27 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = (() => { for (let d = HERE; ; d = dirname(d)) { if (statSync(join(d, 'upstream.json'), { throwIfNoEntry: false })?.isFile()) return d; if (d === dirname(d)) throw new Error(`upstream.json غير موجود فوق ${HERE}`); } })();
 const core = name => join(ROOT, 'patches', 'core', name);
-const { NAV_HEIGHT, navAction, navActive, navItems } = await import(pathToFileURL(core('mihrabNav.ts')).href);
+const { MORE_COMMAND, MORE_PLACEHOLDER, NAV_HEIGHT, moreItems, morePicks, navAction, navActive, navItems } = await import(pathToFileURL(core('mihrabNav.ts')).href);
 const { phoneBarHeight, reservePhoneBar } = await import(pathToFileURL(core('mihrabPhoneBar.ts')).href);
 const css = readFileSync(core('mihrabPhoneNav.css'), 'utf8');
 const ids = items => items.map(i => i?.id ?? null);
 
-test('خمسُ وجهاتٍ من اليمين، والأوامرُ في الوسط: في التطبيق الطرفيّةُ والتغييرات، وفي المتصفّح الإضافاتُ وموضعُ الإعدادات فارغ', () => {
-	assert.deepEqual(ids(navItems(true)), ['files', 'search', 'commands', 'terminal', 'changes']);
-	assert.deepEqual(ids(navItems(false)), ['files', 'search', 'commands', 'extensions', null]);
+test('خمسُ وجهاتٍ من اليمين، والأوامرُ في الوسط و«المزيد» خامسةٌ: في التطبيق الطرفيّة، وفي المتصفّح الإضافات [T671]', () => {
+	assert.deepEqual(ids(navItems(true)), ['files', 'search', 'commands', 'terminal', 'more']);
+	assert.deepEqual(ids(navItems(false)), ['files', 'search', 'commands', 'extensions', 'more']);
 	for (const app of [true, false]) {
 		const items = navItems(app);
 		assert.equal(items[2].icon, 'arch', 'الأوامرُ بلا قوس محراب');
 		assert.deepEqual(items.slice(0, 3), navItems(!app).slice(0, 3), 'الثلاثُ الأولى تختلف بين التطبيق والمتصفّح');
+		assert.equal(items[4], navItems(!app)[4], '«المزيد» يختلف بين التطبيق والمتصفّح');
 	}
 	const labels = navItems(true).map(i => i.label);
-	assert.deepEqual(labels, ['الملفّات', 'البحث', 'الأوامر', 'الطرفيّة', 'التغييرات']);
+	assert.deepEqual(labels, ['الملفّات', 'البحث', 'الأوامر', 'الطرفيّة', 'المزيد']);
+	const last = navItems(false)[4];
+	assert.equal(last.icon, 'menu', '«المزيد» بغير أيقونة الخطوط الثلاثة');
+	assert.equal(last.command, MORE_COMMAND);
+	assert.equal(last.view, undefined, '«المزيد» يُعرف ظاهرًا بشريطٍ جانبيّ، فيُعلَّم أو تُغلق لمستُه شريطًا لم يفتحه');
+	assert.equal(last.panel, undefined);
 });
 
 test('كلُّ وجهةٍ تفتح ما يُرى فيها، وتُعرف ظاهرةً به', () => {
@@ -32,7 +38,6 @@ test('كلُّ وجهةٍ تفتح ما يُرى فيها، وتُعرف ظاه�
 	assert.equal(by.files.view, 'workbench.view.explorer');
 	assert.equal(by.search.view, 'workbench.view.search');
 	assert.equal(by.extensions.view, 'workbench.view.extensions');
-	assert.equal(by.changes.view, 'workbench.view.scm');
 	assert.equal(by.commands.command, 'workbench.action.showCommands');
 	assert.equal(by.commands.view, undefined);
 	assert.equal(by.terminal.panel, true);
@@ -45,10 +50,11 @@ test('الظاهرة: الشريطُ الجانبيّ أوّلًا ثمّ الل
 	const app = navItems(true), web = navItems(false);
 	assert.equal(navActive(app, { sidebar: 'workbench.view.search', panel: false }), 'search');
 	assert.equal(navActive(app, { sidebar: undefined, panel: true }), 'terminal');
-	assert.equal(navActive(app, { sidebar: 'workbench.view.scm', panel: true }), 'changes');
+	assert.equal(navActive(web, { sidebar: 'workbench.view.extensions', panel: true }), 'extensions');
 	assert.equal(navActive(web, { sidebar: undefined, panel: true }), undefined, 'لا طرفيّةَ في المتصفّح تُعلَّم');
 	assert.equal(navActive(web, { sidebar: 'workbench.view.debug', panel: false }), undefined);
 	assert.equal(navActive(app, { sidebar: 'workbench.view.debug', panel: true }), undefined, 'الطرفيّةُ تحت شريطٍ جانبيٍّ لا تُعلَّم');
+	assert.equal(navActive(app, { sidebar: 'workbench.view.scm', panel: true }), undefined, 'التغييراتُ في «المزيد» لا في الشريط، فلا تُعلَّم، ولا الطرفيّةُ تحتها [T671]');
 	assert.equal(navActive(web, { sidebar: undefined, panel: false }), undefined);
 });
 
@@ -63,10 +69,71 @@ test('اللمسة: الظاهرةُ تُغلَق فيعود المحرّر، و
 	assert.equal(navAction(commands, { sidebar: 'workbench.view.explorer', panel: true }), 'run');
 });
 
+const all = () => true;
+const cmds = items => items.map(i => i.command);
+
+test('«المزيد» في المتصفّح: الملفُّ الجديد أوّلًا ومجلّدٌ مفتوح، وكلُّ الأوامر آخرًا، وكلُّ بندٍ بأمر المنبع [T671]', () => {
+	const items = moreItems(false, true, all);
+	assert.deepEqual(ids(items), ['newFile', 'openFile', 'openFolder', 'save', 'saveAs', 'undo', 'redo', 'theme', 'settings', 'keybindings', 'commands']);
+	assert.deepEqual(cmds(items), [
+		'workbench.action.files.newUntitledFile', 'workbench.action.files.openFile', 'workbench.action.files.openFolder',
+		'workbench.action.files.save', 'workbench.action.files.saveAs', 'undo', 'redo', 'workbench.action.selectTheme',
+		'workbench.action.openSettings', 'workbench.action.openGlobalKeybindings', 'workbench.action.showCommands',
+	]);
+	assert.deepEqual(items.map(i => i.label), ['ملف نصي جديد', 'فتح ملف…', 'فتح مجلد…', 'حفظ', 'حفظ باسم…', 'تراجع', 'إعادة', 'السمة…', 'الإعدادات', 'اختصارات لوحة المفاتيح', 'كل الأوامر…']);
+	assert.equal(new Set(items.map(i => i.icon)).size, items.length, 'بندان بأيقونةٍ واحدة');
+	assert.ok(!items.some(i => i.command === MORE_COMMAND), '«المزيد» يفتح نفسَه');
+});
+
+test('«المزيد» بلا مجلّدٍ مفتوح: «فتح مجلد» أوّلُ بند، ولا يتكرّر [T671]', () => {
+	const items = moreItems(false, false, all);
+	assert.equal(items[0].id, 'openFolder');
+	assert.equal(items.filter(i => i.id === 'openFolder').length, 1);
+	assert.deepEqual(ids(items).slice(1), ids(moreItems(false, true, all)).filter(id => id !== 'openFolder'), 'بلا مجلّدٍ يتغيّر غيرُ موضع «فتح مجلد»');
+});
+
+test('«المزيد» في التطبيق: التغييراتُ أوّلًا، خرجت من الشريط إليه، ثمّ ما في المتصفّح [T671]', () => {
+	for (const folder of [true, false]) {
+		const items = moreItems(true, folder, all);
+		assert.equal(items[0].id, 'changes');
+		assert.equal(items[0].command, 'workbench.view.scm');
+		assert.equal(items[0].label, 'التغييرات');
+		assert.deepEqual(ids(items).slice(1), ids(moreItems(false, folder, all)));
+	}
+	assert.ok(!navItems(true).some(i => i?.id === 'changes'), 'التغييراتُ في الشريط وفي «المزيد» معًا');
+});
+
+test('«المزيد» لا يعرض أمرًا لا يسجّله المنبع، ويبقى ترتيبُ الباقي [T671]', () => {
+	const missing = new Set(['workbench.action.files.openFolder', 'redo']);
+	const items = moreItems(false, false, c => !missing.has(c));
+	assert.deepEqual(ids(items), ids(moreItems(false, false, all)).filter(id => id !== 'openFolder' && id !== 'redo'));
+	assert.deepEqual(moreItems(true, true, () => false), []);
+});
+
+test('«المزيد» للاختيار السريع: يُشغَّل الأمرُ لا معرّفُ البند، والاسمُ المسموعُ عربيٌّ بلا اسم الأيقونة [T671]', () => {
+	const items = moreItems(true, true, all);
+	const picks = morePicks(items).filter(p => p.type !== 'separator');
+	assert.deepEqual(picks.map(p => p.id), cmds(items), 'الاختيارُ يشغّل غيرَ أمر البند');
+	assert.deepEqual(picks.map(p => p.ariaLabel), items.map(i => i.label), 'يقرأ TalkBack اسمَ الأيقونة بالإنجليزيّة قبل البند');
+	assert.deepEqual(picks.map(p => p.label), items.map(i => `$(${i.icon}) ${i.label}`), 'البندُ بلا أيقونته أو بلا اسمه');
+	assert.equal(MORE_PLACEHOLDER, 'اختر، أو اكتب للتصفية');
+});
+
+test('«المزيد» بفواصلَ بين مجموعاته كما في النموذج: التغييرات، فالملفّ، فالتحرير، فالضبط، فكلُّ الأوامر [T671]', () => {
+	const shape = picks => picks.map(p => p.type === 'separator' ? '|' : p.ariaLabel).join(' ');
+	assert.equal(shape(morePicks(moreItems(true, false, all))),
+		'التغييرات | فتح مجلد… ملف نصي جديد فتح ملف… حفظ حفظ باسم… | تراجع إعادة | السمة… الإعدادات اختصارات لوحة المفاتيح | كل الأوامر…');
+	assert.equal(shape(morePicks(moreItems(false, true, all))),
+		'ملف نصي جديد فتح ملف… فتح مجلد… حفظ حفظ باسم… | تراجع إعادة | السمة… الإعدادات اختصارات لوحة المفاتيح | كل الأوامر…');
+	const lone = moreItems(false, true, c => c === 'undo' || c === 'workbench.action.showCommands');
+	assert.equal(shape(morePicks(lone)), 'تراجع | كل الأوامر…', 'فاصلٌ في أوّل القائمة، أو فاصلان متتاليان');
+	assert.deepEqual(morePicks([]), []);
+});
+
 test('مكانُ الشريط: 60 من أسفل المنضدة، يتبادله مع صفّ المفاتيح ولا يُجمع إليه', () => {
 	assert.equal(NAV_HEIGHT, 60);
 	assert.match(css, /\.monaco-workbench > \.mihrab-phone-nav \{\s*position: absolute;[^}]*bottom: 0;[^}]*height: 60px;/, 'الشريطُ في غير أسفل المنضدة أو بغير ارتفاعه');
-	assert.match(css, /> button,\s*\.mihrab-phone-nav > \.slot \{\s*flex: 1 1 0;\s*min-width: 48px;/, 'الوجهاتُ غيرُ متساوية أو أضيقُ من إصبع');
+	assert.match(css, /\.mihrab-phone-nav > button \{\s*flex: 1 1 0;\s*min-width: 48px;/, 'الوجهاتُ غيرُ متساوية أو أضيقُ من إصبع');
 	assert.ok(320 / navItems(true).length >= 48, 'خمسُ وجهاتٍ لا تسعها شاشةٌ بعرض 320');
 	assert.match(css, /button\.cmd svg \{\s*width: 26px;\s*height: 33px;/, 'القوسُ بحجم أيقونةٍ عاديّة، لا يعلو على جيرانه');
 	const host = { mainContainer: { style: { setProperty() { } } }, layout() { } };

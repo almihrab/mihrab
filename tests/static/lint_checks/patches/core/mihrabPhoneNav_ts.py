@@ -9,7 +9,7 @@ import re
 from lint_checks._framework import ROOT, _read, check
 
 
-@check("التنقّلُ السفليّ: لا يعمل على الحاسوب، ولا يأخذ المؤشّرَ من المحرّر، ويغيب حين تُفتح لوحةُ الشاشة، ويحلّ محلّ شريط النشاط، واسمُه ما يبحث عنه L2 [T399]",
+@check("التنقّلُ السفليّ: لا يعمل على الحاسوب، ولا يأخذ المؤشّرَ من المحرّر، ويغيب حين تُفتح لوحةُ الشاشة، ويحلّ محلّ شريط النشاط، واسمُه ما يبحث عنه L2 [T399]، و«المزيد» يفتح قائمتَه ويشغّل ما يُختار [T671]",
        subject="patches/core/mihrabPhoneNav.ts", reads=["tests/bundle/check_injected.py", "patches/core/mihrabPhone.ts"])
 def _phone_nav_wiring():
     src = _read(os.path.join(ROOT, "patches", "core", "mihrabPhoneNav.ts"))
@@ -30,6 +30,12 @@ def _phone_nav_wiring():
         ("يكتب في الصفحة نصًّا تمنعه المنضدة", "mainWindow.document.createElementNS(SVG, tag)"),
         ("لا يُغلق ما فتحه", "if (action === 'closeSidebar') { this.layoutService.setPartHidden(true, Parts.SIDEBAR_PART); } else if (action === 'closePanel') { this.layoutService.setPartHidden(true, Parts.PANEL_PART); } else { this.commandService.executeCommand(item.command); }"),
         ("لا يُسجَّل في الإقلاع", "registerWorkbenchContribution2(MihrabPhoneNav.ID, MihrabPhoneNav, WorkbenchPhase.BlockRestore);"),
+        ("لا يسجّل أمرَ «المزيد» فلمستُه لا تفعل شيئًا [T671]", "this._register(CommandsRegistry.registerCommand(MORE_COMMAND, () => this.more()));"),
+        ("لا يقدّم «فتح مجلد» حين لا مجلّد [T671]", "const folder = this.contextService.getWorkbenchState() !== WorkbenchState.EMPTY;"),
+        ("يعرض في «المزيد» بنودَ غير ما فيه، التطبيقِ أو المتصفّح [T671]", "const app = this.shell.app;"),
+        ("يعرض في «المزيد» أمرًا لا يسجّله المنبع [T671]", "const items = moreItems(app, folder, id => !!CommandsRegistry.getCommand(id));"),
+        ("لا يعطي الاختيارَ السريع بنودَ morePicks (الأمرُ معرّفًا، والاسمُ المسموع، والفواصل) أو نصَّ حقله [T671]", "const picked = await this.quickInputService.pick<IMorePick>([...morePicks(items)], { placeHolder: MORE_PLACEHOLDER });"),
+        ("لا يشغّل ما يُختار من «المزيد» [T671]", "if (picked?.id) { await this.commandService.executeCommand(picked.id); }"),
     ):
         assert needle in flat, f"التنقّلُ السفليّ {what}"
     assert "innerHTML" not in flat, "التنقّلُ السفليّ يكتب ‏innerHTML، والمنضدةُ تمنعه"
