@@ -142,6 +142,9 @@ test("الاختصاراتُ تُسطَّح بحفظ ترتيب المجموعا
   const folder = rows.find((r) => r.ar === "فتح مجلّد");
   assert.ok(folder && folder.note && folder.note.includes("Cmd+O"),
     "صفُّ «فتح مجلّد» يحمل note غيرَ فارغة تذكر Cmd+O: " + JSON.stringify(folder));
+  // [T445] في المتصفّح على ماك للمجلّد اختصارُه (الرقعة 050)، وعمودُ ماك يعرض اختصارَ المكتب.
+  assert.ok(folder.note.includes("Cmd+K Cmd+O"),
+    "الملاحظةُ لا تذكر اختصارَ المجلّد في المتصفّح على ماك: " + folder.note);
   const panel = H.buildHtml([], [folder]);
   assert.ok(panel.includes(JSON.stringify(folder.note)), "الملاحظةُ تصل بياناتِ اللوحة");
   assert.ok(/el\('small', 'note', r\.note\)/.test(panel) && /\.note \{/.test(panel),

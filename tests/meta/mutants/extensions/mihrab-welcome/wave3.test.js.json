@@ -388,5 +388,15 @@
     "new": "s ? s.type : null",
     "expect": "type ليس نصًّا",
     "why": "[UPD-08] جوابٌ بشكلٍ آخر يُعاد كما هو بدل «لا أعرف»."
+  },
+  {
+    "id": "t445-mac-web-folder-chord",
+    "guardFile": "extensions/mihrab-welcome/wave3.test.js",
+    "guard": "node --test extensions/mihrab-welcome/wave3.test.js",
+    "file": "site/data/keybindings.json",
+    "old": "، وفي محراب المتصفّح اختصارُه Cmd+K Cmd+O\"",
+    "new": "\"",
+    "expect": "لا تذكر اختصارَ المجلّد في المتصفّح على ماك",
+    "why": "[T445] من يستعمل محراب المتصفّح على ماك يضغط Cmd+O ليفتح مجلّدًا فيجد منتقيَ ملفّات، ولا يدلّه شيءٌ على اختصاره."
   }
 ]
