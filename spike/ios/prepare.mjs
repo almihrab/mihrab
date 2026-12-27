@@ -17,7 +17,7 @@ edit("out/vs/workbench/workbench.web.main.internal.js", [...resource,
   [/(\.isBuiltin\)\{if\()(\w+\((\w+)\.version,(\w+)\.version\)\)\{\w+\.warn\(`Skipping extension \$\{\4\.extensionLocation\.path\} in favour of the builtin)/, `$1/^mihrab\\.mihrab-/i.test($3.identifier.value)||$2`],
   // الرابط الخارجي يفتحه النظام في المتصفح، والتنزيل يسأل أين يحفظ: النافذة نفسها لا تفتح نافذة ولا تنزل (T453)
   [/(\w+\|\|\w+\(\)\?)\w+\(e,!t\)(\|\|await this\.dialogService\.prompt)/, "$1await globalThis.__mihrabOpen(e)$2"],
-  [/(function \w+\((\w+),(\w+)\)\{)(let \w+;if\((\w+)\.isUri\(\2\)\)\w+=\2\.toString\(!0\);else\{let \w+=new Blob\(\[\2\]\))/, "$1if(!$5.isUri($2))return void globalThis.__mihrabDownload($2,$3);$4"],
+  [/(function \w+\((\w+),(\w+)\)\{)(let \w+;if\((\w+)\.isUri\(\2\)\)\w+=\2\.toString\(!0\);else\{let \w+=new Blob\(\[\2\]\))/, "$1return void globalThis.__mihrabDownload($5.isUri($2)?void 0:$2,$3);$4"],
   // مكان المعاينة بالحساب لا بخاصية CSS anchor وحدها (T662)
   [/(this\._updateClipping\(\w+\?\.clippingContainer\),this\._updateZIndex\(\w+\))\}/, "$1,globalThis.__mihrabOverlay(this)}"],
   [/(dispose\(\)\{)(this\.root\.remove\(\)\}get root\(\)\{return this\._root\}setAnchorElement)/, "$1globalThis.__mihrabOverlay(this,!0),$2"],
@@ -46,7 +46,8 @@ const info = await native({ op: 'info' });
 const say = t => native({ op: 'log', text: String(t).slice(0, 600) });
 globalThis.__mihrabSay = say;
 globalThis.__mihrabOpen = url => native({ op: 'external', url }).catch(() => false);
-globalThis.__mihrabDownload = (data, name) => { const r = new FileReader(); r.onload = () => native({ op: 'export', name, data: r.result.slice(r.result.indexOf(',') + 1) }).catch(e => say('FAIL export ' + e)); r.readAsDataURL(new Blob([data])); };
+// data غائبة إن كان الملف أكبر مما تقرؤه الورشة: التطبيق يخبر المستخدم
+globalThis.__mihrabDownload = (data, name) => { if (data === undefined) return void native({ op: 'export', name }); const r = new FileReader(); r.onload = () => native({ op: 'export', name, data: r.result.slice(r.result.indexOf(',') + 1) }).catch(e => say('FAIL export ' + e)); r.readAsDataURL(new Blob([data])); };
 ${fs.readFileSync(path.join(import.meta.dirname, "web", "overlay-sync.js"), "utf8")}
 say('origin ' + window.origin + ' secure=' + isSecureContext + ' idb=' + !!globalThis.indexedDB);
 for (const k of ['error', 'warn', 'info', 'log']) { const old = console[k].bind(console); console[k] = (...a) => { old(...a); const t = a.map(x => x?.stack ? x.message + ' ' + x.stack : typeof x === 'object' ? JSON.stringify(x) : x).join(' '); if (k === 'error' || /responsive|same-origin iframe/i.test(t)) say('console.' + k + ' ' + t); }; }
@@ -55,7 +56,8 @@ if (info.stage && info.stage !== 'store') fetch('https://mihrab.dev/favicon.ico'
 // سياسة الأمان تعمل: سكربت داخل الصفحة لا يعمل، وصفحة أخرى من الحزمة لا تفتح في أصل الورشة. وأي منع آخر يعني أن السياسة تعطل محراب
 if (info.stage) { let own = 1; addEventListener('securitypolicyviolation', e => { if (e.blockedURI === 'inline' && own-- > 0) return; say('FAIL csp blocked ' + e.effectiveDirective + ' ' + e.blockedURI + ' ' + (e.sourceFile || '') + ':' + e.lineNumber); });
   const s = document.createElement('script'); s.textContent = 'globalThis.__cspRan = true'; document.head.append(s); s.remove(); say((globalThis.__cspRan ? 'FAIL' : 'PASS') + ' inline script refused');
-  fetch('/out/vs/workbench/contrib/webview/browser/pre/index.html').then(r => say((r.ok ? 'FAIL' : 'PASS') + ' other pages not served ' + r.status)); }
+  fetch('/out/vs/workbench/contrib/webview/browser/pre/index.html').then(r => say((r.ok ? 'FAIL' : 'PASS') + ' other pages not served ' + r.status));
+  fetch('/out/vs/workbench/contrib/webview/browser/pre/index.html/').then(r => { if (r.ok) say('FAIL other page served with a slash at its end'); }); }
 if (info.stage) addEventListener('focusin', e => { if (e.target.closest?.('.quick-input-box')) setTimeout(() => { const z = visualViewport.scale; say((z < 1.01 ? 'PASS' : 'FAIL') + ' page not zoomed by a small field | ' + z.toFixed(2) + ' keyboard=' + globalThis.__mihrabKeyboard); }, 1500); });
 // الجسر من إطار في أصل الورشة نفسه: يجب أن يرفضه شرط الإطار الرئيسي وحده
 if (info.stage === 'files' || info.stage === 'picker') setTimeout(() => { const f = document.createElement('iframe'); f.hidden = true; f.src = '/manifest.json'; f.onload = async () => { try { await f.contentWindow.webkit.messageHandlers.mihrabNative.postMessage({ op: 'info' }); say('FAIL framed bridge answered'); } catch (e) { say('PASS framed bridge | ' + (e?.message || e)); } f.remove(); }; document.body.append(f); }, 6000);

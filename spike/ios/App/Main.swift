@@ -30,7 +30,8 @@ enum Log {
 /// وقد نتأخر ثوانيَ حين يبطئ الجهاز (قيس حتى 27)، وطلب الإنهاء نفسه أجزاء من الثانية. لذلك الحد 18 لا 25.
 enum Background {
     private static let lock = NSLock(), limit = 18.0, queue = DispatchQueue(label: "background", qos: .userInteractive)
-    private static var tasks: [UUID: (id: UIBackgroundTaskIdentifier, name: String)] = [:], since: ContinuousClock.Instant?, timer: DispatchSourceTimer?
+    /// open: كل عملية لم تنته. tasks: ما له منها مهمة عند النظام الآن.
+    private static var open: [UUID: String] = [:], tasks: [UUID: (id: UIBackgroundTaskIdentifier, name: String)] = [:], since: ContinuousClock.Instant?, timer: DispatchSourceTimer?
     private static var over: Bool { since.map { ContinuousClock.now - $0 >= .seconds(limit) } ?? false } // تحت القفل
     @MainActor static func watch() {
         let n = NotificationCenter.default
@@ -39,14 +40,23 @@ enum Background {
             t.setEventHandler { lock.withLock { over ? Array(tasks.keys) : [] }.forEach { key in DispatchQueue.global(qos: .userInteractive).async { finish(key, "background time over") } } }
             lock.withLock { timer?.cancel(); since = ContinuousClock.now; timer = t }; t.resume()
         }
-        n.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { _ in lock.withLock { timer?.cancel(); timer = nil; since = nil } }
+        n.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { _ in
+            // عملية أُنهيت مهمتها ولم تنته هي: لها مهمة جديدة، فقد يخرج المستخدم مرة أخرى قبل أن تكتمل
+            let rest = lock.withLock { timer?.cancel(); timer = nil; since = nil; return open.filter { tasks[$0.key] == nil } }
+            MainActor.assumeIsolated { for (key, name) in rest { begin(key, name); Log.line("background time renewed: \(name)") } }
+        }
     }
     /// يعيد ما ينهي المهمة. يُنادى من أي خيط، ومرة ثانية بلا أثر.
     @MainActor static func keep(_ name: String) -> () -> Void {
-        if lock.withLock({ over }) { return {} } // انتهت المدة: لا مهمة جديدة
-        let key = UUID(), id = UIApplication.shared.beginBackgroundTask(withName: name) { finish(key, "background time over late") }
-        if id != .invalid { lock.withLock { tasks[key] = (id, name) } }
-        return { finish(key, nil) }
+        let key = UUID(), late = lock.withLock { open[key] = name; return over }
+        if !late { begin(key, name) } // انتهت المدة: لا مهمة جديدة حتى يعود المستخدم
+        return { lock.withLock { open[key] = nil }; finish(key, nil) }
+    }
+    @MainActor private static func begin(_ key: UUID, _ name: String) {
+        let id = UIApplication.shared.beginBackgroundTask(withName: name) { finish(key, "background time over late") }
+        guard id != .invalid else { return }
+        let ended = lock.withLock { tasks[key] = (id, name); return open[key] == nil }
+        if ended { finish(key, nil) } // انتهت العملية أثناء ذلك
     }
     private static func finish(_ key: UUID, _ why: String?) {
         let (t, from) = lock.withLock { (tasks.removeValue(forKey: key), since) }; guard let t else { return }
@@ -176,7 +186,11 @@ final class EditorController: UIViewController, WKNavigationDelegate, WKScriptMe
         if let t = a.targetFrame, !t.isMainFrame { return .allow }
         guard let u = a.request.url, let s = u.scheme?.lowercased() else { return .cancel }
         if s == appScheme, u.host() == "app", u.path() == "/index.html", a.targetFrame != nil { return .allow }
-        if ["mailto", "tel"].contains(s), a.sourceFrame.isMainFrame { _ = await UIApplication.shared.open(u) }
+        // قد يكون الطلب من إضافة لا من المستخدم، والورشة لا تسأل إلا عن روابط الويب. فنسأل نحن
+        if ["mailto", "tel"].contains(s), a.sourceFrame.isMainFrame {
+            let to = String((u.absoluteString.dropFirst(s.count + 1).split(separator: "?").first.map(String.init) ?? "").removingPercentEncoding?.prefix(100) ?? "")
+            files.ask(s == "tel" ? "الاتصال بهذا الرقم؟" : "كتابة رسالة إلى هذا العنوان؟", to, s == "tel" ? "اتصال" : "فتح البريد") { UIApplication.shared.open(u) }
+        }
         Log.line("navigation refused \(s) \(u.host() ?? "")"); return .cancel
     }
     func webView(_ w: WKWebView, didFail n: WKNavigation!, withError e: Error) { Log.line("nav fail \(e)") }
@@ -233,8 +247,10 @@ final class BundleSchemeHandler: NSObject, WKURLSchemeHandler {
             guard path.hasPrefix("/out/vs/workbench/contrib/webview/browser/pre/") else { return nil }
         } else if host.hasSuffix(".host") {
             guard path == "/out/vs/workbench/services/extensions/worker/webWorkerExtensionHostIframe.html" else { return nil }
-        } else if host != "app" || (path.lowercased().hasSuffix(".html") && path != "/index.html") { return nil } // صفحات webview والإضافات لا تعمل في أصل الورشة
+        } else if host != "app" { return nil }
         let f = root.appendingPathComponent(path).standardizedFileURL
+        // صفحات webview والإضافات لا تعمل في أصل الورشة. والفحص بعد تسوية المسار، فلا تتجاوزه شرطة زائدة في آخره
+        if host == "app", f.pathExtension.lowercased() == "html", f.path != root.path + "/index.html" { return nil }
         return f.path.hasPrefix(root.path + "/") ? f : nil
     }
 }

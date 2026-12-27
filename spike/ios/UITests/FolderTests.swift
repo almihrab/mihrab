@@ -52,6 +52,10 @@ final class FolderTests: XCTestCase {
         let save = app.buttons.matching(NSPredicate(format: "label IN %@", ["Save", "حفظ"])).firstMatch
         XCTAssertTrue(save.waitForExistence(timeout: 60), "not asked where to save"); sleep(2); shot("download"); save.tap()
         let both = app.buttons["Keep Both"]; if both.waitForExistence(timeout: 5) { both.tap() }
+        XCTAssertTrue(save.waitForExistence(timeout: 30), "the second file was lost"); sleep(2); shot("second download"); save.tap()
+        if both.waitForExistence(timeout: 5) { both.tap() }
+        let big = app.alerts["لم يُنزَّل «كبير.bin»"]; XCTAssertTrue(big.waitForExistence(timeout: 150), "a big file dropped in silence"); shot("big file"); big.buttons["حسنًا"].tap()
+        let mail = app.alerts["كتابة رسالة إلى هذا العنوان؟"]; XCTAssertTrue(mail.waitForExistence(timeout: 60), "mail opened without a question"); shot("mail"); mail.buttons["إلغاء"].tap()
         sleep(6); shot("after leaving"); XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "T376-DONE")).firstMatch.waitForExistence(timeout: 30), "the window left the workbench"); app.terminate()
     }
     /// المجلد المختار لا يصل في مهلته: رسالة بلا «أعد المحاولة»، فهو لا يفتح المجلد المختار، ثم اختيار جديد يفتحه.

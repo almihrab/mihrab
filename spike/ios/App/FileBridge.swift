@@ -7,13 +7,16 @@ import FileProvider
 /// يسأل المستخدم أين يحفظ ملفًا نزله، ثم يحذف النسخة المؤقتة.
 final class Export: NSObject, UIDocumentPickerDelegate {
     static let place = FileManager.default.temporaryDirectory.appendingPathComponent("export")
-    private var end: () -> Void = {}
+    private var end: () -> Void = {}, shown = false
+    private weak var picker: UIDocumentPickerViewController?
+    /// أُغلق ولم يخبرنا
+    var gone: Bool { shown && picker?.presentingViewController == nil }
     func show(_ data: Data, _ name: NSString, on top: UIViewController, _ done: @escaping () -> Void) -> String? {
         let n = name.lastPathComponent, dir = Self.place.appendingPathComponent(UUID().uuidString), u = dir.appendingPathComponent(["", "/", ".", ".."].contains(n) ? "ملف" : n)
         do { try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true); try data.write(to: u) } catch { return "Unavailable: \(error)" }
         end = { try? FileManager.default.removeItem(at: dir); done() }
-        let p = UIDocumentPickerViewController(forExporting: [u], asCopy: true); p.delegate = self
-        top.present(p, animated: true) { Log.line("export shown \(u.lastPathComponent) bytes=\(data.count)") }
+        let p = UIDocumentPickerViewController(forExporting: [u], asCopy: true); p.delegate = self; picker = p
+        top.present(p, animated: true) { self.shown = true; Log.line("export shown \(u.lastPathComponent) bytes=\(data.count)") }
         return nil
     }
     func documentPicker(_ c: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) { Log.line("exported \(urls.first?.lastPathComponent ?? "-")"); end() }
@@ -179,8 +182,10 @@ final class FileBridge: NSObject, WKScriptMessageHandlerWithReply, UIDocumentPic
             guard let u = (a["url"] as? String).flatMap({ URL(string: $0) }), ["https", "http"].contains(u.scheme?.lowercased()) else { Log.line("external refused"); reply(false, nil); return }
             UIApplication.shared.open(u) { Log.line("external opened=\($0) \(u.scheme ?? "") \(u.host() ?? "")"); reply($0, nil) }
         case "export":
-            guard let d = (a["data"] as? String).flatMap({ Data(base64Encoded: $0) }), let top, picking == nil else { reply(nil, "Unavailable"); return }
-            let e = Export(); if let why = e.show(d, (a["name"] as? String ?? "") as NSString, on: top, { [weak self] in self?.export = nil }) { reply(nil, why) } else { export = e; reply(true, nil) }
+            let name = a["name"] as? String ?? ""; reply(true, nil)
+            // بلا محتوى: الورشة لا تقرأ ما زاد على 32 ميغابايت، بل تعطي عنوانه
+            guard let d = (a["data"] as? String).flatMap({ Data(base64Encoded: $0) }) else { notSaved(name, "لا يستطيع محراب تنزيل ملف بهذا الحجم. تجده في مجلده في تطبيق «الملفات»."); return }
+            exports.append((d, name)); if export != nil { Log.line("export waits \(name)") }; nextExport()
         default:
             let end = Background.keep(op)
             queue.async { [self] in
@@ -218,7 +223,7 @@ final class FileBridge: NSObject, WKScriptMessageHandlerWithReply, UIDocumentPic
             case "read": return try g.read(path).base64EncodedString()
             case "write":
                 // طويل: توقف قبل الكتابة. قطع: توقف بعد كتابة الملف الجانبي وقبل أن يحل محل القديم، وهناك يُغلق التطبيق
-                let stall = { (name: String) in if path.hasSuffix(name), Self.fake("stall") { Log.line("stall: saving"); Thread.sleep(forTimeInterval: 90) } }
+                let stall = { (name: String) in if path.hasSuffix(name), Self.fake("stall") { Log.line("stall: saving"); Thread.sleep(forTimeInterval: 110) } }
                 stall("/طويل.txt")
                 guard let d = Data(base64Encoded: a["data"] as? String ?? "") else { throw BridgeError(code: "Unavailable") }
                 try g.write(path, d) { stall("/قطع.txt") }; if Self.fake("stall") { Log.line("stall: written") }; return true
@@ -228,6 +233,29 @@ final class FileBridge: NSObject, WKScriptMessageHandlerWithReply, UIDocumentPic
             default: throw BridgeError(code: "Unavailable")
             }
         }
+    }
+
+    /// ملفات طلب المستخدم تنزيلها. لكل ملف نافذة حفظ، والتي بعدها تنتظر حتى تُغلق.
+    private var exports: [(data: Data, name: String)] = [], waiting = false
+    private func nextExport() {
+        if let e = export, e.gone { export = nil }
+        guard !exports.isEmpty, !waiting else { return }
+        guard export == nil, picking == nil, let presenter, presenter.presentedViewController == nil else {
+            waiting = true; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in self?.waiting = false; self?.nextExport() }; return
+        }
+        let (d, name) = exports.removeFirst(), e = Export(); export = e
+        if let why = e.show(d, name as NSString, on: presenter, { [weak self] in self?.export = nil; self?.nextExport() }) { export = nil; Log.line("export failed \(why)"); notSaved(name, "تعذر تجهيز الملف. قد لا تكفي المساحة في الهاتف."); nextExport() }
+    }
+    private func notSaved(_ name: String, _ why: String) {
+        ask("لم يُنزَّل «\(name)»", why, nil) {}
+    }
+    /// رسالة من التطبيق نفسه. واحدة في كل مرة: ما يأتي وهي ظاهرة يُترك، فلا تغرق إضافة المستخدم بالأسئلة.
+    func ask(_ title: String, _ text: String, _ yes: String?, _ then: @escaping () -> Void) {
+        guard let top, !(top is UIAlertController) else { Log.line("question dropped: \(title)"); return }
+        let a = UIAlertController(title: title, message: text, preferredStyle: .alert)
+        if let yes { a.addAction(UIAlertAction(title: yes, style: .default) { _ in then() }) }
+        a.addAction(UIAlertAction(title: yes == nil ? "حسنًا" : "إلغاء", style: .cancel))
+        top.present(a, animated: true) { Log.line("question shown: \(title)") }
     }
 
     private var top: UIViewController? { var t = presenter; while let next = t?.presentedViewController, !next.isBeingDismissed { t = next }; return t }
