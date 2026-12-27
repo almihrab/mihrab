@@ -89,3 +89,12 @@ def _phone_sheet_and_notification_row():
         "صفُّ الإشعار لا يُوصَل بضابط المنبع وحدثه: تعيده الواجهةُ الحديثة 34 فيُقصّ «تراجع»، أو لا يعود إليها بعد الهاتف [T401]")
     assert "this.notificationRow.set(phone);" in flat and flat.count("setNotificationRowHeight") == 2, (
         "صفُّ الإشعار يُضبط في غير ‏PhoneNotificationRow، أو لا يتبع القياس [T401]")
+
+
+@check("وضعُ الهاتف: صنفُ صفوف الهاتف على الحاوية من جواب الإقلاع، على المحمول وحدَه [T401]",
+       subject="patches/core/mihrabPhoneMode.ts", reads=[])
+def _phone_rows_class():
+    flat = re.sub(r"\s+", " ", re.sub(r"//.*", "", re.sub(r"/\*.*?\*/", "", _read(os.path.join(ROOT, "patches", "core", "mihrabPhoneMode.ts")), flags=re.S)))
+    toggle = "layoutService.mainContainer.classList.toggle(PHONE_ROWS_CLASS, phoneAtStartup());"
+    assert toggle in flat, "صفوفُ المستكشف 44 ولا صنفَ يرسمها 44: البندُ 22 في صفٍّ 44، أو الصنفُ يتبع القياسَ لا الإقلاع [T401]"
+    assert flat.index("if (!isMobile) { return; }") < flat.index(toggle), "صنفُ صفوف الهاتف يُوضع قبل ‏`if (!isMobile) return` [T401]"

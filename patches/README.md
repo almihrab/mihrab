@@ -115,7 +115,7 @@ patches/
 │  │        patch_phone_mode.py
 │  │        mihrabPhone.ts
 │  │        mihrabPhoneMode.ts
-│  │        mihrabPhone.css              ← ما يعمّ المنضدةَ على الهاتف: بنودُ القوائم 48 بلا اختصارات [T401]
+│  │        mihrabPhone.css              ← ما يعمّ المنضدةَ على الهاتف: بنودُ القوائم 48 بلا اختصارات، وصفوفُ المستكشف 44 [T401]
 │  │        mihrabShell.ts
 │  │        mihrabPhoneShell.ts
 │  │        mihrabPhoneBar.ts            ← مكانُ الشريط السفليّ: تطرحه المنضدةُ من ارتفاعها [T363]
@@ -136,7 +136,8 @@ patches/
 │  │        mihrabTrace.ts               ← الخطأُ من ناتج البرنامج: رسالتُه وملفُّه وسطرُه [T403]
 │  │        mihrabRunView.ts             ← الزرُّ والناتجُ تحت المحرّر
 │  │        mihrabRunView.css
-│  │        mihrabPhoneFiles.ts          ← الملفّاتُ على الهاتف: «تراجع» بعد حذف ملفّ [T401]
+│  │        mihrabPhoneFiles.ts          ← الملفّاتُ على الهاتف: زرُّ النقاط في الصفّ، و«تراجع» بعد حذف ملفّ [T401]
+│  │        mihrabPhoneRows.ts           ← صفوفُ المستكشف ورؤوسُ اللوحات 44، تُقرَّر عند الإقلاع؛ ويستورده المستكشفُ والواجهةُ الحديثة في النسختين [T401]
 │  └─ identity/
 │     │  patch_sessions_identity.py      ← ورقةُ الهويّة في نافذة الوكلاء (حزمةٌ مستقلّة)
 │     │  patch_policy_links.py

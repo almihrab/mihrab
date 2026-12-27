@@ -1,5 +1,75 @@
 [
   {
+    "id": "t401-dots-class",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneFiles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneFiles_ts",
+    "file": "patches/core/mihrabPhoneFiles.ts",
+    "old": "const ROW_MENU_CLASS = 'mihrab-row-menu';",
+    "new": "const ROW_MENU_CLASS = 'mihrab-row-dots';",
+    "expect": "لا تقرؤه ورقةُ الهاتف",
+    "why": "[T401] الزرُّ بلا حجمٍ ولا مكان."
+  },
+  {
+    "id": "t401-dots-desktop",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneFiles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneFiles_ts",
+    "file": "patches/core/mihrabPhoneFiles.ts",
+    "old": "if (phoneAtStartup()) {\n",
+    "new": "if (true) {\n",
+    "expect": "زرُّ النقاط يُسجَّل على غير الهاتف",
+    "why": "[T401] زرُّ النقاط في صفوف الحاسوب."
+  },
+  {
+    "id": "t401-dots-gesture",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneFiles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneFiles_ts",
+    "file": "patches/core/mihrabPhoneFiles.ts",
+    "old": "\t\t\tGesture.ignoreTarget(this.button),\n",
+    "new": "",
+    "expect": "زرُّ النقاط تأخذه الإيماءات",
+    "why": "[T401] لمسُ النقاط يفتح الملفّ: الإيماءةُ تبلغ القائمةَ مباشرة."
+  },
+  {
+    "id": "t401-dots-no-bubble",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneFiles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneFiles_ts",
+    "file": "patches/core/mihrabPhoneFiles.ts",
+    "old": "bubbles: true, cancelable: true, button: 2,",
+    "new": "bubbles: false, cancelable: true, button: 2,",
+    "expect": "زرُّ النقاط لا يفتح قائمةَ صفّه",
+    "why": "[T401] الحدثُ لا يصعد إلى القائمة فلا تُفتح."
+  },
+  {
+    "id": "t401-dots-remove",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneFiles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneFiles_ts",
+    "file": "patches/core/mihrabPhoneFiles.ts",
+    "old": "\t\tthis.button.remove();\n",
+    "new": "",
+    "expect": "زرُّ النقاط يبقى بعد التخلّص",
+    "why": "[T401] زرٌّ معلّقٌ في صفٍّ أُعيد رسمُه."
+  },
+  {
+    "id": "t401-dots-resource",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneFiles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneFiles_ts",
+    "file": "patches/core/mihrabPhoneFiles.ts",
+    "old": "this.button.hidden = !resource;",
+    "new": "this.button.hidden = false;",
+    "expect": "زرُّ النقاط ظاهرٌ في صفٍّ بلا ملفّ",
+    "why": "[T401] الزرُّ في صفّ التسمية."
+  },
+  {
+    "id": "t401-dots-stop",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneFiles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneFiles_ts",
+    "file": "patches/core/mihrabPhoneFiles.ts",
+    "old": "stop: e => { e.stopPropagation(); e.preventDefault(); },",
+    "new": "stop: e => { e.preventDefault(); },",
+    "expect": "زرُّ النقاط يبلغ حدثُه القائمةَ",
+    "why": "[T401] النقرةُ تصعد إلى القائمة فتحدّد الملفَّ وتفتحه."
+  },
+  {
     "id": "t401-wire-defer",
     "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneFiles_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneFiles_ts",
@@ -88,5 +158,15 @@
     "new": "const MAX_UNDO_FILE_SIZE = 5242880;",
     "expect": "حدُّ «تراجع»",
     "why": "[T401] منبعٌ بحدٍّ آخر: «تراجع» لملفٍّ لا يعود."
+  },
+  {
+    "id": "t401-dots-upstream",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneFiles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneFiles_ts",
+    "file": "tests/apply/snapshot/src/vs/workbench/contrib/files/browser/views/explorerViewer.ts",
+    "old": "\t\ttemplateData.contribs.forEach(c => c.setResource(stat.resource));\n",
+    "new": "",
+    "expect": "المستكشفُ في المنبع لم يعد كما يُنتظر",
+    "why": "[T401] المنبعُ لا يعطي المساهماتِ ملفَّ صفّها."
   }
 ]

@@ -30,3 +30,67 @@
 	align-items: center;
 	justify-content: center;
 }
+
+/* صفوفُ المستكشف ورؤوسُ اللوحات 44 لا 22 [T401]، تحت صنف الإقلاع ‏mihrab-phone-rows لا صنف الهاتف: ارتفاعُ الصفّ في القائمة
+   يُقرَّر عند الإقلاع (‏phoneRowSize في mihrabPhoneRows.ts)، فتتبعه الورقةُ ولو تغيّر القياسُ بعده. والمنبعُ يضع ارتفاعَ البند
+   من خطّ الشريط الجانبيّ بمحدِّدٍ فيه ‏.part.sidebar، فيُزاد عليه صنفُ الإقلاع و‏.monaco-list-row: فيغلب كذلك قاعدةَ السمتين عاليتي
+   التباين (‏.hc-black و‏.hc-light، تضع ‏line-height بالخطّ وخصوصيّتُها كخصوصيّة المحدِّد بصنف الإقلاع وحده) أيًّا كان ترتيبُ التحميل. */
+.monaco-workbench.mihrab-phone-rows .part.sidebar .explorer-folders-view .monaco-list-row .explorer-item,
+.monaco-workbench.mihrab-phone-rows .part.auxiliarybar .explorer-folders-view .monaco-list-row .explorer-item {
+	height: 44px;
+	line-height: 44px;
+	/* والأيقونةُ (‏::before بارتفاع 22) وحقلُ إعادة التسمية (22) في وسط الصفّ لا في أعلاه. */
+	align-items: center;
+}
+
+/* البندُ يأخذ ما بقي، وزرُّ النقاط (‏mihrabPhoneFiles.ts) في آخر الصفّ هدفُ لمسٍ 44. */
+.monaco-workbench.mihrab-phone-rows .explorer-folders-view .monaco-tl-contents {
+	display: flex;
+	align-items: center;
+}
+
+.monaco-workbench.mihrab-phone-rows .explorer-folders-view .monaco-tl-contents > .explorer-item {
+	flex: 1;
+	min-width: 0;
+}
+
+.monaco-workbench.mihrab-phone-rows .explorer-folders-view .mihrab-row-menu {
+	flex: none;
+	width: 44px;
+	height: 44px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	color: var(--vscode-descriptionForeground);
+}
+
+.monaco-workbench.mihrab-phone-rows .explorer-folders-view .mihrab-row-menu[hidden] {
+	display: none;
+}
+
+/* رأسُ اللوحة: ما يحسبه التخطيطُ 44 (‏phoneRowSize في modernUI.contribution.ts)، فيُرسم 44. والمنبعُ يرسمه من متغيّره
+   (‏--pane-header-size، وتضعه الواجهةُ الحديثة 28)، وVSCodium من خطّ الشريط الجانبيّ بمحدِّدٍ فيه ‏.part.sidebar، فيُوضع الاثنان. */
+.monaco-workbench.mihrab-phone-rows .monaco-pane-view {
+	--pane-header-size: 44px;
+}
+
+.monaco-workbench.mihrab-phone-rows .part.sidebar .monaco-pane-view .pane > .pane-header,
+.monaco-workbench.mihrab-phone-rows .part.auxiliarybar .monaco-pane-view .pane > .pane-header {
+	height: 44px;
+	line-height: 44px;
+}
+
+/* وأزرارُ الرأس (ملف جديد، مجلد جديد، تحديث، طيّ): 48 عرضًا وملءُ الرأس ارتفاعًا، بلا الحشوة والهامش اللذين يصغّرانها. */
+.monaco-workbench.mihrab-phone-rows .part .monaco-pane-view .pane > .pane-header > .actions .action-item {
+	margin-right: 0;
+}
+
+.monaco-workbench.mihrab-phone-rows .part .monaco-pane-view .pane > .pane-header > .actions .action-label {
+	width: 48px;
+	height: 44px;
+	padding: 0;
+	box-sizing: border-box;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}

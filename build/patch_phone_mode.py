@@ -39,6 +39,10 @@
 وينسخ ملفّاتِ الهاتف [T401] (‏`mihrabPhoneFiles.ts`: «تراجع» بعد الحذف) إلى ‏`src/vs/workbench/contrib/mihrabPhoneFiles/browser`، ويستوردها
 مدخلُ المتصفّح وحدَه.
 
+وصفوفُ المستكشف ورؤوسُ اللوحات 44 على الهاتف [T401]، تُقرَّر عند الإقلاع (‏`mihrabPhoneRows.ts` في ‏`src/vs/workbench/browser`):
+يعدّل ارتفاعَ الصفّ في ‏`explorerViewer.ts`، وما تضعه الواجهةُ الحديثة لرأس اللوحة في ‏`modernUI.contribution.ts`. والملفّان في
+النسختين، وعلى سطح المكتب ليس هاتفًا فيبقى ما يعطيه المنبع. وزرُّ النقاط في الصفّ من ‏`mihrabPhoneFiles.ts` بسجلّ المستكشف نفسه.
+
 idempotent عبر الوسم mihrab-phone-mode، وعبر النصّ المضاف نفسِه فيما عداه. كتابة ذرّيّة، وسلامةُ CRLF.
 الاستعمال: python patch_phone_mode.py <جذر مصدر vscode>
 """
@@ -82,6 +86,7 @@ NEW_FILES = [
     ("mihrabRunView.ts", "src/vs/workbench/contrib/mihrabRun/browser/mihrabRunView.ts"),
     ("mihrabRunView.css", "src/vs/workbench/contrib/mihrabRun/browser/media/mihrabRunView.css"),
     ("mihrabPhoneFiles.ts", "src/vs/workbench/contrib/mihrabPhoneFiles/browser/mihrabPhoneFiles.ts"),
+    ("mihrabPhoneRows.ts", "src/vs/workbench/browser/mihrabPhoneRows.ts"),
 ]
 
 _ANCHOR = "//#region --- workbench contributions\n"
@@ -91,6 +96,11 @@ _CHAT_HIDDEN = "if (isWeb && !this.environmentService.remoteAuthority) {"
 _GRID_LAYOUT = "this.workbenchGrid.layout(this._mainContainerDimension.width, this._mainContainerDimension.height"
 _MENU_RESIZE = "this.delegate!.canRelayout === false && !("
 _VIEWPORT = "width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no"
+_EXPLORER_IMPORT = "import { asCssVariable } from '../../../../../platform/theme/common/colorUtils.js';\n"
+_EXPLORER_STATIC_HEIGHT = "\tstatic getHeight(): number {\n\t\treturn FONT.sidebarSize22;\n"
+_EXPLORER_HEIGHT = "\tgetHeight(element: ExplorerItem): number {\n\t\treturn FONT.sidebarSize22;\n"
+_MODERN_UI_IMPORT = "import { LayoutDensityMenu } from '../../../browser/actions/layoutDensityActions.js';\n"
+_PANE_HEADER = "\t\tsetGlobalPaneHeaderSize(paneHeaderSize);\n"
 
 # صنفُ الهاتف كما في ‏patches/core/mihrabPhone.ts (‏PHONE_CLASS)؛ ويطابق L0 بينهما.
 PHONE_CLASS = "mihrab-phone"
@@ -134,6 +144,27 @@ FILES = [
             (_LAYOUT_PLATFORM, "isWeb, isIOS, isMobile }", 1),
             (_CHAT_HIDDEN, "if (isWeb && (!this.environmentService.remoteAuthority || isPhone(isMobile, mainWindow.screen))) {", 1),
             (_GRID_LAYOUT + ");", _GRID_LAYOUT + " - phoneBarHeight());", 1),
+        ],
+    ),
+    (
+        # [T401] صفُّ المستكشف 44 على هاتفٍ عند الإقلاع (‏phoneRowSize في mihrabPhoneRows.ts)، والارتفاعُ من خطّ الشريط الجانبيّ
+        # كما يضعه VSCodium فيما عداه. ويقرأ المستكشفُ الثابتَ حشوةً أسفل قائمته، فيُرقَّع معه.
+        "src/vs/workbench/contrib/files/browser/views/explorerViewer.ts",
+        "mihrabPhoneRows.js",
+        [
+            (_EXPLORER_IMPORT, _EXPLORER_IMPORT + "import { phoneRowSize } from '../../../../browser/mihrabPhoneRows.js';\n", 1),
+            (_EXPLORER_STATIC_HEIGHT, _EXPLORER_STATIC_HEIGHT.replace("return FONT.sidebarSize22;", "return phoneRowSize(FONT.sidebarSize22);"), 1),
+            (_EXPLORER_HEIGHT, _EXPLORER_HEIGHT.replace("return FONT.sidebarSize22;", "return phoneRowSize(FONT.sidebarSize22);"), 1),
+        ],
+    ),
+    (
+        # [T401] رأسُ اللوحة 44 على هاتفٍ عند الإقلاع: الواجهةُ الحديثة وحدَها تضع ما يحسبه التخطيطُ (‏setGlobalPaneHeaderSize)،
+        # عند الإقلاع وكلّما تغيّر إعدادُها، ولا حدثَ له يُستمع إليه. فيمرّ ما تضعه بـphoneRowSize، ومتغيّرُ الورقة في mihrabPhone.css.
+        "src/vs/workbench/contrib/modernUI/browser/modernUI.contribution.ts",
+        "mihrabPhoneRows.js",
+        [
+            (_MODERN_UI_IMPORT, _MODERN_UI_IMPORT + "import { phoneRowSize } from '../../../browser/mihrabPhoneRows.js';\n", 1),
+            (_PANE_HEADER, "\t\tsetGlobalPaneHeaderSize(phoneRowSize(paneHeaderSize));\n", 1),
         ],
     ),
     (

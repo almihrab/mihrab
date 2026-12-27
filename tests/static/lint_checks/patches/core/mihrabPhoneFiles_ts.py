@@ -59,3 +59,37 @@ def _phone_delete_undo_upstream():
                    f"code: '{code and code.group(1)}',"):
         assert needle in explorer, (f"المستكشفُ في المنبع لم يعد يضع ما يُنتظر في عمليّاته (`{needle}`): لا يُعرض «تراجع» أبدًا، "
                                     "أو يتراجع اللمسُ عن غير الحذف [T401]")
+
+
+@check("ملفّاتُ الهاتف: زرُّ النقاط في كلّ صفٍّ من المستكشف على هاتفٍ عند الإقلاع وحدَه، لا تأخذه الإيماءات، ويفتح قائمةَ صفّه [T401]",
+       subject="patches/core/mihrabPhoneFiles.ts", reads=["patches/core/mihrabPhone.css"])
+def _phone_row_menu_wiring():
+    src = _read(os.path.join(ROOT, "patches", "core", "mihrabPhoneFiles.ts"))
+    flat = _flat(src)
+    for what, needle in (
+        ("يُسجَّل على غير الهاتف، أو لا يُسجَّل في سجلّ المستكشف",
+         "if (phoneAtStartup()) { explorerFileContribRegistry.register({ create: (_insta, container) => new PhoneRowMenu(container) }); }"),
+        ("تأخذه الإيماءات فتفتح اللمسةُ الملفَّ تحت الزرّ", "Gesture.ignoreTarget(this.button),"),
+        ("يبلغ حدثُه القائمةَ فتحدّد الملفَّ أو تفتحه", "stop: e => { e.stopPropagation(); e.preventDefault(); },"),
+        ("لا يفتح قائمةَ صفّه (حدثُ ‏contextmenu على الزرّ يصعد إلى القائمة فتعرف صفَّه منه)",
+         "this.button.dispatchEvent(new (getWindow(this.button).MouseEvent)('contextmenu', { bubbles: true, cancelable: true, button: 2,"),
+        ("ظاهرٌ في صفٍّ بلا ملفّ", "setResource(resource: unknown): void { this.button.hidden = !resource; }"),
+        ("يبقى بعد التخلّص", "dispose(): void { this.listeners.splice(0).forEach(l => l.dispose()); this.button.remove(); }"),
+    ):
+        assert needle in flat, f"زرُّ النقاط {what} [T401]"
+    cls = re.search(r"^const ROW_MENU_CLASS = '([^']+)';$", src, re.M)
+    css = _read(os.path.join(ROOT, "patches", "core", "mihrabPhone.css"))
+    assert cls and f".explorer-folders-view .{cls.group(1)} {{" in css, (
+        f"صنفُ زرّ النقاط ({cls and cls.group(1)}) لا تقرؤه ورقةُ الهاتف: زرٌّ بلا حجمٍ ولا مكان [T401]")
+
+
+@check("ملفّاتُ الهاتف: المستكشفُ في المنبع ينشئ مساهماتِ سجلّه في كلّ صفّ ويعطيها ملفَّه، فيقوم عليه زرُّ النقاط [T401]",
+       subject="patches/core/mihrabPhoneFiles.ts",
+       reads=["tests/apply/snapshot/src/vs/workbench/contrib/files/browser/views/explorerViewer.ts"])
+def _phone_row_menu_upstream():
+    # بلا نزع التعليقات: في الملفّ أنماطٌ مثل ‏`**/*` يأخذها نزعُ ‏`/* … */` تعليقًا فيبتلع الشيفرة.
+    viewer = re.sub(r"\s+", " ", _read(os.path.join(_SNAP, "views", "explorerViewer.ts")))
+    for needle in ("const contribs = explorerFileContribRegistry.create(this.instantiationService, container, templateDisposables);",
+                   "contr.setResource(templateData.currentContext?.resource);",
+                   "templateData.contribs.forEach(c => c.setResource(stat.resource));"):
+        assert needle in viewer, (f"المستكشفُ في المنبع لم يعد كما يُنتظر (`{needle}`): لا يظهر زرُّ النقاط، أو يبقى على صفٍّ غيرِ صفّه [T401]")

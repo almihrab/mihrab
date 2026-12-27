@@ -9,7 +9,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = (() => { for (let d = HERE; ; d = dirname(d)) { if (statSync(join(d, 'upstream.json'), { throwIfNoEntry: false })?.isFile()) return d; if (d === dirname(d)) throw new Error(`upstream.json غير موجود فوق ${HERE}`); } })();
-const { isPhone, PHONE_CLASS, PHONE_CONTEXT, PHONE_DEFAULTS, PHONE_SOURCE, PhoneDefaults, PhonePanels, wirePhoneBack, wirePhonePanels, wirePhoneDeleteUndo, deletedMessage, DELETE_UNDO_MAX_SIZE, PHONE_NOTIFICATION_ROW_HEIGHT, PhoneNotificationRow } = await import(pathToFileURL(join(ROOT, 'patches', 'core', 'mihrabPhone.ts')).href);
+const { isPhone, PHONE_CLASS, PHONE_CONTEXT, PHONE_DEFAULTS, PHONE_SOURCE, PhoneDefaults, PhonePanels, wirePhoneBack, wirePhonePanels, wirePhoneDeleteUndo, deletedMessage, DELETE_UNDO_MAX_SIZE, PHONE_NOTIFICATION_ROW_HEIGHT, PhoneNotificationRow, PHONE_ROW_HEIGHT, PHONE_ROWS_CLASS, once, rowSize, wirePhoneRowMenu, ROW_MENU_SWALLOWED } = await import(pathToFileURL(join(ROOT, 'patches', 'core', 'mihrabPhone.ts')).href);
 const { BackActions, BackRank } = await import(pathToFileURL(join(ROOT, 'patches', 'core', 'mihrabShell.ts')).href);
 
 const SCREENS = [
@@ -566,7 +566,8 @@ test('ورقةُ الهاتف: بنودُ القوائم 48 بلا اختصار�
 	assert.match(close, /margin: -13px 0;/, 'زرُّ الإغلاق ينزل عن سطر الرسالة أو يمدّ صفَّها');
 	assert.equal(PHONE_NOTIFICATION_ROW_HEIGHT, 48 + 2 * 4, 'صفُّ الإشعار لا يسع زرًّا بـ48 وهامشَي المنبع (4 و4)');
 	for (const selector of css.match(/^[^\s{}][^{]*\{/gm).map(s => s.trim())) {
-		assert.ok(selector.startsWith('.monaco-workbench.mihrab-phone '), `قاعدةٌ في ورقة الهاتف بلا صنف الهاتف تبلغ الحاسوب: ${selector}`);
+		assert.ok(selector.startsWith('.monaco-workbench.mihrab-phone ') || selector.startsWith(`.monaco-workbench.${PHONE_ROWS_CLASS} `),
+			`قاعدةٌ في ورقة الهاتف بلا صنف الهاتف ولا صنف صفوفه تبلغ الحاسوب: ${selector}`);
 	}
 });
 
@@ -619,3 +620,66 @@ test('صفُّ الإشعار: لا يُكتب ما لم يكن هاتفًا، �
 	alone.row.dispose();
 	assert.equal(alone.state.listeners.length, 0, 'المستمعُ يبقى بعد التخلّص');
 });
+
+test('صفوفُ الهاتف: جوابُ الإقلاع يُحسب مرّةً ويبقى، ولو تغيّر القياسُ بعده [T401]', () => {
+	let calls = 0, phone = true;
+	const atStartup = once(() => { calls++; return phone; });
+	assert.equal(atStartup(), true);
+	phone = false;
+	assert.deepEqual([atStartup(), atStartup(), calls], [true, true, 1], 'الجوابُ يتبع القياسَ بعد الإقلاع، فيختلف المستكشفُ عن ورقته');
+	const desktop = once(() => { calls++; return false; });
+	assert.deepEqual([desktop(), desktop(), calls], [false, false, 2], '«ليس هاتفًا» يُعاد حسابُه في كلّ سؤال');
+	assert.equal(PHONE_ROW_HEIGHT, 44, 'صفُّ المستكشف أقصرُ من هدف اللمس في المواصفة');
+	assert.deepEqual([rowSize(true, 22), rowSize(true, 28)], [PHONE_ROW_HEIGHT, PHONE_ROW_HEIGHT], 'صفُّ المستكشف أو رأسُ اللوحة على الهاتف يبقى على قيمة المنبع لا 44');
+	assert.deepEqual([rowSize(false, 22), rowSize(false, 28)], [22, 28], 'صفوفُ الحاسوب ورؤوسُ لوحاته تتغيّر');
+});
+
+// ‏[T401] زرُّ النقاط: زرٌّ مزيّفٌ يحفظ مستمعيه، وحدثٌ يُحصى إيقافُه.
+function rowMenuWired() {
+	const listeners = new Map(), state = { opened: 0, stopped: [] };
+	const button = {
+		addEventListener: (type, l) => listeners.set(type, [...(listeners.get(type) ?? []), l]),
+		removeEventListener: (type, l) => listeners.set(type, (listeners.get(type) ?? []).filter(x => x !== l)),
+	};
+	const fire = type => (listeners.get(type) ?? []).forEach(l => l({ type }));
+	const wiring = wirePhoneRowMenu({ button, stop: e => state.stopped.push(e.type), open: () => state.opened++ });
+	return { state, fire, wiring, count: () => [...listeners.values()].reduce((n, ls) => n + ls.length, 0) };
+}
+
+test('زرُّ النقاط: لمسةٌ تفتح قائمةَ الصفّ مرّةً، ولا يبلغ القائمةَ حدثٌ من الفأرة فيفتحَ الملفّ [T401]', () => {
+	const { state, fire } = rowMenuWired();
+	for (const type of ['pointerdown', 'mousedown', 'mouseup', 'click']) {
+		fire(type);
+	}
+	assert.equal(state.opened, 1, 'اللمسةُ لا تفتح القائمة، أو تفتحها أكثرَ من مرّة');
+	fire('dblclick');
+	assert.deepEqual(state.stopped, ['pointerdown', 'mousedown', 'mouseup', 'click', 'dblclick'], 'حدثٌ يعبر الزرَّ إلى القائمة فيحدّد الملفَّ أو يفتحه');
+	assert.deepEqual([...ROW_MENU_SWALLOWED], state.stopped);
+});
+
+test('زرُّ النقاط: يتخلّص من مستمعيه كلّها [T401]', () => {
+	const { wiring, count, fire, state } = rowMenuWired();
+	assert.equal(count(), ROW_MENU_SWALLOWED.length);
+	wiring.dispose();
+	fire('click');
+	assert.deepEqual([count(), state.opened], [0, 0], 'مستمعُ الزرّ يبقى بعد أن يُعاد استعمالُ الصفّ أو يُتخلّص منه');
+});
+
+test('ورقةُ صفوف الهاتف: الصفُّ والرأسُ 44 كما يحسب التخطيط، والأيقونةُ وسطَ الصفّ، وزرُّ النقاط 44، وأزرارُ الرأس 48 [T401]', () => {
+	const css = readFileSync(join(ROOT, 'patches', 'core', 'mihrabPhone.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+	const R = `.monaco-workbench.${PHONE_ROWS_CLASS}`;
+	const body = sel => new RegExp('^' + sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ' \\{([^}]*)\\}', 'm').exec(css)?.[1] ?? '';
+	const px = PHONE_ROW_HEIGHT + 'px';
+	const item = body(`${R} .part.sidebar .explorer-folders-view .monaco-list-row .explorer-item,\n${R} .part.auxiliarybar .explorer-folders-view .monaco-list-row .explorer-item`);
+	assert.match(item, new RegExp(`(?<![\\w-])height: ${px};[\\s\\S]*line-height: ${px};`), 'بندُ المستكشف غيرُ ما يحسبه التخطيط (‏phoneRowSize)');
+	assert.match(item, /align-items: center;/, 'الأيقونةُ وحقلُ التسمية في أعلى الصفّ');
+	assert.match(body(`${R} .monaco-pane-view`), new RegExp(`--pane-header-size: ${px};`), 'متغيّرُ رأس اللوحة غيرُ ما يحسبه التخطيط');
+	assert.match(body(`${R} .part.sidebar .monaco-pane-view .pane > .pane-header,\n${R} .part.auxiliarybar .monaco-pane-view .pane > .pane-header`),
+		new RegExp(`(?<![\\w-])height: ${px};`), 'رأسُ اللوحة يُرسم بخطّ الشريط لا بما يحسبه التخطيط');
+	assert.match(body(`${R} .explorer-folders-view .mihrab-row-menu`), new RegExp(`width: ${px};[\\s\\S]*height: ${px};`), 'زرُّ النقاط أصغرُ من إصبع');
+	assert.match(body(`${R} .explorer-folders-view .monaco-tl-contents`), /display: flex;/, 'زرُّ النقاط ينزل تحت الاسم: محتوى الصفّ ليس صفًّا مرنًا');
+	assert.match(body(`${R} .explorer-folders-view .monaco-tl-contents > .explorer-item`), /flex: 1;[\s\S]*min-width: 0;/, 'الاسمُ الطويل يدفع زرَّ النقاط خارج الصفّ');
+	assert.match(body(`${R} .explorer-folders-view .mihrab-row-menu[hidden]`), /display: none;/, 'زرُّ النقاط ظاهرٌ في صفٍّ بلا ملفّ');
+	assert.match(body(`${R} .part .monaco-pane-view .pane > .pane-header > .actions .action-label`), new RegExp(`width: 48px;[\\s\\S]*height: ${px};`), 'زرُّ الرأس أصغرُ من إصبع');
+});
+

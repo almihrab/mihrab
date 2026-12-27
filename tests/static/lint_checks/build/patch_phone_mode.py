@@ -22,11 +22,16 @@ _MENU = "src/vs/base/browser/ui/contextview/contextview.ts"
 _PART = "src/vs/workbench/browser/parts/editor/editorPart.ts"
 _SNAP = "tests/apply/snapshot/"
 _LAYOUT = "src/vs/workbench/browser/layout.ts"
+_EXPLORER = "src/vs/workbench/contrib/files/browser/views/explorerViewer.ts"
+_MODERN_UI = "src/vs/workbench/contrib/modernUI/browser/modernUI.contribution.ts"
+# ملفّان يغيّرهما VSCodium قبلنا (‏FONT من رقعة الخطّ)، فيُرقَّعان كما يبنيهما البناءُ لا كما في اللقطة النقيّة [T401].
+_VSCODIUM = (_EXPLORER, _MODERN_UI)
 _NEW = {n: "src/vs/workbench/browser/" + n for n in (
     "mihrabPhone.ts", "mihrabPhoneMode.ts", "mihrabShell.ts", "mihrabPhoneShell.ts", "mihrabPhoneBar.ts", "mihrabKeys.ts", "mihrabKeyRow.ts",
     "mihrabNav.ts", "mihrabPhoneNav.ts", "mihrabSheet.ts", "mihrabHoverSheet.ts", "mihrabSelection.ts", "mihrabSelectionStrip.ts")}
 _NEW.update({n: "src/vs/workbench/contrib/mihrabRun/browser/" + n for n in ("mihrabRun.ts", "mihrabTrace.ts", "mihrabRunner.ts", "mihrabRunView.ts")})
 _NEW["mihrabPhoneFiles.ts"] = "src/vs/workbench/contrib/mihrabPhoneFiles/browser/mihrabPhoneFiles.ts"
+_NEW["mihrabPhoneRows.ts"] = "src/vs/workbench/browser/mihrabPhoneRows.ts"
 _NEW["mihrabRunView.css"] = "src/vs/workbench/contrib/mihrabRun/browser/media/mihrabRunView.css"
 _NEW["mihrabPhone.css"] = "src/vs/workbench/browser/media/mihrabPhone.css"
 _NEW["mihrabKeyRow.css"] = "src/vs/workbench/browser/media/mihrabKeyRow.css"
@@ -59,7 +64,27 @@ _EDITS = {
         (r'(?<=user-scalable=no), interactive-widget=resizes-content(?=">)', "", "لوحةُ المفاتيح تغطّي آخرَ الصفحة [T345]"),)),
     _MENU: ("this.delegate!.canRelayout === false", (
         (r"(?<=canRelayout === false && !\()\(platform\.isIOS \|\| platform\.isMobile\)(?= && )", "platform.isIOS", "القائمةُ تُغلق حين تُغلق لوحةُ المفاتيح [T394]"),)),
+    _EXPLORER: ("getHeight(element: ExplorerItem): number {", (
+        (r"import \{ phoneRowSize \} from '\.\./\.\./\.\./\.\./browser/mihrabPhoneRows\.js';\n", "", "المستكشفُ لا يستورد صفوفَ الهاتف [T401]"),
+        (r"(?<=\tstatic getHeight\(\): number \{\n\t\treturn )phoneRowSize\(FONT\.sidebarSize22\)(?=;)", "FONT.sidebarSize22",
+         "حشوةُ أسفل المستكشف 22 والصفوفُ 44 [T401]"),
+        (r"(?<=\tgetHeight\(element: ExplorerItem\): number \{\n\t\treturn )phoneRowSize\(FONT\.sidebarSize22\)(?=;)", "FONT.sidebarSize22",
+         "صفُّ المستكشف 22 على الهاتف [T401]"))),
+    _MODERN_UI: ("setGlobalPaneHeaderSize(paneHeaderSize);", (
+        (r"import \{ phoneRowSize \} from '\.\./\.\./\.\./browser/mihrabPhoneRows\.js';\n", "", "الواجهةُ الحديثة لا تستورد صفوفَ الهاتف [T401]"),
+        (r"(?<=\t\tsetGlobalPaneHeaderSize\()phoneRowSize\(paneHeaderSize\)(?=\);)", "paneHeaderSize",
+         "رأسُ اللوحة يُحسب 22 أو 28 ويُرسم 44 على الهاتف [T401]"))),
 }
+
+
+def _vscodium(rel):
+    """الملفُّ كما يرقّعه البناء: اللقطةُ النقيّة وفوقها رُقَعُ VSCodium (لينكس؛ والأنظمةُ فيه سواء، يقيسها L1)."""
+    import importlib.util as _ilu
+    spec = _ilu.spec_from_file_location("_mihrab_vscodium_tree", os.path.join(ROOT, "tests", "apply", "vscodium_tree.py"))
+    vt = _ilu.module_from_spec(spec)
+    spec.loader.exec_module(vt)
+    snap = os.path.join(ROOT, "tests", "apply", "snapshot")
+    return vt.build_from_snapshot(snap, ROOT, [rel], lambda r: _raw(os.path.join(snap, *r.split("/"))), "linux")[rel]
 
 
 def _run(tree):
@@ -85,15 +110,15 @@ def _raw(path):
         return f.read()
 
 
-@check("وضعُ الهاتف: المُرقِّعُ يضيف ما قُصد وحدَه مرّةً في كلّ ملفٍّ يمسّه، ويُعيد التشغيلَ بلا أثر، وعلى CRLF، ويفشل إن غابت مرساةٌ أيًّا كانت [T391، T345، T394، T363، T399، T672]؛ "
+@check("وضعُ الهاتف: المُرقِّعُ يضيف ما قُصد وحدَه مرّةً في كلّ ملفٍّ يمسّه، ويُعيد التشغيلَ بلا أثر، وعلى CRLF، ويفشل إن غابت مرساةٌ أيًّا كانت [T391، T345، T394، T363، T399، T672، T401]؛ "
        "وأقلُّ عرض المحرّر الرئيس صفرٌ بصنف الهاتف وحدَه [T364]",
-       subject="build/patch_phone_mode.py", reads=[*(_SNAP + f for f in _EDITS), "patches/manifest.py", *("patches/core/" + n for n in _NEW)])
+       subject="build/patch_phone_mode.py", reads=[*(_SNAP + f for f in _EDITS), "tests/apply/snapshot/vscodium/linux.patch", "tests/apply/vscodium_tree.py", "patches/manifest.py", *("patches/core/" + n for n in _NEW)])
 def _phone_mode_patcher():
     assert ("patcher", "build/patch_phone_mode.py", ".") in [tuple(x) for x in M.APPLY_STEPS], "ليست خطوةً في APPLY_STEPS"
     tmp = tempfile.mkdtemp(prefix="mihrab-phone-mode-")
     read = lambda: {f: _raw(os.path.join(tmp, *f.split("/"))) for f in _EDITS}  # noqa: E731
     try:
-        before = {f: _raw(os.path.join(ROOT, *(_SNAP + f).split("/"))) for f in _EDITS}
+        before = {f: _vscodium(f) if f in _VSCODIUM else _raw(os.path.join(ROOT, *(_SNAP + f).split("/"))) for f in _EDITS}
         _put(tmp, before)
         code, out = _run(tmp)
         assert code == 0, f"المُرقِّعُ فشل على اللقطة: {out}"

@@ -210,6 +210,26 @@
     "why": "[T401] القياسُ لا يبلغ الصفّ: يبقى 34 أو 42 على الهاتف."
   },
   {
+    "id": "t401-rows-class",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneMode_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneMode_ts",
+    "file": "patches/core/mihrabPhoneMode.ts",
+    "old": "\t\tlayoutService.mainContainer.classList.toggle(PHONE_ROWS_CLASS, phoneAtStartup());\n",
+    "new": "",
+    "expect": "صفوفُ المستكشف 44 ولا صنفَ يرسمها",
+    "why": "[T401] الصفُّ 44 والبندُ فيه 22."
+  },
+  {
+    "id": "t401-rows-class-live",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneMode_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneMode_ts",
+    "file": "patches/core/mihrabPhoneMode.ts",
+    "old": "classList.toggle(PHONE_ROWS_CLASS, phoneAtStartup());",
+    "new": "classList.toggle(PHONE_ROWS_CLASS, isPhone(isMobile, mainWindow.screen));",
+    "expect": "صفوفُ المستكشف 44 ولا صنفَ يرسمها",
+    "why": "[T401] الصنفُ يتبع القياسَ والصفوفُ من الإقلاع."
+  },
+  {
     "id": "t401-sheet-import",
     "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneMode_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneMode_ts",

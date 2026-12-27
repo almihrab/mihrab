@@ -20,6 +20,16 @@
     "why": "[T401] زرُّ الإغلاق يمدّ صفَّ الرسالة فينزل عنها."
   },
   {
+    "id": "t401-css-contents-flex",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.css",
+    "old": ".monaco-workbench.mihrab-phone-rows .explorer-folders-view .monaco-tl-contents {\n\tdisplay: flex;",
+    "new": ".monaco-workbench.mihrab-phone-rows .explorer-folders-view .monaco-tl-contents {\n\tdisplay: block;",
+    "expect": "زرُّ النقاط ينزل تحت الاسم",
+    "why": "[T401] زرُّ النقاط تحت الاسم خارج الصفّ."
+  },
+  {
     "id": "t401-css-desktop",
     "guardFile": "tests/apply/phone_mode.test.mjs",
     "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
@@ -28,6 +38,26 @@
     "new": "\n.monaco-workbench {",
     "expect": "ورقةُ الهاتف",
     "why": "[T401] بنودُ قوائم الحاسوب 48 بلا اختصارات."
+  },
+  {
+    "id": "t401-css-dots-hidden",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.css",
+    "old": ".mihrab-row-menu[hidden] {\n\tdisplay: none;",
+    "new": ".mihrab-row-menu[hidden] {\n\topacity: 0.5;",
+    "expect": "زرُّ النقاط ظاهرٌ في صفٍّ بلا ملفّ",
+    "why": "[T401] قاعدةُ الزرّ (‏display: flex) تغلب ‏hidden فيظهر في صفّ التسمية."
+  },
+  {
+    "id": "t401-css-dots-small",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.css",
+    "old": "\tflex: none;\n\twidth: 44px;",
+    "new": "\tflex: none;\n\twidth: 24px;",
+    "expect": "زرُّ النقاط أصغرُ من إصبع",
+    "why": "[T401] زرُّ النقاط 24."
   },
   {
     "id": "t401-css-glass-wins",
@@ -40,6 +70,36 @@
     "why": "[T401] بلا !important تغلب قيمةُ الزجاج (من 24 إلى 30 بارتفاع النافذة) بمحدِّدها الأقوى، فلا يصير البندُ 48."
   },
   {
+    "id": "t401-css-header-btn",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.css",
+    "old": "\twidth: 48px;\n\theight: 44px;\n\tpadding: 0;",
+    "new": "\twidth: 20px;\n\theight: 44px;\n\tpadding: 0;",
+    "expect": "زرُّ الرأس أصغرُ من إصبع",
+    "why": "[T401] أزرارُ رأس المستكشف 20."
+  },
+  {
+    "id": "t401-css-header-font",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.css",
+    "old": ".monaco-workbench.mihrab-phone-rows .part.sidebar .monaco-pane-view .pane > .pane-header,\n.monaco-workbench.mihrab-phone-rows .part.auxiliarybar .monaco-pane-view .pane > .pane-header {\n\theight: 44px;",
+    "new": ".monaco-workbench.mihrab-phone-rows .part.sidebar .monaco-pane-view .pane > .pane-header,\n.monaco-workbench.mihrab-phone-rows .part.auxiliarybar .monaco-pane-view .pane > .pane-header {\n\theight: 22px;",
+    "expect": "رأسُ اللوحة يُرسم بخطّ الشريط",
+    "why": "[T401] رأسُ الشريط الجانبيّ يبقى 22 بقاعدة VSCodium (قيس)."
+  },
+  {
+    "id": "t401-css-header-var",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.css",
+    "old": "\t--pane-header-size: 44px;\n",
+    "new": "\t--pane-header-size: 22px;\n",
+    "expect": "متغيّرُ رأس اللوحة غيرُ ما يحسبه التخطيط",
+    "why": "[T401] الرأسُ يُرسم 22 ويُحسب 44."
+  },
+  {
     "id": "t401-css-item-24",
     "guardFile": "tests/apply/phone_mode.test.mjs",
     "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
@@ -50,6 +110,16 @@
     "why": "[T401] بنودُ القوائم 24 أقصرُ من إصبع."
   },
   {
+    "id": "t401-css-item-shrink",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.css",
+    "old": "\tflex: 1;\n\tmin-width: 0;",
+    "new": "\tflex: 1;",
+    "expect": "الاسمُ الطويل يدفع زرَّ النقاط خارج الصفّ",
+    "why": "[T401] اسمٌ طويلٌ يدفع النقاطَ خارج الشاشة."
+  },
+  {
     "id": "t401-css-keybindings",
     "guardFile": "tests/apply/phone_mode.test.mjs",
     "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
@@ -58,6 +128,36 @@
     "new": "--mihrab-menu-keybinding-display: inline-block;",
     "expect": "ورقةُ الهاتف",
     "why": "[T401] اختصاراتُ لوحة المفاتيح نصفُ عرض البند على الهاتف."
+  },
+  {
+    "id": "t401-css-rows-22",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.css",
+    "old": "\theight: 44px;\n\tline-height: 44px;\n\t/* والأيقونةُ",
+    "new": "\theight: 22px;\n\tline-height: 22px;\n\t/* والأيقونةُ",
+    "expect": "بندُ المستكشف غيرُ ما يحسبه التخطيط",
+    "why": "[T401] البندُ 22 في صفٍّ 44: نصفُ الصفّ فارغٌ تحت الاسم."
+  },
+  {
+    "id": "t401-css-rows-hc",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.css",
+    "old": ".monaco-workbench.mihrab-phone-rows .part.sidebar .explorer-folders-view .monaco-list-row .explorer-item,",
+    "new": ".monaco-workbench.mihrab-phone-rows .part.sidebar .explorer-folders-view .explorer-item,",
+    "expect": "بندُ المستكشف غيرُ ما يحسبه التخطيط",
+    "why": "[T401] في السمة عالية التباين تغلب قاعدةُ المنبع بالترتيب فيعود سطرُ البند بالخطّ."
+  },
+  {
+    "id": "t401-css-rows-top",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.css",
+    "old": "\talign-items: center;\n}\n\n/* البندُ يأخذ",
+    "new": "}\n\n/* البندُ يأخذ",
+    "expect": "الأيقونةُ وحقلُ التسمية في أعلى الصفّ",
+    "why": "[T401] الأيقونةُ فوق الاسم وحقلُ التسمية في أعلى الصفّ (قيس)."
   },
   {
     "id": "t401-css-undo-24",
@@ -560,6 +660,36 @@
     "why": "[T400] الرجوعُ واللوحةُ ظاهرةٌ يغلق غيرَها، فتبقى."
   },
   {
+    "id": "t401-dots-dispose",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "\treturn { dispose: () => listeners.splice(0).forEach(remove => remove()) };\n}\n",
+    "new": "\treturn { dispose: () => { } };\n}\n",
+    "expect": "مستمعُ الزرّ يبقى",
+    "why": "[T401] صفٌّ يُعاد استعمالُه يحمل مستمعي زرٍّ قديم."
+  },
+  {
+    "id": "t401-dots-no-stop",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "\t\t\tw.stop(e);\n",
+    "new": "",
+    "expect": "حدثٌ يعبر الزرَّ إلى القائمة",
+    "why": "[T401] لمسُ النقاط يفتح الملفَّ تحتها مع قائمته."
+  },
+  {
+    "id": "t401-dots-open-every",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "\t\t\tif (type === 'click') {\n\t\t\t\tw.open();\n\t\t\t}",
+    "new": "\t\t\tw.open();",
+    "expect": "اللمسةُ لا تفتح القائمة، أو تفتحها أكثرَ من مرّة",
+    "why": "[T401] القائمةُ تُفتح أربعَ مرّاتٍ بلمسةٍ واحدة."
+  },
+  {
     "id": "t401-drag-on",
     "guardFile": "tests/apply/phone_mode.test.mjs",
     "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
@@ -638,6 +768,46 @@
     "new": "export const PHONE_NOTIFICATION_ROW_HEIGHT = 48;",
     "expect": "ورقةُ الهاتف",
     "why": "[T401] صفٌّ لا يسع الزرَّ وهامشيه فيُقصّ."
+  },
+  {
+    "id": "t401-rows-height",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "export const PHONE_ROW_HEIGHT = 44;",
+    "new": "export const PHONE_ROW_HEIGHT = 22;",
+    "expect": "صفُّ المستكشف أقصرُ من هدف اللمس",
+    "why": "[T401] صفوفُ المستكشف 22 على الهاتف."
+  },
+  {
+    "id": "t401-rows-not-once",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "return () => answer ??= probe();",
+    "new": "return () => answer = probe();",
+    "expect": "الجوابُ يتبع القياسَ بعد الإقلاع",
+    "why": "[T401] القياسُ بعد الإقلاع يغيّر صفَّ المستكشف وورقتُه على ما كانت."
+  },
+  {
+    "id": "t401-rows-size-always",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "\treturn phone ? PHONE_ROW_HEIGHT : upstream;",
+    "new": "\treturn PHONE_ROW_HEIGHT;",
+    "expect": "صفوفُ الحاسوب ورؤوسُ لوحاته تتغيّر",
+    "why": "[T401] صفوفُ المستكشف ورؤوسُ اللوحات 44 على الحاسوب."
+  },
+  {
+    "id": "t401-rows-size-inverted",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "\treturn phone ? PHONE_ROW_HEIGHT : upstream;",
+    "new": "\treturn phone ? upstream : PHONE_ROW_HEIGHT;",
+    "expect": "صفُّ المستكشف أو رأسُ اللوحة على الهاتف يبقى على قيمة المنبع لا 44",
+    "why": "[T401] صفوفُ الهاتف 22 وصفوفُ الحاسوب 44."
   },
   {
     "id": "t401-undo-big",

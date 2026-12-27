@@ -120,6 +120,46 @@
     "why": "[T398] ملفّاتٌ منسوخةٌ لا يستوردها أحد."
   },
   {
+    "id": "t401-patch-explorer",
+    "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",
+    "file": "build/patch_phone_mode.py",
+    "old": "            (_EXPLORER_HEIGHT, _EXPLORER_HEIGHT.replace(\"return FONT.sidebarSize22;\", \"return phoneRowSize(FONT.sidebarSize22);\"), 1),\n",
+    "new": "",
+    "expect": "صفُّ المستكشف 22 على الهاتف",
+    "why": "[T401] صفوفُ المستكشف 22 ورقتُها 44."
+  },
+  {
+    "id": "t401-patch-header",
+    "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",
+    "file": "build/patch_phone_mode.py",
+    "old": "            (_PANE_HEADER, \"\\t\\tsetGlobalPaneHeaderSize(phoneRowSize(paneHeaderSize));\\n\", 1),\n",
+    "new": "",
+    "expect": "رأسُ اللوحة يُحسب 22 أو 28",
+    "why": "[T401] الرأسُ يُرسم 44 ويُحسب أقلّ فيُقصّ جسمُ اللوحة."
+  },
+  {
+    "id": "t401-patch-padding",
+    "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",
+    "file": "build/patch_phone_mode.py",
+    "old": "            (_EXPLORER_STATIC_HEIGHT, _EXPLORER_STATIC_HEIGHT.replace(\"return FONT.sidebarSize22;\", \"return phoneRowSize(FONT.sidebarSize22);\"), 1),\n",
+    "new": "",
+    "expect": "حشوةُ أسفل المستكشف 22",
+    "why": "[T401] آخرُ صفٍّ لا يُمرَّر فوق الحافّة."
+  },
+  {
+    "id": "t401-patch-rows-file",
+    "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",
+    "file": "build/patch_phone_mode.py",
+    "old": "    (\"mihrabPhoneRows.ts\", \"src/vs/workbench/browser/mihrabPhoneRows.ts\"),\n",
+    "new": "",
+    "expect": "ملفّاتٌ غيرُ المقصودة",
+    "why": "[T401] المستكشفُ يستورد ملفًّا لا يُنسخ: البناءُ يفشل."
+  },
+  {
     "id": "t672-patcher-no-import",
     "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
     "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",

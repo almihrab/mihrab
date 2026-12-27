@@ -494,3 +494,56 @@ export function wirePhoneDeleteUndo<R>(w: IPhoneDeleteUndoWiring<R>): { dispose(
 	});
 	return { dispose: () => { latest++; participant.dispose(); ran.dispose(); close(); } };
 }
+
+/**
+ * صفوفُ المستكشف ورؤوسُ اللوحات على الهاتف [T401]: 44 (هدفُ اللمس في المواصفة) بدل 22. ويُقرَّر عند الإقلاع مرّةً لا عند كلّ قياس:
+ * ارتفاعُ الصفّ في القائمة الافتراضيّة ثابتٌ لما رُسم، فلو تغيّر بعد الرسم اختلف ما يحسبه التمريرُ عمّا يُرى. وصنفُه على حاوية
+ * المنضدة (‏PHONE_ROWS_CLASS) لا يُنزع، فتطابق الورقةُ ما حسبه المستكشف ولو صار الجهازُ غيرَ هاتفٍ بعدها (فتحُ جهازٍ يُطوى).
+ */
+export const PHONE_ROW_HEIGHT = 44;
+export const PHONE_ROWS_CLASS = 'mihrab-phone-rows';
+
+/** ارتفاعُ صفّ المستكشف ورأسِ اللوحة: ‏PHONE_ROW_HEIGHT على الهاتف، وإلّا ما يعطيه المنبع (‏phoneRowSize في mihrabPhoneRows.ts). */
+export function rowSize(phone: boolean, upstream: number): number {
+	return phone ? PHONE_ROW_HEIGHT : upstream;
+}
+
+/** جوابٌ واحدٌ يُحسب عند أوّل سؤال ثمّ يبقى (‏phoneAtStartup في mihrabPhoneRows.ts يسأله المستكشفُ ورؤوسُ اللوحات وحاويةُ المنضدة وزرُّ النقاط، فلا يختلفون). */
+export function once(probe: () => boolean): () => boolean {
+	let answer: boolean | undefined;
+	return () => answer ??= probe();
+}
+
+/** ما يُبتلع على زرّ النقاط [T401]: لو بلغ القائمةَ فتح الملفَّ أو حدّده قبل أن تُفتح قائمتُه. */
+export const ROW_MENU_SWALLOWED = ['pointerdown', 'mousedown', 'mouseup', 'click', 'dblclick'] as const;
+
+export interface IPhoneRowMenuWiring<E> {
+	readonly button: {
+		addEventListener(type: string, listener: (e: E) => void): void;
+		removeEventListener(type: string, listener: (e: E) => void): void;
+	};
+	/** يوقف الحدثَ عند الزرّ (‏stopPropagation و‏preventDefault). */
+	stop(e: E): void;
+	/** يفتح قائمةَ الصفّ: قائمةُ المنبع نفسُها التي يفتحها الضغطُ المطوّل. */
+	open(): void;
+}
+
+/**
+ * زرُّ النقاط في صفّ المستكشف [T401]: يفتح قائمةَ صفّه بلمسةٍ واحدة، والضغطُ المطوّل باقٍ. ويبتلع أحداثَ الفأرة على الزرّ فلا
+ * تبلغ القائمةَ فتفتحَ الملفّ، ويفتح القائمةَ عند ‏click وحده (ولمسةُ الإصبع تصل ‏click حين لا تأخذها الإيماءات).
+ * و‏touchstart يعبره عمدًا: القائمةُ تأخذه تركيزًا لا تحديدًا ولا فتحًا (‏onTouchStart إلى ‏onMouseDown)، ولو ابتُلع لما مُرِّرت
+ * القائمةُ بالمتصفّح من فوقه. فإن صار في المنبع يحدّد الملفّ أُضيف إلى ‏ROW_MENU_SWALLOWED.
+ */
+export function wirePhoneRowMenu<E>(w: IPhoneRowMenuWiring<E>): { dispose(): void } {
+	const listeners = ROW_MENU_SWALLOWED.map(type => {
+		const listener = (e: E) => {
+			w.stop(e);
+			if (type === 'click') {
+				w.open();
+			}
+		};
+		w.button.addEventListener(type, listener);
+		return () => w.button.removeEventListener(type, listener);
+	});
+	return { dispose: () => listeners.splice(0).forEach(remove => remove()) };
+}

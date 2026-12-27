@@ -1,0 +1,52 @@
+[
+  {
+    "id": "t401-rowsize-ignores",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneRows_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneRows_ts",
+    "file": "patches/core/mihrabPhoneRows.ts",
+    "old": "return rowSize(phoneAtStartup(), upstream);",
+    "new": "return rowSize(true, upstream);",
+    "expect": "ارتفاعُ الصفّ والرأس ليس من جواب الإقلاع",
+    "why": "[T401] صفوفُ الحاسوب 44."
+  },
+  {
+    "id": "t401-rowsize-upstream",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneRows_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneRows_ts",
+    "file": "patches/core/mihrabPhoneRows.ts",
+    "old": "return rowSize(phoneAtStartup(), upstream);",
+    "new": "return upstream;",
+    "expect": "ارتفاعُ الصفّ والرأس ليس من جواب الإقلاع",
+    "why": "[T401] صفوفُ الهاتف 22 وورقتُه 44."
+  },
+  {
+    "id": "t401-startup-always",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneRows_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneRows_ts",
+    "file": "patches/core/mihrabPhoneRows.ts",
+    "old": "once(() => isPhone(isMobile, mainWindow.screen))",
+    "new": "once(() => true)",
+    "expect": "جوابُ الإقلاع ليس قياسَ الجهاز والشاشة",
+    "why": "[T401] صفوفُ الحاسوب 44."
+  },
+  {
+    "id": "t401-startup-live",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneRows_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneRows_ts",
+    "file": "patches/core/mihrabPhoneRows.ts",
+    "old": "export const phoneAtStartup = once(() => isPhone(isMobile, mainWindow.screen));",
+    "new": "export const phoneAtStartup = () => isPhone(isMobile, mainWindow.screen);",
+    "expect": "جوابُ الإقلاع ليس قياسَ الجهاز والشاشة",
+    "why": "[T401] الجوابُ يتبع القياسَ بعد الرسم فيختلف المستكشفُ عن ورقته."
+  },
+  {
+    "id": "t401-startup-mobile",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneRows_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneRows_ts",
+    "file": "patches/core/mihrabPhoneRows.ts",
+    "old": "isPhone(isMobile, mainWindow.screen)",
+    "new": "isPhone(true, mainWindow.screen)",
+    "expect": "جوابُ الإقلاع ليس قياسَ الجهاز والشاشة",
+    "why": "[T401] نافذةُ حاسوبٍ ضيّقةٌ تأخذ صفوفَ الهاتف."
+  }
+]

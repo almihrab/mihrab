@@ -19,7 +19,8 @@ import { EditorCloseContext } from '../common/editor.js';
 import { EditorInput } from '../common/editor/editorInput.js';
 import { IEditorService } from '../services/editor/common/editorService.js';
 import { IWorkbenchLayoutService, Parts } from '../services/layout/browser/layoutService.js';
-import { isPhone, PHONE_CLASS, PHONE_CONTEXT, PhoneDefaults, PhoneNotificationRow, wirePhoneBack, wirePhonePanels } from './mihrabPhone.js';
+import { isPhone, PHONE_CLASS, PHONE_CONTEXT, PHONE_ROWS_CLASS, PhoneDefaults, PhoneNotificationRow, wirePhoneBack, wirePhonePanels } from './mihrabPhone.js';
+import { phoneAtStartup } from './mihrabPhoneRows.js';
 import { IMihrabShellService } from './mihrabPhoneShell.js';
 import { BackRank } from './mihrabShell.js';
 import { onDidChangeNotificationRowHeight, setNotificationRowHeight } from './parts/notifications/notificationsViewer.js';
@@ -62,6 +63,8 @@ export class MihrabPhoneMode extends Disposable implements IWorkbenchContributio
 				this.defaults.keepLast();
 			}
 		}));
+		// صفوفُ المستكشف ورؤوسُ اللوحات 44 [T401]: تُقرَّر عند الإقلاع ولا تُنزع (‏PHONE_ROW_HEIGHT في mihrabPhone.ts).
+		layoutService.mainContainer.classList.toggle(PHONE_ROWS_CLASS, phoneAtStartup());
 		this.defaults.setFontScale(shell.fontScale);
 		this._register(shell.onDidChangeFontScale(scale => this.defaults.setFontScale(scale)));
 		// الطيُّ والتدويرُ يغيّران النافذةَ مع الشاشة، فيبلغنا التغييرُ من التخطيط.
