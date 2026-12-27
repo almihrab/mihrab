@@ -121,6 +121,9 @@ jobs:
       # ‏[PHN-01 · T399] التنقّلُ السفليّ على الهاتف: ‏patches/core/mihrabNav.ts وmihrabPhoneBar.ts كما هما.
       - name: L1 — التنقّلُ السفليّ على الهاتف
         run: node --experimental-strip-types tests/apply/phone_nav.test.mjs
+      # ‏[PHN-01 · T672] لوحُ التلميح السفليّ على الهاتف: ‏patches/core/mihrabSheet.ts ورتبتُه في mihrabShell.ts كما هما.
+      - name: L1 — لوحُ التلميح على الهاتف
+        run: node --experimental-strip-types tests/apply/phone_sheet.test.mjs
       # ‏[RTL-15 · T359] رقعة 054: وصولُ الخطّ بعد أوّل رسمٍ يعيد قياسَه وينسى عرضَ الأسطر المحفوظ. وL0 يشترط هذه الخطوة.
       - name: L1 — الخطُّ المتأخّر (رقعة 054)
         run: node tests/apply/late_fonts.test.mjs

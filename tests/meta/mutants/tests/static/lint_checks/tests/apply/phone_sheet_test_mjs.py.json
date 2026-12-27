@@ -1,0 +1,22 @@
+[
+  {
+    "id": "t672-ci-step-missing",
+    "guardFile": "tests/static/lint_checks/tests/apply/phone_sheet_test_mjs.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.apply.phone_sheet_test_mjs",
+    "file": ".github/workflows/ci.yml",
+    "old": "        run: node --experimental-strip-types tests/apply/phone_sheet.test.mjs\n",
+    "new": "        run: echo تخطّي\n",
+    "expect": "الاختبارُ في 0 خطوةٍ",
+    "why": "[T672] CI لا يشغّل اختبارَ اللوح."
+  },
+  {
+    "id": "t672-run-sh-missing",
+    "guardFile": "tests/static/lint_checks/tests/apply/phone_sheet_test_mjs.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.apply.phone_sheet_test_mjs",
+    "file": "tests/run.sh",
+    "old": "  node --experimental-strip-types \"$HERE/apply/phone_sheet.test.mjs\" || rc=1\n",
+    "new": "",
+    "expect": "tests/run.sh لا يشغّل اختبارَ لوح التلميح",
+    "why": "[T672] من يشغّل tests/run.sh محلّيًّا لا يرى اختبارَ اللوح يفشل."
+  }
+]

@@ -31,6 +31,9 @@
 تطرح المنضدةُ ما يحجزه ‏`mihrabPhoneBar.ts` في أسفلها، ويُغلق شريطُ المحادثة في أوّل فتحٍ على الهاتف. و‏`layout.ts` في النسختين،
 فيأخذ سطحُ المكتب منه ‏`mihrabPhone.ts` و`mihrabPhoneBar.ts` بلا أثر.
 
+وينسخ لوحَ التلميح [T672]: ‏`mihrabSheet.ts` (منطقُ السحب) و`mihrabHoverSheet.ts` وورقتَه في نسخة المتصفّح وحدَها:
+بندُ «إظهار التلميح» في قائمة المحرّر (تُفتح بالضغط المطوّل) ولوحة الأوامر على الهاتف، ومحتواه من مشاركي تلميح المنبع في لوحٍ سفليّ.
+
 idempotent عبر الوسم mihrab-phone-mode، وعبر النصّ المضاف نفسِه فيما عداه. كتابة ذرّيّة، وسلامةُ CRLF.
 الاستعمال: python patch_phone_mode.py <جذر مصدر vscode>
 """
@@ -61,6 +64,9 @@ NEW_FILES = [
     ("mihrabNav.ts", "src/vs/workbench/browser/mihrabNav.ts"),
     ("mihrabPhoneNav.ts", "src/vs/workbench/browser/mihrabPhoneNav.ts"),
     ("mihrabPhoneNav.css", "src/vs/workbench/browser/media/mihrabPhoneNav.css"),
+    ("mihrabSheet.ts", "src/vs/workbench/browser/mihrabSheet.ts"),
+    ("mihrabHoverSheet.ts", "src/vs/workbench/browser/mihrabHoverSheet.ts"),
+    ("mihrabHoverSheet.css", "src/vs/workbench/browser/media/mihrabHoverSheet.css"),
 ]
 
 _ANCHOR = "//#region --- workbench contributions\n"
@@ -83,7 +89,7 @@ FILES = [
         [
             (
                 _ANCHOR,
-                _ANCHOR + "\n// " + MARK + ": وضعُ الهاتف — في المتصفّح وحدَه\nimport './browser/mihrabPhoneMode.js';\nimport './browser/mihrabKeyRow.js';\nimport './browser/mihrabPhoneNav.js';\n",
+                _ANCHOR + "\n// " + MARK + ": وضعُ الهاتف — في المتصفّح وحدَه\nimport './browser/mihrabPhoneMode.js';\nimport './browser/mihrabKeyRow.js';\nimport './browser/mihrabPhoneNav.js';\nimport './browser/mihrabHoverSheet.js';\n",
                 1,
             ),
         ],

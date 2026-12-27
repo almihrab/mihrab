@@ -1,0 +1,85 @@
+// ‏[PHN-01 · T672] اللوحُ السفليّ على الهاتف سلوكيًّا: السحبُ إلى أعلى وإلى أسفل، واللمسة، وموضعُ لوح التلميح بين ما يغلقه الرجوع.
+// يشغّل patches/core/mihrabSheet.ts وmihrabShell.ts أنفسَهما (بلا استيراد، فلا يلزمهما بناء):
+//   node --experimental-strip-types tests/apply/phone_sheet.test.mjs
+import assert from 'node:assert/strict';
+import { readFileSync, statSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const ROOT = (() => { for (let d = HERE; ; d = dirname(d)) { if (statSync(join(d, 'upstream.json'), { throwIfNoEntry: false })?.isFile()) return d; if (d === dirname(d)) throw new Error(`upstream.json غير موجود فوق ${HERE}`); } })();
+const core = name => join(ROOT, 'patches', 'core', name);
+const { SHEET_DRAG, SHEET_HANDLE, SHEET_TAP, sheetAfterDrag, sheetAfterRelease, sheetAfterTap } = await import(pathToFileURL(core('mihrabSheet.ts')).href);
+const { BackActions, BackRank } = await import(pathToFileURL(core('mihrabShell.ts')).href);
+const css = readFileSync(core('mihrabHoverSheet.css'), 'utf8');
+
+test('السحبُ إلى أعلى يملأ الشاشة، وإلى أسفل ينزل من الكلّ إلى النصف ومن النصف يُغلق [T672]', () => {
+	assert.equal(sheetAfterDrag('half', -SHEET_DRAG), 'full');
+	assert.equal(sheetAfterDrag('full', -200), 'full');
+	assert.equal(sheetAfterDrag('full', SHEET_DRAG), 'half', 'السحبُ من الكلّ يُغلق اللوح ولا يمرّ بالنصف');
+	assert.equal(sheetAfterDrag('half', SHEET_DRAG), 'closed');
+});
+
+test('ما دون عتبة السحب لا يغيّر اللوح: رعشةُ إصبعٍ في لمسةٍ لا تُغلقه [T672]', () => {
+	assert.equal(SHEET_DRAG, 48);
+	for (const state of ['half', 'full']) {
+		assert.equal(sheetAfterDrag(state, SHEET_DRAG - 1), state);
+		assert.equal(sheetAfterDrag(state, -(SHEET_DRAG - 1)), state);
+		assert.equal(sheetAfterDrag(state, 0), state);
+	}
+});
+
+test('لمسةُ المقبض بلا سحبٍ تبدّل بين النصف والكلّ [T672]', () => {
+	assert.equal(sheetAfterTap('half'), 'full');
+	assert.equal(sheetAfterTap('full'), 'half');
+});
+
+test('رفعُ الإصبع: ما دون اللمسة يبدّل، وما بين اللمسة والسحب لا يغيّر شيئًا، والسحبُ يكبّر أو يصغّر أو يُغلق [T672]', () => {
+	assert.equal(SHEET_TAP, 12);
+	assert.ok(SHEET_TAP < SHEET_DRAG, 'عتبةُ اللمسة لا تقلّ عن عتبة السحب');
+	for (const dy of [0, 11, -11]) {
+		assert.equal(sheetAfterRelease('half', dy), 'full', `حركةُ ${dy} لا تُحسب لمسة`);
+		assert.equal(sheetAfterRelease('full', dy), 'half', `حركةُ ${dy} لا تُحسب لمسة`);
+	}
+	for (const dy of [12, 47, -12, -47]) {
+		assert.equal(sheetAfterRelease('half', dy), 'half', `حركةُ ${dy} تغيّر اللوح وليست لمسةً ولا سحبًا`);
+		assert.equal(sheetAfterRelease('full', dy), 'full', `حركةُ ${dy} تغيّر اللوح وليست لمسةً ولا سحبًا`);
+	}
+	assert.equal(sheetAfterRelease('half', -48), 'full');
+	assert.equal(sheetAfterRelease('full', 48), 'half');
+	assert.equal(sheetAfterRelease('half', 48), 'closed');
+});
+
+test('لوحُ التلميح يغلقه الرجوعُ قبل الشريط واللوحة، وبعد لوحة الأوامر والقوائم [T672]', () => {
+	assert.ok(BackRank.Panel < BackRank.Hover && BackRank.Hover < BackRank.QuickInput, `رتبةُ التلميح ${BackRank.Hover} في غير موضعها`);
+	const back = new BackActions(() => { });
+	const closed = [];
+	const entries = {};
+	for (const [name, rank] of [['sidebar', BackRank.Sidebar], ['hover', BackRank.Hover], ['quick', BackRank.QuickInput]]) {
+		entries[name] = back.add(rank, () => { closed.push(name); entries[name].set(false); });
+		entries[name].set(true);
+	}
+	back.run(); back.run(); back.run();
+	assert.deepEqual(closed, ['quick', 'hover', 'sidebar']);
+});
+
+test('اللوحُ أقصاه نصفُ الشاشة وكلُّها إلّا رأسَها، فوق الشريط السفليّ، ورأسُه وأزرارُه بهدف لمسٍ 48 [T672]', () => {
+	assert.equal(SHEET_HANDLE, 48);
+	assert.match(css, /\.mihrab-hover-sheet \{[^}]*bottom: 0;[^}]*max-height: 50%;/, 'اللوحُ في غير أسفل المنضدة أو يتجاوز نصفَها');
+	assert.doesNotMatch(css, /\.mihrab-hover-sheet \{[^}]*[^-]height: \d/, 'اللوحُ بارتفاعٍ ثابتٍ لا بأقصى، فتلميحٌ قصيرٌ في لوحٍ أغلبُه فارغ');
+	assert.match(css, /\.mihrab-hover-sheet\.full \{\s*height: calc\(100% - 48px\);\s*max-height: calc\(100% - 48px\);/, 'اللوحُ المكبَّر يغطّي رأسَ المنضدة أو لا يكبر');
+	assert.match(css, /\.mihrab-hover-sheet > \.body \{[^}]*position: relative;/, 'جسمُ اللوح مطلقُ الموضع كتلميح المنبع، فيخرج من اللوح ويبقى اللوحُ برأسه');
+	assert.match(css, /> \.handle \{[^}]*touch-action: none;/, 'المتصفّحُ يأخذ سحبَ المقبض فلا يصل رفعُ الإصبع');
+	assert.match(css, /> \.head \{[^}]*height: 48px;/, 'رأسُ اللوح أضيقُ من إصبع');
+	assert.match(css, /> \.close \{[^}]*width: 48px;\s*height: 48px;/, 'زرُّ الإغلاق أصغرُ من إصبع');
+	assert.match(css, /\.status-bar \.action-container \{\s*min-height: 48px;/, 'أزرارُ الإصلاح السريع أصغرُ من إصبع');
+	const z = (text, sel) => [...new RegExp(sel + ' \\{([^}]*)\\}').exec(text)[1].matchAll(/z-index: (\d+);/g)].map(m => Number(m[1])).at(-1);
+	const nav = z(readFileSync(core('mihrabPhoneNav.css'), 'utf8'), '\\.mihrab-phone-nav');
+	assert.ok(z(css, '\\.mihrab-hover-sheet') > nav, 'اللوحُ تحت الشريط السفليّ');
+	assert.ok(z(css, '\\.mihrab-hover-sheet') > z(css, '\\.mihrab-sheet-scrim'), 'اللوحُ تحت ستاره، فلمسُه يُغلقه');
+	assert.match(css, /pre,\s*[^{]*code \{\s*direction: ltr;/, 'الشيفرةُ في اللوح من اليمين');
+	assert.match(css, /\.picked-color-presentation \{\s*direction: ltr;/, 'رمزُ اللون في المنتقي من اليمين');
+	assert.match(css, /\.body a \{\s*color: var\(--vscode-textLink-foreground\);/, 'روابطُ اللوح بلون المتصفّح لا السمة: قاعدةُ المنبع معلّقةٌ بالمحرّر');
+	assert.match(css, /\.body code \{\s*background-color: var\(--vscode-textCodeBlock-background\);/, 'الشيفرةُ المضمّنة في اللوح بلا خلفيّتها');
+});

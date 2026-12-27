@@ -1,0 +1,292 @@
+[
+  {
+    "id": "t672-wire-back-not-set",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHoverSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHoverSheet_ts",
+    "file": "patches/core/mihrabHoverSheet.ts",
+    "old": "\t\tthis.visible.set(true);\n\t\tthis.back.set(true);\n",
+    "new": "\t\tthis.visible.set(true);\n",
+    "expect": "يُفتح ولا يعلم به الرجوع",
+    "why": "[T672] الرجوعُ يخرج من التطبيق واللوحُ مفتوح."
+  },
+  {
+    "id": "t672-wire-back-stuck",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHoverSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHoverSheet_ts",
+    "file": "patches/core/mihrabHoverSheet.ts",
+    "old": "\t\tthis.visible.set(false);\n\t\tthis.back.set(false);\n",
+    "new": "\t\tthis.visible.set(false);\n",
+    "expect": "يُغلق والرجوعُ يحسبه مفتوحًا",
+    "why": "[T672] بعد إغلاق اللوح يأكل الرجوعُ ضغطةً لا تفعل شيئًا."
+  },
+  {
+    "id": "t672-wire-desktop",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHoverSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHoverSheet_ts",
+    "file": "patches/core/mihrabHoverSheet.ts",
+    "old": "\t\tif (!isMobile) {\n\t\t\treturn;\n\t\t}\n",
+    "new": "",
+    "expect": "يسجّل أمرَه وبنودَه على الحاسوب",
+    "why": "[T672] «إظهار التلميح» يُسجَّل على الحاسوب وفيه العائمُ بالفأرة."
+  },
+  {
+    "id": "t672-wire-floating",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHoverSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHoverSheet_ts",
+    "file": "patches/core/mihrabHoverSheet.ts",
+    "old": "\t\tconst editor = this.editorService.getFocusedCodeEditor()",
+    "new": "\t\tvoid 'editor.action.showHover';\n\t\tconst editor = this.editorService.getFocusedCodeEditor()",
+    "expect": "يشغّل ‏editor.action.showHover",
+    "why": "[T672] يظهر العائمُ فوق الكلمة مع اللوح."
+  },
+  {
+    "id": "t672-wire-full-class",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHoverSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHoverSheet_ts",
+    "file": "patches/core/mihrabHoverSheet.ts",
+    "old": "this.sheet.classList.toggle('full', state === 'full');",
+    "new": "this.sheet.classList.toggle('big', state === 'full');",
+    "expect": "يكبر ولا يطابق صنفُه ورقتَه",
+    "why": "[T672] الصنفُ لا يطابق قاعدةَ .full فلا يكبر اللوحُ أبدًا."
+  },
+  {
+    "id": "t672-wire-handle-focus-lost",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHoverSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHoverSheet_ts",
+    "file": "patches/core/mihrabHoverSheet.ts",
+    "old": "\t\t\t\tthis.sheet.focus();\n\t\t\t}\n",
+    "new": "\t\t\t}\n",
+    "expect": "يُضيع التركيزَ بعد لمس المقبض",
+    "why": "[T672] بعد لمس المقبض يذهب التركيزُ إلى الصفحة والحوارُ مفتوح، فيفقد قارئُ الشاشة موضعَه."
+  },
+  {
+    "id": "t672-wire-hide-keeps-request",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHoverSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHoverSheet_ts",
+    "file": "patches/core/mihrabHoverSheet.ts",
+    "old": "\t\tthis.request++;\n\t\tthis.shown.clear();\n",
+    "new": "\t\tthis.shown.clear();\n",
+    "expect": "يُرسم بعد إغلاقه أثناء التحميل",
+    "why": "[T672] إغلاقُ اللوح أثناء التحميل لا يُبطل الطلب، فيُرسم بعده على مشاركين أُزيلوا."
+  },
+  {
+    "id": "t672-wire-late-open",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHoverSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHoverSheet_ts",
+    "file": "patches/core/mihrabHoverSheet.ts",
+    "old": "\t\tthis.open(store);\n\t\tconst computer",
+    "new": "\t\tconst computer",
+    "expect": "لا يُفتح حتى يجيب أبطأُ مزوّد",
+    "why": "[T672] لمسةُ البند لا تُظهر شيئًا حتى يجيب أبطأُ مزوّد، فيلمس المستخدمُ ثانية."
+  },
+  {
+    "id": "t672-wire-menu-everywhere",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHoverSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHoverSheet_ts",
+    "file": "patches/core/mihrabHoverSheet.ts",
+    "old": "const when = ContextKeyExpr.has(PHONE_CONTEXT);",
+    "new": "const when = undefined;",
+    "expect": "في قائمة المحرّر يظهر على غير الهاتف",
+    "why": "[T672] البندُ في قائمة المحرّر على الجهاز اللوحيّ الواسع وفيه العائم."
+  },
+  {
+    "id": "t672-wire-no-actions",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHoverSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHoverSheet_ts",
+    "file": "patches/core/mihrabHoverSheet.ts",
+    "old": "\t\tif (statusBar.hasContent) {\n\t\t\tfragment.append(statusBar.hoverElement);\n\t\t}\n",
+    "new": "",
+    "expect": "بلا أزرار الإصلاح السريع",
+    "why": "[T672] تشخيصٌ بلا «إصلاح سريع» ولا «عرض المشكلة»."
+  },
+  {
+    "id": "t672-wire-no-cancel-handler",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHoverSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHoverSheet_ts",
+    "file": "patches/core/mihrabHoverSheet.ts",
+    "old": "\t\tthis._register(addDisposableListener(this.handle, 'pointercancel', () => { start = undefined; }));\n",
+    "new": "",
+    "expect": "يُبقي بدايةَ سحبٍ قطعه النظام",
+    "why": "[T672] سحبٌ يقطعه النظامُ تبقى بدايتُه فيُحسب بها اللمسُ التالي خطأً."
+  },
+  {
+    "id": "t672-wire-no-expanded",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHoverSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHoverSheet_ts",
+    "file": "patches/core/mihrabHoverSheet.ts",
+    "old": "\t\tthis.handle.setAttribute('aria-expanded', String(state === 'full'));\n",
+    "new": "",
+    "expect": "لا يقول قارئُ الشاشة حالَه",
+    "why": "[T672] TalkBack لا يقول أكبيرٌ اللوحُ أم صغير."
+  },
+  {
+    "id": "t672-wire-no-focus",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHoverSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHoverSheet_ts",
+    "file": "patches/core/mihrabHoverSheet.ts",
+    "old": "\t\tthis.sheet.focus();\n\t}\n\n\t/** يرسم",
+    "new": "\t}\n\n\t/** يرسم",
+    "expect": "لا يأخذ التركيزَ",
+    "why": "[T672] تبقى لوحةُ الشاشة مفتوحةً فتغطّي نصفَ اللوح."
+  },
+  {
+    "id": "t672-wire-no-owner",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHoverSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHoverSheet_ts",
+    "file": "patches/core/mihrabHoverSheet.ts",
+    "old": "parts.filter(part => part.owner === participant)",
+    "new": "parts",
+    "expect": "يعطي كلَّ مشاركٍ أجزاءَ غيره",
+    "why": "[T672] كلُّ مشاركٍ يرسم أجزاءَ غيره، فيتكرّر التلميحُ أو يرمي."
+  },
+  {
+    "id": "t672-wire-no-palette",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHoverSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHoverSheet_ts",
+    "file": "patches/core/mihrabHoverSheet.ts",
+    "old": "\t\tthis._register(MenuRegistry.appendMenuItem(MenuId.CommandPalette, { command: { id: HOVER_SHEET_COMMAND, title: 'إظهار التلميح' }, when }));\n",
+    "new": "",
+    "expect": "لا يُبلغ من لوحة الأوامر",
+    "why": "[T672] إن غلب تحديدُ النظام على قائمة الضغط المطوّل فلا طريقَ إلى التلميح."
+  },
+  {
+    "id": "t672-wire-no-resize",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHoverSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHoverSheet_ts",
+    "file": "patches/core/mihrabHoverSheet.ts",
+    "old": "\t\t\tparticipant.handleResize?.();\n",
+    "new": "",
+    "expect": "منتقي الألوان فيه فارغ",
+    "why": "[T672] منتقي الألوان في تلميح CSS قد يُرسم بلوحٍ ومنزلقاتٍ فارغة، فهو يقيس نفسَه وهو غيرُ معلَّق."
+  },
+  {
+    "id": "t672-wire-no-scrim",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHoverSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHoverSheet_ts",
+    "file": "patches/core/mihrabHoverSheet.ts",
+    "old": "\t\tthis._register(addDisposableListener(this.scrim, EventType.CLICK, () => { if (scrimDown) { this.hide(); } scrimDown = false; }));\n",
+    "new": "",
+    "expect": "لا يُغلق بلمسةٍ خارجه",
+    "why": "[T672] اللمسُ خارج اللوح لا يغلقه."
+  },
+  {
+    "id": "t672-wire-not-attached",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHoverSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHoverSheet_ts",
+    "file": "patches/core/mihrabHoverSheet.ts",
+    "old": "\t\tthis.layoutService.mainContainer.append(this.scrim, this.sheet);\n",
+    "new": "",
+    "expect": "لا يُعلَّق في المنضدة",
+    "why": "[T672] اللوحُ لا يُرى، والرجوعُ يحسبه مفتوحًا."
+  },
+  {
+    "id": "t672-wire-old-runs",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHoverSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHoverSheet_ts",
+    "file": "patches/core/mihrabHoverSheet.ts",
+    "old": "store.add(toDisposable(() => tokens.dispose(true)));",
+    "new": "store.add(tokens);",
+    "expect": "يُبقي طلبًا قديمًا يعمل",
+    "why": "[T672] طلبٌ قديمٌ يبقى يسأل مزوّدي اللغة بمشاركين أُزيلوا."
+  },
+  {
+    "id": "t672-wire-rank",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHoverSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHoverSheet_ts",
+    "file": "patches/core/mihrabHoverSheet.ts",
+    "old": "shell.back.add(BackRank.Hover,",
+    "new": "shell.back.add(BackRank.Panel,",
+    "expect": "لا يغلقه الرجوع",
+    "why": "[T672] التلميحُ برتبة اللوحة، فقد يُغلق الرجوعُ اللوحةَ تحته قبله."
+  },
+  {
+    "id": "t672-wire-release-inline",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHoverSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHoverSheet_ts",
+    "file": "patches/core/mihrabHoverSheet.ts",
+    "old": "const next = sheetAfterRelease(this.state, e.clientY - start);",
+    "new": "const next = sheetAfterDrag(this.state, e.clientY - start);",
+    "expect": "يقرّر اللمسةَ والسحبَ بغير sheetAfterRelease",
+    "why": "[T672] لمسةُ المقبض لا تبدّل اللوح."
+  },
+  {
+    "id": "t672-wire-request-before-hide",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHoverSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHoverSheet_ts",
+    "file": "patches/core/mihrabHoverSheet.ts",
+    "old": "\t\tthis.hide();\n\t\tconst request = this.request;\n",
+    "new": "\t\tconst request = this.request;\n\t\tthis.hide();\n",
+    "expect": "يأخذ رقمَ الطلب قبل أن يُبطله",
+    "why": "[T672] رقمُ الطلب يُؤخذ قبل الإغلاق فيُبطله الإغلاقُ نفسُه، فلا يُرسم تلميحٌ قطّ."
+  },
+  {
+    "id": "t672-wire-scrim-any-click",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHoverSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHoverSheet_ts",
+    "file": "patches/core/mihrabHoverSheet.ts",
+    "old": "() => { if (scrimDown) { this.hide(); } scrimDown = false; }",
+    "new": "() => this.hide()",
+    "expect": "تُغلقه نقرةُ لمسٍ بدأ على المقبض",
+    "why": "[T672] لمسةُ المقبض في اللوح المكبَّر تُغلقه: نقرتُها تقع على الستار بعد أن صغر اللوح."
+  },
+  {
+    "id": "t672-wire-scrim-no-down",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHoverSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHoverSheet_ts",
+    "file": "patches/core/mihrabHoverSheet.ts",
+    "old": "\t\tthis._register(addDisposableListener(this.scrim, EventType.POINTER_DOWN, () => { scrimDown = true; }));\n",
+    "new": "",
+    "expect": "لا يعرف أنّ اللمسَ بدأ على الستار",
+    "why": "[T672] لمسةٌ خارج اللوح لا تُغلقه."
+  },
+  {
+    "id": "t672-wire-scrim-stale",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHoverSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHoverSheet_ts",
+    "file": "patches/core/mihrabHoverSheet.ts",
+    "old": "start = e.clientY; scrimDown = false;",
+    "new": "start = e.clientY;",
+    "expect": "يُبقي لمسَ الستار السابق",
+    "why": "[T672] لمسٌ سابقٌ على الستار لم يكتمل يجعل نقرةَ المقبض التالية تُغلق اللوح."
+  },
+  {
+    "id": "t672-wire-silent-empty",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHoverSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHoverSheet_ts",
+    "file": "patches/core/mihrabHoverSheet.ts",
+    "old": "'لا تلميحَ عند المؤشّر.'",
+    "new": "''",
+    "expect": "يسكت حين لا تلميح",
+    "why": "[T672] لوحٌ فارغٌ بلا كلمةٍ حين لا تلميح."
+  },
+  {
+    "id": "t672-wire-stale",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHoverSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHoverSheet_ts",
+    "file": "patches/core/mihrabHoverSheet.ts",
+    "old": "\t\tif (request !== this.request) {\n\t\t\treturn;\n\t\t}\n",
+    "new": "",
+    "expect": "يرسم تلميحَ موضعٍ سابق",
+    "why": "[T672] طلبٌ قديمٌ بطيءٌ يرسم تلميحَ موضعٍ سابقٍ فوق الأحدث."
+  },
+  {
+    "id": "t672-wire-sync-only",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHoverSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHoverSheet_ts",
+    "file": "patches/core/mihrabHoverSheet.ts",
+    "old": "\t\t\tfor await (const part of computer.computeAsync(options, tokens.token)) {\n\t\t\t\tparts.push(part);\n\t\t\t}\n",
+    "new": "",
+    "expect": "بلا تلميح اللغة",
+    "why": "[T672] الشرحُ والتوقيعُ من مزوّد اللغة يأتيان غيرَ متزامنين، فيُفتح اللوحُ بالتشخيص وحده أو فارغًا."
+  },
+  {
+    "id": "t672-wire-unsorted",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHoverSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHoverSheet_ts",
+    "file": "patches/core/mihrabHoverSheet.ts",
+    "old": "\n\t\t\t.sort((a, b) => a.hoverOrdinal - b.hoverOrdinal);",
+    "new": ";",
+    "expect": "يأخذ مشاركي التلميح",
+    "why": "[T672] أجزاءُ التلميح بغير ترتيب المنبع: التشخيصُ بعد الشرح أو قبله على غير عادته."
+  }
+]

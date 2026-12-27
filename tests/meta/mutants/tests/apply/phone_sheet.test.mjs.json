@@ -1,0 +1,202 @@
+[
+  {
+    "id": "t672-code-no-bg",
+    "guardFile": "tests/apply/phone_sheet.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_sheet.test.mjs",
+    "file": "patches/core/mihrabHoverSheet.css",
+    "old": ".body code {\n\tbackground-color: var(--vscode-textCodeBlock-background);\n}",
+    "new": ".body code {\n}",
+    "expect": "الشيفرةُ المضمّنة في اللوح بلا خلفيّتها",
+    "why": "[T672] الشيفرةُ المضمّنة في اللوح بلا خلفيّة المنبع، فلا تتميّز من الشرح."
+  },
+  {
+    "id": "t672-code-rtl",
+    "guardFile": "tests/apply/phone_sheet.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_sheet.test.mjs",
+    "file": "patches/core/mihrabHoverSheet.css",
+    "old": "code {\n\tdirection: ltr;\n\tunicode-bidi: isolate;",
+    "new": "code {\n\tunicode-bidi: isolate;",
+    "expect": "الشيفرةُ في اللوح من اليمين",
+    "why": "[T672] الشيفرةُ في اللوح تُقلب من اليمين في واجهةٍ عربيّة."
+  },
+  {
+    "id": "t672-color-code-rtl",
+    "guardFile": "tests/apply/phone_sheet.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_sheet.test.mjs",
+    "file": "patches/core/mihrabHoverSheet.css",
+    "old": ".picked-color-presentation {\n\tdirection: ltr;\n",
+    "new": ".picked-color-presentation {\n",
+    "expect": "رمزُ اللون في المنتقي من اليمين",
+    "why": "[T672] رمزُ اللون في رأس المنتقي يُقرأ «ff0000#» في واجهةٍ عربيّة (قيس على بناء #349)."
+  },
+  {
+    "id": "t672-fixed-height",
+    "guardFile": "tests/apply/phone_sheet.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_sheet.test.mjs",
+    "file": "patches/core/mihrabHoverSheet.css",
+    "old": "\tmax-height: 50%;\n",
+    "new": "\tmax-height: 50%;\n\theight: 50%;\n",
+    "expect": "اللوحُ بارتفاعٍ ثابتٍ لا بأقصى",
+    "why": "[T672] تلميحٌ من سطرين يُفتح في لوحٍ نصفَ الشاشة أغلبُه فارغ."
+  },
+  {
+    "id": "t672-full-covers-head",
+    "guardFile": "tests/apply/phone_sheet.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_sheet.test.mjs",
+    "file": "patches/core/mihrabHoverSheet.css",
+    "old": ".mihrab-hover-sheet.full {\n\theight: calc(100% - 48px);",
+    "new": ".mihrab-hover-sheet.full {\n\theight: 100%;",
+    "expect": "اللوحُ المكبَّر يغطّي رأسَ المنضدة",
+    "why": "[T672] اللوحُ المكبَّر يغطّي رأسَ المنضدة."
+  },
+  {
+    "id": "t672-link-browser-blue",
+    "guardFile": "tests/apply/phone_sheet.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_sheet.test.mjs",
+    "file": "patches/core/mihrabHoverSheet.css",
+    "old": ".body a {\n\tcolor: var(--vscode-textLink-foreground);\n}",
+    "new": ".body a {\n}",
+    "expect": "روابطُ اللوح بلون المتصفّح",
+    "why": "[T672] «MDN Reference» في اللوح بأزرق المتصفّح، يكاد لا يُقرأ في الداكنة (قيس على بناء #349)."
+  },
+  {
+    "id": "t672-no-touch-action",
+    "guardFile": "tests/apply/phone_sheet.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_sheet.test.mjs",
+    "file": "patches/core/mihrabHoverSheet.css",
+    "old": "\ttouch-action: none;\n",
+    "new": "",
+    "expect": "المتصفّحُ يأخذ سحبَ المقبض",
+    "why": "[T672] المتصفّحُ يمرّر الصفحةَ بسحب المقبض ويرسل pointercancel، فلا يكبر اللوحُ ولا يُغلق بالسحب."
+  },
+  {
+    "id": "t672-sheet-body-absolute",
+    "guardFile": "tests/apply/phone_sheet.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_sheet.test.mjs",
+    "file": "patches/core/mihrabHoverSheet.css",
+    "old": ".body {\n\tposition: relative;\n",
+    "new": ".body {\n",
+    "expect": "جسمُ اللوح مطلقُ الموضع",
+    "why": "[T672] جسمُ اللوح يبقى مطلقَ الموضع كتلميح المنبع، فيخرج من اللوح ويبقى اللوحُ برأسه وحده، ويغطّي النصُّ المقبضَ وزرَّ الإغلاق (قيس على بناء #349)."
+  },
+  {
+    "id": "t672-sheet-not-half",
+    "guardFile": "tests/apply/phone_sheet.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_sheet.test.mjs",
+    "file": "patches/core/mihrabHoverSheet.css",
+    "old": "\tmax-height: 50%;\n",
+    "new": "\tmax-height: 100%;\n",
+    "expect": "اللوحُ في غير أسفل المنضدة أو يتجاوز نصفَها",
+    "why": "[T672] اللوحُ يغطّي المحرّرَ كلَّه حين يُفتح، فلا يبقى منه شيءٌ يُرى."
+  },
+  {
+    "id": "t672-small-actions",
+    "guardFile": "tests/apply/phone_sheet.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_sheet.test.mjs",
+    "file": "patches/core/mihrabHoverSheet.css",
+    "old": "\tmin-height: 48px;\n\tdisplay: flex;",
+    "new": "\tmin-height: 22px;\n\tdisplay: flex;",
+    "expect": "أزرارُ الإصلاح السريع أصغرُ من إصبع",
+    "why": "[T672] أزرارُ الإصلاح السريع بحجم الفأرة لا الإصبع."
+  },
+  {
+    "id": "t672-small-close",
+    "guardFile": "tests/apply/phone_sheet.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_sheet.test.mjs",
+    "file": "patches/core/mihrabHoverSheet.css",
+    "old": "\twidth: 48px;\n\theight: 48px;\n\tborder: none;",
+    "new": "\twidth: 24px;\n\theight: 24px;\n\tborder: none;",
+    "expect": "زرُّ الإغلاق أصغرُ من إصبع",
+    "why": "[T672] زرُّ الإغلاق أصغرُ من إصبع."
+  },
+  {
+    "id": "t672-under-nav",
+    "guardFile": "tests/apply/phone_sheet.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_sheet.test.mjs",
+    "file": "patches/core/mihrabHoverSheet.css",
+    "old": "\tz-index: 41;\n",
+    "new": "\tz-index: 41;\n\tz-index: 20;\n",
+    "expect": "اللوحُ تحت الشريط السفليّ",
+    "why": "[T672] اللوحُ تحت الشريط السفليّ، فيغطّي الشريطُ أسفلَ التلميح."
+  },
+  {
+    "id": "t672-drag-up-not-full",
+    "guardFile": "tests/apply/phone_sheet.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_sheet.test.mjs",
+    "file": "patches/core/mihrabSheet.ts",
+    "old": "\tif (dy <= -SHEET_DRAG) {\n\t\treturn 'full';",
+    "new": "\tif (dy <= -SHEET_DRAG) {\n\t\treturn state;",
+    "expect": "السحبُ إلى أعلى يملأ الشاشة",
+    "why": "[T672] السحبُ إلى أعلى لا يكبّر اللوح، فالتلميحُ الطويل لا يُقرأ إلّا في نصف الشاشة."
+  },
+  {
+    "id": "t672-full-drag-closes",
+    "guardFile": "tests/apply/phone_sheet.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_sheet.test.mjs",
+    "file": "patches/core/mihrabSheet.ts",
+    "old": "return state === 'full' ? 'half' : 'closed';",
+    "new": "return 'closed';",
+    "expect": "السحبُ من الكلّ يُغلق اللوح",
+    "why": "[T672] السحبُ من الكلّ يُغلق اللوح ولا ينزل إلى النصف."
+  },
+  {
+    "id": "t672-release-no-tap",
+    "guardFile": "tests/apply/phone_sheet.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_sheet.test.mjs",
+    "file": "patches/core/mihrabSheet.ts",
+    "old": "return Math.abs(dy) < SHEET_TAP ? sheetAfterTap(state) : sheetAfterDrag(state, dy);",
+    "new": "return sheetAfterDrag(state, dy);",
+    "expect": "لا تُحسب لمسة",
+    "why": "[T672] لمسةُ المقبض لا تكبّر اللوح."
+  },
+  {
+    "id": "t672-release-wide-tap",
+    "guardFile": "tests/apply/phone_sheet.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_sheet.test.mjs",
+    "file": "patches/core/mihrabSheet.ts",
+    "old": "export const SHEET_TAP = 12;",
+    "new": "export const SHEET_TAP = 48;",
+    "expect": "رفعُ الإصبع",
+    "why": "[T672] سحبٌ قصيرٌ يُحسب لمسةً فيبدّل اللوحَ عكسَ ما أراد."
+  },
+  {
+    "id": "t672-small-drag-closes",
+    "guardFile": "tests/apply/phone_sheet.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_sheet.test.mjs",
+    "file": "patches/core/mihrabSheet.ts",
+    "old": "export const SHEET_DRAG = 48;",
+    "new": "export const SHEET_DRAG = 4;",
+    "expect": "ما دون عتبة السحب",
+    "why": "[T672] رعشةُ إصبعٍ في لمسة المقبض تُغلق اللوح أو تكبّره."
+  },
+  {
+    "id": "t672-tap-stuck",
+    "guardFile": "tests/apply/phone_sheet.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_sheet.test.mjs",
+    "file": "patches/core/mihrabSheet.ts",
+    "old": "return state === 'full' ? 'half' : 'full';",
+    "new": "return state;",
+    "expect": "لمسةُ المقبض بلا سحب",
+    "why": "[T672] من لا يسحب لا يصل إلى الشاشة كلّها."
+  },
+  {
+    "id": "t672-rank-above-quick",
+    "guardFile": "tests/apply/phone_sheet.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_sheet.test.mjs",
+    "file": "patches/core/mihrabShell.ts",
+    "old": "Hover: 70,",
+    "new": "Hover: 95,",
+    "expect": "رتبةُ التلميح",
+    "why": "[T672] الرجوعُ يغلق التلميحَ تحت لوحة الأوامر قبلها."
+  },
+  {
+    "id": "t672-rank-below-panel",
+    "guardFile": "tests/apply/phone_sheet.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_sheet.test.mjs",
+    "file": "patches/core/mihrabShell.ts",
+    "old": "Hover: 70,",
+    "new": "Hover: 25,",
+    "expect": "رتبةُ التلميح",
+    "why": "[T672] الرجوعُ يغلق اللوحةَ تحت التلميح قبله، والتلميحُ باقٍ."
+  }
+]
