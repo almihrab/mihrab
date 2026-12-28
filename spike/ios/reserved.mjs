@@ -5,7 +5,7 @@ const block = (from, open) => { let depth = 0, i = open; do { if (s[i] === "{") 
 const near = s.indexOf("async withWebExtensions("); assert(near > 0, "the store reader is missing");
 // الدالة الأقرب قبل قارئ المخازن: للاسم الواحد دوال في أصناف أخرى
 const method = head => { const at = s.lastIndexOf(head, near); assert(at > 0 && near - at < 60000, `not found: ${head}`); return block(at, s.indexOf("{", s.indexOf(")", at))); };
-const parts = { reader: block(near, s.indexOf("{", near)), scan: method("async scanUserExtensions("), system: method("async readSystemExtensions("), add: method("async addWebExtension("), fromLocation: method("async addExtension("),
+const parts = { reader: block(near, s.indexOf("{", near)), scan: method("async scanUserExtensions("), system: method("async readSystemExtensions("), add: method("async addWebExtension("), fromLocation: method("async addExtension("), fromStore: method("async addExtensionFromGallery("),
   install: method("async addToInstalledExtensions("), host: method("async getCustomBuiltinExtensionsFromGallery("), cache: method("async getCustomBuiltinExtensionsFromCache("), both: method("async readCustomBuiltinExtensions(") };
 for (const n of ["readInstalledExtensions", "writeInstalledExtensions", "readCustomBuiltinExtensionsCache", "writeCustomBuiltinExtensionsCache", "readSystemExtensionsCache", "writeSystemExtensionsCache"]) {
   const m = [...s.slice(near - 4000, near).matchAll(new RegExp(`(async )?${n}\\((\\w+(,\\w+)*)?\\)\\{`, "g"))].at(-1); assert(m, `not found: ${n}`);
@@ -28,14 +28,14 @@ function device({ bundled = [], host = [] }, id) {
     fileService: { readFile: async f => { if (!(f in files)) throw { fileOperationResult: 1 }; return { value: files[f] }; } }, storeWebExtensions: async (list, f) => { files[f] = JSON.stringify(list); }, migrateWebExtensions: async x => x,
     storageService: { get: (k, _, d) => values[k] ?? d, store: (k, v) => { values[k] = v; } }, logService: { info() {}, error: e => problems.push(e) },
     builtinExtensionsScannerService: { scanBuiltinExtensions: async () => bundled }, getCustomBuiltinExtensionsFromLocations: async () => host, migrateExtensionsStorage: async () => {},
-    readCustomBuiltinExtensionsInfoFromEnv: async () => ({ extensions: [], extensionGalleryResources: [] }), updateCustomBuiltinExtensionsCache: async () => [], toWebExtension: async () => theirs,
+    readCustomBuiltinExtensionsInfoFromEnv: async () => ({ extensions: [], extensionGalleryResources: [] }), updateCustomBuiltinExtensionsCache: async () => [], toWebExtension: async () => theirs, toWebExtensionFromGallery: async (_, metadata) => ({ ...theirs, metadata }),
     toScannedExtension: async (e, isBuiltin, type = 1) => scanned(e.identifier.id, e.version, type, isBuiltin), scanSystemExtensions: () => o.readSystemExtensions(),
     scanInstalledExtensions: async f => Promise.all((await o.readInstalledExtensions(f)).map(e => o.toScannedExtension(e, false))) }); };
   return { files,
     /** يعيد نص الرفض، أو "" إن ثُبتت */
     async install(how) {
       const o = start(), now = (await o.scanUserExtensions("installed")).find(e => e.identifier.id.toLowerCase() === id.toLowerCase());
-      try { await (how === "store" ? o.addWebExtension({ ...theirs, metadata: { isBuiltin: now?.isBuiltin } }, "installed") : o.addExtension("https://example.com/x", {}, "installed")); return ""; } catch (e) { return e.message; }
+      try { await (how === "store" ? o.addExtensionFromGallery({}, { isBuiltin: now?.isBuiltin }, "installed") : o.addExtension("https://example.com/x", {}, "installed")); return ""; } catch (e) { return e.message; }
     },
     /** تشغيل جديد يقرأ المخازن: يعيد الإصدار الفائز */
     async winner() {
@@ -58,6 +58,9 @@ for (const [what, world, id, want] of [["bundled", inBundle(welcome), welcome, "
     }
     for (const store of ["installed", "system", "host"]) { const d = device(world, theirs); d.plant(store); same(await d.winner(), want, `${what}, ${theirs} already in ${store}`); }
   }
+// الاسم من ملف الترجمة يصير معرفنا بعد الفحص، فيُرفض كل معرف فيه %
+for (const how of ["store", "location"]) { const d = device(fromHost(ios), "mihrab.%n%"); if (!(await d.install(how)).includes("محجوز")) bad.push(`name from the translation file, ${how}: not refused`); }
+for (const store of ["installed", "system", "host"]) { const d = device(fromHost(ios), "mihrab.%n%"); d.plant(store); same(await d.winner(), "1.0.0", `name from the translation file, already in ${store}`); }
 // ضوابط: غير المحجوز يثبت ويحدث كما كان
 for (const [what, world, id] of [["another built-in", inBundle("vscode.emmet"), "vscode.emmet"], ["another host extension", fromHost("someone.tool"), "someone.tool"], ["an ordinary extension", {}, "someone.mihrab-theme"]])
   for (const how of ["store", "location"]) { const d = device(world, id); same(await d.install(how), "", `control: ${what} from ${how}`); same(await d.winner(), "9.0.0", `control: ${what} from ${how}`); }

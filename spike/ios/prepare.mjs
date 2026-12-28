@@ -5,7 +5,7 @@ const edit = (file, list) => { const p = path.join(tree, file); let s = fs.readF
   for (const [re, to] of list) { const n = [...s.matchAll(new RegExp(re.source, "g"))].length; if (n !== 1) throw new Error(`${file}: ${re} found ${n}`); s = s.replace(re, to); }
   fs.writeFileSync(p, s); console.log("ok", file, list.length); };
 const resource = [[/scheme:\w+\.https,(authority:`\$\{\w+\.scheme\}\+)/, `scheme:"${S}",$1`], [/`'self' https:\/\/\*\.\$\{/, `\`'self' ${S}://*.\${`]];
-const refuse = e => `if(/^mihrab\\.mihrab-/i.test(${e}.identifier.id))throw new Error("لا يمكن تثبيت هذه الإضافة: معرفها محجوز لإضافة مدمجة في محراب.");`;
+const refuse = e => `if(/^mihrab\\.mihrab-|%/i.test(${e}.identifier.id))throw new Error("لا يمكن تثبيت هذه الإضافة: معرفها محجوز لإضافة مدمجة في محراب.");`;
 edit("out/vs/workbench/workbench.web.main.internal.js", [...resource,
   [/(\w+)\.scheme!==(\w+)\.http&&\1\.scheme!==\2\.https&&\1\.scheme!==\2\.data/, `$1.scheme!=="${S}"&&$&`],
   [/(this\._register\(this\._fileService\.registerProvider\()(\w+)\.http,(\w+)\)\)/, `$1"${S}",$3)),$&`],
@@ -16,7 +16,8 @@ edit("out/vs/workbench/workbench.web.main.internal.js", [...resource,
   [/(Webview already registered"\);)(this\._webviews\.set\((\w+),(\w+)\))/, `$1(globalThis.__mihrabWebviews??=new Map).set($3,$4),$2`],
   // مخازن الإضافات الثلاثة (المثبت، وتحديث المدمجة، وتحديث إضافات المضيف) تُقرأ من دالة واحدة. لا نقرأ منها معرفًا محجوزًا،
   // وإلا أخذت إضافة من المتجر مكان إضافة محراب، ومعها جسر الملفات الذي يعطى بالمعرف (T451)
-  [/(if\(!(\w+)\.location\|\|!\2\.identifier\|\|!\2\.version)(\)\{this\.logService\.info\("Ignoring invalid extension while scanning")/, "$1||/^mihrab\\.mihrab-/i.test($2.identifier.id)$3"],
+  [/(if\(!(\w+)\.location\|\|!\2\.identifier\|\|!\2\.version)(\)\{this\.logService\.info\("Ignoring invalid extension while scanning")/, "$1||/^mihrab\\.mihrab-|%/i.test($2.identifier.id)$3"],
+  // و% معها: الناشر والاسم قد يأتيان من ملف الترجمة (%key%)، فيصير المعرف محجوزًا بعد الفحص
   // والتثبيت نفسه يُرفض قبل أن يُكتب، من المتجر ومن عنوان: الإضافة المثبتة تصل إلى الجلسة الجارية مباشرة، بلا مرور بالمخازن
   [/async addWebExtension\((\w+),\w+\)\{(?=let \w+=!!\(await this\.scanSystemExtensions\(\))/, `$&${refuse("$1")}`],
   [/(async addExtension\(\w+,\w+,\w+\)\{let (\w+)=await this\.toWebExtension\([^()]*\)),(?=\w+=await this\.toScannedExtension\(\2,!1\);)/, `$1;${refuse("$2")}let `],
