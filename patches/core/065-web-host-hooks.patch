@@ -1,0 +1,55 @@
+diff --git a/src/vs/workbench/browser/web.api.ts b/src/vs/workbench/browser/web.api.ts
+index 5d52998..4e33a0e 100644
+--- a/src/vs/workbench/browser/web.api.ts
++++ b/src/vs/workbench/browser/web.api.ts
+@@ -284,6 +284,15 @@ export interface IWorkbenchConstructionOptions {
+ 	 */
+ 	readonly openerAllowedExternalUrlPrefixes?: string[];
+ 
++	/**
++	 * Support for hosts that open external URLs themselves, for example because
++	 * they embed the workbench in an application that has no browser tabs.
++	 *
++	 * URLs of every scheme are passed, and the trusted domains check only covers
++	 * `http` and `https`, so the host has to decide which schemes it opens.
++	 */
++	readonly externalURLOpener?: IExternalURLOpener;
++
+ 	/**
+ 	 * Support for URL callbacks.
+ 	 */
+diff --git a/src/vs/workbench/browser/window.ts b/src/vs/workbench/browser/window.ts
+index f800087..706b96c 100644
+--- a/src/vs/workbench/browser/window.ts
++++ b/src/vs/workbench/browser/window.ts
+@@ -21,6 +21,7 @@ import { IInstantiationService, ServicesAccessor } from '../../platform/instanti
+ import { ILabelService } from '../../platform/label/common/label.js';
+ import { IOpenerService } from '../../platform/opener/common/opener.js';
+ import { IProductService } from '../../platform/product/common/productService.js';
++import { IStorageService, WillSaveStateReason } from '../../platform/storage/common/storage.js';
+ import { IBrowserWorkbenchEnvironmentService } from '../services/environment/browser/environmentService.js';
+ import { IWorkbenchLayoutService } from '../services/layout/browser/layoutService.js';
+ import { BrowserLifecycleService } from '../services/lifecycle/browser/lifecycleService.js';
+@@ -356,6 +357,10 @@ export class BrowserWindow extends BaseWindow {
+ 		// will trigger the `beforeunload`.
+ 		this.openerService.setDefaultExternalOpener({
+ 			openExternal: async (href: string) => {
++				if (await this.browserEnvironmentService.options?.externalURLOpener?.openExternal(href)) {
++					return true;
++				}
++
+ 				let isAllowedOpener = false;
+ 				if (this.browserEnvironmentService.options?.openerAllowedExternalUrlPrefixes) {
+ 					for (const trustedPopupPrefix of this.browserEnvironmentService.options.openerAllowedExternalUrlPrefixes) {
+@@ -480,6 +485,11 @@ export class BrowserWindow extends BaseWindow {
+ 
+ 	private registerCommands(): void {
+ 
++		// Allow a host that is about to be suspended to save UI state without waiting for the next periodic flush
++		CommandsRegistry.registerCommand('_workbench.flushStorage', (accessor: ServicesAccessor): Promise<void> => {
++			return accessor.get(IStorageService).flush(WillSaveStateReason.SHUTDOWN);
++		});
++
+ 		// Allow extensions to request USB devices in Web
+ 		CommandsRegistry.registerCommand('workbench.experimental.requestUsbDevice', async (_accessor: ServicesAccessor, options?: { filters?: unknown[] }): Promise<UsbDeviceData | undefined> => {
+ 			return requestUsbDevice(options);

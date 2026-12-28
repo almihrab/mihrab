@@ -1,0 +1,12 @@
+[
+  {
+    "id": "t450-ci-step-optional",
+    "guardFile": "tests/static/lint_checks/tests/apply/web_host_hooks_test_mjs.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.apply.web_host_hooks_test_mjs",
+    "file": ".github/workflows/ci.yml",
+    "old": "        run: node tests/apply/web_host_hooks.test.mjs\n",
+    "new": "        continue-on-error: true\n        run: node tests/apply/web_host_hooks.test.mjs\n",
+    "expect": "أمرًا واحدًا بلا شرط",
+    "why": "[T450] الاختبارُ يخفق في CI والسيرُ أخضر."
+  }
+]

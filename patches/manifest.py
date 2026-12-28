@@ -202,6 +202,9 @@ APPLY_STEPS = [
     # ‏063 ⇐ المقترح م-٩٧ [T240 · T248]: السهمان الأيمنُ والأيسر في القوائم وأشرطة الأدوات والتبويبات معكوسان في القشرة اليمينيّة. المنبعُ
     # يربط الأيمنَ بالتالي وبفتح القائمة الفرعيّة، وكلاهما يسارًا. فيُقرأ اتّجاهُ العنصر المحسوب، وما هو من اليسار يبقى على حاله.
     ("diff", "patches/core/063-arrow-keys-in-direction.patch", None),
+    # ‏065 ⇐ المقترح م-١٠٠ [T450]: من يضع محرابَ المتصفّح داخل تطبيقٍ (آيفون) لا يجد كيف يفتح الروابطَ بنفسه، ولا كيف يطلب حفظَ الحالة قبل أن
+    # يوقف النظامُ الصفحة. فالخيارُ `externalURLOpener` يُسأل أوّلًا، والأمرُ `_workbench.flushStorage` يحفظ. وبلا الخيار تُفتح الروابطُ كما كانت.
+    ("diff", "patches/core/065-web-host-hooks.patch", None),
     ("patcher", "build/patch_welcome_rtl.py",
      "src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.ts"),
     # ‏[SIGN-04] لوحُ الترحيب لا يطلب `announcements-extra.json` (شيفرةُ رقعة VSCodium ‏00-community-add-announcements)،
@@ -496,6 +499,7 @@ DIFF_PROPOSED_TO = {
     "patches/core/061-display-path-order.patch": PROPOSED_MICROSOFT,
     "patches/core/062-webview-overlay-webkit.patch": PROPOSED_MICROSOFT,
     "patches/core/063-arrow-keys-in-direction.patch": PROPOSED_MICROSOFT,
+    "patches/core/065-web-host-hooks.patch": PROPOSED_MICROSOFT,
 }
 
 # طبقة الأنماط (تُفحَص في L0/L2 لا L1):

@@ -1735,3 +1735,24 @@ def _l2_web_overlay_selftest():
     cases = [("مرقَّعة", True, good), ("منبعيّة", False, parts[1][1]), ("مكرَّرة", False, good + parts[0][0])]
     cases += [(f"الجزءُ {i + 1}", False, good.replace(ok, bad)) for i, (ok, bad) in enumerate(parts)]
     _judge_web_bundles(L2, L2._web_overlay_shipped, "صفحات الإضافات", good, cases)
+
+
+@check("مِجَسُّ L2 لخطّافات المضيف في المتصفّح يعضّ على حزمٍ وهميّة (مرقَّعة · منبعيّة · كلُّ جزءٍ ساقطٌ وحدَه) [T450]",
+       subject="tests/bundle/check_injected.py")
+def _l2_web_host_hooks_selftest():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        "_mihrab_check_injected_t450", os.path.join(ROOT, "tests", "bundle", "check_injected.py"))
+    L2 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(L2)
+    # من window.ts مصغَّرًا بـesbuild، بالرقعة وبلاها.
+    head, tail = "this.openerService.setDefaultExternalOpener({openExternal:async e=>{", "let t=!1;if(this.browserEnvironmentService.options?.openerAllowedExternalUrlPrefixes){"
+    ask = "if(await this.browserEnvironmentService.options?.externalURLOpener?.openExternal(e))return!0;"
+    flush, usb = 'y.registerCommand("_workbench.flushStorage",e=>e.get(me).flush(de.SHUTDOWN)),', 'y.registerCommand("workbench.experimental.requestUsbDevice",'
+    good = head + ask + tail + flush + usb
+    cases = [("مرقَّعة", True, good), ("مرقَّعةٌ والقيمةُ رقم", True, good.replace("de.SHUTDOWN", "1")),
+             ("منبعيّة", False, head + tail + usb), ("مكرَّرة", False, good + good),
+             ("المضيفُ لا يُسأل", False, head + tail + flush + usb), ("الجوابُ لا يُنتظر", False, good.replace("if(await this", "if(this")),
+             ("المضيفُ يُسأل بعنوانٍ آخر", False, good.replace("openExternal(e))", "openExternal(t))")),
+             ("بلا أمرِ الحفظ", False, head + ask + tail + usb), ("حفظٌ ينتظر دورَه", False, good.replace("de.SHUTDOWN", "")), ("حفظٌ بلا سببه", False, good.replace("de.SHUTDOWN", "0"))]
+    _judge_web_bundles(L2, L2._web_host_hooks_shipped, "خطّافات المضيف", good, cases)

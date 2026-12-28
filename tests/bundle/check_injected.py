@@ -3120,6 +3120,23 @@ def _web_local_files_shipped():
             assert n == want, f"{what}: وُجد {n} مرّةً لا {want} في {os.path.basename(path)} — سقطت 056، أو تغيّر شكلُ التصغير [T423]"
 
 
+# ‏[T450] الرقعةُ 065 كما يُخرجها المصغِّر (قِيست على ملفّها مصغَّرًا وحدَه). وقيمةُ SHUTDOWN قد تُكتب رقمًا أو باسمها.
+_WEB_HOST_HOOKS = (
+    ("المضيفُ يُسأل قبل فتح الرابط",
+     r'setDefaultExternalOpener\(\{openExternal:async (?P<u>[\w$]+)=>\{if\(await this\.browserEnvironmentService\.options\?\.externalURLOpener\?\.openExternal\((?P=u)\)\)return!0;'),
+    ("أمرٌ يحفظ الحالةَ الآن",
+     r'\.registerCommand\("_workbench\.flushStorage",(?P<a>[\w$]+)=>(?P=a)\.get\([\w$]+\)\.flush\((?:1|[\w$]+\.SHUTDOWN)\)\)'),
+)
+
+
+@check("خطّافاتُ المضيف في المتصفّح (065): الرابطُ يُعرض على المضيف، والحالةُ تُحفظ بأمر، في حزمتَي المتصفّح [T450]")
+def _web_host_hooks_shipped():
+    for path, js in _web_bundle_texts():
+        for what, pat in _WEB_HOST_HOOKS:
+            got = len(re.findall(pat, js))
+            assert got == 1, f"{what} في {os.path.basename(path)}: {got} لا 1 — سقطت 065، أو تغيّر شكلُ التصغير [T450]"
+
+
 # ‏[T622] الرقعةُ 053: المقبسُ يُسلّم رسائلَ الخادم بايتات. وسطرُها يلي في المُنشئ سطرَ التشخيص، ونصُّه لا يغيّره المصغِّر.
 _SOCKET_BYTES = re.compile(r'\{type:"BrowserWebSocket",url:[\w$]+\}\)[,;]\s*this\._socket\.binaryType="arraybuffer"')
 _SOCKET_DELIVERS = re.compile(r'this\._socketMessageListener=\(?([\w$]+)\)?=>\{\s*this\.traceSocketEvent\("read",\1\.data\)[,;]\s*this\._onData\.fire\(\1\.data\)')

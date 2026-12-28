@@ -1,0 +1,152 @@
+[
+  {
+    "id": "t450-answer-ignored",
+    "guardFile": "tests/apply/web_host_hooks.test.mjs",
+    "guard": "node tests/apply/web_host_hooks.test.mjs",
+    "file": "patches/core/065-web-host-hooks.patch",
+    "old": "if (await this.browserEnvironmentService.options?.externalURLOpener?.openExternal(href)) {\n+\t\t\t\t\treturn true;",
+    "new": "if (await this.browserEnvironmentService.options?.externalURLOpener?.openExternal(href)) {\n+\t\t\t\t\tvoid 0;",
+    "expect": "فلا يفتح المتصفّحُ شيئًا",
+    "why": "[T450] الرابطُ يُفتح مرّتين: في التطبيق وفي المتصفّح."
+  },
+  {
+    "id": "t450-answer-not-awaited",
+    "guardFile": "tests/apply/web_host_hooks.test.mjs",
+    "guard": "node tests/apply/web_host_hooks.test.mjs",
+    "file": "patches/core/065-web-host-hooks.patch",
+    "old": "if (await this.browserEnvironmentService",
+    "new": "if (this.browserEnvironmentService",
+    "expect": "قال لا بعد حين",
+    "why": "[T450] جوابُ المضيف يصل بعد حين، فيُعدّ كلُّ جوابٍ «نعم» ولا يُفتح الرابط."
+  },
+  {
+    "id": "t450-flush-another-command",
+    "guardFile": "tests/apply/web_host_hooks.test.mjs",
+    "guard": "node tests/apply/web_host_hooks.test.mjs",
+    "file": "patches/core/065-web-host-hooks.patch",
+    "old": "+\t\t// Allow a host that is about to be suspended to save UI state without waiting for the next periodic flush\n",
+    "new": "+\t\tCommandsRegistry.registerCommand('_workbench.extra', () => { });\n",
+    "expect": "لا تزيد من الأوامر",
+    "why": "[T450] أمرٌ زائدٌ يدخل مع الرقعة."
+  },
+  {
+    "id": "t450-flush-error-swallowed",
+    "guardFile": "tests/apply/web_host_hooks.test.mjs",
+    "guard": "node tests/apply/web_host_hooks.test.mjs",
+    "file": "patches/core/065-web-host-hooks.patch",
+    "old": "flush(WillSaveStateReason.SHUTDOWN);",
+    "new": "flush(WillSaveStateReason.SHUTDOWN).catch(() => { });",
+    "expect": "خطأُ الكتابة ابتُلع",
+    "why": "[T450] التطبيقُ يظنّ الحالةَ محفوظةً وقد فشلت كتابتُها."
+  },
+  {
+    "id": "t450-flush-lazy",
+    "guardFile": "tests/apply/web_host_hooks.test.mjs",
+    "guard": "node tests/apply/web_host_hooks.test.mjs",
+    "file": "patches/core/065-web-host-hooks.patch",
+    "old": "flush(WillSaveStateReason.SHUTDOWN)",
+    "new": "flush(WillSaveStateReason.NONE)",
+    "expect": "الحفظُ الفوريّ",
+    "why": "[T450] الحفظُ ينتظر دورَه، والنظامُ قد يوقف الصفحةَ قبله."
+  },
+  {
+    "id": "t450-flush-not-awaited",
+    "guardFile": "tests/apply/web_host_hooks.test.mjs",
+    "guard": "node tests/apply/web_host_hooks.test.mjs",
+    "file": "patches/core/065-web-host-hooks.patch",
+    "old": "return accessor.get(IStorageService).flush(WillSaveStateReason.SHUTDOWN);",
+    "new": "void accessor.get(IStorageService).flush(WillSaveStateReason.SHUTDOWN); return Promise.resolve();",
+    "expect": "قبل الكتابة",
+    "why": "[T450] التطبيقُ يظنّ الحالةَ محفوظةً ولم تُكتب."
+  },
+  {
+    "id": "t450-host-always-handles",
+    "guardFile": "tests/apply/web_host_hooks.test.mjs",
+    "guard": "node tests/apply/web_host_hooks.test.mjs",
+    "file": "patches/core/065-web-host-hooks.patch",
+    "old": "if (await this.browserEnvironmentService.options?.externalURLOpener?.openExternal(href)) {",
+    "new": "if (this.browserEnvironmentService.options?.externalURLOpener && await this.browserEnvironmentService.options?.externalURLOpener?.openExternal(href) !== undefined) {",
+    "expect": "قال لا",
+    "why": "[T450] ما لا يأخذه المضيفُ لا يُفتح في مكان."
+  },
+  {
+    "id": "t450-host-error-swallowed",
+    "guardFile": "tests/apply/web_host_hooks.test.mjs",
+    "guard": "node tests/apply/web_host_hooks.test.mjs",
+    "file": "patches/core/065-web-host-hooks.patch",
+    "old": "if (await this.browserEnvironmentService.options?.externalURLOpener?.openExternal(href)) {",
+    "new": "if (await (async () => this.browserEnvironmentService.options?.externalURLOpener?.openExternal(href))().catch(() => false)) {",
+    "expect": "خطأُ المضيف ابتُلع",
+    "why": "[T450] خطأُ المضيف يختفي بلا أثر."
+  },
+  {
+    "id": "t450-host-gets-origin-only",
+    "guardFile": "tests/apply/web_host_hooks.test.mjs",
+    "guard": "node tests/apply/web_host_hooks.test.mjs",
+    "file": "patches/core/065-web-host-hooks.patch",
+    "old": "externalURLOpener?.openExternal(href)",
+    "new": "externalURLOpener?.openExternal(href.split('?')[0])",
+    "expect": "المضيفُ لم يُسأل",
+    "why": "[T450] المضيفُ يفتح عنوانًا غيرَ الذي في الرابط."
+  },
+  {
+    "id": "t450-host-silent",
+    "guardFile": "tests/apply/web_host_hooks.test.mjs",
+    "guard": "node tests/apply/web_host_hooks.test.mjs",
+    "file": "patches/core/065-web-host-hooks.patch",
+    "old": "if (await this.browserEnvironmentService.options?.externalURLOpener?.openExternal(href)) {",
+    "new": "if (await this.browserEnvironmentService.options?.externalURLOpener?.openExternal(href) !== false && this.browserEnvironmentService.options?.externalURLOpener) {",
+    "expect": "لم يقل شيئًا",
+    "why": "[T450] مضيفٌ لا يعيد شيئًا يُعدّ كأنّه فتح الرابط."
+  },
+  {
+    "id": "t450-host-this-lost",
+    "guardFile": "tests/apply/web_host_hooks.test.mjs",
+    "guard": "node tests/apply/web_host_hooks.test.mjs",
+    "file": "patches/core/065-web-host-hooks.patch",
+    "old": "if (await this.browserEnvironmentService.options?.externalURLOpener?.openExternal(href)) {",
+    "new": "const ask = this.browserEnvironmentService.options?.externalURLOpener?.openExternal; if (await ask?.(href)) {",
+    "expect": "يُنادى بـthis",
+    "why": "[T450] مضيفٌ مكتوبٌ صنفًا يخفق عند كلّ رابط."
+  },
+  {
+    "id": "t450-http-only",
+    "guardFile": "tests/apply/web_host_hooks.test.mjs",
+    "guard": "node tests/apply/web_host_hooks.test.mjs",
+    "file": "patches/core/065-web-host-hooks.patch",
+    "old": "if (await this.browserEnvironmentService.options?.externalURLOpener?.openExternal(href)) {",
+    "new": "if (matchesScheme(href, Schemas.https) && await this.browserEnvironmentService.options?.externalURLOpener?.openExternal(href)) {",
+    "expect": "فلا يفتح المتصفّحُ شيئًا",
+    "why": "[T450] عناوينُ البريد وغيرُها لا تُعرض على المضيف."
+  },
+  {
+    "id": "t450-not-on-ios",
+    "guardFile": "tests/apply/web_host_hooks.test.mjs",
+    "guard": "node tests/apply/web_host_hooks.test.mjs",
+    "file": "patches/core/065-web-host-hooks.patch",
+    "old": "if (await this.browserEnvironmentService.options?.externalURLOpener?.openExternal(href)) {",
+    "new": "if (!isIOS && await this.browserEnvironmentService.options?.externalURLOpener?.openExternal(href)) {",
+    "expect": "آيفون",
+    "why": "[T450] الخيارُ لا يعمل على آيفون، وهو سببُ الرقعة."
+  },
+  {
+    "id": "t450-not-when-installed",
+    "guardFile": "tests/apply/web_host_hooks.test.mjs",
+    "guard": "node tests/apply/web_host_hooks.test.mjs",
+    "file": "patches/core/065-web-host-hooks.patch",
+    "old": "if (await this.browserEnvironmentService.options?.externalURLOpener?.openExternal(href)) {",
+    "new": "if (!isMobileStandalone() && await this.browserEnvironmentService.options?.externalURLOpener?.openExternal(href)) {",
+    "expect": "آيفون",
+    "why": "[T450] الخيارُ لا يعمل في تطبيقٍ على الشاشة الرئيسيّة."
+  },
+  {
+    "id": "t450-option-undeclared",
+    "guardFile": "tests/apply/web_host_hooks.test.mjs",
+    "guard": "node tests/apply/web_host_hooks.test.mjs",
+    "file": "patches/core/065-web-host-hooks.patch",
+    "old": "+\treadonly externalURLOpener?: IExternalURLOpener;\n",
+    "new": "+\n",
+    "expect": "معلنٌ في خيارات",
+    "why": "[T450] الخيارُ يسقط من الواجهة المعلنة."
+  }
+]

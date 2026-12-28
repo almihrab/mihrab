@@ -1160,6 +1160,36 @@
     "why": "[T442] الشيفرةُ المنبعيّةُ تمرّ من المجسّ."
   },
   {
+    "id": "t450-l2-any-count",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "assert got == 1, f\"{what} في",
+    "new": "assert got >= 1, f\"{what} في",
+    "expect": "خطّافات المضيف",
+    "why": "[T450] مِجَسُّ الحزمة يقبل الرقعةَ مطبَّقةً مرّتين."
+  },
+  {
+    "id": "t450-l2-flush-any-reason",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "\\.flush\\((?:1|[\\w$]+\\.SHUTDOWN)\\)\\)'",
+    "new": "\\.flush\\([^)]*\\)\\)'",
+    "expect": "خطّافات المضيف",
+    "why": "[T450] مِجَسُّ الحزمة يقبل حفظًا ينتظر دورَه."
+  },
+  {
+    "id": "t450-l2-opener-unread",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "=>\\{if\\(await this\\.browserEnvironmentService\\.options\\?\\.externalURLOpener\\?\\.openExternal\\((?P=u)\\)\\)return!0;'",
+    "new": "=>\\{'",
+    "expect": "خطّافات المضيف",
+    "why": "[T450] مِجَسُّ الحزمة لا يرى سقوطَ سؤال المضيف."
+  },
+  {
     "id": "t593-l2-three-pickers",
     "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
     "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
