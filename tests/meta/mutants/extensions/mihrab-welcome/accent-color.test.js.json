@@ -2445,7 +2445,17 @@
     "old": "const stackMargin = (id) => (TIGHT_STACKS.includes(id) || BAND_STACK(id) ? TIGHT_MARGIN : LAYER_MARGIN);",
     "new": "const stackMargin = (id) => (BAND_STACK(id) ? TIGHT_MARGIN : LAYER_MARGIN);",
     "expect": "هامشُ الوحدة",
-    "why": "[THM-01d] أضيقُ التراكبات (الاستثناءاتُ المسمّاة الثلاثة: استثناءا Alt+Enter والبحثُ داخل تحديد) بهامش ‎0.1‎ لا ‎0.05‎ ملفِّ البيانات: الكودُ فيها يسوء عن السمة فوق ما يسمح به الملفّ (مراجعةُ الاختبارات). ‏[THM-01c-2] وتراكباتُ الشريطين صارت تقيّد الطبقاتِ قبل هذه الثلاثة، فيمسكه تطابقُ الهامش لا حدُّ التراكب.",
+    "why": "[THM-01d] أضيقُ التراكبات (الاستثناءاتُ المسمّاة) بهامش ‎0.1‎ لا ‎0.05‎ ملفِّ البيانات: الكودُ فيها يسوء عن السمة فوق ما يسمح به الملفّ (مراجعةُ الاختبارات). ‏[THM-01c-2] وتراكباتُ الشريطين صارت تقيّد الطبقاتِ قبل هذه، فيمسكه تطابقُ الهامش لا حدُّ التراكب.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "thm01e-tight-stack-unknown",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "\"many:selection+other+word\"];\nconst BAND_STACK",
+    "new": "\"many:selection+other+word\", \"selection+gone\"];\nconst BAND_STACK",
+    "expect": "مسمًّى — »: selection+gone؛",
+    "why": "[THM-01e] معرّفٌ في القائمة لا تراكبَ له في ملفّ البيانات (حُذف أو أُعيدت تسميتُه): لا يراه تطابقُ الهامش.",
     "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
     "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
   },
@@ -2966,6 +2976,36 @@
     "new": "\"mihrab.appearance.accentColor\": {\n          \"type\": \"string\",\n          \"scope\": \"window\",",
     "expect": "accentColor",
     "why": "[القسم 6أ — أداةُ الالتقاط] قيمةٌ في مساحة العمل تُخفي المعاينة ويرى الإلغاءُ أنْ لا شيءَ تغيّر.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "thm01e-named-near-form",
+    "file": "tests/static/editor_layer_stacks.json",
+    "old": "\"what\": \"البحثُ والتركيزُ في صندوقه، وفي المحرّر تحديدٌ فيه نتائج: بقيّةُ نتائج البحث غيرُ الحاليّة فوق التحديد غيرِ النشط\"",
+    "new": "\"what\": \"استثناءٌ مسمّى: البحثُ والتركيزُ في صندوقه، وفي المحرّر تحديدٌ فيه نتائج: بقيّةُ نتائج البحث غيرُ الحاليّة فوق التحديد غيرِ النشط\"",
+    "expect": "— » حرفًا: inactive+other",
+    "why": "[THM-01e] وصفٌ يدّعي الاستثناءَ بصيغةٍ قريبة: لا يراه التطابقُ، فيمرّ والتراكبُ بالهامش العاديّ.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "thm01e-named-not-tight",
+    "file": "tests/static/editor_layer_stacks.json",
+    "old": "\"what\": \"البحثُ والتركيزُ في صندوقه، وفي المحرّر تحديدٌ فيه نتائج: بقيّةُ نتائج البحث غيرُ الحاليّة فوق التحديد غيرِ النشط\"",
+    "new": "\"what\": \"استثناءٌ مسمًّى — البحثُ والتركيزُ في صندوقه، وفي المحرّر تحديدٌ فيه نتائج: بقيّةُ نتائج البحث غيرُ الحاليّة فوق التحديد غيرِ النشط\"",
+    "expect": "وليس فيها: inactive+other",
+    "why": "[THM-01e] وصفٌ يدّعي استثناءً والتراكبُ بالهامش العاديّ.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
+    "id": "thm01e-tight-stack-unnamed",
+    "file": "tests/static/editor_layer_stacks.json",
+    "old": "\"what\": \"استثناءٌ مسمًّى — Alt+Enter على كلمةٍ",
+    "new": "\"what\": \"Alt+Enter على كلمةٍ",
+    "expect": "مسمًّى — »: many:selection+other+word؛",
+    "why": "[THM-01e] تراكبٌ بالهامش الضيّق لا يقول وصفُه إنّه استثناء: يقرؤه من يراجع الحدودَ كغيره.",
     "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
     "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
   }
