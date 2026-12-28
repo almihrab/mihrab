@@ -201,3 +201,29 @@ def _web_host_page_contract():
     #     الزائرَ الأوّلَ أمام فراغٍ لا يشرح شيئًا.
     assert "'workbench.startupEditor': 'none'" not in boot, \
         "‏startupEditor='none' يُخفي لوحَ ترحيبٍ **مبنيًّا ومعرَّبًا** — فراغٌ بلا سبب"
+
+
+@check("شريطُ «محرابٌ يعمل في متصفّحك» لا يغطّي لوحةَ الأوامر ولا التنقّلَ ولا شريطَ الحالة [T702]",
+       subject="web/boot.js", reads=["patches/core/mihrabPhoneBar.ts", "patches/core/mihrabKeyRow.ts"])
+def _notice_under_the_menus():
+    boot = _code(_read(os.path.join(ROOT, "web", "boot.js")))
+    at = boot.find("function capabilityNotice()")
+    assert at > 0, "لا capabilityNotice في boot.js: الشريطُ نُقل، فانقل فحصَه معه [T702]"
+    body = boot[at:boot.index("\n}", at)]
+    assert "workbench.appendChild(bar)" in body and "document.body.appendChild" not in body, (
+        "الشريطُ على الصفحة لا في المنضدة، فيعلو على كلّ ما فيها ويغطّي حقلَ لوحة الأوامر على الهاتف [T702]")
+    layers = [int(z) for z in re.findall(r"z-index:\s*(\d+)", body)]
+    assert layers and all(35 < z < 40 for z in layers), (
+        f"طبقةُ الشريط {layers}: فوق مقابض اللوحات (35) ودون ألواح الهاتف (40) والقوائم ولوحة الأوامر [T702]")
+    assert "getBoundingClientRect().bottom - status.top" in body, (
+        "الشريطُ لا يقف فوق شريط الحالة حيث هو: ارتفاعُه 38 في سمتَي محراب، وعلى الهاتف تحته التنقّل [T702]")
+    bars = _read(os.path.join(ROOT, "patches", "core", "mihrabPhoneBar.ts"))
+    for name in ("--mihrab-phone-bar", "--mihrab-phone-right", "--mihrab-phone-left"):
+        assert f"var({name},0px)" in body and f"'{name}'" in bars, (
+            f"«{name}» ليس في الشريط وفي mihrabPhoneBar.ts معًا: يقف فوق ما تحجزه أشرطةُ الهاتف [T702]")
+    keys = _read(os.path.join(ROOT, "patches", "core", "mihrabKeyRow.ts"))
+    assert "querySelector(':scope > .mihrab-key-row') ? 'none' : 'flex'" in body and "'.mihrab-key-row'" in keys, (
+        "الشريطُ يغطّي سطرَ الكتابة ولوحةُ المفاتيح مفتوحة: يختفي ما دام صفُّ المفاتيح (mihrabKeyRow.ts) في المنضدة [T702]")
+    assert "new ResizeObserver(place)" in body and "resized.observe(el)" in body, (
+        "لا يُعاد وضعُ الشريط حين يُدار الهاتف أو يُخفى شريطُ الحالة [T702]")
+    assert "(pointer: coarse)" in body and "min-height:44px" in body, "زرُّ «فهمت» أقصرُ من هدف اللمس (44) على الهاتف [T702]"

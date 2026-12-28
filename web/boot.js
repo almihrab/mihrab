@@ -169,8 +169,8 @@ try {
 // والسببُ يُقال هنا قبل أن يبحث الزائرُ عن المجلّد، وحوارُ المنبع يُحيل إلى وثيقةٍ إنجليزيّةٍ على
 // ‏aka.ms. فالتحذيرُ يسبق الضغطةَ ولا يتبعها.
 //
-// شريطٌ في الصفحة لا إشعارُ ورشة: طبقةُ الإقلاع لا تملك خدماتِ الورشة، وهذا يعمل
-// أيًّا كان ما يجري بالداخل.
+// شريطٌ في المنضدة لا إشعارُ ورشة: طبقةُ الإقلاع لا تملك خدماتِ الورشة، فتضعه عنصرًا
+// فيها حين تظهر، فوق شريط الحالة [T702].
 function capabilityNotice() {
   // **مفتاحان لا مفتاحٌ واحد.** كان الشرطُ `if (!noFolders && seen)`، فزائرُ فايرفوكس
   // يرى الشريطَ في **كلّ زيارةٍ مهما ضغط «فهمت»** — وزرٌّ لا يفي بوعده يعلّم
@@ -197,13 +197,12 @@ function capabilityNotice() {
   const bar = document.createElement('div');
   bar.setAttribute('role', 'status');
   bar.dir = 'rtl';
-  // ⚠️ `bottom: 0` كان **يحجب شريطَ الحالة كاملًا** — ومعه مؤشّرُ «محراب في
-  //    المتصفّح»، أي أنّه يحجب الجملةَ التي يقولها هو نفسُه. وشريطُ حالةِ الورشة
-  //    ‏22px، فنرتفع فوقه. (والحلُّ الصحيحُ بانرٌ داخل تخطيط الورشة — يحتاج امتدادَ
-  //    ويبٍ لا نملكه بعد؛ مسجَّلٌ دَينًا.)
-  bar.style.cssText = 'position:fixed;inset-inline:0;bottom:22px;z-index:9998;'
+  // **ابنٌ للمنضدة لا للصفحة [T702].** كان فوق كلّ شيء (‏`z-index: 9998` على الصفحة)، فغطّى على الهاتف حقلَ لوحة
+  // الأوامر وزرَّها في التنقّل السفليّ. والآن فوق اللوحات ومقابضِها (‎35‎) ودون القوائم ولوحة الأوامر، كأشرطتنا على الهاتف.
+  bar.style.cssText = 'position:absolute;z-index:36;'
+    + 'right:var(--mihrab-phone-right,0px);left:var(--mihrab-phone-left,0px);'
     + 'background:#13302b;color:#cfe8e3;border-top:1px solid #2ec4a6;'
-    + 'padding:.85rem 1.2rem;display:flex;gap:1rem;align-items:center;'
+    + 'padding:.85rem 1.2rem;gap:1rem;align-items:center;'
     + 'font:13px/1.9 "Noto Sans Arabic",system-ui,sans-serif';
 
   const body = document.createElement('div');
@@ -220,13 +219,34 @@ function capabilityNotice() {
   close.type = 'button';
   close.textContent = 'فهمت';
   close.style.cssText = 'font:inherit;color:#0d1f1c;background:#2ec4a6;border:0;'
-    + 'border-radius:4px;padding:.3rem 1rem;cursor:pointer';
+    + 'border-radius:4px;padding:.3rem 1rem;cursor:pointer'
+    + (matchMedia('(pointer: coarse)').matches ? ';min-height:44px' : '');
   close.addEventListener('click', () => {
+    resized.disconnect();
     bar.remove();
     try { localStorage.setItem(key, '1'); } catch { /* تخزينٌ محجوب */ }
   });
 
   bar.appendChild(body);
   bar.appendChild(close);
-  document.body.appendChild(bar);
+
+  // فوق شريط الحالة حيث هو، لا فوق ارتفاعٍ مكتوبٍ هنا: كان ‎22‎ وهو في سمتَي محراب ‎38‎، وعلى الهاتف تحته التنقّل. وإن
+  // أُخفي وقف الشريطُ فوق ما تحجزه أشرطةُ الهاتف من الأسفل (‏mihrabPhoneBar.ts).
+  const workbench = document.querySelector('.monaco-workbench');
+  const place = () => {
+    // من يكتب على الهاتف لا يبقى له فوق لوحة المفاتيح إلّا أسطر، وصفُّ المفاتيح في المنضدة ما دام يكتب (‏mihrabKeyRow.ts).
+    bar.style.display = workbench.querySelector(':scope > .mihrab-key-row') ? 'none' : 'flex';
+    const status = workbench.querySelector('.part.statusbar')?.getBoundingClientRect();
+    bar.style.bottom = status?.height
+      ? `${workbench.getBoundingClientRect().bottom - status.top}px`
+      : 'var(--mihrab-phone-bar,0px)';
+  };
+  // الشبكةُ تتغيّر حين تنفتح لوحةُ المفاتيح أو يُدار الهاتف، وأشرطةُ الهاتف تحجز أماكنَها من هامشها. وشريطُ الحالة يتغيّر حين
+  // يُخفى أو يظهر.
+  const resized = new ResizeObserver(place);
+  for (const el of [workbench, ...workbench.querySelectorAll(':scope > .monaco-grid-view, .part.statusbar')]) {
+    resized.observe(el);
+  }
+  workbench.appendChild(bar);
+  place();
 }

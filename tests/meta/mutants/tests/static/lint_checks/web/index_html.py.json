@@ -1,5 +1,15 @@
 [
   {
+    "id": "t702-edge-renamed",
+    "guardFile": "tests/static/lint_checks/web/index_html.py",
+    "guard": "python tests/static/lint_patchers.py --module web.index_html",
+    "file": "patches/core/mihrabPhoneBar.ts",
+    "old": "right: '--mihrab-phone-right'",
+    "new": "right: '--mihrab-phone-end'",
+    "expect": "«--mihrab-phone-right» ليس في الشريط",
+    "why": "[T702] المتغيّرُ تغيّر اسمُه، والشريطُ يقرأ القديم."
+  },
+  {
     "id": "source-line-comment-kept",
     "guardFile": "tests/static/lint_checks/web/index_html.py",
     "guard": "python tests/static/lint_patchers.py --module web.index_html",
@@ -68,6 +78,76 @@
     "new": "navigator.maxTouchPoints > 99",
     "expect": "على آيفون وآيباد",
     "why": "[T422] آيباد يعرّف نفسَه ماك، فيُنصح بـChrome."
+  },
+  {
+    "id": "t702-above-menus",
+    "guardFile": "tests/static/lint_checks/web/index_html.py",
+    "guard": "python tests/static/lint_patchers.py --module web.index_html",
+    "file": "web/boot.js",
+    "old": "position:absolute;z-index:36;",
+    "new": "position:absolute;z-index:9998;",
+    "expect": "طبقةُ الشريط [9998]",
+    "why": "[T702] في المنضدة وفوق قوائمها."
+  },
+  {
+    "id": "t702-fixed-height",
+    "guardFile": "tests/static/lint_checks/web/index_html.py",
+    "guard": "python tests/static/lint_patchers.py --module web.index_html",
+    "file": "web/boot.js",
+    "old": "`${workbench.getBoundingClientRect().bottom - status.top}px`",
+    "new": "'22px'",
+    "expect": "الشريطُ لا يقف فوق شريط الحالة",
+    "why": "[T702] ارتفاعٌ مكتوبٌ يغطّي نصفَ شريط الحالة والتنقّلَ كلَّه."
+  },
+  {
+    "id": "t702-not-replaced",
+    "guardFile": "tests/static/lint_checks/web/index_html.py",
+    "guard": "python tests/static/lint_patchers.py --module web.index_html",
+    "file": "web/boot.js",
+    "old": "    resized.observe(el);\n",
+    "new": "",
+    "expect": "لا يُعاد وضعُ الشريط",
+    "why": "[T702] يبقى حيث كان بعد إدارة الهاتف."
+  },
+  {
+    "id": "t702-on-the-page",
+    "guardFile": "tests/static/lint_checks/web/index_html.py",
+    "guard": "python tests/static/lint_patchers.py --module web.index_html",
+    "file": "web/boot.js",
+    "old": "workbench.appendChild(bar);",
+    "new": "document.body.appendChild(bar);",
+    "expect": "الشريطُ على الصفحة لا في المنضدة",
+    "why": "[T702] الشريطُ يعود فوق كلّ شيء، فيغطّي حقلَ لوحة الأوامر على الهاتف."
+  },
+  {
+    "id": "t702-over-typing",
+    "guardFile": "tests/static/lint_checks/web/index_html.py",
+    "guard": "python tests/static/lint_patchers.py --module web.index_html",
+    "file": "web/boot.js",
+    "old": "? 'none' : 'flex'",
+    "new": "? 'flex' : 'flex'",
+    "expect": "الشريطُ يغطّي سطرَ الكتابة",
+    "why": "[T702] الشريطُ يبقى ولوحةُ المفاتيح مفتوحة، فلا يُرى ما يُكتب."
+  },
+  {
+    "id": "t702-side-column",
+    "guardFile": "tests/static/lint_checks/web/index_html.py",
+    "guard": "python tests/static/lint_patchers.py --module web.index_html",
+    "file": "web/boot.js",
+    "old": "right:var(--mihrab-phone-right,0px);",
+    "new": "right:0;",
+    "expect": "«--mihrab-phone-right» ليس في الشريط",
+    "why": "[T702] الشريطُ تحت عمود التنقّل والهاتفُ بالعرض."
+  },
+  {
+    "id": "t702-small-button",
+    "guardFile": "tests/static/lint_checks/web/index_html.py",
+    "guard": "python tests/static/lint_patchers.py --module web.index_html",
+    "file": "web/boot.js",
+    "old": "min-height:44px",
+    "new": "min-height:24px",
+    "expect": "زرُّ «فهمت» أقصرُ من هدف اللمس",
+    "why": "[T702] زرٌّ ارتفاعُه 34 على الهاتف."
   },
   {
     "id": "tst04-web-product-key-literal",
