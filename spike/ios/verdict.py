@@ -97,7 +97,7 @@ if not device:
     rest = [(int(m), t) for s, m, t in lines if s == "stall"]; stop = next((i for i, (_, t) in enumerate(rest) if t.startswith("background time over: write")), None)
     if stop is not None:
         took = re.search(r"asked after ([\d.e-]+) seconds, the system took ([\d.e-]+) seconds", rest[stop][1])
-        if not took or float(took[1]) > 24 or float(took[2]) > 3: bad.append(f"stall: the background task must end well before the system's notice: {rest[stop][1]}")
+        if not took or float(took[1]) > 22 or float(took[1]) + float(took[2]) > 27: bad.append(f"stall: the background task must end well before the system's notice: {rest[stop][1]}")
         slept = 0
         for _, t in rest[stop + 1:]:
             if t.startswith("stall: written"): break
