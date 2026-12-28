@@ -1035,6 +1035,37 @@ def _announcements_off_the_start_side():
     assert any("[T735]" in why for _rel, _needle, why in M.UPSTREAM_CONTRACTS), "لا عقدَ [T735] في UPSTREAM_CONTRACTS"
 
 
+# ‏[T839] شارةُ عدد المحدَّد: ثلاثُ قواعدَ بنصّها، ولا قاعدةَ أخرى في الورقة تمسّ موضعَ الشارة.
+_QC = '.monaco-workbench[dir="rtl"] .quick-input-widget '
+_QC_WANT = {_QC + ".quick-input-count": {"right": "auto !important", "left": "10px"},
+            _QC + ".quick-input-filter:has(.monaco-inputbox .action-item) > .quick-input-count": {"left": "32px"},
+            _QC + '.quick-input-filter:has(> .quick-input-count:not([style*="display: none"])) .monaco-inputbox > .ibwrapper > .input':
+                {"padding-left": "72px"}}
+
+
+def _quick_count_errors(css):
+    got = {}
+    for s, d, ctx in _rules(css):
+        if ".quick-input-count" in s:
+            got.setdefault(s, []).append((d, bool(ctx)))
+    want = {s: [(d, False)] for s, d in _QC_WANT.items()}
+    return [f"«{s}» = {got.get(s)} لا {want.get(s)}" for s in sorted({*got, *want}) if got.get(s) != want.get(s)]
+
+
+@check("شارةُ عدد المحدَّد في قائمة الاختيار لا تغطّي ما يُكتب في الحقل [T839]",
+       subject="patches/mihrab-rtl.css", reads=["patches/manifest.py"])
+def _quick_count_off_the_text():
+    css = _read(os.path.join(ROOT, M.CSS_PATCH))
+    errs = _quick_count_errors(css)
+    assert not errs, f"{M.CSS_PATCH}، القسم 66 [T839]: " + " · ".join(errs)
+    for what, extra in (("تعيدها يمينًا", _QC + ".quick-input-filter > .quick-input-count { left: auto; right: 4px !important; }"),
+                        ("داخل @media", f"@media print {{ {_QC}.quick-input-count {{ left: 0; }} }}")):
+        assert _quick_count_errors(css + "\n" + extra + "\n"), f"الفحصُ لا يرى قاعدةً {what} [T839]"
+    contracts = [rel.rsplit("/", 1)[-1] for rel, _needle, why in M.UPSTREAM_CONTRACTS if "[T839]" in why]
+    assert contracts == ["quickInput.css", "quickInput.ts", "quickInputController.ts"], (
+        f"عقودُ [T839] في UPSTREAM_CONTRACTS = {contracts}: لو نقل المنبعُ الشارةَ بقيت القاعدةُ بلا داعٍ ولا يُعلم")
+
+
 def _all_positions(hay, needle):
     """كلّ مواضع `needle` في `hay` (لا أوّلها فقط) — القاعدة مكرّرة لكلّ منصّة."""
     out, i = [], hay.find(needle)

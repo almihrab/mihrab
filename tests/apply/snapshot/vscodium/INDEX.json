@@ -136,6 +136,8 @@
   "src/vs/platform/meteredConnection/common/meteredConnection.config.contribution.ts",
   "src/vs/platform/native/electron-main/nativeHostMainService.ts",
   "src/vs/platform/quickinput/browser/commandsQuickAccess.ts",
+  "src/vs/platform/quickinput/browser/media/quickInput.css",
+  "src/vs/platform/quickinput/browser/quickInput.ts",
   "src/vs/platform/quickinput/browser/quickInputBox.ts",
   "src/vs/platform/quickinput/browser/quickInputController.ts",
   "src/vs/platform/quickinput/browser/quickInputList.ts",

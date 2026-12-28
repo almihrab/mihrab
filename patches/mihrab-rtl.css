@@ -1468,3 +1468,18 @@ html[dir="rtl"] .monaco-dialog-box > .dialog-buttons-row {
 	left: auto;
 	right: -999em;
 }
+
+/* ── 66. شارةُ عدد المحدَّد في قائمة الاختيار المتعدّد عند نهاية الحقل لا فوق أوّل ما يُكتب [T839]. المنبعُ يثبّتها على اليمين
+   (‏`right` في سمة العنصر، فلا يغلبها إلّا ‏`!important`)، ونصُّ الحقل العربيُّ يبدأ من اليمين: قِيس على الحاسوب النصُّ ‎[921, 954]‎
+   والشارةُ ‎[916, 958]‎، وعلى هاتفٍ ‎[261, 303]‎ و‎[265, 307]‎. فتنتقل يسارًا داخل حدّ الحقل، ويُحجز لها من الحقل ‎72‎ نقطة (تكفي
+   عددًا من ثلاث خانات) ما دامت ظاهرة. وإن كان في الحقل زرٌّ (‏‎22‎ نقطة، ويضيق له الحقلُ من المنبع) جاورته ولم تغطِّه. ── */
+.monaco-workbench[dir="rtl"] .quick-input-widget .quick-input-count {
+	right: auto !important;
+	left: 10px;
+}
+.monaco-workbench[dir="rtl"] .quick-input-widget .quick-input-filter:has(.monaco-inputbox .action-item) > .quick-input-count {
+	left: 32px;
+}
+.monaco-workbench[dir="rtl"] .quick-input-widget .quick-input-filter:has(> .quick-input-count:not([style*="display: none"])) .monaco-inputbox > .ibwrapper > .input {
+	padding-left: 72px;
+}

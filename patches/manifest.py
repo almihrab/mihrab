@@ -1447,6 +1447,18 @@ UPSTREAM_CONTRACTS += [
      "super(joinPath(environmentService.userRoamingDataHome, 'Backups', contextService.getWorkspace().id), fileService, logService);",
      "ما كُتب ولم يُحفظ في مجلّد Backups من بيانات المستخدم [T805]"),
 ]
+# ── شارةُ عدد المحدَّد في قائمة الاختيار [T839] (‏القسم 66 من ‏patches/mihrab-rtl.css): لو نقلها المنبعُ إلى جهة النهاية بنفسه صارت القاعدةُ زائدة.
+UPSTREAM_CONTRACTS += [
+    ("src/vs/platform/quickinput/browser/media/quickInput.css",
+     ".quick-input-count {\n\talign-self: center;\n\tposition: absolute;\n\tright: 4px;",
+     "شارةُ العدد مثبَّتةٌ على يمين الحقل [T839]"),
+    ("src/vs/platform/quickinput/browser/quickInput.ts",
+     "this.ui.countContainer.style.right = inputButtonOffset > 0 ? `${4 + inputButtonOffset}px` : '4px';",
+     "وموضعُها يُكتب في سمة العنصر، فلا تغلبه ورقتُنا إلّا بـ!important [T839]"),
+    ("src/vs/platform/quickinput/browser/quickInputController.ts",
+     "ui.countContainer.style.display = visibilities.count ? '' : 'none';",
+     "وإخفاؤها من سمة العنصر، وبه يُعرف متى يُحجز لها مكان [T839]"),
+]
 # ‏يقرؤه L0 (‏_type_acquisition_default) من اللقطة: تعريفُ المفتاحين ونطاقُهما؛ ليس ملفَّ عقد.
 REFERENCE_FILES.append("extensions/typescript-language-features/package.json")
 REFERENCE_FILES += sorted({rel for rel, _n, _w in UPSTREAM_CONTRACTS} - set(REFERENCE_FILES))

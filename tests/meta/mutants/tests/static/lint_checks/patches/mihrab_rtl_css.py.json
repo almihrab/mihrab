@@ -200,6 +200,16 @@
     "why": "[T735] المنبعُ يغيّر إخفاءها ولا يُعلم."
   },
   {
+    "id": "t839-contract-dropped",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/manifest.py",
+    "old": "شارةُ العدد مثبَّتةٌ على يمين الحقل [T839]",
+    "new": "شارةُ العدد مثبَّتةٌ على يمين الحقل",
+    "expect": "عقودُ [T839] في UPSTREAM_CONTRACTS",
+    "why": "[T839] العقدُ بلا وسمه."
+  },
+  {
     "id": "thm01l-count-contract-gone",
     "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
     "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
@@ -710,6 +720,56 @@
     "why": "[T735] الواجهةُ تنزاح 205 على هاتفٍ بالعرض: وقع على المحاكي 2026-12-27."
   },
   {
+    "id": "t839-badge-on-border",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": "\tright: auto !important;\n\tleft: 10px;",
+    "new": "\tright: auto !important;\n\tleft: 4px;",
+    "expect": "القسم 66 [T839]: «",
+    "why": "[T839] الشارةُ فوق حدّ الحقل."
+  },
+  {
+    "id": "t839-badge-over-button",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": "> .quick-input-count {\n\tleft: 32px;",
+    "new": "> .quick-input-count {\n\tleft: 10px;",
+    "expect": "القسم 66 [T839]: «",
+    "why": "[T839] الشارةُ فوق زرّ الحقل."
+  },
+  {
+    "id": "t839-badge-stays-right",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": "\tright: auto !important;\n\tleft: 10px;",
+    "new": "\tright: auto;\n\tleft: 10px;",
+    "expect": "القسم 66 [T839]: «",
+    "why": "[T839] الشارةُ تبقى يمينًا فوق ما يُكتب: موضعُ المنبع في سمة العنصر يغلب."
+  },
+  {
+    "id": "t839-no-room",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": "\tpadding-left: 72px;",
+    "new": "\tpadding-left: 6px;",
+    "expect": "القسم 66 [T839]: «",
+    "why": "[T839] لا مكانَ محجوزًا: النصُّ الطويل يمرّ تحت الشارة."
+  },
+  {
+    "id": "t839-room-when-hidden",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": "> .quick-input-count:not([style*=\"display: none\"])",
+    "new": "> .quick-input-count",
+    "expect": "القسم 66 [T839]: «",
+    "why": "[T839] كلُّ حقلٍ يضيق ‎72‎ نقطةً ولو لم تظهر الشارة."
+  },
+  {
     "id": "thm01l-button-keeps-left",
     "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
     "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
@@ -1058,6 +1118,26 @@
     "new": "           for name, css in list(sheets.items())[:1] for s, d, ctx in _rules(css) if re.search(r\"\\.monaco-dialog-box(?!",
     "expect": "الفحصُ لا يرى ارتفاعًا آخرَ",
     "why": "[T629] الفحصُ يقرأ ورقتَنا الأولى وحدَها."
+  },
+  {
+    "id": "t839-guard-blind-to-media",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "old": "got.setdefault(s, []).append((d, bool(ctx)))\n    want = {s: [(d, False)] for s, d in _QC_WANT",
+    "new": "not ctx and got.setdefault(s, []).append((d, bool(ctx)))\n    want = {s: [(d, False)] for s, d in _QC_WANT",
+    "expect": "الفحصُ لا يرى قاعدةً داخل @media",
+    "why": "[T839] الفحصُ يُسقط ما داخل @media."
+  },
+  {
+    "id": "t839-guard-blind-to-second-rule",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "old": "if \".quick-input-count\" in s:",
+    "new": "if s in _QC_WANT:",
+    "expect": "الفحصُ لا يرى قاعدةً تعيدها يمينًا",
+    "why": "[T839] الفحصُ يقرأ محدِّداتِه وحدَها."
   },
   {
     "id": "thm01l-guard-blind-to-second-rule",
