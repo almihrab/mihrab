@@ -1193,9 +1193,9 @@ def _sessions_aquarium_logo():
 # مكانُ أزرار النظام في نافذة الوكلاء [T289] بعد التصغير: كلُّ نصٍّ وعددُه في sessions.desktop.main.js (الاقتباسُ أيًّا كان).
 _AGENTS_CONTROLS = (
     ("جهةُ لغة النظام من getTextInfo على ماك", r"\.getTextInfo\?\.\(\)", 1),
-    ("حاويةُ ماك يمينًا بعرض 78px", r"\.rightContent,[^;{}]{0,60}?window-controls-container[\"'`]\)\)\.style\.width=[\"'`]78px[\"'`]", 1),
-    ("حجزُ ويندوز يسارًا من النظام", r"\.leftContent,[^;{}]{0,60}?wco-enabled[\"'`]\)\)\.style\.width=[\"'`]calc\(env\(titlebar-area-x, 0px\) \* min\(1, var\(--zoom-factor, 1\)\)\)[\"'`]", 1),
-    ("حجزُ ويندوز يمينًا من النظام", r"windowControlsContainer\.style\.width=[\"'`]calc\(\(100vw - env\(titlebar-area-width, calc\(100vw - 138px\)\) - env\(titlebar-area-x, 0px\)\) \* min\(1, var\(--zoom-factor, 1\)\)\)[\"'`]", 1),
+    ("حاويةُ ماك يمينًا بعرض 74px، و78 في النافذة الثانويّة", r"\.rightContent,[^;{}]{0,60}?window-controls-container[\"'`]\)\)\.style\.width=this\.getId\(\)===[\"'`]workbench\.parts\.titlebar[\"'`]\?[\"'`]74px[\"'`]:[\"'`]78px[\"'`]", 1),
+    ("حجزُ ويندوز ولينكس يسارًا من النظام", r"\.leftContent,[^;{}]{0,60}?wco-enabled[\"'`]\)\)\.style\.width=[\"'`]calc\(env\(titlebar-area-x, 0px\) \* min\(1, var\(--zoom-factor, 1\)\)\)[\"'`]", 1),
+    ("حجزُ ويندوز ولينكس يمينًا من النظام", r"windowControlsContainer\.style\.width=[\"'`]calc\(\(100vw - env\(titlebar-area-width, calc\(100vw - 138px\)\) - env\(titlebar-area-x, 0px\)\) \* min\(1, var\(--zoom-factor, 1\)\)\)[\"'`]", 1),
 )
 
 

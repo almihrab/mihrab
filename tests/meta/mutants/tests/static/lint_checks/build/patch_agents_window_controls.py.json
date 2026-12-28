@@ -10,21 +10,31 @@
     "why": "[T289] الجهةُ من textInfo وحدَها، وهي غائبةٌ في Electron 43: يُحجز يسارًا والإشاراتُ يمينًا فوق الأزرار."
   },
   {
+    "id": "agents-controls-mac-aux-narrow",
+    "guardFile": "tests/static/lint_checks/build/patch_agents_window_controls.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_agents_window_controls",
+    "file": "build/patch_agents_window_controls.py",
+    "old": ": '78px'",
+    "new": ": '74px'",
+    "expect": "ماك بنظامٍ عربيّ، نافذةٌ ثانويّة:",
+    "why": "[T611] النافذةُ الثانويّة للوكلاء بلا حشوة ‎4px‎: الفسحةُ بعد إشارات macOS 26 تضيق فيها من ‎14‎ إلى ‎10‎."
+  },
+  {
     "id": "agents-controls-mac-right-narrow",
     "guardFile": "tests/static/lint_checks/build/patch_agents_window_controls.py",
     "guard": "python tests/static/lint_patchers.py --module build.patch_agents_window_controls",
     "file": "build/patch_agents_window_controls.py",
-    "old": ".style.width = '78px'",
-    "new": ".style.width = '70px'",
+    "old": "TITLEBAR_PART ? '74px'",
+    "new": "TITLEBAR_PART ? '70px'",
     "expect": "ماك بنظامٍ عربيّ، Electron 43:",
-    "why": "[T289] عرضُ المنبع على ماك: الفسحةُ بعد إشارات macOS 26 تضيق من ‎18‎ إلى ‎10‎، وفي المنبع بالإنجليزيّة ‎14‎."
+    "why": "[T289] عرضُ المنبع على ماك: الفسحةُ بعد إشارات macOS 26 تضيق من ‎14‎ إلى ‎10‎."
   },
   {
     "id": "agents-controls-mac-right-not-reserved",
     "guardFile": "tests/static/lint_checks/build/patch_agents_window_controls.py",
     "guard": "python tests/static/lint_patchers.py --module build.patch_agents_window_controls",
     "file": "build/patch_agents_window_controls.py",
-    "old": "\"\\t\\t\\t\\tappend(this.rightContent, $('div.window-controls-container')).style.width = '78px';\\n\"",
+    "old": "\"\\t\\t\\t\\tappend(this.rightContent, $('div.window-controls-container')).style.width = this.getId() === Parts.TITLEBAR_PART ? '74px' : '78px';\\n\"",
     "new": "\"\"",
     "expect": "ماك بنظامٍ عربيّ، Electron 43:",
     "why": "[T289] الإشاراتُ يمينًا ولا حاويةَ لها."
@@ -90,6 +100,36 @@
     "why": "[T289] ومثلُه يمينًا إن كانت لغةُ الواجهة يساريّة."
   },
   {
+    "id": "t621-linux-upstream-reserve",
+    "guardFile": "tests/static/lint_checks/build/patch_agents_window_controls.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_agents_window_controls",
+    "file": "build/patch_agents_window_controls.py",
+    "old": "\"\\t\\t\\t\\t\\tif (isWeb) {\\n\"",
+    "new": "\"\\t\\t\\t\\t\\tif (isWeb || isLinux) {\\n\"",
+    "expect": "لينكس بأزرار النظام",
+    "why": "[T621] لينكس بحجز المنبع: يزيد المحجوزُ كلّما صُغِّرت الواجهة."
+  },
+  {
+    "id": "agents-controls-aux-id-contract-untagged",
+    "guardFile": "tests/static/lint_checks/build/patch_agents_window_controls.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_agents_window_controls",
+    "file": "patches/manifest.py",
+    "old": "وشريطُ الثانويّة بمعرّفٍ آخر [T611]",
+    "new": "وشريطُ الثانويّة بمعرّفٍ آخر",
+    "expect": "لا عقدَ [T611] في UPSTREAM_CONTRACTS على ['auxiliaryTitle",
+    "why": "[T611] المنبعُ يوحّد معرّفَي الشريطين، فتأخذ النافذةُ الثانويّة عرضَ الرئيسة وتضيق فسحتُها على ماك، بلا إنذار."
+  },
+  {
+    "id": "agents-controls-main-id-contract-untagged",
+    "guardFile": "tests/static/lint_checks/build/patch_agents_window_controls.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_agents_window_controls",
+    "file": "patches/manifest.py",
+    "old": "شريطُ النافذة الرئيسة للوكلاء بمعرّف TITLEBAR_PART [T611]",
+    "new": "شريطُ النافذة الرئيسة للوكلاء بمعرّف TITLEBAR_PART",
+    "expect": "لا عقدَ [T611] في UPSTREAM_CONTRACTS على ['Parts.TITLEBAR_PART",
+    "why": "[T611] المنبعُ يغيّر معرّفَ الشريط الرئيس، فيأخذ عرضَ الثانويّة، بلا إنذار."
+  },
+  {
     "id": "agents-controls-zoom-contract-condition-untagged",
     "guardFile": "tests/static/lint_checks/build/patch_agents_window_controls.py",
     "guard": "python tests/static/lint_patchers.py --module build.patch_agents_window_controls",
@@ -144,8 +184,8 @@
     "guardFile": "tests/static/lint_checks/build/patch_agents_window_controls.py",
     "guard": "python tests/static/lint_patchers.py --module build.patch_agents_window_controls",
     "file": "tests/bundle/check_injected.py",
-    "old": "\\.style\\.width=[\\\"'`]78px",
-    "new": "\\.style\\.width=[\\\"'`]\\d+px",
+    "old": "\\?[\\\"'`]74px",
+    "new": "\\?[\\\"'`]\\d+px",
     "expect": "يقبل خطأً: عرضُ المنبع على ماك",
     "why": "[T289] فحصُ الحزمة يقبل أيَّ عرضٍ على ماك."
   },

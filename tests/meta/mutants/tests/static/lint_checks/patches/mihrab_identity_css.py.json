@@ -120,6 +120,36 @@
     "guard": "python tests/static/lint_patchers.py --module patches.mihrab_identity_css"
   },
   {
+    "id": "t610-hint-always-hidden",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_identity_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_identity_css",
+    "file": "patches/mihrab-identity.css",
+    "old": "@container (max-width: 190px) {",
+    "new": "@media (min-width: 1px) {",
+    "expect": "بلا شرطِ عرض الصفّ",
+    "why": "[T610] الاختصارُ يغيب في كلّ عرض."
+  },
+  {
+    "id": "t610-row-not-a-container",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_identity_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_identity_css",
+    "file": "patches/mihrab-identity.css",
+    "old": "\tcontainer-type: inline-size;\n",
+    "new": "\tposition: relative;\n",
+    "expect": "ليس حاويةً",
+    "why": "[T610] الشرطُ يقيس حاويةً أخرى أو لا يتحقّق."
+  },
+  {
+    "id": "t610-threshold-too-small",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_identity_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_identity_css",
+    "file": "patches/mihrab-identity.css",
+    "old": "(max-width: 190px)",
+    "new": "(max-width: 140px)",
+    "expect": "العتبةُ 140",
+    "why": "[T610] عند أضيق شريطٍ يبقى الاختصارُ ويُقصّ العنوان."
+  },
+  {
     "id": "thm01k-edge-beats-browser",
     "guardFile": "tests/static/lint_checks/patches/mihrab_identity_css.py",
     "guard": "python tests/static/lint_patchers.py --module patches.mihrab_identity_css",

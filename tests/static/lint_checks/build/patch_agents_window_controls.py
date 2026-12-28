@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """فحصُ `build/patch_agents_window_controls.py` [GLS-01 · T289]: مكانُ أزرار النظام في نافذة الوكلاء — الشيفرةُ المرقَّعة
-تُشغَّل بحالاتها: ماك بنظامٍ عربيٍّ وغيرِ عربيّ، وويندوز بأزرار النظام وبأزرار محراب، ولينكس والويبُ كالمنبع.
+تُشغَّل بحالاتها: ماك بنظامٍ عربيٍّ وغيرِ عربيّ، وويندوز ولينكس بأزرار النظام وبأزرار محراب، والويبُ كالمنبع.
 
 يكتشفه L0 (‏`_discover`) بلا سطرِ استيراد. تشغيلُه وحدَه:
 ‏`python tests/static/lint_patchers.py --module build.patch_agents_window_controls` (نحو ثانية)،
@@ -31,18 +31,18 @@ _ZOOM_UPSTREAM = [
 _RUN = r"""
 const [body, cases] = [process.argv[1], JSON.parse(process.argv[2])];
 const f = new Function('isMacintosh', 'isNative', 'isWeb', 'isLinux', 'safeIntl', 'platformLocale', 'getWindowControlsStyle',
-  'WindowControlsStyle', 'isWCOEnabled', '$', 'append', 'hasNativeTitlebar', 'isFullscreen', 'mainWindow', 'onDidChangeFullscreen', 'getWindowId', body);
+  'WindowControlsStyle', 'isWCOEnabled', '$', 'append', 'hasNativeTitlebar', 'isFullscreen', 'mainWindow', 'onDidChangeFullscreen', 'getWindowId', 'Parts', body);
 const out = cases.map(c => {
   const el = cls => ({ cls, kids: [], style: {}, classList: { add(x) { this.o.cls += '.' + x; } } });
   const make = cls => { const e = el(cls); e.classList.o = e; return e; };
-  const self = { leftContent: make('L'), rightContent: make('R'), configurationService: {}, leftSpacerWidth: 0,
+  const self = { getId: () => c.aux ? 'aux' : 'main', leftContent: make('L'), rightContent: make('R'), configurationService: {}, leftSpacerWidth: 0,
     _register() { } };
   // the real method throws when it is called detached from its locale
   const locale = c.api === 'getTextInfo' ? { getTextInfo() { if (this !== locale) { throw new TypeError('receiver'); } return { direction: c.dir }; } }
     : c.api === 'textInfo' ? { textInfo: { direction: c.dir } } : {};
   f.call(self, c.os === 'mac', !c.web, !!c.web, c.os === 'linux', { Locale: () => ({ value: locale }) }, 'x',
     () => c.style ?? 'native', { HIDDEN: 'hidden' }, () => !!c.overlay, make, (p, k) => { p.kids.push(k); return k; },
-    () => false, () => false, {}, () => { }, () => 1);
+    () => false, () => false, {}, () => { }, () => 1, { TITLEBAR_PART: 'main' });
   const show = p => p.kids.map(k => k.cls.replace('div.window-controls-container', 'C') + '{' + (k.style.width ?? '') + '}').join(' ');
   return [show(self.leftContent), show(self.rightContent), !!self.windowControlsContainer];
 });
@@ -50,7 +50,7 @@ console.log(JSON.stringify(out));
 """
 
 
-@check("نافذةُ الوكلاء: مكانُ أزرار النظام في الجهة التي يرسمها فيها، على ماك بنظامٍ عربيّ وعلى ويندوز، وما عداهما كالمنبع [T289]",
+@check("نافذةُ الوكلاء: مكانُ أزرار النظام في الجهة التي يرسمها فيها، على ماك بنظامٍ عربيّ وعلى ويندوز ولينكس، وما عداها كالمنبع [T289 · T621]",
        subject="build/patch_agents_window_controls.py", reads=["tests/apply/snapshot/src/vs/sessions/browser/parts/titlebarPart.ts", "patches/manifest.py"])
 def _agents_window_controls_side():
     clean = os.path.join(ROOT, "tests", "apply", "snapshot", *_REL.split("/"))
@@ -69,19 +69,20 @@ def _agents_window_controls_side():
     m = re.search(r"(\t\tif \(!hasNativeTitlebar\(.*?\n\t\t\}\n)\n\t\t// Left toolbar", src, re.S)
     assert m, "لم تُعثَر كتلةُ أزرار النافذة في titlebarPart.ts نافذةِ الوكلاء المرقَّع — تغيّر المنبع"
     body = re.sub(r" as \{.*\};\n", ";\n", re.sub(r"\(localeInfo as \{[^\n]*\}\)\.", "localeInfo.", m.group(1)))
-    C, W = "C{}", "C.wco-enabled{}"
+    C = "C{}"
     right = "C.wco-enabled{calc((100vw - env(titlebar-area-width, calc(100vw - 138px)) - env(titlebar-area-x, 0px)) * min(1, var(--zoom-factor, 1)))}"
     left = "C.wco-enabled{calc(env(titlebar-area-x, 0px) * min(1, var(--zoom-factor, 1)))}"
     mac, win = {"os": "mac", "overlay": True}, {"os": "win"}
     cases = [  # (الوصف، الحالة، [‏.titlebar-left، ‏.titlebar-right، حاويةٌ محفوظة])
-        ("ماك بنظامٍ عربيّ، Electron 43", {**mac, "api": "getTextInfo", "dir": "rtl"}, ["", "C{78px}", False]),
-        ("ماك بنظامٍ عربيّ، محرّكٌ بـtextInfo", {**mac, "api": "textInfo", "dir": "rtl"}, ["", "C{78px}", False]),
+        ("ماك بنظامٍ عربيّ، Electron 43", {**mac, "api": "getTextInfo", "dir": "rtl"}, ["", "C{74px}", False]),
+        ("ماك بنظامٍ عربيّ، نافذةٌ ثانويّة", {**mac, "api": "getTextInfo", "dir": "rtl", "aux": True}, ["", "C{78px}", False]),
+        ("ماك بنظامٍ عربيّ، محرّكٌ بـtextInfo", {**mac, "api": "textInfo", "dir": "rtl"}, ["", "C{74px}", False]),
         ("ماك بنظامٍ غيرِ عربيّ", {**mac, "api": "getTextInfo", "dir": "ltr"}, ["C{70px}", "", False]),
         ("ماك ومحرّكٌ لا يعرف الجهة", mac, ["C{70px}", "", False]),
         ("ويندوز بأزرار النظام", {**win, "overlay": True}, [left, right, True]),
         ("ويندوز بأزرار محراب", {**win, "style": "custom"}, ["", C, True]),
         ("ويندوز بلا أزرار", {**win, "style": "hidden"}, ["", "", False]),
-        ("لينكس بأزرار النظام", {"os": "linux", "overlay": True}, [W, W, True]),
+        ("لينكس بأزرار النظام", {"os": "linux", "overlay": True}, [left, right, True]),
         ("لينكس بأزرار محراب", {"os": "linux", "style": "custom"}, ["", C, True]),
         ("الويب على ماك", {"os": "mac", "web": True}, [C, C, True]),
     ]
@@ -95,13 +96,16 @@ def _agents_window_controls_side():
     pinned = [(rel, needle) for rel, needle, why in M.UPSTREAM_CONTRACTS if "[T289]" in why]
     missing = [part for rel, part in _ZOOM_UPSTREAM if not any(r == rel and part in n for r, n in pinned)]
     assert not missing, f"لا عقدَ [T289] في UPSTREAM_CONTRACTS على {missing} — لو غيّر المنبعُ معاكسةَ التصغير خالف الحجزُ أزرارَ النظام بلا إنذار"
+    ids = [needle for rel, needle, why in M.UPSTREAM_CONTRACTS if rel == _REL and "[T611]" in why]
+    missing = [part for part in ("Parts.TITLEBAR_PART, mainWindow", "auxiliaryTitle.${id}`") if not any(part in n for n in ids)]
+    assert not missing, f"لا عقدَ [T611] في UPSTREAM_CONTRACTS على {missing} — لو وحّد المنبعُ المعرّفين ضاقت فسحةُ النافذة الثانويّة على ماك بلا إنذار"
 
 
 # ما يخرجه المُصغِّر من الأسطر الثلاثة المرقَّعة، بالأسماء القصيرة وما يجاورها.
 _MIN = ('let m=S.Locale(P).value;(m.getTextInfo?.()??m.textInfo)?.direction==="rtl"&&(k="right")}'
-        'else D&&N?_(this.rightContent,E("div.window-controls-container")).style.width="78px":'
+        'else D&&N?_(this.rightContent,E("div.window-controls-container")).style.width=this.getId()==="workbench.parts.titlebar"?"74px":"78px":'
         'q(this.c)!=="hidden"&&(this.windowControlsContainer=_(k==="left"?this.leftContent:this.rightContent,E("div.window-controls-container")),'
-        'w()?(this.windowControlsContainer.classList.add("wco-enabled"),W||L?_(k==="left"?this.rightContent:this.leftContent,E("div.window-controls-container.wco-enabled")):'
+        'w()?(this.windowControlsContainer.classList.add("wco-enabled"),W?_(k==="left"?this.rightContent:this.leftContent,E("div.window-controls-container.wco-enabled")):'
         '(this.windowControlsContainer.style.width="calc((100vw - env(titlebar-area-width, calc(100vw - 138px)) - env(titlebar-area-x, 0px)) * min(1, var(--zoom-factor, 1)))",'
         '_(this.leftContent,E("div.window-controls-container.wco-enabled")).style.width="calc(env(titlebar-area-x, 0px) * min(1, var(--zoom-factor, 1)))")):0)')
 
@@ -123,8 +127,10 @@ def _agents_controls_l2_selftest():
     assert n == table, f"مقطعُ المنبع غيرُ المرقَّع: رفضته {n} من {table} شواهد"
     bad = {
         "بلا getTextInfo": ("m.getTextInfo?.()??", ""),
-        "عرضُ المنبع على ماك": ('"78px"', '"70px"'),
-        "عرضُ ماك مشروطٌ بالإصدار": ('.style.width="78px"', '.style.width=T?"86px":"78px"'),
+        "عرضُ المنبع على ماك": ('"74px"', '"70px"'),
+        "النافذةُ الثانويّة بعرض الرئيسة": (':"78px"', ':"74px"'),
+        "العرضان متبادلان": ('"74px":"78px"', '"78px":"74px"'),
+        "عرضُ ماك مشروطٌ بالإصدار": ('this.getId()==="workbench.parts.titlebar"?', 'T?'),
         "حاويةُ ماك يسارًا": ('_(this.rightContent,E("div.window-controls-container")).style', '_(this.leftContent,E("div.window-controls-container")).style'),
         "يسارُ ويندوز بلا حجز": ('.style.width="calc(env(titlebar-area-x, 0px) * min(1, var(--zoom-factor, 1)))"', ""),
         "يسارُ ويندوز بلا معاكسة التصغير": ('"calc(env(titlebar-area-x, 0px) * min(1, var(--zoom-factor, 1)))"', '"env(titlebar-area-x, 0px)"'),

@@ -522,6 +522,10 @@ IDENTITY_UPSTREAM_TARGETS = (
     # مربّعا البحث (المحرّرُ والطرفيّة): حافّةٌ في سمتَي محراب وحدَهما. الشاهدُ ذيلُ صنف السمة مع الصنف: لا يعرفه المنبع.
     ("find-widget", "-color-theme-json .monaco-editor .find-widget", "حافّةُ مربّع البحث في المحرّر [THM-01k]"),
     ("simple-find-part", "-color-theme-json) div.simple-find-part", "حافّةُ مربّع البحث في الطرفيّة وصفحات الويب والمحادثة [THM-01k]"),
+    # رأسُ «الجلسات» في نافذة الوكلاء: يذهب الاختصارُ من زرّ «جديد» حين يضيق الصفّ.
+    ("agent-sessions-header-row", ".agent-sessions-header-row:has(", "الصفُّ الذي يُقاس عرضُه في رأس الجلسات [T610]"),
+    ("new-session-keybinding-hint", ".agent-sessions-header-row .agent-sessions-compact-new-button.monaco-button .new-session-keybinding-hint",
+     "اختصارُ زرّ «جديد» يذهب حين يضيق الصفّ [T610]"),
 )
 
 # ملفّاتُ **مرجعٍ** لا ترقيع: لا نمسّها، لكنّ فحوصًا تشتقّ منها توقّعاتِها بدل كتابتها
@@ -1398,6 +1402,32 @@ UPSTREAM_CONTRACTS += [
     ("src/vs/base/browser/ui/iconLabel/iconLabel.ts",
      "\t\t\tif (options.extraClasses) {\n\t\t\t\tlabelClasses.push(...options.extraClasses);",
      "والأصنافُ الإضافيّة على عنصر ‏.monaco-icon-label نفسِه [T170]"),
+]
+# ── ونافذتُها الثانويّة على ماك [T611] (build/patch_agents_window_controls.py): تُعرَف بمعرّفٍ غيرِ معرّف الرئيسة، فتأخذ حاويةُ الإشارات فيها 78px.
+UPSTREAM_CONTRACTS += [
+    ("src/vs/sessions/browser/parts/titlebarPart.ts",
+     "super(Parts.TITLEBAR_PART, mainWindow,",
+     "شريطُ النافذة الرئيسة للوكلاء بمعرّف TITLEBAR_PART [T611]"),
+    ("src/vs/sessions/browser/parts/titlebarPart.ts",
+     "super(`workbench.parts.auxiliaryTitle.${id}`, getWindow(container),",
+     "وشريطُ الثانويّة بمعرّفٍ آخر [T611]"),
+]
+
+# ── رأسُ «الجلسات» في نافذة الوكلاء [T610] (القسم 37 في patches/mihrab-identity.css): الصفُّ والزرُّ واختصارُه بهذه الأصناف، ويبقى الاختصارُ
+# في تلميح الزرّ.
+UPSTREAM_CONTRACTS += [
+    ("src/vs/sessions/contrib/sessions/browser/views/sessionsView.ts",
+     "const row = DOM.append(parent, $('.agent-sessions-header-row'));",
+     "صفُّ رأس الجلسات بصنفه [T610]"),
+    ("src/vs/sessions/contrib/sessions/browser/sessionsActions.ts",
+     "button.element.classList.add('agent-sessions-compact-new-button');",
+     "وزرُّ «جديد» بصنفه [T610]"),
+    ("src/vs/sessions/contrib/sessions/browser/sessionsActions.ts",
+     "const keybindingHint = $('span.new-session-keybinding-hint');",
+     "واختصارُه في عنصرٍ وحدَه [T610]"),
+    ("src/vs/sessions/contrib/sessions/browser/sessionsActions.ts",
+     "content: this.getHoverContent(getKeybinding()?.getLabel() ?? undefined),",
+     "والتلميحُ يذكر الاختصارَ وإن أُخفي [T610]"),
 ]
 # ── أوّلُ تشغيل [T187 · T756] (‏build/patch_first_launch_look.py): الألوانُ الأولى من جدولٍ يُختار باسم السمة في الإعداد حين لا سمةَ محفوظة.
 UPSTREAM_CONTRACTS += [

@@ -213,3 +213,16 @@
 .monaco-workbench.mihrab-mihrab-themes-themes-mihrab-light-color-theme-json .monaco-editor .find-widget .monaco-sash {
 	background-color: var(--vscode-editorWidget-resizeBorder, transparent);
 }
+
+/* ── 37. عنوانُ «الجلسات» في نافذة الوكلاء ‏[GLS-01 · T610] ──
+   الشريطُ الجانبيّ يضيق إلى ‎170px‎، وزرُّ «جديد» واختصارُه والأيقونتان لا تنكمش، فلا يبقى للعنوان إلّا ‎27px‎: يُقرأ «ت…». فإن
+   ضاق الصفُّ عن العنوان ذهب الاختصارُ من الزرّ، ويبقى في تلميحه. والعرضُ عرضُ الصفّ لا النافذة، فالقاعدةُ ‏@container.
+   ‎190px‎: العنوانُ نحو ‎48‎، والزرُّ باختصاره والأيقونتان نحو ‎130‎ (قِيست قبل الإصلاح على Windows Server 2025). ── */
+.agent-sessions-header-row:has(.new-session-keybinding-hint) {
+	container-type: inline-size;
+}
+@container (max-width: 190px) {
+	.agent-sessions-header-row .agent-sessions-compact-new-button.monaco-button .new-session-keybinding-hint {
+		display: none;
+	}
+}

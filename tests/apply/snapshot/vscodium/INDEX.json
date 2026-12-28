@@ -180,6 +180,8 @@
   "src/vs/sessions/browser/workbench.ts",
   "src/vs/sessions/contrib/aquarium/browser/fish.ts",
   "src/vs/sessions/contrib/aquarium/browser/media/aquarium.css",
+  "src/vs/sessions/contrib/sessions/browser/sessionsActions.ts",
+  "src/vs/sessions/contrib/sessions/browser/views/sessionsView.ts",
   "src/vs/sessions/electron-browser/parts/titlebarPart.ts",
   "src/vs/workbench/api/common/configurationExtensionPoint.ts",
   "src/vs/workbench/api/common/extHostCommands.ts",

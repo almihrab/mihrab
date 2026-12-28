@@ -15,11 +15,12 @@
 ## الحلّ
 
   • ماك: جهةُ الكتابة من ‏`getTextInfo()`، ومن ‏`textInfo` إن غابت. وحين تكون الإشاراتُ يمينًا تُضاف الحاويةُ في
-    ‏`.titlebar-right` بعرض ‎78px‎. وحشوةُ المنبع ‎4px‎ بين حافّة النافذة والحاوية، و‎8px‎ بين الحاوية والأزرار، فأقربُ زرٍّ إلى
-    الإشارات يبدأ عند ‎90‎ من الحافّة. والإشاراتُ تنتهي في هذه النافذة عند ‎65‎ على macOS 15 و‎72‎ على 26 (قِيس من إطارات
-    النظام)، فالفسحةُ ‎25‎ و‎18‎، وهي في المنبع بنظامٍ إنجليزيّ ‎21‎ و‎14‎. وليست كالنافذة الرئيسة:
+    ‏`.titlebar-right` بعرض ‎74px‎، و‎78‎ في نافذتها الثانويّة: ليس فيها حشوةُ الـ‎4px‎ الآتية. وحشوةُ المنبع ‎4px‎ بين حافّة النافذة والحاوية، و‎8px‎ بين الحاوية والأزرار، فأقربُ زرٍّ إلى
+    الإشارات يبدأ عند ‎86‎ من الحافّة. والإشاراتُ تنتهي في هذه النافذة عند ‎65‎ على macOS 15 و‎72‎ على 26 (قِيس من إطارات
+    النظام)، فالفسحةُ ‎21‎ و‎14‎، كما في المنبع بنظامٍ إنجليزيّ [T611]. وليست كالنافذة الرئيسة:
     المنبعُ يحسب هنا إزاحةَ الإشارات الأفقيّة من ارتفاع ‎35px‎ ثابتًا أيًّا كان ارتفاعُ الشريط، فتقع أقربَ إلى الحافّة.
-  • ويندوز: حاويةٌ في كلّ جهةٍ بعرض ما يحجزه النظامُ فيها (‏`env(titlebar-area-*)`)، كما يفعل المنبعُ على لينكس. فالجهةُ
+  • ويندوز ولينكس: حاويةٌ في كلّ جهةٍ بعرض ما يحجزه النظامُ فيها (‏`env(titlebar-area-*)`). والمنبعُ يفعل هذا على لينكس وحدَه وبلا تصحيح
+    التصغير، فيزيد المحجوزُ كلّما صُغِّرت الواجهة [T621]. فالجهةُ
     من النظام نفسِه لا من تخمين اللغة، وتصحّ لو تغيّرت الجهةُ أو العرضُ بعد الفتح. وعند تصغير الواجهة (zoom أقلّ من 1)
     يعاكس المنبعُ التصغيرَ في شريط العنوان كلِّه (‏`counter-zoom`) فيكبر العرضُ
     بمقلوب معامل التصغير فوق ما يأخذه النظام، فيُضرب في `min(1, --zoom-factor)`.
@@ -63,14 +64,17 @@ EDITS = [
     ("\t\t\t} else if (getWindowControlsStyle(this.configurationService) === WindowControlsStyle.HIDDEN) {\n",
      "\t\t\t} else if (isMacintosh && isNative) {\n"
      "\t\t\t\t// " + MARK + ": macOS draws the traffic lights on the right when the system language is right-to-left.\n"
-     "\t\t\t\t// The layout actions add 8px after this container.\n"
-     "\t\t\t\tappend(this.rightContent, $('div.window-controls-container')).style.width = '78px';\n"
+     "\t\t\t\t// The layout actions add 8px after this container. An auxiliary window lacks the 4px inset of the main one.\n"
+     "\t\t\t\tappend(this.rightContent, $('div.window-controls-container')).style.width = this.getId() === Parts.TITLEBAR_PART ? '74px' : '78px';\n"
      "\t\t\t} else if (getWindowControlsStyle(this.configurationService) === WindowControlsStyle.HIDDEN) {\n"),
-    ("\t\t\t\t\t\tappend(primaryWindowControlsLocation === 'left' ? this.rightContent : this.leftContent, $('div.window-controls-container.wco-enabled'));\n"
+    ("import { isLinux, isMacintosh, isWeb, isNative, platformLocale } from", "import { isMacintosh, isWeb, isNative, platformLocale } from"),
+    ("\t\t\t\t\tif (isWeb || isLinux) {\n"
+     "\t\t\t\t\t\tappend(primaryWindowControlsLocation === 'left' ? this.rightContent : this.leftContent, $('div.window-controls-container.wco-enabled'));\n"
      "\t\t\t\t\t}\n",
+     "\t\t\t\t\tif (isWeb) {\n"
      "\t\t\t\t\t\tappend(primaryWindowControlsLocation === 'left' ? this.rightContent : this.leftContent, $('div.window-controls-container.wco-enabled'));\n"
      "\t\t\t\t\t} else {\n"
-     "\t\t\t\t\t\t// " + MARK + ": Windows draws its controls on the left when the display language is right-to-left.\n"
+     "\t\t\t\t\t\t// " + MARK + ": Windows draws its controls on the left when the display language is right-to-left, Linux where the desktop puts them.\n"
      "\t\t\t\t\t\t// Reserve on each side what the system overlay really takes there. Below 100% zoom the title bar is\n"
      "\t\t\t\t\t\t// counter-zoomed while env() stays in page pixels, so scale it back.\n"
      "\t\t\t\t\t\tthis.windowControlsContainer.style.width = 'calc((100vw - env(titlebar-area-width, calc(100vw - 138px)) - env(titlebar-area-x, 0px)) * min(1, var(--zoom-factor, 1)))';\n"

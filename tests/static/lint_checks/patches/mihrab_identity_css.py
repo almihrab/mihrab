@@ -80,7 +80,7 @@ def _identity_css_lint():
     assert _upstream_part_ok(".predefined-file-icon.codicon-vscode::before") or "codicon-vscode" not in _IDENTITY_UPSTREAM
     body = _strip_css_comments(text)
     # القواعدُ في **كلّ عمق**: قراءةُ المستوى الأعلى وحده كانت تُعفي ما تحت ‏@media من الشرطَين كليهما
-    # (محدِّدًا وخاصّيّاتٍ). ولا يُقبل من قواعد @ إلّا الشرطيّة (‏@media و‏@supports)؛ أمّا ‏@font-face و‏@keyframes
+    # (محدِّدًا وخاصّيّاتٍ). ولا يُقبل من قواعد @ إلّا الشرطيّة (‏@media و‏@supports و‏@container)؛ أمّا ‏@font-face و‏@keyframes
     # و‏@import فلا تستهدف صنفًا، فتفلت من الشرط الأوّل.
     rules = _css_rules_in_context(body)
     selectors = [s for s, _d, _a in rules if s]
@@ -91,10 +91,10 @@ def _identity_css_lint():
     assert not nested, (
         f"تداخلُ CSS في {M.IDENTITY_CSS}: «{nested[0]}» — اكتب القاعدةَ الداخليّة مسطّحةً بمحدِّدها الكامل، "
         "فالإعلانُ قبلها يفلت من فحص الخاصّيّات الاتّجاهيّة [VA-05]")
-    at_rules = sorted(set(re.findall(r"@[\w-]+", body)) - {"@media", "@supports"})
+    at_rules = sorted(set(re.findall(r"@[\w-]+", body)) - {"@media", "@supports", "@container"})
     assert not at_rules, (
         f"قاعدةُ @ غيرُ شرطيّةٍ في {M.IDENTITY_CSS}: {', '.join(at_rules)} — الورقةُ لا تحمل إلّا قواعدَ "
-        "على أصنافٍ معلَنة، مغلَّفةً بـ@media/@supports عند الحاجة [VA-05]")
+        "على أصنافٍ معلَنة، مغلَّفةً بـ@media/@supports/@container عند الحاجة [VA-05]")
     assert selectors, f"{M.IDENTITY_CSS} بلا قواعد — الفصلُ بلا محتوًى فصلٌ صوريّ"
     for sel in selectors:
         for part in sel.split(","):
@@ -399,3 +399,19 @@ def _find_widget_edge():
         assert props == edge, f"«{part}» = {props} لا {edge} — ما كتبه المستخدمُ في widget.border ثمّ contrastBorder أوّلًا، وسُمكُ المنبع كما هو [THM-01k]"
     top = {p.strip() for s, _p in _css_rules(_read(os.path.join(ROOT, M.IDENTITY_CSS))) for p in s.split(",")}
     assert want <= top, f"حافّةُ مربّع البحث تحت شرطِ @: {sorted(want - top)} — لا تُرسَم إلّا أحيانًا [THM-01k]"
+
+
+@check("نافذةُ الوكلاء: يذهب الاختصارُ من زرّ «جديد» حين يضيق الصفّ، فيُقرأ عنوانُ «الجلسات» [T610]",
+       subject="patches/mihrab-identity.css")
+def _sessions_header_hint():
+    """العتبةُ تُحكم من الجهتين: عند أضيق شريطٍ (‎170px‎، والصفُّ ‎150‎ بعد حشوته) لا بدّ أن يختفي، وعند العرض الافتراضيّ يبقى."""
+    import re
+    rules = _css_rules_in_context(_strip_css_comments(_read(os.path.join(ROOT, M.IDENTITY_CSS))))
+    row = [(d, at) for s, d, at in rules if s == ".agent-sessions-header-row:has(.new-session-keybinding-hint)"]
+    assert row and "container-type: inline-size" in row[0][0] and not row[0][1], "صفُّ الرأس ليس حاويةً يُقاس عرضُها: شرطُ @container يقرأ غيرَه [T610]"
+    hint = [(d, at) for s, d, at in rules
+            if s == ".agent-sessions-header-row .agent-sessions-compact-new-button.monaco-button .new-session-keybinding-hint"]
+    assert len(hint) == 1 and "display: none" in hint[0][0], "لا قاعدةَ واحدةً تخفي الاختصار [T610]"
+    m = re.fullmatch(r"@container \(max-width: (\d+)px\)", " · ".join(hint[0][1]))
+    assert m, f"إخفاءُ الاختصار بلا شرطِ عرض الصفّ: {hint[0][1]} [T610]"
+    assert 177 <= int(m.group(1)) <= 220, f"العتبةُ {m.group(1)}px: دون 177 يُقصّ العنوان، وفوق 220 يغيب الاختصارُ والمكانُ يسعه [T610]"
