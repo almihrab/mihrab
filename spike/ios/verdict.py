@@ -19,13 +19,16 @@ bad, warn = [], []
 stages = {st for st, _, _ in lines}; reopen = [f"reopen{i}" for i in (1, 2, 3) if f"reopen{i}" in stages]; REOPENED = reopen[:-1]; FAKED = ("refused", "blocked1", "blocked2", "blocked3", "repick", "busy", "hang", "late")
 def order(s, *want):  # السطور في مرحلة s موجودة بهذا الترتيب
     it = iter([t for st, _, t in lines if st == s]); return all(any(t.startswith(w) for t in it) for w in want)
-covered = set()  # منتقي الملفات فوق النافذة: النظام يبطئ الصفحة وراءه. توقف قصير هنا لا يراه أحد
+covered = set()  # منتقي الملفات فوق النافذة، أو التطبيق كله في الخلفية: النظام يبطئ الصفحة. توقف قصير هنا لا يراه أحد
 for s in stages:
-    over = False
-    for i, (st, _, t) in enumerate(lines):
+    over, away, back = False, False, -9999
+    for i, (st, ms, t) in enumerate(lines):
         if st != s: continue
+        # الورشة تقول ذلك بعد ثلاث ثوان من بدء التوقف، فقد يأتي السطر عقب العودة
+        if t.startswith("app in the background"): away = True
+        elif away and t.startswith("app back in front"): away, back = False, int(ms)
         over = (over or t == "picker shown") and not t.startswith(("picked", "picker cancelled", "start iOS"))
-        if over: covered.add(i)
+        if over or away or int(ms) < back + 3000: covered.add(i)
 stalled, during = False, set()  # أرقام السطور بين بدء الحفظ الطويل ونهاية المرحلة: هناك يوقف النظام الإضافات عمدًا
 for i, (st, _, t) in enumerate(lines):
     if st == "stall": stalled = t.startswith("stall: saving") or stalled and not t.startswith("DONE")

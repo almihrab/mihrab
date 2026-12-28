@@ -38,9 +38,10 @@ enum Background {
         n.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { _ in
             let t = DispatchSource.makeTimerSource(queue: queue); t.schedule(deadline: .now() + 0.5, repeating: 0.5)
             t.setEventHandler { lock.withLock { over ? Array(tasks.keys) : [] }.forEach { key in DispatchQueue.global(qos: .userInteractive).async { finish(key, "background time over") } } }
-            lock.withLock { timer?.cancel(); since = ContinuousClock.now; timer = t }; t.resume()
+            lock.withLock { timer?.cancel(); since = ContinuousClock.now; timer = t }; t.resume(); Log.line("app in the background")
         }
         n.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { _ in
+            Log.line("app back in front")
             // عملية أُنهيت مهمتها ولم تنته هي: لها مهمة جديدة، فقد يخرج المستخدم مرة أخرى قبل أن تكتمل
             let rest = lock.withLock { timer?.cancel(); timer = nil; since = nil; return open.filter { tasks[$0.key] == nil } }
             MainActor.assumeIsolated { for (key, name) in rest { begin(key, name); Log.line("background time renewed: \(name)") } }
