@@ -1,7 +1,13 @@
 # الحكم على جولة: python3 verdict.py log.txt [host.txt] [--strict-time]. يخرج بواحد إن نقص فحص مطلوب أو فشل.
-import re, statistics, sys
+import os, re, statistics, sys
 args = [a for a in sys.argv[1:] if not a.startswith("--")]; device = "--device" in sys.argv; strict = device or "--strict-time" in sys.argv
 lines = [m.groups() for m in (re.match(r"\[(\w*)\] (\d+) (.*)", l) for l in open(args[0], encoding="utf8")) if m]
+holds = []  # سجل النظام: (الثانية، حالة التطبيق وما يبقيه مستيقظًا)
+if os.path.exists(os.path.join(os.path.dirname(args[0]), "holds.txt")):
+    for l in open(os.path.join(os.path.dirname(args[0]), "holds.txt"), encoding="utf8", errors="replace"):
+        m = re.match(r"[\d-]+ (\d+):(\d+):([\d.]+) .*Sending state update for app<", l)
+        if m: holds.append([int(m[1]) * 3600 + int(m[2]) * 60 + float(m[3]), l])
+        elif holds: holds[-1][1] += l
 host = [l.strip() for l in open(args[1], encoding="utf8")] if len(args) > 1 else None
 FOLDER = ["links in place", "create, edit and save in editor", "new folder, rename, delete", "binary 3 MB round trip", "write over a read-only file", "read-only file is shown locked", "delete full folder without asking",
     "full folder intact, then deleted when asked", "delete the opened folder itself", "outside: read sibling folder", "outside: encoded parent", "outside: read through link",
@@ -35,6 +41,10 @@ for i, (st, _, t) in enumerate(lines):
     if st == "stall": stalled = t.startswith("stall: saving") or stalled and not t.startswith("DONE")
     if st == "stall" and stalled: during.add(i)
 said = lambda s, w: any(st == s and t.startswith(w) for st, _, t in lines)
+for s in sorted(stages):  # أول لمسة بعد الفتح يلغيها النظام أحيانًا، وتعيدها أداة الاختبار. أكثر من واحدة لكل تشغيل عيب آخر
+    n = sum(st == s and t.startswith("system cancelled a touch") for st, _, t in lines); runs = sum(st == s and t.startswith("start iOS") for st, _, t in lines)
+    if n: print(f"NOTE {s}: the system cancelled {n} touches, pressed again")
+    if n > runs: bad.append(f"{s}: the system cancelled {n} touches in {runs} launches")
 for s, names in NEED.items():
     for n in names:
         if not any(st == s and re.match(re.escape("PASS " + n) + r"( \||$)", t) for st, _, t in lines): bad.append(f"{s}: {n}: " + next((t for st, _, t in lines if st == s and t.startswith("FAIL " + n)), "did not run"))
@@ -103,10 +113,19 @@ if not device:
         took = re.search(r"asked after ([\d.e-]+) seconds, the system took ([\d.e-]+) seconds", rest[stop][1])
         if not took or float(took[1]) > 22 or float(took[1]) + float(took[2]) > 27: bad.append(f"stall: the background task must end well before the system's notice: {rest[stop][1]}")
         if took and float(took[1]) > 15: print(f"NOTE stall: the end was asked for {float(took[1]):.1f} s after the app went back, the limit in the app is 10")
-        # توقف متصل من خمس ثوان بين الإنهاء والعودة وحدهما: ما قبلهما وما بعدهما توقف جهاز بطيء لا راحة التطبيق
-        front = next((m for m, t in rest[stop:] if t.startswith("app back in front")), rest[stop][0]); naps = [(min(m, front) - max(m - int(t.split()[2]), rest[stop][0]), m) for m, t in rest[stop:] if t.startswith("device paused") and m - int(t.split()[2]) < front]
-        slept, woke = max(naps, default=(0, front)); print(f"NOTE stall: longest rest {slept} ms, awake {max(0, front - max((m for _, m in naps), default=rest[stop][0]))} ms before the return")
-        if slept < 5000: bad.append(f"stall: the app did not rest after its task ended, longest pause {slept} ms")
+        # توقف نبضنا وحده لا يحكم: WebKit يمسك التطبيق بمهمته هو، أحيانًا حتى تنبيه النظام، ثم يتركها. فنسأل سجل النظام: هل تُركت مهمتنا نحن؟
+        away, spell = [], None
+        for t, x in holds:
+            back = any(w in x for w in ("FBWorkspace", "FBScene", "FBApplicationProcess")) or "task:running" not in x
+            if back: spell = None; continue
+            if spell is None: spell = []; away.append(spell)
+            spell.append((t, "Shared Background Assertion" in x, "WebKit UIProcess background task" in x))
+        away = [s for s in away if any(o for _, o, _ in s)]; freed = 0
+        for s in away:
+            last = lambda k: next((s[i + 1][0] - s[0][0] if i + 1 < len(s) else None for i in range(len(s) - 1, -1, -1) if s[i][k]), 0.0)
+            ours, webkit = last(1), last(2); freed += ours is not None; say = lambda n: "until the return" if n is None else f"{n:.1f} s"
+            print(f"NOTE stall: in the background our task held the app {say(ours)}, WebKit's own {say(webkit)}")
+        if not freed: bad.append(f"stall: the system's record does not show that our background task was let go ({len(holds)} records, {len(away)} times in the background)")
     if not (said("repick", "folder alert shown kind=refused name=مشروع-خارجي") and said("repick", "picker shown") and said("repick", "picked مشروع-خارجي")): bad.append("repick: after a refusal the user must be able to pick again")
     if not reopen or not has(reopen[-1], "source=bookmark scoped=true"): bad.append(f"reopen: the folder did not open after {len(reopen)} launches")
     for s in REOPENED:

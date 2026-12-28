@@ -23,7 +23,7 @@ final class TypingTests: XCTestCase {
         func skip() { for t in ["Continue", "متابعة"] where app.buttons[t].exists { app.buttons[t].tap(); sleep(1) } }
         skip(); arabic(); sleep(1); skip(); key(["س"]); key(["ل"]); shot("native"); done.tap()
         XCTAssertTrue(find("label CONTAINS %@", "TYPE-NOW").waitForExistence(timeout: 120), "editor not ready"); sleep(2)
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 0.45)).tap(); _ = board.waitForExistence(timeout: 10); shot("tap")
+        press { app.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 0.45)).tap() }; _ = board.waitForExistence(timeout: 10); shot("tap")
         guard board.exists else { return XCTFail("no keyboard after one tap in the editor") }
         arabic()
         for c in ["س", "ل", "ا", "م"] { key([c]) }
@@ -37,9 +37,9 @@ final class TypingTests: XCTestCase {
         app.launchArguments = ["-stage", "wide"]; app.launch(); let board = app.keyboards.firstMatch
         XCTAssertTrue(find("label CONTAINS %@", "TYPE-NOW").waitForExistence(timeout: 120), "editor not ready")
         XCUIDevice.shared.orientation = .landscapeLeft; sleep(4); let f = app.frame; XCTAssertGreaterThan(f.width, f.height, "the app did not turn")
-        let spot = app.coordinate(withNormalizedOffset: CGVector(dx: 0.45, dy: 0.25)); spot.tap() // السطر الأول: مع اللوحة لا يبقى للنص غيره تقريبًا
+        let spot = app.coordinate(withNormalizedOffset: CGVector(dx: 0.45, dy: 0.25)); press { spot.tap() } // السطر الأول: مع اللوحة لا يبقى للنص غيره تقريبًا
         let up = board.waitForExistence(timeout: 10); shot("landscape"); guard up else { return XCTFail("no keyboard after one tap in landscape") }
-        sleep(2); spot.tap(); sleep(2); XCTAssertTrue(board.exists, "the second tap hid the keyboard")
+        sleep(2); press { spot.tap() }; sleep(2); XCTAssertTrue(board.exists, "the second tap hid the keyboard")
         arabic(); key(["س"]); shot("landscape typed")
         XCTAssertTrue(find("label CONTAINS %@", "T376-DONE").waitForExistence(timeout: 60), "typing check did not finish")
         // قائمة فيها حقل كتابة صغير: الصفحة لا تكبر. الجواب في السجل، ويحكم عليه verdict.py

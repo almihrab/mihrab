@@ -81,10 +81,30 @@ enum Pulse {
     }
 }
 
+/// نافذة الاختبار، في المحاكي وحده: أول لمسة بعد الفتح تصل أحيانًا ملغاة من النظام نفسه (6 من 54)، قبل WebKit وقبلنا.
+/// نقول ذلك للسجل ولأداة الاختبار، فلا تعيد لمسة إلا إن ألغاها النظام.
+#if targetEnvironment(simulator)
+final class TestWindow: UIWindow {
+    private var began = 0.0
+    override func sendEvent(_ e: UIEvent) {
+        super.sendEvent(e)
+        for t in e.allTouches ?? [] {
+            if t.phase == .began { began = t.timestamp }
+            guard t.phase == .cancelled else { continue }
+            Log.line("system cancelled a touch after \(Int((t.timestamp - began) * 1000)) ms")
+            CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(), CFNotificationName("dev.mihrab.spike.touch-cancelled" as CFString), nil, nil, true)
+        }
+    }
+}
+#endif
+
 @main final class AppDelegate: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
     func application(_ a: UIApplication, didFinishLaunchingWithOptions o: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         window = UIWindow(frame: UIScreen.main.bounds)
+        #if targetEnvironment(simulator)
+        if !stage.isEmpty { window = TestWindow(frame: UIScreen.main.bounds) }
+        #endif
         window?.rootViewController = EditorController()
         window?.makeKeyAndVisible()
         return true

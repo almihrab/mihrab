@@ -62,11 +62,13 @@ P
 # الرفض نصنعه هنا في كل جولة: رسالة، ونافذة خلفها، وأمر فتح مجلد لا يعلق. والمرحلة التالية تفتح المجلد كأن المستخدم أعاد فتح التطبيق
 start refused -refuse YES; wait_for "\[refused\] .*DONE" 90; sleep 2; shot refused
 # حفظ أطول مما يسمح به النظام في الخلفية: التطبيق ينهي مهمته بنفسه، ولا يُغلق، ويكمل الحفظ حين يعود
+# سجل النظام نفسه: من يبقي التطبيق مستيقظًا في الخلفية، ومتى يترك
+xcrun simctl spawn "$D" log stream --style compact --level debug --predicate 'process == "runningboardd" AND eventMessage BEGINSWITH "Sending state update for app<dev.mihrab.spike"' > "$OUT/holds.txt" 2>/dev/null & HOLDS=$!
 start stall -stall YES; wait_for "\[stall\] .*stall: saving" 90; sleep 2; xcrun simctl launch "$D" com.apple.Preferences >/dev/null; wait_for "\[stall\] .*background time over: write" 90; sleep 20
 # عاد المستخدم ثم خرج مرة ثانية قبل أن ينتهي الحفظ: المهمة المجددة تحميه وتنتهي في وقتها
 xcrun simctl launch "$D" $ID >/dev/null; wait_for "\[stall\] .*background time renewed: write" 30; sleep 2; xcrun simctl launch "$D" com.apple.Preferences >/dev/null
 for _ in $(seq 40); do [ "$(grep -c "^\[stall\] .*background time over: write" "$(box)/Documents/log.txt")" -ge 2 ] && break; sleep 1; done; sleep 3
-xcrun simctl launch "$D" $ID >/dev/null; wait_for "\[stall\] .*DONE" 150; shot stall
+xcrun simctl launch "$D" $ID >/dev/null; wait_for "\[stall\] .*DONE" 150; shot stall; kill $HOLDS
 # النظام قد يغلق التطبيق في أي وقت وهو في الخلفية. نغلقه نحن وسط حفظ: لا يضيع القديم ولا التعديل
 printf 'قديم' > "$EXT/قطع.txt"; start cut -stall YES; wait_for "\[cut\] .*stall: saving" 90; sleep 4; xcrun simctl launch "$D" com.apple.Preferences >/dev/null; wait_for "\[cut\] .*state saved" 30; sleep 1; xcrun simctl terminate "$D" $ID
 S=$(find "$EXT" -maxdepth 1 -name '.mihrab-tmp-*' | head -1); [ -n "$S" ] && [ "$(cat "$S")" = "جديد قديم" ] && echo "PASS cut: closed before the new file took its place" >> "$OUT/host.txt" || echo "FAIL cut: closed before the new file took its place: ${S:-no side file}" | tee -a "$OUT/host.txt"

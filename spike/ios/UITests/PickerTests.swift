@@ -62,6 +62,11 @@ extension XCTestCase {
         }
         return false
     }
+    /// لمسة كلمسة المستخدم، مرة واحدة. تعاد مرة إن قال التطبيق إن النظام ألغاها، لا إن لم يحدث أثرها: ذلك عيب يجب أن يظهر.
+    func press(_ tap: () -> Void) {
+        let cancelled = XCTDarwinNotificationExpectation(notificationName: "dev.mihrab.spike.touch-cancelled"); tap()
+        if XCTWaiter().wait(for: [cancelled], timeout: 1.5) == .completed { print("the system cancelled the touch, pressing again"); tap() }
+    }
     func shot(_ n: String) {
         let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot()); a.name = n; a.lifetime = .keepAlways; add(a)
     }

@@ -12,7 +12,7 @@ final class FolderTests: XCTestCase {
                 XCTAssertTrue(app.buttons["Browse"].waitForExistence(timeout: 90)); sleep(3); shot("before swipe")
                 swipeAway(app)
             }
-            XCTAssertTrue(a.waitForExistence(timeout: 90), "no message in launch \(i)"); shot("blocked\(i)"); a.buttons["حسنًا"].tap()
+            XCTAssertTrue(a.waitForExistence(timeout: 90), "no message in launch \(i)"); shot("blocked\(i)"); press { a.buttons["حسنًا"].tap() }
             XCTAssertTrue(done.waitForExistence(timeout: 60)); app.terminate(); sleep(2)
         }
     }
@@ -21,7 +21,7 @@ final class FolderTests: XCTestCase {
     func testRepickAfterRefusal() {
         let app = XCUIApplication(), a = app.alerts[reopen]; app.launchArguments = ["-stage", "repick", "-refuse", "YES"]
         for _ in 0..<2 {
-            app.launch(); XCTAssertTrue(a.waitForExistence(timeout: 60)); a.buttons["تابع بلا مجلد"].tap()
+            app.launch(); XCTAssertTrue(a.waitForExistence(timeout: 60)); press { a.buttons["تابع بلا مجلد"].tap() }
             guard choose(app) else { return }
             // النافذة الجديدة تفتح المجلد المختار، والرفض المصنوع باق، فتعود الرسالة
             if a.waitForExistence(timeout: 60) { app.terminate(); return }
@@ -33,29 +33,29 @@ final class FolderTests: XCTestCase {
     /// خطأ عابر لم يزل في أربع محاولات: زر «أعد المحاولة» يفتح المجلد.
     func testRetryButton() {
         let app = XCUIApplication(); app.launchArguments = ["-stage", "busy", "-busy", "YES"]; app.launch()
-        let a = app.alerts["تعذر فتح المجلد"]; XCTAssertTrue(a.waitForExistence(timeout: 60)); shot("busy"); a.buttons["أعد المحاولة"].tap()
+        let a = app.alerts["تعذر فتح المجلد"]; XCTAssertTrue(a.waitForExistence(timeout: 60)); shot("busy"); press { a.buttons["أعد المحاولة"].tap() }
         XCTAssertTrue(a.waitForNonExistence(timeout: 10))
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "مشروع-خارجي")).firstMatch.waitForExistence(timeout: 60), "folder not opened"); shot("retried"); app.terminate()
     }
     /// مجلد محفوظ معلق، كمجلد سحابي بلا شبكة: رسالة بعد عشر ثوان، وزر «أعد المحاولة» يفتحه.
     func testHangingFolder() {
         let app = XCUIApplication(); app.launchArguments = ["-stage", "hang", "-hang", "YES"]; app.launch()
-        let a = app.alerts["تعذر فتح المجلد"]; XCTAssertTrue(a.waitForExistence(timeout: 60)); a.buttons["أعد المحاولة"].tap()
+        let a = app.alerts["تعذر فتح المجلد"]; XCTAssertTrue(a.waitForExistence(timeout: 60)); press { a.buttons["أعد المحاولة"].tap() }
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "مشروع-خارجي")).firstMatch.waitForExistence(timeout: 60), "folder not opened")
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "T376-DONE")).firstMatch.waitForExistence(timeout: 120), "the folder stopped working after the late answer"); app.terminate()
     }
     /// رابط خارجي: تسأل الورشة عن النطاق، ثم يفتحه المتصفح. وتنزيل ملف يسأل أين يحفظ. ثم تحاول الصفحة أن تغادر فلا تغادر.
     func testLinkAndDownload() {
         let app = XCUIApplication(), browser = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari"); app.launchArguments = ["-stage", "links", "-lost", "YES"]; app.launch()
-        let open = app.buttons["فتح"].firstMatch; XCTAssertTrue(open.waitForExistence(timeout: 90), "no question about the site"); shot("link"); open.tap()
+        let open = app.buttons["فتح"].firstMatch; XCTAssertTrue(open.waitForExistence(timeout: 90), "no question about the site"); shot("link"); press { open.tap() }
         XCTAssertTrue(browser.wait(for: .runningForeground, timeout: 30), "the browser did not open"); sleep(2); app.activate()
         // المنتقي يُغلق مرة ولا يصل جوابه (نصنع ذلك): يُسأل عن الملف نفسه من جديد
         for title in ["أين تحفظ الملفات؟ عددها 2", "أين تحفظ «اقرأني.md»؟", "أين تحفظ «اقرأني.md»؟"] {
-            let ask = app.alerts[title]; XCTAssertTrue(ask.waitForExistence(timeout: 60), "not asked: " + title); shot("download"); ask.buttons["اختيار مجلد"].tap()
+            let ask = app.alerts[title]; XCTAssertTrue(ask.waitForExistence(timeout: 60), "not asked: " + title); shot("download"); press { ask.buttons["اختيار مجلد"].tap() }
             guard choose(app) else { return }
         }
-        let big = app.alerts["لم يُنزَّل «كبير.bin»"]; XCTAssertTrue(big.waitForExistence(timeout: 200), "a big file dropped in silence"); shot("big file"); big.buttons["حسنًا"].tap()
-        let mail = app.alerts["كتابة رسالة إلى هذا العنوان؟"]; XCTAssertTrue(mail.waitForExistence(timeout: 120), "mail opened without a question"); shot("mail"); mail.buttons["إلغاء"].tap()
+        let big = app.alerts["لم يُنزَّل «كبير.bin»"]; XCTAssertTrue(big.waitForExistence(timeout: 200), "a big file dropped in silence"); shot("big file"); press { big.buttons["حسنًا"].tap() }
+        let mail = app.alerts["كتابة رسالة إلى هذا العنوان؟"]; XCTAssertTrue(mail.waitForExistence(timeout: 120), "mail opened without a question"); shot("mail"); press { mail.buttons["إلغاء"].tap() }
         sleep(6); shot("after leaving"); XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "T376-DONE")).firstMatch.waitForExistence(timeout: 30), "the window left the workbench"); app.terminate()
     }
     /// المجلد المختار لا يصل في مهلته: رسالة بلا «أعد المحاولة»، فهو لا يفتح المجلد المختار، ثم اختيار جديد يفتحه.
@@ -63,7 +63,7 @@ final class FolderTests: XCTestCase {
         let app = XCUIApplication(); app.launchArguments = ["-stage", "late", "-late", "YES"]; app.launch()
         guard choose(app) else { return }
         let a = app.alerts["تأخر المجلد"]; XCTAssertTrue(a.waitForExistence(timeout: 60)); shot("late")
-        XCTAssertFalse(a.buttons["أعد المحاولة"].exists, "a retry button that opens another folder"); a.buttons["حسنًا"].tap()
+        XCTAssertFalse(a.buttons["أعد المحاولة"].exists, "a retry button that opens another folder"); press { a.buttons["حسنًا"].tap() }
         guard choose(app) else { return }
         XCTAssertTrue(app.buttons["Browse"].waitForNonExistence(timeout: 20)); sleep(8); app.terminate()
     }
