@@ -169,6 +169,7 @@ final class FileBridge: NSObject, WKScriptMessageHandlerWithReply, UIDocumentPic
         // نافذة تُفتح أو تُغلق الآن: النظام يرفض العرض فوقها ولا يخبرنا، فننتظر أن تستقر
         var moving = false, t = presenter; while let next = t?.presentedViewController { moving = moving || next.isBeingDismissed || next.isBeingPresented; t = next }
         if !moving, let top {
+            if top === a { folderAlert = a; return } // قبل النظام العرض متأخرا: هي نفسها
             if top === folderAlert { Log.line("folder alert already up"); return }
             if !(top is UIAlertController) {
                 top.present(a, animated: true) { Log.line(line) }
