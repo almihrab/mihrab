@@ -3129,12 +3129,64 @@ _WEB_HOST_HOOKS = (
 )
 
 
+def _once_each(texts, parts, patch, task):
+    for path, js in texts:
+        for what, pat in parts:
+            got = len(re.findall(pat, js))
+            assert got == 1, f"{what} في {os.path.basename(path)}: {got} لا 1 — سقطت {patch}، أو تغيّر شكلُ التصغير [{task}]"
+
+
 @check("خطّافاتُ المضيف في المتصفّح (065): الرابطُ يُعرض على المضيف، والحالةُ تُحفظ بأمر، في حزمتَي المتصفّح [T450]")
 def _web_host_hooks_shipped():
-    for path, js in _web_bundle_texts():
-        for what, pat in _WEB_HOST_HOOKS:
-            got = len(re.findall(pat, js))
-            assert got == 1, f"{what} في {os.path.basename(path)}: {got} لا 1 — سقطت 065، أو تغيّر شكلُ التصغير [T450]"
+    _once_each(_web_bundle_texts(), _WEB_HOST_HOOKS, "065", "T450")
+
+
+# ‏[T450] الرقعةُ 066 كما يُخرجها المصغِّر في حزمةٍ كاملةٍ بناها esbuild من المصدر: في النافذة، وفي عامل الإضافات. والعددُ لكلّ جزءٍ واحد.
+_WEB_RESOURCE_SCHEME = (
+    ("المخطَّطُ يُفحص قبل أن يدخل في سياسة الأمان", r'\.test\((?P<s>[\w$]+)\)\|\|(?P=s)===[\w$]+\.http\|\|(?P=s)===[\w$]+\.https\|\|(?P=s)===[\w$]+\.file\)throw new Error\(`Webview resources cannot be served from'),
+    ("سياسةُ الأمان بالمخطَّط", r"return`'self' \$\{[\w$]+\.scheme\}://\*\.\$\{[\w$]+\}`"),
+    ("وعنوانٌ حُوِّل من قبلُ لا يُحوَّل ثانية",
+     r'(?P<w>[\w$]+)\.isServedByHost&&(?P<r>[\w$]+)\.scheme===(?P=w)\.scheme&&(?P=r)\.authority\.endsWith\(`\.\$\{[\w$]+\}`\)'),
+)
+_WEB_RESOURCE_WINDOW = _WEB_RESOURCE_SCHEME + (
+    ("النافذةُ تأخذ المخطَّط", r'this\.configuration\.webviewResourceProvider&&[\w$]+\.setScheme\(this\.configuration\.webviewResourceProvider\.scheme\)'),
+    ("وترسله إلى عامل الإضافات", r'webviewResourceScheme:(?P<w>[\w$]+)\.isServedByHost\?(?P=w)\.scheme:void 0'),
+    ("والمضيفُ يأخذ معرّفَ الصفحة وجذورَها لحظةَ السؤال",
+     r'(?P<p>[\w$]+)=this\._environmentService\.options\?\.webviewResourceProvider[;,](?:if\()?(?P=p)(?:&&|\))[\w$]+\.add\((?P=p)\.registerWebview\([\w$]+,\(\)=>[\w$]+\.contentOptions\.localResourceRoots\?\?\[\]\)\)'),
+    ("والإطارُ بلا عاملِ خدمة", r'\(this\._options\.disableServiceWorker\|\|[\w$]+\.isServedByHost\)'),
+    ("وإضافةٌ على المخطَّط تُقرأ", r'(?P<w>[\w$]+)\.isServedByHost(?:&&|\)(?:\{)?)this\._register\(this\._fileService\.registerProvider\((?P=w)\.scheme,'),
+    ("ومعرّفُ مخرجات الدردشة عشوائيّ", r'renderOutputPart:async\([^()]*\)=>\{(?:let|const) (?P<h>[\w$]+)=[\w$]+\(\)[;,](?:return )?this\._mainThreadWebview\.addWebview\((?P=h),'),
+    ("وصفحةُ الدفتر تجلب من المضيف", r'connect-src https:\$\{[\w$]+\(\)\};'),
+    ("وصورُ جولة الترحيب وفيديوهاتُها في سياستها", r"default-src 'none'; \$\{[\w$]+\}\$\{(?P<h>[\w$]+)\(\)\}; media-src https:\$\{(?P=h)\(\)\};"),
+    ("وفيديو الجولة وحدَه", r"img-src https:\$\{(?P<h>[\w$]+)\(\)\}; media-src https:\$\{(?P=h)\(\)\};"),
+    ("والمنقّي يُبقي صورَ الجولة", r'allowedMediaProtocols:(?P<w>[\w$]+)\.isServedByHost\?\{override:\[[\w$]+\.http,[\w$]+\.https,(?P=w)\.scheme\]\}:void 0'),
+)
+_WEB_RESOURCE_WORKER = _WEB_RESOURCE_SCHEME + (
+    ("العاملُ يأخذ المخطَّطَ قبل أن تُنشأ صفحة",
+     r'(?P<d>[\w$]+)\.webviewResourceScheme&&[\w$]+\.setScheme\((?P=d)\.webviewResourceScheme\)[;,](?:(?:let|const) )?[\w$]+=[\w$]+\.set\([\w$]+\.ExtHostWebviews,'),
+    ("والمعرّفُ في عنوان ما يطلبه من المضيف", r'\.isServedByHost\|\|(?P<u>[\w$]+)===[\w$]+\?(?P=u):(?P=u)\.with\(\{authority:`\$\{this\.#[\w$]+\}\.\$\{(?P=u)\.authority\}`\}\)'),
+)
+
+
+def _web_worker_texts():
+    """‏[(المسار، النصّ)] لعامل الإضافات في خادم الويب وفي الشجرة الثابتة، ما بُني منهما؛ ولا شجرةَ = تخطٍّ."""
+    roots = [d for d in (_web_dir(), _static_dir()) if d]
+    if not roots:
+        raise _Skip("لا شجرةَ ويبٍ مبنيّة — غيابُها يقيسه [WEB-01] و[WEB-03]")
+    paths = [os.path.join(d, "out", "vs", "workbench", "api", "worker", "extensionHostWorkerMain.js") for d in roots]
+    for path in paths:
+        assert os.path.isfile(path), f"لا عاملَ إضافات: {path}"
+    return [(path, _readtext(path)) for path in paths]
+
+
+@check("مواردُ صفحات الإضافات من المضيف (066): في حزمتَي المتصفّح [T450]")
+def _web_resource_window_shipped():
+    _once_each(_web_bundle_texts(), _WEB_RESOURCE_WINDOW, "066", "T450")
+
+
+@check("مواردُ صفحات الإضافات من المضيف (066): في عامل الإضافات في شجرتَي المتصفّح [T450]")
+def _web_resource_worker_shipped():
+    _once_each(_web_worker_texts(), _WEB_RESOURCE_WORKER, "066", "T450")
 
 
 # ‏[T622] الرقعةُ 053: المقبسُ يُسلّم رسائلَ الخادم بايتات. وسطرُها يلي في المُنشئ سطرَ التشخيص، ونصُّه لا يغيّره المصغِّر.

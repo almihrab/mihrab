@@ -1450,8 +1450,10 @@ def _l2_phone_mode_selftest():
         _sh.rmtree(tmp, ignore_errors=True)
 
 
-def _judge_web_bundles(L2, probe, name, good, cases):
-    """يضع كلَّ حالةٍ في حزمة خادم الويب ثمّ في حزمة الشجرة الثابتة، والأخرى سليمة، ويقيس حكمَ `probe`. ‏`cases`: ‏[(الاسم، أيُقبل، النصّ)]."""
+def _judge_web_bundles(L2, probe, name, good, cases, rel=None):
+    """يضع كلَّ حالةٍ في حزمة خادم الويب ثمّ في حزمة الشجرة الثابتة، والأخرى سليمة، ويقيس حكمَ `probe`. ‏`cases`: ‏[(الاسم، أيُقبل، النصّ)].
+
+    و`rel` ملفٌّ آخر في الشجرتين مكانَ حزمة المحرّر (عاملُ الإضافات)."""
     import shutil
     import tempfile
     tmp = tempfile.mkdtemp()
@@ -1459,6 +1461,8 @@ def _judge_web_bundles(L2, probe, name, good, cases):
         web, static = os.path.join(tmp, "web"), os.path.join(tmp, "static")
         bundles = {"خادم الويب": os.path.join(web, "out", "vs", "code", "browser", "workbench", "workbench.js"),
                    "الشجرة الثابتة": os.path.join(static, "out", "vs", "workbench", "workbench.web.main.internal.js")}
+        if rel:
+            bundles = {"خادم الويب": os.path.join(web, *rel), "الشجرة الثابتة": os.path.join(static, *rel)}
 
         def put(path, text):
             os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -1756,3 +1760,44 @@ def _l2_web_host_hooks_selftest():
              ("المضيفُ يُسأل بعنوانٍ آخر", False, good.replace("openExternal(e))", "openExternal(t))")),
              ("بلا أمرِ الحفظ", False, head + ask + tail + usb), ("حفظٌ ينتظر دورَه", False, good.replace("de.SHUTDOWN", "")), ("حفظٌ بلا سببه", False, good.replace("de.SHUTDOWN", "0"))]
     _judge_web_bundles(L2, L2._web_host_hooks_shipped, "خطّافات المضيف", good, cases)
+
+
+@check("مِجَسّا L2 لموارد صفحات الإضافات من المضيف يعضّان على حزمٍ وهميّة (مرقَّعة · منبعيّة · كلُّ جزءٍ ساقطٌ وحدَه) [T450]",
+       subject="tests/bundle/check_injected.py")
+def _l2_web_resource_host_selftest():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        "_mihrab_check_injected_t450r", os.path.join(ROOT, "tests", "bundle", "check_injected.py"))
+    L2 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(L2)
+    # من حزمةٍ كاملةٍ بناها esbuild من المصدر: ‏(بالرقعة، ما يُرفض).
+    scheme = [
+        ("if(!/^[a-z][a-z0-9+.-]*$/.test(n)||n===Z.http||n===Z.https||n===Z.file)throw new Error(`Webview resources cannot be served from the scheme '${n}'.`);", ""),
+        ("function ADe(){return`'self' ${NP.scheme}://*.${lbo}`}", "const ADe=`'self' https://*.${lbo}`;"),
+        ("s.scheme===Z.https||NP.isServedByHost&&s.scheme===NP.scheme&&s.authority.endsWith(`.${Cmi}`)?s:", "s.scheme===Z.https?s:"),
+    ]
+    window = scheme + [
+        ("async open(){this.configuration.webviewResourceProvider&&NP.setScheme(this.configuration.webviewResourceProvider.scheme);let[e]=", "async open(){let[e]="),
+        ("uiKind:Vt?2:1,webviewResourceScheme:NP.isServedByHost?NP.scheme:void 0}", "uiKind:Vt?2:1}"),
+        ("let o=new O,r=this._environmentService.options?.webviewResourceProvider;r&&o.add(r.registerWebview(e,()=>t.contentOptions.localResourceRoots??[])),", "let o=new O,"),
+        ('(this._options.disableServiceWorker||NP.isServedByHost)&&(r.disableServiceWorker="true"),', 'this._options.disableServiceWorker&&(r.disableServiceWorker="true"),'),
+        ("NP.isServedByHost&&this._register(this._fileService.registerProvider(NP.scheme,e))}", "}"),
+        ("{renderOutputPart:async(a,l,d,u,p)=>{let h=Xe();return this._mainThreadWebview.addWebview(h,d,", "{renderOutputPart:async(a,l,d,u,p)=>{let h=`chat-output-${++this._webviewHandlePool}`;return this._mainThreadWebview.addWebview(h,d,"),
+        ("connect-src https:${PDe()};", "connect-src https:;"),
+        ("default-src 'none'; ${l}${PDe()}; media-src https:${PDe()}; script-src", "default-src 'none'; ${l}; media-src https:; script-src"),
+        ("default-src 'none'; img-src https:${PDe()}; media-src https:${PDe()}; script-src", "default-src 'none'; img-src https:; media-src https:; script-src"),
+        ("allowedMediaProtocols:NP.isServedByHost?{override:[Z.http,Z.https,NP.scheme]}:void 0,", ""),
+    ]
+    worker = scheme + [
+        ("t.webviewResourceScheme&&ol.setScheme(t.webviewResourceScheme);let Ms=d.set(pe.ExtHostWebviews,", "let Ms=d.set(pe.ExtHostWebviews,"),
+        ("return!ol.isServedByHost||n===t?n:n.with({authority:`${this.#e}.${n.authority}`})}", "return n}"),
+    ]
+    rel = ("out", "vs", "workbench", "api", "worker", "extensionHostWorkerMain.js")
+    for name, probe, parts, where in (("موارد الصفحات في النافذة", L2._web_resource_window_shipped, window, None),
+                                      ("موارد الصفحات في عامل الإضافات", L2._web_resource_worker_shipped, worker, rel)):
+        good = "".join(ok for ok, _bad in parts)
+        cases = [("مرقَّعة", True, good), ("منبعيّة", False, "".join(bad for _ok, bad in parts)), ("مكرَّرة", False, good + parts[-1][0])]
+        cases += [(f"الجزءُ {i + 1}", False, good.replace(ok, bad)) for i, (ok, bad) in enumerate(parts)]
+        if where is None:
+            cases.append(("الجذورُ تُؤخذ مرّةً لا لحظةَ السؤال", False, good.replace("()=>t.contentOptions.localResourceRoots??[]", "t.contentOptions.localResourceRoots??[]")))
+        _judge_web_bundles(L2, probe, name, good, cases, where)

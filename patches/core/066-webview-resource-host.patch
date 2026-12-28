@@ -1,0 +1,556 @@
+diff --git a/src/vs/base/common/network.ts b/src/vs/base/common/network.ts
+index 5163aaa..a2d49cb 100644
+--- a/src/vs/base/common/network.ts
++++ b/src/vs/base/common/network.ts
+@@ -264,6 +264,33 @@ class RemoteAuthoritiesImpl {
+ 
+ export const RemoteAuthorities = new RemoteAuthoritiesImpl();
+ 
++class WebviewResourcesImpl {
++	private _scheme: string = Schemas.https;
++
++	/**
++	 * The scheme from which webview resources are loaded. Anything but `https` means
++	 * that the host serves them itself, and that there is no service worker for them.
++	 */
++	get scheme(): string {
++		return this._scheme;
++	}
++
++	/** Has to be set before the first webview is created, in the window and in the web extension host. */
++	setScheme(scheme: string): void {
++		// The scheme becomes part of content security policies
++		if (!/^[a-z][a-z0-9+.-]*$/.test(scheme) || scheme === Schemas.http || scheme === Schemas.https || scheme === Schemas.file) {
++			throw new Error(`Webview resources cannot be served from the scheme '${scheme}'.`);
++		}
++		this._scheme = scheme;
++	}
++
++	get isServedByHost(): boolean {
++		return this._scheme !== Schemas.https;
++	}
++}
++
++export const WebviewResources = new WebviewResourcesImpl();
++
+ export function getServerProductSegment(product: { quality?: string; commit?: string }) {
+ 	return `${product.quality ?? 'oss'}-${product.commit ?? 'dev'}`;
+ }
+diff --git a/src/vs/platform/extensionResourceLoader/browser/extensionResourceLoaderService.ts b/src/vs/platform/extensionResourceLoader/browser/extensionResourceLoaderService.ts
+index 921674e..0da7754 100644
+--- a/src/vs/platform/extensionResourceLoader/browser/extensionResourceLoaderService.ts
++++ b/src/vs/platform/extensionResourceLoader/browser/extensionResourceLoaderService.ts
+@@ -6,7 +6,7 @@
+ import { URI } from '../../../base/common/uri.js';
+ import { InstantiationType, registerSingleton } from '../../instantiation/common/extensions.js';
+ import { IFileService } from '../../files/common/files.js';
+-import { FileAccess, Schemas } from '../../../base/common/network.js';
++import { FileAccess, Schemas, WebviewResources } from '../../../base/common/network.js';
+ import { IProductService } from '../../product/common/productService.js';
+ import { IStorageService } from '../../storage/common/storage.js';
+ import { IEnvironmentService } from '../../environment/common/environment.js';
+@@ -34,7 +34,7 @@ class ExtensionResourceLoaderService extends AbstractExtensionResourceLoaderServ
+ 	async readExtensionResource(uri: URI): Promise<string> {
+ 		uri = FileAccess.uriToBrowserUri(uri);
+ 
+-		if (uri.scheme !== Schemas.http && uri.scheme !== Schemas.https && uri.scheme !== Schemas.data) {
++		if (uri.scheme !== Schemas.http && uri.scheme !== Schemas.https && uri.scheme !== Schemas.data && uri.scheme !== WebviewResources.scheme) {
+ 			const result = await this._fileService.readFile(uri);
+ 			return result.value.toString();
+ 		}
+diff --git a/src/vs/workbench/api/browser/mainThreadChatOutputRenderer.ts b/src/vs/workbench/api/browser/mainThreadChatOutputRenderer.ts
+index 0f7f57a..4869571 100644
+--- a/src/vs/workbench/api/browser/mainThreadChatOutputRenderer.ts
++++ b/src/vs/workbench/api/browser/mainThreadChatOutputRenderer.ts
+@@ -6,6 +6,7 @@
+ import { VSBuffer } from '../../../base/common/buffer.js';
+ import { Disposable, IDisposable } from '../../../base/common/lifecycle.js';
+ import { URI, UriComponents } from '../../../base/common/uri.js';
++import { generateUuid } from '../../../base/common/uuid.js';
+ import { ExtensionIdentifier } from '../../../platform/extensions/common/extensions.js';
+ import { ILogService } from '../../../platform/log/common/log.js';
+ import { IChatOutputRendererService } from '../../contrib/chat/browser/chatOutputItemRenderer.js';
+@@ -17,8 +18,6 @@ export class MainThreadChatOutputRenderer extends Disposable implements MainThre
+ 
+ 	private readonly _proxy: ExtHostChatOutputRendererShape;
+ 
+-	private _webviewHandlePool = 0;
+-
+ 	private readonly registeredRenderers = new Map</* viewType */ string, IDisposable>();
+ 
+ 	constructor(
+@@ -47,7 +46,7 @@ export class MainThreadChatOutputRenderer extends Disposable implements MainThre
+ 
+ 		const disposable = this._rendererService.registerRenderer(viewType, {
+ 			renderOutputPart: async (mime, data, webview, context, token) => {
+-				const webviewHandle = `chat-output-${++this._webviewHandlePool}`;
++				const webviewHandle = generateUuid();
+ 
+ 				this._mainThreadWebview.addWebview(webviewHandle, webview, {
+ 					serializeBuffersForPostMessage: true,
+diff --git a/src/vs/workbench/api/browser/mainThreadWebviews.ts b/src/vs/workbench/api/browser/mainThreadWebviews.ts
+index 0d59971..4adb88e 100644
+--- a/src/vs/workbench/api/browser/mainThreadWebviews.ts
++++ b/src/vs/workbench/api/browser/mainThreadWebviews.ts
+@@ -14,6 +14,7 @@ import { ExtensionIdentifier } from '../../../platform/extensions/common/extensi
+ import { IOpenerService } from '../../../platform/opener/common/opener.js';
+ import { IProductService } from '../../../platform/product/common/productService.js';
+ import { IWebview, WebviewContentOptions, WebviewExtensionDescription } from '../../contrib/webview/browser/webview.js';
++import { IBrowserWorkbenchEnvironmentService } from '../../services/environment/browser/environmentService.js';
+ import { IExtHostContext } from '../../services/extensions/common/extHostCustomers.js';
+ import { SerializableObjectWithBuffers } from '../../services/extensions/common/proxyIdentifier.js';
+ import * as extHostProtocol from '../common/extHost.protocol.js';
+@@ -37,6 +38,7 @@ export class MainThreadWebviews extends Disposable implements extHostProtocol.Ma
+ 		context: IExtHostContext,
+ 		@IOpenerService private readonly _openerService: IOpenerService,
+ 		@IProductService private readonly _productService: IProductService,
++		@IBrowserWorkbenchEnvironmentService private readonly _environmentService: IBrowserWorkbenchEnvironmentService,
+ 	) {
+ 		super();
+ 
+@@ -75,6 +77,12 @@ export class MainThreadWebviews extends Disposable implements extHostProtocol.Ma
+ 	private hookupWebviewEventDelegate(handle: extHostProtocol.WebviewHandle, webview: IWebview, options: { serializeBuffersForPostMessage: boolean }) {
+ 		const disposables = new DisposableStore();
+ 
++		// Not set on desktop
++		const resourceProvider = this._environmentService.options?.webviewResourceProvider;
++		if (resourceProvider) {
++			disposables.add(resourceProvider.registerWebview(handle, () => webview.contentOptions.localResourceRoots ?? []));
++		}
++
+ 		disposables.add(webview.onDidClickLink((uri) => this.onDidClickLink(handle, uri)));
+ 
+ 		disposables.add(webview.onMessage((message) => {
+diff --git a/src/vs/workbench/api/common/extHost.api.impl.ts b/src/vs/workbench/api/common/extHost.api.impl.ts
+index bb15b89..9f305c1 100644
+--- a/src/vs/workbench/api/common/extHost.api.impl.ts
++++ b/src/vs/workbench/api/common/extHost.api.impl.ts
+@@ -9,7 +9,7 @@ import { AsyncIterableObject, raceCancellationError } from '../../../base/common
+ import * as errors from '../../../base/common/errors.js';
+ import { Emitter, Event } from '../../../base/common/event.js';
+ import { combinedDisposable } from '../../../base/common/lifecycle.js';
+-import { Schemas, matchesScheme } from '../../../base/common/network.js';
++import { Schemas, WebviewResources, matchesScheme } from '../../../base/common/network.js';
+ import Severity from '../../../base/common/severity.js';
+ import { URI } from '../../../base/common/uri.js';
+ import { TextEditorCursorStyle } from '../../../editor/common/config/editorOptions.js';
+@@ -244,6 +244,9 @@ export function createApiFactoryAndRegisterActors(accessor: ServicesAccessor): I
+ 	const extHostLabelService = rpcProtocol.set(ExtHostContext.ExtHostLabelService, new ExtHostLabelService(rpcProtocol));
+ 	const extHostTheming = rpcProtocol.set(ExtHostContext.ExtHostTheming, new ExtHostTheming(rpcProtocol));
+ 	const extHostTimeline = rpcProtocol.set(ExtHostContext.ExtHostTimeline, new ExtHostTimeline(rpcProtocol, extHostCommands));
++	if (initData.webviewResourceScheme) {
++		WebviewResources.setScheme(initData.webviewResourceScheme);
++	}
+ 	const extHostWebviews = rpcProtocol.set(ExtHostContext.ExtHostWebviews, new ExtHostWebviews(rpcProtocol, initData.remote, extHostWorkspace, extHostLogService, extHostApiDeprecation));
+ 	const extHostWebviewPanels = rpcProtocol.set(ExtHostContext.ExtHostWebviewPanels, new ExtHostWebviewPanels(rpcProtocol, extHostWebviews, extHostWorkspace));
+ 	const extHostCustomEditors = rpcProtocol.set(ExtHostContext.ExtHostCustomEditors, new ExtHostCustomEditors(rpcProtocol, extHostDocuments, extensionStoragePaths, extHostWebviews, extHostWebviewPanels));
+diff --git a/src/vs/workbench/api/common/extHostCodeInsets.ts b/src/vs/workbench/api/common/extHostCodeInsets.ts
+index 707c962..05753d5 100644
+--- a/src/vs/workbench/api/common/extHostCodeInsets.ts
++++ b/src/vs/workbench/api/common/extHostCodeInsets.ts
+@@ -8,7 +8,7 @@ import { DisposableStore } from '../../../base/common/lifecycle.js';
+ import { IExtensionDescription } from '../../../platform/extensions/common/extensions.js';
+ import { ExtHostTextEditor } from './extHostTextEditor.js';
+ import { ExtHostEditors } from './extHostTextEditors.js';
+-import { asWebviewUri, webviewGenericCspSource, WebviewRemoteInfo } from '../../contrib/webview/common/webview.js';
++import { asWebviewUri, getWebviewGenericCspSource, WebviewRemoteInfo } from '../../contrib/webview/common/webview.js';
+ import type * as vscode from 'vscode';
+ import { ExtHostEditorInsetsShape, MainThreadEditorInsetsShape } from './extHost.protocol.js';
+ 
+@@ -68,7 +68,7 @@ export class ExtHostEditorInsets implements ExtHostEditorInsetsShape {
+ 			}
+ 
+ 			get cspSource(): string {
+-				return webviewGenericCspSource;
++				return getWebviewGenericCspSource();
+ 			}
+ 
+ 			set options(value: vscode.WebviewOptions) {
+diff --git a/src/vs/workbench/api/common/extHostWebview.ts b/src/vs/workbench/api/common/extHostWebview.ts
+index 574088e..f110f26 100644
+--- a/src/vs/workbench/api/common/extHostWebview.ts
++++ b/src/vs/workbench/api/common/extHostWebview.ts
+@@ -6,7 +6,7 @@
+ import { VSBuffer } from '../../../base/common/buffer.js';
+ import { Emitter, Event } from '../../../base/common/event.js';
+ import { Disposable } from '../../../base/common/lifecycle.js';
+-import { Schemas } from '../../../base/common/network.js';
++import { Schemas, WebviewResources } from '../../../base/common/network.js';
+ import * as objects from '../../../base/common/objects.js';
+ import { URI } from '../../../base/common/uri.js';
+ import { normalizeVersion, parseVersion } from '../../../platform/extensions/common/extensionValidator.js';
+@@ -15,7 +15,7 @@ import { ILogService } from '../../../platform/log/common/log.js';
+ import { IExtHostApiDeprecationService } from './extHostApiDeprecationService.js';
+ import { deserializeWebviewMessage, serializeWebviewMessage } from './extHostWebviewMessaging.js';
+ import { IExtHostWorkspace } from './extHostWorkspace.js';
+-import { WebviewRemoteInfo, asWebviewUri, webviewGenericCspSource } from '../../contrib/webview/common/webview.js';
++import { WebviewRemoteInfo, asWebviewUri, getWebviewGenericCspSource } from '../../contrib/webview/common/webview.js';
+ import { SerializableObjectWithBuffers } from '../../services/extensions/common/proxyIdentifier.js';
+ import type * as vscode from 'vscode';
+ import * as extHostProtocol from './extHost.protocol.js';
+@@ -75,7 +75,17 @@ export class ExtHostWebview implements vscode.Webview {
+ 
+ 	public asWebviewUri(resource: vscode.Uri): vscode.Uri {
+ 		this.#hasCalledAsWebviewUri = true;
+-		return asWebviewUri(resource, this.#remoteInfo);
++		return this.toWebviewUri(resource, this.#remoteInfo);
++	}
++
++	private toWebviewUri(resource: URI, remoteInfo: WebviewRemoteInfo): URI {
++		const webviewUri = asWebviewUri(resource, remoteInfo);
++		if (!WebviewResources.isServedByHost || webviewUri === resource) {
++			return webviewUri;
++		}
++
++		// The host has to know which webview asks, so that it can check the resource roots
++		return webviewUri.with({ authority: `${this.#handle}.${webviewUri.authority}` });
+ 	}
+ 
+ 	public get cspSource(): string {
+@@ -88,9 +98,9 @@ export class ExtHostWebview implements vscode.Webview {
+ 				// Always treat the location as a directory so that we allow all content under it
+ 				extensionCspRule += '/';
+ 			}
+-			return extensionCspRule + ' ' + webviewGenericCspSource;
++			return extensionCspRule + ' ' + getWebviewGenericCspSource();
+ 		}
+-		return webviewGenericCspSource;
++		return getWebviewGenericCspSource();
+ 	}
+ 
+ 	public get html(): string {
+@@ -153,7 +163,7 @@ export class ExtHostWebview implements vscode.Webview {
+ 					scheme: scheme || 'file',
+ 					path: decodeURIComponent(path),
+ 				});
+-				const webviewUri = asWebviewUri(uri, { isRemote, authority: remoteAuthority }).toString();
++				const webviewUri = this.toWebviewUri(uri, { isRemote, authority: remoteAuthority }).toString();
+ 				return `${startQuote}${webviewUri}${endQuote}`;
+ 			})
+ 			.replace(/(["'])(?:vscode-webview-resource):(\/\/[^\s\/'"]+\/([^\s\/'"]+?)(?=\/))?([^\s'"]+?)(["'])/gi, (_match, startQuote, _1, scheme, path, endQuote) => {
+@@ -161,7 +171,7 @@ export class ExtHostWebview implements vscode.Webview {
+ 					scheme: scheme || 'file',
+ 					path: decodeURIComponent(path),
+ 				});
+-				const webviewUri = asWebviewUri(uri, { isRemote, authority: remoteAuthority }).toString();
++				const webviewUri = this.toWebviewUri(uri, { isRemote, authority: remoteAuthority }).toString();
+ 				return `${startQuote}${webviewUri}${endQuote}`;
+ 			});
+ 	}
+diff --git a/src/vs/workbench/browser/web.api.ts b/src/vs/workbench/browser/web.api.ts
+index 5d52998..bef18dd 100644
+--- a/src/vs/workbench/browser/web.api.ts
++++ b/src/vs/workbench/browser/web.api.ts
+@@ -4,6 +4,7 @@
+  *--------------------------------------------------------------------------------------------*/
+ 
+ import type { PerformanceMark } from '../../base/common/performance.js';
++import type { IDisposable } from '../../base/common/lifecycle.js';
+ import type { UriComponents, URI } from '../../base/common/uri.js';
+ import type { IWebSocketFactory } from '../../platform/remote/browser/browserSocketFactory.js';
+ import type { IURLCallbackProvider } from '../services/url/browser/urlService.js';
+@@ -174,6 +175,13 @@ export interface IWorkbenchConstructionOptions {
+ 	 */
+ 	readonly webviewEndpoint?: string;
+ 
++	/**
++	 * Support for hosts that serve the resources of webviews themselves, for example
++	 * because they embed the workbench in an application where neither `https` URLs
++	 * nor service workers can be intercepted.
++	 */
++	readonly webviewResourceProvider?: IWebviewResourceProvider;
++
+ 	/**
+ 	 * A factory for web sockets.
+ 	 */
+@@ -460,6 +468,36 @@ export interface IExternalUriResolver {
+ 	(uri: URI): Promise<URI>;
+ }
+ 
++export interface IWebviewResourceProvider {
++
++	/**
++	 * The scheme that the host serves. Extensions can be located there as well, and are
++	 * then read with `fetch`. Webview resources are requested from it as
++	 * `<scheme>://[<webview id>.]<resource scheme>+<resource authority>.vscode-resource.vscode-cdn.net/<path>`.
++	 *
++	 * `http`, `https` and `file` are rejected.
++	 *
++	 * The authority can be percent-encoded (`%2B` for `+`) and has to be decoded before it is compared.
++	 *
++	 * The host takes over the checks of the service worker: a resource may only be served when
++	 * its normalized path is inside a resource root of the webview that is named in the URL.
++	 * URLs without an id come from the workbench itself, for example from notebooks. Only files
++	 * of the application may be served for them.
++	 *
++	 * Webviews have another origin than their resources, so responses need a content type and
++	 * `Access-Control-Allow-Origin`, as for scripts of type `module`, fonts and `fetch`.
++	 */
++	readonly scheme: string;
++
++	/**
++	 * Called when an extension webview is created. The returned disposable is disposed with it.
++	 *
++	 * @param webviewId An unguessable id that is part of the resource URLs of this webview.
++	 * @param getResourceRoots The current resource roots. Has to be asked for each request because they can change.
++	 */
++	registerWebview(webviewId: string, getResourceRoots: () => readonly URI[]): IDisposable;
++}
++
+ export interface IExternalURLOpener {
+ 
+ 	/**
+diff --git a/src/vs/workbench/browser/web.main.ts b/src/vs/workbench/browser/web.main.ts
+index a2f0958..11aba4e 100644
+--- a/src/vs/workbench/browser/web.main.ts
++++ b/src/vs/workbench/browser/web.main.ts
+@@ -21,7 +21,7 @@ import { IRemoteAuthorityResolverService, RemoteConnectionType } from '../../pla
+ import { IRemoteAgentService } from '../services/remote/common/remoteAgentService.js';
+ import { IFileService } from '../../platform/files/common/files.js';
+ import { FileService } from '../../platform/files/common/fileService.js';
+-import { Schemas, connectionTokenCookieName } from '../../base/common/network.js';
++import { Schemas, WebviewResources, connectionTokenCookieName } from '../../base/common/network.js';
+ import { IAnyWorkspaceIdentifier, IWorkspaceContextService, UNKNOWN_EMPTY_WINDOW_WORKSPACE, isTemporaryWorkspace, isWorkspaceIdentifier } from '../../platform/workspace/common/workspace.js';
+ import { IWorkbenchConfigurationService } from '../services/configuration/common/configuration.js';
+ import { onUnexpectedError, ErrorNoTelemetry } from '../../base/common/errors.js';
+@@ -128,6 +128,11 @@ export class BrowserMain extends Disposable {
+ 
+ 	async open(): Promise<IWorkbench> {
+ 
++		// Webview resources served by the host
++		if (this.configuration.webviewResourceProvider) {
++			WebviewResources.setScheme(this.configuration.webviewResourceProvider.scheme);
++		}
++
+ 		// Init services and wait for DOM to be ready in parallel
+ 		const [services] = await Promise.all([this.initServices(), domContentLoaded(getWindow(this.domElement))]);
+ 
+diff --git a/src/vs/workbench/contrib/notebook/browser/view/renderers/backLayerWebView.ts b/src/vs/workbench/contrib/notebook/browser/view/renderers/backLayerWebView.ts
+index fee8fdc..5bc77fd 100644
+--- a/src/vs/workbench/contrib/notebook/browser/view/renderers/backLayerWebView.ts
++++ b/src/vs/workbench/contrib/notebook/browser/view/renderers/backLayerWebView.ts
+@@ -52,7 +52,7 @@ import { IScopedRendererMessaging } from '../../../common/notebookRendererMessag
+ import { INotebookService } from '../../../common/notebookService.js';
+ import { IWebviewElement, IWebviewService, WebviewContentPurpose, WebviewOriginStore } from '../../../../webview/browser/webview.js';
+ import { WebviewWindowDragMonitor } from '../../../../webview/browser/webviewWindowDragMonitor.js';
+-import { asWebviewUri, webviewGenericCspSource } from '../../../../webview/common/webview.js';
++import { asWebviewUri, getWebviewGenericCspSource, getWebviewHostCspSource } from '../../../../webview/common/webview.js';
+ import { IEditorGroup, IEditorGroupsService } from '../../../../../services/editor/common/editorGroupsService.js';
+ import { IEditorService } from '../../../../../services/editor/common/editorService.js';
+ import { IWorkbenchEnvironmentService } from '../../../../../services/environment/common/environmentService.js';
+@@ -322,11 +322,11 @@ export class BackLayerWebView<T extends ICommonCellInfo> extends Themable {
+ 				${enableCsp ?
+ 				`<meta http-equiv="Content-Security-Policy" content="
+ 					default-src 'none';
+-					script-src ${webviewGenericCspSource} 'unsafe-inline' 'unsafe-eval';
+-					style-src ${webviewGenericCspSource} 'unsafe-inline';
+-					img-src ${webviewGenericCspSource} https: http: data:;
+-					font-src ${webviewGenericCspSource} https:;
+-					connect-src https:;
++					script-src ${getWebviewGenericCspSource()} 'unsafe-inline' 'unsafe-eval';
++					style-src ${getWebviewGenericCspSource()} 'unsafe-inline';
++					img-src ${getWebviewGenericCspSource()} https: http: data:;
++					font-src ${getWebviewGenericCspSource()} https:;
++					connect-src https:${getWebviewHostCspSource()};
+ 					child-src https: data:;
+ 				">` : ''}
+ 				<style nonce="${this.nonce}">
+diff --git a/src/vs/workbench/contrib/webview/browser/webviewElement.ts b/src/vs/workbench/contrib/webview/browser/webviewElement.ts
+index 39d7d17..72b86f6 100644
+--- a/src/vs/workbench/contrib/webview/browser/webviewElement.ts
++++ b/src/vs/workbench/contrib/webview/browser/webviewElement.ts
+@@ -13,7 +13,7 @@ import { CancellationTokenSource } from '../../../../base/common/cancellation.js
+ import { Emitter, Event } from '../../../../base/common/event.js';
+ import { Lazy } from '../../../../base/common/lazy.js';
+ import { Disposable, DisposableStore, IDisposable, MutableDisposable, toDisposable } from '../../../../base/common/lifecycle.js';
+-import { COI, Schemas } from '../../../../base/common/network.js';
++import { COI, Schemas, WebviewResources } from '../../../../base/common/network.js';
+ import { observableValue } from '../../../../base/common/observable.js';
+ import { isEqualAuthority } from '../../../../base/common/resources.js';
+ import { listenStream } from '../../../../base/common/stream.js';
+@@ -34,7 +34,7 @@ import { ITunnelService } from '../../../../platform/tunnel/common/tunnel.js';
+ import { WebviewPortMappingManager } from '../../../../platform/webview/common/webviewPortMapping.js';
+ import { IWorkbenchEnvironmentService } from '../../../services/environment/common/environmentService.js';
+ import { IRemoteAgentService } from '../../../services/remote/common/remoteAgentService.js';
+-import { decodeAuthority, webviewGenericCspSource, webviewRootResourceAuthority } from '../common/webview.js';
++import { decodeAuthority, getWebviewGenericCspSource, webviewRootResourceAuthority } from '../common/webview.js';
+ import { loadLocalResource, WebviewResourceResponse } from './resourceLoading.js';
+ import { WebviewThemeDataProvider } from './themeing.js';
+ import { areWebviewContentOptionsEqual, IWebviewElement, WebviewContentOptions, WebviewExtensionDescription, WebviewInitInfo, WebviewMessageReceivedEvent, WebviewOptions } from './webview.js';
+@@ -456,7 +456,7 @@ export class WebviewElement extends Disposable implements IWebviewElement, Webvi
+ 			mountId: this._mountId ?? '',
+ 		};
+ 
+-		if (this._options.disableServiceWorker) {
++		if (this._options.disableServiceWorker || WebviewResources.isServedByHost) {
+ 			params.disableServiceWorker = 'true';
+ 		}
+ 
+@@ -714,7 +714,7 @@ export class WebviewElement extends Disposable implements IWebviewElement, Webvi
+ 				allowForms: this._content.options.allowForms ?? allowScripts, // For back compat, we allow forms by default when scripts are enabled
+ 			},
+ 			state: this._content.state,
+-			cspSource: webviewGenericCspSource,
++			cspSource: getWebviewGenericCspSource(),
+ 			confirmBeforeClose: this._confirmBeforeClose,
+ 		});
+ 	}
+diff --git a/src/vs/workbench/contrib/webview/common/webview.ts b/src/vs/workbench/contrib/webview/common/webview.ts
+index 95c6504..1693aa4 100644
+--- a/src/vs/workbench/contrib/webview/common/webview.ts
++++ b/src/vs/workbench/contrib/webview/common/webview.ts
+@@ -4,7 +4,7 @@
+  *--------------------------------------------------------------------------------------------*/
+ 
+ import { CharCode } from '../../../../base/common/charCode.js';
+-import { Schemas } from '../../../../base/common/network.js';
++import { Schemas, WebviewResources } from '../../../../base/common/network.js';
+ import { URI } from '../../../../base/common/uri.js';
+ 
+ export interface WebviewRemoteInfo {
+@@ -16,13 +16,22 @@ export interface WebviewRemoteInfo {
+  * Root from which resources in webviews are loaded.
+  *
+  * This is hardcoded because we never expect to actually hit it. Instead these requests
+- * should always go to a service worker.
++ * should always go to a service worker, or to the host if it serves webview resources itself.
+  */
+ export const webviewResourceBaseHost = 'vscode-cdn.net';
+ 
+ export const webviewRootResourceAuthority = `vscode-resource.${webviewResourceBaseHost}`;
+ 
+-export const webviewGenericCspSource = `'self' https://*.${webviewResourceBaseHost}`;
++export function getWebviewGenericCspSource(): string {
++	return `'self' ${WebviewResources.scheme}://*.${webviewResourceBaseHost}`;
++}
++
++/**
++ * What a policy that allows all of `https:` has to add for webview resources that are served by the host.
++ */
++export function getWebviewHostCspSource(): string {
++	return WebviewResources.isServedByHost ? ` ${WebviewResources.scheme}://*.${webviewResourceBaseHost}` : '';
++}
+ 
+ /**
+  * Construct a uri that can load resources inside a webview
+@@ -42,6 +51,10 @@ export function asWebviewUri(resource: URI, remoteInfo?: WebviewRemoteInfo): URI
+ 		return resource;
+ 	}
+ 
++	if (WebviewResources.isServedByHost && resource.scheme === WebviewResources.scheme && resource.authority.endsWith(`.${webviewRootResourceAuthority}`)) {
++		return resource; // has already been converted
++	}
++
+ 	if (remoteInfo && remoteInfo.authority && remoteInfo.isRemote && resource.scheme === Schemas.file) {
+ 		resource = URI.from({
+ 			scheme: Schemas.vscodeRemote,
+@@ -51,7 +64,7 @@ export function asWebviewUri(resource: URI, remoteInfo?: WebviewRemoteInfo): URI
+ 	}
+ 
+ 	return URI.from({
+-		scheme: Schemas.https,
++		scheme: WebviewResources.scheme,
+ 		authority: `${resource.scheme}+${encodeAuthority(resource.authority)}.${webviewRootResourceAuthority}`,
+ 		path: resource.path,
+ 		fragment: resource.fragment,
+diff --git a/src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStartedDetailsRenderer.ts b/src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStartedDetailsRenderer.ts
+index f550eb6..5b1c3a7 100644
+--- a/src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStartedDetailsRenderer.ts
++++ b/src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStartedDetailsRenderer.ts
+@@ -8,10 +8,11 @@ import { generateTokensCSSForColorMap } from '../../../../editor/common/language
+ import { TokenizationRegistry } from '../../../../editor/common/languages.js';
+ import { DEFAULT_MARKDOWN_STYLES, renderMarkdownDocument } from '../../markdown/browser/markdownDocumentRenderer.js';
+ import { URI } from '../../../../base/common/uri.js';
++import { Schemas, WebviewResources } from '../../../../base/common/network.js';
+ import { language } from '../../../../base/common/platform.js';
+ import { joinPath } from '../../../../base/common/resources.js';
+ import { assertReturnsDefined } from '../../../../base/common/types.js';
+-import { asWebviewUri } from '../../webview/common/webview.js';
++import { asWebviewUri, getWebviewHostCspSource } from '../../webview/common/webview.js';
+ import { ResourceMap } from '../../../../base/common/map.js';
+ import { IFileService } from '../../../../platform/files/common/files.js';
+ import { INotificationService } from '../../../../platform/notification/common/notification.js';
+@@ -45,7 +46,7 @@ export class GettingStartedDetailsRenderer {
+ 		<html>
+ 			<head>
+ 				<meta http-equiv="Content-type" content="text/html;charset=UTF-8">
+-				<meta http-equiv="Content-Security-Policy" content="default-src 'none'; ${imgSrcCsp}; media-src https:; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}';">
++				<meta http-equiv="Content-Security-Policy" content="default-src 'none'; ${imgSrcCsp}${getWebviewHostCspSource()}; media-src https:${getWebviewHostCspSource()}; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}';">
+ 				<style nonce="${nonce}">
+ 					${DEFAULT_MARKDOWN_STYLES}
+ 					${css}
+@@ -208,7 +209,7 @@ export class GettingStartedDetailsRenderer {
+ 		<html>
+ 			<head>
+ 				<meta http-equiv="Content-type" content="text/html;charset=UTF-8">
+-				<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src https:; media-src https:; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}';">
++				<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src https:${getWebviewHostCspSource()}; media-src https:${getWebviewHostCspSource()}; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}';">
+ 				<style nonce="${nonce}">
+ 					video {
+ 						max-width: 100%;
+@@ -241,6 +242,7 @@ export class GettingStartedDetailsRenderer {
+ 					allowedLinkProtocols: {
+ 						override: '*'
+ 					},
++					allowedMediaProtocols: WebviewResources.isServedByHost ? { override: [Schemas.http, Schemas.https, WebviewResources.scheme] } : undefined,
+ 					allowedTags: {
+ 						augment: [
+ 							'select',
+diff --git a/src/vs/workbench/services/extensions/browser/extensionService.ts b/src/vs/workbench/services/extensions/browser/extensionService.ts
+index b4f6cf1..22e8789 100644
+--- a/src/vs/workbench/services/extensions/browser/extensionService.ts
++++ b/src/vs/workbench/services/extensions/browser/extensionService.ts
+@@ -4,7 +4,7 @@
+  *--------------------------------------------------------------------------------------------*/
+ 
+ import { mainWindow } from '../../../../base/browser/window.js';
+-import { Schemas } from '../../../../base/common/network.js';
++import { Schemas, WebviewResources } from '../../../../base/common/network.js';
+ import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
+ import { IDialogService } from '../../../../platform/dialogs/common/dialogs.js';
+ import { ExtensionKind } from '../../../../platform/environment/common/environment.js';
+@@ -116,6 +116,9 @@ export class ExtensionService extends AbstractExtensionService implements IExten
+ 		const provider = new FetchFileSystemProvider();
+ 		this._register(this._fileService.registerProvider(Schemas.http, provider));
+ 		this._register(this._fileService.registerProvider(Schemas.https, provider));
++		if (WebviewResources.isServedByHost) {
++			this._register(this._fileService.registerProvider(WebviewResources.scheme, provider));
++		}
+ 	}
+ 
+ 	protected override async _initialize(): Promise<void> {
+diff --git a/src/vs/workbench/services/extensions/browser/webWorkerExtensionHost.ts b/src/vs/workbench/services/extensions/browser/webWorkerExtensionHost.ts
+index 3d0f306..409ae1f 100644
+--- a/src/vs/workbench/services/extensions/browser/webWorkerExtensionHost.ts
++++ b/src/vs/workbench/services/extensions/browser/webWorkerExtensionHost.ts
+@@ -11,7 +11,7 @@ import { VSBuffer } from '../../../../base/common/buffer.js';
+ import { canceled, onUnexpectedError } from '../../../../base/common/errors.js';
+ import { Emitter, Event } from '../../../../base/common/event.js';
+ import { Disposable, toDisposable } from '../../../../base/common/lifecycle.js';
+-import { AppResourcePath, COI, FileAccess } from '../../../../base/common/network.js';
++import { AppResourcePath, COI, FileAccess, WebviewResources } from '../../../../base/common/network.js';
+ import * as platform from '../../../../base/common/platform.js';
+ import { joinPath } from '../../../../base/common/resources.js';
+ import { URI } from '../../../../base/common/uri.js';
+@@ -352,7 +352,8 @@ export class WebWorkerExtensionHost extends Disposable implements IExtensionHost
+ 				connectionData: null,
+ 				isRemote: false
+ 			},
+-			uiKind: platform.isWeb ? UIKind.Web : UIKind.Desktop
++			uiKind: platform.isWeb ? UIKind.Web : UIKind.Desktop,
++			webviewResourceScheme: WebviewResources.isServedByHost ? WebviewResources.scheme : undefined
+ 		};
+ 	}
+ }
+diff --git a/src/vs/workbench/services/extensions/common/extensionHostProtocol.ts b/src/vs/workbench/services/extensions/common/extensionHostProtocol.ts
+index 4f7f8ff..bd8a7cb 100644
+--- a/src/vs/workbench/services/extensions/common/extensionHostProtocol.ts
++++ b/src/vs/workbench/services/extensions/common/extensionHostProtocol.ts
+@@ -55,6 +55,7 @@ export interface IExtensionHostInitData {
+ 	remote: { isRemote: boolean; authority: string | undefined; connectionData: IRemoteConnectionData | null };
+ 	consoleForward: { includeStack: boolean; logNative: boolean };
+ 	uiKind: UIKind;
++	webviewResourceScheme?: string;
+ 	messagePorts?: ReadonlyMap<string, MessagePortLike>;
+ 	handle?: string;
+ }

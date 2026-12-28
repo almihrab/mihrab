@@ -1718,6 +1718,23 @@ index 538acd3..18edb9e 100644
  	}
  
  	private createPartContainer(id: string, role: string, classes: string[]): HTMLElement {
+diff --git a/src/vs/workbench/api/common/extHost.api.impl.ts b/src/vs/workbench/api/common/extHost.api.impl.ts
+index bb15b89..00ef161 100644
+--- a/src/vs/workbench/api/common/extHost.api.impl.ts
++++ b/src/vs/workbench/api/common/extHost.api.impl.ts
+@@ -1994,9 +1994,11 @@ export function createApiFactoryAndRegisterActors(accessor: ServicesAccessor): I
+ 			}
+ 		};
+ 
++		const version = initData.version.replace(/^([0-9]+\.[0-9]+\.[0-5]).*$/, '$1');
++
+ 		// eslint-disable-next-line local/code-no-dangerous-type-assertions
+ 		return <typeof vscode>{
+-			version: initData.version,
++			version,
+ 			// namespaces
+ 			ai,
+ 			authentication,
 diff --git a/src/vs/workbench/api/common/extHostCommands.ts b/src/vs/workbench/api/common/extHostCommands.ts
 index 52ea831..698c35b 100644
 --- a/src/vs/workbench/api/common/extHostCommands.ts

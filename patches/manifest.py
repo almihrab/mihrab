@@ -205,6 +205,9 @@ APPLY_STEPS = [
     # ‏065 ⇐ المقترح م-١٠٠ [T450]: من يضع محرابَ المتصفّح داخل تطبيقٍ (آيفون) لا يجد كيف يفتح الروابطَ بنفسه، ولا كيف يطلب حفظَ الحالة قبل أن
     # يوقف النظامُ الصفحة. فالخيارُ `externalURLOpener` يُسأل أوّلًا، والأمرُ `_workbench.flushStorage` يحفظ. وبلا الخيار تُفتح الروابطُ كما كانت.
     ("diff", "patches/core/065-web-host-hooks.patch", None),
+    # ‏066 ⇐ المقترح م-١٠١ [T450]: بعد 065. تطبيقُ آيفون لا يستطيع أن يعترض https، ولا يعمل فيه عاملُ الخدمة، فلا تُحمَّل موارِدُ صفحات الإضافات.
+    # فالخيارُ `webviewResourceProvider` يجعلها على مخطَّط التطبيق، وفي كلّ عنوانٍ معرّفُ الصفحة، ويعطي التطبيقَ جذورَها. وبلا الخيار تبقى العناوينُ كما هي.
+    ("diff", "patches/core/066-webview-resource-host.patch", None),
     ("patcher", "build/patch_welcome_rtl.py",
      "src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.ts"),
     # ‏[SIGN-04] لوحُ الترحيب لا يطلب `announcements-extra.json` (شيفرةُ رقعة VSCodium ‏00-community-add-announcements)،
@@ -500,6 +503,7 @@ DIFF_PROPOSED_TO = {
     "patches/core/062-webview-overlay-webkit.patch": PROPOSED_MICROSOFT,
     "patches/core/063-arrow-keys-in-direction.patch": PROPOSED_MICROSOFT,
     "patches/core/065-web-host-hooks.patch": PROPOSED_MICROSOFT,
+    "patches/core/066-webview-resource-host.patch": PROPOSED_MICROSOFT,
 }
 
 # طبقة الأنماط (تُفحَص في L0/L2 لا L1):

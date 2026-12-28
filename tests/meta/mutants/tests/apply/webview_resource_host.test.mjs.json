@@ -1,0 +1,292 @@
+[
+  {
+    "id": "t450-res-chat-counter",
+    "guardFile": "tests/apply/webview_resource_host.test.mjs",
+    "guard": "node tests/apply/webview_resource_host.test.mjs",
+    "file": "patches/core/066-webview-resource-host.patch",
+    "old": "const webviewHandle = generateUuid();",
+    "new": "const webviewHandle = `chat-output-${Date.now()}`;",
+    "expect": "مخرجات الدردشة عشوائيّ",
+    "why": "[T450] معرّفُ مخرجات الدردشة يُخمَّن، فتُقرأ ملفّاتُها من صفحةٍ أخرى."
+  },
+  {
+    "id": "t450-res-chat-shared",
+    "guardFile": "tests/apply/webview_resource_host.test.mjs",
+    "guard": "node tests/apply/webview_resource_host.test.mjs",
+    "file": "patches/core/066-webview-resource-host.patch",
+    "old": "const webviewHandle = generateUuid();",
+    "new": "const webviewHandle = (this as any).shared ??= generateUuid();",
+    "expect": "مخرجات الدردشة عشوائيّ",
+    "why": "[T450] مخرجان في الدردشة بمعرّفٍ واحد، فتختلط ملفّاتُهما."
+  },
+  {
+    "id": "t450-res-closed-stays",
+    "guardFile": "tests/apply/webview_resource_host.test.mjs",
+    "guard": "node tests/apply/webview_resource_host.test.mjs",
+    "file": "patches/core/066-webview-resource-host.patch",
+    "old": "disposables.add(resourceProvider.registerWebview(",
+    "new": "void (resourceProvider.registerWebview(",
+    "expect": "تُنسى حين تُغلق",
+    "why": "[T450] عنوانُ صفحةٍ أُغلقت يبقى صالحًا."
+  },
+  {
+    "id": "t450-res-converted-anywhere",
+    "guardFile": "tests/apply/webview_resource_host.test.mjs",
+    "guard": "node tests/apply/webview_resource_host.test.mjs",
+    "file": "patches/core/066-webview-resource-host.patch",
+    "old": "resource.authority.endsWith(`.${webviewRootResourceAuthority}`)",
+    "new": "resource.authority.includes(`.${webviewRootResourceAuthority}`)",
+    "expect": "حُوِّل من قبلُ",
+    "why": "[T450] ملفٌّ من التطبيق يُحسب عنوانًا محوَّلًا فلا يُحوَّل."
+  },
+  {
+    "id": "t450-res-converted-twice",
+    "guardFile": "tests/apply/webview_resource_host.test.mjs",
+    "guard": "node tests/apply/webview_resource_host.test.mjs",
+    "file": "patches/core/066-webview-resource-host.patch",
+    "old": "+\tif (WebviewResources.isServedByHost && resource.scheme ===",
+    "new": "+\tif (false && resource.scheme ===",
+    "expect": "حُوِّل من قبلُ",
+    "why": "[T450] عنوانٌ تحوّله الإضافةُ مرّتين لا يدلّ على ملفّه."
+  },
+  {
+    "id": "t450-res-csp-https",
+    "guardFile": "tests/apply/webview_resource_host.test.mjs",
+    "guard": "node tests/apply/webview_resource_host.test.mjs",
+    "file": "patches/core/066-webview-resource-host.patch",
+    "old": "return `'self' ${WebviewResources.scheme}://*.${webviewResourceBaseHost}`;",
+    "new": "return `'self' https://*.${webviewResourceBaseHost}`;",
+    "expect": "سياسةُ الأمان تسمح",
+    "why": "[T450] سياسةُ الأمان تمنع موارِدَ الصفحة كلَّها."
+  },
+  {
+    "id": "t450-res-extension-unread",
+    "guardFile": "tests/apply/webview_resource_host.test.mjs",
+    "guard": "node tests/apply/webview_resource_host.test.mjs",
+    "file": "patches/core/066-webview-resource-host.patch",
+    "old": " && uri.scheme !== WebviewResources.scheme) {",
+    "new": ") {",
+    "expect": "تُقرأ بـfetch",
+    "why": "[T450] إضافةٌ على مخطَّط المضيف لا تُقرأ ملفّاتُها."
+  },
+  {
+    "id": "t450-res-frame-policy",
+    "guardFile": "tests/apply/webview_resource_host.test.mjs",
+    "guard": "node tests/apply/webview_resource_host.test.mjs",
+    "file": "patches/core/066-webview-resource-host.patch",
+    "old": "+\t\t\tcspSource: getWebviewGenericCspSource(),",
+    "new": "+\t\t\tcspSource: `'self' https://*.vscode-cdn.net`,",
+    "expect": "المرسلةُ إلى إطار الصفحة",
+    "why": "[T450] إطارُ الصفحة يأخذ سياسةً تمنع موارِدَه."
+  },
+  {
+    "id": "t450-res-host-unbound",
+    "guardFile": "tests/apply/webview_resource_host.test.mjs",
+    "guard": "node tests/apply/webview_resource_host.test.mjs",
+    "file": "patches/core/066-webview-resource-host.patch",
+    "old": "disposables.add(resourceProvider.registerWebview(",
+    "new": "disposables.add((0, resourceProvider.registerWebview)(",
+    "expect": "تُنسى حين تُغلق",
+    "why": "[T450] مضيفٌ مكتوبٌ صنفًا ينكسر عند أوّل صفحة."
+  },
+  {
+    "id": "t450-res-id-by-default",
+    "guardFile": "tests/apply/webview_resource_host.test.mjs",
+    "guard": "node tests/apply/webview_resource_host.test.mjs",
+    "file": "patches/core/066-webview-resource-host.patch",
+    "old": "if (!WebviewResources.isServedByHost || webviewUri === resource) {",
+    "new": "if (webviewUri === resource) {",
+    "expect": "كما في المنبع حرفًا",
+    "why": "[T450] العناوينُ تتغيّر لمن لا يعطي الخيار."
+  },
+  {
+    "id": "t450-res-id-on-web-links",
+    "guardFile": "tests/apply/webview_resource_host.test.mjs",
+    "guard": "node tests/apply/webview_resource_host.test.mjs",
+    "file": "patches/core/066-webview-resource-host.patch",
+    "old": "if (!WebviewResources.isServedByHost || webviewUri === resource) {",
+    "new": "if (!WebviewResources.isServedByHost) {",
+    "expect": "يبقى كما هو",
+    "why": "[T450] روابطُ الويب في صفحات الإضافات تنكسر."
+  },
+  {
+    "id": "t450-res-inset-policy",
+    "guardFile": "tests/apply/webview_resource_host.test.mjs",
+    "guard": "node tests/apply/webview_resource_host.test.mjs",
+    "file": "patches/core/066-webview-resource-host.patch",
+    "old": "+\t\t\t\treturn getWebviewGenericCspSource();",
+    "new": "+\t\t\t\treturn `'self' https://*.vscode-cdn.net`;",
+    "expect": "تضع صفحةً داخل المحرّر",
+    "why": "[T450] صفحةٌ داخل المحرّر تمنع سياستُها موارِدَها."
+  },
+  {
+    "id": "t450-res-no-file-system",
+    "guardFile": "tests/apply/webview_resource_host.test.mjs",
+    "guard": "node tests/apply/webview_resource_host.test.mjs",
+    "file": "patches/core/066-webview-resource-host.patch",
+    "old": "+\t\tif (WebviewResources.isServedByHost) {\n",
+    "new": "+\t\tif (false) {\n",
+    "expect": "أنظمةُ الملفّات التي تُقرأ",
+    "why": "[T450] إضافةٌ على مخطَّط المضيف لا تُقرأ ملفّاتُها في النافذة."
+  },
+  {
+    "id": "t450-res-no-id",
+    "guardFile": "tests/apply/webview_resource_host.test.mjs",
+    "guard": "node tests/apply/webview_resource_host.test.mjs",
+    "file": "patches/core/066-webview-resource-host.patch",
+    "old": "return webviewUri.with({ authority: `${this.#handle}.${webviewUri.authority}` });",
+    "new": "return webviewUri;",
+    "expect": "بمعرّف صفحته",
+    "why": "[T450] المضيفُ لا يعرف أيُّ صفحةٍ تطلب."
+  },
+  {
+    "id": "t450-res-notebook-fetch",
+    "guardFile": "tests/apply/webview_resource_host.test.mjs",
+    "guard": "node tests/apply/webview_resource_host.test.mjs",
+    "file": "patches/core/066-webview-resource-host.patch",
+    "old": "+\t\t\t\t\tconnect-src https:${getWebviewHostCspSource()};",
+    "new": "+\t\t\t\t\tconnect-src https:;",
+    "expect": "لصفحة الدفتر",
+    "why": "[T450] عارضٌ في دفترٍ لا يجلب ملفَّه."
+  },
+  {
+    "id": "t450-res-old-extension",
+    "guardFile": "tests/apply/webview_resource_host.test.mjs",
+    "guard": "node tests/apply/webview_resource_host.test.mjs",
+    "file": "patches/core/066-webview-resource-host.patch",
+    "old": "+\t\t\t\tconst webviewUri = this.toWebviewUri(uri, { isRemote, authority: remoteAuthority }).toString();\n \t\t\t\treturn `${startQuote}${webviewUri}${endQuote}`;\n \t\t\t})\n",
+    "new": "+\t\t\t\tconst webviewUri = asWebviewUri(uri, { isRemote, authority: remoteAuthority }).toString();\n \t\t\t\treturn `${startQuote}${webviewUri}${endQuote}`;\n \t\t\t})\n",
+    "expect": "صفحةُ إضافةٍ قديمة",
+    "why": "[T450] الإضافاتُ القديمةُ تفقد ملفّاتِها."
+  },
+  {
+    "id": "t450-res-roots-frozen",
+    "guardFile": "tests/apply/webview_resource_host.test.mjs",
+    "guard": "node tests/apply/webview_resource_host.test.mjs",
+    "file": "patches/core/066-webview-resource-host.patch",
+    "old": "() => webview.contentOptions.localResourceRoots ?? []",
+    "new": "(r => () => r)(webview.contentOptions.localResourceRoots ?? [])",
+    "expect": "الجذورُ القديمةُ باقية",
+    "why": "[T450] جذرٌ سُحب من الصفحة يبقى مسموحًا."
+  },
+  {
+    "id": "t450-res-roots-undefined",
+    "guardFile": "tests/apply/webview_resource_host.test.mjs",
+    "guard": "node tests/apply/webview_resource_host.test.mjs",
+    "file": "patches/core/066-webview-resource-host.patch",
+    "old": "localResourceRoots ?? []));",
+    "new": "localResourceRoots!));",
+    "expect": "صفحةٌ حيّةٌ بلا جذور",
+    "why": "[T450] صفحةٌ بلا جذورٍ تبدو للمضيف مغلقة."
+  },
+  {
+    "id": "t450-res-scheme-file",
+    "guardFile": "tests/apply/webview_resource_host.test.mjs",
+    "guard": "node tests/apply/webview_resource_host.test.mjs",
+    "file": "patches/core/066-webview-resource-host.patch",
+    "old": " || scheme === Schemas.http || scheme === Schemas.https || scheme === Schemas.file) {",
+    "new": " || scheme === Schemas.http || scheme === Schemas.https) {",
+    "expect": "يُرفض",
+    "why": "[T450] مخطَّطُ file يُقبل."
+  },
+  {
+    "id": "t450-res-scheme-https",
+    "guardFile": "tests/apply/webview_resource_host.test.mjs",
+    "guard": "node tests/apply/webview_resource_host.test.mjs",
+    "file": "patches/core/066-webview-resource-host.patch",
+    "old": " || scheme === Schemas.http || scheme === Schemas.https || scheme === Schemas.file) {",
+    "new": " || scheme === Schemas.http || scheme === Schemas.file) {",
+    "expect": "يُرفض",
+    "why": "[T450] المضيفُ يعطي https فيُنادى لكلّ صفحة ولا يصله طلب."
+  },
+  {
+    "id": "t450-res-scheme-unchecked",
+    "guardFile": "tests/apply/webview_resource_host.test.mjs",
+    "guard": "node tests/apply/webview_resource_host.test.mjs",
+    "file": "patches/core/066-webview-resource-host.patch",
+    "old": "if (!/^[a-z][a-z0-9+.-]*$/.test(scheme) || ",
+    "new": "if (!scheme || ",
+    "expect": "يُرفض",
+    "why": "[T450] مخطَّطٌ فيه فاصلةٌ يزيد قاعدةً في سياسة الأمان."
+  },
+  {
+    "id": "t450-res-service-worker",
+    "guardFile": "tests/apply/webview_resource_host.test.mjs",
+    "guard": "node tests/apply/webview_resource_host.test.mjs",
+    "file": "patches/core/066-webview-resource-host.patch",
+    "old": "if (this._options.disableServiceWorker || WebviewResources.isServedByHost) {",
+    "new": "if (this._options.disableServiceWorker) { // ",
+    "expect": "إطار صفحةٍ عاديّة",
+    "why": "[T450] الصفحةُ تنتظر عاملَ خدمةٍ لا يعمل."
+  },
+  {
+    "id": "t450-res-tour-policy",
+    "guardFile": "tests/apply/webview_resource_host.test.mjs",
+    "guard": "node tests/apply/webview_resource_host.test.mjs",
+    "file": "patches/core/066-webview-resource-host.patch",
+    "old": "${imgSrcCsp}${getWebviewHostCspSource()}; media-src",
+    "new": "${imgSrcCsp}; media-src",
+    "expect": "جولةُ الترحيب",
+    "why": "[T450] سياسةُ جولة الترحيب تمنع صورَ الإضافة."
+  },
+  {
+    "id": "t450-res-tour-sanitizer",
+    "guardFile": "tests/apply/webview_resource_host.test.mjs",
+    "guard": "node tests/apply/webview_resource_host.test.mjs",
+    "file": "patches/core/066-webview-resource-host.patch",
+    "old": "WebviewResources.isServedByHost ? { override: [Schemas.http, Schemas.https, WebviewResources.scheme] } : undefined",
+    "new": "undefined",
+    "expect": "جولةُ الترحيب",
+    "why": "[T450] المنقّي يحذف صورَ جولة الترحيب."
+  },
+  {
+    "id": "t450-res-tour-video",
+    "guardFile": "tests/apply/webview_resource_host.test.mjs",
+    "guard": "node tests/apply/webview_resource_host.test.mjs",
+    "file": "patches/core/066-webview-resource-host.patch",
+    "old": "img-src https:${getWebviewHostCspSource()}; media-src https:${getWebviewHostCspSource()};",
+    "new": "img-src https:${getWebviewHostCspSource()}; media-src https:;",
+    "expect": "جولةُ الترحيب",
+    "why": "[T450] فيديو جولة الترحيب ممنوع."
+  },
+  {
+    "id": "t450-res-undeclared",
+    "guardFile": "tests/apply/webview_resource_host.test.mjs",
+    "guard": "node tests/apply/webview_resource_host.test.mjs",
+    "file": "patches/core/066-webview-resource-host.patch",
+    "old": "+\treadonly webviewResourceProvider?: IWebviewResourceProvider;",
+    "new": "+\treadonly webviewResources?: IWebviewResourceProvider;",
+    "expect": "الخيارُ معلن",
+    "why": "[T450] الخيارُ يُقرأ ولا يُعلن."
+  },
+  {
+    "id": "t450-res-window-not-set",
+    "guardFile": "tests/apply/webview_resource_host.test.mjs",
+    "guard": "node tests/apply/webview_resource_host.test.mjs",
+    "file": "patches/core/066-webview-resource-host.patch",
+    "old": "+\t\t\tWebviewResources.setScheme(this.configuration.webviewResourceProvider.scheme);\n",
+    "new": "+\t\t\tvoid this.configuration.webviewResourceProvider.scheme;\n",
+    "expect": "النافذةُ تأخذ المخطَّط",
+    "why": "[T450] الخيارُ يُقبل ولا يعمل."
+  },
+  {
+    "id": "t450-res-worker-not-sent",
+    "guardFile": "tests/apply/webview_resource_host.test.mjs",
+    "guard": "node tests/apply/webview_resource_host.test.mjs",
+    "file": "patches/core/066-webview-resource-host.patch",
+    "old": "WebviewResources.isServedByHost ? WebviewResources.scheme : undefined",
+    "new": "undefined",
+    "expect": "ما يُرسَل إلى عامل",
+    "why": "[T450] المخطَّطُ لا يصل عاملَ الإضافات."
+  },
+  {
+    "id": "t450-res-worker-not-told",
+    "guardFile": "tests/apply/webview_resource_host.test.mjs",
+    "guard": "node tests/apply/webview_resource_host.test.mjs",
+    "file": "patches/core/066-webview-resource-host.patch",
+    "old": "+\t\tWebviewResources.setScheme(initData.webviewResourceScheme);\n",
+    "new": "+\t\tvoid initData.webviewResourceScheme;\n",
+    "expect": "العاملُ يأخذ المخطَّط",
+    "why": "[T450] العاملُ يبقى على https والنافذةُ على مخطَّط المضيف."
+  }
+]

@@ -1190,6 +1190,26 @@
     "why": "[T450] مِجَسُّ الحزمة لا يرى سقوطَ سؤال المضيف."
   },
   {
+    "id": "t450-res-l2-roots-once",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "registerWebview\\([\\w$]+,\\(\\)=>[\\w$]+\\.contentOptions",
+    "new": "registerWebview\\([\\w$]+,(?:\\(\\)=>)?[\\w$]+\\.contentOptions",
+    "expect": "موارد الصفحات في النافذة",
+    "why": "[T450] مِجَسُّ الحزمة يقبل جذورًا تُؤخذ مرّةً واحدة."
+  },
+  {
+    "id": "t450-res-l2-worker-unread",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "_once_each(_web_worker_texts(), _WEB_RESOURCE_WORKER, \"066\", \"T450\")",
+    "new": "_web_worker_texts()",
+    "expect": "موارد الصفحات في عامل الإضافات",
+    "why": "[T450] مِجَسُّ الحزمة لا يقرأ عاملَ الإضافات."
+  },
+  {
     "id": "t593-l2-three-pickers",
     "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
     "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
