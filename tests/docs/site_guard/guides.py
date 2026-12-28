@@ -28,7 +28,7 @@ TAGS = {
     "MEDIA-01": "فيديو بلا `controls` أو يبدأ وحدَه أو يُجلَب مع الصفحة، أو بلا غلافه أو بغلافٍ فوق ‎400‎ كيلوبايت أو بلا ترجمةٍ نصّيّةٍ عربيّةٍ مفعَّلة، أو مصدرًا ليس من `media.lock.json`، أو ملفًّا في المخرَج غيرَ ما بُصم في القفل أو فوق ‎20‎ ميغابايت أو بترميزٍ غيرِ H.264 أو بأبعادٍ أو مدّةٍ أو صوتٍ غيرِ ما في القفل أو بلا faststart، أو فيديو في القفل لا تعرضه صفحة، أو ملفًّا غريبًا في `assets/video/`",
     "IMG-01": "صورةً بلا وصفٍ أو بلا عرضٍ وارتفاع، أو صورةَ متنٍ أبعادُها غيرُ أبعاد ملفّها أو تُحمَّل قبل أن يقترب منها القارئ، أو ملفًّا في `assets/media/` ليس PNG أو في `assets/shots/` ليس WebP، أو أكبرَ من ‎400‎ كيلوبايت أو لا تعرضه صفحة",
     "DSN-07": "لقطةً في التوثيق بلا نظيرتها في السمة الأخرى أو تظهر بغير سمة الصفحة، أو صفحةً فيها صورٌ بلا `media.js` أو تحمّله بلا صورة، أو زرَّ تكبيرٍ يظهر والصورةُ بحجمها أو بلا جافاسكربت، أو يفتح غيرَ صورته أو من غير أوّلها أو لا تعود البؤرةُ إليه، أو رقمًا على صورةٍ لا يضيء ناحيتَه أو يغيب حين تُكبَّر، أو صفحةً تنتقل تحت الفأرة أو مؤشّرًا ساكنًا فتضيء ناحيةٌ أخرى، أو صورةً تبقى خلف الترويسة حين تضيء ناحيتُها، أو نمطًا للصور يصيب غيرَها، أو زرَّ التكبير في فهرس البحث، أو خطوةً بلا رقمها أو لا تجاور صورتَها حيث يتّسع العرض",
-    "DSN-08": "فيديو في التوثيق لا يُشغَّل من زرّ غلافه أو يحجبه الزرُّ بعد التشغيل، أو بلا أزرار المتصفّح لمن لا جافاسكربت عنده، أو جملةً في نصّه لا تنتقل إلى وقتها أو لا تُعلَّم حين تُقال، أو قائمةً لا تلحق ما يُقال أو تُشدّ من يد من يتصفّحها، أو صفحةً تنتقل وحدَها والفيديو يعمل أو لا ترجع إليه باللمس ولوحة المفاتيح، أو نصًّا يُقصّ على الورق، أو وقتَ جملةٍ في فهرس البحث",
+    "DSN-08": "فيديو في التوثيق لا يُشغَّل من زرّ غلافه أو يحجبه الزرُّ بعد التشغيل، أو بلا أزرار المتصفّح لمن لا جافاسكربت عنده، أو جملةً في نصّه لا تنتقل إلى وقتها أو لا تُعلَّم حين تُقال، أو قائمةً لا تلحق ما يُقال أو تُشدّ من يد من يتصفّحها، أو ترجمةً فوق الفيديو تغطّي زرَّ المفتاح أو لا تُطفأ، أو صفحةً تنتقل وحدَها والفيديو يعمل أو لا ترجع إليه باللمس ولوحة المفاتيح، أو نصًّا يُقصّ على الورق، أو وقتَ جملةٍ في فهرس البحث",
 }
 
 _BODY = re.compile(r"<body\b([^>]*)>")
@@ -859,6 +859,11 @@ def _check_films(where, tree, films, texts, node):
         check(all(v["says"]), lambda: "[DSN-08] لا شيء %s يقول إنّ الجملةَ تُضغط، للعين أو لقارئ الشاشة: %s" % (where, v["says"]))
         want = ["" if spans[0][0] else "0"] + [str(k) for k in range(len(spans))] + [""]
         check(v["follow"] == want, lambda: "[DSN-08] الجملةُ التي تُقال %s لا تُعلَّم وحدَها: %s لا %s" % (where, v["follow"], want))
+        under, full, off = [True, "showing", True], [False, "showing", False], [False, "disabled", True]
+        check(v["cc"] == [[False, "showing", True], under, full, full, under, full, under, off, [False, "disabled", False], off, under] and v["cue"] == [True, -5] and v["quiet"] == "true",
+              lambda: "[DSN-08] ترجمةُ الفيديو %s تغطّي زرَّ المفتاح المرسومَ أسفلَه، أو لا تُرى، أو لا تُطفأ: %s" % (where, [v["cc"], v["cue"], v["quiet"]]))
+        said = [[re.sub(r"^\d+:\d\d ", "", r[1])] for r in v["rows"]] + [[]]
+        check(v["said"] == said, lambda: "[DSN-08] الشريطُ تحت الفيديو %s لا يكتب الجملةَ التي تُقال وحدَها: %s" % (where, v["said"]))
         check(v["box"] == [end, 7, end] and v["held"] == [[7, end]] * 3 and v["focused"] == [[7, 7, end]] * 2,
               lambda: "[DSN-08] قائمةُ النصّ %s لا تتبع الجملةَ التي تُقال، أو تُشدّ من يد من يتصفّحها: %s" % (where, [v["box"], v["held"], v["focused"]]))
         check(v["mine"] == [[7, end], [7], [7, end], [7, end], [7, end]],
@@ -921,6 +926,11 @@ def s63_dsn08_video(c):
     check(paper == ["none", "visible"], lambda: "[DSN-08] النصُّ الطويلُ يُقصّ على الورق: %s" % paper)
     check(".video .start[hidden] { display: none; }" in css, "[DSN-08] زرُّ الغلاف المخفيُّ ظاهرٌ فوق الفيديو")
     check('.transcript .lines button:is(:hover, :focus-visible, [aria-current]) { background: var(--shell); }' in css, "[DSN-08] الجملةُ التي تُقال لا تُرى")
+    check('.video .said[hidden] { display: none; } .video .said span { grid-area: 1 / 1; align-self: center; visibility: hidden; } .video .said .on { visibility: visible; }' in css,
+          "[DSN-08] جملُ الترجمة تحت الفيديو تُرى معًا، أو يقفز ما تحتها من جملةٍ إلى أخرى، أو يبقى شريطُها وهي مطفأة")
+    check('.video .under::cue { visibility: hidden; opacity: 0; color: transparent; background: transparent; }' in css, "[DSN-08] المتصفّحُ يرسم الترجمةَ فوق زرّ المفتاح والشريطُ تحته")
+    gone = get([fig, start[1], ("p", {"said"}, False, False)], "display", 794, prn=True)
+    check(gone and "none" in gone, "[DSN-08] شريطُ الترجمة يُطبَع")
     off = get([fig, ("button", {"start"}, False, False)], "display", 794, prn=True)
     check(off and "none" in off, "[DSN-08] زرُّ التشغيل يُطبَع")
     noise = [e["url"] for e in json.loads(read("dev/search-index.json")) for part in e["parts"] if re.search(r"(?<!\S)0:00 ", part["x"])]

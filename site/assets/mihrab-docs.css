@@ -320,6 +320,12 @@ figure.video { scroll-margin-top: calc(var(--header-h) + var(--s3)); }
 .video .start:hover::before { box-shadow: 0 0 0 16px #E3BE6838; }
 .video .start:focus-visible { outline-offset: -6px; }
 @media (max-width: 560px) { .video .start::before { width: 70px; height: 82px; } }
+/* ما يُقال الآن تحت الفيديو. الجملُ كلُّها في خليّةٍ واحدة وواحدةٌ تُرى: فالشريطُ بارتفاع أطولها، ولا تقفز الصفحةُ بينها. */
+.video .said { display: grid; margin: var(--s2) 0 12px; padding: 10px 16px; border-radius: 14px; background: var(--shell); color: var(--text); font-size: 18px; font-weight: 600; line-height: 1.7; text-align: center; }
+.video .said[hidden] { display: none; }
+.video .said span { grid-area: 1 / 1; align-self: center; visibility: hidden; }
+.video .said .on { visibility: visible; }
+.video .under::cue { visibility: hidden; opacity: 0; color: transparent; background: transparent; }
 figcaption { margin-top: var(--s2); color: var(--text-dim); font-size: 14px; line-height: 1.6; }
 figcaption .dur { margin-inline-start: .4em; font-variant-numeric: tabular-nums; }
 /* نصُّ الفيديو بعد الشكل مطويًّا: جملُ الترجمة نفسُها، ومعها نسبةُ الصوت [MEDIA-02]. هامشُه السالبُ
@@ -858,7 +864,7 @@ input:not(:placeholder-shown) ~ .search-key,
    ════════════════════════════════════════════════════════════════════════ */
 @media print {
 	.site-header, .site-nav, .site-toc, .toc-m, .pager, .kbd-toolbar, .nav-scrim,
-	.copy-btn, .zoom, .pic .clip, .video .start, .transcript .tip, .capture-box, .src-note, .search-key, .home-search { display: none !important; }
+	.copy-btn, .zoom, .pic .clip, .video .start, .video .said, .transcript .tip, .capture-box, .src-note, .search-key, .home-search { display: none !important; }
 	.transcript .lines { max-height: none; overflow: visible; }
 	/* ⚠️ الرموزُ تُقلَب للورق، لا `body` وحدَه. كان الجسمُ يصير أبيضَ وأسودَ
 	   والرموزُ تبقى على قيم السمة الداكنة — فكلُّ ما لوّنَّاه بـ`--text-dim`

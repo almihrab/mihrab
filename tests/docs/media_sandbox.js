@@ -28,6 +28,9 @@ function open(o) {
 	/* الترويسةُ لاصقةٌ أسفلُها عند ‎68‎. */
 	doc.querySelector('.site-header').getBoundingClientRect = () => ({ top: 12, bottom: 68 });
 	doc.querySelectorAll('video').forEach((film) => {
+		const ls = [];
+		film.textTracks = Object.assign([{ mode: 'showing', cues: null }],
+			{ addEventListener: (t, f) => { if (t === 'change') { ls.push(f); } }, fire: () => ls.forEach((f) => f()) });
 		film.controls = 'controls' in film.attrs; film.currentTime = 0; film.plays = 0;
 		film.play = () => { film.plays++; return o.oldPlay ? undefined : Promise.reject(new Error('AbortError')); };
 	});
@@ -140,7 +143,7 @@ out.video = open({}).doc.querySelectorAll('.video').map((_, k) => {
 	const run = (o) => {
 		p = open(o);
 		const films = p.doc.querySelectorAll('video'), fig = p.doc.querySelectorAll('.video')[k], text = p.doc.querySelectorAll('.transcript')[k];
-		const r = { film: films[k], rows: text.querySelectorAll('.lines button'), start: p.doc.querySelectorAll('.start')[k], box: text.querySelector('.lines'), text, top: 67, moved: 0 };
+		const r = { said: p.doc.querySelectorAll('.said')[k], film: films[k], rows: text.querySelectorAll('.lines button'), start: p.doc.querySelectorAll('.start')[k], box: text.querySelector('.lines'), text, top: 67, moved: 0 };
 		fig.getBoundingClientRect = () => ({ top: r.top, bottom: r.top + 200 });
 		fig.scrollIntoView = () => { r.moved++; };
 		r.box.clientHeight = 100; r.box.scrollTop = 0;
@@ -154,10 +157,22 @@ out.video = open({}).doc.querySelectorAll('.video').map((_, k) => {
 	const spans = r.text.querySelectorAll('.lines li').map((li) => [+li.attrs['data-a'], +li.attrs['data-b']]);
 	const last = spans.length - 1, mid = (s) => (s[0] + s[1]) / 2;
 	v.start = [r.start.attrs.type, r.start.attrs['aria-label'], r.start.parentNode.className];
+	/* الترجمةُ تحت الفيديو من أوّل تشغيل، ويرسمها المتصفّحُ في ملء الشاشة وحدَه، ومن أطفأها تبقى مطفأة. */
+	const track = r.film.textTracks[0], cc = () => [!r.said.hidden, track.mode, r.film.classList.contains('under')];
+	/* قائمةُ المشغّل كما قيست في كروم وإيدج: المسارُ `hidden` عندها مطفأ، فلا يغيّره اختيارٌ منها. */
+	const pick = (m) => { if (track.mode !== 'hidden') { track.mode = m; r.film.textTracks.fire(); } return cc(); };
+	const late = () => { track.cues = [{ snapToLines: true, line: 'auto' }]; r.film.querySelector('track')._fire('load', {}); v.cue = [track.cues[0].snapToLines, track.cues[0].line]; return cc(); };
+	const full = (on) => { p.doc.fullscreenElement = on ? r.film : null; p.doc._ls.fullscreenchange.forEach((f) => f({})); return cc(); };
+	const ios = (on) => { r.film.webkitDisplayingFullscreen = on; r.film._fire(on ? 'webkitbeginfullscreen' : 'webkitendfullscreen', {}); return cc(); };
+	v.cc = [cc()];
 	v.before = r.look();
-	dom.click(r.start); v.after = r.look(); v.focus = p.doc.activeElement === r.film;
+	dom.click(r.start); v.after = r.look();
+	v.cc.push(cc(), full(true), late(), full(false), ios(true), ios(false), pick('disabled'), full(true), full(false), pick('showing'));
+	v.quiet = r.said.attrs['aria-hidden'];
+	const words = () => r.said.children.filter((w) => w.classList.contains('on')).map((w) => w.textContent); v.focus = p.doc.activeElement === r.film;
 	v.rows = r.rows.map((b) => [b.attrs.type, b.textContent, b.parentNode.tagName]);
 	v.says = [r.box.attrs['aria-label'], r.text.querySelector('.tip').textContent];
+	v.said = spans.map((s) => { r.go(mid(s)); return words(); }).concat([(r.go(spans[last][1]), words())]);
 	v.follow = [r.go(0)].concat(spans.map((s) => r.go(mid(s))), r.go(spans[last][1]));
 	/* القائمةُ تتبع الجملة، وما دامت الجملةُ نفسُها لا تعود إليها، ومن تصفّحها تُترك له خمسَ ثوان. */
 	r.go(spans[last][0]); v.box = [r.box.scrollTop];

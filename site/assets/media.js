@@ -124,6 +124,29 @@
 		start.setAttribute('type', 'button');
 		start.setAttribute('aria-label', 'شغّل الفيديو');
 		film.controls = false;
+		/* الترجمةُ في شريطٍ تحت الفيديو: فوقه تغطّي زرَّ المفتاح المرسومَ أسفلَه. وصنفُ `under` يُخفي ما
+		   يرسمه المتصفّح، والمسارُ يبقى `showing`: لو صار `hidden` لعدّته قائمةُ المشغّل مطفأً، فلا يُطفأ منها.
+		   وفي ملء الشاشة لا شريط، فيرسمها المتصفّحُ في السطر الخامس من أسفل، فوق الزرّ. وبالنسبة المئويّة (`snapToLines`) تُقصّ الجملةُ الطويلةُ على هاتفٍ قائم. */
+		var said = add(start.parentNode, 'p', 'said'), track = film.textTracks[0];
+		said.setAttribute('aria-hidden', 'true');
+		var words = Array.prototype.map.call(rows, function (li) {
+			var all = li.querySelectorAll('span'), w = add(said, 'span', '');
+			w.textContent = all[all.length - 1].textContent;
+			return w;
+		});
+		function settle() {
+			var full = document.fullscreenElement === film || !!film.webkitDisplayingFullscreen, on = track.mode === 'showing';
+			film.classList.toggle('under', !full);
+			each(track.cues || [], function (c) { c.line = -5; });
+			said.hidden = !on || full || !start.hidden;
+		}
+		track.mode = 'showing';
+		settle();
+		/* والجملُ قد تصل بعد أن يملأ الشاشة. */
+		film.querySelector('track').addEventListener('load', settle);
+		film.textTracks.addEventListener('change', settle);
+		document.addEventListener('fullscreenchange', settle);
+		['webkitbeginfullscreen', 'webkitendfullscreen'].forEach(function (t) { film.addEventListener(t, settle); });
 		var tip = document.createElement('p');
 		tip.className = 'tip';
 		tip.textContent = 'اضغط جملةً لتشغّل منها.';
@@ -150,6 +173,7 @@
 		function play() {
 			start.hidden = true;
 			film.controls = true;
+			settle();
 			/* ما لا يُشغَّل يقوله مشغّلُ المتصفّح مكانَه. */
 			var going = film.play();
 			if (going) { going.catch(function () {}); }
@@ -173,6 +197,7 @@
 			var t = film.currentTime, li = null;
 			each(rows, function (x) { if (t >= +x.getAttribute('data-a') && t < +x.getAttribute('data-b')) { li = x; } });
 			if (li === now) { return; }
+			words.forEach(function (w, i) { w.classList.toggle('on', rows[i] === li); });
 			if (now) { now.querySelector('button').removeAttribute('aria-current'); }
 			now = li;
 			if (!li) { return; }

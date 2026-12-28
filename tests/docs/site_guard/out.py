@@ -484,8 +484,9 @@ def s10_min02_gzip_cap(c):
     # و`media.js` في الصفحات التي فيها صورةٌ أو فيديو وحدَها.
     # ثمّ معهما الفيديو ونصُّه المتتبَّع (‏[DSN-08]): صار `media.js` ‎2.2‎ و`mihrab-docs.css` ‎6.9‎.
     import gzip as _gz
+    # و`media.js` من ‎2400‎ إلى ‎2800‎: شريطُ الترجمة تحت الفيديو، كي لا تغطّي زرَّ المفتاح [DSN-08].
     _GZ_CAP = {"mihrab-docs.css": 7300, "mihrab-home.css": 5700, "docs.js": 8400, "site.js": 5000,
-               "home.js": 1150, "media.js": 2400}
+               "home.js": 1150, "media.js": 2800}
     for _an, _cap in sorted(_GZ_CAP.items()):
         with open(os.path.join(OUT, "assets", _an), "rb") as _gf:
             _gzn = len(_gz.compress(_gf.read(), 9, mtime=0))

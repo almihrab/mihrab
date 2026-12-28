@@ -2221,6 +2221,105 @@
     "sec": "s63_dsn08_video"
   },
   {
+    "id": "said-full-low",
+    "file": "site/assets/media.js",
+    "old": "c.line = -5;",
+    "new": "",
+    "expect": "غطّي زرَّ المفتاح المرسومَ أسفلَه",
+    "why": "[DSN-08] الترجمةُ في ملء الشاشة فوق زرّ المفتاح.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s63_dsn08_video"
+  },
+  {
+    "id": "said-full-none",
+    "file": "site/assets/media.js",
+    "old": "toggle('under', !full)",
+    "new": "toggle('under', true)",
+    "expect": "غطّي زرَّ المفتاح المرسومَ أسفلَه",
+    "why": "[DSN-08] لا ترجمةَ في ملء الشاشة.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s63_dsn08_video"
+  },
+  {
+    "id": "said-ios",
+    "file": "site/assets/media.js",
+    "old": "['webkitbeginfullscreen', 'webkitendfullscreen']",
+    "new": "[]",
+    "expect": "غطّي زرَّ المفتاح المرسومَ أسفلَه",
+    "why": "[DSN-08] لا ترجمةَ في ملء شاشة الآيفون.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s63_dsn08_video"
+  },
+  {
+    "id": "said-late-low",
+    "file": "site/assets/media.js",
+    "old": "addEventListener('load', settle)",
+    "new": "addEventListener('error', settle)",
+    "expect": "غطّي زرَّ المفتاح المرسومَ أسفلَه",
+    "why": "[DSN-08] جملٌ وصلت بعد ملء الشاشة تبقى فوق زرّ المفتاح.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s63_dsn08_video"
+  },
+  {
+    "id": "said-menu-dead",
+    "file": "site/assets/media.js",
+    "old": "track.mode = 'showing';",
+    "new": "track.mode = 'hidden';",
+    "expect": "غطّي زرَّ المفتاح المرسومَ أسفلَه",
+    "why": "[DSN-08] قائمةُ المشغّل تعدّ الترجمةَ مطفأةً وهي ظاهرة، ولا تطفئها.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s63_dsn08_video"
+  },
+  {
+    "id": "said-off-ignored",
+    "file": "site/assets/media.js",
+    "old": "!on || full || !start.hidden",
+    "new": "full || !start.hidden",
+    "expect": "غطّي زرَّ المفتاح المرسومَ أسفلَه",
+    "why": "[DSN-08] من أطفأ الترجمةَ يبقى يراها.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s63_dsn08_video"
+  },
+  {
+    "id": "said-over-film",
+    "file": "site/assets/media.js",
+    "old": "toggle('under', !full)",
+    "new": "toggle('under', false)",
+    "expect": "غطّي زرَّ المفتاح المرسومَ أسفلَه",
+    "why": "[DSN-08] المتصفّحُ يرسم الترجمةَ فوق زرّ المفتاح.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s63_dsn08_video"
+  },
+  {
+    "id": "said-same-line",
+    "file": "site/assets/media.js",
+    "old": "rows[i] === li);",
+    "new": "rows[0] === li);",
+    "expect": "لا يكتب الجملةَ",
+    "why": "[DSN-08] الشريطُ يكتب كلَّ الجمل مع الأولى ثمّ يفرغ.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s63_dsn08_video"
+  },
+  {
+    "id": "said-time",
+    "file": "site/assets/media.js",
+    "old": "all[all.length - 1].textContent",
+    "new": "li.textContent",
+    "expect": "لا يكتب الجملةَ",
+    "why": "[DSN-08] وقتُ الجملة مكتوبٌ في الترجمة.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s63_dsn08_video"
+  },
+  {
     "id": "and01-serif-in-mono-stack",
     "guardFile": "tests/docs/check_site.py",
     "guard": "python tests/docs/check_site.py",
@@ -3037,8 +3136,8 @@
   {
     "id": "dsn08-tip-printed",
     "file": "site/assets/mihrab-docs.css",
-    "old": ".video .start, .transcript .tip,",
-    "new": ".video .start,",
+    "old": ".video .said, .transcript .tip,",
+    "new": ".video .said,",
     "expect": "تُطبَع على الورق",
     "why": "[DSN-08] «اضغط جملةً» على الورق.",
     "guardFile": "tests/docs/check_site.py",
@@ -3297,6 +3396,39 @@
     "sec": "s48_md01_rendered_markdown",
     "guardFile": "tests/docs/check_site.py",
     "guard": "python tests/docs/check_site.py"
+  },
+  {
+    "id": "said-all-seen",
+    "file": "site/assets/mihrab-docs.css",
+    "old": "align-self: center; visibility: hidden; }",
+    "new": "align-self: center; }",
+    "expect": "جملُ الترجمة تحت الفيديو",
+    "why": "[DSN-08] الجملُ كلُّها مرسومةٌ بعضُها فوق بعض.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s63_dsn08_video"
+  },
+  {
+    "id": "said-cue-drawn",
+    "file": "site/assets/mihrab-docs.css",
+    "old": ".video .under::cue { visibility: hidden; opacity: 0; ",
+    "new": ".video .under::cue { ",
+    "expect": "المتصفّحُ يرسم الترجمةَ",
+    "why": "[DSN-08] ترجمةُ المتصفّح مرسومةٌ والشريطُ تحتها.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s63_dsn08_video"
+  },
+  {
+    "id": "said-print",
+    "file": "site/assets/mihrab-docs.css",
+    "old": ".video .start, .video .said,",
+    "new": ".video .start,",
+    "expect": "شريطُ الترجمة يُطبَع",
+    "why": "[DSN-08] شريطُ الترجمة على الورق.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s63_dsn08_video"
   },
   {
     "id": "site-letter-spacing-returns",
