@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """فحصُ `build/patch_web_tabs.py` [WEB-03 · T658]: المُرقِّعُ على لقطة L1.
-والمعرّفُ وقفلُه يقيسهما `tests/apply/tab_window.test.mjs`، والاسترجاعُ في `patches/core/mihrabTabRecovery_ts.py`.
+والمعرّفُ وقفلُه يقيسهما `tests/apply/tab_window.test.mjs`، والاسترجاعُ في `patches/core/mihrabTabRecovery_ts.py`، ورسالةُ المجلّد في `mihrabFolderPickLost_ts.py`.
 تشغيلُه وحدَه: ‏`python tests/static/lint_patchers.py --module build.patch_web_tabs`.
 """
 import os
@@ -16,8 +16,9 @@ _SNAP = "tests/apply/snapshot/"
 _ENTRY = "src/vs/workbench/workbench.web.main.ts"
 _MAIN = "src/vs/workbench/browser/web.main.ts"
 _TRACKER = "src/vs/workbench/services/workingCopy/browser/workingCopyBackupTracker.ts"
+_DIALOG = "src/vs/workbench/services/dialogs/browser/fileDialogService.ts"
 _HOST = "src/vs/workbench/services/host/browser/browserHostService.ts"
-_NEW = {n: "src/vs/workbench/browser/" + n for n in ("mihrabTabWindow.ts", "mihrabTabRecovery.ts")}
+_NEW = {n: "src/vs/workbench/browser/" + n for n in ("mihrabTabWindow.ts", "mihrabTabRecovery.ts", "mihrabFolderPick.ts", "mihrabFolderPickLost.ts")}
 # كلُّه لا بعضُه: سطرٌ مقلوبٌ فيه يُبقي الشكلَ ولا ينسخ شيئًا
 _BACKUP_NOW = """	private backupNow(): void {
 		for (const workingCopy of this.workingCopyService.modifiedWorkingCopies) {
@@ -37,7 +38,12 @@ _BACKUP_NOW = """	private backupNow(): void {
 # الملفّ ← المرساة، ثمّ ما يضيفه المرقِّعُ (نمطًا) وما كان مكانَه، وما يفسد إن غاب. وما سوى ذلك لا يتغيّر.
 _EDITS = {
     _ENTRY: ("//#region --- workbench contributions", (
-        (r"\n// mihrab-web-tabs: .*\nimport '\./browser/mihrabTabRecovery\.js';\n", "", "نصوصُ العلامات المغلقة لا تعود"),)),
+        (r"\n// mihrab-web-tabs: .*\nimport '\./browser/mihrabTabRecovery\.js';\nimport '\./browser/mihrabFolderPickLost\.js';\n", "",
+         "نصوصُ العلامات المغلقة لا تعود، أو لا يُقال إنّ المجلّدَ لم يُفتح"),)),
+    _DIALOG: ("showDirectoryPicker({", (
+        (r"import \{ folderPick \} from '\.\./\.\./\.\./browser/mihrabFolderPick\.js'; // mihrab-web-tabs\n", "", "لا يستورد ما يستعمله"),
+        (r"await folderPick\.during\(\(\) => activeWindow\.showDirectoryPicker\(\{ \.\.\.\{ startIn \} \}\)\); // mihrab-web-tabs: .*",
+         "await activeWindow.showDirectoryPicker({ ...{ startIn } });", "لا علامةَ والمنتقي مفتوح، فيضيع المجلّدُ بلا رسالة"))),
     _MAIN: ("const workspace = this.resolveWorkspace();", (
         (r"import \{ claimTabWindow, isTabId \} from '\./mihrabTabWindow\.js'; // mihrab-web-tabs\n", "", "لا يستورد ما يستعمله"),
         (r"(?<=private async initServices\(\): Promise<\{ serviceCollection: ServiceCollection; configurationService: IWorkbenchConfigurationService; logService: ILogService \}> \{\n"

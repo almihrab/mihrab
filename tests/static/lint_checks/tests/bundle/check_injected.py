@@ -1664,6 +1664,8 @@ def _l2_web_tabs_selftest():
         "claim": ("async initServices(){let e=new fo,t=await jYo(this.resolveWorkspace()),i=W();", "async initServices(){let e=new fo,t=this.resolveWorkspace(),i=W();"),
         "profile": ('return n&&i.push(["profile",n.name]),i.length?i:void 0', 'return n&&!n.isDefault&&i.push(["profile",n.name]),i.length?i:void 0'),
         "recovery": ('static{this.ID="workbench.contrib.mihrabTabRecovery"}', ""),
+        "pick-lost": ('static{this.ID="workbench.contrib.mihrabFolderPickLost"}', ""),
+        "picking": ("let a=await sKe.during(()=>s.showDirectoryPicker({startIn:o}));", "let a=await s.showDirectoryPicker({startIn:o});"),
         "lock": ('GYo="mihrab.tab.",$Yo="mihrab.tabWindow",', '$Yo="mihrab.tabWindow",'),
         "hidden": ('this._register(G(b.document,"visibilitychange",()=>{b.document.visibilityState==="hidden"&&this.backupNow()}))',
                    'this._register(G(b.document,"visibilitychange",()=>{b.document.visibilityState==="visible"&&this.backupNow()}))'),

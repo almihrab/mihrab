@@ -1,0 +1,42 @@
+[
+  {
+    "id": "t776-untranslated",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabFolderPickLost_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabFolderPickLost_ts",
+    "file": "build/mihrab_ar_supplement.json",
+    "old": "\"Choose Folder\"",
+    "new": "\"Choose A Folder\"",
+    "expect": "بلا ترجمة",
+    "why": "[T776] زرٌّ إنجليزيّ."
+  },
+  {
+    "id": "t776-button-inverted",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabFolderPickLost_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabFolderPickLost_ts",
+    "file": "patches/core/mihrabFolderPickLost.ts",
+    "old": "if (confirmed) {",
+    "new": "if (!confirmed) {",
+    "expect": "زرُّه لا يفتحه",
+    "why": "[T776] الإلغاءُ يفتح المنتقي."
+  },
+  {
+    "id": "t776-duplicate-tab",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabFolderPickLost_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabFolderPickLost_ts",
+    "file": "patches/core/mihrabFolderPickLost.ts",
+    "old": "if (tabWindows.isNew || ",
+    "new": "if (",
+    "expect": "علامةٌ مكرَّرة",
+    "why": "[T776] العلامةُ المكرَّرة تقول ما لم يحدث فيها."
+  },
+  {
+    "id": "t776-kept-after-answer",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabFolderPickLost_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabFolderPickLost_ts",
+    "file": "patches/core/mihrabFolderPickLost.ts",
+    "old": "\t\tfolderPick.forget();\n\t\tif (confirmed)",
+    "new": "\t\tif (confirmed)",
+    "expect": "أو لا تُمحى",
+    "why": "[T776] الحوارُ عند كلّ إعادة تحميل."
+  }
+]

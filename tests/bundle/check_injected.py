@@ -3229,6 +3229,8 @@ _WEB_TABS = (
     ("المعرّفُ يُحجز في أوّل الإقلاع", r'=await [\w$]+\(this\.resolveWorkspace\(\)\)', 1),
     ("النافذةُ الجديدة بالملفّ المطلوب ولو كان الافتراضيّ [T442]", r'([\w$]+)&&[\w$]+\.push\(\["profile",\1\.name\]\)', 1),
     ("نصوصُ العلامات المغلقة تعود", r'"workbench\.contrib\.mihrabTabRecovery"', 1),
+    ("مجلّدٌ اختير وأُنهيت الصفحةُ معه يُقال عند الإقلاع [T776]", r'"workbench\.contrib\.mihrabFolderPickLost"', 1),
+    ("العلامةُ باقيةٌ ما دام منتقي المجلّد مفتوحًا [T776]", r'\.during\(\(\)=>[\w$]+\.showDirectoryPicker\(', 1),
     ("القفلُ باسم العلامة", r'"mihrab\.tab\."', 1),
     ("ما كُتب يُنسخ حين تُخفى الصفحة", r'\.document\.visibilityState==="hidden"&&this\.backupNow\(\)', 1),
 )

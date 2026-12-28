@@ -112,10 +112,12 @@ patches/
 │  │  │  patch_mac_traffic_lights.py     ← مكانُ إشارات المرور على ماك في جهتها [MAC-01]
 │  │  │  patch_agents_window_controls.py ← مكانُ أزرار النظام في نافذة الوكلاء [T289]
 │  │  │  patch_menu_tokens.py
-│  │  ├─ web_tabs/                       ← لكلّ علامة تبويبٍ في المتصفّح نصوصُها غيرُ المحفوظة [T658]
+│  │  ├─ web_tabs/                       ← لكلّ علامة تبويبٍ في المتصفّح نصوصُها غيرُ المحفوظة [T658]، ورسالةُ مجلّدٍ لم يُفتح [T776]
 │  │  │     patch_web_tabs.py
 │  │  │     mihrabTabWindow.ts           ← المعرّفُ وقفلُه
 │  │  │     mihrabTabRecovery.ts         ← نصوصُ العلامات المغلقة تعود
+│  │  │     mihrabFolderPick.ts          ← علامةٌ ما دام منتقي المجلّد مفتوحًا [T776]
+│  │  │     mihrabFolderPickLost.ts      ← تقول إنّ المجلّدَ لم يُفتح وتعرض اختيارَه من جديد
 │  │  └─ phone_mode/                     ← وضعُ الهاتف في نسخة المتصفّح [T391]، ولوحةُ المفاتيح وما بين الصفحة وتطبيق أندرويد [T394]؛ وتعديلُ ‏contextview.ts و‏layout.ts في النسختين
 │  │        patch_phone_mode.py          ← ويمسّ حوارَ الحذف على كلّ المنصّات: لا يَعِد باستعادة ملفٍّ أكبر من حدّ التراجع [T733]
 │  │        mihrabPhone.ts

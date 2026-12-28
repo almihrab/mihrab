@@ -136,6 +136,9 @@ jobs:
       # ‏[WEB-03 · T658] لكلّ علامة تبويبٍ في المتصفّح معرّفُها: ‏patches/core/mihrabTabWindow.ts كما هو. وL0 يشترط هذه الخطوة.
       - name: L1 — علاماتُ التبويب في المتصفّح
         run: node --experimental-strip-types tests/apply/tab_window.test.mjs
+      # ‏[WEB-03 · T776] مجلّدٌ اختير وأُنهيت الصفحةُ والمنتقي مفتوح: ‏patches/core/mihrabFolderPick.ts كما هو. وL0 يشترط هذه الخطوة.
+      - name: L1 — مجلّدٌ لم يُفتح في المتصفّح
+        run: node --experimental-strip-types tests/apply/folder_pick.test.mjs
       # ‏[RTL-15 · T359] رقعة 054: وصولُ الخطّ بعد أوّل رسمٍ يعيد قياسَه وينسى عرضَ الأسطر المحفوظ. وL0 يشترط هذه الخطوة.
       - name: L1 — الخطُّ المتأخّر (رقعة 054)
         run: node tests/apply/late_fonts.test.mjs

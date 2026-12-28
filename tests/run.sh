@@ -24,6 +24,7 @@ if command -v node >/dev/null 2>&1; then
   node "$HERE/apply/text_direction.test.mjs" || rc=1
   node --experimental-strip-types "$HERE/apply/tab_window.test.mjs" || rc=1
   node --experimental-strip-types "$HERE/apply/mac_language.test.mjs" || rc=1
+  node --experimental-strip-types "$HERE/apply/folder_pick.test.mjs" || rc=1
   node --experimental-strip-types "$HERE/apply/phone_shell.test.mjs" || rc=1
   node --experimental-strip-types "$HERE/apply/phone_keys.test.mjs" || rc=1
   node --experimental-strip-types "$HERE/apply/phone_sheet.test.mjs" || rc=1

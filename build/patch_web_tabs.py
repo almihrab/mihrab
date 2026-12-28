@@ -7,6 +7,8 @@
 كلُّ علامةٍ من محراب المتصفّح تبدأ بمعرّفٍ واحد (‏`empty-window`)، والنصوصُ غيرُ المحفوظة تُخزَّن باسمه. قِيس في كروم وفايرفوكس
 وWebKit: علامتان تكتبان في ملفٍّ جديد فيبقى نصُّ الأخيرة وحدَه، وتجاهلُ النصّ في إحداهما يحذف نصَّ الأخرى.
 
+ومعه [T776]: مجلّدٌ يختاره المستخدمُ على هاتفٍ قليل الذاكرة، فتُنهى الصفحةُ والمنتقي مفتوح، فيُقال له ذلك.
+
 ## لماذا لا تكفي طبقةٌ أدنى
 
 - **لا إضافة ولا إعداد**: المعرّفُ يُقرَّر في أوّل الإقلاع، قبل التخزين وقبل مضيف الإضافات.
@@ -16,14 +18,16 @@
 ## ما يمسّه
 
 ينسخ ‏`mihrabTabWindow.ts` (المعرّفُ وقفلُه) و`mihrabTabRecovery.ts` (استرجاعُ نصوص العلامات المغلقة) من ‏patches/core إلى
-‏`src/vs/workbench/browser`، ثمّ:
+‏`src/vs/workbench/browser`، ومعهما ‏`mihrabFolderPick.ts` و`mihrabFolderPickLost.ts` (مجلّدٌ اختير ولم يُفتح)، ثمّ:
 
 - ‏`web.main.ts`: يحجز المعرّفَ قبل أن يُنشأ أيُّ تخزين. والعلامةُ الجديدة تأخذ الملفَّ الشخصيّ للأولى: ربطُه في المنبع بالمعرّف.
 - ‏`workingCopyBackupTracker.ts` (المتصفّح): ينسخ ما لم يُنسَخ حين تُخفى الصفحة. النسخُ يتأخّر ثانيةً بعد الكتابة، والهاتفُ قد
   يُنهي الصفحةَ المخفيّةَ بلا إنذار.
 - ‏`browserHostService.ts`: يمرّر الملفَّ الشخصيَّ المطلوبَ لنافذةٍ جديدة ولو كان الافتراضيّ. المنبعُ يُسقطه، فترث النافذةُ ملفَّ
   العلامة الأولى [T442].
-- ‏`workbench.web.main.ts`: يستورد الاسترجاعَ، في نسخة المتصفّح وحدَها.
+- ‏`fileDialogService.ts` (المتصفّح): يترك علامةً ما دام منتقي المجلّد مفتوحًا، فإن أنهى الهاتفُ الصفحةَ معه قالت
+  ‏`mihrabFolderPickLost.ts` عند الإقلاع إنّ المجلّدَ لم يُفتح [T776].
+- ‏`workbench.web.main.ts`: يستورد الاسترجاعَ وتلك الرسالة، في نسخة المتصفّح وحدَها.
 
 idempotent عبر الوسم mihrab-web-tabs. كتابة ذرّيّة، وسلامةُ CRLF.
 الاستعمال: python patch_web_tabs.py <جذر مصدر vscode>
@@ -46,6 +50,8 @@ MARK = "mihrab-web-tabs"
 NEW_FILES = [
     ("mihrabTabWindow.ts", "src/vs/workbench/browser/mihrabTabWindow.ts"),
     ("mihrabTabRecovery.ts", "src/vs/workbench/browser/mihrabTabRecovery.ts"),
+    ("mihrabFolderPick.ts", "src/vs/workbench/browser/mihrabFolderPick.ts"),
+    ("mihrabFolderPickLost.ts", "src/vs/workbench/browser/mihrabFolderPickLost.ts"),
 ]
 
 _ANCHOR = "//#region --- workbench contributions\n"
@@ -55,13 +61,16 @@ _PROFILE = "return userDataProfilesService.getProfileForWorkspace(workspace) ?? 
 _TRACKER_IMPORT = "import { IEditorService } from '../../editor/common/editorService.js';\n"
 _TRACKER_SUPER = "workingCopyEditorService, editorService);\n\t}\n"
 
+_DIALOG_IMPORT = "import { AbstractFileDialogService } from './abstractFileDialogService.js';\n"
+_PICK = "await activeWindow.showDirectoryPicker({ ...{ startIn } });"
+
 _NEW_WINDOW_PROFILE = "if (newWindowProfile && !newWindowProfile.isDefault) {"
 
 FILES = [
     (
         "src/vs/workbench/workbench.web.main.ts",
         MARK,
-        [(_ANCHOR, _ANCHOR + "\n// " + MARK + ": نصوصُ العلامات المغلقة تعود\nimport './browser/mihrabTabRecovery.js';\n", 1)],
+        [(_ANCHOR, _ANCHOR + "\n// " + MARK + ": نصوصُ العلامات المغلقة تعود\nimport './browser/mihrabTabRecovery.js';\nimport './browser/mihrabFolderPickLost.js';\n", 1)],
     ),
     (
         "src/vs/workbench/browser/web.main.ts",
@@ -82,6 +91,14 @@ FILES = [
         "src/vs/workbench/services/host/browser/browserHostService.ts",
         MARK,
         [(_NEW_WINDOW_PROFILE, "if (newWindowProfile) { // " + MARK + ": والافتراضيُّ أيضًا، وإلّا وُرث ملفُّ العلامة الأولى", 1)],
+    ),
+    (
+        "src/vs/workbench/services/dialogs/browser/fileDialogService.ts",
+        MARK,
+        [
+            (_DIALOG_IMPORT, _DIALOG_IMPORT + "import { folderPick } from '../../../browser/mihrabFolderPick.js'; // " + MARK + "\n", 1),
+            (_PICK, "await folderPick.during(() => activeWindow.showDirectoryPicker({ ...{ startIn } })); // " + MARK + ": الهاتفُ قد يُنهي الصفحةَ والمنتقي مفتوح", 1),
+        ],
     ),
     (
         "src/vs/workbench/services/workingCopy/browser/workingCopyBackupTracker.ts",

@@ -1,0 +1,72 @@
+[
+  {
+    "id": "t776-blocked-storage",
+    "guardFile": "tests/apply/folder_pick.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/folder_pick.test.mjs",
+    "file": "patches/core/mihrabFolderPick.ts",
+    "old": "\t\t} catch {\n\t\t\treturn false;\n",
+    "new": "\t\t} catch {\n\t\t\tthrow new Error('storage');\n",
+    "expect": "تخزينٌ محجوب",
+    "why": "[T776] تخزينٌ محجوبٌ يوقف الإقلاع."
+  },
+  {
+    "id": "t776-clock-back",
+    "guardFile": "tests/apply/folder_pick.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/folder_pick.test.mjs",
+    "file": "patches/core/mihrabFolderPick.ts",
+    "old": " && elapsed >= 0",
+    "new": "",
+    "expect": "رجعت الساعة",
+    "why": "[T776] ساعةٌ رجعت تُعدّ قريبة."
+  },
+  {
+    "id": "t776-no-age",
+    "guardFile": "tests/apply/folder_pick.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/folder_pick.test.mjs",
+    "file": "patches/core/mihrabFolderPick.ts",
+    "old": " && elapsed < RECENT",
+    "new": "",
+    "expect": "نصف ساعة",
+    "why": "[T776] يقاطع صاحبَه في الغد."
+  },
+  {
+    "id": "t776-not-forgotten",
+    "guardFile": "tests/apply/folder_pick.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/folder_pick.test.mjs",
+    "file": "patches/core/mihrabFolderPick.ts",
+    "old": "\t\t} finally {\n\t\t\tthis.forget();\n",
+    "new": "\t\t} finally {\n",
+    "expect": "عاد المنتقي بمجلّد",
+    "why": "[T776] مجلّدٌ فُتح يُقال إنّه لم يُفتح."
+  },
+  {
+    "id": "t776-page-clock",
+    "guardFile": "tests/apply/folder_pick.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/folder_pick.test.mjs",
+    "file": "patches/core/mihrabFolderPick.ts",
+    "old": "() => Date.now()",
+    "new": "() => performance.now()",
+    "expect": "في المتصفّح",
+    "why": "[T776] ساعةٌ تبدأ من الصفر مع كلّ صفحة، فيسكت الحوار."
+  },
+  {
+    "id": "t776-picking-now",
+    "guardFile": "tests/apply/folder_pick.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/folder_pick.test.mjs",
+    "file": "patches/core/mihrabFolderPick.ts",
+    "old": "\t\tthis.began = true;\n",
+    "new": "",
+    "expect": "لا رسالةَ والمنتقي مفتوح",
+    "why": "[T776] من عاد فاختار فورًا يقاطعه الحوارُ فوق المنتقي."
+  },
+  {
+    "id": "t776-shared-storage",
+    "guardFile": "tests/apply/folder_pick.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/folder_pick.test.mjs",
+    "file": "patches/core/mihrabFolderPick.ts",
+    "old": "globalThis.sessionStorage",
+    "new": "globalThis.localStorage",
+    "expect": "في المتصفّح",
+    "why": "[T776] علامةٌ أخرى تقول ما لم يحدث فيها."
+  }
+]

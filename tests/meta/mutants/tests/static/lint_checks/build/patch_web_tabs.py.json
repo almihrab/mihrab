@@ -90,6 +90,16 @@
     "why": "[T658] نصٌّ قديمٌ يُنسَخ على أنّه الأحدث."
   },
   {
+    "id": "t776-no-mark",
+    "guardFile": "tests/static/lint_checks/build/patch_web_tabs.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_web_tabs",
+    "file": "build/patch_web_tabs.py",
+    "old": "\"await folderPick.during(() => activeWindow.showDirectoryPicker({ ...{ startIn } })); // \"",
+    "new": "\"await activeWindow.showDirectoryPicker({ ...{ startIn } }); // \"",
+    "expect": "فيضيع المجلّد",
+    "why": "[T776] لا علامةَ فلا رسالة."
+  },
+  {
     "id": "t658-not-a-step",
     "guardFile": "tests/static/lint_checks/build/patch_web_tabs.py",
     "guard": "python tests/static/lint_patchers.py --module build.patch_web_tabs",
