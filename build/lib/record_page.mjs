@@ -1,4 +1,5 @@
 // يسجّل صفحةً من الموقع خطوةً خطوة كما يصفها سيناريو الفيديو [MEDIA-02]، عبر CDP في متصفّحٍ مفتوح.
+// وإن كان في الخطّة `app` فالمفتوحُ محرابٌ نفسُه، والرابطُ لا يُستعمل.
 //
 //   node build/lib/record_page.mjs <منفذ CDP> <رابط الصفحة> <plan.json> <مجلّد الإطارات>
 //
@@ -23,8 +24,12 @@ if (typeof WebSocket === "undefined") {
 const plan = JSON.parse(fs.readFileSync(planPath, "utf8"));
 fs.mkdirSync(outdir, { recursive: true });
 
-const list = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
-const page = list.find(t => t.type === "page");
+let page;
+for (let i = 0; i < (plan.app ? 60 : 1) && !page; i++) {   // نافذةُ محراب تفتح بعد منفذها بقليل
+  const list = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
+  page = list.find(t => t.type === "page" && (!plan.app || /workbench(-dev)?\.html/.test(t.url)));
+  if (!page && plan.app) await new Promise(r => setTimeout(r, 500));
+}
 if (!page) { console.error("❌ لا صفحةَ في المتصفّح على المنفذ " + port); process.exit(1); }
 const ws = new WebSocket(page.webSocketDebuggerUrl);
 let id = 0;
@@ -33,6 +38,9 @@ const frames = [];
 let recording = false;
 let t0 = 0;
 const now = () => Date.now() / 1000;
+// ساعةُ الفيديو: بلا ما وقف فيه التسجيلُ (‏`open` يعيد تحميل نافذة محراب، ولا يُرى ذلك).
+let paused = 0;
+const clock = () => now() - t0 - paused;
 
 ws.onmessage = e => {
   const m = JSON.parse(e.data);
@@ -48,7 +56,7 @@ ws.onmessage = e => {
       const f = path.join(outdir, `f${String(frames.length).padStart(5, "0")}.jpg`);
       fs.writeFileSync(f, Buffer.from(p.data, "base64"));
       // وقتُ الوصول لا `metadata.timestamp`: ساعتُه ساعةُ المُصيِّر، والعلاماتُ بساعة هذه العمليّة.
-      frames.push({ file: path.basename(f), t: Math.max(0, now() - t0) });
+      frames.push({ file: path.basename(f), t: Math.max(0, clock()) });
     }
     ws.send(JSON.stringify({ id: ++id, method: "Page.screencastFrameAck", params: { sessionId: p.sessionId } }));
   }
@@ -174,6 +182,31 @@ function installKeycap() {
     setTimeout(() => host.remove(), 950);
     return true;
   };
+  // مؤشّرُ الفأرة في تسجيل محراب: أحداثُ CDP لا تُحرّك مؤشّرَ النظام، فلا يُرى أين يُشار.
+  window.__mihrabPointer = (x, y, ms, down) => {
+    let host = document.getElementById("mihrab-pointer");
+    if (!host) {
+      host = layer("mihrab-pointer", "position:fixed;left:0;top:0;width:26px;height:26px",
+        "svg{display:block;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}" +
+        "@keyframes c{from{opacity:.9;transform:scale(.3)}to{opacity:0;transform:scale(1.5)}}" +
+        "i{position:absolute;left:-16px;top:-16px;width:36px;height:36px;border-radius:50%;border:3px solid #E3BE68;opacity:0}" +
+        "i.on{animation:c .5s ease-out}");
+      const ns = "http://www.w3.org/2000/svg";
+      const svg = document.createElementNS(ns, "svg");
+      svg.setAttribute("width", "26"); svg.setAttribute("height", "26"); svg.setAttribute("viewBox", "0 0 26 26");
+      const p = document.createElementNS(ns, "path");
+      p.setAttribute("d", "M2 1v19l5-4.6 3.2 7.4 3.4-1.5-3.2-7.2 6.9-.6z");
+      p.setAttribute("fill", "#fff"); p.setAttribute("stroke", "#111"); p.setAttribute("stroke-width", "1.4");
+      svg.append(p);
+      host.__dot = document.createElement("i");
+      host.__root.append(host.__dot, svg);
+    }
+    host.style.transition = `transform ${ms}ms cubic-bezier(.4,0,.2,1)`;
+    host.style.transform = `translate(${x}px,${y}px)`;
+    host.__dot.classList.remove("on");
+    if (down) { void host.offsetWidth; host.__dot.classList.add("on"); }
+    return true;
+  };
   window.__mihrabKeycap = show;
   window.__mihrabRing = ring;
 }
@@ -209,6 +242,7 @@ async function keycap(cap, name) {
 
 // بعد الضغط بقليل (تنتقل البؤرةُ أوّلًا)، بلا انتظار: الحلقةُ زينةٌ كالزرّ لا تؤخّر الخطوة ولا تُسقطها.
 function ring() {
+  if (plan.app) return;   // بؤرةُ الطرفيّة حقلٌ خفيٌّ لا يُرى
   (async () => {
     await sleep(0.06);
     if (!recording) return;
@@ -216,7 +250,115 @@ function ring() {
   })();
 }
 
+// ── أفعالُ محراب نفسِه (‏`app` في السيناريو) ──
+let mouse = [0, 0];
+async function mouseTo(x, y, ms) {
+  await evaluate(`window.__mihrabPointer(${x}, ${y}, ${ms})`);
+  const [fx, fy] = mouse, n = Math.max(1, Math.round(ms / 40));
+  for (let i = 1; i <= n; i++) {
+    await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: fx + (x - fx) * i / n, y: fy + (y - fy) * i / n });
+    if (ms) await sleep(0.04);
+  }
+  mouse = [x, y];
+}
+async function press(x, y) {
+  for (const type of ["mousePressed", "mouseReleased"])
+    await send("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 });
+}
+// موضعُ أوّل عنصرٍ ظاهرٍ يطابق المُحدِّدَ ونصُّه يبدأ بـ`text` (إن أُعطي)، بعد أن يظهر.
+async function locate(sel, text = "") {
+  for (let i = 0; i < 40; i++) {
+    const r = await evaluate(`(() => { for (const e of document.querySelectorAll(${JSON.stringify(sel)})) {
+      const b = e.getBoundingClientRect();
+      if (b.width && b.height && e.textContent.trim().startsWith(${JSON.stringify(text)}))
+        return [b.x + b.width / 2, b.y + b.height / 2]; } return null; })()`);
+    if (r) return r;
+    await sleep(0.1);
+  }
+  throw new Error(`لا عنصرَ ظاهرًا يطابق ${sel} ${text}`);
+}
+async function until(expr, what, secs = 40) {
+  for (let i = 0; i < secs * 4; i++) {
+    try { if (await evaluate(expr) === true) return; } catch { /* النافذةُ يُعاد تحميلُها */ }
+    await sleep(0.25);
+  }
+  throw new Error("لم يحدث في محراب: " + what);
+}
+const MODS = { Alt: 1, Ctrl: 2, Shift: 8 };
+async function chord(combo) {
+  const parts = combo.split("+"), k = parts.pop();
+  const [code, vk] = k === "`" ? ["Backquote", 192] : ["Key" + k, k.charCodeAt(0)];
+  const modifiers = parts.reduce((m, p) => m | MODS[p], 0);
+  for (const type of ["rawKeyDown", "keyUp"])
+    await send("Input.dispatchKeyEvent", { type, key: k, code, windowsVirtualKeyCode: vk, modifiers });
+}
+const startCast = () => send("Page.startScreencast", { format: "jpeg", quality: 92, everyNthFrame: 1,
+  maxWidth: Math.round(plan.viewport[0] * plan.scale), maxHeight: Math.round(plan.viewport[1] * plan.scale) });
+const READY = `document.querySelectorAll(".monaco-workbench .activitybar .action-item").length > 3`;
+// صفحةُ الترحيب تفتح وحدَها في أوّل تشغيل، في النافذة الفارغة أو بعد فتح المجلّد: تُنتظر `secs` وتُغلَق.
+async function closeWelcome(secs) {
+  const tab = `[...document.querySelectorAll(".tabs-container .tab")].some(e => e.textContent.includes("مرحب"))`;
+  for (let i = 0; i < secs * 4 && !await evaluate(tab); i++) await sleep(0.25);
+  for (let i = 0; i < 6 && await evaluate(tab); i++) {
+    await sleep(1);
+    await press(...await locate(".tabs-container .tab"));
+    await sleep(0.4);
+    await chord("Ctrl+W");
+    await sleep(0.6);
+  }
+  if (await evaluate(tab)) throw new Error("بقيت صفحةُ الترحيب مفتوحة");
+}
+async function prepareApp() {
+  await until(READY, "رسمُ النافذة");
+  await closeWelcome(20);
+  await evaluate(QUIET);
+  await evaluate(KEYCAP_JS);
+  await mouseTo(plan.viewport[0] * 0.55, plan.viewport[1] * 0.6, 0);
+}
+// إشعاراتُ أوّل تشغيلٍ (إذنُ فحص التحديث، وتنبيهُ الطرفيّة) تغطّي ما يُشرح، ولا يراها من شغّل محرابًا من قبل.
+const QUIET = `(() => { if (document.getElementById("mihrab-quiet")) return; const s = document.createElement("style");
+  s.id = "mihrab-quiet"; s.textContent = ".notifications-toasts{display:none!important}"; document.head.append(s); })()`;
+// يفتح مجلّدَ السيناريو في النافذة نفسِها (نافذةُ اختيار المجلّد من النظام لا يراها التسجيل)، والساعةُ واقفة.
+async function openFolder() {
+  const at = now();
+  recording = false;
+  const env = { ...process.env };
+  const { spawn } = await import("node:child_process");
+  const { exe, args, folder, ready } = plan.app;
+  spawn(exe, [...args, "--reuse-window", folder], { stdio: "ignore", detached: true, env }).unref();
+  await until(`${READY} && [...document.querySelectorAll(".explorer-folders-view .monaco-list-row")]
+    .some(e => e.textContent.includes(${JSON.stringify(ready)}))`, "فتحُ المجلّد");
+  await closeWelcome(10);   // وفي هذا الوقت تُحمَّل الامتداداتُ والأيقونات
+  // إغلاقُ التبويب ترك الفأرةَ فوق غيره: تعود حيث يُرى مؤشّرُها، ويزول تلميحُ ما كانت فوقه
+  await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: mouse[0], y: mouse[1] });
+  await sleep(1.2);
+  await evaluate(QUIET);
+  await evaluate(`window.__mihrabPointer || ${KEYCAP_JS}`);
+  await evaluate(`window.__mihrabPointer(${mouse[0]}, ${mouse[1]}, 0)`);
+  await startCast();
+  const s = await send("Page.captureScreenshot", { format: "jpeg", quality: 92 });
+  paused += now() - at;
+  recording = true;
+  const f = `f${String(frames.length).padStart(5, "0")}.jpg`;
+  fs.writeFileSync(path.join(outdir, f), Buffer.from(s.data, "base64"));
+  frames.push({ file: f, t: Math.max(0, clock()) });
+}
+
 async function act(a) {
+  if ("open" in a) return openFolder();
+  if ("point" in a || "tap" in a) {
+    const [x, y] = await locate(a.point ?? a.tap, a.text);
+    await mouseTo(x, y, 600);
+    if ("tap" in a) {
+      await evaluate(`window.__mihrabPointer(${x}, ${y}, 0, true)`);
+      await press(x, y);
+    }
+    return;
+  }
+  if ("press" in a) {
+    await keycap(a.press.split("+").join(" + "), a.name);
+    return chord(a.press);
+  }
   if ("wait" in a) return sleep(a.wait);
   if ("focus" in a || "click" in a) {
     const sel = JSON.stringify(a.focus ?? a.click);
@@ -258,7 +400,8 @@ try {
   await send("Page.enable");
   // ‏`keycap` في كلّ صفحةٍ تُفتح، فيبقى زرُّ «Enter» ظاهرًا على الصفحة التي فتحها.
   await send("Page.addScriptToEvaluateOnNewDocument", { source: KEYCAP_JS });
-  await send("Page.navigate", { url });
+  if (plan.app) await prepareApp();
+  else await send("Page.navigate", { url });
   await sleep(2.5);   // تحميلٌ وخطوط: لا إطارَ نصفِ مرسوم في أوّل الفيديو
   // ‏`start`: العنصرُ تحت الترويسة من أوّل إطار — حيث ترفعه الصفحةُ نفسُها (‏`show` في docs.js: ‏`--header-h` ‏+ ‎12‎)
   // حين تفيض نتائجُه —، فلا تمريرَ يهزّ الصفحةَ حين يُركَّز عليه أو يُكتب فيه بعدُ.
@@ -279,14 +422,14 @@ try {
   await sleep(plan.lead);
 
   for (const step of plan.steps) {
-    const start = now();
-    marks.push(start - t0);
+    const start = clock();
+    marks.push(start);
     for (const a of step.do) await act(a);
-    await sleep(step.hold - (now() - start));
+    await sleep(step.hold - (clock() - start));
   }
   if (keysPressed && !capsDrawn) throw new Error(`ضُغط ${keysPressed} مفتاحًا ولم يُرسم زرٌّ واحد على الشاشة`);
   await sleep(plan.tail);
-  end = now() - t0;
+  end = clock();
   recording = false;
   await send("Page.stopScreencast");
 } finally {

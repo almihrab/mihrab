@@ -210,6 +210,26 @@
     "guard": "python tests/docs/test_render_md.py"
   },
   {
+    "id": "fence-alif-ltr",
+    "file": "site/sitegen/text.py",
+    "old": "if lang in RTL_CODE else",
+    "new": "if False else",
+    "expect": "fence-alif-rtl",
+    "why": "[MD-01] شفرةُ ألف في التوثيق من اليسار، وفي محراب من اليمين.",
+    "guardFile": "tests/docs/test_render_md.py",
+    "guard": "python tests/docs/test_render_md.py"
+  },
+  {
+    "id": "fence-all-rtl",
+    "file": "site/sitegen/text.py",
+    "old": "if lang in RTL_CODE else",
+    "new": "if lang else",
+    "expect": "fence-python-ltr",
+    "why": "[MD-01] شفرةُ بايثون من اليمين.",
+    "guardFile": "tests/docs/test_render_md.py",
+    "guard": "python tests/docs/test_render_md.py"
+  },
+  {
     "id": "height-unchecked",
     "file": "site/sitegen/text.py",
     "old": "for k in (\"size\", \"width\", \"height\"))",

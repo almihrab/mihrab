@@ -16,11 +16,18 @@
   ٥. تكتب `site/assets/video/<الاسم>.vtt` من القطع نفسِها بأوقاتها، والغلافَ من الفيديو عند `poster`.
   ٦. تسجّله في القفل وتنسخه إلى المخبأ (‏`fetch_docs_media.py --add`)، ثمّ يبقى رفعُه إلى الإصدار.
 
-فالجملةُ تُكتب مرّةً واحدة: منها الصوتُ والترجمةُ ونصُّ الفيديو تحت المشغّل. والأدواتُ من البيئة أو الأعلام:
+فالجملةُ تُكتب مرّةً واحدة: منها الصوتُ والترجمةُ ونصُّ الفيديو تحت المشغّل. وإن احتاج الصوتُ تشكيلًا أكملَ ممّا
+يُقرأ تحت الفيديو ففي `speak`: الكلماتُ نفسُها بتشكيلها كلِّه.
+
+وسيناريو فيه `app` بدلَ `page` يسجّل محرابًا نفسَه لا صفحةً: بلا بناءٍ للموقع ولا متصفّح، بنسخةٍ من محراب يسمّيها
+‏`--app` (أو MIHRAB_APP)، ومجلّدِ امتداداته `--app-extensions` (أو MIHRAB_APP_EXTENSIONS)، وملفِّ تعريفٍ جديد.
+
+والأدواتُ من البيئة أو الأعلام:
   ‏MIHRAB_AZURE_SPEECH_KEY وMIHRAB_AZURE_SPEECH_REGION (ومعهما MIHRAB_AZURE_VOICE اختيارًا)، أو
   ‏MIHRAB_PIPER (أمرُ piper) وMIHRAB_PIPER_VOICE (ملفُّ النموذج ‎.onnx‎)؛ وMIHRAB_FFMPEG، وMIHRAB_BROWSER.
 """
 import argparse
+import array
 import http.server
 import json
 import os
@@ -63,6 +70,9 @@ AZURE_NOTE = ("الصوت: مولَّدٌ آليًّا بخدمة [Azure Speech]
               "من Microsoft (‏%s)، لا صوتُ إنسانٍ يقرأ.")
 
 _ACTIONS = {"focus": str, "click": str, "type": str, "key": str, "wait": (int, float)}
+# أفعالُ محراب نفسِه: الفأرةُ على عنصر (‏point) وضغطُه (‏tap)، واختصارٌ يُرى اسمُه (‏press)، وفتحُ مجلّد السيناريو (‏open).
+_APP_ACTIONS = {"point": {"text"}, "tap": {"text"}, "press": {"name"}, "open": set()}
+_CHORD = re.compile(r"^(?:(?:Ctrl|Shift|Alt)\+)+[A-Z`]$")
 _KEYS = ("Enter", "ArrowDown", "ArrowUp", "Escape", "Tab", "/")   # وهي `KEYS` في record_page.mjs
 _SAY = re.compile(r"^[^\s<>&]+(?: [^\s<>&]+)*$")   # كلماتٌ بينها مسافةٌ واحدة
 _MARK = re.compile(r"\{(\d+)\}")
@@ -73,6 +83,11 @@ _END = re.compile(r"[%s][%s]*$" % (re.escape(_ENDS), re.escape(_CLOSE)))
 CAPTION_MAX = 80   # حروفُ سطر الترجمة: سطران على الهاتف
 FADE = 0.01        # ثانية: خفوتُ طرفَي كلِّ قطعة صوت
 SILENT = 327       # ‏|عيّنة| ‏16 بت دونها صمت (‎1%‎ من المدى)
+
+
+def _bare(w):
+    """الكلمةُ بلا تشكيل."""
+    return re.sub("[\u064b-\u0652\u0670]", "", w)
 
 
 def _ends(say):
@@ -101,10 +116,21 @@ def load_scenario(path):
 
     if not isinstance(s, dict):
         bad("السيناريو كائنُ JSON")
-    extra = set(s) - {"_comment", "page", "start", "viewport", "scale", "theme", "poster", "steps", "narration", "at"}
+    extra = set(s) - {"_comment", "page", "start", "viewport", "scale", "theme", "poster", "steps", "narration", "at", "app", "speak"}
     if extra:
         bad("مفاتيحُ مجهولة: %s" % "، ".join(sorted(extra)))
-    page = s.get("page")
+    app = s.get("app")
+    if ("app" in s) == ("page" in s) or ("app" in s and "start" in s):
+        bad("السيناريو إمّا صفحةٌ في الموقع (‏page) وإمّا محرابٌ نفسُه (‏app)، و‏start للصفحة وحدَها")
+    if app is not None:
+        if not (isinstance(app, dict) and {"folder", "ready"} <= set(app) <= {"folder", "ready", "settings"}
+                and all(isinstance(app[k], str) and app[k] for k in ("folder", "ready"))
+                and isinstance(app.get("settings", {}), dict)):
+            bad("‏app: ‏{\"folder\": مجلّدٌ بجوار السيناريو، \"ready\": ملفٌّ فيه، \"settings\": إعدادات}")
+        folder = os.path.join(os.path.dirname(path), *app["folder"].split("/"))
+        if ".." in app["folder"].split("/") or not os.path.isfile(os.path.join(folder, app["ready"])):
+            bad("‏app: لا ملفَّ «%s» في «%s»" % (app["ready"], app["folder"]))
+    page = s.get("page", "app/" if app else None)
     # بلا نقطة: لا `..` يخرج من الموقع، ولا مضيفٌ ولا امتداد
     if not (isinstance(page, str) and re.match(r"^[a-z0-9][a-z0-9/_-]*/$", page)):
         bad("‏page مسارُ صفحةٍ في الموقع بشرطةٍ في آخره، مثل \"docs/\"")
@@ -134,15 +160,23 @@ def load_scenario(path):
             bad("%s: الأفعالُ قائمة" % where)
         for a in do:
             keys = set(a) if isinstance(a, dict) else set()
-            main = keys & set(_ACTIONS)
-            if len(main) != 1 or keys - main - ({"every"} if main == {"type"} else set()):
+            known = dict(_ACTIONS, **{k: str for k in _APP_ACTIONS}) if app else _ACTIONS
+            main = keys & set(known)
+            with_ = {"every"} if main == {"type"} else _APP_ACTIONS.get(next(iter(main), None), set()) if app else set()
+            if len(main) != 1 or keys - main - with_:
                 bad("%s: فعلٌ واحدٌ من %s في كلّ عنصر: %s"
-                    % (where, "، ".join(_ACTIONS), json.dumps(a, ensure_ascii=False)))
+                    % (where, "، ".join(known), json.dumps(a, ensure_ascii=False)))
             k = main.pop()
             v = a[k]
             ok = (_num(v) and 0 < v <= 30) if k == "wait" else (isinstance(v, str) and v)
             if k == "key":
                 ok = v in _KEYS
+            if k == "press":
+                ok = ok and bool(_CHORD.match(v)) and isinstance(a.get("name"), str) and bool(a["name"])
+            if k == "open":
+                ok = v == "folder"
+            if "text" in a:
+                ok = ok and isinstance(a["text"], str) and bool(a["text"])
             if k == "type" and "every" in a:
                 ok = ok and _num(a["every"]) and 0 < a["every"] <= 2
             if not ok:
@@ -173,10 +207,21 @@ def load_scenario(path):
             if say and not re.search(r"\w", say):
                 bad("‏narration: «%s» قطعةٌ بلا كلمة: ترقيمٌ يتيمٌ يُنطق ويُكتب سطرًا وحدَه" % say)
             steps.append({"say": say, "do": at[str(mark)] if mark else [], "flow": True})
+        # ‏speak: الفقرةُ نفسُها بتشكيلٍ كاملٍ للصوت (الإعرابُ يُسمع)، والترجمةُ من narration كما يقرؤها الناس.
+        if "speak" in s:
+            spoken = s["speak"].split() if isinstance(s["speak"], str) and _SAY.match(s["speak"]) else []
+            words = [w for st in steps for w in st["say"].split()]
+            if [_bare(w) for w in spoken] != [_bare(w) for w in words]:
+                bad("‏speak حروفُ narration نفسُها كلمةً كلمة، بلا علامات، ولا يختلفان إلّا بالتشكيل")
+            for st in steps:
+                n = len(st["say"].split())
+                st["speak"], spoken = " ".join(spoken[:n]), spoken[n:]
         if not any(st["say"] for st in steps):
             bad("‏narration بلا كلام: علاماتٌ وحدَها")
         s["steps"] = steps
     else:
+        if "speak" in s:
+            bad("‏speak مع narration؛ وفي steps لكلّ خطوةٍ speak")
         steps = s.get("steps")
         if not (isinstance(steps, list) and steps):
             bad("‏steps قائمةُ خطواتٍ لا تخلو")
@@ -297,6 +342,15 @@ def audio_filter(marks, n_video_inputs=1, durs=None):
     return ";".join(chains)
 
 
+def mix_args(ffmpeg, wavs, marks, end, out, durs=None):
+    """قطعُ الكلام كلُّها في ملفّ صوتٍ واحدٍ بطول الفيديو، كلٌّ في موضعها."""
+    args = [ffmpeg, "-y", "-loglevel", "error"]
+    for p in wavs:
+        args += ["-i", p]
+    return args + ["-filter_complex", audio_filter(marks, 0, durs), "-map", "[aout]", "-t", "%.3f" % end,
+                   "-c:a", "pcm_s16le", out]
+
+
 def encode_args(ffmpeg, list_path, wavs, marks, end, w, h, out, durs=None):
     vf = "[0:v]scale=%d:%d:flags=lanczos,fps=%d,format=yuv420p[v]" % (w, h, FPS)
     args = [ffmpeg, "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", list_path]
@@ -327,6 +381,31 @@ def _run(args, what, timeout=600, **kw):
 def wav_seconds(path):
     with wave.open(path, "rb") as w:
         return w.getnframes() / float(w.getframerate())
+
+
+def _samples(path):
+    """عيّناتُ WAV ‏16 بت: ‏(العيّنات، كم منها في الثانية)."""
+    with wave.open(path, "rb") as w:
+        data, per = array.array("h", w.readframes(w.getnframes())), w.getframerate() * w.getnchannels()
+    if sys.byteorder == "big":
+        data.byteswap()
+    return data, per
+
+
+def mute_piece(path, pieces):
+    """رقمُ أوّل قطعةٍ (ملفُّها، موضعُها) لا يُسمع آخرُ كلامها في موضعه من `path`، أو None. الصمتُ يملأ مكانَ ما سقط في
+    المزج، فطولُ الملفّ كاملٌ ولا يقوله. ونصفُ الثانية قبل آخر الكلام سعةٌ للخفوت عند القطع."""
+    data, per = _samples(path)
+    for i, (piece, t) in enumerate(pieces):
+        own, own_per = _samples(piece)
+        last = next((k for k in range(len(own) - 1, -1, -1) if abs(own[k]) > SILENT), None)
+        if last is None:
+            continue
+        end = min(t + last / float(own_per), len(data) / float(per))
+        # نصفُ العتبة: الترميزُ يُخفت آخرَ الكلام قليلًا، ورفضُ فيديو سليمٍ يأتي بعد دفع ثمن الصوت
+        if not any(abs(x) > SILENT // 2 for x in data[int(max(t, end - 0.5) * per):int(end * per)]):
+            return i
+    return None
 
 
 def synth(piper, voice, text, out):
@@ -367,7 +446,6 @@ def cut_wav(data, offsets, work):
     """يقطع صوتَ Azure (‏WAV) عند مواضع العلامات بالثواني: قطعةٌ لكلّ ما بين علامتين، والأولى من الصفر.
     والصمتُ في أوّل قطعةٍ يُترك لآخر التي قبلها: علامةٌ بعد آخر الجملة تقع قبل وقفتها أو بعدها، والقطعةُ
     تبدأ بكلامها فيبدأ حدثُها معه، كما يعد التوثيق."""
-    import array
     import io
     with wave.open(io.BytesIO(data), "rb") as w:
         params, rate = w.getparams(), w.getframerate()
@@ -483,9 +561,11 @@ def record_budget(p):
     acts = 0.0
     for st in p["steps"]:
         t = sum(a.get("wait", 0) + len(a.get("type", "")) * a.get("every", 0.25)
-                + (p["keycap"]["lead"] if "key" in a else 0) for a in st["do"])
+                + (p["keycap"]["lead"] if "key" in a or "press" in a else 0)
+                + (60 if "open" in a else 1 if "tap" in a or "point" in a else 0) for a in st["do"])
         acts += max(t + 1, st["hold"])
-    return int(p["lead"] + p["tail"] + acts + 60)
+    # ومحرابٌ أبطأ من صفحة: النافذةُ ثمّ رسمُها ثمّ إغلاقُ الترحيب، ولكلٍّ انتظارُه في المسجِّل.
+    return int(p["lead"] + p["tail"] + acts + (150 if "app" in p else 60))
 
 
 def _free_port():
@@ -552,11 +632,78 @@ def _start_browser(path, work):
     raise SystemExit("❌ لم يفتح المتصفّحُ منفذَ CDP")
 
 
+def app_env(environ):
+    """بيئةُ محرابٍ الذي يُسجَّل. محرّرٌ يشغّل هذه الأداةَ من طرفيّته يورثها ELECTRON_RUN_AS_NODE، فيصير محرابٌ Node بلا
+    نافذة؛ وسرُّ الصوت لا يصل إلى طرفيّةٍ تُصوَّر."""
+    return {k: v for k, v in environ.items() if not re.match(r"(VSCODE_|ELECTRON_|MIHRAB_AZURE|AZURE_)", k)}
+
+
+def app_paths(exe, extensions):
+    """ملفُّ تشغيل محراب ومجلّدُ امتداداته، أو SystemExit: بلا الامتداد يُسجَّل المثالُ بلا ألوانٍ ومن اليسار بلا خطأ."""
+    exe = exe or os.environ.get("MIHRAB_APP")
+    if not (exe and os.path.isfile(exe)):
+        raise SystemExit("❌ السيناريو يسجّل محرابًا نفسَه: سمِّ ملفَّ تشغيله بـ--app أو MIHRAB_APP")
+    extensions = extensions or os.environ.get("MIHRAB_APP_EXTENSIONS")
+    if not (extensions and os.path.isdir(extensions)):
+        raise SystemExit("❌ سمِّ مجلّدَ امتدادات محراب بـ--app-extensions أو MIHRAB_APP_EXTENSIONS، ولو فارغًا: «%s»"
+                         % (extensions or ""))
+    return exe, os.path.abspath(extensions)
+
+
+def app_home(s, scenario_dir, work):
+    """ملفُّ تعريفٍ جديدٌ ونسخةٌ من ملفّات المثال في مجلّد العمل، ولو بقي فيه ما قبلهما (‏--keep): ‏(التعريف، المجلّد)."""
+    profile, files = os.path.join(work, "app-profile"), os.path.join(work, "files")
+    for old in (profile, files):
+        if os.path.exists(old):
+            try:
+                shutil.rmtree(old)
+            except OSError as e:
+                raise SystemExit("❌ لا يُحذف %s من تسجيلٍ سابق: أغلق محرابًا الذي فتحه، أو سمِّ --keep آخر (%s)" % (old, e))
+    os.makedirs(os.path.join(profile, "User"))
+    settings = {"window.restoreWindows": "none", "workbench.startupEditor": "none", "update.mode": "none",
+                "extensions.autoUpdate": False, "extensions.autoCheckUpdates": False,
+                "workbench.secondarySideBar.defaultVisibility": "hidden", "extensions.ignoreRecommendations": True,
+                "window.autoDetectColorScheme": False,
+                # ملفّاتُ السيناريو من المستودع: لا سؤالَ عن الثقة يأخذ المفاتيحَ وسط التسجيل
+                "security.workspace.trust.enabled": False,
+                "workbench.colorTheme": "محراب الداكنة" if s["theme"] == "dark" else "محراب الفاتحة"}
+    settings.update(s["app"].get("settings", {}))
+    with open(os.path.join(profile, "User", "settings.json"), "w", encoding="utf-8") as f:
+        json.dump(settings, f, ensure_ascii=False)
+    source = os.path.join(scenario_dir, *s["app"]["folder"].rstrip("/").split("/"))
+    folder = os.path.join(files, os.path.basename(source))
+    shutil.copytree(source, folder)
+    return profile, folder
+
+
+def _start_app(exe, extensions, s, scenario_dir, work):
+    """محرابٌ بنافذةٍ بلا مجلّد: ‏(العمليّة، المنفذ، ما يحتاجه المسجِّلُ ليفتح المجلّد، بيئتُه)."""
+    profile, folder = app_home(s, scenario_dir, work)
+    args = ["--user-data-dir=" + profile, "--extensions-dir=" + extensions]
+    port = _free_port()
+    env = app_env(os.environ)
+    proc = subprocess.Popen([exe, "--remote-debugging-port=%d" % port] + args
+                            + ["--skip-release-notes", "--skip-welcome", "--disable-updates",
+                               "--disable-workspace-trust", "--new-window"],
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env)
+    for _ in range(120):
+        try:
+            urllib.request.urlopen("http://127.0.0.1:%d/json/version" % port, timeout=1).read()
+            return proc, port, dict(exe=exe, args=args, folder=folder, ready=s["app"]["ready"]), env
+        except OSError:
+            time.sleep(0.25)
+    _stop_browser(proc)
+    raise SystemExit("❌ لم يفتح محرابٌ منفذَ CDP")
+
+
 def _stop_browser(proc):
     """المسجِّلُ أغلقه بـ`Browser.close`؛ وإلّا فيُقتل. والانتظارُ كي تترك عمليّاتُه ملفَّ التعريف قبل حذفه."""
     try:
         proc.wait(timeout=10)
     except subprocess.TimeoutExpired:
+        if os.name == "nt":   # ‏kill يقتل الأمَّ وحدَها، وأبناؤها (الطرفيّةُ ومضيفُ الامتدادات) يمسكون المجلّد
+            subprocess.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"], stdout=subprocess.DEVNULL,
+                           stderr=subprocess.DEVNULL)
         proc.kill()
         proc.wait()
 
@@ -570,7 +717,7 @@ def _rmtree(path):
     print("⚠️  بقي مجلّدُ العمل %s — احذفه بيدك" % path, file=sys.stderr)
 
 
-def make(name, tts, ffmpeg, browser, keep=None):
+def make(name, tts, ffmpeg, browser, keep=None, app=None, extensions=None):
     path = os.path.join(SCENARIOS, name + ".json")
     s = load_scenario(path)
     w, h = round(s["viewport"][0] * s["scale"]), round(s["viewport"][1] * s["scale"])
@@ -581,24 +728,32 @@ def make(name, tts, ffmpeg, browser, keep=None):
         says = [st["say"] for st in s["steps"]]
         # الموقعُ قبل الصوت: صفحةٌ غيرُ موجودةٍ يُسجَّل بدلَها 404 بلا خطأ، ويُكتشف هنا قبل طلب Azure المدفوع.
         site = os.path.join(work, "site")
-        _run([sys.executable, os.path.join(ROOT, "site", "build.py")], "بناءُ الموقع",
-             env=dict(os.environ, MIHRAB_SITE_OUT=site, PYTHONDONTWRITEBYTECODE="1"))
-        if not os.path.isfile(os.path.join(site, *s["page"].split("/"), "index.html")):
+        if "app" not in s:
+            _run([sys.executable, os.path.join(ROOT, "site", "build.py")], "بناءُ الموقع",
+                 env=dict(os.environ, MIHRAB_SITE_OUT=site, PYTHONDONTWRITEBYTECODE="1"))
+        if "app" not in s and not os.path.isfile(os.path.join(site, *s["page"].split("/"), "index.html")):
             raise SystemExit("❌ ‏page «%s» ليست صفحةً في الموقع المبنيّ" % s["page"])
 
+        if "app" in s:
+            app, extensions = app_paths(app, extensions)
         spoken = tts.speak(s["steps"], work)
         wavs, durs = [p for p, _ in spoken], [d for _, d in spoken]
         print("✅ الصوت: %d قطعة، ‎%.1f‎ ثانية" % (len([p for p in wavs if p]), sum(durs)))
-        srv = _serve(site)
-        url = "http://127.0.0.1:%d/%s" % (srv.server_address[1], s["page"])
+        url, env = "app", None
+        if "app" not in s:
+            srv = _serve(site)
+            url = "http://127.0.0.1:%d/%s" % (srv.server_address[1], s["page"])
 
         pl = plan(s, durs, tts.gaps(s["steps"]))
+        if "app" in s:
+            proc, port, pl["app"], env = _start_app(app, extensions, s, os.path.dirname(path), work)
         plan_path = os.path.join(work, "plan.json")
         with open(plan_path, "w", encoding="utf-8") as f:
             json.dump(pl, f, ensure_ascii=False)
-        proc, port = _start_browser(_browser_path(browser), work)
+        if "app" not in s:
+            proc, port = _start_browser(_browser_path(browser), work)
         frames = os.path.join(work, "frames")
-        _run(["node", RECORDER, str(port), url, plan_path, frames], "التسجيل", timeout=record_budget(pl))
+        _run(["node", RECORDER, str(port), url, plan_path, frames], "التسجيل", timeout=record_budget(pl), env=env)
         _stop_browser(proc)
         proc = None
         with open(os.path.join(frames, "timeline.json"), encoding="utf-8") as f:
@@ -616,8 +771,19 @@ def make(name, tts, ffmpeg, browser, keep=None):
         out = os.path.join(work, name + ".mp4")
         # القطعةُ بلا كلامٍ لا صوتَ لها يُمزج: أفعالُها في الصورة وحدَها
         heard = [(p, t, d) for p, t, d in zip(wavs, tl["marks"], durs) if p]
-        _run(encode_args(ffmpeg, lst, [p for p, _, _ in heard], [t for _, t, _ in heard], tl["end"], w, h, out,
-                         durs=[d for _, _, d in heard]), "الترميز")
+        # الصوتُ يُمزج وحدَه ثمّ يُضمّ إلى الصورة: مزجُ قطعٍ كثيرةٍ والصورةُ في أمرٍ واحدٍ قطع الصوتَ عند ‎16.4‎ من ‎53‎.
+        mixed = os.path.join(work, "mix.wav")
+        _run(mix_args(ffmpeg, [p for p, _, _ in heard], [t for _, t, _ in heard], tl["end"], mixed,
+                      durs=[d for _, _, d in heard]), "مزجُ الصوت")
+        _run(encode_args(ffmpeg, lst, [mixed], [0.0], tl["end"], w, h, out), "الترميز")
+        # يُقاس صوتُ الفيديو نفسِه: صوتٌ ينقطع في وسطه لا يقوله الترميزُ ولا القفل، ويسمعه القارئُ أوّلًا.
+        back = os.path.join(work, "back.wav")
+        _run([ffmpeg, "-y", "-loglevel", "error", "-i", out, "-vn", "-c:a", "pcm_s16le", back], "قياسُ الصوت")
+        if abs(wav_seconds(back) - tl["end"]) > 0.3:
+            raise SystemExit("❌ صوتُ الفيديو ‎%.1f‎ ثانية والفيديو ‎%.1f‎: انقطع في الترميز" % (wav_seconds(back), tl["end"]))
+        mute = mute_piece(back, [(p, t) for p, t, _ in heard])
+        if mute is not None:
+            raise SystemExit("❌ القطعةُ التي عند ‎%.1f‎ لا يُسمع آخرُها في الفيديو (القطعة %d): سقطت في المزج أو انقطعت" % (heard[mute][1], mute + 1))
 
         # الغلافُ والترجمةُ يُكتبان في مجلّد العمل، ولا يحلّان محلَّ ما في المستودع إلّا بعد أن يقبل `--add`
         # الفيديو: رفضٌ لا يترك ترجمةً جديدةً بجوار فيديو قديمٍ يقول غيرَها.
@@ -657,11 +823,14 @@ def main(argv=None):
                     help="صوتُ Azure، مثل %s" % AZURE_VOICE)
     ap.add_argument("--ffmpeg", default=os.environ.get("MIHRAB_FFMPEG", "ffmpeg"))
     ap.add_argument("--browser", help="متصفّحُ Chromium (‏Edge أو Chrome)")
+    ap.add_argument("--app", help="ملفُّ تشغيل محراب، لسيناريو يسجّله نفسَه (أو MIHRAB_APP)")
+    ap.add_argument("--app-extensions", metavar="DIR", help="مجلّدُ امتداداته (أو MIHRAB_APP_EXTENSIONS)")
     ap.add_argument("--keep", metavar="DIR", help="يُبقي الإطاراتِ والصوتَ في DIR للمراجعة")
     a = ap.parse_args(argv)
     if not _NAME.match(a.name):
         raise SystemExit("❌ الاسمُ بحروفٍ لاتينيّةٍ صغيرةٍ وأرقامٍ وشرطات")
-    return make(a.name, pick_tts(a), a.ffmpeg, a.browser, a.keep and os.path.abspath(a.keep))
+    return make(a.name, pick_tts(a), a.ffmpeg, a.browser, a.keep and os.path.abspath(a.keep),
+                a.app, a.app_extensions)
 
 
 def pick_tts(a, env=None):

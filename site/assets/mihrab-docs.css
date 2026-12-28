@@ -177,6 +177,8 @@ pre, code, kbd, samp, .path, .cmd, .cmd-id {
 	text-align: left;
 	font-family: var(--font-mono);
 }
+/* شفرةٌ كلماتُها عربيّة (ألف): أوّلُ السطر وإزاحتُه يمينًا كما في محراب. */
+pre.rtl, pre.rtl code { direction: rtl; text-align: right; }
 pre { overflow-x: auto; white-space: pre; }  /* لا التفاف: يكسر معنى المسافات البادئة */
 
 /* ════════ الأساس ════════ */
@@ -349,6 +351,7 @@ li > figure.video + .transcript { margin-block: calc(var(--s2) - var(--s3)) var(
 	font-family: var(--font-ar); font-size: 12px;
 	padding: 3px 9px; cursor: pointer; opacity: 0; transition: opacity .15s;
 }
+pre.rtl .copy-btn { right: auto; left: var(--s2); }
 pre:hover .copy-btn, .copy-btn:focus-visible { opacity: 1; }
 .copy-btn:hover { color: var(--accent); border-color: var(--accent); }
 

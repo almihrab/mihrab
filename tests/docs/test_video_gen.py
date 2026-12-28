@@ -47,6 +47,8 @@ _spec = importlib.util.spec_from_file_location("make_docs_video", os.path.join(R
 gen = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(gen)
 
+APP = {"folder": "sub/مجلّد", "ready": "ملفّ.alif"}   # يكتبه `_load` و`_fake_make` بجوار السيناريو
+
 GOOD = {"page": "docs/", "viewport": [1280, 800], "scale": 1, "theme": "dark", "poster": 2,
         "steps": [{"say": "أ", "do": [{"key": "/"}]}, {"say": "ب", "do": [{"type": "ab", "every": 0.2}]},
                   {"say": "ج"}]}
@@ -64,6 +66,17 @@ def _with(**kw):
 
 def _step(*do, say="أ", **extra):
     return _with(steps=[dict({"say": say, "do": list(do)}, **extra)])
+
+
+def _app(*do, app=APP, **kw):
+    return _with(**dict({"page": None, "app": app, "steps": [{"say": "أ", "do": list(do)}]}, **kw))
+
+
+def _app_files(d):
+    p = os.path.join(d, *APP["folder"].split("/"))
+    os.makedirs(p, exist_ok=True)
+    with open(os.path.join(p, APP["ready"]), "w", encoding="utf-8") as f:
+        f.write("س")
 
 
 def _say(s):
@@ -181,6 +194,39 @@ SCENARIO_CASES = [
     (_narr("{1}{2}"), False, "narr-no-speech"),
     (_narr("أ.{1} - .{2}"), False, "narr-punct-piece"),
     (_narr("اكتب «الطرفية{1}» ثمّ انتظر.{2}"), True, "narr-quote-close"),
+    # ‏speak مع الفقرة: حروفُها نفسُها كلمةً كلمة، والتشكيلُ وحدَه يختلف.
+    (_narr("كتب{1} ولد.{2}", speak="كَتَبَ وَلَدٌ."), True, "narr-speak-ok"),
+    (_narr("كتبَ{1} ولد.{2}", speak="كَتَبَ وَلَدٌ."), True, "narr-speak-both-marked"),
+    (_narr("كتب{1} ولد.{2}", speak="كَتَبَ وَالِدٌ."), False, "narr-speak-letters"),
+    (_narr("كتب{1} ولد.{2}", speak="كَتَبَ."), False, "narr-speak-short"),
+    (_narr("أكل{1} ولد.{2}", speak="اكَلَ وَلَدٌ."), False, "narr-speak-hamza"),
+    (_narr("كتب{1} ولد.{2}", speak="كَتَبَ، وَلَدٌ."), False, "narr-speak-punct"),
+    (_narr("كتب{1} ولد.{2}", speak="كَتَبَ{1} وَلَدٌ."), False, "narr-speak-mark"),
+    (_narr("كتب{1} ولد.{2}", speak=1), False, "narr-speak-not-str"),
+    (_with(speak="أ ب ج"), False, "steps-speak-top"),
+    # محرابٌ نفسُه (‏app) بدلَ صفحةٍ في الموقع، ومعه أفعالُه.
+    (_app(), True, "app-ok"),
+    (_app(app=dict(APP, settings={"editor.fontSize": 16})), True, "app-settings"),
+    (_app(page="docs/"), False, "app-and-page"),
+    (_app(start="#q"), False, "app-start"),
+    (_app(app=None), False, "app-neither"),
+    (_app(app="x"), False, "app-not-object"),
+    (_app(app={"folder": APP["folder"]}), False, "app-no-ready"),
+    (_app(app=dict(APP, extra=1)), False, "app-unknown-key"),
+    (_app(app=dict(APP, settings=[])), False, "app-settings-not-object"),
+    (_app(app=dict(APP, ready="غائب.alif")), False, "app-ready-missing"),
+    (_app(app=dict(APP, folder="sub/../sub/مجلّد")), False, "app-dotdot"),
+    (_app({"tap": ".x", "text": "ملف"}, {"point": ".y"}, {"press": "Ctrl+`", "name": "الطرفيّة"},
+          {"open": "folder"}, {"key": "Escape"}, {"type": "س", "every": 0.1}), True, "app-actions"),
+    (_app({"press": "Ctrl+Shift+P", "name": "لوحة الأوامر"}), True, "app-press-two-mods"),
+    (_app({"press": "Ctrl+Shift+P"}), False, "app-press-no-name"),
+    (_app({"press": "P", "name": "س"}), False, "app-press-no-mod"),
+    (_app({"press": "Meta+P", "name": "س"}), False, "app-press-mod-unknown"),
+    (_app({"open": "file"}), False, "app-open-other"),
+    (_app({"tap": ".x", "text": ""}), False, "app-text-empty"),
+    (_app({"tap": ".x", "every": 1}), False, "app-every-on-tap"),
+    (_step({"tap": ".x"}), False, "page-tap"),
+    (_step({"open": "folder"}), False, "page-open"),
 ]
 
 # ‏(الفقرة، القطعُ: [(النص، العلامة)]، الوسم)
@@ -221,6 +267,7 @@ SPLIT_CASES = [
 
 
 def _load(obj, d):
+    _app_files(d)
     p = os.path.join(d, "s.json")
     with open(p, "w", encoding="utf-8") as f:
         json.dump(obj, f, ensure_ascii=False)
@@ -257,6 +304,11 @@ def scenario_cases(fails, d):
             {"say": "", "do": _AT["2"], "flow": True}]
     if s["steps"] != want:
         fails.append("[MEDIA-02/narr-steps] خطواتُ الفقرة %r، والمتوقَّع %r" % (s["steps"], want))
+    # ‏speak مع الفقرة: لكلّ قطعةٍ كلماتُها منه، والترجمةُ من narration.
+    s = _load(_narr("كتب{1} ولد صغير.{2}", speak="كَتَبَ وَلَدٌ صَغِيرٌ."), d)
+    got = [(st["say"], st.get("speak")) for st in s["steps"]]
+    if got != [("كتب", "كَتَبَ"), ("ولد صغير.", "وَلَدٌ صَغِيرٌ."), ("", "")]:
+        fails.append("[MEDIA-02/narr-speak-split] ما يُنطَق من كلّ قطعة: %r" % got)
     with open(os.path.join(d, "s.json"), "w", encoding="utf-8") as f:
         f.write("{")
     try:
@@ -294,6 +346,117 @@ def plan_cases(fails, d):
     if not floor + 30 < gen.record_budget(keys) <= floor + 120:
         fails.append("[MEDIA-02/plan-budget-keys] مهلةُ التسجيل ‎%d‎ لا تسع انتظارَ زرّ كلِّ مفتاح (‎%.1f‎)"
                      % (gen.record_budget(keys), floor))
+
+
+def app_cases(fails):
+    """محرابٌ يُسجَّل: المهلةُ تسع فتحَ المجلّد والفأرة، والبيئةُ بلا سرٍّ ولا ما يجعله Node."""
+    base = {"lead": gen.LEAD, "tail": gen.TAIL, "keycap": {"lead": 0.4}}
+    for tag, do, need in (("app-budget-open", [{"open": "folder"}], 60), ("app-budget-tap", [{"tap": "a"}] * 40, 40),
+                          ("app-budget-point", [{"point": "a"}] * 40, 40),
+                          ("app-budget-press", [{"press": "Ctrl+P", "name": "س"}] * 100, 40)):
+        got = gen.record_budget(dict(base, steps=[{"do": do, "hold": 1.0}]))
+        if not need + 60 <= got <= need + 120:
+            fails.append("[MEDIA-02/%s] مهلةُ التسجيل ‎%d‎ لا تسع أفعالَ محراب (‎%d‎)" % (tag, got, need))
+    got = gen.app_env({"PATH": "p", "ELECTRON_RUN_AS_NODE": "1", "VSCODE_PID": "1", "MIHRAB_AZURE_SPEECH_KEY": "k",
+                       "MIHRAB_AZURE_SPEECH_REGION": "r", "AZURE_SPEECH_KEY": "k", "MIHRAB_APP": "a"})
+    if got != {"PATH": "p", "MIHRAB_APP": "a"}:
+        fails.append("[MEDIA-02/app-env] بيئةُ محرابٍ الذي يُصوَّر: %r" % sorted(got))
+    if gen.record_budget(dict(base, app={}, steps=[{"do": [], "hold": 1.0}])) < 150:
+        fails.append("[MEDIA-02/app-budget-start] مهلةُ التسجيل لا تسع فتحَ محراب قبل أوّل إطار")
+    # ملفُّ التشغيل ومجلّدُ الامتدادات: الغائبُ يُرفض برسالةٍ تسمّي علمَه، لا يُسجَّل بلا امتداد.
+    saved = {k: os.environ.pop(k, None) for k in ("MIHRAB_APP", "MIHRAB_APP_EXTENSIONS")}
+    try:
+        for tag, exe, ext, flag in (("app-missing", os.path.join(ROOT, "لا-محراب.exe"), ROOT, "--app أو"),
+                                    ("app-ext-missing", __file__, os.path.join(ROOT, "لا-امتدادات"), "--app-extensions"),
+                                    ("app-ext-unnamed", __file__, None, "--app-extensions")):
+            try:
+                gen.app_paths(exe, ext)
+                fails.append("[MEDIA-02/%s] غائبٌ لم يُرفض" % tag)
+            except SystemExit as e:
+                if flag not in str(e):
+                    fails.append("[MEDIA-02/%s] الرفضُ لا يسمّي العلم: %s" % (tag, e))
+        if gen.app_paths(__file__, ROOT) != (__file__, os.path.abspath(ROOT)):
+            fails.append("[MEDIA-02/app-paths] الموجودان لم يُقبلا كما هما")
+    finally:
+        os.environ.update({k: v for k, v in saved.items() if v is not None})
+
+
+def app_home_cases(fails, d):
+    """ملفُّ التعريف وملفّاتُ المثال جديدةٌ في كلّ مرّة، والامتداداتُ لا تتحدّث وسط التسجيل، والإغلاقُ للشجرة كلِّها."""
+    work = os.path.join(d, "home")
+    scn = _app(app=dict(APP, folder=APP["folder"] + "/"))
+    _app_files(d)
+    for _ in range(2):
+        profile, folder = gen.app_home(scn, d, work)
+        if os.path.basename(folder) != APP["folder"].split("/")[-1] or os.listdir(folder) != [APP["ready"]] or \
+                os.listdir(os.path.join(profile, "User")) != ["settings.json"]:
+            fails.append("[MEDIA-02/app-home-fresh] بقي ما كُتب في المرّة السابقة، أو ضاع اسمُ المجلّد: %s، %r، %r"
+                         % (folder, os.listdir(folder), os.listdir(os.path.join(profile, "User"))))
+        for stale in (os.path.join(folder, "زائد"), os.path.join(profile, "User", "قديم")):
+            with open(stale, "w") as f:
+                f.write("")
+    with open(os.path.join(profile, "User", "settings.json"), encoding="utf-8") as f:
+        got = json.load(f)
+
+    def held(path, **kw):
+        raise PermissionError("ممسوك")
+
+    rmtree = gen.shutil.rmtree
+    try:
+        gen.shutil.rmtree = held
+        gen.app_home(scn, d, work)
+        fails.append("[MEDIA-02/app-home-held] مجلّدٌ ممسوكٌ من تسجيلٍ سابقٍ لم يُرفض")
+    except (SystemExit, OSError) as e:
+        if not isinstance(e, SystemExit) or "--keep" not in str(e):
+            fails.append("[MEDIA-02/app-home-held] الرفضُ لا يقول ما العمل: %r" % e)
+    finally:
+        gen.shutil.rmtree = rmtree
+    if any(got.get(k) is not False for k in ("extensions.autoUpdate", "extensions.autoCheckUpdates")):
+        fails.append("[MEDIA-02/app-ext-update] امتدادٌ قد يتحدّث وسط التسجيل في مجلّد صاحبه")
+    # الأمرُ والبيئةُ اللذان يُفتح بهما محرابٌ نفسُه: ملفُّ التعريف الجديدُ لا ملفُّ صاحب الجهاز، ولا سرَّ في البيئة.
+    opened, popen, urlopen = [], gen.subprocess.Popen, gen.urllib.request.urlopen
+    os.environ["MIHRAB_AZURE_SPEECH_KEY"], key = "سرّ", os.environ.get("MIHRAB_AZURE_SPEECH_KEY")
+    try:
+        gen.subprocess.Popen = lambda args, **kw: opened.append((args, kw.get("env") or os.environ))
+        gen.urllib.request.urlopen = lambda *a, **kw: io.BytesIO()
+        light = _app(theme="light", app=dict(APP, settings={"editor.fontSize": 21}))
+        _, port, plan, env = gen._start_app("m.exe", "x", light, d, work)
+    finally:
+        gen.subprocess.Popen, gen.urllib.request.urlopen = popen, urlopen
+        os.environ.pop("MIHRAB_AZURE_SPEECH_KEY")
+        if key is not None:
+            os.environ["MIHRAB_AZURE_SPEECH_KEY"] = key
+    args, passed = opened[0]
+    if "--user-data-dir=" + profile not in args or "--extensions-dir=x" not in args or args[0] != "m.exe" or \
+            "--remote-debugging-port=%d" % port not in args or not set(plan["args"]) <= set(args):
+        fails.append("[MEDIA-02/app-open-args] محرابٌ يُفتح بغير ملفّ التعريف الجديد أو امتداداته: %r" % args)
+    if "MIHRAB_AZURE_SPEECH_KEY" in passed or passed != env:
+        fails.append("[MEDIA-02/app-open-env] سرُّ الصوت يصل إلى محرابٍ الذي يُصوَّر")
+    with open(os.path.join(profile, "User", "settings.json"), encoding="utf-8") as f:
+        now = json.load(f)
+    themes = got["workbench.colorTheme"], now["workbench.colorTheme"], now.get("editor.fontSize")
+    if themes != ("محراب الداكنة", "محراب الفاتحة", 21):
+        fails.append("[MEDIA-02/app-open-settings] السمتان وإعدادُ السيناريو: %r" % (themes,))
+    seen = []
+
+    class Stuck:
+        pid = 77
+
+        def wait(self, timeout=None):
+            if timeout:
+                raise subprocess.TimeoutExpired("m", timeout)
+
+        def kill(self):
+            seen.append("kill")
+
+    name, run = gen.os.name, gen.subprocess.run
+    try:
+        gen.os.name, gen.subprocess.run = "nt", lambda args, **kw: seen.append(args)
+        gen._stop_browser(Stuck())
+    finally:
+        gen.os.name, gen.subprocess.run = name, run
+    if seen != [["taskkill", "/PID", "77", "/T", "/F"], "kill"]:
+        fails.append("[MEDIA-02/app-stop-tree] الإغلاقُ على ويندوز يترك أبناءَ محراب: %r" % seen)
 
 
 def silence_cases(fails):
@@ -354,6 +517,12 @@ def ffmpeg_cases(fails):
     af = gen.audio_filter([0.6], durs=[1.5])
     if "[1:a]afade=t=in:d=0.01,afade=t=out:st=1.490:d=0.01,adelay=600|600[a0]" not in af:
         fails.append("[MEDIA-02/audio-fade] طرفا القطعة بلا خفوت: %r" % af)
+    # الصوتُ يُمزج وحدَه: القطعُ في مواضعها، وملفٌّ واحدٌ بطول الفيديو كلِّه.
+    args = gen.mix_args("ff", ["a.wav", "b.wav"], [0.6, 2.0], 9.5, "m.wav", durs=[1.0, 1.0])
+    if args[:8] != ["ff", "-y", "-loglevel", "error", "-i", "a.wav", "-i", "b.wav"] or \
+            args[8:] != ["-filter_complex", gen.audio_filter([0.6, 2.0], 0, [1.0, 1.0]), "-map", "[aout]",
+                         "-t", "9.500", "-c:a", "pcm_s16le", "m.wav"]:
+        fails.append("[MEDIA-02/mix] أمرُ مزج الصوت: %r" % args)
     args = gen.encode_args("ff", "l.txt", ["a.wav", "b.wav"], [0.6, 2.0], 9.5, 960, 600, "o.mp4")
     flat = " ".join(args)
     for need in ENCODE_NEEDS:
@@ -376,11 +545,11 @@ class _Srv:
         pass
 
 
-def _wav(secs, rate, mute=(), channels=1, width=2):
-    """صوتٌ WAV بطول secs، عيّناتُه كلامٌ (‏±3000) إلّا ما بين (من، إلى) في mute فصمت: ضجيجٌ ‏±100 كوقفات
+def _wav(secs, rate, mute=(), channels=1, width=2, level=3000):
+    """صوتٌ WAV بطول secs، عيّناتُه كلامٌ (‏level) إلّا ما بين (من، إلى) في mute فصمت: ضجيجٌ ‏±100 كوقفات
     الصوت الحقيقيّ، لا أصفار."""
     n = int(round(secs * rate))
-    loud = (3000).to_bytes(width, "little", signed=True)
+    loud = level.to_bytes(width, "little", signed=True)
     hush = [(v).to_bytes(width, "little", signed=True) for v in (100, -100)]
     body = bytearray()
     for i in range(n):
@@ -597,12 +766,15 @@ def voice_cases(fails, d):
 
 
 LAST_STDERR = [""]
+ENVS = []   # بيئةُ المسجِّل في كلّ تشغيل
 
 
-def _fake_make(d, scenario, marks, end, add_ok=True, keep=True, tts=None, page=True):
+def _fake_make(d, scenario, marks, end, add_ok=True, keep=True, tts=None, page=True, heard=None, mute=(), app=None):
     """يشغّل make() على سيناريو بأدواتٍ مزيّفة؛ يعيد (الأوامر، الجمل المنطوقة، ما في VIDEO_DIR، الخطأ).
-    ‏keep=False: بلا `--keep`، ومجلّدُ العمل المؤقّت هو `work` نفسُه ليُرى أحُذف. والصوتُ Piper إلّا أن يُعطى."""
-    names = ("SCENARIOS", "VIDEO_DIR", "synth", "_run", "_serve", "_browser_path", "_start_browser", "_stop_browser")
+    ‏keep=False: بلا `--keep`، ومجلّدُ العمل المؤقّت هو `work` نفسُه ليُرى أحُذف. والصوتُ Piper إلّا أن يُعطى.
+    و`heard` طولُ الصوت الذي يُقرأ من الفيديو المرمَّز (وإلّا فطولُه كلُّه)، و`mute` ما صمت منه."""
+    names = ("SCENARIOS", "VIDEO_DIR", "synth", "_run", "_serve", "_browser_path", "_start_browser", "_stop_browser",
+             "_start_app")
     saved = {n: getattr(gen, n) for n in names}
     calls, spoken = [], []
     scn, vid, work = (os.path.join(d, x) for x in ("videos", "video", "work"))
@@ -611,9 +783,16 @@ def _fake_make(d, scenario, marks, end, add_ok=True, keep=True, tts=None, page=T
         os.makedirs(p)
     with open(os.path.join(scn, "t.json"), "w", encoding="utf-8") as f:
         json.dump(scenario, f, ensure_ascii=False)
+    _app_files(scn)
+    exe, ext = os.path.join(d, "m.exe"), os.path.join(d, "x")
+    os.makedirs(ext, exist_ok=True)
+    with open(exe, "w") as f:
+        f.write("")
 
     def synth(piper, voice, t, out):
         spoken.append(t)
+        with open(out, "wb") as f:
+            f.write(_wav(1.0 + len(spoken), 1000))
         return 1.0 + len(spoken)
 
     def run(args, what, timeout=600, **kw):
@@ -628,6 +807,10 @@ def _fake_make(d, scenario, marks, end, add_ok=True, keep=True, tts=None, page=T
             os.makedirs(fr, exist_ok=True)
             with open(os.path.join(fr, "timeline.json"), "w", encoding="utf-8") as f:
                 json.dump({"frames": [{"file": "f0.jpg", "t": 0.1}], "marks": marks, "end": end}, f)
+            ENVS.append(kw.get("env"))
+        elif what == "قياسُ الصوت":
+            with open(args[-1], "wb") as f:
+                f.write(_wav(end if heard is None else heard, 1000, mute=mute))
         elif what == "الغلاف":
             with open(args[-1], "wb") as f:
                 f.write(b"png")
@@ -640,12 +823,15 @@ def _fake_make(d, scenario, marks, end, add_ok=True, keep=True, tts=None, page=T
     gen._browser_path = lambda given: "browser"
     gen._start_browser = lambda path, w: (object(), 9)
     gen._stop_browser = lambda proc: None
+    gen._start_app = lambda exe, ext, s, sdir, w: (calls.append(("محراب", [exe, ext, sdir], 0)) or object(), 9,
+                                                   {"exe": "m", "args": [], "folder": "f", "ready": "r"}, {"نظيفة": "1"})
     mkdtemp = gen.tempfile.mkdtemp
     gen.tempfile.mkdtemp = lambda **kw: work
     err, stderr = None, io.StringIO()
     try:
         with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(stderr):
-            gen.make("t", tts or gen.Piper(["piper"], "v.onnx"), "ff", None, keep=work if keep else None)
+            gen.make("t", tts or gen.Piper(["piper"], "v.onnx"), "ff", None, keep=work if keep else None,
+                     app=app or exe, extensions=ext)
     except SystemExit as e:
         err = str(e)
     finally:
@@ -666,10 +852,35 @@ def make_cases(fails, d):
         return
     by = {what: (args, t) for what, args, t in calls}
     enc = " ".join(by.get("الترميز", ([], 0))[0])
+    mix = " ".join(by.get("مزجُ الصوت", ([], 0))[0])
     # الصوتُ في موضع خطوته من التسجيل نفسِه، والأبعادُ من viewport × scale، والطولُ نهايةُ التسجيل.
-    for need in ("adelay=600|600", "adelay=2250|2250", "adelay=4500|4500", "scale=1280:800", "-t 7.000"):
-        if need not in enc:
-            fails.append("[MEDIA-02/make-sync] أمرُ الترميز بلا «%s»: %s" % (need, enc))
+    for cmd, needs in ((mix, ("adelay=600|600", "adelay=2250|2250", "adelay=4500|4500", "-t 7.000")),
+                       (enc, ("mix.wav", "adelay=0|0", "scale=1280:800", "-t 7.000"))):
+        for need in needs:
+            if need not in cmd:
+                fails.append("[MEDIA-02/make-sync] أمرُ المزج أو الترميز بلا «%s»: %s" % (need, cmd))
+    # يُقاس صوتُ الفيديو المرمَّز نفسِه لا الملفّ الممزوج: صوتٌ انقطع في وسطه يُرفض، ولا يُكتب شيء.
+    back = by.get("قياسُ الصوت", ([], 0))[0]
+    if "-i" not in back or not back[back.index("-i") + 1].endswith("t.mp4"):
+        fails.append("[MEDIA-02/make-heard-source] الصوتُ المقيسُ ليس من الفيديو المرمَّز: %r" % back)
+    for heard, ok in ((2.0, False), (end - 0.4, False), (end - 0.2, True)):
+        c2, _, files2, err = _fake_make(d, scn, marks, end, heard=heard)
+        if (err is None) is not ok or (not ok and (files2 or any(w == "التسجيلُ في القفل" for w, _, _ in c2))):
+            fails.append("[MEDIA-02/make-heard] صوتٌ ‎%.1f‎ لفيديو ‎%.1f‎: %s، وكُتب %r" % (heard, end, err, files2))
+    # والطولُ كاملٌ وقطعةٌ سقطت في المزج: مكانُها صمت.
+    for mute, ok in (([(2.25, 5.25)], False), ([(4.4, end)], False), ([(4.0, 5.25)], False), ([(3.0, 4.0)], True)):
+        _, _, files2, err = _fake_make(d, scn, marks, end, mute=mute)
+        if (err is None) is not ok or (not ok and files2):
+            fails.append("[MEDIA-02/make-mute] صمتٌ في %r: %s، وكُتب %r" % (mute, err, files2))
+    # الترميزُ يُخفت الكلامَ قليلًا: ما فوق نصف العتبة مسموع، وما دونه صمت.
+    piece, out = os.path.join(d, "piece.wav"), os.path.join(d, "out.wav")
+    for level, want in ((gen.SILENT - 50, None), (gen.SILENT // 2 - 20, 0)):
+        for p, v in ((piece, 3000), (out, level)):
+            with open(p, "wb") as f:
+                f.write(_wav(1.0, 1000, level=v))
+        if gen.mute_piece(out, [(piece, 0.0)]) != want:
+            fails.append("[MEDIA-02/make-faint] صوتٌ شدّتُه %d في الفيديو: المتوقَّع %r" % (level, want))
+    calls, spoken, files, err = _fake_make(d, scn, marks, end)
     with open(os.path.join(d, "video", "t.vtt"), encoding="utf-8") as f:
         got_vtt = f.read()
     if got_vtt != gen.vtt(["أ", "ب", "ج"], marks, end):
@@ -720,11 +931,11 @@ def make_cases(fails, d):
     # علامتان متجاورتان في وسط الفقرة: القطعةُ الفارغةُ بينهما، وكلُّ صوتٍ في موضع خطوته هو لا التي قبلها.
     calls, spoken, _, err = _fake_make(d, _narr("أ{1}{2} ب.", viewport=[1280, 800], scale=1, poster=3),
                                        marks, end)
-    enc = dict((w, a) for w, a, _ in calls).get("الترميز", [])
+    enc = dict((w, a) for w, a, _ in calls).get("مزجُ الصوت", [])
     wav_at = {}
-    for i, a in enumerate(enc):
+    for i, a in enumerate(enc[:-1]):   # آخرُها ملفُّ المزج
         if a.endswith(".wav"):
-            wav_at[os.path.basename(a)] = len(wav_at) + 1
+            wav_at[os.path.basename(a)] = len(wav_at)
     fc = enc[enc.index("-filter_complex") + 1] if "-filter_complex" in enc else ""
     delay = {n: re.search(r"\[%d:a\][^;]*adelay=(\d+)\|" % k, fc) for n, k in wav_at.items()}
     got = {n: int(m.group(1)) if m else None for n, m in delay.items()}
@@ -736,11 +947,11 @@ def make_cases(fails, d):
     nar = _narr(viewport=[1280, 800], scale=1, poster=3)
     calls, spoken, _, err = _fake_make(d, nar, marks, end)
     by = {what: (args, t) for what, args, t in calls}
-    enc = by.get("الترميز", ([], 0))[0]
+    enc = by.get("مزجُ الصوت", ([], 0))[0]
     if err or spoken != ["أ", "ب."]:
         fails.append("[MEDIA-02/make-narr-speak] ما يُنطَق من الفقرة: %r (%s)" % (spoken, err))
     flat = " ".join(enc)
-    if "adelay=4500" in flat or sum(1 for a in enc if a.endswith(".wav")) != 2 or "adelay=2250|2250" not in flat:
+    if "adelay=4500" in flat or sum(1 for a in enc[:-1] if a.endswith(".wav")) != 2 or "adelay=2250|2250" not in flat:
         fails.append("[MEDIA-02/make-narr-audio] القطعةُ بلا كلامٍ لها صوتٌ في الترميز، أو غاب صوتُ غيرها: %s" % flat)
     with open(os.path.join(d, "video", "t.vtt"), encoding="utf-8") as f:
         cues, _ = text.read_vtt(f.read().encode("utf-8"))
@@ -751,6 +962,25 @@ def make_cases(fails, d):
     # في وسط الجملة لا نفَس (‏«أ» ثمّ «ب.» كلامٌ واحد)، وبعد آخرها نفَس، والقطعةُ الفارغةُ لا تُمسك شيئًا.
     if holds != [2.0, round(3.0 + gen.GAP, 3), 0.0]:
         fails.append("[MEDIA-02/make-narr-hold] مددُ قطع الفقرة بـPiper: %r" % holds)
+
+    # محرابٌ نفسُه: لا يُبنى موقعٌ ولا يُفتح متصفّح، ومحرابٌ بعد الصوت (نافذتُه لا تنتظره)، وما يفتح به المجلّدَ
+    # في الخطّة، والمسجِّلُ ببيئة محراب لا بيئة الأداة: منها يفتح النافذةَ ثانيةً.
+    _, spoken, _, err = _fake_make(d, _app(steps=[{"say": "أ"}]), marks[:1], end, page=False,
+                                   app=os.path.join(d, "غائب.exe"))
+    if not err or spoken:
+        fails.append("[MEDIA-02/make-app-before-voice] محرابٌ غائبٌ يُرفض بعد دفع ثمن الصوت: %r (%s)" % (spoken, err))
+    del ENVS[:]
+    calls, spoken, files, err = _fake_make(d, _app(steps=[{"say": "أ"}, {"say": "ب", "do": [{"open": "folder"}]},
+                                                          {"say": "ج"}]), marks, end, page=False)
+    order = [w for w, _, _ in calls]
+    if err or "بناءُ الموقع" in order or order[:2] != ["محراب", "التسجيل"] or files != ["t.png", "t.vtt"] or \
+            calls[0][1] != [os.path.join(d, "m.exe"), os.path.join(d, "x"), os.path.join(d, "videos")]:
+        fails.append("[MEDIA-02/make-app] سيناريو محراب: %r، وكُتب %r (%s)" % (order, files, err))
+    with open(os.path.join(d, "work", "plan.json"), encoding="utf-8") as f:
+        if json.load(f).get("app") != {"exe": "m", "args": [], "folder": "f", "ready": "r"}:
+            fails.append("[MEDIA-02/make-app-plan] ما يفتح به المسجِّلُ المجلّدَ ليس في الخطّة")
+    if ENVS != [{"نظيفة": "1"}]:
+        fails.append("[MEDIA-02/make-app-env] المسجِّلُ ببيئةٍ غيرِ بيئة محراب: %r" % ENVS)
 
     # الفقرةُ بـAzure: طلبٌ واحد، ويُقطَع الصوتُ عند علاماته، ولا نفَسَ يُضاف، والنسبةُ لـAzure.
     seen = []
@@ -847,11 +1077,23 @@ def recorder_cases(fails):
     if not 0 <= reg < src.find('send("Page.navigate"'):
         fails.append("[MEDIA-02/rec-keycap-every-page] الزرُّ لا يُعرَّف في كلّ صفحةٍ قبل فتح الأولى")
     acts = set(re.findall(r'"(\w+)" in a', src))
-    if acts != set(gen._ACTIONS):
-        fails.append("[MEDIA-02/rec-actions] أفعالُ المسجِّل %r، والسيناريو يقبل %r" % (sorted(acts), sorted(gen._ACTIONS)))
+    want = set(gen._ACTIONS) | set(gen._APP_ACTIONS)
+    if acts != want:
+        fails.append("[MEDIA-02/rec-actions] أفعالُ المسجِّل %r، والسيناريو يقبل %r" % (sorted(acts), sorted(want)))
+    mods = re.search(r"const MODS = \{(.*?)\};", src)
+    mods = set(re.findall(r"(\w+):", mods.group(1))) if mods else set()
+    if mods != {"Ctrl", "Shift", "Alt"} or not all(gen._CHORD.match(m + "+P") for m in mods):
+        fails.append("[MEDIA-02/rec-mods] مفاتيحُ الاختصار في المسجِّل %r غيرُ ما يقبله السيناريو" % sorted(mods))
+    # الساعةُ واقفةٌ ما دام المجلّدُ يُفتح: الوقتُ كلُّه بها، وإلّا ظهر في الفيديو جمودٌ وتأخّرت الترجمة.
+    clocked = re.search(r"const clock = \(\) => now\(\) - t0 - paused;", src)
+    if not clocked or len(re.findall(r"now\(\) - t0", src)) != 1 or "paused += now() - at;" not in src:
+        fails.append("[MEDIA-02/rec-clock] وقتٌ في المسجِّل لا يطرح ما وقف فيه التسجيل")
+    ap = re.search(r"const \{([^}]*)\} = plan\.app;", src)
+    if not ap or {x.strip() for x in ap.group(1).split(",")} != {"exe", "args", "folder", "ready"}:
+        fails.append("[MEDIA-02/rec-plan-app] المسجِّلُ يقرأ من plan.app غيرَ ما تكتبه الأداة")
     # حقولُ الخطّة: اسمٌ تغيّر في جانبٍ واحد يصير undefined في المسجِّل، و`sleep(NaN)` صفرٌ بلا رسالة.
     pl = gen.plan(gen.load_scenario(os.path.join(gen.SCENARIOS, "docs-search.json")), [1.0] * 4)
-    for obj, have in (("plan", set(pl)), ("step", set(pl["steps"][0]))):
+    for obj, have in (("plan", set(pl) | {"app"}), ("step", set(pl["steps"][0]))):
         used = set(re.findall(r"\b%s\.(?!json\b)(\w+)" % obj, src))   # لا «plan.json» في التعليقات
         if used != have:
             fails.append("[MEDIA-02/rec-plan-fields] المسجِّلُ يقرأ %s.%r، والأداةُ تكتب %r" % (obj, sorted(used), sorted(have)))
@@ -1101,6 +1343,14 @@ def repo_cases(fails):
         if not ok or spans[-1][1] > videos[n]["duration"] + 0.05:
             fails.append("[MEDIA-02/repo-times] أوقاتُ ترجمة %s متداخلةٌ أو بعد نهاية الفيديو (‎%g‎): %r"
                          % (n, videos[n]["duration"], spans))
+        # شفرةُ الصفحة هي شفرةُ الفيديو واللقطات: من عدّل إحداهما وحدَها تقول الصفحةُ غيرَ ما يُرى فيها.
+        ready = "app" in s and os.path.join(gen.SCENARIOS, *s["app"]["folder"].split("/"), s["app"]["ready"])
+        page = os.path.join(ROOT, "site", "content", n + ".md")
+        if ready and os.path.isfile(page):
+            with open(page, encoding="utf-8") as f, open(ready, encoding="utf-8") as g:
+                shown = re.findall(r"^```%s\n(.*?)^```$" % os.path.splitext(ready)[1][1:], f.read(), re.M | re.S)
+                if [x.strip() for x in shown] != [g.read().strip()]:
+                    fails.append("[MEDIA-02/repo-code] شفرةُ site/content/%s.md غيرُ %s" % (n, os.path.basename(ready)))
         # النافذةُ والغلافُ كالجمل: سيناريو عُدِّل ولم يُولَّد فيديوه يُرى هنا.
         dims = [round(s["viewport"][0] * s["scale"]), round(s["viewport"][1] * s["scale"])]
         if [videos[n].get("width"), videos[n].get("height")] != dims:
@@ -1121,6 +1371,8 @@ def main():
         make_cases(fails, d)
         voice_cases(fails, d)
         browser_cases(fails, d)
+        app_home_cases(fails, d)
+    app_cases(fails)
     concat_cases(fails)
     silence_cases(fails)
     vtt_cases(fails)
@@ -1132,9 +1384,9 @@ def main():
     # و‏make() ‏٢٥، والصوتُ ٣٢ (‏SSML ٤، والقطعُ ٤، وAzure المعطوبُ ٩ والسليمُ عند الحدود وspeak، والـSDK ‏٣،
     # والنفَس، والاختيارُ ٨)،
     # والسكتةُ ١، والقائمةُ ٣، والترجمةُ ٢ و٣ للنسبة، وخيوطُ الصوت ٢ والترميزُ بأعلامه وأوّلِه وآخرِه،
-    # والمتصفّحُ ٤، والمسجِّلُ ٥، والمستودعُ ٦ لكلّ سيناريو.
+    # والمتصفّحُ ٤، والمسجِّلُ ٨، والمستودعُ ٦ لكلّ سيناريو. ومحرابٌ ١٧ وفي ‏make() ‏٤، وقياسُ الصوت ١٠، وشفرةُ الصفحة ١، والمزجُ ١، و‏speak ‏١.
     total = (len(SCENARIO_CASES) + accepted + len(SPLIT_CASES) + 1 + 1 + 4 + 25 + 32 + 1 + 3 + 2 + 3 + 2
-             + len(ENCODE_NEEDS) + 1 + 4 + 5 + 6 * n)
+             + len(ENCODE_NEEDS) + 1 + 4 + 8 + 6 * n + 17 + 4 + 10 + 1 + 1 + 1)
     if fails:
         print("❌ %d حالةً خاطئة من %d:" % (len(fails), total))
         for f in fails:

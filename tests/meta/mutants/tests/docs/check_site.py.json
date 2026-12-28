@@ -3266,6 +3266,39 @@
     "guard": "python tests/docs/check_site.py"
   },
   {
+    "id": "md-alif-copy-covers",
+    "file": "site/assets/mihrab-docs.css",
+    "old": "pre.rtl .copy-btn { right: auto; left: var(--s2); }\n",
+    "new": "",
+    "expect": "زرُّ النسخ يغطّي أوّلَ سطر ألف",
+    "why": "[MD-01] زرُّ النسخ فوق أوّل السطر العربيّ.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s48_md01_rendered_markdown"
+  },
+  {
+    "id": "md-alif-css-ltr",
+    "file": "site/assets/mihrab-docs.css",
+    "old": "pre.rtl, pre.rtl code { direction: rtl;",
+    "new": "pre.rtl { direction: rtl;",
+    "expect": "شفرةُ ألف تُقرأ من اليسار",
+    "why": "[MD-01] الكتلةُ من اليمين والشفرةُ فيها من اليسار.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s48_md01_rendered_markdown"
+  },
+  {
+    "id": "md-rtl-code-left-align",
+    "file": "site/assets/mihrab-docs.css",
+    "old": "pre.rtl code { direction: rtl; text-align: right; }",
+    "new": "pre.rtl code { direction: rtl; }",
+    "expect": "شفرةُ ألف تُقرأ من اليسار",
+    "why": "[MD-01] الاتّجاهُ من اليمين والسطرُ ملتصقٌ باليسار.",
+    "sec": "s48_md01_rendered_markdown",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py"
+  },
+  {
     "id": "site-letter-spacing-returns",
     "guardFile": "tests/docs/check_site.py",
     "guard": "python tests/docs/check_site.py",
@@ -7034,6 +7067,17 @@
     "sec": "s49_img01_media",
     "guardFile": "tests/docs/check_site.py",
     "guard": "python tests/docs/check_site.py"
+  },
+  {
+    "id": "md-alif-block-ltr",
+    "file": "site/sitegen/text.py",
+    "old": "if lang in RTL_CODE else",
+    "new": "if False else",
+    "expect": "شفرةُ ألف من اليسار في",
+    "why": "[MD-01] كتلةُ ألف في صفحةٍ مبنيّة من اليسار.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s48_md01_rendered_markdown"
   },
   {
     "id": "md-comment-shown",

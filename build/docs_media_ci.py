@@ -61,6 +61,16 @@ def scenarios():
     return sorted(f[:-5] for f in os.listdir(SCENARIOS) if f.endswith(".json") and valid(f[:-5]))
 
 
+def needs_app(name):
+    """السيناريو يسجّل محرابًا نفسَه (‏`app`) لا صفحةً في الموقع: لا محرابَ على آلة السير، فيُولَّد بيد صاحبه."""
+    try:
+        with open(os.path.join(SCENARIOS, name + ".json"), encoding="utf-8") as f:
+            s = json.load(f)
+    except (OSError, ValueError):
+        return False   # سيناريو لا يُقرأ ترفضه أداةُ التوليد برسالتها
+    return isinstance(s, dict) and "app" in s
+
+
 def changed(diff):
     """أسماءُ السيناريوهات من `git diff --name-only`: ‏site/videos/<الاسم>.json وحدَها، مرّةً واحدة."""
     out = []
@@ -71,13 +81,18 @@ def changed(diff):
     return out
 
 
-def pick(given, branch_names, known):
-    """المطلوبُ بالاسم (‏`all` كلُّها) وما يحتاجه الفرع؛ وكلُّ اسمٍ سيناريو موجود، أو SystemExit."""
+def pick(given, branch_names, known, app=()):
+    """المطلوبُ بالاسم (‏`all` كلُّها) وما يحتاجه الفرع؛ وكلُّ اسمٍ سيناريو موجود، أو SystemExit.
+    و`app` ما يسجّل محرابًا نفسَه: يُترك من `all` ومن الفرع، ويُرفض إن سُمّي."""
     names = []
     if given is not None and given.strip():
         words = given.split()
-        names = list(known) if words == ["all"] else words
-    names = names + list(branch_names)
+        named = [n for n in words if n in app]
+        if named:
+            raise SystemExit("❌ «%s» يسجّل محرابًا نفسَه، ولا محرابَ هنا — ولِّده عندك: ‏`python build/make_docs_video.py %s --app …`"
+                             % ("، ".join(named), named[0]))
+        names = [n for n in known if n not in app] if words == ["all"] else words
+    names = names + [n for n in branch_names if n not in app]
     seen = []
     for n in names:
         if not valid(n):
@@ -209,7 +224,7 @@ def main(argv=None):
     known = scenarios()
     if a.cmd == "names":
         given = a.input if (a.input or "").strip() else None
-        names = pick(given, branch_names(a.sha), known)
+        names = pick(given, branch_names(a.sha), known, [n for n in known if needs_app(n)])
         print("names=%s" % " ".join(names))
         return 0
     names = pick(" ".join(a.names), [], known)

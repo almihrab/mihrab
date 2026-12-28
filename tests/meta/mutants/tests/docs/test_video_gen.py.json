@@ -1,5 +1,25 @@
 [
   {
+    "id": "rec-app-field-renamed",
+    "file": "build/lib/record_page.mjs",
+    "old": "const { exe, args, folder, ready } = plan.app;",
+    "new": "const { exe, args, dir: folder, ready } = plan.app;",
+    "expect": "rec-plan-app",
+    "why": "[MEDIA-02] اسمُ حقلٍ تغيّر في جانبٍ واحد: يُفتح undefined.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "rec-clock-runs-on",
+    "file": "build/lib/record_page.mjs",
+    "old": "  paused += now() - at;\n",
+    "new": "",
+    "expect": "rec-clock",
+    "why": "[MEDIA-02] الساعةُ تجري والمجلّدُ يُفتح: ثوانٍ جامدةٌ في الفيديو، والصوتُ قبل الصورة.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
     "id": "rec-key-missing",
     "file": "build/lib/record_page.mjs",
     "old": ", \"/\": [\"Slash\", 191, \"/\", \"الشرطة المائلة\"] };",
@@ -420,6 +440,16 @@
     "guard": "python tests/docs/test_video_gen.py"
   },
   {
+    "id": "rec-mod-lost",
+    "file": "build/lib/record_page.mjs",
+    "old": "const MODS = { Alt: 1, Ctrl: 2, Shift: 8 };",
+    "new": "const MODS = { Ctrl: 2, Shift: 8 };",
+    "expect": "rec-mods",
+    "why": "[MEDIA-02] اختصارٌ يقبله السيناريو ويُضغط بلا مُعدِّله.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
     "id": "rec-plan-field-renamed",
     "file": "build/lib/record_page.mjs",
     "old": "await sleep(plan.tail);",
@@ -446,6 +476,276 @@
     "new": "normalize=1",
     "expect": "audio-filter",
     "why": "[MEDIA-02] ‏amix يقسم الصوتَ على عدد الجمل: كلُّ جملةٍ أخفتُ بقدر ما معها.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "app-actions-on-page",
+    "file": "build/make_docs_video.py",
+    "old": " if app else _ACTIONS\n",
+    "new": " if True else _ACTIONS\n",
+    "expect": "page-tap",
+    "why": "[MEDIA-02] أفعالُ محرابٍ تُقبل في سيناريو صفحة، ولا يعرفها هناك أحد.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "app-and-page-free",
+    "file": "build/make_docs_video.py",
+    "old": "    if (\"app\" in s) == (\"page\" in s) or",
+    "new": "    if (\"app\" not in s and \"page\" not in s) or",
+    "expect": "app-and-page",
+    "why": "[MEDIA-02] سيناريو بصفحةٍ ومحرابٍ معًا يُقبل، فيُسجَّل أحدُهما ويُهمَل الآخرُ بصمت.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "app-budget-mouse-lost",
+    "file": "build/make_docs_video.py",
+    "old": "1 if \"tap\" in a or \"point\" in a else 0)",
+    "new": "0)",
+    "expect": "app-budget-tap",
+    "why": "[MEDIA-02] حركةُ الفأرة خارجَ المهلة.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "app-budget-open-lost",
+    "file": "build/make_docs_video.py",
+    "old": "(60 if \"open\" in a else 1 if",
+    "new": "(0 if \"open\" in a else 1 if",
+    "expect": "app-budget-open",
+    "why": "[MEDIA-02] فتحُ المجلّد خارجَ المهلة: يُقتل المسجِّلُ وهو سليم.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "app-budget-start-lost",
+    "file": "build/make_docs_video.py",
+    "old": "(150 if \"app\" in p else 60)",
+    "new": "60",
+    "expect": "app-budget-start",
+    "why": "[MEDIA-02] مهلةُ محراب كمهلة صفحة: بدايتُه البطيئةُ تُقال «عالقٌ؟».",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "app-builds-site",
+    "file": "build/make_docs_video.py",
+    "old": "        if \"app\" not in s:\n            _run([sys.executable, os.path.join(ROOT, \"site\", \"build.py\")]",
+    "new": "        if True:\n            _run([sys.executable, os.path.join(ROOT, \"site\", \"build.py\")]",
+    "expect": "make-app",
+    "why": "[MEDIA-02] سيناريو محراب يبني الموقعَ كلَّه، ويقف إن لم يُجلَب فيديو القفل.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "app-chord-free",
+    "file": "build/make_docs_video.py",
+    "old": "^(?:(?:Ctrl|Shift|Alt)\\+)+[A-Z`]$",
+    "new": "^(?:(?:\\w+)\\+)*[A-Z`]$",
+    "expect": "app-press-",
+    "why": "[MEDIA-02] اختصارٌ بمفتاحٍ لا يعرفه المسجِّل يُضغط بلا مُعدِّله.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "app-dotdot-free",
+    "file": "build/make_docs_video.py",
+    "old": "        if \"..\" in app[\"folder\"].split(\"/\") or not",
+    "new": "        if not",
+    "expect": "app-dotdot",
+    "why": "[MEDIA-02] مجلّدٌ خارجَ السيناريو يُنسَخ ويُصوَّر.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "app-env-key-only",
+    "file": "build/make_docs_video.py",
+    "old": "(VSCODE_|ELECTRON_|MIHRAB_AZURE|AZURE_)",
+    "new": "(VSCODE_|ELECTRON_|MIHRAB_AZURE_SPEECH_KEY|AZURE_)",
+    "expect": "app-env",
+    "why": "[MEDIA-02] منطقةُ خدمة الصوت تصل إلى الطرفيّة.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "app-env-not-passed",
+    "file": "build/make_docs_video.py",
+    "old": "timeout=record_budget(pl), env=env)",
+    "new": "timeout=record_budget(pl))",
+    "expect": "make-app-env",
+    "why": "[MEDIA-02] المسجِّلُ يفتح المجلّدَ ببيئة الأداة: فيها السرُّ وما يجعله Node.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "app-env-run-as-node",
+    "file": "build/make_docs_video.py",
+    "old": "(VSCODE_|ELECTRON_|",
+    "new": "(VSCODE_|",
+    "expect": "app-env",
+    "why": "[MEDIA-02] محرابٌ يُفتح من طرفيّة محرّرٍ فيصير Node بلا نافذة.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "app-env-secret",
+    "file": "build/make_docs_video.py",
+    "old": "|MIHRAB_AZURE|AZURE_)",
+    "new": "|AZURE_)",
+    "expect": "app-env",
+    "why": "[MEDIA-02] مفتاحُ Azure يصل طرفيّةً تُصوَّر وتُنشر.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "app-ext-missing-ok",
+    "file": "build/make_docs_video.py",
+    "old": "if not (extensions and os.path.isdir(extensions)):",
+    "new": "if not extensions:",
+    "expect": "app-ext-missing",
+    "why": "[MEDIA-02] مجلّدُ امتداداتٍ غائبٌ يُقبل: يُسجَّل المثالُ من اليسار بلا ألوان.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "app-ext-unnamed-ok",
+    "file": "build/make_docs_video.py",
+    "old": "extensions = extensions or os.environ.get(\"MIHRAB_APP_EXTENSIONS\")\n",
+    "new": "extensions = extensions or os.environ.get(\"MIHRAB_APP_EXTENSIONS\") or \".\"\n",
+    "expect": "app-ext-unnamed",
+    "why": "[MEDIA-02] من نسي `--app-extensions` يُسجَّل له فيديو بلا الامتداد.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "app-ext-updates",
+    "file": "build/make_docs_video.py",
+    "old": "\"extensions.autoUpdate\": False, ",
+    "new": "\"extensions.autoUpdate\": True, ",
+    "expect": "app-ext-update",
+    "why": "[MEDIA-02] امتدادٌ يتحدّث وسط التسجيل.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "app-folder-slash",
+    "file": "build/make_docs_video.py",
+    "old": ".rstrip(\"/\").split(\"/\"))\n    folder",
+    "new": ".split(\"/\"))\n    folder",
+    "expect": "app-home-fresh",
+    "why": "[MEDIA-02] شرطةٌ في آخر `folder` تُضيع اسمَ المجلّد في المستكشف.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "app-home-held-raw",
+    "file": "build/make_docs_video.py",
+    "old": "            except OSError as e:\n                raise SystemExit(\"❌ لا يُحذف",
+    "new": "            except ZeroDivisionError as e:\n                raise SystemExit(\"❌ لا يُحذف",
+    "expect": "app-home-held",
+    "why": "[MEDIA-02] مجلّدٌ ممسوكٌ يُسقط الأداةَ بلا ما يقول كيف يُحلّ.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "app-home-stale",
+    "file": "build/make_docs_video.py",
+    "old": "        if os.path.exists(old):\n            try:",
+    "new": "        if False:\n            try:",
+    "expect": "FileExistsError",
+    "why": "[MEDIA-02] التسجيلُ ثانيةً بـ`--keep` نفسِه يجد ما قبله.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "app-open-env-lost",
+    "file": "build/make_docs_video.py",
+    "old": "stderr=subprocess.DEVNULL, env=env)\n    for",
+    "new": "stderr=subprocess.DEVNULL)\n    for",
+    "expect": "app-open-env",
+    "why": "[MEDIA-02] البيئةُ النظيفةُ لا تُمرَّر: سرُّ الصوت في طرفيّةٍ تُصوَّر.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "app-open-own-profile",
+    "file": "build/make_docs_video.py",
+    "old": "args = [\"--user-data-dir=\" + profile, ",
+    "new": "args = [",
+    "expect": "app-open-args",
+    "why": "[MEDIA-02] يُفتح ملفُّ تعريف صاحب الجهاز نفسُه ويُصوَّر.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "app-open-settings-lost",
+    "file": "build/make_docs_video.py",
+    "old": "    settings.update(s[\"app\"].get(\"settings\", {}))\n",
+    "new": "",
+    "expect": "app-open-settings",
+    "why": "[MEDIA-02] إعداداتُ السيناريو مهمَلة.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "app-open-theme-flip",
+    "file": "build/make_docs_video.py",
+    "old": "\"محراب الداكنة\" if s[\"theme\"] == \"dark\"",
+    "new": "\"محراب الداكنة\" if s[\"theme\"] != \"dark\"",
+    "expect": "app-open-settings",
+    "why": "[MEDIA-02] السمةُ معكوسة.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "app-paths-after-voice",
+    "file": "build/make_docs_video.py",
+    "old": "        if \"app\" in s:\n            app, extensions = app_paths(app, extensions)\n        spoken = tts.speak(s[\"steps\"], work)\n",
+    "new": "        spoken = tts.speak(s[\"steps\"], work)\n        if \"app\" in s:\n            app, extensions = app_paths(app, extensions)\n",
+    "expect": "make-app-before-voice",
+    "why": "[MEDIA-02] محرابٌ لم يُسمَّ يُرفض بعد دفع ثمن الصوت.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "app-press-unnamed",
+    "file": "build/make_docs_video.py",
+    "old": " and isinstance(a.get(\"name\"), str) and bool(a[\"name\"])\n",
+    "new": "\n",
+    "expect": "app-press-no-name",
+    "why": "[MEDIA-02] اختصارٌ بلا اسمٍ يُكتب تحت زرّه undefined.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "app-ready-free",
+    "file": "build/make_docs_video.py",
+    "old": " or not os.path.isfile(os.path.join(folder, app[\"ready\"])):",
+    "new": ":",
+    "expect": "app-ready-missing",
+    "why": "[MEDIA-02] ملفٌّ غائبٌ في مجلّد السيناريو: يُولَّد الصوتُ المدفوع ثمّ ينتظر المسجِّلُ ما لا يظهر.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "app-stop-parent-only",
+    "file": "build/make_docs_video.py",
+    "old": "        if os.name == \"nt\": ",
+    "new": "        if False: ",
+    "expect": "app-stop-tree",
+    "why": "[MEDIA-02] الإغلاقُ يترك أبناءَ محراب يمسكون مجلّدَ العمل.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "app-text-blank",
+    "file": "build/make_docs_video.py",
+    "old": "                ok = ok and isinstance(a[\"text\"], str) and bool(a[\"text\"])",
+    "new": "                ok = ok",
+    "expect": "app-text-empty",
+    "why": "[MEDIA-02] نصٌّ فارغٌ يطابق أوّلَ عنصرٍ أيًّا كان.",
     "guardFile": "tests/docs/test_video_gen.py",
     "guard": "python tests/docs/test_video_gen.py"
   },
@@ -522,7 +822,7 @@
   {
     "id": "budget-keycap-ignored",
     "file": "build/make_docs_video.py",
-    "old": "(p[\"keycap\"][\"lead\"] if \"key\" in a else 0)",
+    "old": "(p[\"keycap\"][\"lead\"] if \"key\" in a or \"press\" in a else 0)",
     "new": "0",
     "expect": "plan-budget-keys",
     "why": "[MEDIA-02] انتظارُ زرّ كلِّ مفتاح خارجَ مهلة التسجيل: سيناريو بمفاتيح كثيرة ينقطع.",
@@ -532,8 +832,8 @@
   {
     "id": "budget-no-acts",
     "file": "build/make_docs_video.py",
-    "old": "        t = sum(a.get(\"wait\", 0) + len(a.get(\"type\", \"\")) * a.get(\"every\", 0.25)\n                + (p[\"keycap\"][\"lead\"] if \"key\" in a else 0) for a in st[\"do\"])\n",
-    "new": "        t = 0\n",
+    "old": "        acts += max(t + 1, st[\"hold\"])\n",
+    "new": "        acts += st[\"hold\"]\n",
     "expect": "plan-budget-acts",
     "why": "[MEDIA-02] مهلةُ التسجيل من الجمل وحدَها: انتظارٌ طويلٌ يُقطع برسالة «عالق؟» مضلِّلة.",
     "guardFile": "tests/docs/test_video_gen.py",
@@ -542,8 +842,8 @@
   {
     "id": "budget-no-margin",
     "file": "build/make_docs_video.py",
-    "old": "    return int(p[\"lead\"] + p[\"tail\"] + acts + 60)",
-    "new": "    return int(p[\"lead\"] + p[\"tail\"] + acts)",
+    "old": "(150 if \"app\" in p else 60))",
+    "new": "0)",
     "expect": "plan-budget",
     "why": "[MEDIA-02] مهلةُ التسجيل بلا هامشٍ لتحميل الصفحة: تسجيلٌ سليمٌ يُقطع.",
     "guardFile": "tests/docs/test_video_gen.py",
@@ -702,8 +1002,8 @@
   {
     "id": "every-anywhere",
     "file": "build/make_docs_video.py",
-    "old": "({\"every\"} if main == {\"type\"} else set())",
-    "new": "{\"every\"}",
+    "old": "with_ = {\"every\"} if main == {\"type\"} else ",
+    "new": "with_ = {\"every\"} if main else ",
     "expect": "scn-every-not-type",
     "why": "[MEDIA-02] ‏`every` على غير الكتابة يُقبل ولا يفعل شيئًا.",
     "guardFile": "tests/docs/test_video_gen.py",
@@ -732,8 +1032,8 @@
   {
     "id": "fade-not-passed",
     "file": "build/make_docs_video.py",
-    "old": "durs=[d for _, _, d in heard]), \"الترميز\")",
-    "new": "durs=None), \"الترميز\")",
+    "old": "                      durs=[d for _, _, d in heard]), \"مزجُ الصوت\")",
+    "new": "                      durs=None), \"مزجُ الصوت\")",
     "expect": "make-narr-place",
     "why": "[MEDIA-02] الخفوتُ مكتوبٌ ولا يصل الترميز.",
     "guardFile": "tests/docs/test_video_gen.py",
@@ -746,6 +1046,66 @@
     "new": "durs[i] - FADE), FADE)) if False else \"\"",
     "expect": "audio-fade",
     "why": "[MEDIA-02] قطعُ Azure في وسط الكلام نقرةٌ مسموعة.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "heard-check-off",
+    "file": "build/make_docs_video.py",
+    "old": "        if abs(wav_seconds(back) - tl[\"end\"]) > 0.3:",
+    "new": "        if False:",
+    "expect": "make-heard",
+    "why": "[MEDIA-02] صوتٌ ينقطع في وسط الفيديو يُنشر ولا يراه إلّا السامع.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "heard-from-mix",
+    "file": "build/make_docs_video.py",
+    "old": "\"-loglevel\", \"error\", \"-i\", out, \"-vn\"",
+    "new": "\"-loglevel\", \"error\", \"-i\", mixed, \"-vn\"",
+    "expect": "make-heard-source",
+    "why": "[MEDIA-02] يُقاس الصوتُ قبل أن يُرمَّز، والانقطاعُ في الترميز.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "heard-mute-any-noise",
+    "file": "build/make_docs_video.py",
+    "old": "abs(x) > SILENT // 2 for",
+    "new": "abs(x) > 0 for",
+    "expect": "make-mute",
+    "why": "[MEDIA-02] ضجيجُ الصمت يُحسب كلامًا.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "heard-mute-full-level",
+    "file": "build/make_docs_video.py",
+    "old": "abs(x) > SILENT // 2 for",
+    "new": "abs(x) > SILENT for",
+    "expect": "make-faint",
+    "why": "[MEDIA-02] فيديو سليمٌ يُرفض بعد دفع ثمن الصوت: الترميزُ أخفت آخرَ كلامه.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "heard-mute-ok",
+    "file": "build/make_docs_video.py",
+    "old": "        if mute is not None:\n",
+    "new": "        if False:\n",
+    "expect": "make-mute",
+    "why": "[MEDIA-02] قطعةٌ سقطت في المزج ومكانُها صمت: الطولُ كاملٌ فلا يُرى.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "heard-mute-tail-ok",
+    "file": "build/make_docs_video.py",
+    "old": "data[int(max(t, end - 0.5) * per):",
+    "new": "data[int(t * per):",
+    "expect": "make-mute",
+    "why": "[MEDIA-02] قطعةٌ انقطعت في وسطها تُقبل: أوّلُها مسموع.",
     "guardFile": "tests/docs/test_video_gen.py",
     "guard": "python tests/docs/test_video_gen.py"
   },
@@ -796,6 +1156,16 @@
     "new": "if offsets != sorted(offsets) or any(t > secs + 0.05 for t in offsets):",
     "expect": "azure-mark-negative",
     "why": "[MEDIA-02] علامةٌ قبل الصفر تُقطع بلا سببها.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "mix-no-length",
+    "file": "build/make_docs_video.py",
+    "old": ", \"-t\", \"%.3f\" % end,\n                   \"-c:a\", \"pcm_s16le\", out]",
+    "new": ",\n                   \"-c:a\", \"pcm_s16le\", out]",
+    "expect": "mix",
+    "why": "[MEDIA-02] ‏apad بلا نهاية: المزجُ لا ينتهي.",
     "guardFile": "tests/docs/test_video_gen.py",
     "guard": "python tests/docs/test_video_gen.py"
   },
@@ -860,6 +1230,46 @@
     "guard": "python tests/docs/test_video_gen.py"
   },
   {
+    "id": "narr-speak-any-alef",
+    "file": "build/make_docs_video.py",
+    "old": "    return re.sub(\"[\\u064b-\\u0652\\u0670]\", \"\", w)\n",
+    "new": "    return re.sub(\"[\\u064b-\\u0652\\u0670]\", \"\", w).replace(\"أ\", \"ا\")\n",
+    "expect": "narr-speak-hamza",
+    "why": "[MEDIA-02] ما يُنطَق يختلف عمّا يُقرأ بهمزةٍ ولا يُرفض.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "narr-speak-any-punct",
+    "file": "build/make_docs_video.py",
+    "old": "    return re.sub(\"[\\u064b-\\u0652\\u0670]\", \"\", w)",
+    "new": "    return re.sub(\"[\\u064b-\\u0652\\u0670،.]\", \"\", w)",
+    "expect": "narr-speak-punct",
+    "why": "[MEDIA-02] ترقيمُ ما يُنطَق يختلف عمّا يُقرأ.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "narr-speak-lost",
+    "file": "build/make_docs_video.py",
+    "old": "                st[\"speak\"], spoken = \" \".join(spoken[:n]), spoken[n:]",
+    "new": "                spoken = spoken[n:]",
+    "expect": "narr-speak-split",
+    "why": "[MEDIA-02] التشكيلُ الكاملُ مكتوبٌ ولا يصل الصوت: تُسمع أواخرُ الكلمات خطأ.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "narr-speak-unchecked",
+    "file": "build/make_docs_video.py",
+    "old": "            if [_bare(w) for w in spoken] != [_bare(w) for w in words]:",
+    "new": "            if len(spoken) != len(words):",
+    "expect": "narr-speak-letters",
+    "why": "[MEDIA-02] الصوتُ يقول كلمةً غيرَ التي في الترجمة.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
     "id": "no-speech-free",
     "file": "build/make_docs_video.py",
     "old": "        if not any(st[\"say\"] for st in steps):\n",
@@ -902,8 +1312,8 @@
   {
     "id": "page-unchecked",
     "file": "build/make_docs_video.py",
-    "old": "        if not os.path.isfile(os.path.join(site, *s[\"page\"].split(\"/\"), \"index.html\")):\n",
-    "new": "        if False:\n",
+    "old": "        if \"app\" not in s and not os.path.isfile(",
+    "new": "        if False and not os.path.isfile(",
     "expect": "make-page-missing",
     "why": "[MEDIA-02] صفحةٌ غيرُ موجودةٍ تُسجَّل 404 بعد توليد الصوت كلِّه.",
     "guardFile": "tests/docs/test_video_gen.py",
@@ -1022,8 +1432,8 @@
   {
     "id": "record-no-timeout",
     "file": "build/make_docs_video.py",
-    "old": ", \"التسجيل\", timeout=record_budget(pl))",
-    "new": ", \"التسجيل\")",
+    "old": " \"التسجيل\", timeout=record_budget(pl), env=env)",
+    "new": " \"التسجيل\", env=env)",
     "expect": "make-timeout",
     "why": "[MEDIA-02] مسجِّلٌ عالقٌ يُعلق الأداةَ عشرَ دقائق بلا رسالة.",
     "guardFile": "tests/docs/test_video_gen.py",
@@ -1356,6 +1766,16 @@
     "new": "(_num(v) and 0 < v)",
     "expect": "scn-wait-over-cap",
     "why": "[MEDIA-02] انتظارٌ بلا سقف: خطأُ كتابةٍ (‏120 بدل 1.2) يُسجّل دقيقتين من صفحةٍ ساكنة.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "start-code-drift",
+    "file": "site/content/start.md",
+    "old": "    رحب(اسم)\n",
+    "new": "    رحب(الاسماء)\n",
+    "expect": "repo-code",
+    "why": "[MEDIA-02] شفرةُ الصفحة غيرُ شفرة الفيديو واللقطات.",
     "guardFile": "tests/docs/test_video_gen.py",
     "guard": "python tests/docs/test_video_gen.py"
   },

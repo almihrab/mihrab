@@ -10,6 +10,15 @@
       "height": 800,
       "duration": 16.667,
       "audio": true
+    },
+    "start": {
+      "file": "start-bd71f824a39b.mp4",
+      "sha256": "bd71f824a39b2775d52b7ae84862433167608d0a67f1e9a819a3697a3eae30b2",
+      "size": 908122,
+      "width": 1920,
+      "height": 1200,
+      "duration": 51.9,
+      "audio": true
     }
   }
 }

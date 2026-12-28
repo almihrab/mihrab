@@ -18,6 +18,9 @@ _BOLD = re.compile(r"\*\*([^*]+)\*\*")
 _KBD = re.compile(r"\{\{([^}]+)\}\}")  # {{Ctrl+Shift+P}} → اختصارٌ معزول
 
 
+RTL_CODE = ("alif",)   # لغاتُ الكتل المسيَّجة التي تُعرَض من اليمين
+
+
 def _chord_inner(chord):
     """الفراغُ يفصل **ضغطتين متتاليتين** (‏`Ctrl+K Ctrl+S`) و`+` يفصل مفاتيحَ الضغطة
     الواحدة. كان القسمُ على `+` وحدَه فتُعرَض «Ctrl + K Ctrl + S»: قبعةٌ واحدةٌ
@@ -456,7 +459,9 @@ def _render_md(src, path_hint, _parts, base):
                 i += 1
             i += 1
             cls = ' class="lang-%s"' % html.escape(lang) if lang else ""
-            out.append("<pre><code%s>%s</code></pre>" % (cls, html.escape("\n".join(body))))
+            # لغةٌ كلماتُها عربيّةٌ تُعرَض من اليمين كما يفتحها محراب (‏DR-02)، وغيرُها من اليسار.
+            pre = '<pre class="rtl">' if lang in RTL_CODE else "<pre>"
+            out.append("%s<code%s>%s</code></pre>" % (pre, cls, html.escape("\n".join(body))))
             continue
 
         # عنوان

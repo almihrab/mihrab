@@ -55,6 +55,9 @@ CASES = [
     ("a\n\n<!-- مولَّد: x -->\n\nb", "<p>a</p>\n<p>b</p>", "comment-dropped"),
     ("<!-- x\n-->", REJ, "comment-multiline"),
     # ── ما أُزيح تحت البند ──
+    # ── شفرةٌ كلماتُها عربيّةٌ من اليمين كما في محراب، وغيرُها من اليسار ──
+    ("```alif\nس\n```", '<pre class="rtl"><code class="lang-alif">س</code></pre>', "fence-alif-rtl"),
+    ("```python\nx\n```", '<pre><code class="lang-python">x</code></pre>', "fence-python-ltr"),
     ("1. a\n   b\n2. c", "<ol><li>a b</li><li>c</li></ol>", "cont-text"),
     ("1. a\n   ```sh\n   x\n   ```\n2. b",
      '<ol><li>a<pre><code class="lang-sh">x</code></pre></li><li>b</li></ol>', "cont-code"),

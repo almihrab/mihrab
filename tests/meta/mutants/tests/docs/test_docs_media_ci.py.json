@@ -360,6 +360,46 @@
     "guard": "python tests/docs/test_docs_media_ci.py"
   },
   {
+    "id": "mci-app-from-all",
+    "file": "build/docs_media_ci.py",
+    "old": "[n for n in known if n not in app] if words",
+    "new": "list(known) if words",
+    "expect": "pick-app",
+    "why": "[MEDIA-03] ‏`all` يطلب من السير ما لا يقدر عليه.",
+    "guardFile": "tests/docs/test_docs_media_ci.py",
+    "guard": "python tests/docs/test_docs_media_ci.py"
+  },
+  {
+    "id": "mci-app-from-branch",
+    "file": "build/docs_media_ci.py",
+    "old": "[n for n in branch_names if n not in app]",
+    "new": "list(branch_names)",
+    "expect": "pick-app",
+    "why": "[MEDIA-03] فرعٌ فيه سيناريو محراب: يسقط السيرُ ولا يُولَّد غيرُه.",
+    "guardFile": "tests/docs/test_docs_media_ci.py",
+    "guard": "python tests/docs/test_docs_media_ci.py"
+  },
+  {
+    "id": "mci-app-named",
+    "file": "build/docs_media_ci.py",
+    "old": "        if named:\n",
+    "new": "        if False:\n",
+    "expect": "pick-app-named",
+    "why": "[MEDIA-03] سيناريو محراب يُسمّى فيبلغ خطوةَ التوليد ويسقط بعد التثبيت كلِّه.",
+    "guardFile": "tests/docs/test_docs_media_ci.py",
+    "guard": "python tests/docs/test_docs_media_ci.py"
+  },
+  {
+    "id": "mci-app-not-passed",
+    "file": "build/docs_media_ci.py",
+    "old": ", known, [n for n in known if needs_app(n)])",
+    "new": ", known)",
+    "expect": "main-app",
+    "why": "[MEDIA-03] التمييزُ مكتوبٌ ولا يصل الاختيار.",
+    "guardFile": "tests/docs/test_docs_media_ci.py",
+    "guard": "python tests/docs/test_docs_media_ci.py"
+  },
+  {
     "id": "mci-base-head",
     "file": "build/docs_media_ci.py",
     "old": "_git(\"merge-base\", \"origin/main\", sha)",
@@ -402,8 +442,8 @@
   {
     "id": "mci-dispatch-replaces",
     "file": "build/docs_media_ci.py",
-    "old": "    names = names + list(branch_names)",
-    "new": "    names = names or list(branch_names)",
+    "old": "    names = names + [n for n in branch_names if n not in app]\n",
+    "new": "    names = names or [n for n in branch_names if n not in app]\n",
     "expect": "pick-given",
     "why": "[MEDIA-03] تشغيلٌ بيدك يُسقط ما يحتاجه الفرع: حلّ محلَّ تشغيلٍ ينتظر فبقي سيناريو بلا فيديو.",
     "guardFile": "tests/docs/test_docs_media_ci.py",
@@ -452,8 +492,8 @@
   {
     "id": "mci-main-dispatch-no-branch",
     "file": "build/docs_media_ci.py",
-    "old": "        names = pick(given, branch_names(a.sha), known)",
-    "new": "        names = pick(given, [] if given else branch_names(a.sha), known)",
+    "old": "pick(given, branch_names(a.sha), known, [n",
+    "new": "pick(given, [] if given else branch_names(a.sha), known, [n",
     "expect": "main-input",
     "why": "[MEDIA-03] ‏`names` بالمُدخَل لا يسأل الفرعَ ما يحتاجه.",
     "guardFile": "tests/docs/test_docs_media_ci.py",

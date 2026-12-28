@@ -30,7 +30,7 @@ _spec.loader.exec_module(ci)
 
 bad = ran = 0
 # العددُ ثابت: حالةٌ تسقط من الجدول، أو فرعٌ لا يُبلَغ، يُنقص `ran` والاختبارُ أخضر.
-TOTAL = 51
+TOTAL = 55
 
 
 def report(ok, tag, label, detail=""):
@@ -75,6 +75,13 @@ report(ci.pick("b a b", ["c", "a"], known) == ["b", "a", "c"], "pick-given",
        ci.pick("b a b", ["c", "a"], known))
 report(ci.pick(None, ["c"], known) == ["c"] and ci.pick("  ", ["c"], known) == ["c"], "pick-branch",
        "بلا مُدخَل: ما يحتاجه الفرع")
+# سيناريو يسجّل محرابًا نفسَه: لا محرابَ على آلة السير، فيُترك من الفرع ومن all ولا يُسقط غيرَه، ويُرفض إن سُمّي.
+got = (ci.pick("all", [], known, ["b"]), ci.pick(None, ["b", "c"], known, ["b"]))
+report(got == (["a", "c"], ["c"]), "pick-app", "سيناريو محراب يُترك، ويُولَّد غيرُه", got)
+msg = exits(lambda: ci.pick("a b", [], known, ["b"]))
+report(msg is not None and "make_docs_video.py b --app" in msg, "pick-app-named", "وإن سُمّي قيل كيف يُولَّد", msg)
+got = {n: ci.needs_app(n) for n in ("start", "docs-search", "no-such")}
+report(got == {"start": True, "docs-search": False, "no-such": False}, "needs-app", "‏`app` في السيناريو هو ما يميّزه", got)
 report(ci.pick(None, [], known) == [], "pick-none", "لا سيناريو يحتاج توليدًا: لا شيء")
 for tag, given, want in (("pick-unknown", "z", "لا سيناريو"), ("pick-bad-name", "a;rm", "غيرُ صالح"),
                          ("pick-path", "../a", "غيرُ صالح")):
@@ -297,6 +304,9 @@ try:
         rc, out = run_main(["names", "--sha", SHA, "--input", "a"])
         report(rc == 0 and out == "names=a b c d\n", "main-input",
                "المُدخَلُ بالاسم يُولَّد ولو كانت ترجمتُه جديدة، ومعه ما يحتاجه الفرع", out)
+        with patched(needs_app=lambda n: n == "c"):
+            rc, out = run_main(["names", "--sha", SHA, "--input", ""])
+        report(rc == 0 and out == "names=b d\n", "main-app", "‏`names` يترك سيناريو محراب في الفرع", out)
         rc, out = run_main(["files", "a", "b"])
         report(rc == 0 and out.splitlines() == ci.branch_files(["a", "b"]), "main-files",
                "‏`files` سطرٌ لكلّ مسار", out)
