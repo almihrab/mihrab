@@ -63,8 +63,8 @@
         "digest": "sha256:92a887d0df5ad3a725dd79d6c7c24319ca47b8e1c3d33539136bccaac17b4cfa"
       },
       "libngtcp2": {
-        "file": "pool/main/libn/libngtcp2/libngtcp2_1.27.0_aarch64.deb",
-        "digest": "sha256:30a30e1ad4d539fb9c2d9885bb22577c10014b9feceff8d3068e1641fb2bf5fd"
+        "file": "pool/main/libn/libngtcp2/libngtcp2_1.27.1_aarch64.deb",
+        "digest": "sha256:a5a6697fb3c4f7b69fd56f389f7a833ded929fffd49f28552c9564e7d735c493"
       },
       "libsqlite": {
         "file": "pool/main/libs/libsqlite/libsqlite_3.55.0_aarch64.deb",
@@ -189,8 +189,8 @@
         "digest": "sha256:f9d960d7211ae097a30b98e4060bf680499b18fba2a6f00851c77c8e2505c19d"
       },
       "libngtcp2": {
-        "file": "pool/main/libn/libngtcp2/libngtcp2_1.27.0_x86_64.deb",
-        "digest": "sha256:5af768a79ed76765b78b4c640c400e203a19fc050618462d3424826bdd058e14"
+        "file": "pool/main/libn/libngtcp2/libngtcp2_1.27.1_x86_64.deb",
+        "digest": "sha256:9fdb76e3c376ad57b256880c55f7e13f02d7846b5c786dc5a0e1964f1f81219f"
       },
       "libsqlite": {
         "file": "pool/main/libs/libsqlite/libsqlite_3.55.0_x86_64.deb",
