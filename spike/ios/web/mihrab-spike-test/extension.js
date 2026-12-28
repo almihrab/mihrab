@@ -29,9 +29,9 @@ async function run(port) {
   if (stage === "repick" || stage === "slow") { await sleep(15000); await open(); return; }
   if (stage === "links") {
     await check("a link opens in the browser", async () => need(await vscode.env.openExternal(vscode.Uri.parse("https://example.com/page")), "not opened"), 120000);
-    await sleep(5000); await check("a file can be downloaded", async () => { await vscode.commands.executeCommand("revealInExplorer", at("مثال.js")); await sleep(2000); await vscode.commands.executeCommand("explorer.download"); await vscode.commands.executeCommand("explorer.download");
-      // ملفان معًا: سؤال واحد، واسمان مختلفان. ثم ثالث والسؤال مفتوح: لا يضيع
-      await sleep(1500); await vscode.commands.executeCommand("revealInExplorer", at("اقرأني.md")); await sleep(1000); await vscode.commands.executeCommand("explorer.download"); });
+    await sleep(5000); await check("a file can be downloaded", async () => { await vscode.commands.executeCommand("revealInExplorer", at("مثال.js")); await sleep(2000); await vscode.commands.executeCommand("explorer.download"); await sleep(3000); await vscode.commands.executeCommand("explorer.download");
+      // ملفان: سؤال واحد ولو تأخر الثاني حتى ظهر، واسمان مختلفان. ثم ثالث بعد جواب المستخدم: لا يضيع، وله سؤاله
+      await sleep(20000); await vscode.commands.executeCommand("revealInExplorer", at("اقرأني.md")); await sleep(1000); await vscode.commands.executeCommand("explorer.download"); }, 90000);
     // أكبر من 32 ميغابايت: لا تقرؤه الورشة، فيجب أن تظهر رسالة
     await sleep(90000); await check("a big file is not dropped in silence", async () => { const big = at("كبير.bin"); await fs.writeFile(big, new Uint8Array(33 * 1024 * 1024)); await vscode.commands.executeCommand("revealInExplorer", big); await sleep(2000); await vscode.commands.executeCommand("explorer.download"); await sleep(1000); await fs.delete(big); }, 120000);
     // إضافة تطلب البريد مرتين: التطبيق يسأل مرة. والانتظار حتى تُغلق رسالة الملف الكبير

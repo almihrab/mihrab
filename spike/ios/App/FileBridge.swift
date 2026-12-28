@@ -6,19 +6,23 @@ import FileProvider
 
 /// يختار المستخدم مجلدًا لما نزّله. لا نستعمل نافذة الحفظ من آبل: قيس أنها تضع علامات اتجاه داخل الاسم العربي على القرص.
 final class Export: NSObject, UIDocumentPickerDelegate {
-    let files: [(data: Data, name: String)]
-    private let end: (URL?) -> Void
-    private var shown = false
+    private(set) var files: [(data: Data, name: String)]
+    private let end: (URL?, [(data: Data, name: String)]) -> Void
+    private var shown = false, asked = false
+    weak var question: UIAlertController?
     private weak var picker: UIDocumentPickerViewController?
-    init(_ files: [(data: Data, name: String)], _ end: @escaping (URL?) -> Void) { self.files = files; self.end = end }
+    init(_ files: [(data: Data, name: String)], _ end: @escaping (URL?, [(data: Data, name: String)]) -> Void) { self.files = files; self.end = end }
+    var title: String { files.count == 1 ? "أين تحفظ «\(files[0].name)»؟" : "أين تحفظ الملفات؟ عددها \(files.count)" }
+    /// ملف وصل والسؤال ظاهر لم يُجب بعد: ينضم إليه، فلا يُسأل المستخدم مرتين.
+    func join(_ f: (data: Data, name: String)) -> Bool { guard !asked else { return false }; files.append(f); question?.title = title; return true }
     /// أُغلق ولم يخبرنا
     var gone: Bool { shown && picker?.presentingViewController == nil }
     func show(on top: UIViewController) {
-        let p = UIDocumentPickerViewController(forOpeningContentTypes: [.folder]); p.delegate = self; picker = p
+        asked = true; let p = UIDocumentPickerViewController(forOpeningContentTypes: [.folder]); p.delegate = self; picker = p
         top.present(p, animated: true) { self.shown = true; Log.line("export shown \(self.files.count)") }
     }
-    func documentPicker(_ c: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) { end(urls.first) }
-    func documentPickerWasCancelled(_ c: UIDocumentPickerViewController) { Log.line("export cancelled"); end(nil) }
+    func documentPicker(_ c: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) { end(urls.first, files) }
+    func documentPickerWasCancelled(_ c: UIDocumentPickerViewController) { Log.line("export cancelled"); end(nil, []) }
 }
 
 final class FileBridge: NSObject, WKScriptMessageHandlerWithReply, UIDocumentPickerDelegate {
@@ -183,6 +187,7 @@ final class FileBridge: NSObject, WKScriptMessageHandlerWithReply, UIDocumentPic
             let name = a["name"] as? String ?? ""; reply(true, nil)
             // بلا محتوى: الورشة لا تقرأ ما زاد على 32 ميغابايت، بل تعطي عنوانه
             guard let d = (a["data"] as? String).flatMap({ Data(base64Encoded: $0) }) else { notSaved(name, "لا يستطيع محراب تنزيل ملف بهذا الحجم. تجده في مجلده في تطبيق «الملفات»."); return }
+            if let export, export.join((d, name)) { Log.line("export joins \(name)"); Log.line("question shown: \(export.title)"); return }
             exports.append((d, name)); if export != nil { Log.line("export waits \(name)") }; nextExport()
         default:
             let end = Background.keep(op)
@@ -233,7 +238,7 @@ final class FileBridge: NSObject, WKScriptMessageHandlerWithReply, UIDocumentPic
         }
     }
 
-    /// ملفات طلب المستخدم تنزيلها. ما طُلب معًا له سؤال واحد، وما يأتي والسؤال مفتوح ينتظر سؤالًا بعده.
+    /// ملفات طلب المستخدم تنزيلها. ما طُلب معًا له سؤال واحد، وما يأتي بعد جوابه ينتظر سؤالًا بعده.
     private var exports: [(data: Data, name: String)] = [], waiting = false
     private func nextExport() {
         guard !exports.isEmpty, !waiting else { return }
@@ -242,9 +247,9 @@ final class FileBridge: NSObject, WKScriptMessageHandlerWithReply, UIDocumentPic
     private func askWhere() {
         if let e = export, e.gone { export = nil }
         guard export == nil, picking == nil, let presenter, presenter.presentedViewController == nil else { nextExport(); return }
-        let files = exports, e = Export(files) { [weak self] u in self?.export = nil; if let u { self?.save(files, in: u) }; self?.nextExport() }
+        let e = Export(exports) { [weak self] u, files in self?.export = nil; if let u { self?.save(files, in: u) }; self?.nextExport() }
         exports = []; export = e
-        ask(files.count == 1 ? "أين تحفظ «\(files[0].name)»؟" : "أين تحفظ الملفات؟ عددها \(files.count)", "اختر مجلدًا، ثم اضغط «فتح». لا يُستبدل ملف موجود بالاسم نفسه.", "اختيار مجلد", { e.show(on: presenter) }, no: { [weak self] in Log.line("export declined"); self?.export = nil; self?.nextExport() })
+        e.question = ask(e.title, "اختر مجلدًا، ثم اضغط «فتح». لا يُستبدل ملف موجود بالاسم نفسه.", "اختيار مجلد", { e.show(on: presenter) }, no: { [weak self] in Log.line("export declined"); self?.export = nil; self?.nextExport() })
     }
     /// محراب يكتب الملف بنفسه، فيبقى اسمه ببايتاته كما هو.
     private func save(_ files: [(data: Data, name: String)], in u: URL) {
@@ -265,12 +270,12 @@ final class FileBridge: NSObject, WKScriptMessageHandlerWithReply, UIDocumentPic
         ask("لم يُنزَّل «\(name)»", why, nil) {}
     }
     /// رسالة من التطبيق نفسه. واحدة في كل مرة: ما يأتي وهي ظاهرة يُترك، فلا تغرق إضافة المستخدم بالأسئلة.
-    func ask(_ title: String, _ text: String, _ yes: String?, _ then: @escaping () -> Void, no: @escaping () -> Void = {}) {
-        guard let top, !(top is UIAlertController) else { Log.line("question dropped: \(title)"); no(); return }
+    @discardableResult func ask(_ title: String, _ text: String, _ yes: String?, _ then: @escaping () -> Void, no: @escaping () -> Void = {}) -> UIAlertController? {
+        guard let top, !(top is UIAlertController) else { Log.line("question dropped: \(title)"); no(); return nil }
         let a = UIAlertController(title: title, message: text, preferredStyle: .alert)
         if let yes { a.addAction(UIAlertAction(title: yes, style: .default) { _ in then() }) }
         a.addAction(UIAlertAction(title: yes == nil ? "حسنًا" : "إلغاء", style: .cancel) { _ in no() })
-        top.present(a, animated: true) { Log.line("question shown: \(title)") }
+        top.present(a, animated: true) { Log.line("question shown: \(a.title ?? title)") }; return a
     }
 
     private var top: UIViewController? { var t = presenter; while let next = t?.presentedViewController, !next.isBeingDismissed { t = next }; return t }
