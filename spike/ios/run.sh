@@ -49,6 +49,13 @@ xcrun xcresulttool export attachments --path "$OUT/typing.xcresult" --output-pat
 # الملف الذي حُفظ من «تنزيل»: محتواه على القرص، لا اسمه في السجل وحده
 F=$(find "$HOME/Library/Developer/CoreSimulator/Devices/$D/data/Containers" -type f -name '*مثال*.js' -newer "$OUT/before" 2>/dev/null | head -1)
 [ -n "$F" ] && [ "$(cat "$F")" = "$(printf 'const a = 1;\n// السلام عليكم')" ] && echo "PASS links: file on disk" >> "$OUT/host.txt" || echo "FAIL links: file on disk: ${F:-not found}" | tee -a "$OUT/host.txt"
+# اسم فيه همزة: هل بقيت بايتاته كما هي؟
+python3 - "$HOME/Library/Developer/CoreSimulator/Devices/$D/data/Containers" "$OUT/before" >> "$OUT/host.txt" <<'P'
+import os, sys, unicodedata as u
+t = os.stat(sys.argv[2]).st_mtime; got = [f for d, _, fs in os.walk(sys.argv[1]) for f in fs if f.endswith(".md") and "اقرأني" in u.normalize("NFC", f) and os.stat(os.path.join(d, f)).st_mtime > t]
+whole = [f for f in got if u.normalize("NFC", f) == f]
+print("PASS links: name on disk" if got and whole == got else f"FAIL links: name on disk: {[ascii(f) for f in got] or 'not found'}")
+P
 # الرفض نصنعه هنا في كل جولة: رسالة، ونافذة خلفها، وأمر فتح مجلد لا يعلق. والمرحلة التالية تفتح المجلد كأن المستخدم أعاد فتح التطبيق
 start refused -refuse YES; wait_for "\[refused\] .*DONE" 90; sleep 2; shot refused
 # حفظ أطول مما يسمح به النظام في الخلفية: التطبيق ينهي مهمته بنفسه، ولا يُغلق، ويكمل الحفظ حين يعود

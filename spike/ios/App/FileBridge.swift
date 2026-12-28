@@ -12,8 +12,14 @@ final class Export: NSObject, UIDocumentPickerDelegate {
     /// أُغلق ولم يخبرنا
     var gone: Bool { shown && picker?.presentingViewController == nil }
     func show(_ data: Data, _ name: NSString, on top: UIViewController, _ done: @escaping () -> Void) -> String? {
-        let n = name.lastPathComponent, dir = Self.place.appendingPathComponent(UUID().uuidString), u = dir.appendingPathComponent(["", "/", ".", ".."].contains(n) ? "ملف" : n)
-        do { try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true); try data.write(to: u) } catch { return "Unavailable: \(error)" }
+        // appendingPathComponent يفصل الهمزة عن حرفها، فيصير الاسم غير اسم الملف الأصلي عند git. فنكتب الاسم ببايتاته كما هو
+        let n = name.lastPathComponent, dir = Self.place.appendingPathComponent(UUID().uuidString), at = dir.path + "/" + (["", "/", ".", ".."].contains(n) ? "ملف" : n)
+        let u = at.withCString { URL(fileURLWithFileSystemRepresentation: $0, isDirectory: false, relativeTo: nil) }
+        do {
+            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            let fd = open(at, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0o644); guard fd >= 0 else { throw BridgeError.posix() }
+            try FileHandle(fileDescriptor: fd, closeOnDealloc: true).write(contentsOf: data)
+        } catch { return "Unavailable: \(error)" }
         end = { try? FileManager.default.removeItem(at: dir); done() }
         let p = UIDocumentPickerViewController(forExporting: [u], asCopy: true); p.delegate = self; picker = p
         top.present(p, animated: true) { self.shown = true; Log.line("export shown \(u.lastPathComponent) bytes=\(data.count)") }
