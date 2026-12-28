@@ -1,0 +1,82 @@
+[
+  {
+    "id": "t317-columns-as-characters",
+    "guardFile": "tests/apply/terminal_marks.test.mjs",
+    "guard": "node tests/apply/terminal_marks.test.mjs",
+    "file": "build/patch_xterm_bidi.py",
+    "old": "var a=line.translateToString(false,0,x).length,b=line.translateToString(false,0,x+w).length,",
+    "new": "var a=x,b=x+w,",
+    "expect": "التشكيلُ لا خليّةَ له",
+    "why": "[T317] العمودُ يُعدّ حرفًا، فكلُّ تشكيلةٍ قبل الكلمة تزيح الإطار."
+  },
+  {
+    "id": "t317-command-status-moved",
+    "guardFile": "tests/apply/terminal_marks.test.mjs",
+    "guard": "node tests/apply/terminal_marks.test.mjs",
+    "file": "build/patch_xterm_bidi.py",
+    "old": "var o=e.options;if(o.x===undefined||!o.width||o.anchor==='right')return;",
+    "new": "var o=Object.assign({x:0,width:1},e.options);if(o.anchor==='right')return;",
+    "expect": "لا تُنقل",
+    "why": "[T317] علامةُ حالة الأمر في الهامش تُنقل إلى السطر."
+  },
+  {
+    "id": "t317-first-node-only",
+    "guardFile": "tests/apply/terminal_marks.test.mjs",
+    "guard": "node tests/apply/terminal_marks.test.mjs",
+    "file": "build/patch_xterm_bidi.py",
+    "old": "p+=l;}return null;};",
+    "new": "return null;}return null;};",
+    "expect": "كلمةٌ على أكثر من عنصرٍ",
+    "why": "[T317] يُقرأ أوّلُ عنصرٍ في الصفّ وحده، فالكلمةُ في غيره بلا إطارٍ عليها."
+  },
+  {
+    "id": "t317-latin-rows-too",
+    "guardFile": "tests/apply/terminal_marks.test.mjs",
+    "guard": "node tests/apply/terminal_marks.test.mjs",
+    "file": "build/patch_xterm_bidi.py",
+    "old": "if(!row||!line||!G.__mihrabRtlText(row.textContent))return null;",
+    "new": "if(!row||!line)return null;",
+    "expect": "السطرُ اللاتينيّ",
+    "why": "[T317] السطرُ اللاتينيّ يُقاس أيضًا، فيتغيّر ما كان سليمًا."
+  },
+  {
+    "id": "t317-not-redrawn",
+    "guardFile": "tests/apply/terminal_marks.test.mjs",
+    "guard": "node tests/apply/terminal_marks.test.mjs",
+    "file": "build/patch_xterm_bidi.py",
+    "old": "+ MARK + \"this._refreshXPosition(e,i)),e.onRenderEmitter",
+    "new": "+ MARK + \"0),e.onRenderEmitter",
+    "expect": "الكلمةُ في السطر العربيّ",
+    "why": "[T317] الموضعُ لا يُعاد بعد كتابة العرض، فيبقى إطارٌ قديم حين يتغيّر السطر."
+  },
+  {
+    "id": "t317-right-anchor-moved",
+    "guardFile": "tests/apply/terminal_marks.test.mjs",
+    "guard": "node tests/apply/terminal_marks.test.mjs",
+    "file": "build/patch_xterm_bidi.py",
+    "old": "||o.anchor==='right')return;",
+    "new": ")return;",
+    "expect": "لا تُنقل",
+    "why": "[T317] علامةٌ موضعُها من اليمين يُكتب لها يسارٌ أيضًا."
+  },
+  {
+    "id": "t317-top-of-buffer",
+    "guardFile": "tests/apply/terminal_marks.test.mjs",
+    "guard": "node tests/apply/terminal_marks.test.mjs",
+    "file": "build/patch_xterm_bidi.py",
+    "old": "line=buf.lines.get(buf.ydisp+y);",
+    "new": "line=buf.lines.get(y);",
+    "expect": "الصفُّ من مكان العرض",
+    "why": "[T317] يُقرأ السطرُ من أوّل المخزن لا من مكان العرض، فيخطئ بعد التمرير."
+  },
+  {
+    "id": "t317-width-in-columns",
+    "guardFile": "tests/apply/terminal_marks.test.mjs",
+    "guard": "node tests/apply/terminal_marks.test.mjs",
+    "file": "build/patch_xterm_bidi.py",
+    "old": "el.style.width=q.width+'px';",
+    "new": "",
+    "expect": "الكلمةُ في السطر العربيّ",
+    "why": "[T317] عرضُ الإطار بعدد الخلايا لا بعرض الكلمة المرسومة."
+  }
+]

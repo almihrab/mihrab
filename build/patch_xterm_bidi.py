@@ -10,10 +10,19 @@ xterm يترجم بين البكسل والعمود بمقدارٍ من **يسا
 
   • `Mouse.getCoordsRelativeToElement` ⇒ `clientX - rect.left - paddingLeft`
   • `DomRenderer._createSelectionElement` ⇒ `style.left = colStart * cellWidth`
+  • `BufferDecorationRenderer._refreshXPosition` ⇒ `style.left = x * cellWidth` [T317]
 
 فعلى صفٍّ يُصيَّر يمينيًّا ينعكس كلُّ شيء: قِيس أنّ نقرةً مزدوجةً عند `x=975` على
 أوّل حرفٍ عربيٍّ تُنتج مستطيلَي تحديدٍ عند `x=368` و`x=166`. أي أنّ المستخدمَ يرى
 النصَّ صحيحًا **ويحدّد غيرَه** — وهو أسوأُ من عرضٍ مقلوبٍ يعرف صاحبُه أنّه مقلوب.
+
+## العلاماتُ على كلماتٍ بعينها [T317]
+
+إطارُ نتيجة البحث علامةٌ لها عمودٌ وعرض (‏`x` و`width`)، فكان يُرسم في السطر العربيّ بعيدًا عن الكلمة (قِيس 462px).
+و**هنا لا تكفي المرآة**: عرضُ الكلمة العربيّة المتّصلة ليس عددَ خلاياها، والسطرُ المختلطُ يُعاد ترتيبُه. فيُقاس مكانُ
+الحروف نفسِها في الصفّ المرسوم (‏Range)، ويُحوَّل العمودُ إلى موضع حرفٍ من نصّ السطر في المخزن، فلا يزيح التشكيلُ
+العدّ. وعلامةٌ بلا `x` أو بلا `width` (حالةُ الأمر، وتلميحُ الطرفيّة الفارغة، والإصلاحُ السريع) لا تُمسّ، ولا أيُّ
+علامةٍ على سطرٍ يساريّ.
 
 ## لماذا رقعةٌ على المشحون لا على المصدر
 
@@ -82,6 +91,18 @@ HELPER = (
     + "(el.parentElement&&el.parentElement.querySelector('.xterm-rows'));"
     + "if(!rows||!rows.children||!rows.children[y])return false;"
     + "return G.__mihrabRtlText(rows.children[y].textContent);}catch(e){return false;}};"
+    # ‏[T317] مكانُ الأعمدة ‏x إلى ‏x+w من الصفّ y كما رُسمت، من يسار الحاوية؛ أو null لصفٍّ يساريٍّ أو لم يُرسم بعد.
+    + "G.__mihrabRtlSpan=function(box,buf,y,x,w){var rows=box.parentElement&&box.parentElement.querySelector('.xterm-rows'),"
+    + "row=rows&&rows.children[y],line=buf.lines.get(buf.ydisp+y);"
+    + "if(!row||!line||!G.__mihrabRtlText(row.textContent))return null;"
+    + "var a=line.translateToString(false,0,x).length,b=line.translateToString(false,0,x+w).length,"
+    + "d=row.ownerDocument,it=d.createTreeWalker(row,4),r=d.createRange(),p=0,on=false,n,l;"
+    + "while((n=it.nextNode())){l=n.data.length;if(!on&&a<p+l){r.setStart(n,a-p);on=true;}"
+    + "if(on&&b<=p+l){r.setEnd(n,b-p);var q=r.getBoundingClientRect();"
+    + "return q.width?{left:q.left-box.getBoundingClientRect().left,width:q.width}:null;}p+=l;}return null;};"
+    + "G.__mihrabRtlMark=function(t,e,el){try{var o=e.options;if(o.x===undefined||!o.width||o.anchor==='right')return;"
+    + "var buf=t._bufferService.buffers.active,q=G.__mihrabRtlSpan(t._container,buf,e.marker.line-buf.ydisp,o.x,o.width);"
+    + "if(q){el.style.left=q.left+'px';el.style.width=q.width+'px';}}catch(e){}};"
     + "})();"
 )
 
@@ -100,6 +121,21 @@ MOUSE_NEW = ("c[1]=Math.min(Math.max(c[1],1),o),"
 # الحاوي ليس الشاشةَ كما بدا. فالحسابُ صريحٌ من عرض اللوحة: `canvas − o − n`.
 SEL_OLD = "r.style.left=`${o}px`,"
 SEL_NEW = (MARK + "r.style.left=`${(globalThis.__mihrabRtlRow&&globalThis.__mihrabRtlRow(this._screenElement||this._rowContainer,e))?(this.dimensions.css.canvas.width-o-n):o}px`,")
+
+# ── المِرساتان الثالثةُ والرابعة: علامةٌ على كلمةٍ في السطر [T317] ─────────────
+# ‏`_refreshXPosition(e,t)`: ‏e العلامة · t عنصرُها. الموضعُ يُحسب أوّلًا كما في المنبع، ثمّ يُصحَّح للصفّ اليمينيّ.
+MARK_X_OLD = 't.style.left=i?i*this._renderService.dimensions.css.cell.width+"px":""}_removeDecoration(e){'
+MARK_X_NEW = ('t.style.left=i?i*this._renderService.dimensions.css.cell.width+"px":"";'
+              + MARK + "globalThis.__mihrabRtlMark(this,e,t)}_removeDecoration(e){")
+# و`_refreshStyle(e)` يكتب العرضَ بالأعمدة عند كلّ رسمٍ ولا يعيد الموضعَ إلّا إن تغيّرت الأبعاد. فيُعاد هنا بعده: الصفُّ
+# يُرسم قبل العلامات، فالقياسُ على نصّه الحاليّ.
+MARK_STYLE_OLD = ("i.style.lineHeight=`${this._renderService.dimensions.css.cell.height}px`),e.onRenderEmitter.fire(i)}}")
+MARK_STYLE_NEW = ("i.style.lineHeight=`${this._renderService.dimensions.css.cell.height}px`,"
+                  + MARK + "this._refreshXPosition(e,i)),e.onRenderEmitter.fire(i)}}")
+
+#: كلُّ مِرساةٍ باسمها: القديمُ والجديد.
+ANCHORS = (("إحداثيّاتُ الفأرة", MOUSE_OLD, MOUSE_NEW), ("مستطيلُ التحديد", SEL_OLD, SEL_NEW),
+           ("موضعُ العلامة", MARK_X_OLD, MARK_X_NEW), ("رسمُ العلامة", MARK_STYLE_OLD, MARK_STYLE_NEW))
 
 
 def fail(msg):
@@ -137,24 +173,27 @@ def main(app_dir):
         print("  ⏭️ xterm مُرقَّعٌ سلفًا بـbidi (لا عمل)")
         return 0
 
-    for name, anchor in (("إحداثيّاتُ الفأرة", MOUSE_OLD), ("مستطيلُ التحديد", SEL_OLD)):
+    for name, anchor, _new in ANCHORS:
         n = src.count(anchor)
         if n != 1:
             fail("مِرساةُ «" + name + "» وقعت " + str(n) + " مرّةً لا مرّةً واحدة — "
                  "الحزمةُ ليست ما قِيس. لا يُرقَّع موضعٌ لم يُقرأ.")
 
-    out = HELPER + src.replace(MOUSE_OLD, MOUSE_NEW, 1).replace(SEL_OLD, SEL_NEW, 1)
+    out = src
+    for _name, old, new in ANCHORS:
+        out = out.replace(old, new, 1)
+    out = HELPER + out
 
     tmp = lib + ".mihrab-tmp"
     io.open(tmp, "w", encoding="utf-8", newline="").write(out)
     os.replace(tmp, lib)          # ذرّيّة: لا حزمةَ نصفَ مكتوبةٍ لو انقطع
     print("  ✅ xterm " + version + ": رياضيّاتُ الأعمدة تعرف الصفَّ اليمينيّ "
-          "(‏فأرة + تحديد) [DR-08]")
+          "(‏فأرة + تحديد + علامات) [DR-08 · T317]")
     return 0
 
 
-# ‏3 = المُساعِدُ في الرأس + المرساتان. أقلُّ من ذلك يعني رقعةً ناقصةً أو غائبة.
-_MIN_MARKS = 3
+# ‏5 = المُساعِدُ في الرأس + المراسي الأربع. أقلُّ من ذلك يعني رقعةً ناقصةً أو غائبة.
+_MIN_MARKS = 1 + len(ANCHORS)
 
 
 def _asar_read(asar_path, rel):
