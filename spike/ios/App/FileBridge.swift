@@ -166,9 +166,16 @@ final class FileBridge: NSObject, WKScriptMessageHandlerWithReply, UIDocumentPic
     private weak var folderAlert: UIAlertController?
     /// فوق أي نافذة مفتوحة، كمنتقي الملفات. ورسالة مجلد ظاهرة تكفي، أما سؤال آخر (تنزيل أو بريد) فننتظر جوابه.
     private func showFolderAlert(_ a: UIAlertController, _ line: String) {
-        let top = self.top
-        guard let up = top as? UIAlertController else { folderAlert = a; top?.present(a, animated: true) { Log.line(line) }; return }
-        if up === folderAlert { Log.line("folder alert already up"); return }
+        // نافذة تُفتح أو تُغلق الآن: النظام يرفض العرض فوقها ولا يخبرنا، فننتظر أن تستقر
+        var moving = false, t = presenter; while let next = t?.presentedViewController { moving = moving || next.isBeingDismissed || next.isBeingPresented; t = next }
+        if !moving, let top {
+            if top === folderAlert { Log.line("folder alert already up"); return }
+            if !(top is UIAlertController) {
+                top.present(a, animated: true) { Log.line(line) }
+                if a.presentingViewController != nil { folderAlert = a; return }
+                Log.line("folder alert refused by the system, trying again")
+            }
+        }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in self?.showFolderAlert(a, line) }
     }
 

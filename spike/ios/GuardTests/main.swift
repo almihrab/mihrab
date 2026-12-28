@@ -115,6 +115,13 @@ do {
         _ = try PathGuard.addNew(Data("كامل".utf8), as: "تام.txt", in: d) { before = PathGuard.info(d + "/تام.txt") != nil; side = ((try? fm.contentsOfDirectory(atPath: d)) ?? []).contains { PathGuard.ours($0) } }
         return try !before && side && get(d + "/تام.txt") == "كامل" && !fm.contentsOfDirectory(atPath: d).contains { PathGuard.ours($0) } }
 }
+// اسم يبدأ بعلامة مركبة: الملف الجانبي يبقى داخل المجلد المختار، والمجلد نفسه يُعرف باسمه
+ok("save beside a name that starts with a mark") {
+    var inside = false, above = true; let n = "\u{0301}علامة.txt"; func side(_ d: String) -> Bool { ((try? fm.contentsOfDirectory(atPath: d)) ?? []).contains { PathGuard.ours($0) } }
+    try g.write(P + n, Data("س".utf8)) { inside = side(root); above = side(top) }
+    return inside && !above && get(root + "/" + n) == "س"
+}
+ok("a folder whose name starts with a mark") { let d = top + "/\u{0301}مجلد"; try fm.createDirectory(atPath: d, withIntermediateDirectories: true); put(d + "/أ.txt", "س"); return String(decoding: try PathGuard(id: "a2", folder: d).read("/\u{0301}مجلد/أ.txt"), as: UTF8.self) == "س" }
 // رابط يظهر بين الفحص والقراءة
 no("link swapped after check") { let r = try g.target(P + "مجلد/ب.txt"); precondition(Darwin.rename(root + "/مجلد", root + "/مجلد-قديم") == 0); put(out + "/ب.txt", "مسروق"); link(out, root + "/مجلد"); _ = try PathGuard.read(r) }
 try fm.removeItem(atPath: top)

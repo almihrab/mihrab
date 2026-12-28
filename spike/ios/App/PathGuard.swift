@@ -44,7 +44,9 @@ func coordinated(_ url: URL, write: NSFileCoordinator.WritingOptions?, limit: Do
 
 struct PathGuard {
     let id: String, name: String, base: String
-    init(id: String, folder: String) throws { self.id = id; base = try Self.real(folder); name = String(base[base.index(after: base.lastIndex(of: "/")!)...]) }
+    init(id: String, folder: String) throws { self.id = id; base = try Self.real(folder); name = Self.cut(base).name }
+    /// المجلد بشرطته، ثم الاسم. بالبايتات: شرطة تليها علامة مركبة حرف واحد عند Swift، فلا يراها فاصلًا.
+    private static func cut(_ p: String) -> (dir: String, name: String) { let u = p.utf8, i = u.index(after: u.lastIndex(of: 0x2F)!); return (String(decoding: u[..<i], as: UTF8.self), String(decoding: u[i...], as: UTF8.self)) }
 
     static func real(_ p: String) throws -> String {
         // من ملف مفتوح لا بـrealpath: تلك تقرأ كل مجلد فوقه، وقد لا يسمح الجهاز بذلك فوق مجلد مختار
@@ -193,7 +195,7 @@ struct PathGuard {
         try? FileManager.default.removeItem(atPath: old)
     }
     private static let mark = ".mihrab-tmp-"
-    private static func aside(_ p: String) -> String { String(p[...p.lastIndex(of: "/")!]) + mark + UUID().uuidString }
+    private static func aside(_ p: String) -> String { cut(p).dir + mark + UUID().uuidString }
     static func ours(_ name: String) -> Bool { name.hasPrefix(mark) && UUID(uuidString: String(name.dropFirst(mark.count))) != nil }
     /// حفظ انقطع في وسطه يترك ملفًا جانبيًا، والملف الأصلي كامل. واستبدال انقطع يترك مجلدًا قديمًا طلب المستخدم استبداله. نحذف ما مضى عليه يوم: الأحدث قد يكون حفظًا جاريًا من جهاز آخر في مجلد سحابي.
     private static func sweep(_ p: String) {

@@ -21,6 +21,7 @@ M = [("under without slash", 'p.utf8.starts(with: (dir + "/").utf8)', 'p.utf8.st
  ("download leaves the folder", 'wanted.utf8.split(separator: 0x2F).last.map { String(decoding: $0, as: UTF8.self) } ?? ""', 'wanted'),
  ("download name split by characters", 'wanted.utf8.split(separator: 0x2F).last.map { String(decoding: $0, as: UTF8.self) } ?? ""', 'wanted.split(separator: "/").last.map(String.init) ?? ""'),
  ("download named before it is whole", 'try h.write(contentsOf: data); try h.synchronize(); try h.close(); beforeName()', 'try data.write(to: URL(fileURLWithPath: dir + "/" + name)); beforeName(); unlink(tmp); if true { return name }'),
+ ("folder and name split by characters", 'let u = p.utf8, i = u.index(after: u.lastIndex(of: 0x2F)!); return (String(decoding: u[..<i], as: UTF8.self), String(decoding: u[i...], as: UTF8.self))', 'let i = p.index(after: p.lastIndex(of: "/")!); return (String(p[..<i]), String(p[i...]))'),
  ("mode lost", 'fchmod(fd, old.st_mode & 0o7777);', '_ = old;'),
  ("same file not recognised", '!(sa.st_ino == sb.st_ino && sa.st_dev == sb.st_dev)', 'true'),
  ("overwrite not asked", 'guard overwrite else { throw BridgeError(code: "FileExists") }', ''),

@@ -45,6 +45,8 @@ for s in sorted(stages):  # أول لمسة بعد الفتح يلغيها ال�
     n = sum(st == s and t.startswith("system cancelled a touch") for st, _, t in lines); runs = sum(st == s and t.startswith("start iOS") for st, _, t in lines)
     if n: print(f"NOTE {s}: the system cancelled {n} touches, pressed again")
     if n > runs: bad.append(f"{s}: the system cancelled {n} touches in {runs} launches")
+n = sum(t.startswith("system cancelled a touch") for _, _, t in lines)  # قيس 6 من 54 لمسة أولى. تطبيق يلغي كل لمسة أولى بنفسه يتجاوز هذا الحد
+if n > 6: bad.append(f"the system cancelled {n} touches in the whole run: too many to be its rare fault")
 for s, names in NEED.items():
     for n in names:
         if not any(st == s and re.match(re.escape("PASS " + n) + r"( \||$)", t) for st, _, t in lines): bad.append(f"{s}: {n}: " + next((t for st, _, t in lines if st == s and t.startswith("FAIL " + n)), "did not run"))
@@ -108,11 +110,12 @@ if not device:
     if not order("late", "picked folder: no answer in 20 s", "folder alert shown kind=late name=مشروع-خارجي", "late picker answer ignored", "picked مشروع-خارجي") or sum(s == "late" and t.startswith("picked مشروع-خارجي") for s, _, t in lines) != 1 or not opened: bad.append("late: a picked folder that comes too late needs its message, must not open by itself, and can be picked again")
     if not order("stall", "stall: saving", "background time over: write", "background time renewed: write", "background time over: write", "background time renewed: write", "stall: written", "PASS save survives"): bad.append("stall: the background time must run out during the save, and the save must finish after it")
     # ننهي مهمة الخلفية بأنفسنا قبل تنبيه النظام (نحو 28 ثانية) بوقت كاف، ثم يتوقف التطبيق فعلًا: لو لم تُنه المهمة لما توقف
-    rest = [(int(m), t) for s, m, t in lines if s == "stall"]; stop = next((i for i, (_, t) in enumerate(rest) if t.startswith("background time over: write")), None)
-    if stop is not None:
-        took = re.search(r"asked after ([\d.e-]+) seconds, the system took ([\d.e-]+) seconds", rest[stop][1])
-        if not took or float(took[1]) > 22 or float(took[1]) + float(took[2]) > 27: bad.append(f"stall: the background task must end well before the system's notice: {rest[stop][1]}")
+    ends = [t for s, _, t in lines if s == "stall" and t.startswith("background time over: write")]
+    for end in ends:  # في كل خروج إلى الخلفية
+        took = re.search(r"asked after ([\d.e-]+) seconds, the system took ([\d.e-]+) seconds", end)
+        if not took or float(took[1]) > 22 or float(took[1]) + float(took[2]) > 27: bad.append(f"stall: the background task must end well before the system's notice: {end}")
         if took and float(took[1]) > 15: print(f"NOTE stall: the end was asked for {float(took[1]):.1f} s after the app went back, the limit in the app is 10")
+    if ends:
         # توقف نبضنا وحده لا يحكم: WebKit يمسك التطبيق بمهمته هو، أحيانًا حتى تنبيه النظام، ثم يتركها. فنسأل سجل النظام: هل تُركت مهمتنا نحن؟
         away, spell = [], None
         for t, x in holds:
@@ -125,7 +128,7 @@ if not device:
             last = lambda k: next((s[i + 1][0] - s[0][0] if i + 1 < len(s) else None for i in range(len(s) - 1, -1, -1) if s[i][k]), 0.0)
             ours, webkit = last(1), last(2); freed += ours is not None; say = lambda n: "until the return" if n is None else f"{n:.1f} s"
             print(f"NOTE stall: in the background our task held the app {say(ours)}, WebKit's own {say(webkit)}")
-        if not freed: bad.append(f"stall: the system's record does not show that our background task was let go ({len(holds)} records, {len(away)} times in the background)")
+        if freed < 2 or freed < len(away): bad.append(f"stall: the system's record does not show that our background task was let go on both trips ({freed} let go, {len(holds)} records, {len(away)} times in the background)")
     if not (said("repick", "folder alert shown kind=refused name=مشروع-خارجي") and said("repick", "picker shown") and said("repick", "picked مشروع-خارجي")): bad.append("repick: after a refusal the user must be able to pick again")
     if not reopen or not has(reopen[-1], "source=bookmark scoped=true"): bad.append(f"reopen: the folder did not open after {len(reopen)} launches")
     for s in REOPENED:
