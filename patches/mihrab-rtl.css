@@ -1511,6 +1511,44 @@ html[dir="rtl"] .monaco-dialog-box > .dialog-buttons-row {
 	margin-right: -6px;
 }
 
+/* ── 64. المنتقي المنسدلُ المرسوم وحقلُه [T241]، وحبّةُ حالة الوكلاء [T230]: محاذاةٌ إلى اليسار مكتوبةٌ في المنبع.
+     • صفوفُ المنتقي (الطرفيّاتُ في لوحتها، وقنواتُ الإخراج، وقيمُ الإعدادات) بـ`float: left` و`text-align: left`، فتقع في الجهة
+       الأخرى من حقلها. و«1: bash» يُعرض «bash :1»، لأنّ الفقرةَ يمينيّةٌ والنصُّ لاتينيّ: `plaintext` يقرأ كلَّ صفٍّ باتّجاه أوّل حرفٍ فيه.
+     • والحقلُ المغلق عنصرُ select، ونصُّه يأخذ اتّجاهَه من `option` لا منه: قِيست `plaintext` على select فلم تغيّر شيئًا، وعلى option
+       فصحّ الترتيب، وانتقل النصُّ اللاتينيُّ يسارًا، فالمحاذاةُ صريحةٌ على select.
+     • الفاصلُ بين الصفوف على حاله إلّا وصفَه، فهو في الجهة الأخرى كوصف كلّ صفّ.
+     • الحبّةُ في وضعها المختصر (تجريبيّة) نصُّها يبدأ من يسارها.
+   والمحدِّدُ بـ`html[dir="rtl"]` للنافذة المساعدة كالقسم 51. ── */
+html[dir="rtl"] .monaco-workbench .monaco-select-box {
+	text-align: right;
+}
+html[dir="rtl"] .monaco-workbench .monaco-select-box > option {
+	unicode-bidi: plaintext;
+}
+html[dir="rtl"] .monaco-workbench .monaco-select-box-dropdown-container.visible {
+	text-align: right;
+}
+html[dir="rtl"] .monaco-workbench .monaco-select-box-dropdown-container > .select-box-dropdown-list-container .monaco-list .monaco-list-row:not(.option-separator) {
+	padding-left: 0;
+	padding-right: 2px;
+}
+html[dir="rtl"] .monaco-workbench .monaco-select-box-dropdown-container > .select-box-dropdown-list-container .monaco-list .monaco-list-row:not(.option-separator) > .option-text,
+html[dir="rtl"] .monaco-workbench .monaco-select-box-dropdown-container > .select-box-dropdown-list-container .monaco-list .monaco-list-row:not(.option-separator) > .option-detail {
+	float: right;
+	padding-left: 0;
+	padding-right: 6px;
+	unicode-bidi: plaintext;
+}
+html[dir="rtl"] .monaco-workbench .monaco-select-box-dropdown-container > .select-box-dropdown-list-container .monaco-list .monaco-list-row > .option-decorator-right {
+	float: left;
+	padding-right: 0;
+	padding-left: 10px;
+	unicode-bidi: plaintext;
+}
+html[dir="rtl"] .monaco-workbench .agent-status-pill.compact-mode .agent-status-label {
+	text-align: right;
+}
+
 /* ── 66. شارةُ عدد المحدَّد في قائمة الاختيار المتعدّد عند نهاية الحقل لا فوق أوّل ما يُكتب [T839]. المنبعُ يثبّتها على اليمين
    (‏`right` في سمة العنصر، فلا يغلبها إلّا ‏`!important`)، ونصُّ الحقل العربيُّ يبدأ من اليمين: قِيس على الحاسوب النصُّ ‎[921, 954]‎
    والشارةُ ‎[916, 958]‎، وعلى هاتفٍ ‎[261, 303]‎ و‎[265, 307]‎. فتنتقل يسارًا داخل حدّ الحقل، ويُحجز لها من الحقل ‎72‎ نقطة (تكفي

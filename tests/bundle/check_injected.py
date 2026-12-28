@@ -419,6 +419,8 @@ BUNDLE_MARKERS = [
     # رقعةُ 055 [T608]: السهمُ إلى الزرّ التالي في الحوار باتّجاهه. ‏15 و17 السهمان الأيسر والأيمن، ولا تكتب الحزمةُ بلا الرقعة هذا
     # الاختيار (عُدَّت 0 في 1.143.18655).
     ("سهما الحوار باتّجاهه (055) [T608]", JS, "?15:17)", 1),
+    # رقعةُ 063 [T240 · T248]: مبدِّلُ السهمين في dom.ts، تناديه القوائمُ وأشرطةُ الأدوات والتبويبات. ولا يكتب المنبعُ هذا الاختيار (عُدَّ 0 في 1.143.18660).
+    ("السهمان يتبعان اتّجاهَ العنصر (063) [T240]", JS, "===15?17:15}", 1),
     # قواعدُ القوائم اليمينيّة [T426]: محدِّداتُها الخمسةُ (في أربع قواعد) كلُّها بـ‎:dir(rtl)‎، والمنبعُ لا يكتبه (عُدَّت 0 في 1.143.18655).
     ("القوائمُ اليمينيّة في كلّ متصفّح [T426]", JS, ".monaco-menu.monaco-menu:dir(rtl) .monaco-action-bar.vertical", 5),
     # القسم 53 [RTL-7]: قيمُ قوائم الإعدادات والشيفرةُ في وصفها باتّجاه محتواها.
@@ -484,6 +486,12 @@ BUNDLE_MARKERS = [
     ("CSS63: فسحةٌ بين السطر العربيّ وشريط التمرير [T589]", CSS,
      ".monaco-workbench[dir=rtl]:not(.mihrab-phone) .xterm{padding-right:6px}"
      ".monaco-workbench[dir=rtl]:not(.mihrab-phone) .xterm .xterm-scrollable-element{margin-right:-6px}", 1),
+    # القسم 64 [T241 · T230]: المنتقي المنسدلُ المرسوم وحقلُه، وحبّةُ حالة الوكلاء.
+    ("CSS64: خيارُ المنتقي يُقرأ باتّجاه نصّه [T241]", CSS, "html[dir=rtl] .monaco-workbench .monaco-select-box>option{unicode-bidi:plaintext}", 1),
+    ("CSS64: صفوفُ المنتقي من اليمين [T241]", CSS,
+     ".monaco-list-row:not(.option-separator)>.option-detail{float:right;padding-left:0;padding-right:6px;unicode-bidi:plaintext}", 1),
+    ("CSS64: حبّةُ الوكلاء المختصرة [T230]", CSS,
+     "html[dir=rtl] .monaco-workbench .agent-status-pill.compact-mode .agent-status-label{text-align:right}", 1),
     # إشاراتُ المرور على ماك [MAC-01]: الجهةُ من getTextInfo (لا يذكرها المنبعُ في القشرة)، وإزاحةُ شريط الأدوات معكوسة.
     ("جهةُ إشارات المرور من getTextInfo [MAC-01]", JS, ".getTextInfo?.()", 1),
     ("CSS50: شريطُ الأدوات داخل النافذة على ماك [MAC-01]", CSS,

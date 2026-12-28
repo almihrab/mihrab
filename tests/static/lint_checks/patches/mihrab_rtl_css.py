@@ -42,6 +42,8 @@ _ANCESTOR = re.compile(r"\.(?:settings-editor|settings-header|settings-body|exte
 _HEADER = re.compile(r"\.extensions-viewlet[\s>]+\.header$")
 _SIDE = re.compile(r"(?:position|left|right|order|direction|unicode-bidi|flex-direction|transform|text-align|all)$|inset(?:$|-inline)"
                    r"|(?:margin|padding)(?:$|-left|-right|-inline)")
+# نصُّ القائمة المنسدلة عند أوّل الحقل، بعيدًا عن سهمها [T241]: بنصّه وحده، وما عداه من الجهات يُعَدّ.
+_FIELD_START = ('html[dir="rtl"] .monaco-workbench .monaco-select-box', {"text-align": "right"})
 # القاعدةُ تصحّ ما دام المنبعُ يثبّت هذه يمينًا ويضيّق الحقلَ بقدرها. لكلِّ حقيقةٍ عقدُها: (الملفّ، جزءٌ من مرساته).
 _UPSTREAM = [
     ("media/extensionsViewlet.css", ".extensions-search-actions-container {"),
@@ -81,7 +83,7 @@ def _field_errors(css):
         if got != [want]:
             errs.append(f"«{sel}» = {got} لا [{want}]")
     for s, d, ctx in rules:
-        side = _moves_field(s, d) if s not in _WANT or ctx else []
+        side = _moves_field(s, d) if (s not in _WANT and (s, d) != _FIELD_START) or ctx else []
         if side:
             errs.append(f"قاعدةٌ أخرى تمسّ الجهةَ ({', '.join(side)}): «{s}» (إن كانت لسطحٍ آخر فسمِّه في _ELSEWHERE)")
     return errs
@@ -102,6 +104,7 @@ def _field_icons_at_end():
                        ("السهمَ تحت صنف سمة", ".part.editor .select-container::after { right: 4px; }"),
                        ("السهمَ باستثناء قائمةٍ أخرى", ".select-container:not(.chat-debug-wirelog-select)::after { right: 4px; }"),
                        ("حقلَ الإضافات من الشريط الجانبيّ", ".part.sidebar .suggest-input-container { direction: ltr; }"),
+                       ("نصَّ القائمة عند السهم", ".monaco-select-box { text-align: left; }"),
                        ("حاويةً لم تعد مثبَّتة", ".extensions-search-actions-container { position: static; }")):
         assert _field_errors(css + "\n" + _RTL + rule + "\n"), f"الفحصُ لا يرى {what} [RTL-6]"
     again = list(_WANT)[-1]
@@ -1118,6 +1121,31 @@ def _terminal_edges():
         got = [d for s, d, ctx in rules if s == sel and not ctx]
         assert got == [want], f"القسم 63 {broken} («{sel}» = {got})"
     for tag in ("[T589]", "[T590]", "[T732]"):
+        assert any(tag in why for _rel, _needle, why in M.UPSTREAM_CONTRACTS), f"لا عقدَ {tag} في UPSTREAM_CONTRACTS"
+
+
+@check("المنتقي المنسدلُ من اليمين وكلُّ صفٍّ باتّجاه نصّه، ونصُّ حبّة الوكلاء يبدأ من يمينها [T241 · T230]",
+       subject=M.CSS_PATCH, reads=["patches/manifest.py"])
+def _drawn_select_box():
+    """قِيس على المنتقي نفسِه في متصفّح: «1: bash» كان «bash :1» يسارًا. ونصُّ الحقل المغلق يأخذ اتّجاهَه من option، ومحاذاتَه من select."""
+    rules = _rules(_read(os.path.join(ROOT, M.CSS_PATCH)))
+    base = 'html[dir="rtl"] .monaco-workbench '
+    row = base + ".monaco-select-box-dropdown-container > .select-box-dropdown-list-container .monaco-list .monaco-list-row"
+    cell = {"float": "right", "padding-left": "0", "padding-right": "6px", "unicode-bidi": "plaintext"}
+    for sel, want, broken in (
+        (base + ".monaco-select-box", {"text-align": "right"}, "[T241]: نصُّ الحقل اللاتينيُّ بجانب السهم لا في أوّل الحقل"),
+        (base + ".monaco-select-box > option", {"unicode-bidi": "plaintext"}, "[T241]: الحقلُ يعرض «bash :1»"),
+        (base + ".monaco-select-box-dropdown-container.visible", {"text-align": "right"}, "[T241]: وصفُ الخيار إلى اليسار"),
+        (row + ":not(.option-separator)", {"padding-left": "0", "padding-right": "2px"}, "[T241]: الصفُّ بحشوة المنبع"),
+        (row + ":not(.option-separator) > .option-text", cell, "[T241]: نصُّ الصفّ في غير جهته أو «bash :1»"),
+        (row + ":not(.option-separator) > .option-detail", cell, "[T241]: تفصيلُ الصفّ في غير جهته"),
+        (row + " > .option-decorator-right", {"float": "left", "padding-right": "0", "padding-left": "10px", "unicode-bidi": "plaintext"},
+         "[T241]: وصفُ الصفّ فوق نصّه"),
+        (base + ".agent-status-pill.compact-mode .agent-status-label", {"text-align": "right"}, "[T230]: نصُّ الحبّة يبدأ من يسارها"),
+    ):
+        got = [d for s, d, ctx in rules if s == sel and not ctx]
+        assert got == [want], f"القسم 64 {broken} («{sel}» = {got})"
+    for tag in ("[T241]", "[T230]"):
         assert any(tag in why for _rel, _needle, why in M.UPSTREAM_CONTRACTS), f"لا عقدَ {tag} في UPSTREAM_CONTRACTS"
 
 

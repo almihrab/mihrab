@@ -188,6 +188,9 @@ APPLY_STEPS = [
     # ‏057 ⇐ المقترح م-٨٩ [T656]: لوحةُ مفاتيح الهاتف تقصر القائمةَ حين يُفتح حقلٌ في صفٍّ منها، والصفُّ الذي يصير تحت الظاهر يُحذف
     # ومعه الحقل. فتُمرَّر القائمةُ إليه وهي تقصر.
     ("diff", "patches/core/057-list-edited-row-visible.patch", None),
+    # ‏063 ⇐ المقترح م-٩٧ [T240 · T248]: السهمان الأيمنُ والأيسر في القوائم وأشرطة الأدوات والتبويبات معكوسان في القشرة اليمينيّة. المنبعُ
+    # يربط الأيمنَ بالتالي وبفتح القائمة الفرعيّة، وكلاهما يسارًا. فيُقرأ اتّجاهُ العنصر المحسوب، وما هو من اليسار يبقى على حاله.
+    ("diff", "patches/core/063-arrow-keys-in-direction.patch", None),
     ("patcher", "build/patch_welcome_rtl.py",
      "src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.ts"),
     # ‏[SIGN-04] لوحُ الترحيب لا يطلب `announcements-extra.json` (شيفرةُ رقعة VSCodium ‏00-community-add-announcements)،
@@ -470,6 +473,7 @@ DIFF_PROPOSED_TO = {
     "patches/core/055-dialog-arrow-keys-rtl.patch": PROPOSED_MICROSOFT,
     "patches/core/056-web-local-files.patch": PROPOSED_MICROSOFT,
     "patches/core/057-list-edited-row-visible.patch": PROPOSED_MICROSOFT,
+    "patches/core/063-arrow-keys-in-direction.patch": PROPOSED_MICROSOFT,
 }
 
 # طبقة الأنماط (تُفحَص في L0/L2 لا L1):
@@ -1506,6 +1510,18 @@ UPSTREAM_CONTRACTS += [
     ("src/vs/workbench/contrib/terminal/browser/terminalInstance.ts",
      "const horizontalPadding = parseInt(computedStyle.paddingLeft) + parseInt(computedStyle.paddingRight) + this.xterm.scrollbarWidth",
      "حشوةُ xterm اليمنى تُطرح من عرض السطر مع الشريط [T589]"),
+]
+# ── المنتقي المنسدلُ المرسوم وحبّةُ حالة الوكلاء [T241 · T230] (‏القسم 64 من ‏patches/mihrab-rtl.css).
+UPSTREAM_CONTRACTS += [
+    ("src/vs/base/browser/ui/selectBox/selectBoxCustom.css",
+     ".monaco-list-row > .option-text {\n\ttext-overflow: ellipsis;\n\toverflow: hidden;\n\tpadding-left: 6px;\n\twhite-space: nowrap;\n\tfloat: left;\n}",
+     "نصُّ الصفّ في المنتقي يطفو يسارًا بحشوةٍ يسرى [T241]"),
+    ("src/vs/base/browser/ui/selectBox/selectBoxCustom.css",
+     ".monaco-list-row > .option-decorator-right {\n\ttext-overflow: ellipsis;\n\toverflow: hidden;\n\tpadding-right: 10px;\n\twhite-space: nowrap;\n\tfloat: right;\n}",
+     "ووصفُه في الجهة الأخرى [T241]"),
+    ("src/vs/workbench/contrib/chat/browser/agentSessions/experiments/media/agenttitlebarstatuswidget.css",
+     ".agent-status-pill.compact-mode .agent-status-label {\n\ttext-align: left;\n}",
+     "نصُّ حبّة الوكلاء المختصرة إلى اليسار [T230]"),
 ]
 # ‏يقرؤه L0 (‏_type_acquisition_default) من اللقطة: تعريفُ المفتاحين ونطاقُهما؛ ليس ملفَّ عقد.
 REFERENCE_FILES.append("extensions/typescript-language-features/package.json")
