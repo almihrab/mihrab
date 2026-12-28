@@ -7,6 +7,7 @@
 يكتشفه L0 (‏`_discover`) بلا سطرِ استيراد.
 تشغيلُه وحدَه: ‏`python tests/static/lint_patchers.py --module build.patch_phone_mode` (نحو ثانية).
 """
+import json
 import os
 import re
 import shutil
@@ -80,7 +81,16 @@ _EDITS = {
     _WEB_MAIN: ("await provider?.reset();", (
         (r"(?<=\t\t\t\tconst logService = accessor\.get\(ILogService\);\n)\t\t\t\tconst commandService = accessor\.get\(ICommandService\);\n", "", "إعادةُ التعيين بلا خدمة الأوامر [T806]"),
         (r"\t\t\t\t\t\tawait commandService\.executeCommand\('_mihrab\.forgetSettingsMirror'\);\n(?=\t\t\t\t\t\tawait provider\?\.reset\(\);\n)", "",
-         "إعادةُ التعيين لا تحذف النسخةَ قبل المحو، فتعود الإعدادات [T806]"))),
+         "إعادةُ التعيين لا تحذف النسخةَ قبل المحو، فتعود الإعدادات [T806]"),
+        (r"(?<=\t\t\t\t\}\);\n)\t\t\t\tif \(!result\.confirmed\) \{\n\t\t\t\t\treturn; // .*\n\t\t\t\t\}\n(?=\n\t\t\t\tif \(result\.confirmed\) \{\n)", "",
+         "إلغاءُ إعادة التعيين يعيد تحميل الصفحة [T823]"),
+        (r"type: 'warning',\n\t\t\t\t\tmessage: localize\('mihrabResetQuestion', \"[^\"]+\"\),\n"
+         r"\t\t\t\t\tdetail: accessor\.get\(IBrowserWorkbenchEnvironmentService\)\.remoteAuthority\n"
+         r"\t\t\t\t\t\t\? localize\('mihrabResetDetail', \"[^\"]*did not save will be erased[^\"]*saved files, extensions and sign-ins stay\.\"\)\n"
+         r"\t\t\t\t\t\t: localize\('mihrabResetDetailExtensions', \"[^\"]*, extensions, [^\"]*did not save will be erased[^\"]*Your saved files stay\.\"\),\n"
+         r"\t\t\t\t\tprimaryButton: localize\('mihrabResetButton', \"[^\"]+\"\)(?=\n\t\t\t\t\}\);\n)",
+         "message: localize('reset user data message', \"Would you like to reset your data (settings, keybindings, extensions, snippets and UI State) and reload?\")",
+         "سؤالُ إعادة التعيين لا يقول ما يُمحى وما يبقى [T823]"))),
     _LAYOUT: ("this.workbenchGrid.layout(this._mainContainerDimension.width", (
         (r"(?<=this\.workbenchGrid\.layout\(this\._mainContainerDimension\.width) - phoneSideWidth\(\)(?=, this\._mainContainerDimension\.height)", "",
          "التنقّلُ أو الناتجُ يغطّي طرفَ المحرّر والهاتفُ بالعرض [T409]"),
@@ -174,7 +184,7 @@ def _raw(path):
 
 @check("وضعُ الهاتف: المُرقِّعُ يضيف ما قُصد وحدَه مرّةً في كلّ ملفٍّ يمسّه، ويُعيد التشغيلَ بلا أثر، وعلى CRLF، ويفشل إن غابت مرساةٌ أيًّا كانت [T391، T345، T394، T363، T399، T672، T401، T733، T636، T366]؛ "
        "وأقلُّ عرض المحرّر الرئيس صفرٌ بصنف الهاتف وحدَه [T364]",
-       subject="build/patch_phone_mode.py", reads=[*(_SNAP + f for f in _EDITS), "tests/apply/snapshot/vscodium/linux.patch", "tests/apply/vscodium_tree.py", "patches/manifest.py", *("patches/core/" + n for n in _NEW)])
+       subject="build/patch_phone_mode.py", reads=["build/mihrab_ar_supplement.json", *(_SNAP + f for f in _EDITS), "tests/apply/snapshot/vscodium/linux.patch", "tests/apply/vscodium_tree.py", "patches/manifest.py", *("patches/core/" + n for n in _NEW)])
 def _phone_mode_patcher():
     assert ("patcher", "build/patch_phone_mode.py", ".") in [tuple(x) for x in M.APPLY_STEPS], "ليست خطوةً في APPLY_STEPS"
     tmp = tempfile.mkdtemp(prefix="mihrab-phone-mode-")
@@ -192,6 +202,9 @@ def _phone_mode_patcher():
                 text, count = re.subn(added.replace("@CLASS@", re.escape(cls)), lambda _m, old=old: old, text)
                 assert count == 1, f"{os.path.basename(f)}: {broken}"
             assert text == before[f], f"المُرقِّعُ غيّر في {os.path.basename(f)} غيرَ المقصود"
+        arabic = json.loads(_raw(os.path.join(ROOT, "build", "mihrab_ar_supplement.json")))
+        asked = re.findall(r"localize\('mihrabReset\w+', \"([^\"]+)\"\)", after[_WEB_MAIN])
+        assert len(asked) == 4 and all(arabic.get(t) for t in asked), "سؤالُ إعادة التعيين بلا عربيّته [T823]"
         owner = re.findall(r"^export class (\w+)", after[_PART].split("override get minimumWidth(): number { return this.layoutService.mainContainer")[0], re.M)[-1]
         assert owner == "MainEditorPart", f"أقلُّ العرض في غير المحرّر الرئيس: {owner} [T364]"
         placed = sorted(os.path.relpath(os.path.join(b, f), tmp).replace(os.sep, "/") for b, _d, fs in os.walk(tmp) for f in fs)

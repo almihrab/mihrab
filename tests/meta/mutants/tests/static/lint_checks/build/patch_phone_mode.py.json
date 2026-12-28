@@ -1,5 +1,15 @@
 [
   {
+    "id": "t823-english",
+    "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",
+    "file": "build/mihrab_ar_supplement.json",
+    "old": "\"Erase Data\"",
+    "new": "\"Erase data\"",
+    "expect": "بلا عربيّته",
+    "why": "[T823] زرُّ المحو بالإنجليزيّة."
+  },
+  {
     "id": "t345-keyboard-covers",
     "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
     "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",
@@ -428,6 +438,46 @@
     "new": "executeCommand('_mihrab.forgetSettingsMirror');\\n\".join((_RESET, \"\")), 1)",
     "expect": "قبل المحو",
     "why": "[T806] إن أُغلق التطبيقُ بينهما عاد ما مُحي."
+  },
+  {
+    "id": "t823-cancel-reloads",
+    "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",
+    "file": "build/patch_phone_mode.py",
+    "old": "\\t\\t\\t\\t\\treturn; // كان",
+    "new": "\\t\\t\\t\\t\\t// كان",
+    "expect": "يعيد تحميل الصفحة",
+    "why": "[T823] من ألغى يُعاد تحميلُ صفحته."
+  },
+  {
+    "id": "t823-extensions-lie",
+    "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",
+    "file": "build/patch_phone_mode.py",
+    "old": ".remoteAuthority\n",
+    "new": ".remoteAuthority === undefined\n",
+    "expect": "لا يقول ما يُمحى وما يبقى",
+    "why": "[T823] يقال في التطبيق إنّ الإضافات تُمحى، وفي المتصفّح إنّها تبقى."
+  },
+  {
+    "id": "t823-signin-promised",
+    "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",
+    "file": "build/patch_phone_mode.py",
+    "old": "recovered. Your saved files stay.",
+    "new": "recovered. Your saved files and sign-ins stay.",
+    "expect": "لا يقول ما يُمحى وما يبقى",
+    "why": "[T823] بلا خادمٍ يضيع الدخولُ مع التحميل، والسؤالُ يَعِد ببقائه."
+  },
+  {
+    "id": "t823-unsaved-unsaid",
+    "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",
+    "file": "build/patch_phone_mode.py",
+    "old": "snippets, UI state and everything you typed but did not save will be erased and cannot be recovered. Your saved files,",
+    "new": "snippets and UI state will be erased and cannot be recovered. Your saved files,",
+    "expect": "لا يقول ما يُمحى وما يبقى",
+    "why": "[T823] يُمحى ما لم يُحفظ ولا يقال."
   },
   {
     "id": "t391-patcher-step",

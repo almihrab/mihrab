@@ -238,5 +238,25 @@
     "new": "'_mihrab.forgetMirror'",
     "expect": "لا تُحذف مع بيانات المستخدم",
     "why": "[T806] ينادي المنبعُ أمرًا لا وجودَ له."
+  },
+  {
+    "id": "t825-stays-forgotten",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSettingsMirror_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSettingsMirror_ts",
+    "file": "patches/core/mihrabSettingsMirror.ts",
+    "old": "\t\t\tthis.forgotten = false;\n",
+    "new": "",
+    "expect": "تتوقّف بعد محوٍ فشل",
+    "why": "[T825] يبدأ النسخُ ثمّ يقف عند الراية."
+  },
+  {
+    "id": "t825-stops",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSettingsMirror_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSettingsMirror_ts",
+    "file": "patches/core/mihrabSettingsMirror.ts",
+    "old": "\t\t\tthis.begin(); // لم",
+    "new": "\t\t\t// لم",
+    "expect": "تتوقّف بعد محوٍ فشل",
+    "why": "[T825] لا نسخةَ لمن أكمل عمله بعد محوٍ فشل."
   }
 ]

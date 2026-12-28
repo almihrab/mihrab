@@ -169,6 +169,30 @@ _PAGE_LANGUAGE = """\
 PHONE_CLASS = "mihrab-phone"
 _RESET_SERVICES = "\t\t\t\tconst logService = accessor.get(ILogService);\n"
 _RESET = "\t\t\t\t\t\tawait provider?.reset();\n"
+_RESET_QUESTION = """\
+\t\t\t\tconst result = await dialogService.confirm({
+\t\t\t\t\tmessage: localize('reset user data message', "Would you like to reset your data (settings, keybindings, extensions, snippets and UI State) and reload?")
+\t\t\t\t});
+
+\t\t\t\tif (result.confirmed) {
+"""
+# الإضافاتُ عند الخادم إن كان، فلا تُمحى. والدخولُ إلى الحسابات في localStorage في التطبيق، ولا يمسّه المحو؛ وبلا خادمٍ
+# في الذاكرة (‏web/boot.js بلا secretStorageProvider)، فيضيع مع كلّ تحميلٍ ولا يَعِد به السؤال [T823].
+_RESET_WARNING = """\
+\t\t\t\tconst result = await dialogService.confirm({
+\t\t\t\t\ttype: 'warning',
+\t\t\t\t\tmessage: localize('mihrabResetQuestion', "Erase your data and reload?"),
+\t\t\t\t\tdetail: accessor.get(IBrowserWorkbenchEnvironmentService).remoteAuthority
+\t\t\t\t\t\t? localize('mihrabResetDetail', "Settings, keybindings, snippets, UI state and everything you typed but did not save will be erased and cannot be recovered. Your saved files, extensions and sign-ins stay.")
+\t\t\t\t\t\t: localize('mihrabResetDetailExtensions', "Settings, keybindings, extensions, snippets, UI state and everything you typed but did not save will be erased and cannot be recovered. Your saved files stay."),
+\t\t\t\t\tprimaryButton: localize('mihrabResetButton', "Erase Data")
+\t\t\t\t});
+\t\t\t\tif (!result.confirmed) {
+\t\t\t\t\treturn; // كان الإلغاءُ يعيد التحميل أيضًا [T823]
+\t\t\t\t}
+
+\t\t\t\tif (result.confirmed) {
+"""
 _MAIN_PART_END = ("\t\tsuper(editorPartsView, Parts.EDITOR_PART, '', mainWindow.vscodeWindowId, instantiationService, themeService, "
                   "configurationService, storageService, layoutService, hostService, contextKeyService);\n\t}\n")
 
@@ -210,6 +234,7 @@ FILES = [
         [
             (_RESET_SERVICES, _RESET_SERVICES + "\t\t\t\tconst commandService = accessor.get(ICommandService);\n", 1),
             (_RESET, "\t\t\t\t\t\tawait commandService.executeCommand('_mihrab.forgetSettingsMirror');\n" + _RESET, 1),
+            (_RESET_QUESTION, _RESET_WARNING, 1),
         ],
     ),
     (

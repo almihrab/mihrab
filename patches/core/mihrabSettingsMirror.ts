@@ -150,13 +150,17 @@ export class MihrabSettingsMirror extends Disposable implements IWorkbenchContri
 		}
 		const start = () => {
 			if (shell.app && !this.started) {
-				this.started = this.start().catch(e => this.logService.error('[mihrab] settings mirror', e));
+				this.begin();
 				forget = () => this.forget(); // قبل أن تتمّ: قد يُطلب المحوُ وهي تعمل، أو بعد أن فشلت
 				this._register(toDisposable(() => forget = undefined));
 			}
 		};
 		this._register(shell.onDidConnect(start));
 		start();
+	}
+
+	private begin(): void {
+		this.started = this.start().catch(e => this.logService.error('[mihrab] settings mirror', e));
 	}
 
 	private async start(): Promise<void> {
@@ -215,13 +219,20 @@ export class MihrabSettingsMirror extends Disposable implements IWorkbenchContri
 		this.watching.clear(); // لئلّا تُكتب من جديدٍ بعد حذفها
 		await this.started;
 		await this.running;
-		const server = await this.remoteAgentService.getEnvironment();
-		if (!server) {
-			throw new Error('تعذّر محو بياناتك الآن. أعد المحاولة بعد لحظات.');
-		}
-		const folder = mirrorFolder(server.settingsPath);
-		if (await has(this.fileService, folder)) {
-			await this.fileService.del(folder, { recursive: true });
+		try {
+			const server = await this.remoteAgentService.getEnvironment();
+			if (!server) {
+				throw new Error('no remote environment');
+			}
+			const folder = mirrorFolder(server.settingsPath);
+			if (await has(this.fileService, folder)) {
+				await this.fileService.del(folder, { recursive: true });
+			}
+		} catch (e) {
+			this.logService.error('[mihrab] settings mirror', e);
+			this.forgotten = false;
+			this.begin(); // لم يُمحَ شيء، فتبقى للبيانات نسخة
+			throw new Error('تعذّر محو بياناتك، فلم يُمحَ شيء. أعد فتح التطبيق ثم حاول من جديد.');
 		}
 	}
 
