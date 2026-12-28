@@ -1,0 +1,32 @@
+[
+  {
+    "id": "t641-stars-release",
+    "guardFile": "extensions/mihrab-welcome/user-texts.test.js",
+    "guard": "node --test extensions/mihrab-welcome/user-texts.test.js",
+    "file": "extensions/mihrab-welcome/release-notice.js",
+    "old": "ولا يُرسِل\" +",
+    "new": "**ولا يُرسِل\" +",
+    "expect": "نجمتان تظهران للمستخدم كما هما",
+    "why": "النجمتان اللتان ظهرتا في إشعار الإذن بفحص الإصدار، في ملفٍّ آخر والجملةُ مقسومةٌ على سطرين: فحصٌ يقرأ ملفَّه وحده لا يراهما."
+  },
+  {
+    "id": "t641-stars-latin",
+    "guardFile": "extensions/mihrab-welcome/user-texts.test.js",
+    "guard": "node --test extensions/mihrab-welcome/user-texts.test.js",
+    "file": "extensions/mihrab-welcome/unicode-guard.js",
+    "old": "المربّعُ الفارغُ فليس",
+    "new": "المربّعُ **box** فليس",
+    "expect": "نجمتان تظهران للمستخدم كما هما",
+    "why": "أقربُ الأشكال إلى الوقوع: اسمُ إعدادٍ أو أمرٍ لاتينيٌّ بين النجمتين داخل جملةٍ عربيّة. فحصٌ يشترط ملاصقةَ حرفٍ عربيٍّ لا يراه."
+  },
+  {
+    "id": "t641-stars-unicode",
+    "guardFile": "extensions/mihrab-welcome/user-texts.test.js",
+    "guard": "node --test extensions/mihrab-welcome/user-texts.test.js",
+    "file": "extensions/mihrab-welcome/unicode-guard.js",
+    "old": "المربّعُ الفارغُ فليس",
+    "new": "المربّعُ **الفارغ** فليس",
+    "expect": "نجمتان تظهران للمستخدم كما هما",
+    "why": "عودةُ العيب نفسِه: الإشعارُ نصٌّ عاديّ، فتنسيقُ ماركداون فيه يظهر نجمتين."
+  }
+]
