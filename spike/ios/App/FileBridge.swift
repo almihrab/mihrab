@@ -6,23 +6,36 @@ import FileProvider
 
 /// يختار المستخدم مجلدًا لما نزّله. لا نستعمل نافذة الحفظ من آبل: قيس أنها تضع علامات اتجاه داخل الاسم العربي على القرص.
 final class Export: NSObject, UIDocumentPickerDelegate {
-    private(set) var files: [(data: Data, name: String)]
-    private let end: (URL?, [(data: Data, name: String)]) -> Void
-    private var shown = false, asked = false
+    typealias File = (data: Data, name: String)
+    private(set) var files: [File]
+    private let end: (URL?, [File]) -> Void, lost: ([File]) -> Void
+    private var asked: Date?, shown = false, closed = 0, done = false
+    @MainActor private static var dropped = false
     weak var question: UIAlertController?
     private weak var picker: UIDocumentPickerViewController?
-    init(_ files: [(data: Data, name: String)], _ end: @escaping (URL?, [(data: Data, name: String)]) -> Void) { self.files = files; self.end = end }
+    init(_ files: [File], _ end: @escaping (URL?, [File]) -> Void, lost: @escaping ([File]) -> Void) { self.files = files; self.end = end; self.lost = lost }
     var title: String { files.count == 1 ? "أين تحفظ «\(files[0].name)»؟" : "أين تحفظ الملفات؟ عددها \(files.count)" }
     /// ملف وصل والسؤال ظاهر لم يُجب بعد: ينضم إليه، فلا يُسأل المستخدم مرتين.
-    func join(_ f: (data: Data, name: String)) -> Bool { guard !asked else { return false }; files.append(f); question?.title = title; return true }
-    /// أُغلق ولم يخبرنا
-    var gone: Bool { shown && picker?.presentingViewController == nil }
+    func join(_ f: File) -> Bool { guard asked == nil else { return false }; files.append(f); question?.title = title; return true }
     func show(on top: UIViewController) {
-        asked = true; let p = UIDocumentPickerViewController(forOpeningContentTypes: [.folder]); p.delegate = self; picker = p
+        asked = Date(); let p = UIDocumentPickerViewController(forOpeningContentTypes: [.folder]); p.delegate = self; picker = p; watch()
         top.present(p, animated: true) { self.shown = true; Log.line("export shown \(self.files.count)") }
     }
-    func documentPicker(_ c: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) { end(urls.first, files) }
-    func documentPickerWasCancelled(_ c: UIDocumentPickerViewController) { Log.line("export cancelled"); end(nil, []) }
+    /// منتق أُغلق ومضت ثلاث ثوان بلا جواب، أو لم يعرضه النظام في ثلاثين: نسأل من جديد، فلا تضيع الملفات بصمت.
+    private func watch() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
+            guard let self else { return }; guard !self.done, let asked = self.asked else { return }
+            closed = shown && picker?.presentingViewController == nil ? closed + 1 : 0
+            guard closed > 3 || !shown && -asked.timeIntervalSinceNow > 30 else { watch(); return }
+            done = true; picker?.dismiss(animated: false); Log.line("export asked again \(files.count)"); lost(files)
+        }
+    }
+    private func close(_ u: URL?) { guard !done else { Log.line("late export answer ignored"); return }; done = true; end(u, files) }
+    func documentPicker(_ c: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+        if files.count == 1, !Self.dropped, FileBridge.fake("lost") { Self.dropped = true; Log.line("export answer dropped"); return }
+        close(urls.first)
+    }
+    func documentPickerWasCancelled(_ c: UIDocumentPickerViewController) { Log.line("export cancelled"); close(nil) }
 }
 
 final class FileBridge: NSObject, WKScriptMessageHandlerWithReply, UIDocumentPickerDelegate {
@@ -122,7 +135,7 @@ final class FileBridge: NSObject, WKScriptMessageHandlerWithReply, UIDocumentPic
         }
     }
     /// عطل نصنعه في المحاكي وحده، لنفحص الرسالة في كل جولة ولا ننتظر أن يقع من نفسه.
-    private static func fake(_ name: String) -> Bool {
+    static func fake(_ name: String) -> Bool {
         #if targetEnvironment(simulator)
         return UserDefaults.standard.bool(forKey: name)
         #else
@@ -147,11 +160,16 @@ final class FileBridge: NSObject, WKScriptMessageHandlerWithReply, UIDocumentPic
             let a = UIAlertController(title: title, message: text, preferredStyle: .alert)
             if why == .other { a.addAction(UIAlertAction(title: "أعد المحاولة", style: .default) { _ in self.queue.async { self.retried = true }; self.reload() }) }
             a.addAction(UIAlertAction(title: folder == nil ? "تابع بلا مجلد" : "حسنًا", style: .cancel))
-            // فوق أي نافذة مفتوحة، كمنتقي الملفات. وإن كانت هذه الرسالة نفسها ظاهرة تكفي
-            let top = self.top
-            if top is UIAlertController { Log.line("folder alert already up"); return }
-            top?.present(a, animated: true) { Log.line("folder alert shown kind=\(why.rawValue) name=\(name ?? "")") }
+            showFolderAlert(a, "folder alert shown kind=\(why.rawValue) name=\(name ?? "")")
         }
+    }
+    private weak var folderAlert: UIAlertController?
+    /// فوق أي نافذة مفتوحة، كمنتقي الملفات. ورسالة مجلد ظاهرة تكفي، أما سؤال آخر (تنزيل أو بريد) فننتظر جوابه.
+    private func showFolderAlert(_ a: UIAlertController, _ line: String) {
+        let top = self.top
+        guard let up = top as? UIAlertController else { folderAlert = a; top?.present(a, animated: true) { Log.line(line) }; return }
+        if up === folderAlert { Log.line("folder alert already up"); return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in self?.showFolderAlert(a, line) }
     }
 
     /// ما يصنعه run.sh على المحاكي: روابط تخرج من المجلد، ومجلد بجانبه يجب ألا يتغير.
@@ -226,7 +244,7 @@ final class FileBridge: NSObject, WKScriptMessageHandlerWithReply, UIDocumentPic
             case "read": return try g.read(path).base64EncodedString()
             case "write":
                 // طويل: توقف قبل الكتابة. قطع: توقف بعد كتابة الملف الجانبي وقبل أن يحل محل القديم، وهناك يُغلق التطبيق
-                let stall = { (name: String) in if path.hasSuffix(name), Self.fake("stall") { Log.line("stall: saving"); Thread.sleep(forTimeInterval: 110) } }
+                let stall = { (name: String) in if path.hasSuffix(name), Self.fake("stall") { Log.line("stall: saving"); Thread.sleep(forTimeInterval: 130) } }
                 stall("/طويل.txt")
                 guard let d = Data(base64Encoded: a["data"] as? String ?? "") else { throw BridgeError(code: "Unavailable") }
                 try g.write(path, d) { stall("/قطع.txt") }; if Self.fake("stall") { Log.line("stall: written") }; return true
@@ -245,9 +263,9 @@ final class FileBridge: NSObject, WKScriptMessageHandlerWithReply, UIDocumentPic
         waiting = true; DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [self] in waiting = false; askWhere() }
     }
     private func askWhere() {
-        if let e = export, e.gone { export = nil }
         guard export == nil, picking == nil, let presenter, presenter.presentedViewController == nil else { nextExport(); return }
         let e = Export(exports) { [weak self] u, files in self?.export = nil; if let u { self?.save(files, in: u) }; self?.nextExport() }
+            lost: { [weak self] files in self?.export = nil; self?.exports.insert(contentsOf: files, at: 0); self?.nextExport() }
         exports = []; export = e
         e.question = ask(e.title, "اختر مجلدًا، ثم اضغط «فتح». لا يُستبدل ملف موجود بالاسم نفسه.", "اختيار مجلد", { e.show(on: presenter) }, no: { [weak self] in Log.line("export declined"); self?.export = nil; self?.nextExport() })
     }

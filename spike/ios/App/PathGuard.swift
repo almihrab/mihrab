@@ -143,18 +143,28 @@ struct PathGuard {
         } catch { try? h.close(); unlink(tmp); throw error }
     }
     /// ملف جديد في مجلد اختاره المستخدم، باسمه كما هو. والاسم المأخوذ لا يُستبدل: يصير «اسم 2». يعيد الاسم الذي كُتب.
-    static func addNew(_ data: Data, as wanted: String, in dir: String) throws -> String {
-        let last = wanted.split(separator: "/").last.map(String.init) ?? "", name = ["", ".", ".."].contains(last) ? "ملف" : last
+    /// يُكتب جانبًا ثم يأخذ اسمه كاملًا، فإن أغلق التطبيق في الوسط لم يبق نصف ملف باسم يبدو تامًا.
+    static func addNew(_ data: Data, as wanted: String, in dir: String, beforeName: () -> Void = {}) throws -> String {
+        // القسمة بالبايتات: شرطة تليها علامة مركبة حرف واحد عند Swift، فلا يراها فاصلًا
+        let last = wanted.utf8.split(separator: 0x2F).last.map { String(decoding: $0, as: UTF8.self) } ?? "", name = ["", ".", ".."].contains(last) ? "ملف" : last
         let dot = name.lastIndex(of: ".").flatMap { $0 > name.startIndex ? $0 : nil } ?? name.endIndex
-        for n in 1..<1000 {
-            let at = n == 1 ? name : "\(name[..<dot]) \(n)\(name[dot...])", fd = open(dir + "/" + at, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0o644)
-            if fd < 0, errno == EEXIST { continue }
-            guard fd >= 0 else { throw BridgeError.posix() }
-            let h = FileHandle(fileDescriptor: fd, closeOnDealloc: false)
-            do { try h.write(contentsOf: data); try h.synchronize(); try h.close() } catch { try? h.close(); unlink(dir + "/" + at); throw error }
-            return at
-        }
-        throw BridgeError(code: "FileExists")
+        let tmp = Self.aside(dir + "/"), fd = open(tmp, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0o644)
+        guard fd >= 0 else { throw BridgeError.posix() }
+        let h = FileHandle(fileDescriptor: fd, closeOnDealloc: false)
+        do {
+            try h.write(contentsOf: data); try h.synchronize(); try h.close(); beforeName()
+            for n in 1..<1000 {
+                let at = n == 1 ? name : "\(name[..<dot]) \(n)\(name[dot...])", to = dir + "/" + at
+                if renamex_np(tmp, to, UInt32(RENAME_EXCL)) == 0 { return at }
+                if errno == EEXIST { continue }
+                // قرص لا يعرف هذا الطلب، كذاكرة خارجية: نسأل ثم نسمي
+                guard errno == ENOTSUP || errno == EINVAL else { throw BridgeError.posix() }
+                if Self.info(to) != nil { continue }
+                guard Darwin.rename(tmp, to) == 0 else { throw BridgeError.posix() }
+                return at
+            }
+            throw BridgeError(code: "FileExists")
+        } catch { try? h.close(); unlink(tmp); throw error }
     }
     func mkdir(_ path: String) throws { guard Darwin.mkdir(try target(path), 0o755) == 0 else { throw BridgeError.posix() } }
 

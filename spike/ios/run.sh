@@ -46,20 +46,26 @@ touch "$OUT/before"
 xcodebuild test-without-building -project MihrabSpike.xcodeproj -scheme MihrabSpike -destination "id=$D" -derivedDataPath build/dd -only-testing:UITests/FolderTests -only-testing:UITests/TypingTests -resultBundlePath "$OUT/typing.xcresult" > "$OUT/typing.log" 2>&1 &&
   echo "PASS typing: ui test" >> "$OUT/host.txt" || { echo "FAIL typing: ui test" | tee -a "$OUT/host.txt"; grep "error:" "$OUT/typing.log" | head -5; }
 xcrun xcresulttool export attachments --path "$OUT/typing.xcresult" --output-path "$OUT/typing" >/dev/null 2>&1
-# الملف الذي حُفظ من «تنزيل»: محتواه على القرص، لا اسمه في السجل وحده
-F=$(find "$HOME/Library/Developer/CoreSimulator/Devices/$D/data/Containers" -type f -name '*مثال*.js' -newer "$OUT/before" 2>/dev/null | head -1)
-[ -n "$F" ] && [ "$(cat "$F")" = "$(printf 'const a = 1;\n// السلام عليكم')" ] && echo "PASS links: file on disk" >> "$OUT/host.txt" || echo "FAIL links: file on disk: ${F:-not found}" | tee -a "$OUT/host.txt"
-# اسم فيه همزة: هل بقيت بايتاته كما هي؟
+# ما نُزّل: الأسماء الثلاثة على القرص بايتًا ببايت، ومحتوى كل ملف. ولا نسوي الاسم: علامة اتجاه خفية أو همزة مفصولة تفشل هنا
 python3 - "$HOME/Library/Developer/CoreSimulator/Devices/$D/data/Containers" "$OUT/before" >> "$OUT/host.txt" <<'P'
 import os, sys, unicodedata as u
-t = os.stat(sys.argv[2]).st_mtime; got = [f for d, _, fs in os.walk(sys.argv[1]) for f in fs if f.endswith(".md") and "اقرأني" in u.normalize("NFC", f) and os.stat(os.path.join(d, f)).st_mtime > t]
-whole = [f for f in got if u.normalize("NFC", f) == f]
-print("PASS links: name on disk" if got and whole == got else f"FAIL links: name on disk: {[ascii(f) for f in got] or 'not found'}")
+sys.stdout.reconfigure(encoding="utf-8"); js, md = "const a = 1;\n// السلام عليكم", "# مرحبا بك في محراب\n\nهذه معاينة عربية."
+want = {"مثال 2.js": js, "مثال 3.js": js, "اقرأني 2.md": md}; t = os.stat(sys.argv[2]).st_mtime
+bare = lambda f: "".join(c for c in u.normalize("NFC", f) if u.category(c) != "Cf"); got = {}
+for d, _, fs in os.walk(sys.argv[1]):
+    for f in fs:
+        p = os.path.join(d, f)
+        if bare(f) in want and os.path.isfile(p) and os.stat(p).st_mtime > t: got.setdefault(f, []).append(open(p, "rb").read().decode("utf-8", "replace").rstrip("\n"))
+print("PASS links: name on disk" if set(got) == set(want) else f"FAIL links: name on disk: {[ascii(f) for f in got] or 'not found'}")
+print("PASS links: file on disk" if all(got.get(f) == [c] for f, c in want.items()) else f"FAIL links: file on disk: { {ascii(f): [len(x) for x in c] for f, c in got.items()} }")
 P
 # الرفض نصنعه هنا في كل جولة: رسالة، ونافذة خلفها، وأمر فتح مجلد لا يعلق. والمرحلة التالية تفتح المجلد كأن المستخدم أعاد فتح التطبيق
 start refused -refuse YES; wait_for "\[refused\] .*DONE" 90; sleep 2; shot refused
 # حفظ أطول مما يسمح به النظام في الخلفية: التطبيق ينهي مهمته بنفسه، ولا يُغلق، ويكمل الحفظ حين يعود
-start stall -stall YES; wait_for "\[stall\] .*stall: saving" 90; sleep 2; xcrun simctl launch "$D" com.apple.Preferences >/dev/null; wait_for "\[stall\] .*background time over: write" 90; sleep 30
+start stall -stall YES; wait_for "\[stall\] .*stall: saving" 90; sleep 2; xcrun simctl launch "$D" com.apple.Preferences >/dev/null; wait_for "\[stall\] .*background time over: write" 90; sleep 20
+# عاد المستخدم ثم خرج مرة ثانية قبل أن ينتهي الحفظ: المهمة المجددة تحميه وتنتهي في وقتها
+xcrun simctl launch "$D" $ID >/dev/null; wait_for "\[stall\] .*background time renewed: write" 30; sleep 2; xcrun simctl launch "$D" com.apple.Preferences >/dev/null
+for _ in $(seq 40); do [ "$(grep -c "^\[stall\] .*background time over: write" "$(box)/Documents/log.txt")" -ge 2 ] && break; sleep 1; done; sleep 3
 xcrun simctl launch "$D" $ID >/dev/null; wait_for "\[stall\] .*DONE" 150; shot stall
 # النظام قد يغلق التطبيق في أي وقت وهو في الخلفية. نغلقه نحن وسط حفظ: لا يضيع القديم ولا التعديل
 printf 'قديم' > "$EXT/قطع.txt"; start cut -stall YES; wait_for "\[cut\] .*stall: saving" 90; sleep 4; xcrun simctl launch "$D" com.apple.Preferences >/dev/null; wait_for "\[cut\] .*state saved" 30; sleep 1; xcrun simctl terminate "$D" $ID

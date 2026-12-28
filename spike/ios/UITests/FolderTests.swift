@@ -46,10 +46,11 @@ final class FolderTests: XCTestCase {
     }
     /// رابط خارجي: تسأل الورشة عن النطاق، ثم يفتحه المتصفح. وتنزيل ملف يسأل أين يحفظ. ثم تحاول الصفحة أن تغادر فلا تغادر.
     func testLinkAndDownload() {
-        let app = XCUIApplication(), browser = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari"); app.launchArguments = ["-stage", "links"]; app.launch()
+        let app = XCUIApplication(), browser = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari"); app.launchArguments = ["-stage", "links", "-lost", "YES"]; app.launch()
         let open = app.buttons["فتح"].firstMatch; XCTAssertTrue(open.waitForExistence(timeout: 90), "no question about the site"); shot("link"); open.tap()
         XCTAssertTrue(browser.wait(for: .runningForeground, timeout: 30), "the browser did not open"); sleep(2); app.activate()
-        for title in ["أين تحفظ الملفات؟ عددها 2", "أين تحفظ «اقرأني.md»؟"] {
+        // المنتقي يُغلق مرة ولا يصل جوابه (نصنع ذلك): يُسأل عن الملف نفسه من جديد
+        for title in ["أين تحفظ الملفات؟ عددها 2", "أين تحفظ «اقرأني.md»؟", "أين تحفظ «اقرأني.md»؟"] {
             let ask = app.alerts[title]; XCTAssertTrue(ask.waitForExistence(timeout: 60), "not asked: " + title); shot("download"); ask.buttons["اختيار مجلد"].tap()
             guard choose(app) else { return }
         }

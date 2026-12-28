@@ -108,6 +108,12 @@ do {
     ok("download: a taken name is not replaced") { try add(hamza, "٢") == "\u{0623}\u{0633} 2.md" && add(hamza, "٣") == "\u{0623}\u{0633} 3.md" && get(d + "/" + hamza) == "١" }
     ok("download: a link is not followed") { link(out + "/نزل.txt", d + "/نزل.txt"); return try add("نزل.txt", "س") == "نزل 2.txt" && PathGuard.info(out + "/نزل.txt") == nil }
     ok("download: stays in the folder") { try add("../هارب.txt", "س") == "هارب.txt" && add("..", "س") == "ملف" && add(".gitignore", "س") == ".gitignore" && add(".gitignore", "س") == ".gitignore 2" }
+    // شرطة تليها علامة مركبة: حرف واحد عند Swift
+    ok("download: a mark after the slash does not hide it") { try add("../\u{0301}مخفي.txt", "س") == "\u{0301}مخفي.txt" && !fm.contentsOfDirectory(atPath: top).contains { $0.contains("مخفي") } }
+    ok("download: no half file under the full name") {
+        var before = false, side = false
+        _ = try PathGuard.addNew(Data("كامل".utf8), as: "تام.txt", in: d) { before = PathGuard.info(d + "/تام.txt") != nil; side = ((try? fm.contentsOfDirectory(atPath: d)) ?? []).contains { PathGuard.ours($0) } }
+        return try !before && side && get(d + "/تام.txt") == "كامل" && !fm.contentsOfDirectory(atPath: d).contains { PathGuard.ours($0) } }
 }
 // رابط يظهر بين الفحص والقراءة
 no("link swapped after check") { let r = try g.target(P + "مجلد/ب.txt"); precondition(Darwin.rename(root + "/مجلد", root + "/مجلد-قديم") == 0); put(out + "/ب.txt", "مسروق"); link(out, root + "/مجلد"); _ = try PathGuard.read(r) }

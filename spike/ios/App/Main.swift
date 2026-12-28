@@ -37,7 +37,7 @@ enum Background {
         let n = NotificationCenter.default
         n.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { _ in
             let t = DispatchSource.makeTimerSource(queue: queue); t.schedule(deadline: .now() + 0.5, repeating: 0.5)
-            t.setEventHandler { lock.withLock { over ? Array(tasks.keys) : [] }.forEach { key in DispatchQueue.global(qos: .userInteractive).async { finish(key, "background time over") } } }
+            t.setEventHandler { lock.withLock { over ? tasks.map { ($0.key, $0.value.id) } : [] }.forEach { key, id in DispatchQueue.global(qos: .userInteractive).async { finish(key, "background time over", only: id) } } }
             lock.withLock { timer?.cancel(); since = ContinuousClock.now; timer = t }; t.resume(); Log.line("app in the background")
         }
         n.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { _ in
@@ -47,7 +47,7 @@ enum Background {
         n.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
             // عملية أُنهيت مهمتها ولم تنته هي: لها مهمة جديدة، فقد يخرج المستخدم مرة أخرى قبل أن تكتمل
             let rest = lock.withLock { open.filter { tasks[$0.key] == nil } }
-            MainActor.assumeIsolated { for (key, name) in rest { begin(key, name); Log.line("background time renewed: \(name)") } }
+            MainActor.assumeIsolated { for (key, name) in rest { Log.line((begin(key, name) ? "background time renewed: " : "background time refused: ") + name) } }
         }
     }
     /// يعيد ما ينهي المهمة. يُنادى من أي خيط، ومرة ثانية بلا أثر.
@@ -56,14 +56,15 @@ enum Background {
         if !late { begin(key, name) } // انتهت المدة: لا مهمة جديدة حتى يعود المستخدم
         return { lock.withLock { open[key] = nil }; finish(key, nil) }
     }
-    @MainActor private static func begin(_ key: UUID, _ name: String) {
+    @MainActor @discardableResult private static func begin(_ key: UUID, _ name: String) -> Bool {
         let id = UIApplication.shared.beginBackgroundTask(withName: name) { finish(key, "background time over late") }
-        guard id != .invalid else { return }
+        guard id != .invalid else { return false }
         let ended = lock.withLock { tasks[key] = (id, name); return open[key] == nil }
-        if ended { finish(key, nil) } // انتهت العملية أثناء ذلك
+        if ended { finish(key, nil) }; return true // انتهت العملية أثناء ذلك
     }
-    private static func finish(_ key: UUID, _ why: String?) {
-        let (t, from) = lock.withLock { (tasks.removeValue(forKey: key), since) }; guard let t else { return }
+    /// only: طلب تأخر في الطابور إلى ما بعد العودة لا ينهي المهمة المجددة.
+    private static func finish(_ key: UUID, _ why: String?, only: UIBackgroundTaskIdentifier? = nil) {
+        let (t, from) = lock.withLock { (only == nil || tasks[key]?.id == only ? tasks.removeValue(forKey: key) : nil, since) }; guard let t else { return }
         let asked = ContinuousClock.now; UIApplication.shared.endBackgroundTask(t.id); guard let why else { return }
         Log.line("\(why): \(t.name)" + (from.map { ", asked after \(asked - $0), the system took \(ContinuousClock.now - asked)" } ?? ""))
     }

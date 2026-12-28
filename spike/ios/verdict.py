@@ -19,7 +19,7 @@ bad, warn = [], []
 stages = {st for st, _, _ in lines}; reopen = [f"reopen{i}" for i in (1, 2, 3) if f"reopen{i}" in stages]; REOPENED = reopen[:-1]; FAKED = ("refused", "blocked1", "blocked2", "blocked3", "repick", "busy", "hang", "late")
 def order(s, *want):  # السطور في مرحلة s موجودة بهذا الترتيب
     it = iter([t for st, _, t in lines if st == s]); return all(any(t.startswith(w) for t in it) for w in want)
-covered = set()  # منتقي الملفات فوق النافذة، أو التطبيق كله في الخلفية: النظام يبطئ الصفحة. توقف قصير هنا لا يراه أحد
+covered, tail = set(), {}  # منتقي الملفات فوق النافذة، أو التطبيق كله في الخلفية: النظام يبطئ الصفحة. توقف قصير هنا لا يراه أحد
 for s in stages:
     over, away, back = False, False, -9999
     for i, (st, ms, t) in enumerate(lines):
@@ -29,6 +29,7 @@ for s in stages:
         elif away and t.startswith("app back in front"): away, back = False, int(ms)
         over = (over or t == "picker shown") and not t.startswith(("picked", "picker cancelled", "start iOS"))
         if over or away or int(ms) < back + 3000: covered.add(i)
+        if not over and not away and int(ms) < back + 3000: tail[i] = back + 5000  # عاد التطبيق إلى المستخدم: لا نعذر ما يطول أمامه
 stalled, during = False, set()  # أرقام السطور بين بدء الحفظ الطويل ونهاية المرحلة: هناك يوقف النظام الإضافات عمدًا
 for i, (st, _, t) in enumerate(lines):
     if st == "stall": stalled = t.startswith("stall: saving") or stalled and not t.startswith("DONE")
@@ -38,7 +39,7 @@ for s, names in NEED.items():
     for n in names:
         if not any(st == s and re.match(re.escape("PASS " + n) + r"( \||$)", t) for st, _, t in lines): bad.append(f"{s}: {n}: " + next((t for st, _, t in lines if st == s and t.startswith("FAIL " + n)), "did not run"))
     if not said(s, "DONE"): bad.append(f"{s}: did not finish")
-    for w in ("inline script refused", "other pages not served"):
+    for w in ("inline script refused", "other pages not served", "no page with a slash at its end"):
         if not said(s, "PASS " + w): bad.append(f"{s}: {w}: not proven")
     if s != "store" and not said(s, "PASS offline"): bad.append(f"{s}: offline not proven")
 for i, (st, ms, t) in enumerate(lines):
@@ -53,7 +54,9 @@ for i, (st, ms, t) in enumerate(lines):
         since = int(ms) - 3000; paused = sum(max(0, min(end, int(m)) - max(since, int(m) - int(w.split()[2]))) for s, m, w in lines if s == st and w.startswith("device paused")); held = paused * 2 >= end - since
         if back is None and end - int(ms) <= 10000: print(f"NOTE {st}: extensions stopped responding at {ms} ms, and the stage ended {end - int(ms)} ms later")
         if held: print(f"NOTE {st}: the whole device paused near {ms} ms, and the extensions with it")
+        if i in tail and end > tail[i] and not held: bad.append(f"{st}: extensions still stopped {end - tail[i] + 5000} ms after the app came back"); continue
         if i not in covered and not held and since > (seen[-1] + 10000 if seen else 30000) or end - int(ms) > 10000 or back is None and (held or i in covered): bad.append(f"{st}: extensions stopped responding at {ms} ms, " + (f"back after {back - int(ms)} ms" if back is not None else "and did not come back"))
+        else: print(f"NOTE {st}: extensions stopped at {ms} ms for {end - since} ms, excused: " + ("the device paused" if held else "behind another window" if i in covered else "start of the window"))
 # كل مرحلة إطلاق واحد: أكثر من واحد يعني سجل جولة سابقة أو إعادة خفية
 for s in {st for st, _, _ in lines}:
     n = sum(1 for st, _, t in lines if st == s and t.startswith("start iOS"))
@@ -88,22 +91,22 @@ if not device:
     if not (said("hang", "bookmark: no answer in 10 s") and said("hang", "folder alert shown kind=other name=مشروع-خارجي") and has("hang", "source=bookmark scoped=true") and order("hang", "late folder released scoped=true", "PASS folder works after the late answer")): bad.append("hang: a folder that does not answer needs its message, a retry that opens it, and the late answer let go")
     # نقارن الاسم حرفًا حرفًا، بلا تسوية: علامة خفية أو همزة مفصولة تفشل هنا. والاسم على القرص يفحصه run.sh
     saved = [t for s, _, t in lines if s == "links" and t.startswith("exported ")]
-    if not order("links", "external opened=true https example.com", "export joins مثال.js", "question shown: أين تحفظ الملفات؟ عددها 2", "export shown 2", "exported مثال", "exported مثال", "question shown: أين تحفظ «اقرأني.md»", "export shown 1", "exported اقرأني", "question shown: لم يُنزَّل «كبير.bin»", "question shown: كتابة رسالة") or not said("links", "question dropped: كتابة رسالة") or len(saved) != 3 or not said("links", "navigation refused https example.com") or not all(re.fullmatch(r"exported (مثال( \d+)?\.js bytes=40|اقرأني( \d+)?\.md bytes=67)", t) for t in saved) or len(set(saved)) != 3: bad.append(f"links: a link must open in the browser, files downloaded together need one question, a later one its own, a big file and a mail address need their message, and the window must not leave the workbench: {saved}")
+    if not order("links", "external opened=true https example.com", "export joins مثال.js", "question shown: أين تحفظ الملفات؟ عددها 2", "export shown 2", "exported مثال", "exported مثال", "question shown: أين تحفظ «اقرأني.md»", "export shown 1", "export answer dropped", "export asked again 1", "question shown: أين تحفظ «اقرأني.md»", "export shown 1", "exported اقرأني", "question shown: لم يُنزَّل «كبير.bin»", "question shown: كتابة رسالة") or not said("links", "question dropped: كتابة رسالة") or len(saved) != 3 or not said("links", "navigation refused https example.com") or not all(re.fullmatch(r"exported (مثال( \d+)?\.js bytes=40|اقرأني( \d+)?\.md bytes=67)", t) for t in saved) or len(set(saved)) != 3: bad.append(f"links: a link must open in the browser, files downloaded together need one question, a later one its own, a big file and a mail address need their message, and the window must not leave the workbench: {saved}")
     if any(s != "links" and t.startswith(("navigation refused", "download refused", "external", "question")) for s, _, t in lines): bad.append("a navigation or link that no test asked for: " + next(f"{s}: {t}" for s, _, t in lines if s != "links" and t.startswith(("navigation refused", "download refused", "external", "question"))))
     late = [t for s, _, t in lines if s == "late"]; at = next((i for i, t in enumerate(late) if t.startswith("picked مشروع-خارجي")), len(late))
     opened = any(t.startswith("folder root=مشروع-خارجي") and "source=bookmark scoped=true" in t for t in late[at:])  # والاختيار الثاني يفتح المجلد حقًا
     if not order("late", "picked folder: no answer in 20 s", "folder alert shown kind=late name=مشروع-خارجي", "late picker answer ignored", "picked مشروع-خارجي") or sum(s == "late" and t.startswith("picked مشروع-خارجي") for s, _, t in lines) != 1 or not opened: bad.append("late: a picked folder that comes too late needs its message, must not open by itself, and can be picked again")
-    if not order("stall", "stall: saving", "background time over: write", "background time renewed: write", "stall: written", "PASS save survives"): bad.append("stall: the background time must run out during the save, and the save must finish after it")
+    if not order("stall", "stall: saving", "background time over: write", "background time renewed: write", "background time over: write", "background time renewed: write", "stall: written", "PASS save survives"): bad.append("stall: the background time must run out during the save, and the save must finish after it")
     # ننهي مهمة الخلفية بأنفسنا قبل تنبيه النظام (نحو 28 ثانية) بوقت كاف، ثم يتوقف التطبيق فعلًا: لو لم تُنه المهمة لما توقف
     rest = [(int(m), t) for s, m, t in lines if s == "stall"]; stop = next((i for i, (_, t) in enumerate(rest) if t.startswith("background time over: write")), None)
     if stop is not None:
         took = re.search(r"asked after ([\d.e-]+) seconds, the system took ([\d.e-]+) seconds", rest[stop][1])
         if not took or float(took[1]) > 22 or float(took[1]) + float(took[2]) > 27: bad.append(f"stall: the background task must end well before the system's notice: {rest[stop][1]}")
-        slept = 0
-        for _, t in rest[stop + 1:]:
-            if t.startswith("stall: written"): break
-            if t.startswith("device paused"): slept = max(slept, int(t.split()[2]))
-        if slept < 3000: bad.append(f"stall: the app did not rest after its task ended, longest pause {slept} ms")
+        if took and float(took[1]) > 15: print(f"NOTE stall: the end was asked for {float(took[1]):.1f} s after the app went back, the limit in the app is 10")
+        # توقف متصل من خمس ثوان بين الإنهاء والعودة وحدهما: ما قبلهما وما بعدهما توقف جهاز بطيء لا راحة التطبيق
+        front = next((m for m, t in rest[stop:] if t.startswith("app back in front")), rest[stop][0]); naps = [(min(m, front) - max(m - int(t.split()[2]), rest[stop][0]), m) for m, t in rest[stop:] if t.startswith("device paused") and m - int(t.split()[2]) < front]
+        slept, woke = max(naps, default=(0, front)); print(f"NOTE stall: longest rest {slept} ms, awake {max(0, front - max((m for _, m in naps), default=rest[stop][0]))} ms before the return")
+        if slept < 5000: bad.append(f"stall: the app did not rest after its task ended, longest pause {slept} ms")
     if not (said("repick", "folder alert shown kind=refused name=مشروع-خارجي") and said("repick", "picker shown") and said("repick", "picked مشروع-خارجي")): bad.append("repick: after a refusal the user must be able to pick again")
     if not reopen or not has(reopen[-1], "source=bookmark scoped=true"): bad.append(f"reopen: the folder did not open after {len(reopen)} launches")
     for s in REOPENED:
