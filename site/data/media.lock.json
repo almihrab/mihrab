@@ -11,6 +11,15 @@
       "duration": 16.667,
       "audio": true
     },
+    "folders": {
+      "file": "folders-758330cc1d2a.mp4",
+      "sha256": "758330cc1d2ad6603ba81bbe57d7e7cbe6061f66272accbac74d5b2735398aaa",
+      "size": 940940,
+      "width": 1920,
+      "height": 1200,
+      "duration": 44.8,
+      "audio": true
+    },
     "start": {
       "file": "start-bd71f824a39b.mp4",
       "sha256": "bd71f824a39b2775d52b7ae84862433167608d0a67f1e9a819a3697a3eae30b2",

@@ -254,11 +254,9 @@ function ring() {
 let mouse = [0, 0];
 async function mouseTo(x, y, ms) {
   await evaluate(`window.__mihrabPointer(${x}, ${y}, ${ms})`);
-  const [fx, fy] = mouse, n = Math.max(1, Math.round(ms / 40));
-  for (let i = 1; i <= n; i++) {
-    await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: fx + (x - fx) * i / n, y: fy + (y - fy) * i / n });
-    if (ms) await sleep(0.04);
-  }
+  // المؤشّرُ المرسومُ يتحرّك وحدَه، والحدثُ لموضعه الأخير: حدثٌ في كلّ نقطةٍ فوق قائمةٍ جمّدها ثوانيَ على جهازٍ مشغول
+  await sleep(ms / 1000);
+  await send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
   mouse = [x, y];
 }
 async function press(x, y) {
@@ -287,7 +285,7 @@ async function until(expr, what, secs = 40) {
 const MODS = { Alt: 1, Ctrl: 2, Shift: 8 };
 async function chord(combo) {
   const parts = combo.split("+"), k = parts.pop();
-  const [code, vk] = k === "`" ? ["Backquote", 192] : ["Key" + k, k.charCodeAt(0)];
+  const [code, vk] = { "`": ["Backquote", 192], ",": ["Comma", 188] }[k] ?? ["Key" + k, k.charCodeAt(0)];
   const modifiers = parts.reduce((m, p) => m | MODS[p], 0);
   for (const type of ["rawKeyDown", "keyUp"])
     await send("Input.dispatchKeyEvent", { type, key: k, code, windowsVirtualKeyCode: vk, modifiers });
@@ -318,16 +316,24 @@ async function prepareApp() {
 // إشعاراتُ أوّل تشغيلٍ (إذنُ فحص التحديث، وتنبيهُ الطرفيّة) تغطّي ما يُشرح، ولا يراها من شغّل محرابًا من قبل.
 const QUIET = `(() => { if (document.getElementById("mihrab-quiet")) return; const s = document.createElement("style");
   s.id = "mihrab-quiet"; s.textContent = ".notifications-toasts{display:none!important}"; document.head.append(s); })()`;
-// يفتح مجلّدَ السيناريو في النافذة نفسِها (نافذةُ اختيار المجلّد من النظام لا يراها التسجيل)، والساعةُ واقفة.
-async function openFolder() {
+// يفتح مجلّدَ السيناريو في النافذة نفسِها، أو يضيف إليه الثاني (نافذةُ اختيار المجلّد من النظام لا يراها التسجيل)،
+// والساعةُ واقفة. وفي سيناريو `trust` قد يُسأل عن الثقة بالثاني قبل أن يظهر: يعود التسجيلُ عند السؤال ليُرى ويُجاب.
+async function openFolder(which) {
   const at = now();
   recording = false;
+  // قائمةٌ أُشير فيها إلى البند تُغلق هنا بلا أن تُرى: المستخدمُ ينقر البندَ ولا يضغط مفتاحَ الهروب
+  for (const type of ["rawKeyDown", "keyUp"])
+    await send("Input.dispatchKeyEvent", { type, key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
   const env = { ...process.env };
   const { spawn } = await import("node:child_process");
-  const { exe, args, folder, ready } = plan.app;
-  spawn(exe, [...args, "--reuse-window", folder], { stdio: "ignore", detached: true, env }).unref();
-  await until(`${READY} && [...document.querySelectorAll(".explorer-folders-view .monaco-list-row")]
-    .some(e => e.textContent.includes(${JSON.stringify(ready)}))`, "فتحُ المجلّد");
+  const { exe, args, folder, ready, add } = plan.app;
+  const [how, row] = which === "add" ? [["--add", add], path.basename(add)] : [["--reuse-window", folder], ready];
+  // الثاني باسمه كلِّه: ملفٌّ في الأوّل يحوي اسمَه ظاهرٌ من قبل أن يُضاف
+  const seen = which === "add" ? `e.textContent.trim() === ${JSON.stringify(row)}` : `e.textContent.includes(${JSON.stringify(row)})`;
+  spawn(exe, [...args, ...how], { stdio: "ignore", detached: true, env }).unref();
+  await until(`${READY} && ([...document.querySelectorAll(".explorer-folders-view .monaco-list-row")]
+    .some(e => ${seen}) ||
+    ${which === "add"} && !!document.querySelector(".monaco-dialog-box"))`, "فتحُ المجلّد");
   await closeWelcome(10);   // وفي هذا الوقت تُحمَّل الامتداداتُ والأيقونات
   // إغلاقُ التبويب ترك الفأرةَ فوق غيره: تعود حيث يُرى مؤشّرُها، ويزول تلميحُ ما كانت فوقه
   await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: mouse[0], y: mouse[1] });
@@ -345,7 +351,7 @@ async function openFolder() {
 }
 
 async function act(a) {
-  if ("open" in a) return openFolder();
+  if ("open" in a) return openFolder(a.open);
   if ("point" in a || "tap" in a) {
     const [x, y] = await locate(a.point ?? a.tap, a.text);
     await mouseTo(x, y, 600);

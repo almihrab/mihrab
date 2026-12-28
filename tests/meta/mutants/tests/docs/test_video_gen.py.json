@@ -2,10 +2,20 @@
   {
     "id": "rec-app-field-renamed",
     "file": "build/lib/record_page.mjs",
-    "old": "const { exe, args, folder, ready } = plan.app;",
-    "new": "const { exe, args, dir: folder, ready } = plan.app;",
+    "old": "const { exe, args, folder, ready, add } = plan.app;",
+    "new": "const { exe, args, dir: folder, ready, add } = plan.app;",
     "expect": "rec-plan-app",
     "why": "[MEDIA-02] اسمُ حقلٍ تغيّر في جانبٍ واحد: يُفتح undefined.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "rec-chord-comma-lost",
+    "file": "build/lib/record_page.mjs",
+    "old": ", \",\": [\"Comma\", 188] }[k]",
+    "new": " }[k]",
+    "expect": "rec-chord-keys",
+    "why": "[MEDIA-02] الفاصلةُ تُضغط «Key,» فلا تفتح الإعدادات.",
     "guardFile": "tests/docs/test_video_gen.py",
     "guard": "python tests/docs/test_video_gen.py"
   },
@@ -450,6 +460,46 @@
     "guard": "python tests/docs/test_video_gen.py"
   },
   {
+    "id": "rec-open-add-no-question",
+    "file": "build/lib/record_page.mjs",
+    "old": "${which === \"add\"} && !!document",
+    "new": "false && !!document",
+    "expect": "rec-open-add",
+    "why": "[MEDIA-02] السؤالُ عن الثقة بالثاني يُنتظر زوالُه ولا يزول: يسقط التسجيل.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "rec-open-add-replaces",
+    "file": "build/lib/record_page.mjs",
+    "old": "[[\"--add\", add], path",
+    "new": "[[\"--reuse-window\", add], path",
+    "expect": "rec-open-add",
+    "why": "[MEDIA-02] المجلّدُ الثاني يحلّ محلّ الأوّل بدل أن يُضاف إليه.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "rec-open-add-waits-first",
+    "file": "build/lib/record_page.mjs",
+    "old": "[[\"--add\", add], path.basename(add)]",
+    "new": "[[\"--add\", add], ready]",
+    "expect": "rec-open-add",
+    "why": "[MEDIA-02] يُنتظر ملفُّ الأوّل وهو ظاهر: يعود التسجيلُ قبل أن يُضاف الثاني.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "rec-open-menu-stays",
+    "file": "build/lib/record_page.mjs",
+    "old": "{ type, key: \"Escape\", code: \"Escape\"",
+    "new": "{ type, key: \"F24\", code: \"F24\"",
+    "expect": "rec-open-menu",
+    "why": "[MEDIA-02] القائمةُ تبقى مفتوحةً بعد فتح المجلّد وتغطّي المستكشف.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
     "id": "rec-plan-field-renamed",
     "file": "build/lib/record_page.mjs",
     "old": "await sleep(plan.tail);",
@@ -486,6 +536,76 @@
     "new": " if True else _ACTIONS\n",
     "expect": "page-tap",
     "why": "[MEDIA-02] أفعالُ محرابٍ تُقبل في سيناريو صفحة، ولا يعرفها هناك أحد.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "app-add-copy-parent",
+    "file": "build/make_docs_video.py",
+    "old": "os.path.join(files, os.path.basename(source))",
+    "new": "os.path.join(files, \"m\" + os.path.basename(source))",
+    "expect": "app-add-copied",
+    "why": "[MEDIA-02] المجلّدُ في المستكشف باسمٍ غير اسمه.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "app-add-dot-free",
+    "file": "build/make_docs_video.py",
+    "old": "if {\"..\", \".\", \"\"} & set(second) or not",
+    "new": "if {\"..\"} & set(second) or not",
+    "expect": "app-add-dot",
+    "why": "[MEDIA-02] مجلّدُ السيناريوهات كلُّه يُنسخ فوق نفسه بعد الصوت المدفوع.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "app-add-dotdot-free",
+    "file": "build/make_docs_video.py",
+    "old": "if {\"..\", \".\", \"\"} & set(second) or not",
+    "new": "if {\".\", \"\"} & set(second) or not",
+    "expect": "app-add-dotdot",
+    "why": "[MEDIA-02] مجلّدٌ خارجَ السيناريو يُنسَخ ويُصوَّر.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "app-add-first-ok",
+    "file": "build/make_docs_video.py",
+    "old": "if \"add\" in opens and \"folder\" not in opens[:opens.index(\"add\")]:",
+    "new": "if False:",
+    "expect": "app-add-first",
+    "why": "[MEDIA-02] الثاني قبل الأوّل يسقط بعد الصوت المدفوع.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "app-add-free",
+    "file": "build/make_docs_video.py",
+    "old": "v == \"add\" and \"add\" in app",
+    "new": "v == \"add\"",
+    "expect": "app-open-add-unnamed",
+    "why": "[MEDIA-02] إضافةُ مجلّدٍ لم يُسمَّ تُسقط التسجيلَ بعد الصوت المدفوع.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "app-add-missing-ok",
+    "file": "build/make_docs_video.py",
+    "old": "not os.path.isdir(os.path.join(os.path.dirname(path), *second)) or",
+    "new": "False or",
+    "expect": "app-add-missing",
+    "why": "[MEDIA-02] مجلّدٌ ثانٍ غائبٌ يُكتشف بعد الصوت المدفوع.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "app-add-same-name-ok",
+    "file": "build/make_docs_video.py",
+    "old": "second[-1] == app[\"folder\"].rstrip(\"/\").split(\"/\")[-1]:",
+    "new": "False:",
+    "expect": "app-add-same-name",
+    "why": "[MEDIA-02] مجلّدان باسمٍ واحدٍ يُنسخان إلى موضعٍ واحد.",
     "guardFile": "tests/docs/test_video_gen.py",
     "guard": "python tests/docs/test_video_gen.py"
   },
@@ -542,10 +662,20 @@
   {
     "id": "app-chord-free",
     "file": "build/make_docs_video.py",
-    "old": "^(?:(?:Ctrl|Shift|Alt)\\+)+[A-Z`]$",
-    "new": "^(?:(?:\\w+)\\+)*[A-Z`]$",
+    "old": "^(?:(?:Ctrl|Shift|Alt)\\+)+[A-Z`,]$",
+    "new": "^(?:(?:\\w+)\\+)*[A-Z`,]$",
     "expect": "app-press-",
     "why": "[MEDIA-02] اختصارٌ بمفتاحٍ لا يعرفه المسجِّل يُضغط بلا مُعدِّله.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "app-chord-no-comma",
+    "file": "build/make_docs_video.py",
+    "old": "[A-Z`,]$",
+    "new": "[A-Z`]$",
+    "expect": "app-press-comma",
+    "why": "[MEDIA-02] اختصارُ الإعدادات لا يُقبل.",
     "guardFile": "tests/docs/test_video_gen.py",
     "guard": "python tests/docs/test_video_gen.py"
   },
@@ -562,8 +692,8 @@
   {
     "id": "app-env-key-only",
     "file": "build/make_docs_video.py",
-    "old": "(VSCODE_|ELECTRON_|MIHRAB_AZURE|AZURE_)",
-    "new": "(VSCODE_|ELECTRON_|MIHRAB_AZURE_SPEECH_KEY|AZURE_)",
+    "old": "(VSCODE_|ELECTRON_|MIHRAB_AZURE|AZURE_|",
+    "new": "(VSCODE_|ELECTRON_|MIHRAB_AZURE_SPEECH_KEY|AZURE_|",
     "expect": "app-env",
     "why": "[MEDIA-02] منطقةُ خدمة الصوت تصل إلى الطرفيّة.",
     "guardFile": "tests/docs/test_video_gen.py",
@@ -580,6 +710,16 @@
     "guard": "python tests/docs/test_video_gen.py"
   },
   {
+    "id": "app-env-owner-home",
+    "file": "build/make_docs_video.py",
+    "old": "    return dict(env, HOME=home, USERPROFILE=home)\n",
+    "new": "    return dict(environ, **env)\n",
+    "expect": "app-env-user",
+    "why": "[MEDIA-02] مجلّدُ صاحب الجهاز يصل: يُكتب في قائمة مجلّداته الموثوقة وتُقرأ أسماؤها.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
     "id": "app-env-run-as-node",
     "file": "build/make_docs_video.py",
     "old": "(VSCODE_|ELECTRON_|",
@@ -592,8 +732,8 @@
   {
     "id": "app-env-secret",
     "file": "build/make_docs_video.py",
-    "old": "|MIHRAB_AZURE|AZURE_)",
-    "new": "|AZURE_)",
+    "old": "|MIHRAB_AZURE|AZURE_|",
+    "new": "|AZURE_|",
     "expect": "app-env",
     "why": "[MEDIA-02] مفتاحُ Azure يصل طرفيّةً تُصوَّر وتُنشر.",
     "guardFile": "tests/docs/test_video_gen.py",
@@ -632,9 +772,9 @@
   {
     "id": "app-folder-slash",
     "file": "build/make_docs_video.py",
-    "old": ".rstrip(\"/\").split(\"/\"))\n    folder",
-    "new": ".split(\"/\"))\n    folder",
-    "expect": "app-home-fresh",
+    "old": "rel and os.path.join(scenario_dir, *rel.rstrip(\"/\").split(\"/\"))",
+    "new": "rel and os.path.join(scenario_dir, *rel.split(\"/\"))",
+    "expect": "FileExistsError",
     "why": "[MEDIA-02] شرطةٌ في آخر `folder` تُضيع اسمَ المجلّد في المستكشف.",
     "guardFile": "tests/docs/test_video_gen.py",
     "guard": "python tests/docs/test_video_gen.py"
@@ -646,6 +786,16 @@
     "new": "            except ZeroDivisionError as e:\n                raise SystemExit(\"❌ لا يُحذف",
     "expect": "app-home-held",
     "why": "[MEDIA-02] مجلّدٌ ممسوكٌ يُسقط الأداةَ بلا ما يقول كيف يُحلّ.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "app-home-not-fresh",
+    "file": "build/make_docs_video.py",
+    "old": "for old in (profile, home, files):",
+    "new": "for old in (profile, files):",
+    "expect": "FileExistsError",
+    "why": "[MEDIA-02] مجلّدُ المستخدم من تسجيلٍ سابقٍ يبقى، ومعه ثقتُه.",
     "guardFile": "tests/docs/test_video_gen.py",
     "guard": "python tests/docs/test_video_gen.py"
   },
@@ -676,6 +826,16 @@
     "new": "args = [",
     "expect": "app-open-args",
     "why": "[MEDIA-02] يُفتح ملفُّ تعريف صاحب الجهاز نفسُه ويُصوَّر.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "app-open-owner-home",
+    "file": "build/make_docs_video.py",
+    "old": "env = app_env(os.environ, home)",
+    "new": "env = app_env(os.environ, os.path.expanduser(\"~\"))",
+    "expect": "app-open-user",
+    "why": "[MEDIA-02] المجلّدُ المؤقّت يُنشأ ولا يُستعمل.",
     "guardFile": "tests/docs/test_video_gen.py",
     "guard": "python tests/docs/test_video_gen.py"
   },
@@ -746,6 +906,46 @@
     "new": "                ok = ok",
     "expect": "app-text-empty",
     "why": "[MEDIA-02] نصٌّ فارغٌ يطابق أوّلَ عنصرٍ أيًّا كان.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "app-trust-any",
+    "file": "build/make_docs_video.py",
+    "old": "app.get(\"trust\", True) is True and ",
+    "new": "",
+    "expect": "app-trust-false",
+    "why": "[MEDIA-02] ‏trust: false تُقبل وتشغّل الثقة: المفتاحُ بوجوده.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "app-trust-flag-kept",
+    "file": "build/make_docs_video.py",
+    "old": "([] if \"trust\" in s[\"app\"] else [\"--disable-workspace-trust\"])",
+    "new": "[\"--disable-workspace-trust\"]",
+    "expect": "app-trust",
+    "why": "[MEDIA-02] العلمُ يغلب الإعداد: فيديو الثقة يُسجَّل بلا شريطها.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "app-trust-flag-lost",
+    "file": "build/make_docs_video.py",
+    "old": "([] if \"trust\" in s[\"app\"] else [\"--disable-workspace-trust\"])",
+    "new": "[]",
+    "expect": "app-trust",
+    "why": "[MEDIA-02] سؤالُ الثقة يأخذ المفاتيحَ وسط تسجيلٍ لا يشرحه.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "app-trust-setting-off",
+    "file": "build/make_docs_video.py",
+    "old": "\"security.workspace.trust.enabled\": \"trust\" in s[\"app\"]",
+    "new": "\"security.workspace.trust.enabled\": False",
+    "expect": "app-trust",
+    "why": "[MEDIA-02] العلمُ نُزع والإعدادُ بقي.",
     "guardFile": "tests/docs/test_video_gen.py",
     "guard": "python tests/docs/test_video_gen.py"
   },
@@ -1776,6 +1976,16 @@
     "new": "    رحب(الاسماء)\n",
     "expect": "repo-code",
     "why": "[MEDIA-02] شفرةُ الصفحة غيرُ شفرة الفيديو واللقطات.",
+    "guardFile": "tests/docs/test_video_gen.py",
+    "guard": "python tests/docs/test_video_gen.py"
+  },
+  {
+    "id": "start-code-unnamed",
+    "file": "site/content/start.md",
+    "old": "```alif\n",
+    "new": "```\n",
+    "expect": "repo-code",
+    "why": "[MEDIA-02] الشفرةُ بلا اسم لغتها تظهر من اليسار، ولا يقارنها أحد.",
     "guardFile": "tests/docs/test_video_gen.py",
     "guard": "python tests/docs/test_video_gen.py"
   },

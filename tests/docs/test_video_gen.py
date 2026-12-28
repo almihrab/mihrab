@@ -48,6 +48,7 @@ gen = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(gen)
 
 APP = {"folder": "sub/مجلّد", "ready": "ملفّ.alif"}   # يكتبه `_load` و`_fake_make` بجوار السيناريو
+ADD = "sub/ثانٍ"
 
 GOOD = {"page": "docs/", "viewport": [1280, 800], "scale": 1, "theme": "dark", "poster": 2,
         "steps": [{"say": "أ", "do": [{"key": "/"}]}, {"say": "ب", "do": [{"type": "ab", "every": 0.2}]},
@@ -77,6 +78,8 @@ def _app_files(d):
     os.makedirs(p, exist_ok=True)
     with open(os.path.join(p, APP["ready"]), "w", encoding="utf-8") as f:
         f.write("س")
+    os.makedirs(os.path.join(d, *ADD.split("/")), exist_ok=True)
+    os.makedirs(os.path.join(d, "أخرى", "مجلّد"), exist_ok=True)
 
 
 def _say(s):
@@ -219,10 +222,20 @@ SCENARIO_CASES = [
     (_app({"tap": ".x", "text": "ملف"}, {"point": ".y"}, {"press": "Ctrl+`", "name": "الطرفيّة"},
           {"open": "folder"}, {"key": "Escape"}, {"type": "س", "every": 0.1}), True, "app-actions"),
     (_app({"press": "Ctrl+Shift+P", "name": "لوحة الأوامر"}), True, "app-press-two-mods"),
+    (_app({"press": "Ctrl+,", "name": "الإعدادات"}), True, "app-press-comma"),
     (_app({"press": "Ctrl+Shift+P"}), False, "app-press-no-name"),
     (_app({"press": "P", "name": "س"}), False, "app-press-no-mod"),
     (_app({"press": "Meta+P", "name": "س"}), False, "app-press-mod-unknown"),
     (_app({"open": "file"}), False, "app-open-other"),
+    (_app({"open": "folder"}, {"open": "add"}, app=dict(APP, add=ADD, trust=True)), True, "app-add"),
+    (_app({"open": "folder"}, {"open": "add"}), False, "app-open-add-unnamed"),
+    (_app(app=dict(APP, add="sub/غائب")), False, "app-add-missing"),
+    (_app(app=dict(APP, add="sub/../sub/ثانٍ")), False, "app-add-dotdot"),
+    (_app(app=dict(APP, add=".")), False, "app-add-dot"),
+    (_app({"open": "add"}, {"open": "folder"}, app=dict(APP, add=ADD)), False, "app-add-first"),
+    (_app(app=dict(APP, add="أخرى/مجلّد")), False, "app-add-same-name"),
+    (_app(app=dict(APP, add=1)), False, "app-add-not-str"),
+    (_app(app=dict(APP, trust=False)), False, "app-trust-false"),
     (_app({"tap": ".x", "text": ""}), False, "app-text-empty"),
     (_app({"tap": ".x", "every": 1}), False, "app-every-on-tap"),
     (_step({"tap": ".x"}), False, "page-tap"),
@@ -358,9 +371,12 @@ def app_cases(fails):
         if not need + 60 <= got <= need + 120:
             fails.append("[MEDIA-02/%s] مهلةُ التسجيل ‎%d‎ لا تسع أفعالَ محراب (‎%d‎)" % (tag, got, need))
     got = gen.app_env({"PATH": "p", "ELECTRON_RUN_AS_NODE": "1", "VSCODE_PID": "1", "MIHRAB_AZURE_SPEECH_KEY": "k",
-                       "MIHRAB_AZURE_SPEECH_REGION": "r", "AZURE_SPEECH_KEY": "k", "MIHRAB_APP": "a"})
-    if got != {"PATH": "p", "MIHRAB_APP": "a"}:
+                       "MIHRAB_AZURE_SPEECH_REGION": "r", "AZURE_SPEECH_KEY": "k", "MIHRAB_APP": "a",
+                       "UserProfile": "صاحبه", "HOME": "صاحبه"}, "مؤقّت")
+    if {k: v for k, v in got.items() if k not in ("HOME", "USERPROFILE")} != {"PATH": "p", "MIHRAB_APP": "a"}:
         fails.append("[MEDIA-02/app-env] بيئةُ محرابٍ الذي يُصوَّر: %r" % sorted(got))
+    if (got.get("HOME"), got.get("USERPROFILE")) != ("مؤقّت", "مؤقّت") or "صاحبه" in got.values():
+        fails.append("[MEDIA-02/app-env-user] محرابٌ الذي يُصوَّر يكتب في مجلّد صاحب الجهاز: %r" % got)
     if gen.record_budget(dict(base, app={}, steps=[{"do": [], "hold": 1.0}])) < 150:
         fails.append("[MEDIA-02/app-budget-start] مهلةُ التسجيل لا تسع فتحَ محراب قبل أوّل إطار")
     # ملفُّ التشغيل ومجلّدُ الامتدادات: الغائبُ يُرفض برسالةٍ تسمّي علمَه، لا يُسجَّل بلا امتداد.
@@ -387,12 +403,16 @@ def app_home_cases(fails, d):
     scn = _app(app=dict(APP, folder=APP["folder"] + "/"))
     _app_files(d)
     for _ in range(2):
-        profile, folder = gen.app_home(scn, d, work)
+        profile, home, folder, add = gen.app_home(scn, d, work)
+        if os.listdir(home) or add is not None:
+            fails.append("[MEDIA-02/app-home-user] مجلّدُ المستخدم فيه من المرّة السابقة، أو مجلّدٌ ثانٍ لم يُطلب: %r، %r"
+                         % (os.listdir(home), add))
         if os.path.basename(folder) != APP["folder"].split("/")[-1] or os.listdir(folder) != [APP["ready"]] or \
                 os.listdir(os.path.join(profile, "User")) != ["settings.json"]:
             fails.append("[MEDIA-02/app-home-fresh] بقي ما كُتب في المرّة السابقة، أو ضاع اسمُ المجلّد: %s، %r، %r"
                          % (folder, os.listdir(folder), os.listdir(os.path.join(profile, "User"))))
-        for stale in (os.path.join(folder, "زائد"), os.path.join(profile, "User", "قديم")):
+        for stale in (os.path.join(folder, "زائد"), os.path.join(profile, "User", "قديم"),
+                      os.path.join(home, "قديم")):
             with open(stale, "w") as f:
                 f.write("")
     with open(os.path.join(profile, "User", "settings.json"), encoding="utf-8") as f:
@@ -427,6 +447,8 @@ def app_home_cases(fails, d):
         if key is not None:
             os.environ["MIHRAB_AZURE_SPEECH_KEY"] = key
     args, passed = opened[0]
+    if passed.get("USERPROFILE") != os.path.join(work, "app-home"):
+        fails.append("[MEDIA-02/app-open-user] محرابٌ يُفتح بمجلّد صاحب الجهاز: %r" % passed.get("USERPROFILE"))
     if "--user-data-dir=" + profile not in args or "--extensions-dir=x" not in args or args[0] != "m.exe" or \
             "--remote-debugging-port=%d" % port not in args or not set(plan["args"]) <= set(args):
         fails.append("[MEDIA-02/app-open-args] محرابٌ يُفتح بغير ملفّ التعريف الجديد أو امتداداته: %r" % args)
@@ -437,6 +459,7 @@ def app_home_cases(fails, d):
     themes = got["workbench.colorTheme"], now["workbench.colorTheme"], now.get("editor.fontSize")
     if themes != ("محراب الداكنة", "محراب الفاتحة", 21):
         fails.append("[MEDIA-02/app-open-settings] السمتان وإعدادُ السيناريو: %r" % (themes,))
+    trust_cases(fails, d, work, args, got)
     seen = []
 
     class Stuck:
@@ -457,6 +480,25 @@ def app_home_cases(fails, d):
         gen.os.name, gen.subprocess.run = name, run
     if seen != [["taskkill", "/PID", "77", "/T", "/F"], "kill"]:
         fails.append("[MEDIA-02/app-stop-tree] الإغلاقُ على ويندوز يترك أبناءَ محراب: %r" % seen)
+
+
+def trust_cases(fails, d, work, plain_args, plain_settings):
+    """الثقةُ معطّلةٌ إلّا في سيناريو يشرحها: العلمُ في الأمر يغلب الإعداد، فيُنزع الاثنان معًا. ومعها المجلّدُ الثاني."""
+    off = "--disable-workspace-trust"
+    opened, popen, urlopen = [], gen.subprocess.Popen, gen.urllib.request.urlopen
+    try:
+        gen.subprocess.Popen = lambda args, **kw: opened.append(args)
+        gen.urllib.request.urlopen = lambda *a, **kw: io.BytesIO()
+        _, _, plan, _ = gen._start_app("m.exe", "x", _app(app=dict(APP, add=ADD + "/", trust=True)), d, work)
+    finally:
+        gen.subprocess.Popen, gen.urllib.request.urlopen = popen, urlopen
+    with open(os.path.join(work, "app-profile", "User", "settings.json"), encoding="utf-8") as f:
+        on = json.load(f)["security.workspace.trust.enabled"]
+    if (off in plain_args, plain_settings["security.workspace.trust.enabled"], off in opened[0], on) != \
+            (True, False, False, True):
+        fails.append("[MEDIA-02/app-trust] الثقةُ بلا trust ثمّ به: %r، %r" % (plain_args, (opened[0], on)))
+    if plan["add"] != os.path.join(work, "files", "ثانٍ") or not os.path.isdir(plan["add"]):
+        fails.append("[MEDIA-02/app-add-copied] المجلّدُ الثاني لم يُنسخ بجوار الأوّل باسمه: %r" % plan["add"])
 
 
 def silence_cases(fails):
@@ -1084,12 +1126,25 @@ def recorder_cases(fails):
     mods = set(re.findall(r"(\w+):", mods.group(1))) if mods else set()
     if mods != {"Ctrl", "Shift", "Alt"} or not all(gen._CHORD.match(m + "+P") for m in mods):
         fails.append("[MEDIA-02/rec-mods] مفاتيحُ الاختصار في المسجِّل %r غيرُ ما يقبله السيناريو" % sorted(mods))
+    # كلُّ مفتاحٍ يقبله السيناريو في الاختصار غيرَ الحروف له رمزُه في المسجِّل: وإلّا ضُغط «Key,» ولا يفتح شيئًا.
+    named = re.search(r"const \[code, vk\] = \{(.*?)\}\[k\]", src)
+    named = set(re.findall(r'"(.)": \[', named.group(1))) if named else set()
+    taken = {chr(c) for c in range(33, 127) if gen._CHORD.match("Ctrl+" + chr(c)) and not chr(c).isupper()}
+    if named != taken:
+        fails.append("[MEDIA-02/rec-chord-keys] رموزُ المسجِّل %r، والسيناريو يقبل %r" % (sorted(named), sorted(taken)))
+    if 'which === "add" ? [["--add", add], path.basename(add)] :' not in src or \
+            "e.textContent.trim() === ${JSON.stringify(row)}" not in src or "return openFolder(a.open);" not in src or \
+            '${which === "add"} && !!document.querySelector(".monaco-dialog-box")' not in src:
+        fails.append("[MEDIA-02/rec-open-add] المسجِّلُ لا يضيف المجلّدَ الثاني إلى المفتوح، أو لا يعود عند السؤال عن الثقة به")
+    shut, spawned = src.find('{ type, key: "Escape", code: "Escape"'), src.find("spawn(exe, [")
+    if not 0 <= src.find("const at = now();\n  recording = false;") < shut < spawned:
+        fails.append("[MEDIA-02/rec-open-menu] قائمةٌ مفتوحةٌ لا تُغلق قبل فتح المجلّد والتسجيلُ واقف")
     # الساعةُ واقفةٌ ما دام المجلّدُ يُفتح: الوقتُ كلُّه بها، وإلّا ظهر في الفيديو جمودٌ وتأخّرت الترجمة.
     clocked = re.search(r"const clock = \(\) => now\(\) - t0 - paused;", src)
     if not clocked or len(re.findall(r"now\(\) - t0", src)) != 1 or "paused += now() - at;" not in src:
         fails.append("[MEDIA-02/rec-clock] وقتٌ في المسجِّل لا يطرح ما وقف فيه التسجيل")
     ap = re.search(r"const \{([^}]*)\} = plan\.app;", src)
-    if not ap or {x.strip() for x in ap.group(1).split(",")} != {"exe", "args", "folder", "ready"}:
+    if not ap or {x.strip() for x in ap.group(1).split(",")} != {"exe", "args", "folder", "ready", "add"}:
         fails.append("[MEDIA-02/rec-plan-app] المسجِّلُ يقرأ من plan.app غيرَ ما تكتبه الأداة")
     # حقولُ الخطّة: اسمٌ تغيّر في جانبٍ واحد يصير undefined في المسجِّل، و`sleep(NaN)` صفرٌ بلا رسالة.
     pl = gen.plan(gen.load_scenario(os.path.join(gen.SCENARIOS, "docs-search.json")), [1.0] * 4)
@@ -1348,8 +1403,10 @@ def repo_cases(fails):
         page = os.path.join(ROOT, "site", "content", n + ".md")
         if ready and os.path.isfile(page):
             with open(page, encoding="utf-8") as f, open(ready, encoding="utf-8") as g:
-                shown = re.findall(r"^```%s\n(.*?)^```$" % os.path.splitext(ready)[1][1:], f.read(), re.M | re.S)
-                if [x.strip() for x in shown] != [g.read().strip()]:
+                body, code = f.read(), g.read().strip()
+                shown = re.findall(r"^```%s\n(.*?)^```$" % os.path.splitext(ready)[1][1:], body, re.M | re.S)
+                # صفحةٌ لا تعرض الشفرةَ لا تُقارَن؛ والتي تعرضها بلا اسم لغتها تظهر فيها من اليسار
+                if (shown or code in body) and [x.strip() for x in shown] != [code]:
                     fails.append("[MEDIA-02/repo-code] شفرةُ site/content/%s.md غيرُ %s" % (n, os.path.basename(ready)))
         # النافذةُ والغلافُ كالجمل: سيناريو عُدِّل ولم يُولَّد فيديوه يُرى هنا.
         dims = [round(s["viewport"][0] * s["scale"]), round(s["viewport"][1] * s["scale"])]
@@ -1384,9 +1441,10 @@ def main():
     # و‏make() ‏٢٥، والصوتُ ٣٢ (‏SSML ٤، والقطعُ ٤، وAzure المعطوبُ ٩ والسليمُ عند الحدود وspeak، والـSDK ‏٣،
     # والنفَس، والاختيارُ ٨)،
     # والسكتةُ ١، والقائمةُ ٣، والترجمةُ ٢ و٣ للنسبة، وخيوطُ الصوت ٢ والترميزُ بأعلامه وأوّلِه وآخرِه،
-    # والمتصفّحُ ٤، والمسجِّلُ ٨، والمستودعُ ٦ لكلّ سيناريو. ومحرابٌ ١٧ وفي ‏make() ‏٤، وقياسُ الصوت ١٠، وشفرةُ الصفحة ١، والمزجُ ١، و‏speak ‏١.
+    # والمتصفّحُ ٤، والمسجِّلُ ٨، والمستودعُ ٦ لكلّ سيناريو. ومحرابٌ ١٧ وفي ‏make() ‏٤، وقياسُ الصوت ١٠، وشفرةُ الصفحة ١، والمزجُ ١، و‏speak ‏١،
+    # والثقةُ والمجلّدُ الثاني ومجلّدُ المستخدم ٨.
     total = (len(SCENARIO_CASES) + accepted + len(SPLIT_CASES) + 1 + 1 + 4 + 25 + 32 + 1 + 3 + 2 + 3 + 2
-             + len(ENCODE_NEEDS) + 1 + 4 + 8 + 6 * n + 17 + 4 + 10 + 1 + 1 + 1)
+             + len(ENCODE_NEEDS) + 1 + 4 + 8 + 6 * n + 17 + 4 + 10 + 1 + 1 + 1 + 8)
     if fails:
         print("❌ %d حالةً خاطئة من %d:" % (len(fails), total))
         for f in fails:

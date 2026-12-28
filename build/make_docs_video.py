@@ -72,7 +72,7 @@ AZURE_NOTE = ("الصوت: مولَّدٌ آليًّا بخدمة [Azure Speech]
 _ACTIONS = {"focus": str, "click": str, "type": str, "key": str, "wait": (int, float)}
 # أفعالُ محراب نفسِه: الفأرةُ على عنصر (‏point) وضغطُه (‏tap)، واختصارٌ يُرى اسمُه (‏press)، وفتحُ مجلّد السيناريو (‏open).
 _APP_ACTIONS = {"point": {"text"}, "tap": {"text"}, "press": {"name"}, "open": set()}
-_CHORD = re.compile(r"^(?:(?:Ctrl|Shift|Alt)\+)+[A-Z`]$")
+_CHORD = re.compile(r"^(?:(?:Ctrl|Shift|Alt)\+)+[A-Z`,]$")
 _KEYS = ("Enter", "ArrowDown", "ArrowUp", "Escape", "Tab", "/")   # وهي `KEYS` في record_page.mjs
 _SAY = re.compile(r"^[^\s<>&]+(?: [^\s<>&]+)*$")   # كلماتٌ بينها مسافةٌ واحدة
 _MARK = re.compile(r"\{(\d+)\}")
@@ -123,13 +123,20 @@ def load_scenario(path):
     if ("app" in s) == ("page" in s) or ("app" in s and "start" in s):
         bad("السيناريو إمّا صفحةٌ في الموقع (‏page) وإمّا محرابٌ نفسُه (‏app)، و‏start للصفحة وحدَها")
     if app is not None:
-        if not (isinstance(app, dict) and {"folder", "ready"} <= set(app) <= {"folder", "ready", "settings"}
-                and all(isinstance(app[k], str) and app[k] for k in ("folder", "ready"))
-                and isinstance(app.get("settings", {}), dict)):
-            bad("‏app: ‏{\"folder\": مجلّدٌ بجوار السيناريو، \"ready\": ملفٌّ فيه، \"settings\": إعدادات}")
+        if not (isinstance(app, dict) and {"folder", "ready"} <= set(app) <= {"folder", "ready", "add", "trust", "settings"}
+                and all(isinstance(app.get(k, "س"), str) and app.get(k, "س") for k in ("folder", "ready", "add"))
+                and app.get("trust", True) is True and isinstance(app.get("settings", {}), dict)):
+            bad("‏app: ‏{\"folder\": مجلّدٌ بجوار السيناريو، \"ready\": ملفٌّ فيه، \"add\": مجلّدٌ ثانٍ، \"trust\": true، "
+                "\"settings\": إعدادات}")
         folder = os.path.join(os.path.dirname(path), *app["folder"].split("/"))
         if ".." in app["folder"].split("/") or not os.path.isfile(os.path.join(folder, app["ready"])):
             bad("‏app: لا ملفَّ «%s» في «%s»" % (app["ready"], app["folder"]))
+        # الاسمان يختلفان: يُنسخان متجاورين، ويُعرف الثاني في المستكشف باسمه
+        if "add" in app:
+            second = app["add"].rstrip("/").split("/")
+            if {"..", ".", ""} & set(second) or not os.path.isdir(os.path.join(os.path.dirname(path), *second)) or \
+                    second[-1] == app["folder"].rstrip("/").split("/")[-1]:
+                bad("‏app: ‏add مجلّدٌ ثانٍ بجوار السيناريو باسمٍ غيرِ اسم الأوّل: «%s»" % app["add"])
     page = s.get("page", "app/" if app else None)
     # بلا نقطة: لا `..` يخرج من الموقع، ولا مضيفٌ ولا امتداد
     if not (isinstance(page, str) and re.match(r"^[a-z0-9][a-z0-9/_-]*/$", page)):
@@ -174,7 +181,7 @@ def load_scenario(path):
             if k == "press":
                 ok = ok and bool(_CHORD.match(v)) and isinstance(a.get("name"), str) and bool(a["name"])
             if k == "open":
-                ok = v == "folder"
+                ok = v == "folder" or v == "add" and "add" in app
             if "text" in a:
                 ok = ok and isinstance(a["text"], str) and bool(a["text"])
             if k == "type" and "every" in a:
@@ -238,6 +245,9 @@ def load_scenario(path):
                 bad("الخطوة %d: ‏speak نطقُ الجملة في سطرٍ واحد" % n)
             actions("الخطوة %d" % n, st.get("do", []))
             st.setdefault("do", [])
+    opens = [a["open"] for st in s["steps"] for a in st["do"] if "open" in a]
+    if "add" in opens and "folder" not in opens[:opens.index("add")]:
+        bad("‏open: المجلّدُ الثاني (‏add) يُضاف بعد أن يُفتح الأوّل (‏folder)")
     poster = s.get("poster")
     if not (_num(poster) and poster >= 0):
         bad("‏poster ثانيةُ الغلاف في الفيديو")
@@ -632,10 +642,13 @@ def _start_browser(path, work):
     raise SystemExit("❌ لم يفتح المتصفّحُ منفذَ CDP")
 
 
-def app_env(environ):
+def app_env(environ, home):
     """بيئةُ محرابٍ الذي يُسجَّل. محرّرٌ يشغّل هذه الأداةَ من طرفيّته يورثها ELECTRON_RUN_AS_NODE، فيصير محرابٌ Node بلا
-    نافذة؛ وسرُّ الصوت لا يصل إلى طرفيّةٍ تُصوَّر."""
-    return {k: v for k, v in environ.items() if not re.match(r"(VSCODE_|ELECTRON_|MIHRAB_AZURE|AZURE_)", k)}
+    نافذة؛ وسرُّ الصوت لا يصل إلى طرفيّةٍ تُصوَّر. ومجلّدُ المستخدم مؤقّت: قائمةُ المجلّدات الموثوقة فيه لا في ملفّ التعريف،
+    وهي واحدةٌ لكلّ نسخ محراب، فالتسجيلُ كان يكتب في قائمة صاحب الجهاز ويقرأ أسماءَ مجلّداته."""
+    env = {k: v for k, v in environ.items()
+           if not re.match(r"(VSCODE_|ELECTRON_|MIHRAB_AZURE|AZURE_|(HOME|USERPROFILE)$)", k, re.I)}
+    return dict(env, HOME=home, USERPROFILE=home)
 
 
 def app_paths(exe, extensions):
@@ -651,45 +664,48 @@ def app_paths(exe, extensions):
 
 
 def app_home(s, scenario_dir, work):
-    """ملفُّ تعريفٍ جديدٌ ونسخةٌ من ملفّات المثال في مجلّد العمل، ولو بقي فيه ما قبلهما (‏--keep): ‏(التعريف، المجلّد)."""
-    profile, files = os.path.join(work, "app-profile"), os.path.join(work, "files")
-    for old in (profile, files):
+    """ملفُّ تعريفٍ ومجلّدُ مستخدمٍ جديدان ونسخةٌ من ملفّات المثال في مجلّد العمل، ولو بقي فيه ما قبلها (‏--keep):
+    ‏(التعريف، المستخدم، المجلّد، المجلّدُ الثاني أو None)."""
+    profile, home, files = (os.path.join(work, n) for n in ("app-profile", "app-home", "files"))
+    for old in (profile, home, files):
         if os.path.exists(old):
             try:
                 shutil.rmtree(old)
             except OSError as e:
                 raise SystemExit("❌ لا يُحذف %s من تسجيلٍ سابق: أغلق محرابًا الذي فتحه، أو سمِّ --keep آخر (%s)" % (old, e))
     os.makedirs(os.path.join(profile, "User"))
+    os.makedirs(home)
     settings = {"window.restoreWindows": "none", "workbench.startupEditor": "none", "update.mode": "none",
                 "extensions.autoUpdate": False, "extensions.autoCheckUpdates": False,
                 "workbench.secondarySideBar.defaultVisibility": "hidden", "extensions.ignoreRecommendations": True,
                 "window.autoDetectColorScheme": False,
-                # ملفّاتُ السيناريو من المستودع: لا سؤالَ عن الثقة يأخذ المفاتيحَ وسط التسجيل
-                "security.workspace.trust.enabled": False,
+                # ملفّاتُ السيناريو من المستودع: لا سؤالَ عن الثقة يأخذ المفاتيحَ وسط التسجيل، إلّا في فيديو يشرحها
+                "security.workspace.trust.enabled": "trust" in s["app"],
                 "workbench.colorTheme": "محراب الداكنة" if s["theme"] == "dark" else "محراب الفاتحة"}
     settings.update(s["app"].get("settings", {}))
     with open(os.path.join(profile, "User", "settings.json"), "w", encoding="utf-8") as f:
         json.dump(settings, f, ensure_ascii=False)
-    source = os.path.join(scenario_dir, *s["app"]["folder"].rstrip("/").split("/"))
-    folder = os.path.join(files, os.path.basename(source))
-    shutil.copytree(source, folder)
-    return profile, folder
+    copies = []
+    for rel in (s["app"]["folder"], s["app"].get("add")):
+        source = rel and os.path.join(scenario_dir, *rel.rstrip("/").split("/"))
+        copies.append(source and shutil.copytree(source, os.path.join(files, os.path.basename(source))))
+    return profile, home, copies[0], copies[1]
 
 
 def _start_app(exe, extensions, s, scenario_dir, work):
     """محرابٌ بنافذةٍ بلا مجلّد: ‏(العمليّة، المنفذ، ما يحتاجه المسجِّلُ ليفتح المجلّد، بيئتُه)."""
-    profile, folder = app_home(s, scenario_dir, work)
+    profile, home, folder, add = app_home(s, scenario_dir, work)
     args = ["--user-data-dir=" + profile, "--extensions-dir=" + extensions]
     port = _free_port()
-    env = app_env(os.environ)
+    env = app_env(os.environ, home)
     proc = subprocess.Popen([exe, "--remote-debugging-port=%d" % port] + args
-                            + ["--skip-release-notes", "--skip-welcome", "--disable-updates",
-                               "--disable-workspace-trust", "--new-window"],
+                            + ["--skip-release-notes", "--skip-welcome", "--disable-updates", "--new-window"]
+                            + ([] if "trust" in s["app"] else ["--disable-workspace-trust"]),
                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env)
     for _ in range(120):
         try:
             urllib.request.urlopen("http://127.0.0.1:%d/json/version" % port, timeout=1).read()
-            return proc, port, dict(exe=exe, args=args, folder=folder, ready=s["app"]["ready"]), env
+            return proc, port, dict(exe=exe, args=args, folder=folder, ready=s["app"]["ready"], add=add), env
         except OSError:
             time.sleep(0.25)
     _stop_browser(proc)
