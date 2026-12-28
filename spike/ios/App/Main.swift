@@ -94,7 +94,6 @@ final class EditorController: UIViewController, WKNavigationDelegate, WKScriptMe
         super.viewDidLoad()
         for n in [UIApplication.willResignActiveNotification, UIApplication.didEnterBackgroundNotification] { NotificationCenter.default.addObserver(self, selector: #selector(saveState), name: n, object: nil) }
         view.backgroundColor = UIColor(red: 0.05, green: 0.09, blue: 0.11, alpha: 1)
-        try? FileManager.default.removeItem(at: Export.place) // تنزيل انقطع في تشغيل سابق
         Log.line("start iOS \(UIDevice.current.systemVersion)")
         Background.watch(); if !stage.isEmpty { Pulse.start() }
         let c = WKWebViewConfiguration()

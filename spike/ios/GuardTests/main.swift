@@ -100,6 +100,15 @@ ok("no answer: goes on, and the late answer is let go") {
     let late = DispatchSemaphore(value: 0), t = Date(); var got = 0
     let r: Int? = within(0.3, late: { got = $0; late.signal() }) { Thread.sleep(forTimeInterval: 1.5); return 7 }
     return r == nil && -t.timeIntervalSinceNow < 1.2 && late.wait(timeout: .now() + 5) == .success && got == 7 }
+// ملف ينزله المستخدم في مجلد يختاره
+do {
+    let d = top + "/تنزيل"; try fm.createDirectory(atPath: d, withIntermediateDirectories: true); let hamza = "\u{0623}\u{0633}.md"
+    func add(_ n: String, _ t: String) throws -> String { try PathGuard.addNew(Data(t.utf8), as: n, in: d) }
+    ok("download: name kept byte by byte") { _ = try add(hamza, "١"); return try fm.contentsOfDirectory(atPath: d).map { Array($0.utf8) } == [Array(hamza.utf8)] }
+    ok("download: a taken name is not replaced") { try add(hamza, "٢") == "\u{0623}\u{0633} 2.md" && add(hamza, "٣") == "\u{0623}\u{0633} 3.md" && get(d + "/" + hamza) == "١" }
+    ok("download: a link is not followed") { link(out + "/نزل.txt", d + "/نزل.txt"); return try add("نزل.txt", "س") == "نزل 2.txt" && PathGuard.info(out + "/نزل.txt") == nil }
+    ok("download: stays in the folder") { try add("../هارب.txt", "س") == "هارب.txt" && add("..", "س") == "ملف" && add(".gitignore", "س") == ".gitignore" && add(".gitignore", "س") == ".gitignore 2" }
+}
 // رابط يظهر بين الفحص والقراءة
 no("link swapped after check") { let r = try g.target(P + "مجلد/ب.txt"); precondition(Darwin.rename(root + "/مجلد", root + "/مجلد-قديم") == 0); put(out + "/ب.txt", "مسروق"); link(out, root + "/مجلد"); _ = try PathGuard.read(r) }
 try fm.removeItem(atPath: top)

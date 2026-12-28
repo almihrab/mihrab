@@ -4,29 +4,21 @@ import WebKit
 import UniformTypeIdentifiers
 import FileProvider
 
-/// يسأل المستخدم أين يحفظ ملفًا نزله، ثم يحذف النسخة المؤقتة.
+/// يختار المستخدم مجلدًا لما نزّله. لا نستعمل نافذة الحفظ من آبل: قيس أنها تضع علامات اتجاه داخل الاسم العربي على القرص.
 final class Export: NSObject, UIDocumentPickerDelegate {
-    static let place = FileManager.default.temporaryDirectory.appendingPathComponent("export")
-    private var end: () -> Void = {}, shown = false
+    let files: [(data: Data, name: String)]
+    private let end: (URL?) -> Void
+    private var shown = false
     private weak var picker: UIDocumentPickerViewController?
+    init(_ files: [(data: Data, name: String)], _ end: @escaping (URL?) -> Void) { self.files = files; self.end = end }
     /// أُغلق ولم يخبرنا
     var gone: Bool { shown && picker?.presentingViewController == nil }
-    func show(_ data: Data, _ name: NSString, on top: UIViewController, _ done: @escaping () -> Void) -> String? {
-        // appendingPathComponent يفصل الهمزة عن حرفها، فيصير الاسم غير اسم الملف الأصلي عند git. فنكتب الاسم ببايتاته كما هو
-        let n = name.lastPathComponent, dir = Self.place.appendingPathComponent(UUID().uuidString), at = dir.path + "/" + (["", "/", ".", ".."].contains(n) ? "ملف" : n)
-        let u = at.withCString { URL(fileURLWithFileSystemRepresentation: $0, isDirectory: false, relativeTo: nil) }
-        do {
-            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-            let fd = open(at, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0o644); guard fd >= 0 else { throw BridgeError.posix() }
-            try FileHandle(fileDescriptor: fd, closeOnDealloc: true).write(contentsOf: data)
-        } catch { return "Unavailable: \(error)" }
-        end = { try? FileManager.default.removeItem(at: dir); done() }
-        let p = UIDocumentPickerViewController(forExporting: [u], asCopy: true); p.delegate = self; picker = p
-        top.present(p, animated: true) { self.shown = true; Log.line("export shown \(u.lastPathComponent) bytes=\(data.count)") }
-        return nil
+    func show(on top: UIViewController) {
+        let p = UIDocumentPickerViewController(forOpeningContentTypes: [.folder]); p.delegate = self; picker = p
+        top.present(p, animated: true) { self.shown = true; Log.line("export shown \(self.files.count)") }
     }
-    func documentPicker(_ c: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) { Log.line("exported \(urls.first?.lastPathComponent ?? "-")"); end() }
-    func documentPickerWasCancelled(_ c: UIDocumentPickerViewController) { Log.line("export cancelled"); end() }
+    func documentPicker(_ c: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) { end(urls.first) }
+    func documentPickerWasCancelled(_ c: UIDocumentPickerViewController) { Log.line("export cancelled"); end(nil) }
 }
 
 final class FileBridge: NSObject, WKScriptMessageHandlerWithReply, UIDocumentPickerDelegate {
@@ -241,26 +233,43 @@ final class FileBridge: NSObject, WKScriptMessageHandlerWithReply, UIDocumentPic
         }
     }
 
-    /// ملفات طلب المستخدم تنزيلها. لكل ملف نافذة حفظ، والتي بعدها تنتظر حتى تُغلق.
+    /// ملفات طلب المستخدم تنزيلها. ما طُلب معًا له سؤال واحد، وما يأتي والسؤال مفتوح ينتظر سؤالًا بعده.
     private var exports: [(data: Data, name: String)] = [], waiting = false
     private func nextExport() {
-        if let e = export, e.gone { export = nil }
         guard !exports.isEmpty, !waiting else { return }
-        guard export == nil, picking == nil, let presenter, presenter.presentedViewController == nil else {
-            waiting = true; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in self?.waiting = false; self?.nextExport() }; return
-        }
-        let (d, name) = exports.removeFirst(), e = Export(); export = e
-        if let why = e.show(d, name as NSString, on: presenter, { [weak self] in self?.export = nil; self?.nextExport() }) { export = nil; Log.line("export failed \(why)"); notSaved(name, "تعذر تجهيز الملف. قد لا تكفي المساحة في الهاتف."); nextExport() }
+        waiting = true; DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [self] in waiting = false; askWhere() }
     }
+    private func askWhere() {
+        if let e = export, e.gone { export = nil }
+        guard export == nil, picking == nil, let presenter, presenter.presentedViewController == nil else { nextExport(); return }
+        let files = exports, e = Export(files) { [weak self] u in self?.export = nil; if let u { self?.save(files, in: u) }; self?.nextExport() }
+        exports = []; export = e
+        ask(files.count == 1 ? "أين تحفظ «\(files[0].name)»؟" : "أين تحفظ الملفات؟ عددها \(files.count)", "اختر مجلدًا، ثم اضغط «فتح». لا يُستبدل ملف موجود بالاسم نفسه.", "اختيار مجلد", { e.show(on: presenter) }, no: { [weak self] in Log.line("export declined"); self?.export = nil; self?.nextExport() })
+    }
+    /// محراب يكتب الملف بنفسه، فيبقى اسمه ببايتاته كما هو.
+    private func save(_ files: [(data: Data, name: String)], in u: URL) {
+        let end = Background.keep("export")
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let ok = u.startAccessingSecurityScopedResource(); var failed: [String] = []
+            for f in files {
+                do { let n = try coordinated(u, write: [], limit: 60) { try PathGuard.addNew(f.data, as: f.name, in: u.path) }; Log.line("exported \(n) bytes=\(f.data.count)") }
+                catch { Log.line("export failed \(error)"); failed.append(f.name) }
+            }
+            if ok { u.stopAccessingSecurityScopedResource() }
+            DispatchQueue.main.async { end(); if !failed.isEmpty { self?.notSaved(failed.joined(separator: "» و«"), "لم يستطع محراب الكتابة في هذا المجلد. الملف الأصلي كما هو. جرب مجلدًا آخر.") } }
+        }
+    }
+    /// رسالة لا يجوز أن تضيع: تنتظر حتى تُغلق النافذة التي أمامها.
     private func notSaved(_ name: String, _ why: String) {
+        guard let presenter, presenter.presentedViewController == nil else { DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in self?.notSaved(name, why) }; return }
         ask("لم يُنزَّل «\(name)»", why, nil) {}
     }
     /// رسالة من التطبيق نفسه. واحدة في كل مرة: ما يأتي وهي ظاهرة يُترك، فلا تغرق إضافة المستخدم بالأسئلة.
-    func ask(_ title: String, _ text: String, _ yes: String?, _ then: @escaping () -> Void) {
-        guard let top, !(top is UIAlertController) else { Log.line("question dropped: \(title)"); return }
+    func ask(_ title: String, _ text: String, _ yes: String?, _ then: @escaping () -> Void, no: @escaping () -> Void = {}) {
+        guard let top, !(top is UIAlertController) else { Log.line("question dropped: \(title)"); no(); return }
         let a = UIAlertController(title: title, message: text, preferredStyle: .alert)
         if let yes { a.addAction(UIAlertAction(title: yes, style: .default) { _ in then() }) }
-        a.addAction(UIAlertAction(title: yes == nil ? "حسنًا" : "إلغاء", style: .cancel))
+        a.addAction(UIAlertAction(title: yes == nil ? "حسنًا" : "إلغاء", style: .cancel) { _ in no() })
         top.present(a, animated: true) { Log.line("question shown: \(title)") }
     }
 

@@ -1,5 +1,5 @@
 # الحكم على جولة: python3 verdict.py log.txt [host.txt] [--strict-time]. يخرج بواحد إن نقص فحص مطلوب أو فشل.
-import re, statistics, sys, unicodedata
+import re, statistics, sys
 args = [a for a in sys.argv[1:] if not a.startswith("--")]; device = "--device" in sys.argv; strict = device or "--strict-time" in sys.argv
 lines = [m.groups() for m in (re.match(r"\[(\w*)\] (\d+) (.*)", l) for l in open(args[0], encoding="utf8")) if m]
 host = [l.strip() for l in open(args[1], encoding="utf8")] if len(args) > 1 else None
@@ -83,11 +83,9 @@ if not device:
     if not (said("slow", "picker: no answer in 2 s, shown anyway") and said("slow", "picked مشروع-خارجي")): bad.append("slow: a service that does not answer must not hold the picker")
     if not (said("busy", "folder alert shown kind=other name=مشروع-خارجي") and has("busy", "source=bookmark scoped=true")): bad.append("busy: the retry button must open the folder")
     if not (said("hang", "bookmark: no answer in 10 s") and said("hang", "folder alert shown kind=other name=مشروع-خارجي") and has("hang", "source=bookmark scoped=true") and order("hang", "late folder released scoped=true", "PASS folder works after the late answer")): bad.append("hang: a folder that does not answer needs its message, a retry that opens it, and the late answer let go")
-    # المحاكي يحيط الاسم العربي بعلامات اتجاه عند الحفظ. الاسم الذي نعطيه بلا علامات (السطر export shown). رأيناه على 18.5 و26.5، ولا يقع كل مرة على 26.5
-    if any(s == "links" and re.search("exported.*[\u200e\u200f\u2066-\u2069]", t) for s, _, t in lines):
-        print("NOTE links: Apple's save window put direction marks in the name"); lines = [(s, m, re.sub("[\u200e\u200f\u2066-\u2069]", "", t) if s == "links" and t.startswith("exported") else t) for s, m, t in lines]
-    lines = [(s, m, unicodedata.normalize("NFC", t) if s == "links" else t) for s, m, t in lines]  # السجل يطبع الاسم بهمزة مفصولة. والاسم على القرص يفحصه run.sh
-    if not order("links", "external opened=true https example.com", "export shown مثال.js bytes=40", "exported مثال", "export shown اقرأني.md", "exported اقرأني", "question shown: لم يُنزَّل «كبير.bin»", "question shown: كتابة رسالة") or not said("links", "export waits اقرأني.md") or not said("links", "question dropped: كتابة رسالة") or not any(s == "links" and re.fullmatch(r"exported مثال( \d+)?\.js", t) for s, _, t in lines) or not said("links", "navigation refused https example.com"): bad.append("links: a link must open in the browser, every download must ask where to save, one after the other, a big file and a mail address need their message, and the window must not leave the workbench")
+    # نقارن الاسم حرفًا حرفًا، بلا تسوية: علامة خفية أو همزة مفصولة تفشل هنا. والاسم على القرص يفحصه run.sh
+    saved = [t for s, _, t in lines if s == "links" and t.startswith("exported ")]
+    if not order("links", "external opened=true https example.com", "question shown: أين تحفظ الملفات؟ عددها 2", "export shown 2", "exported مثال", "exported مثال", "question shown: أين تحفظ «اقرأني.md»", "export shown 1", "exported اقرأني", "question shown: لم يُنزَّل «كبير.bin»", "question shown: كتابة رسالة") or not said("links", "question dropped: كتابة رسالة") or len(saved) != 3 or not said("links", "navigation refused https example.com") or not all(re.fullmatch(r"exported (مثال( \d+)?\.js bytes=40|اقرأني( \d+)?\.md bytes=67)", t) for t in saved) or len(set(saved)) != 3: bad.append(f"links: a link must open in the browser, files downloaded together need one question, a later one its own, a big file and a mail address need their message, and the window must not leave the workbench: {saved}")
     if any(s != "links" and t.startswith(("navigation refused", "download refused", "external", "question")) for s, _, t in lines): bad.append("a navigation or link that no test asked for: " + next(f"{s}: {t}" for s, _, t in lines if s != "links" and t.startswith(("navigation refused", "download refused", "external", "question"))))
     late = [t for s, _, t in lines if s == "late"]; at = next((i for i, t in enumerate(late) if t.startswith("picked مشروع-خارجي")), len(late))
     opened = any(t.startswith("folder root=مشروع-خارجي") and "source=bookmark scoped=true" in t for t in late[at:])  # والاختيار الثاني يفتح المجلد حقًا

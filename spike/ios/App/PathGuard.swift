@@ -142,6 +142,20 @@ struct PathGuard {
             guard Darwin.rename(tmp, to) == 0 else { throw BridgeError.posix() }
         } catch { try? h.close(); unlink(tmp); throw error }
     }
+    /// ملف جديد في مجلد اختاره المستخدم، باسمه كما هو. والاسم المأخوذ لا يُستبدل: يصير «اسم 2». يعيد الاسم الذي كُتب.
+    static func addNew(_ data: Data, as wanted: String, in dir: String) throws -> String {
+        let last = wanted.split(separator: "/").last.map(String.init) ?? "", name = ["", ".", ".."].contains(last) ? "ملف" : last
+        let dot = name.lastIndex(of: ".").flatMap { $0 > name.startIndex ? $0 : nil } ?? name.endIndex
+        for n in 1..<1000 {
+            let at = n == 1 ? name : "\(name[..<dot]) \(n)\(name[dot...])", fd = open(dir + "/" + at, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0o644)
+            if fd < 0, errno == EEXIST { continue }
+            guard fd >= 0 else { throw BridgeError.posix() }
+            let h = FileHandle(fileDescriptor: fd, closeOnDealloc: false)
+            do { try h.write(contentsOf: data); try h.synchronize(); try h.close() } catch { try? h.close(); unlink(dir + "/" + at); throw error }
+            return at
+        }
+        throw BridgeError(code: "FileExists")
+    }
     func mkdir(_ path: String) throws { guard Darwin.mkdir(try target(path), 0o755) == 0 else { throw BridgeError.posix() } }
 
     func delete(_ path: String, recursive: Bool) throws {

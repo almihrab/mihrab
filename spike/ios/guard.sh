@@ -17,6 +17,8 @@ M = [("under without slash", 'p.utf8.starts(with: (dir + "/").utf8)', 'p.utf8.st
  ("read follows links", 'O_RDONLY | O_NOFOLLOW_ANY', 'O_RDONLY'),
  ("delete always recursive", 'else if recursive {', 'else if true {'),
  ("write in place", 'try h.write(contentsOf: data); try h.synchronize(); try h.close(); beforeSwap()\n            guard Darwin.rename(tmp, to) == 0', 'try h.close(); unlink(tmp); try data.write(to: URL(fileURLWithPath: to))\n            guard true'),
+ ("download replaces a file", 'O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC', 'O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC'),
+ ("download leaves the folder", 'wanted.split(separator: "/").last.map(String.init) ?? ""', 'wanted'),
  ("mode lost", 'fchmod(fd, old.st_mode & 0o7777);', '_ = old;'),
  ("same file not recognised", '!(sa.st_ino == sb.st_ino && sa.st_dev == sb.st_dev)', 'true'),
  ("overwrite not asked", 'guard overwrite else { throw BridgeError(code: "FileExists") }', ''),

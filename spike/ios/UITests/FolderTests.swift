@@ -49,12 +49,11 @@ final class FolderTests: XCTestCase {
         let app = XCUIApplication(), browser = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari"); app.launchArguments = ["-stage", "links"]; app.launch()
         let open = app.buttons["فتح"].firstMatch; XCTAssertTrue(open.waitForExistence(timeout: 90), "no question about the site"); shot("link"); open.tap()
         XCTAssertTrue(browser.wait(for: .runningForeground, timeout: 30), "the browser did not open"); sleep(2); app.activate()
-        let save = app.buttons.matching(NSPredicate(format: "label IN %@", ["Save", "حفظ"])).firstMatch
-        XCTAssertTrue(save.waitForExistence(timeout: 60), "not asked where to save"); sleep(2); shot("download"); save.tap()
-        let both = app.buttons["Keep Both"]; if both.waitForExistence(timeout: 5) { both.tap() }
-        XCTAssertTrue(save.waitForExistence(timeout: 30), "the second file was lost"); sleep(2); shot("second download"); save.tap()
-        if both.waitForExistence(timeout: 5) { both.tap() }
-        let big = app.alerts["لم يُنزَّل «كبير.bin»"]; XCTAssertTrue(big.waitForExistence(timeout: 150), "a big file dropped in silence"); shot("big file"); big.buttons["حسنًا"].tap()
+        for title in ["أين تحفظ الملفات؟ عددها 2", "أين تحفظ «اقرأني.md»؟"] {
+            let ask = app.alerts[title]; XCTAssertTrue(ask.waitForExistence(timeout: 60), "not asked: " + title); shot("download"); ask.buttons["اختيار مجلد"].tap()
+            guard choose(app) else { return }
+        }
+        let big = app.alerts["لم يُنزَّل «كبير.bin»"]; XCTAssertTrue(big.waitForExistence(timeout: 200), "a big file dropped in silence"); shot("big file"); big.buttons["حسنًا"].tap()
         let mail = app.alerts["كتابة رسالة إلى هذا العنوان؟"]; XCTAssertTrue(mail.waitForExistence(timeout: 120), "mail opened without a question"); shot("mail"); mail.buttons["إلغاء"].tap()
         sleep(6); shot("after leaving"); XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "T376-DONE")).firstMatch.waitForExistence(timeout: 30), "the window left the workbench"); app.terminate()
     }
