@@ -45,6 +45,7 @@ start again; wait_for "\[again\] .*DONE" 90; shot again
 touch "$OUT/before"
 xcodebuild test-without-building -project MihrabSpike.xcodeproj -scheme MihrabSpike -destination "id=$D" -derivedDataPath build/dd -only-testing:UITests/FolderTests -only-testing:UITests/TypingTests -resultBundlePath "$OUT/typing.xcresult" > "$OUT/typing.log" 2>&1 &&
   echo "PASS typing: ui test" >> "$OUT/host.txt" || { echo "FAIL typing: ui test" | tee -a "$OUT/host.txt"; grep "error:" "$OUT/typing.log" | head -5; }
+echo "pressed again: $(grep -c 'pressing again' "$OUT/typing.log")" >> "$OUT/host.txt"
 xcrun xcresulttool export attachments --path "$OUT/typing.xcresult" --output-path "$OUT/typing" >/dev/null 2>&1
 # ما نُزّل: الأسماء الثلاثة على القرص بايتًا ببايت، ومحتوى كل ملف. ولا نسوي الاسم: علامة اتجاه خفية أو همزة مفصولة تفشل هنا
 python3 - "$HOME/Library/Developer/CoreSimulator/Devices/$D/data/Containers" "$OUT/before" >> "$OUT/host.txt" <<'P'

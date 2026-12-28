@@ -85,13 +85,13 @@ enum Pulse {
 /// نقول ذلك للسجل ولأداة الاختبار، فلا تعيد لمسة إلا إن ألغاها النظام.
 #if targetEnvironment(simulator)
 final class TestWindow: UIWindow {
-    private var began = 0.0
+    private var began = 0.0, count = 0
     override func sendEvent(_ e: UIEvent) {
+        // قبل أن تمر اللمسة على كودنا وعلى WebKit: ما كان ملغى هنا فلم يلغه أحد منا
+        let cancelled = (e.allTouches ?? []).filter { t in if t.phase == .began { began = t.timestamp; count += 1 }; return t.phase == .cancelled }
         super.sendEvent(e)
-        for t in e.allTouches ?? [] {
-            if t.phase == .began { began = t.timestamp }
-            guard t.phase == .cancelled else { continue }
-            Log.line("system cancelled a touch after \(Int((t.timestamp - began) * 1000)) ms")
+        for t in cancelled {
+            Log.line("system cancelled a touch: number \(count) in this launch, after \(Int((t.timestamp - began) * 1000)) ms")
             CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(), CFNotificationName("dev.mihrab.spike.touch-cancelled" as CFString), nil, nil, true)
         }
     }

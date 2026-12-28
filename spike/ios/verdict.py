@@ -41,12 +41,12 @@ for i, (st, _, t) in enumerate(lines):
     if st == "stall": stalled = t.startswith("stall: saving") or stalled and not t.startswith("DONE")
     if st == "stall" and stalled: during.add(i)
 said = lambda s, w: any(st == s and t.startswith(w) for st, _, t in lines)
-for s in sorted(stages):  # أول لمسة بعد الفتح يلغيها النظام أحيانًا، وتعيدها أداة الاختبار. أكثر من واحدة لكل تشغيل عيب آخر
-    n = sum(st == s and t.startswith("system cancelled a touch") for st, _, t in lines); runs = sum(st == s and t.startswith("start iOS") for st, _, t in lines)
-    if n: print(f"NOTE {s}: the system cancelled {n} touches, pressed again")
-    if n > runs: bad.append(f"{s}: the system cancelled {n} touches in {runs} launches")
-n = sum(t.startswith("system cancelled a touch") for _, _, t in lines)  # قيس 6 من 54 لمسة أولى. تطبيق يلغي كل لمسة أولى بنفسه يتجاوز هذا الحد
-if n > 6: bad.append(f"the system cancelled {n} touches in the whole run: too many to be its rare fault")
+# أول لمسة بعد الفتح يلغيها النظام أحيانًا (6 من 54)، وتعيدها أداة الاختبار مرة. لمسة بعدها لم تُلغ قط (0 من 118). وأربع في جولة ليست صدفة: تطبيق لا تعمل فيه أول لمسة
+cancels = [(s, int(m[1])) for s, _, t in lines if (m := re.match(r"system cancelled a touch: number (\d+)", t))]; again = next((int(l.split(":")[1]) for l in host or [] if l.startswith("pressed again:")), 0)
+if cancels or again: print(f"NOTE touches cancelled by the system: {', '.join(s for s, _ in cancels) or 'none'}. The tests pressed again {again} times")
+if len(cancels) > 3: bad.append(f"the system cancelled {len(cancels)} touches in the whole run: the first touch after opening does not work")
+bad += [f"{s}: touch number {n} was cancelled, not the first of its launch" for s, n in cancels if n != 1]
+if again > len(cancels): bad.append(f"the tests pressed again {again} times, and only {len(cancels)} touches were cancelled")
 for s, names in NEED.items():
     for n in names:
         if not any(st == s and re.match(re.escape("PASS " + n) + r"( \||$)", t) for st, _, t in lines): bad.append(f"{s}: {n}: " + next((t for st, _, t in lines if st == s and t.startswith("FAIL " + n)), "did not run"))
@@ -119,16 +119,17 @@ if not device:
         # توقف نبضنا وحده لا يحكم: WebKit يمسك التطبيق بمهمته هو، أحيانًا حتى تنبيه النظام، ثم يتركها. فنسأل سجل النظام: هل تُركت مهمتنا نحن؟
         away, spell = [], None
         for t, x in holds:
-            back = any(w in x for w in ("FBWorkspace", "FBScene", "FBApplicationProcess")) or "task:running" not in x
+            back = any(w in x for w in ("FBWorkspace", "FBApplicationProcess")) or "task:running" not in x
+            if "FBSceneSnapshotAction" in x and "FBWorkspace" not in x and spell is None: continue  # صورة للشاشة، لا خروج ولا عودة
             if back: spell = None; continue
             if spell is None: spell = []; away.append(spell)
             spell.append((t, "Shared Background Assertion" in x, "WebKit UIProcess background task" in x))
         away = [s for s in away if any(o for _, o, _ in s)]; freed = 0
         for s in away:
             last = lambda k: next((s[i + 1][0] - s[0][0] if i + 1 < len(s) else None for i in range(len(s) - 1, -1, -1) if s[i][k]), 0.0)
-            ours, webkit = last(1), last(2); freed += ours is not None; say = lambda n: "until the return" if n is None else f"{n:.1f} s"
+            ours, webkit = last(1), last(2); freed += ours is not None and ours <= 22; say = lambda n: "until the return" if n is None else f"{n:.1f} s"
             print(f"NOTE stall: in the background our task held the app {say(ours)}, WebKit's own {say(webkit)}")
-        if freed < 2 or freed < len(away): bad.append(f"stall: the system's record does not show that our background task was let go on both trips ({freed} let go, {len(holds)} records, {len(away)} times in the background)")
+        if freed < 2 or freed < len(away): bad.append(f"stall: the system's record does not show that our background task was let go in time on both trips ({freed} let go, {len(holds)} records, {len(away)} times in the background)")
     if not (said("repick", "folder alert shown kind=refused name=مشروع-خارجي") and said("repick", "picker shown") and said("repick", "picked مشروع-خارجي")): bad.append("repick: after a refusal the user must be able to pick again")
     if not reopen or not has(reopen[-1], "source=bookmark scoped=true"): bad.append(f"reopen: the folder did not open after {len(reopen)} launches")
     for s in REOPENED:
