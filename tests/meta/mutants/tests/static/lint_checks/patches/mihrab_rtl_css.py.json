@@ -190,6 +190,16 @@
     "why": "[RTL-16] عقدُ حساب الأعمدة سقط: لو ترك المنبعُ الفراغَ في جهةٍ أخرى بقيت القاعدةُ تعالج ما لم يعد."
   },
   {
+    "id": "t589-contract-gone",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/manifest.py",
+    "old": "تُطرح من عرض السطر مع الشريط [T589]",
+    "new": "تُطرح من عرض السطر مع الشريط",
+    "expect": "لا عقدَ [T589]",
+    "why": "[T589] لو كفّ المنبعُ عن طرح الحشوة وقع آخرُ السطر تحت الشريط."
+  },
+  {
     "id": "t602-breakpoint-below-upstream",
     "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
     "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
@@ -720,6 +730,36 @@
     "why": "[RTL-16] حاويةُ التمرير سقطت من القاعدة: الشاشةُ تعود إلى الحافّة اليمنى وآخرُ كلّ سطرٍ تحت الشريط، ولا يكسر ذلك بناءً."
   },
   {
+    "id": "t589-phone-narrower",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": "[dir=\"rtl\"]:not(.mihrab-phone) .xterm {",
+    "new": "[dir=\"rtl\"] .xterm {",
+    "expect": "القسم 63 [T589]",
+    "why": "[T589] طرفيّةُ الهاتف تخسر عمودًا من عرضٍ ضيّق."
+  },
+  {
+    "id": "t589-scrollbar-off-edge",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": "\tmargin-right: -6px;",
+    "new": "\tmargin-right: 0;",
+    "expect": "شريطُ التمرير بعيدٌ",
+    "why": "[T589] الفسحةُ تصير بين الشريط والحافّة لا بينه وبين النصّ."
+  },
+  {
+    "id": "t590-band-short",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": ".modern-ui .terminal-sticky-scroll {\n\tright: 10px;",
+    "new": ".modern-ui .terminal-sticky-scroll {\n\tright: 14px;",
+    "expect": "القسم 63 [T590]",
+    "why": "[T590] أوّلُ السطر العربيّ يُرى تحت الأسطر المثبّتة في 4px."
+  },
+  {
     "id": "t602-breakpoint-lower",
     "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
     "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
@@ -808,6 +848,16 @@
     "new": ".monaco-workbench[dir=\"rtl\"] .notification-list-item-message *,\n.monaco-workbench[dir=\"rtl\"] .notification-list-item-source {",
     "expect": "تعزل أبناءَ رسالة الإشعار",
     "why": "[T657] أوّلُ الإشعار العربيّ الطويل يُقصّ."
+  },
+  {
+    "id": "t732-bar-on-first-letter",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": "\twidth: auto !important; /* المنبعُ يكتب العرضَ على العنصر */",
+    "new": "\tright: auto;",
+    "expect": "يلاصق الحرفَ الأوّل",
+    "why": "[T732] الشريطُ في الهامش لكنّ الإطارَ العابر يقطع أوّلَ السطر العربيّ: جُرّب وقِيس."
   },
   {
     "id": "t735-start-side",

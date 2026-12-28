@@ -286,6 +286,7 @@
   "src/vs/workbench/contrib/terminal/common/terminalColorRegistry.ts",
   "src/vs/workbench/contrib/terminal/common/terminalConfiguration.ts",
   "src/vs/workbench/contrib/terminalContrib/inlineHint/browser/terminal.initialHint.contribution.ts",
+  "src/vs/workbench/contrib/terminalContrib/stickyScroll/browser/media/stickyScroll.css",
   "src/vs/workbench/contrib/terminalContrib/stickyScroll/browser/terminalStickyScrollOverlay.ts",
   "src/vs/workbench/contrib/testing/browser/theme.ts",
   "src/vs/workbench/contrib/update/browser/releaseNotesEditor.ts",

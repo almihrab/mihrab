@@ -476,6 +476,14 @@ BUNDLE_MARKERS = [
      ".monaco-workbench[dir=rtl] .xterm .xterm-decoration-container>.xterm-decoration{direction:rtl}", 1),
     # القسم 62 [T735]: ما يُعلَن لقارئ الشاشة لا يترك في الواجهة مساحةً تُمرَّر.
     ("CSS62: حاويةُ قارئ الشاشة خارجَ الشاشة من يمينها [T735]", CSS, ".monaco-workbench[dir=rtl] .monaco-aria-container{left:auto;right:-999em}", 1),
+    # القسم 63: حوافُّ الطرفيّة في شاشةٍ يمينيّة [T589 · T590 · T732].
+    ("CSS63: شريطُ الأمر المنتقَل إليه في الهامش [T732]", CSS,
+     ".monaco-workbench[dir=rtl] .xterm .terminal-scroll-highlight{width:auto!important}", 1),
+    ("CSS63: شريطُ الأسطر المثبّتة يبلغ شريطَ التمرير [T590]", CSS,
+     ".monaco-workbench[dir=rtl].modern-ui .terminal-sticky-scroll{right:10px}", 1),
+    ("CSS63: فسحةٌ بين السطر العربيّ وشريط التمرير [T589]", CSS,
+     ".monaco-workbench[dir=rtl]:not(.mihrab-phone) .xterm{padding-right:6px}"
+     ".monaco-workbench[dir=rtl]:not(.mihrab-phone) .xterm .xterm-scrollable-element{margin-right:-6px}", 1),
     # إشاراتُ المرور على ماك [MAC-01]: الجهةُ من getTextInfo (لا يذكرها المنبعُ في القشرة)، وإزاحةُ شريط الأدوات معكوسة.
     ("جهةُ إشارات المرور من getTextInfo [MAC-01]", JS, ".getTextInfo?.()", 1),
     ("CSS50: شريطُ الأدوات داخل النافذة على ماك [MAC-01]", CSS,

@@ -435,6 +435,8 @@ def _search_label_padded():
 _TERM_LTR = ('.monaco-workbench[dir="rtl"] .xterm .xterm-scrollable-element',
              '.monaco-workbench[dir="rtl"] .xterm .xterm-decoration-container')
 _TERM_RTL = ('.monaco-workbench[dir="rtl"] .xterm-screen', _TERM_LTR[1] + " > .xterm-decoration")
+# القسم 63 [T589]: الهامشُ يردّ شريطَ التمرير إلى الحافّة بعد حشوةٍ بقدره، فلا تتحرّك الشاشةُ تحته. يحرس القدرين ‏_terminal_edges.
+_TERM_GAP = ('.monaco-workbench[dir="rtl"]:not(.mihrab-phone) .xterm .xterm-scrollable-element', {"margin-right": "-6px"})
 _TERM_BOX = re.compile(r"\.(?:xterm-scrollable-element|xterm-decoration-container|xterm-decoration|xterm-screen|xterm-scrollbar)(?![\w-])")
 _TERM_UPSTREAM = [("terminalInstance.ts", "this.xterm.scrollbarWidth"), ("media/terminal.css", ".xterm-scrollable-element {"),
                   ("media/xterm.css", ".xterm-decoration-container .xterm-decoration {"), ("xterm/decorationStyles.ts", "DecorationStyles.MarginLeft")]
@@ -448,7 +450,7 @@ def _terminal_box_errors(css, others=()):
             errs.append(f"«{sel}» = {got} لا [{{'direction': '{want}'}}]")
     for name, sheet in [(M.CSS_PATCH, css), *others]:
         for s, d, ctx in _rules(sheet):
-            if name == M.CSS_PATCH and s in _TERM_LTR + _TERM_RTL and not ctx:
+            if name == M.CSS_PATCH and not ctx and (s in _TERM_LTR + _TERM_RTL or (s, d) == _TERM_GAP):
                 continue
             moved = sorted(k for k in d if _SIDE.match(k)) if _TERM_BOX.search(re.split(r"[\s>+~]+", s)[-1]) else []
             if moved:
@@ -467,6 +469,7 @@ def _terminal_clear_of_scrollbar():
     for what, extra, want in (
             ("تعيد الحاويةَ يمينيّة", _RTL + ".xterm-scrollable-element { direction: rtl; }", other),
             ("تعيد العلاماتِ يمينيّة", _RTL + ".xterm-decoration-container { direction: rtl; }", other),
+            ("تزيح الحاويةَ بهامشٍ آخر", _TERM_GAP[0] + " { margin-right: 6px; }", other),
             ("تزيح الشاشةَ بهامش", _RTL + ".xterm > .xterm-screen { margin-right: 14px; }", other),
             ("تنقل الشريطَ يسارًا", _RTL + ".xterm .xterm-scrollable-element > .xterm-scrollbar.xterm-vertical { left: 0; }", other),
             ("داخل @media", f"@media print {{ {_TERM_LTR[0]} {{ direction: rtl; }} }}", other),
@@ -1095,6 +1098,27 @@ def _announcements_off_the_start_side():
     assert '.monaco-workbench[dir="rtl"] .monaco-aria-container { left: auto; right: -999em; }' in css, (
         "القسم 62 [T735]: حاويةُ قارئ الشاشة تعود يسارًا، فتنزاح الواجهةُ كلُّها حين يُظهر المتصفّحُ موضعَ الكتابة")
     assert any("[T735]" in why for _rel, _needle, why in M.UPSTREAM_CONTRACTS), "لا عقدَ [T735] في UPSTREAM_CONTRACTS"
+
+
+@check("حوافُّ الطرفيّة: شريطُ الأمر في الهامش، والأسطرُ المثبّتة تبلغ شريطَ التمرير، وفسحةٌ قبل السطر العربيّ [T589 · T590 · T732]",
+       subject=M.CSS_PATCH, reads=["patches/manifest.py"])
+def _terminal_edges():
+    """قِيس على xterm المشحون وورقتَي المنبع في متصفّح. والفسحةُ قاعدتان بالقدر نفسِه: الحشوةُ وحدَها تزيح شريطَ التمرير عن الحافّة."""
+    rules = _rules(_read(os.path.join(ROOT, M.CSS_PATCH)))
+    gap_sel, gap = _TERM_GAP
+    desk = gap_sel.removesuffix(" .xterm-scrollable-element")
+    for sel, want, broken in (
+        ('.monaco-workbench[dir="rtl"] .xterm .terminal-scroll-highlight', {"width": "auto !important"},
+         "[T732]: شريطُ الأمر المنتقَل إليه يلاصق الحرفَ الأوّل"),
+        ('.monaco-workbench[dir="rtl"].modern-ui .terminal-sticky-scroll', {"right": "10px"},
+         "[T590]: يُرى ما تحت الأسطر المثبّتة بينها وبين شريط التمرير"),
+        (desk, {"padding-right": "6px"}, "[T589]: السطرُ العربيُّ قد يلامس شريطَ التمرير"),
+        (gap_sel, gap, "[T589]: شريطُ التمرير بعيدٌ عن حافّة الطرفيّة"),
+    ):
+        got = [d for s, d, ctx in rules if s == sel and not ctx]
+        assert got == [want], f"القسم 63 {broken} («{sel}» = {got})"
+    for tag in ("[T589]", "[T590]", "[T732]"):
+        assert any(tag in why for _rel, _needle, why in M.UPSTREAM_CONTRACTS), f"لا عقدَ {tag} في UPSTREAM_CONTRACTS"
 
 
 # ‏[T839] شارةُ عدد المحدَّد: ثلاثُ قواعدَ بنصّها، ولا قاعدةَ أخرى في الورقة تمسّ موضعَ الشارة.

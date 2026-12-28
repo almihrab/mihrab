@@ -1492,6 +1492,21 @@ UPSTREAM_CONTRACTS += [
      "const descriptionMatches = matchesBaseContiguousSubString(word, searchableLines[lineIndex]);",
      "أوصافُ الإعدادات تُبحَث بالدالّة المرقَّعة [T325]"),
 ]
+# ── حوافُّ الطرفيّة في شاشةٍ يمينيّة [T589 · T590 · T732] (‏القسم 63 من ‏patches/mihrab-rtl.css): ما تقوم عليه القواعدُ الأربع.
+UPSTREAM_CONTRACTS += [
+    ("src/vs/workbench/contrib/terminal/browser/media/terminal.css",
+     ".terminal-scroll-highlight {\n\tleft: 0;\n\tright: 0;\n\tmargin-left: calc(-1 * var(--vscode-spacing-size200));",
+     "شريطُ الأمر المنتقَل إليه بحافّتين وهامشٍ أيسر سالب [T732]"),
+    ("src/vs/workbench/contrib/terminalContrib/stickyScroll/browser/media/stickyScroll.css",
+     "\tright: 14px; /* Don't overlap terminal scroll bar */",
+     "شريطُ الأسطر المثبّتة ينتهي قبل الحافّة بـ14 في كلّ واجهة [T590]"),
+    ("src/vs/workbench/contrib/terminal/browser/xterm/xtermTerminal.ts",
+     "\tModernUI = 10\n",
+     "وعرضُ شريط تمرير الطرفيّة في الواجهة الحديثة 10 [T590]"),
+    ("src/vs/workbench/contrib/terminal/browser/terminalInstance.ts",
+     "const horizontalPadding = parseInt(computedStyle.paddingLeft) + parseInt(computedStyle.paddingRight) + this.xterm.scrollbarWidth",
+     "حشوةُ xterm اليمنى تُطرح من عرض السطر مع الشريط [T589]"),
+]
 # ‏يقرؤه L0 (‏_type_acquisition_default) من اللقطة: تعريفُ المفتاحين ونطاقُهما؛ ليس ملفَّ عقد.
 REFERENCE_FILES.append("extensions/typescript-language-features/package.json")
 # ‏رأسُ الهاتف [T623]: شريطُ العنوان يخفيه المنبعُ حين لا يبقى فيه شيء، وأوامرُ الرأس بأسمائها في المنبع.
