@@ -136,10 +136,6 @@
 
 		.monaco-workbench.floating-panels.modern-ui-frosted-glass.mihrab-mihrab-themes-themes-mihrab-light-color-theme-json {
 			--mihrab-glass-saturate: 125%;
-			/* اختصاراتُ القوائم (Ctrl+…) بلون النصّ بشفافيّةٍ أعلى من المنبع (‏0.7): فوق ذروة التوهّج الفيروزيّ بأدنى شفافيّةٍ
-			   للقائمة كانت ‎3.3:1‎ (مراجعةُ التجربة). ‏0.85 أدنى ما يجتاز ‎4.5:1‎ ويُبقي الاختصارَ أخفَّ من التسمية؛ تقرؤه ورقةُ
-			   القائمة المولَّدة بعد ‏build/patch_menu_tokens.py، ويعبر حدَّ الظلّ بالوراثة. والداكنةُ تجتاز بـ0.7. */
-			--mihrab-menu-keybinding-opacity: 0.85;
 			/* [AC-03] إطارُ البطاقة في الفاتحة أقوى (انظر تعريفَه العامّ). */
 			--mihrab-glass-ring: color-mix(in srgb, var(--vscode-activityBar-inactiveForeground) 30%, transparent);
 		}
@@ -549,6 +545,10 @@
 		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact) .part.titlebar.mihrab-titlebar-card > .titlebar-container > .titlebar-center > .window-title > .command-center .action-item.command-center-center {
 			border-radius: 999px;
 		}
+		/* وتسميتُه على ‎11px‎ من طرفيها، نصفِ ارتفاع الكبسولة [T228]: على ‎8px‎ المنبع يقع أوّلُ حرفٍ في قوس الطرف. */
+		.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact) .part.titlebar.mihrab-titlebar-card > .titlebar-container > .titlebar-center > .window-title > .command-center .action-item.command-center-center .action-item.command-center-quick-pick.compact-mode {
+			padding: 0 11px;
+		}
 
 		/* ── ٨) شريطُ الحالة حبّةٌ — قاعدتُه **خارج بوّابة الزجاج** في آخر الورقة (٨ب): ارتفاعُه من الشيفرة يقوم بلا زجاجٍ
 		   أيضًا، فلو بقي شكلُه هنا لصار بلا زجاجٍ كتلةً ‎38px‎ بنودُها في أعلاها (مراجعةُ الشيفرة). ── */
@@ -683,4 +683,12 @@
    مراجعةُ التجربة). ── */
 .monaco-workbench.floating-panels:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json):not(.modern-ui-compact) .part.statusbar.mihrab-statusbar-card > .items-container > .statusbar-item.has-beak > .status-bar-item-beak-container {
 	display: none;
+}
+
+/* ── ٨هـ) اختصاراتُ القوائم (Ctrl+…) في الفاتحة بشفافيّة ‎0.85‎ لا ‎0.7‎ المنبع، **بزجاجٍ وبلا زجاج** [T243]: بـ‎0.7‎ يهبط
+   التباينُ إلى ‎3.3:1‎ فوق ذروة التوهّج الفيروزيّ بأدنى شفافيّةٍ للقائمة (محسوبٌ من ألوان السمة)، و‎0.85‎ أدنى ما يجتاز ‎4.5:1‎ ويُبقي
+   الاختصارَ أخفَّ من التسمية. وكانت القيمةُ للزجاج وحده، وبلا زجاجٍ (الشفافيّةُ مخفَّضةٌ في ماك مثلًا) ‎0.7‎: ‎4.7:1‎، بهامش ‎0.2‎ لا غير. تقرؤه ورقةُ القائمة المولَّدة بعد ‏build/patch_menu_tokens.py، ويعبر
+   حدَّ الظلّ بالوراثة. والداكنةُ تجتاز بـ0.7. ── */
+.monaco-workbench.mihrab-mihrab-themes-themes-mihrab-light-color-theme-json {
+	--mihrab-menu-keybinding-opacity: 0.85;
 }

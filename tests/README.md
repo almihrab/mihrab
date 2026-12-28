@@ -425,6 +425,7 @@ node tests/runtime/scm_input.live.mjs [--keep] [--port N] [--exe D:/…/Mihrab.e
 | `editor_layers` | ‏9348 | ✅ | ‏`--exe` |
 | `icon_picker` | ‏9349 | ✅ | ‏`--exe` |
 | `hover_rtl` | ‏9350 | ✅ | ‏`--exe` |
+| `window_chrome` | ‏9355 | ✅ | ‏`--exe`: ويندوز وماك ولينكس |
 | `phone_web` | ‏9352 | ✅ | ‏`--server`: خادمُ محراب المتصفّح، لا سطحُ المكتب |
 | `update` | ‏N=9353 للتنقيح، وN+1=9354 للتغذية المحلّيّة | ✅ | ‏`--setup` (مثبِّتٌ يُثبَّت ثمّ يُزال) |
 

@@ -392,7 +392,15 @@ def _glass_css_lint():
     rules = _css_rules_any_depth(body)
     assert len(rules) >= 5, f"{len(rules)} قاعدةً فقط حُلِّلت من {M.GLASS_CSS} — المِسطرةُ لا ترى الورقة"
     classes = _glass_theme_classes()
+    # ‏[T243] خارج البوّابة متغيّرٌ واحد: شفافيّةُ الاختصار في الفاتحة، فالقائمةُ تُقرأ بلا زجاجٍ أيضًا. بنصّها وحدها.
+    # التطبيعُ هنا لا في _css_decls وحدَه: عطبُها يبقى يقع على فحصها أدناه.
+    flat_rule = lambda sel, d: (" ".join(sel.split()), [(k, " ".join(v.split())) for k, v in _css_decls(d)])
+    bare = [flat_rule(sel, d) for sel, d in rules if "--mihrab-menu-keybinding-opacity" in d]
+    light = (f".monaco-workbench.{classes['mihrab-light-color-theme.json']}", [("--mihrab-menu-keybinding-opacity", "0.85")])
+    assert bare == [light], f"شفافيّةُ الاختصار ليست قاعدةً واحدةً للسمة الفاتحة خارج بوّابة الزجاج: {bare} [T243]"
     for sel, _decls in rules:
+        if flat_rule(sel, _decls) == light:
+            continue
         for part in _split_selector_list(sel):
             positive = _strip_not(part)
             if _is_shape_rule(part):
@@ -1275,6 +1283,8 @@ def _titlebar_statusbar_pills():
     cc = [d for tail, d in rules
           if tail == TB + " > .titlebar-center > .window-title > .command-center .action-item.command-center-center"]
     assert len(cc) == 1 and cc[0].get("border-radius") == "999px", "مركزُ الأوامر ليس كبسولةً داخل الكبسولة"
+    pick = [d for tail, d in rules if tail.endswith(" .action-item.command-center-quick-pick.compact-mode")]
+    assert pick == [{"padding": "0 11px"}], f"تسميةُ مركز الأوامر ليست على ‎11px‎ من طرفي الكبسولة: {pick} [T228]"
     # خارج بوّابة الزجاج (ارتفاعُه من الشيفرة يقوم بلا زجاج — مراجعةُ الشيفرة)، وتحت «لا ألوانَ مفروضة» وحدها.
     # قائمةٌ لا قاموس، وقاعدةٌ واحدةٌ بالضبط لكلّ ذيل: نسخةٌ بالمحدِّد نفسِه **قبل** الأصليّة (لونُ حدٍّ، زوايا ‎0‎) كانت تُطوى
     # فيبقى الأخيرُ وحده (مراجعةُ الاختبارات).

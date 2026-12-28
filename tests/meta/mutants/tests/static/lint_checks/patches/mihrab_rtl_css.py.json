@@ -1200,6 +1200,26 @@
     "why": "[TST-04 · _css] ‏_strip_css_comments يُبقي نصَّ التعليق، فيُقرأ محدِّداتٍ وتحمرّ فحوصُ الأوراق على نثر."
   },
   {
+    "id": "rtl14-guard-capsule-any-padding",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "old": "or (name, s, d) == _SL_CAPSULE:",
+    "new": "or (name, s) == _SL_CAPSULE[:2]:",
+    "expect": "بمحدِّد الكبسولة وحشوةٍ أخرى",
+    "why": "[RTL-14] استثناءُ كبسولة الزجاج يقبل أيَّ حشوةٍ بمحدِّدها، فيعود أوّلُ حرفٍ إلى القوس."
+  },
+  {
+    "id": "rtl14-guard-capsule-any-selector",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "old": "or (name, s, d) == _SL_CAPSULE:",
+    "new": "or (name, d) == (_SL_CAPSULE[0], _SL_CAPSULE[2]):",
+    "expect": "بحشوة الكبسولة ومحدِّدٍ أوسع",
+    "why": "[RTL-14] استثناءُ كبسولة الزجاج يقبل القاعدةَ بأيّ محدِّد، فتبلغ التسميةَ حيث لا كبسولة."
+  },
+  {
     "id": "rtl14-guard-compact-anywhere",
     "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
     "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",

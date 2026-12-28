@@ -1114,8 +1114,8 @@
     "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
     "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
     "file": "patches/mihrab-glass.css",
-    "old": "\t\t\t--mihrab-menu-keybinding-opacity: 0.85;\n",
-    "new": "\t\t\t--mihrab-menu-keybinding-opacity: var(--mihrab-kb, 0.85);\n",
+    "old": "\t--mihrab-menu-keybinding-opacity: 0.85;\n",
+    "new": "\t--mihrab-menu-keybinding-opacity: var(--mihrab-kb, 0.85);\n",
     "expect": "لا يدري الحارسُ",
     "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] شفافيّةُ الاختصار بقيمةٍ لا يحلّلها الحارس: كان يرجع إلى الافتراض صامتًا ويقيس غيرَ ما يُرسَم (مراجعتا الشيفرة والاختبارات)."
   },
@@ -1124,8 +1124,8 @@
     "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
     "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
     "file": "patches/mihrab-glass.css",
-    "old": "\t\t\t--mihrab-menu-keybinding-opacity: 0.85;\n",
-    "new": "\t\t\t--mihrab-menu-keybinding-opacity: 0.7;\n",
+    "old": "\t--mihrab-menu-keybinding-opacity: 0.85;\n",
+    "new": "\t--mihrab-menu-keybinding-opacity: 0.7;\n",
     "expect": "دون ‎4.5:1‎",
     "why": "[القسم 3 — بطاقةُ شريط الأنشطة والقوائم] الاختصارُ في الفاتحة بشفافيّة المنبع (‏0.7): ‎3.3:1‎ فوق ذروة التوهّج بأدنى شفافيّة (مراجعةُ التجربة)."
   },
@@ -1408,6 +1408,26 @@
     "new": "\t}\n}",
     "expect": "حبّةُ شريط الحالة",
     "why": "[القسم 4 — شريطُ العنوان وشريطُ الحالة] ظلُّ المنبع ‏0 1px 0 بلون الحالة يتبع الحافّةَ المقوَّسة: قوسٌ رفيعٌ خارج الحبّة عند زاويتي النافذة (مراجعةُ التجربة)."
+  },
+  {
+    "id": "t228-label-on-the-curve",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "patches/mihrab-glass.css",
+    "old": "\t\t\tpadding: 0 11px;\n",
+    "new": "\t\t\tpadding: 0 8px;\n",
+    "expect": "من طرفي الكبسولة",
+    "why": "[T228] أوّلُ حرفٍ في قوس الكبسولة."
+  },
+  {
+    "id": "t243-opacity-behind-glass",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_glass_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_glass_css",
+    "file": "patches/mihrab-glass.css",
+    "old": ".monaco-workbench.mihrab-mihrab-themes-themes-mihrab-light-color-theme-json {\n\t--mihrab-menu",
+    "new": ".monaco-workbench.modern-ui-frosted-glass.mihrab-mihrab-themes-themes-mihrab-light-color-theme-json {\n\t--mihrab-menu",
+    "expect": "خارج بوّابة الزجاج",
+    "why": "[T243] بلا زجاجٍ يعود الاختصارُ إلى شفافيّة المنبع."
   },
   {
     "id": "t612-titlebar-part-forgotten",

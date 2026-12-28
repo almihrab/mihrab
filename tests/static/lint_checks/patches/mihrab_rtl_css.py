@@ -379,6 +379,10 @@ _SL_SEL = ('.monaco-workbench[dir="rtl"] .part.titlebar > .titlebar-container > 
 _SL_WANT = {"padding-left": "0", "padding-right": "8px"}
 _SL_UPSTREAM = [("media/titlebarpart.css", ".command-center-quick-pick.compact-mode {\n\tmargin: auto auto auto 0;\n\tpadding-left: 8px;"),
                 ("commandCenterControl.ts", "container.classList.toggle('compact-mode', isCompactMode);")]
+# كبسولةُ الزجاج [T228]: التسميةُ على ‎11px‎ من الطرفين معًا، فلا جهةَ فيها. بمحدِّدها وقيمتها وورقتها وحدها.
+_SL_CAPSULE = (M.GLASS_CSS, '.monaco-workbench.floating-panels.modern-ui-frosted-glass:is(.mihrab-mihrab-themes-themes-mihrab-dark-color-theme-json, .mihrab-mihrab-themes-themes-mihrab-light-color-theme-json)'
+               ':not(.modern-ui-compact) .part.titlebar.mihrab-titlebar-card'
+               + _SL_SEL[_SL_SEL.index(" > .titlebar-container"):], {"padding": "0 11px"})
 _SL_PAD = re.compile(r"padding(?:$|-right|-left|-inline)|all$")
 
 
@@ -400,7 +404,7 @@ def _search_label_errors(css, others=()):
     # خصوصيّةً أو تزيد (والزجاجُ يزيد بوّابتَه وصنفَ السمة) تغلبه صامتةً.
     for name, sheet in ((M.CSS_PATCH, css),) + tuple(others):
         for s, d, ctx in _rules(sheet):
-            if name == M.CSS_PATCH and s == _SL_SEL and not ctx:
+            if (name == M.CSS_PATCH and s == _SL_SEL and not ctx) or (name, s, d) == _SL_CAPSULE:
                 continue
             moved = sorted(k for k in d if _SL_PAD.match(k)) if _touches_label(s) else []
             if moved:
@@ -424,8 +428,11 @@ def _search_label_padded():
                         ("تمحوها بـall", _RTL + ".command-center-quick-pick { all: unset; }"),
                         ("تبلغها بصنف الوضع وحده", '.monaco-workbench[dir="rtl"] .command-center .compact-mode { padding-right: 0; }')):
         assert _search_label_errors(css + "\n" + extra + "\n", others), f"الفحصُ لا يرى قاعدةً {what} [RTL-14]"
-    glass = ((M.GLASS_CSS, others[0][1] + "\n.monaco-workbench .command-center-quick-pick.compact-mode { padding: 0 4px; }\n"),) + others[1:]
-    assert _search_label_errors(css, glass), "الفحصُ لا يرى قاعدةً في ورقة الزجاج تمسّ حشوتَها [RTL-14]"
+    for what, extra in (("تمسّ حشوتَها", ".monaco-workbench .command-center-quick-pick.compact-mode { padding: 0 4px; }"),
+                        ("بمحدِّد الكبسولة وحشوةٍ أخرى", _SL_CAPSULE[1] + " { padding: 0 4px; }"),
+                        ("بحشوة الكبسولة ومحدِّدٍ أوسع", ".monaco-workbench .command-center-quick-pick.compact-mode { padding: 0 11px; }")):
+        glass = ((M.GLASS_CSS, others[0][1] + "\n" + extra + "\n"),) + others[1:]
+        assert _search_label_errors(css, glass), f"الفحصُ لا يرى قاعدةً في ورقة الزجاج {what} [RTL-14]"
     for what, extra in (("على ما بداخلها", _RTL + ".command-center-quick-pick .search-label { padding-left: 2px; }"),
                         ("تستثنيها بـ:not", _RTL + ".command-center :not(.command-center-quick-pick) { padding: 0; }"),
                         ("على صنف الوضع خارج مركز الأوامر", _RTL + ".other .compact-mode { padding: 0; }")):
