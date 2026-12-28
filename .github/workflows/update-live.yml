@@ -6,10 +6,9 @@
 #
 # ‏arm64 على ‎windows-11-arm‎: لا جهازَ arm64 عندنا، وعدّاءُ GitHub هذا مجّانيٌّ للمستودعات العامّة.
 #
-# ‏**الاتّجاهُ الافتراضيُّ نزول:** ‏to هو الإصدارُ المنشورُ قبل from، والتغذيةُ تعلن رقمًا أعلى منهما (المجسّ).
-# لأنّ أوّلَ إصدارٍ فيه المحدِّث هو أحدثُها اليوم (‏1.143.18359): إصدارٌ أقدمُ لا محدِّثَ فيه يُختبر. فالمثبِّتُ الذي
-# يُجري التبديلَ هنا هو الأقدم، لا الأحدثُ كما عند المستخدمين. وحين يُنشر إصداران فيهما المحدِّث يُشغَّل يدويًّا
-# بـfrom الأقدم وto الأحدث، وهو مسارُ المستخدم الحقيقيّ.
+# ‏**الاتّجاهُ الافتراضيّ صعود، وهو مسارُ المستخدم:** ‏to أحدثُ إصدارٍ منشور (‏site/data/releases.json)، وfrom الإصدارُ
+# المنشورُ قبله. والمحدِّثُ في from هو الذي يُجري التبديل، فلا يصلح from أقدمَ من 1.143.18359 (أوّلِ إصدارٍ فيه المحدِّث).
+# والتغذيةُ تعلن رقمًا أعلى منهما (المجسّ)، فيعمل الاتّجاهُ المعاكس كذلك إن طُلب بـfrom وto صراحةً.
 #
 # متى يجري: يدويًّا، أو على طلبٍ يغيّر المجسَّ أو هذا السير. لا على كلّ طلب: التنزيلُ والتثبيتُ والانتظارُ دقائق.
 name: المحدِّث — اختبارٌ حيّ
@@ -18,17 +17,20 @@ on:
   workflow_dispatch:
     inputs:
       from:
-        description: 'الإصدارُ المثبَّت أوّلًا (مثل 1.143.18359)؛ فارغًا = رقمُ site/data/releases.json'
+        description: 'الإصدارُ المثبَّت أوّلًا (مثل 1.143.18359)؛ فارغًا = الإصدارُ المنشورُ قبل to'
         required: false
         type: string
       to:
-        description: 'الإصدارُ الذي يُحدَّث إليه (منشورٌ، ومثبِّتُه حقيقيّ)؛ فارغًا = الإصدارُ المنشورُ قبل from'
+        description: 'الإصدارُ الذي يُحدَّث إليه (منشورٌ، ومثبِّتُه حقيقيّ)؛ فارغًا = رقمُ site/data/releases.json'
         required: false
         type: string
   pull_request:
     paths:
       - '.github/workflows/update-live.yml'
       - 'tests/runtime/update.live.mjs'
+      # يستوردهما المجسّ: تغييرٌ فيهما يغيّر ما يقيسه.
+      - 'tests/runtime/harness.mjs'
+      - 'tests/runtime/ports.mjs'
 
 permissions:
   contents: read
@@ -71,17 +73,23 @@ jobs:
           FROM: ${{ inputs.from }}
           TO: ${{ inputs.to }}
         run: |
-          from="${FROM:-$(node -p 'require("./site/data/releases.json").version')}"
-          from="${from#v}"
-          # الإصدارُ المنشورُ قبل from: قائمةُ الإصدارات غيرِ التجريبيّة مرتّبةً بالنشر، بلا المسودّات.
-          if [[ -z "$TO" ]]; then
-            to="$(gh release list -R "$REPO" --exclude-drafts --exclude-pre-releases --limit 50 \
+          to="${TO:-$(node -p 'require("./site/data/releases.json").version')}"
+          to="${to#v}"
+          # الإصدارُ المنشورُ قبل to: قائمةُ الإصدارات غيرِ التجريبيّة مرتّبةً بالنشر، بلا المسودّات.
+          if [[ -z "$FROM" ]]; then
+            from="$(gh release list -R "$REPO" --exclude-drafts --exclude-pre-releases --limit 50 \
                     --json tagName,publishedAt --jq 'sort_by(.publishedAt) | reverse | .[].tagName' \
-                  | sed 's/^v//' | awk -v f="$from" 'seen && !done { print; done = 1 } $0 == f { seen = 1 }')"
+                  | sed 's/^v//' | { grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' || true; } \
+                  | awk -v t="$to" 'seen && !done { print; done = 1 } $0 == t { seen = 1 }')"
+            [[ -n "$from" ]] || { echo "::error::to=$to ليس في الإصدارات المنشورة، أو لا إصدارَ منشورًا قبله"; exit 1; }
           else
-            to="${TO#v}"
+            from="${FROM#v}"
           fi
           [[ -n "$from" && -n "$to" ]] || { echo "::error::لا إصدارَين: from=$from to=$to"; exit 1; }
+          # المحدِّثُ في from هو الذي يُجري التبديل، وأوّلُ إصدارٍ فيه المحدِّث 1.143.18359: ما قبله يفشل متأخّرًا في المجسّ بعد انتظارٍ طويل.
+          first=1.143.18359
+          [[ "$(printf '%s\n' "$first" "$from" | sort -V | head -n1)" == "$first" ]] \
+            || { echo "::error::from=$from أقدمُ من $first، أوّلِ إصدارٍ فيه المحدِّث"; exit 1; }
           [[ "$from" != "$to" ]] || { echo "::error::from وto إصدارٌ واحد: $from"; exit 1; }
           setup() { echo "Mihrab-$1-win-$ARCH-setup.exe"; }
           digest() {
