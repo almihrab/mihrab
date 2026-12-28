@@ -1264,6 +1264,17 @@ UPSTREAM_CONTRACTS += [
      "\t\t\t\t\t\t\tcontainer.classList.toggle('compact-mode', isCompactMode);",
      "مركزُ الأوامر مختصرٌ افتراضًا [RTL-14]"),
 ]
+# ── أزرارُ النظام على لينكس في شريط العنوان [T192] (القسم 65): لو قلب المنبعُ العرضين في الواجهة اليمينيّة بنفسه عاد الحجزُ إلى الجهة الأخرى.
+UPSTREAM_CONTRACTS += [
+    ("src/vs/workbench/browser/parts/titlebar/media/titlebarpart.css",
+     ".monaco-workbench.linux:not(.web) .part.titlebar .titlebar-right .window-controls-container.wco-enabled {\n"
+     "\twidth: calc(100vw - env(titlebar-area-width, 100vw) - env(titlebar-area-x, 0px));",
+     "أزرارُ النظام على لينكس: ما على يمين المتاح محجوزٌ في ‎.titlebar-right‎ [T192]"),
+    ("src/vs/workbench/browser/parts/titlebar/media/titlebarpart.css",
+     ".monaco-workbench.linux:not(.web) .part.titlebar .titlebar-left .window-controls-container.wco-enabled {\n"
+     "\twidth: env(titlebar-area-x, 0px);",
+     "أزرارُ النظام على لينكس: ما على يسار المتاح محجوزٌ في ‎.titlebar-left‎ [T192]"),
+]
 # ── الحوارُ على الشاشة الضيّقة [T602] (القسم 60): القاعدةُ تُبطل الحدَّ الأدنى في المنبع حتّى ‎500‎ نقطة؛ فلو كبّره المنبعُ
 # فوق هذا الحدّ عاد الحوارُ أعرضَ من الشاشة، ولو أزاله بقيت القاعدةُ بلا معنى. والعقدُ الثالث لصفّ الأزرار: ‏`overflow: hidden`
 # فيه يقصّها إن انكمش تحت رسالةٍ طويلة.

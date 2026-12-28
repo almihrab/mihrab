@@ -180,6 +180,16 @@
     "why": "[RTL-9] عقدُ المنبع على موضع الإغلاق يسقط ويبقى الحارسُ أخضر."
   },
   {
+    "id": "t192-linux-contract-gone",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/manifest.py",
+    "old": "محجوزٌ في ‎.titlebar-right‎ [T192]",
+    "new": "محجوزٌ في ‎.titlebar-right‎",
+    "expect": "لا عقدَ [T192]",
+    "why": "[T192] المنبعُ يصلح الجهةَ بنفسه فتعكسها قاعدتُنا، بلا إنذار."
+  },
+  {
     "id": "t230-contract-gone",
     "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
     "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
@@ -688,6 +698,56 @@
     "new": "\tpadding-left: var(--vscode-spacing-size80);\n\tpadding-right: var(--vscode-spacing-size200);\n}",
     "expect": "dialog-message-container",
     "why": "[RTL-9] الرسالةُ تحت الإغلاق."
+  },
+  {
+    "id": "t192-linux-left-reserved-twice",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": "html[dir=\"rtl\"] .monaco-workbench.linux:not(.web) .part.titlebar > .titlebar-container > .titlebar-left > .window-controls-container.wco-enabled {\n\twidth: calc(100vw - env(titlebar-area-width, 100vw) - env(titlebar-area-x, 0px));",
+    "new": "html[dir=\"rtl\"] .monaco-workbench.linux:not(.web) .part.titlebar > .titlebar-container > .titlebar-left > .window-controls-container.wco-enabled {\n\twidth: env(titlebar-area-x, 0px);",
+    "expect": "الحجزُ مكرَّرٌ يمينًا",
+    "why": "[T192] عرضُ أزرار النظام محجوزٌ يسارًا ويمينًا: فراغٌ قبل القوائم."
+  },
+  {
+    "id": "t192-linux-left-zoom-uncorrected",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": "html[dir=\"rtl\"] .monaco-workbench.linux:not(.web) .part.titlebar > .titlebar-container.counter-zoom > .titlebar-left > .window-controls-container.wco-enabled {\n\twidth: calc((100vw - env(titlebar-area-width, 100vw) - env(titlebar-area-x, 0px)) * var(--zoom-factor, 1));",
+    "new": "html[dir=\"rtl\"] .monaco-workbench.linux:not(.web) .part.titlebar > .titlebar-container.counter-zoom > .titlebar-left > .window-controls-container.wco-enabled {\n\twidth: calc(100vw - env(titlebar-area-width, 100vw) - env(titlebar-area-x, 0px));",
+    "expect": "الحجزُ الأيمنُ يكبر",
+    "why": "[T192] أزرارُ سطح المكتب يمينًا والواجهةُ مصغَّرة: فراغٌ زائدٌ قبل القوائم."
+  },
+  {
+    "id": "t192-linux-pill-upstream",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": "\t--mihrab-titlebar-controls: calc(env(titlebar-area-x, 0px) * var(--mihrab-titlebar-unit, 1));",
+    "new": "\t--mihrab-titlebar-controls: calc(100vw - env(titlebar-area-width, 100vw) - env(titlebar-area-x, 0px));",
+    "expect": "حبّةُ الشريط تحت أزرار النظام",
+    "why": "[T192] الحبّةُ الزجاجيّة تمتدّ تحت أزرار النظام على لينكس."
+  },
+  {
+    "id": "t192-linux-upstream-side",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": "html[dir=\"rtl\"] .monaco-workbench.linux:not(.web) .part.titlebar > .titlebar-container > .titlebar-right > .window-controls-container.wco-enabled {\n\twidth: env(titlebar-area-x, 0px);\n}",
+    "new": "html[dir=\"rtl\"] .monaco-workbench.linux:not(.web) .part.titlebar > .titlebar-container > .titlebar-right > .window-controls-container.wco-enabled {\n\twidth: calc(100vw - env(titlebar-area-width, 100vw) - env(titlebar-area-x, 0px));\n}",
+    "expect": "أزرارُ النظام يسارًا فوق شريط الأدوات",
+    "why": "[T192] على لينكس بأزرار النظام: أربعةُ أزرارٍ من شريط الأدوات تحتها."
+  },
+  {
+    "id": "t192-linux-zoom-uncorrected",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": "\twidth: calc(env(titlebar-area-x, 0px) * var(--zoom-factor, 1));",
+    "new": "\twidth: env(titlebar-area-x, 0px);",
+    "expect": "الحجزُ يكبر كلّما صُغِّرت الواجهة",
+    "why": "[T192] الواجهةُ مصغَّرة: فراغٌ زائدٌ بجانب أزرار النظام."
   },
   {
     "id": "t230-pill-label-left",

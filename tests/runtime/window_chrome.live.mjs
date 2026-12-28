@@ -11,7 +11,7 @@
 //   ‏٤. زجاجُ النافذة [T193]: على ويندوز 11 وماك متغيّرُ النافذة في الصفحة، والقشرةُ شفّافةٌ بقدره. وإن خُفِّضت الشفافيّةُ في النظام
 //      فلا زجاج، ويُقال ذلك فجوةً معلَنة.
 //   ‏٥. ويندوز ولينكس، جولةٌ ثانيةٌ بـ‏`window.controlsStyle: native` بلا زجاج [T192]: لا زرَّ من الصفحة تحت أزرار النظام، والنافذةُ
-//      كبيرةً ومصغَّرةَ الواجهة.
+//      بتكبير الواجهة الافتراضيّ ومصغَّرةً ومكبَّرة.
 //
 // ملفُّ تعريفٍ ومجلّدٌ مؤقّتان لكلّ جولة. ولا يُغلق إلّا ما أطلقه.
 //
@@ -24,7 +24,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync, statSync } from "node:fs";
 import { release, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { CDP, sleep, key, listTargets, flagOrExit, portArgOrExit, assertPortFree } from "./harness.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -43,11 +43,11 @@ const ok = (cond, name, detail) => { cond ? passed++ : failed++; console.log(`  
 const gap = (name, why) => { gaps++; console.log(`  ⏭️  ${name} — غير مقيس (فجوة معلَنة): ${why}`); };
 
 /** يتّصل بصفحة هدفٍ بعينه: النافذةُ الثانويّةُ صفحةٌ أخرى لا يراها ‏CDP.attach. */
-async function attachTo(url) {
+async function attachTo(url, page = true) {
   const c = new CDP(url);
   await new Promise((res, rej) => { c.ws.onopen = res; c.ws.onerror = () => rej(new Error("WS فشل")); });
   c.ws.onmessage = e => { const m = JSON.parse(e.data); if (m.id && c._pend[m.id]) { c._pend[m.id](m); delete c._pend[m.id]; } };
-  await c.cmd("Runtime.enable");
+  if (page) await c.cmd("Runtime.enable");
   return c;
 }
 
@@ -62,9 +62,10 @@ async function round(name, settings, body) {
   delete env.ELECTRON_RUN_AS_NODE;
   for (const k of Object.keys(env)) if (k.startsWith("VSCODE_")) delete env[k];
   await assertPortFree(PORT);
+  // المجلّدُ بخيارٍ لا وسيطًا آخرَ: خيارٌ لا يعرفه المنبعُ (‏--use-mock-keychain) يبتلع ما بعده قيمةً له، ففُتحت النافذةُ على ماك بلا مجلّد.
   const proc = spawn(EXE, [`--user-data-dir=${ud}`, `--extensions-dir=${join(root, "ext")}`, `--remote-debugging-port=${PORT}`, "--skip-release-notes",
     "--disable-updates", "--disable-workspace-trust", ...(MAC ? ["--use-mock-keychain"] : []),
-    ...(process.platform === "linux" ? ["--no-sandbox", "--disable-gpu"] : []), ws, join(ws, "a.txt")], { env, stdio: "ignore", detached: !WIN });
+    ...(process.platform === "linux" ? ["--no-sandbox", ...(existsSync("/dev/dri") ? [] : ["--disable-gpu"])] : []), "--folder-uri", pathToFileURL(ws).href], { env, stdio: "ignore", detached: !WIN });
   try {
     let cdp;
     for (const t0 = Date.now(); !cdp;) {
@@ -131,6 +132,13 @@ async function gear(cdp) {
   return false;
 }
 
+/** ما يقرؤه المنبعُ نفسُه قبل أن يشغّل الزجاج (‏gpuCompositingState.ts)، من هدف المتصفّح: الصفحةُ لا تعرفه. */
+async function gpuCompositing() {
+  const { webSocketDebuggerUrl } = await (await fetch(`http://127.0.0.1:${PORT}/json/version`)).json();
+  const c = await attachTo(webSocketDebuggerUrl, false);
+  try { return (await c.cmd("SystemInfo.getInfo", {}, 20000)).gpu.featureStatus?.gpu_compositing; } finally { c.close(); }
+}
+
 async function glass(cdp) {
   const g = await cdp.evaluate(`(() => {
     const wb = document.querySelector('.monaco-workbench'), s = getComputedStyle(wb);
@@ -139,7 +147,11 @@ async function glass(cdp) {
   })()`);
   // الفجوةُ لما في البيئة وحدها، وتُعرف من غير المقيس. وغيابُ الزجاج في ما عداها عطب.
   if (g.reduced || g.forced) return gap("زجاجُ النافذة", g.reduced ? "الشفافيّةُ مخفَّضةٌ في النظام" : "تباينٌ عالٍ");
-  if (!ok(g.on, "زجاجُ محراب مفعَّلٌ افتراضًا", g.on ? "صنفُه على الواجهة" : "صنفُه غائب")) return;
+  // المنبعُ يطفئ الزجاجَ حين لا يركّب المعالجُ الرسوميُّ الصفحة (‏frostedGlass.contribution.ts)، كأكثر أجهزة CI.
+  const gpu = await gpuCompositing();
+  if (!gpu) return ok(false, "زجاجُ النافذة", "لا gpu_compositing في SystemInfo.getInfo: لا يُعرف أغيابُ الزجاج من البيئة أم من محراب");
+  if (!g.on && gpu !== "enabled") return gap("زجاجُ النافذة", `المعالجُ الرسوميُّ لا يركّب الصفحة (gpu_compositing: ${gpu})`);
+  if (!ok(g.on, "زجاجُ محراب مفعَّلٌ افتراضًا", g.on ? "صنفُه على الواجهة" : `صنفُه غائب، وgpu_compositing: ${gpu}`)) return;
   if (!MAC && !(WIN && Number(release().split(".")[2]) >= 22621)) return gap("زجاجُ النافذة", "لا زجاجَ للنافذة على هذا النظام");
   if (!ok(!!g.kind, "النافذةُ تُعلم الصفحةَ بزجاجها [T193]", g.kind || "المتغيّرُ غائب")) return;
   const alpha = Number(/[/,]\s*([\d.]+)\)$/.exec(g.bg)?.[1] ?? 1), want = parseFloat(g.shell) / 100;
@@ -147,27 +159,40 @@ async function glass(cdp) {
 }
 
 async function nativeControls(cdp, shot) {
+  // مستطيلُ ما في الحاوية المضادّة للتكبير بوحداتها، والمتاحُ بوحدات الصفحة. والحاويةُ بعرض الشريط، فالنسبةُ بين عرضيهما هي المعامل؛
+  // و‏currentCSSZoom لا يصلح: أعطى والواجهةُ مصغَّرةٌ قيمةً غيرَ معامل الحاوية.
   const read = () => cdp.evaluate(`(() => {
     const o = navigator.windowControlsOverlay, a = o?.visible ? o.getTitlebarAreaRect() : null;
     if (!a) return null;
-    const under = [...document.querySelectorAll('.part.titlebar :is(.action-item, .window-icon, .menubar-menu-button)')].filter(e => !e.querySelector('.action-item'))
-      .map(e => ({ l: (e.getAttribute('aria-label') || e.textContent || e.className).trim().slice(0, 30), b: ${RECT}(e) })).filter(x => x.b.w > 0 && (x.b.l < a.left - 1 || x.b.r > a.right + 1));
-    return { iw: innerWidth, area: [a.left, a.right].map(Math.round), under: under.map(x => x.l) };
+    const bar = document.querySelector('.part.titlebar'), k = ${RECT}(bar).w / ${RECT}(bar.querySelector(':scope > .titlebar-container')).w;
+    const all = [...bar.querySelectorAll(':is(.action-item, .window-icon, .menubar-menu-button)')].filter(e => !e.querySelector('.action-item'))
+      .map(e => ({ l: (e.getAttribute('aria-label') || e.querySelector('[aria-label]')?.getAttribute('aria-label') || e.textContent || e.className).trim().slice(0, 30), b: ${RECT}(e) }))
+      .filter(x => x.b.w > 0).map(x => ({ l: x.l, from: x.b.l * k, to: x.b.r * k }));
+    const under = all.filter(x => x.from < a.left - 1 || x.to > a.right + 1);
+    return { iw: innerWidth, n: all.length, area: [a.left, a.right].map(Math.round), ink: [Math.min(...all.map(x => x.from)), Math.max(...all.map(x => x.to))].map(Math.round), under: under.map(x => x.l) };
   })()`);
-  let g = await read();
+  const said = g => !g.n ? "لا زرَّ في الشريط: تغيّر المنبع" : `المتاحُ ${g.area.join("…")} من ${g.iw}، والأزرارُ ${g.ink.join("…")}${g.under.length ? `، وتحتها: ${g.under.join(" · ")}` : ""}`;
+  const g = await read();
+  const clear = g => g.n > 0 && g.under.length === 0; // شريطٌ لا يُرى فيه زرٌّ لا يشهد
   if (!g) return WIN ? ok(false, "أزرارُ النظام", "لا طبقةَ أزرارٍ من النظام") : gap("أزرارُ النظام", "لا طبقةَ أزرارٍ من النظام في هذه البيئة");
-  ok(g.under.length === 0, "لا زرَّ من الصفحة تحت أزرار النظام [T192]", `المتاحُ ${g.area.join("…")} من ${g.iw}${g.under.length ? `، وتحتها: ${g.under.join(" · ")}` : ""}`);
+  ok(clear(g), "لا زرَّ من الصفحة تحت أزرار النظام [T192]", said(g));
   await shot("native");
-  const MOD = 2;
-  await key(cdp, 189, "Minus", MOD); await key(cdp, 189, "Minus", MOD); await sleep(2500); // التصغيرُ خطوتين
-  g = await read();
-  ok(g && g.under.length === 0, "وكذلك والواجهةُ مصغَّرةٌ خطوتين", g ? `المتاحُ ${g.area.join("…")} من ${g.iw}${g.under.length ? `، وتحتها: ${g.under.join(" · ")}` : ""}` : "غابت الطبقة");
-  await shot("native-small");
+  for (const [what, tag, code, name, times, grew] of [["مصغَّرةٌ خطوتين", "small", 189, "Minus", 2, false], ["مكبَّرةٌ خطوة", "large", 187, "Equal", 3, true]]) {
+    for (let i = 0; i < times; i++) { await key(cdp, code, name, 2); await sleep(300); }
+    await sleep(2500);
+    const z = await read();
+    if (!z || (grew ? z.iw >= g.iw : z.iw <= g.iw)) { ok(false, `وكذلك والواجهةُ ${what}`, z ? `لم يتغيّر التكبير: العرضُ ${z.iw} وكان ${g.iw}` : "غابت الطبقة"); continue; }
+    ok(clear(z), `وكذلك والواجهةُ ${what}`, said(z));
+    await shot(`native-${tag}`);
+  }
 }
 
-/** ينقل المحرّرَ النشط إلى نافذةٍ ثانويّة من لوحة الأوامر، ويعيد صفحتَها. */
+/** يفتح ملفًّا وينقله إلى نافذةٍ ثانويّة من لوحة الأوامر ⇒ صفحتُها، أو سببُ الإخفاق نصًّا. */
 async function auxiliary(cdp) {
   const before = new Set((await listTargets(PORT)).map(t => t.id));
+  await key(cdp, 80, "KeyP", MAC ? 4 : 2); await sleep(1200); // ملفٌّ يُنقل
+  await cdp.cmd("Input.insertText", { text: "a.txt" }); await sleep(2000); await key(cdp, 13, "Enter");
+  for (let i = 0; !(await cdp.evaluate("!!document.querySelector('.part.editor .editor-instance .monaco-editor[data-uri$=\"/a.txt\"]')")); i++) { if (i === 20) return "لم يُفتح a.txt"; await sleep(500); }
   await key(cdp, 112, "F1"); await sleep(1200);
   await cdp.cmd("Input.insertText", { text: "Move Editor into New Window" }); await sleep(2000);
   await key(cdp, 13, "Enter");
@@ -179,7 +204,7 @@ async function auxiliary(cdp) {
       c.close();
     }
   }
-  return null;
+  return "لم تُفتح";
 }
 
 try {
@@ -190,7 +215,7 @@ try {
     if (MAC) {
       await lights(cdp, "النافذة");
       const aux = await auxiliary(cdp);
-      if (aux) { await lights(aux, "النافذة الثانويّة"); aux.close(); } else ok(false, "النافذةُ الثانويّة [T244]", "لم تُفتح");
+      if (typeof aux === "string") ok(false, "النافذةُ الثانويّة [T244]", aux); else { await lights(aux, "النافذة الثانويّة"); aux.close(); }
     }
     const menu = await gear(cdp);
     if (menu === null) ok(false, "القائمة", "لا زرَّ إعداداتٍ في شريط الأنشطة");

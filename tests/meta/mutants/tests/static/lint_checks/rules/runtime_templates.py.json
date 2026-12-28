@@ -40,6 +40,16 @@
     "why": "[TST-04 · L0-1] الشاهدةُ في تعليقٍ داخل قالب ‎evaluate(`…`)‎ في rtl.spec.mjs: نصُّ الرسالة يحمل اسمَ الملفّ، فيثبت أنّ الفحصَ يمسح ملفًّا آخر في قائمته لا harness.mjs وحده."
   },
   {
+    "id": "t192-code-swallowed-by-comment",
+    "guardFile": "tests/static/lint_checks/rules/runtime_templates.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.runtime_templates",
+    "file": "tests/runtime/window_chrome.live.mjs",
+    "old": "    const under = all.filter(x => x.from < a.left - 1 || x.to > a.right + 1);",
+    "new": "    const under = all // بوحدات الصفحة .filter(x => x.from < a.left - 1 || x.to > a.right + 1);",
+    "expect": "شيفرةٌ بعد «//» في سطرها",
+    "why": "[T192] تعليقٌ قبل ‎.filter(…)‎ في سطره: المجسُّ عدّ كلَّ أزرار الشريط تحت أزرار النظام."
+  },
+  {
     "id": "tst04-template-close-comma",
     "guardFile": "tests/static/lint_checks/rules/runtime_templates.py",
     "guard": "python tests/static/lint_patchers.py --module rules.runtime_templates",

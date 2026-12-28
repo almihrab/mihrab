@@ -1549,6 +1549,28 @@ html[dir="rtl"] .monaco-workbench .agent-status-pill.compact-mode .agent-status-
 	text-align: right;
 }
 
+/* ── 65. أزرارُ النظام على لينكس (‏`window.controlsStyle: native`) [T192]: الحجزُ في الجهة التي يرسمها فيها. المنبعُ (‏titlebarpart.css)
+   يحجز في ‏`.titlebar-left` ما على يسار المتاح (‏`env(titlebar-area-x)`) وفي ‏`.titlebar-right` ما على يمينه، وفي القشرة اليمينيّة
+   ‏`.titlebar-right` هو الأيسر. فكان الحجزُ في الجهة الأخرى، وأربعةُ أزرارٍ من شريط الأدوات تحت أزرار النظام (قِيس على Ubuntu 24.04:
+   المتاحُ يبدأ عند ‎96‎). فالعرضان يتبادلان، والجهةُ من النظام نفسِه: تصحّ أيًّا كان ترتيبُ أزرار سطح المكتب (من الشيفرة؛ قِيس بترتيب Ubuntu الافتراضيّ). وعند منع التكبير
+   (‏`.counter-zoom`) يُضرب العرضُ في معامل التكبير، كنافذة الوكلاء [T621]. والحبّةُ الزجاجيّة تنتهي عند العرض نفسِه (القاعدة 40)؛ فإن وضع سطحُ
+   المكتب الأزرارَ يمينًا مرّت الحبّةُ تحتها، كالمنبع بالإنجليزيّة حين تكون يسارًا. وعلى ويندوز العرضُ ثابتٌ في ‏`.titlebar-right`، فلا يلزمه. ── */
+html[dir="rtl"] .monaco-workbench.linux:not(.web) .part.titlebar > .titlebar-container > .titlebar-right > .window-controls-container.wco-enabled {
+	width: env(titlebar-area-x, 0px);
+}
+html[dir="rtl"] .monaco-workbench.linux:not(.web) .part.titlebar > .titlebar-container > .titlebar-left > .window-controls-container.wco-enabled {
+	width: calc(100vw - env(titlebar-area-width, 100vw) - env(titlebar-area-x, 0px));
+}
+html[dir="rtl"] .monaco-workbench.linux:not(.web) .part.titlebar > .titlebar-container.counter-zoom > .titlebar-right > .window-controls-container.wco-enabled {
+	width: calc(env(titlebar-area-x, 0px) * var(--zoom-factor, 1));
+}
+html[dir="rtl"] .monaco-workbench.linux:not(.web) .part.titlebar > .titlebar-container.counter-zoom > .titlebar-left > .window-controls-container.wco-enabled {
+	width: calc((100vw - env(titlebar-area-width, 100vw) - env(titlebar-area-x, 0px)) * var(--zoom-factor, 1));
+}
+html[dir="rtl"] .monaco-workbench[dir="rtl"].linux:not(.web):not(.fullscreen).floating-panels.modern-ui-frosted-glass:not(.modern-ui-compact) .part.titlebar.mihrab-titlebar-card > .titlebar-container:has(> .titlebar-right > .window-controls-container.wco-enabled) {
+	--mihrab-titlebar-controls: calc(env(titlebar-area-x, 0px) * var(--mihrab-titlebar-unit, 1));
+}
+
 /* ── 66. شارةُ عدد المحدَّد في قائمة الاختيار المتعدّد عند نهاية الحقل لا فوق أوّل ما يُكتب [T839]. المنبعُ يثبّتها على اليمين
    (‏`right` في سمة العنصر، فلا يغلبها إلّا ‏`!important`)، ونصُّ الحقل العربيُّ يبدأ من اليمين: قِيس على الحاسوب النصُّ ‎[921, 954]‎
    والشارةُ ‎[916, 958]‎، وعلى هاتفٍ ‎[261, 303]‎ و‎[265, 307]‎. فتنتقل يسارًا داخل حدّ الحقل، ويُحجز لها من الحقل ‎72‎ نقطة (تكفي

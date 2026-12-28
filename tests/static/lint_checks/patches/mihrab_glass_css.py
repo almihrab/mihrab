@@ -1352,6 +1352,10 @@ def _titlebar_statusbar_pills():
         R47: ("left", "-200px"),
         pre + " > .titlebar-right > .window-controls-container:has(> .window-icon)":
             ("margin-left", "calc(var(--modern-ui-floating-card-outer-margin) * var(--mihrab-titlebar-unit, 1))"),
+        # القاعدة 65: على لينكس بأزرار النظام العرضُ ما على يسار المتاح [T192].
+        pre.replace('[dir="rtl"].floating-panels', '[dir="rtl"].linux:not(.web):not(.fullscreen).floating-panels')
+        + ":has(> .titlebar-right > .window-controls-container.wco-enabled)":
+            ("--mihrab-titlebar-controls", "calc(env(titlebar-area-x, 0px) * var(--mihrab-titlebar-unit, 1))"),
     }
     # كلُّ تصريحات المحدِّد لا آخرُها: ‏right:0 قبل ‏left، أو هامشٌ سالبٌ قبل الحشوة، كان ينجو (مراجعةُ الاختبارات).
     rtl_rules = [(flat(sel), [(k, flat(x)) for k, x in _css_decls(decls)]) for sel, decls in re.findall(r"([^{}]*)\{([^{}]*)\}", rtl)]

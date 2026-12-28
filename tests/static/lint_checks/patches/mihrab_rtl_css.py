@@ -1156,6 +1156,29 @@ def _drawn_select_box():
         assert any(tag in why for _rel, _needle, why in M.UPSTREAM_CONTRACTS), f"لا عقدَ {tag} في UPSTREAM_CONTRACTS"
 
 
+@check("أزرارُ النظام على لينكس: المحجوزُ في الجهة التي يرسمها فيها، بأيّ تكبير، وحبّةُ الشريط تنتهي قبلها [T192]",
+       subject=M.CSS_PATCH, reads=["patches/manifest.py"])
+def _linux_overlay_side():
+    """قِيس على لينكس: المتاحُ يبدأ عند ‎96‎ من اليسار، والحجزُ كان في ‎.titlebar-left‎ وهو الأيمنُ في القشرة اليمينيّة."""
+    rules = _rules(_read(os.path.join(ROOT, M.CSS_PATCH)))
+    bar = 'html[dir="rtl"] .monaco-workbench.linux:not(.web) .part.titlebar > .titlebar-container'
+    box, left, rest = " > .window-controls-container.wco-enabled", "env(titlebar-area-x, 0px)", "100vw - env(titlebar-area-width, 100vw) - env(titlebar-area-x, 0px)"
+    pill = ('html[dir="rtl"] .monaco-workbench[dir="rtl"].linux:not(.web):not(.fullscreen).floating-panels.modern-ui-frosted-glass:not(.modern-ui-compact)'
+            ' .part.titlebar.mihrab-titlebar-card > .titlebar-container:has(> .titlebar-right' + box + ")")
+    for sel, want, broken in (
+        (bar + " > .titlebar-right" + box, {"width": left}, "أزرارُ النظام يسارًا فوق شريط الأدوات"),
+        (bar + " > .titlebar-left" + box, {"width": f"calc({rest})"}, "الحجزُ مكرَّرٌ يمينًا"),
+        (bar + ".counter-zoom > .titlebar-right" + box, {"width": f"calc({left} * var(--zoom-factor, 1))"}, "الحجزُ يكبر كلّما صُغِّرت الواجهة"),
+        (bar + ".counter-zoom > .titlebar-left" + box, {"width": f"calc(({rest}) * var(--zoom-factor, 1))"}, "الحجزُ الأيمنُ يكبر كلّما صُغِّرت الواجهة"),
+        (pill, {"--mihrab-titlebar-controls": f"calc({left} * var(--mihrab-titlebar-unit, 1))"}, "حبّةُ الشريط تحت أزرار النظام"),
+    ):
+        got = [d for s, d, ctx in rules if s == sel and not ctx]
+        assert got == [want], f"القسم 65 [T192]: {broken} («{sel}» = {got})"
+    missing = _unpinned("[T192]", [("media/titlebarpart.css", ".titlebar-right .window-controls-container.wco-enabled {\n\twidth: calc(100vw"),
+                                   ("media/titlebarpart.css", ".titlebar-left .window-controls-container.wco-enabled {\n\twidth: env(titlebar-area-x")])
+    assert not missing, f"لا عقدَ [T192] في UPSTREAM_CONTRACTS على {' · '.join(missing)}"
+
+
 # ‏[T839] شارةُ عدد المحدَّد: ثلاثُ قواعدَ بنصّها، ولا قاعدةَ أخرى في الورقة تمسّ موضعَ الشارة.
 _QC = '.monaco-workbench[dir="rtl"] .quick-input-widget '
 _QC_WANT = {_QC + ".quick-input-count": {"right": "auto !important", "left": "10px"},
