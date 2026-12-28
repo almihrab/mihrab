@@ -41,6 +41,11 @@
      `package.nls.ar.json` و`contents.package` لحزمة اللغة — لا تكرارًا بل تحصينًا:
      أيُّ تسجيلِ حزمةِ لغةٍ لاحقٍ أو تمريرِ `--locale=ar` يجد العربيّةَ نفسَها لا
      إنجليزيّةً مختلفةً عمّا على الشاشة.
+  5. **الاسمُ الإنجليزيّ للأمر يبقى للبحث [T331]**: من يكتب «git clone» في لوحة الأوامر يجد «Git: استنساخ». اللوحةُ
+     تبحث في `title.original` أيضًا، والمنبعُ يملؤه حين تأتي الترجمةُ من حزمة لغة؛ ونحن نكتبها في الملفّ الوحيد
+     المقروء فيضيع. فيُكتب عنوانُ الأمر وفئتُه في `package.json` بصيغة المنبع نفسِها:
+     `{"value": "%command.clone%", "original": "Clone"}`. والمعروضُ لا يتغيّر. أثرٌ جانبيّ كما في المنبع: بنودُ القائمة
+     التي لا ترتيبَ لها تُفرَز بالاسم الإنجليزيّ كأوامر النواة.
 
 **إبطال الكاش (كاشان منفصلان):**
   1. كاش مسح الامتدادات المدمجة (extensions.builtin.cache): مفتاحه يشمل mtime مجلّد
@@ -232,6 +237,66 @@ def _build_map(pk, official, supp):
     return ar_map, n_supp, n_brand
 
 
+#: حقلا الأمر اللذان يقبل المنبعُ فيهما `{value, original}` (‏extensionNls.ts وmenusExtensionPoint.ts). و`shortTitle`
+#: ليس منهما في `replaceNLStrings`، ولا تبحث فيه لوحةُ الأوامر.
+COMMAND_FIELDS = ("title", "category")
+
+
+def _commands(manifest):
+    """أوامرُ البيان: قائمةٌ أو أمرٌ واحدٌ (يقبلهما المنبع)."""
+    contributes = manifest.get("contributes")
+    cmds = contributes.get("commands") if isinstance(contributes, dict) else None
+    cmds = [cmds] if isinstance(cmds, dict) else cmds
+    return [c for c in cmds if isinstance(c, dict)] if isinstance(cmds, list) else []
+
+
+def _nls_key(value):
+    """مفتاحُ الترجمة في حقل أمر: `%key%`، أو كائنٌ كتبناه في تشغيلةٍ سابقة. وإلّا None (نصٌّ حرفيّ)."""
+    token = value.get("value") if isinstance(value, dict) else value
+    if isinstance(token, str) and len(token) > 2 and token[0] == token[-1] == "%":
+        return token[1:-1]
+    return None
+
+
+def keep_command_originals(manifest, pk, ar_map):
+    """يضع الاسمَ الإنجليزيّ في `original` لكلّ عنوان أمرٍ أو فئةٍ تُرجما [T331]. يعيد هل تغيّر البيان."""
+    changed = False
+    for cmd in _commands(manifest):
+        for field in COMMAND_FIELDS:
+            key = _nls_key(cmd.get(field))
+            if key is None:
+                continue
+            en = brand.rebrand(_en_value(pk.get(key)) or "")[0]
+            shown = _en_value(ar_map.get(key))
+            token = f"%{key}%"
+            want = {"value": token, "original": en} if en.strip() and shown and shown != en else token
+            if cmd[field] != want:
+                cmd[field] = want
+                changed = True
+    return changed
+
+
+def missing_originals(ext_dir):
+    """يقرأ المشحون: (عددُ حقول الأوامر المترجَمة، [ما بلا اسمٍ إنجليزيّ منها])."""
+    n, bad = 0, []
+    for e in sorted(os.listdir(ext_dir)) if os.path.isdir(ext_dir) else []:
+        try:
+            manifest = _read_json(os.path.join(ext_dir, e, "package.json"))
+            shown = _read_json(os.path.join(ext_dir, e, "package.nls.json"))
+        except (ValueError, OSError):
+            continue
+        for cmd in _commands(manifest):
+            for field in COMMAND_FIELDS:
+                key = _nls_key(cmd.get(field))
+                if key is None or not _localized(_en_value(shown.get(key)) or ""):
+                    continue
+                n += 1
+                original = cmd[field].get("original") if isinstance(cmd[field], dict) else None
+                if not isinstance(original, str) or not original.strip() or _localized(original):
+                    bad.append(f"{e}: {cmd.get('command')} ({field})")
+    return n, bad
+
+
 def _localized(s):
     """هل هذه القيمةُ **مترجَمة**؟ — لا «هل فيها محرفٌ عربيّ؟».
 
@@ -300,6 +365,13 @@ def verify(app, include_core=True) -> int:
         pct = ar * 100 // keys
         if pct < MIN_PCT:
             bad.append(f"المجموع: {ar}/{keys} مفتاح مترجَم ({pct}%) — الحدّ {MIN_PCT}%")
+    # [T331] وكلُّ أمرٍ تُرجم عنوانُه أو فئتُه يحمل اسمَه الإنجليزيّ، وإلّا لم تجده لوحةُ الأوامر لمن يكتبه.
+    n_cmd, no_original = missing_originals(ext_dir)
+    if not n_cmd:
+        bad.append("لا أمرَ مترجَمًا في بيانات الامتدادات — تغيّر تخطيطُ `contributes.commands`؟")
+    if no_original:
+        bad.append(f"{len(no_original)} من {n_cmd} حقلَ أمرٍ مترجَمٍ بلا اسمٍ إنجليزيّ يُبحث به: "
+                   + "، ".join(no_original[:3]))
     # الشاهدُ يجب أن يوجد: غيابُه كان يعني تخطّيَ الحرس صمتًا. ويُختار بشكل الشجرة
     # [WEB-08]: `git` لا يدخل بناءَ المتصفّح أصلًا (يحتاج عمليّة).
     witness = _witness_for(app)
@@ -415,7 +487,7 @@ def main() -> int:
             continue
 
         # المعرّف الحقيقيّ = publisher.name من package.json (حتميّ)، لا تخمين بلاحقة المجلّد.
-        pub_id = None
+        pub_id = pj = None
         try:
             pj = _read_json(os.path.join(ed, "package.json"))
             if isinstance(pj.get("publisher"), str) and isinstance(pj.get("name"), str):
@@ -442,6 +514,8 @@ def main() -> int:
         if not ar_map:
             continue
 
+        if isinstance(pj, dict) and keep_command_originals(pj, pk, ar_map):
+            _write_json_atomic(os.path.join(ed, "package.json"), pj)
         # (1) **المسارُ المقروء فعلًا** حين لا حزمةَ لغةٍ مسجَّلة — وهو حالُ محراب دائمًا.
         _write_json_atomic(pnls, ar_map)
         # (2+3) تحصينٌ لِما لو سُجِّلت حزمةُ لغةٍ أو مُرِّر --locale=ar: المساران الآخران

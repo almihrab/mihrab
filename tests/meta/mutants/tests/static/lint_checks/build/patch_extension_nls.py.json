@@ -1,0 +1,72 @@
+[
+  {
+    "id": "t331-category-forgotten",
+    "guardFile": "tests/static/lint_checks/build/patch_extension_nls.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_extension_nls",
+    "file": "build/patch_extension_nls.py",
+    "old": "COMMAND_FIELDS = (\"title\", \"category\")",
+    "new": "COMMAND_FIELDS = (\"title\",)",
+    "expect": "فئةٌ مترجَمة",
+    "why": "فئةُ الأمر المترجَمة بلا أصل: «Merge Conflict: Accept» لا يُطابق «تعارض الدمج: Accept»."
+  },
+  {
+    "id": "t331-gate-ignores-arabic-original",
+    "guardFile": "tests/static/lint_checks/build/patch_extension_nls.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_extension_nls",
+    "file": "build/patch_extension_nls.py",
+    "old": "or not original.strip() or _localized(original):",
+    "new": "or not original.strip():",
+    "expect": "أصلٌ عربيّ لم يُرفض",
+    "why": "البوّابةُ تقبل أصلًا عربيًّا في المشحون."
+  },
+  {
+    "id": "t331-gate-unwired",
+    "guardFile": "tests/static/lint_checks/build/patch_extension_nls.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_extension_nls",
+    "file": "build/patch_extension_nls.py",
+    "old": "    n_cmd, no_original = missing_originals(ext_dir)",
+    "new": "    n_cmd, no_original = 1, []",
+    "expect": "‏verify لا تستدعي",
+    "why": "بوّابةُ المشحون لا تفحص الأسماءَ الإنجليزيّة."
+  },
+  {
+    "id": "t331-object-not-recognised",
+    "guardFile": "tests/static/lint_checks/build/patch_extension_nls.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_extension_nls",
+    "file": "build/patch_extension_nls.py",
+    "old": "    token = value.get(\"value\") if isinstance(value, dict) else value",
+    "new": "    token = value",
+    "expect": "بقي كائنًا",
+    "why": "تشغيلةٌ ثانية لا تعرف ما كتبته الأولى، فأصلٌ قديمٌ يبقى بعد تغيّر المنبع."
+  },
+  {
+    "id": "t331-original-in-arabic",
+    "guardFile": "tests/static/lint_checks/build/patch_extension_nls.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_extension_nls",
+    "file": "build/patch_extension_nls.py",
+    "old": "want = {\"value\": token, \"original\": en}",
+    "new": "want = {\"value\": token, \"original\": shown}",
+    "expect": "الأمر:",
+    "why": "الأصلُ هو العربيّة نفسُها، فالحقلُ موجودٌ ولا يفيد البحث."
+  },
+  {
+    "id": "t331-originals-not-written",
+    "guardFile": "tests/static/lint_checks/build/patch_extension_nls.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_extension_nls",
+    "file": "build/patch_extension_nls.py",
+    "old": "        if isinstance(pj, dict) and keep_command_originals(pj, pk, ar_map):",
+    "new": "        if False:",
+    "expect": "لا تستدعي keep_command_originals",
+    "why": "الاسمُ الإنجليزيّ لا يُكتب في بيان الامتداد، فالبحثُ «git clone» لا يجد «Git: استنساخ»."
+  },
+  {
+    "id": "t331-shown-text-frozen",
+    "guardFile": "tests/static/lint_checks/build/patch_extension_nls.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_extension_nls",
+    "file": "build/patch_extension_nls.py",
+    "old": "want = {\"value\": token, \"original\": en}",
+    "new": "want = {\"value\": shown, \"original\": en}",
+    "expect": "الأمر:",
+    "why": "النصُّ المعروض يُكتب في البيان بدل مفتاحه، فتعديلُ الترجمة بعده لا يظهر."
+  }
+]
