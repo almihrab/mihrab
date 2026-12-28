@@ -119,12 +119,12 @@ if not device:
         if took and float(took[1]) > 15: print(f"NOTE stall: the end was asked for {float(took[1]):.1f} s after the app went back, the limit in the app is 10")
     if ends:
         # توقف نبضنا وحده لا يحكم: WebKit يمسك التطبيق بمهمته هو، أحيانًا حتى تنبيه النظام، ثم يتركها. فنسأل سجل النظام: هل تُركت مهمتنا نحن؟
-        away, spell = [], None
+        away, spell, front = [], None, holds[0][0] if holds else 0  # نعد من آخر لحظة كان فيها أمام المستخدم
         for t, x in holds:
             back = any(w in x for w in ("FBWorkspace", "FBApplicationProcess")) or "task:running" not in x
             if "FBSceneSnapshotAction" in x and "FBWorkspace" not in x and spell is None: continue  # صورة للشاشة، لا خروج ولا عودة
-            if back: spell = None; continue
-            if spell is None: spell = []; away.append(spell)
+            if back: spell, front = None, t; continue
+            if spell is None: spell = [(front, False, False)]; away.append(spell)
             spell.append((t, "Shared Background Assertion" in x, "WebKit UIProcess background task" in x))
         away = [s for s in away if any(o for _, o, _ in s)]; freed = 0
         for s in away:
