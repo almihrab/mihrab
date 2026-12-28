@@ -227,3 +227,22 @@ def _notice_under_the_menus():
     assert "new ResizeObserver(place)" in body and "resized.observe(el)" in body, (
         "لا يُعاد وضعُ الشريط حين يُدار الهاتف أو يُخفى شريطُ الحالة [T702]")
     assert "(pointer: coarse)" in body and "min-height:44px" in body, "زرُّ «فهمت» أقصرُ من هدف اللمس (44) على الهاتف [T702]"
+
+
+@check("شاشةُ الإقلاع تبقى حتّى تلبس المنضدةُ سمتَها، ولا تحبسها [T704]", subject="web/boot.js")
+def _splash_until_themed():
+    boot = _code(_read(os.path.join(ROOT, "web", "boot.js")))
+    at = boot.find("const seen = new MutationObserver(")
+    assert at > 0, "لا مراقبَ لظهور المنضدة في boot.js: انقل الفحصَ معه [T704]"
+    body = boot[at:boot.index("seen.observe(document.body", at)]
+    assert r"/-(json|tmTheme)(\s|$)/.test(workbench.className)" in body and "attributeFilter: ['class']" in body, (
+        "شاشةُ الإقلاع تُرفع قبل السمة: في أوّل زيارةٍ يكبر شريطُ الحالة أمام الزائر ويتحرّك المحرّر [T704]")
+    assert "if (dressed()) { show(); }\n  });" in body, (
+        "العائدُ سمتُه على المنضدة من أوّل رسم، فلا يتغيّر صنفُها: ينتظر المهلةَ كلَّها [T704]")
+    late = re.search(r"setTimeout\(show, (\d+)\)", body)
+    assert late and int(late.group(1)) <= 2000, "سمةٌ لا تصل تحبس المحرّرَ خلف شاشة الإقلاع: لا مهلةَ، أو أطولُ من ثانيتين [T704]"
+    assert body.count("boot.ok()") == 1 and body.index("function show()") < body.index("boot.ok()"), (
+        "‏boot.ok() خارج show(): تُرفع الشاشةُ قبل السمة [T704]")
+    once = body[body.index("function show()"):body.index("boot.ok()")]
+    assert "theme.disconnect();" in once and "clearTimeout(late);" in once, (
+        "‏show() تعمل أكثرَ من مرّة: كلُّ تبديل سمةٍ أو انقضاءُ المهلة يضع شريطَ تنبيهٍ آخر [T704]")

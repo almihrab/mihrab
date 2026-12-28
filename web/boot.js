@@ -151,12 +151,25 @@ try {
 
   // ‏`create` لا تعيد وعدًا بالجاهزيّة؛ فنُخفي شاشةَ الإقلاع حين تظهر الورشةُ فعلًا لا
   // حين تعود الدالّة — الفرقُ ثوانٍ على اتّصالٍ بطيء.
+  //
+  // **ومنضدةٌ لم تلبس سمتَها لم تظهر بعد [T704].** في أوّل زيارةٍ تصل السمةُ والواجهةُ الحديثة مع الإضافات بعد أوّل رسمٍ
+  // بنصف ثانية، فكان شريطُ الحالة ‎22‎ ثمّ ‎28‎ ثمّ ‎38‎ أمام الزائر ويتحرّك المحرّرُ معه (قِيس). والعائدُ سمتُه محفوظة، فلا
+  // ينتظر. وصنفُ السمة المحمَّلة ينتهي بامتداد ملفّها (`-json` أو `-tmTheme`). ولا يُنتظر أكثرَ من ثانيةٍ ونصف: سمةٌ لا تصل لا تحبس المحرّر.
   const seen = new MutationObserver(() => {
-    if (document.querySelector('.monaco-workbench')) {
-      seen.disconnect();
+    const workbench = document.querySelector('.monaco-workbench');
+    if (!workbench) { return; }
+    seen.disconnect();
+    const dressed = () => /-(json|tmTheme)(\s|$)/.test(workbench.className);
+    const theme = new MutationObserver(() => { if (dressed()) { show(); } });
+    const late = setTimeout(show, 1500);
+    function show() {
+      theme.disconnect();
+      clearTimeout(late);
       boot.ok();
       capabilityNotice();
     }
+    theme.observe(workbench, { attributes: true, attributeFilter: ['class'] });
+    if (dressed()) { show(); }
   });
   seen.observe(document.body, { childList: true, subtree: true });
 } catch (err) {
