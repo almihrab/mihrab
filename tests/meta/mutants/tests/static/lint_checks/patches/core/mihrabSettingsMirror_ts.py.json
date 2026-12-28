@@ -54,10 +54,10 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabSettingsMirror_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSettingsMirror_ts",
     "file": "patches/core/mihrabSettingsMirror.ts",
-    "old": "\t\treturn this.storageService.flush();",
-    "new": "\t\treturn Promise.resolve();",
-    "expect": "في الذاكرة وحدَها",
-    "why": "[T781] العلامةُ لا تبلغ القرصَ قبل النسخ: إغلاقٌ بعدها يبدو ضياعًا."
+    "old": "const mark = joinPath(this.environmentService.userRoamingDataHome, MARK_FILE);",
+    "new": "const mark = joinPath(folder, MARK_FILE);",
+    "expect": "في غير مخزن النصوص",
+    "why": "[T781] علامةٌ لا تضيع مع ما تدلّ عليه: لا يُعرف الضياع."
   },
   {
     "id": "t781-missing-is-error",
@@ -74,10 +74,10 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabSettingsMirror_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSettingsMirror_ts",
     "file": "patches/core/mihrabSettingsMirror.ts",
-    "old": "if (lost) {\n\t\t\tthis",
-    "new": "if (lost && settings) {\n\t\t\tthis",
-    "expect": "تسكت",
-    "why": "[T781] من لم يكن له إعدادٌ يجد التطبيقَ كأنّه جديدٌ بلا تفسير."
+    "old": "\t\tif (lost) {\n\t\t\tconst mine",
+    "new": "\t\tif (false) {\n\t\t\tconst mine",
+    "expect": "تسكت عن الضياع",
+    "why": "[T781] تعود الإعداداتُ ولا يعرف صاحبُها ما جرى."
   },
   {
     "id": "t781-snippets-forgotten",
@@ -118,5 +118,75 @@
     "new": "\t\t}\n\t\treturn false;\n",
     "expect": "تعذّر النظرُ إليه",
     "why": "[T781] خطأٌ عابرٌ في الخادم يُظنّ مجلّدًا غائبًا فتُنسخ الصفحةُ الفارغة."
+  },
+  {
+    "id": "t805-endless-reopen",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSettingsMirror_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSettingsMirror_ts",
+    "file": "patches/core/mihrabSettingsMirror.ts",
+    "old": "String(times + 1)",
+    "new": "'1'",
+    "expect": "بلا نهاية",
+    "why": "[T805] تخزينٌ لا يبقى يعيد فتحَ الصفحة بلا نهاية."
+  },
+  {
+    "id": "t805-not-walked",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSettingsMirror_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSettingsMirror_ts",
+    "file": "patches/core/mihrabSettingsMirror.ts",
+    "old": "await this.walk(UNSAVED.slice(0, -1), found);",
+    "new": "",
+    "expect": "لا تنظر في ما لم يُحفظ",
+    "why": "[T805] لا يُنسخ ما لم يُحفظ ولا يُعاد."
+  },
+  {
+    "id": "t805-rest-hidden",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSettingsMirror_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSettingsMirror_ts",
+    "file": "patches/core/mihrabSettingsMirror.ts",
+    "old": "...here > 1 ?",
+    "new": "...here > 99 ?",
+    "expect": "لا تدلّ على بقيّة النصوص",
+    "why": "[T805] عادت ثلاثةُ نصوصٍ ويرى صاحبُها واحدًا."
+  },
+  {
+    "id": "t805-shown-too-early",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSettingsMirror_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSettingsMirror_ts",
+    "file": "patches/core/mihrabSettingsMirror.ts",
+    "old": "\t\tawait this.lifecycleService.when(LifecyclePhase.Eventually);\n",
+    "new": "",
+    "expect": "خلف صفحة الترحيب",
+    "why": "[T805] يُبحث عن النصّ قبل أن يفتحه المنبع، فلا يراه صاحبُه."
+  },
+  {
+    "id": "t805-takes-over",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSettingsMirror_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSettingsMirror_ts",
+    "file": "patches/core/mihrabSettingsMirror.ts",
+    "old": "text && (!activeEditor || activeEditor.typeId === WELCOME)",
+    "new": "text",
+    "expect": "ممّا فتحه",
+    "why": "[T805] من فتح ملفًّا يُنقل عنه."
+  },
+  {
+    "id": "t805-unwatched",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSettingsMirror_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSettingsMirror_ts",
+    "file": "patches/core/mihrabSettingsMirror.ts",
+    "old": " || e.affects(backups)",
+    "new": "",
+    "expect": "لا تتبع الإعدادات",
+    "why": "[T805] لا يُنسخ ما يُكتب إلّا عند الفتح."
+  },
+  {
+    "id": "t805-wrong-home",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSettingsMirror_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSettingsMirror_ts",
+    "file": "patches/core/mihrabSettingsMirror.ts",
+    "old": "joinPath(this.environmentService.userRoamingDataHome, 'Backups')",
+    "new": "joinPath(this.environmentService.userRoamingDataHome, 'backups')",
+    "expect": "من غير مكانه",
+    "why": "[T805] لا يُنسخ ما لم يُحفظ."
   }
 ]

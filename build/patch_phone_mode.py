@@ -60,7 +60,7 @@
 
 ولوحةُ الأوامر وكلُّ اختيارٍ سريعٍ لوحٌ سفليٌّ على الهاتف [T366]: ‏`mihrabQuickSheet.ts` وورقتُه، في نسخة المتصفّح وحدَها وبلا تعديلٍ في المنبع.
 
-وينسخ نسخةَ الإعدادات خارج الصفحة [T781] إلى ‏`src/vs/workbench/contrib/mihrabMirror/browser` (‏`mihrabMirror.ts` و`mihrabSettingsMirror.ts`)،
+وينسخ نسخةَ الإعدادات وما لم يُحفظ خارج الصفحة [T781 · T805] إلى ‏`src/vs/workbench/contrib/mihrabMirror/browser` (‏`mihrabMirror.ts` و`mihrabSettingsMirror.ts`)،
 في نسخة المتصفّح وحدَها، ولا تعمل إلّا في تطبيق أندرويد: محرّكُه يحذف تخزينَ الصفحة إن تلف، وفيه الإعدادات.
 
 idempotent عبر الوسم mihrab-phone-mode، وعبر النصّ المضاف نفسِه فيما عداه. كتابة ذرّيّة، وسلامةُ CRLF.

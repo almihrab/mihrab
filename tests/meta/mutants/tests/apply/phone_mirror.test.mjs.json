@@ -14,8 +14,8 @@
     "guardFile": "tests/apply/phone_mirror.test.mjs",
     "guard": "node --experimental-strip-types tests/apply/phone_mirror.test.mjs",
     "file": "patches/core/mihrabMirror.ts",
-    "old": "const settings = lost && (await page.list()).length > 0;",
-    "new": "const settings = lost && (await restore(page, mirror)).length > 0;",
+    "old": "settings: lost && !here.every(isUnsaved)",
+    "new": "settings: lost && !(await restore(page, mirror)).every(isUnsaved)",
     "expect": "في وسط الإعادة",
     "why": "[T781] يقال إنّ الإعدادات لم توجد وقد أُعيدت في فتحٍ قبله."
   },
@@ -44,18 +44,18 @@
     "guardFile": "tests/apply/phone_mirror.test.mjs",
     "guard": "node --experimental-strip-types tests/apply/phone_mirror.test.mjs",
     "file": "patches/core/mihrabMirror.ts",
-    "old": "\t\tawait place.mark(); // قبل",
-    "new": "\t\t// قبل",
+    "old": "\t\tawait place.mark('copied'); // قبل أن يوجد",
+    "new": "\t\t// قبل أن يوجد",
     "expect": "في أوّل نسخة",
-    "why": "[T781] يقال لمن لم يضع له شيءٌ إنّ بياناته تلفت."
+    "why": "[T781] من أُغلق تطبيقُه في أوّل نسخةٍ يقال له إنّ بياناته تلفت."
   },
   {
     "id": "t781-marked-early",
     "guardFile": "tests/apply/phone_mirror.test.mjs",
     "guard": "node --experimental-strip-types tests/apply/phone_mirror.test.mjs",
     "file": "patches/core/mihrabMirror.ts",
-    "old": "\tif (lost) {\n\t\tawait restore",
-    "new": "\tif (lost) {\n\t\tawait place.mark();\n\t\tawait restore",
+    "old": "\tif (gone) {\n",
+    "new": "\tif (gone) {\n\t\tawait place.mark('copied');\n",
     "expect": "في وسط الإعادة",
     "why": "[T781] من أُغلق تطبيقُه في وسط الإعادة لا تكمل له."
   },
@@ -74,10 +74,10 @@
     "guardFile": "tests/apply/phone_mirror.test.mjs",
     "guard": "node --experimental-strip-types tests/apply/phone_mirror.test.mjs",
     "file": "patches/core/mihrabMirror.ts",
-    "old": "projects ? 'مشاريعك",
-    "new": "true ? 'مشاريعك",
+    "old": "...projects ? [unsaved",
+    "new": "...!projects ? [unsaved",
     "expect": "الرسالةُ تقول ما وقع",
-    "why": "[T781] طمأنةٌ على مشاريعَ لم توجد."
+    "why": "[T781] يطمئن على مشاريعَ لم توجد."
   },
   {
     "id": "t781-restored-assumed",
@@ -108,5 +108,85 @@
     "new": "...true ? [",
     "expect": "الرسالةُ تقول ما وقع",
     "why": "[T781] يذكر سؤالَ الثقة ولا مجلّد."
+  },
+  {
+    "id": "t805-mark-before-restore",
+    "guardFile": "tests/apply/phone_mirror.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mirror.test.mjs",
+    "file": "patches/core/mihrabMirror.ts",
+    "old": "\t\tif ((await restore(page, mirror)).some",
+    "new": "\t\tawait place.mark('restored');\n\t\tif ((await restore(page, mirror)).some",
+    "expect": "في وسط إعادة",
+    "why": "[T805] من أُغلق تطبيقُه في وسط الإعادة لا تكمل له، ثمّ تُمحى نسختُه."
+  },
+  {
+    "id": "t805-not-reopened",
+    "guardFile": "tests/apply/phone_mirror.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mirror.test.mjs",
+    "file": "patches/core/mihrabMirror.ts",
+    "old": "if (place.reopen()) {",
+    "new": "if (false) {",
+    "expect": "عاد ما كُتب ولم يُحفظ",
+    "why": "[T805] يعود النصُّ إلى التخزين ولا يظهر، ثمّ يُكتب فوقه."
+  },
+  {
+    "id": "t805-reopened-always",
+    "guardFile": "tests/apply/phone_mirror.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mirror.test.mjs",
+    "file": "patches/core/mihrabMirror.ts",
+    "old": "(await restore(page, mirror)).some(isUnsaved)",
+    "new": "(await restore(page, mirror)).length",
+    "expect": "لإعداداتٍ وحدَها",
+    "why": "[T805] تُفتح الصفحةُ مرّتين بلا سبب."
+  },
+  {
+    "id": "t805-restored-twice",
+    "guardFile": "tests/apply/phone_mirror.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mirror.test.mjs",
+    "file": "patches/core/mihrabMirror.ts",
+    "old": "!mark && await place.exists()",
+    "new": "mark !== 'copied' && await place.exists()",
+    "expect": "لا يعود له القديم",
+    "why": "[T805] من حفظ النصَّ بعد إعادة الفتح عاد له القديم."
+  },
+  {
+    "id": "t805-said-lost",
+    "guardFile": "tests/apply/phone_mirror.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mirror.test.mjs",
+    "file": "patches/core/mihrabMirror.ts",
+    "old": "const unsaved = here > 0 || elsewhere;",
+    "new": "const unsaved = true;",
+    "expect": "الرسالةُ تقول ما وقع",
+    "why": "[T805] يقال إنّ ما لم يُحفظ عاد وهو لم يوجد."
+  },
+  {
+    "id": "t805-settings-deleted",
+    "guardFile": "tests/apply/phone_mirror.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mirror.test.mjs",
+    "file": "patches/core/mihrabMirror.ts",
+    "old": "(await mirror.list()).filter(isUnsaved)",
+    "new": "await mirror.list()",
+    "expect": "يُحذف منها عند الفتح",
+    "why": "[T805] تُمحى نسخةُ إعدادٍ ضاع وحدَه."
+  },
+  {
+    "id": "t805-stale-kept",
+    "guardFile": "tests/apply/phone_mirror.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mirror.test.mjs",
+    "file": "patches/core/mihrabMirror.ts",
+    "old": "\t\t\tif (!here.includes(name)) {",
+    "new": "\t\t\tif (false) {",
+    "expect": "يُحذف منها عند الفتح",
+    "why": "[T805] يعود نصٌّ قديمٌ فوق ما حُفظ."
+  },
+  {
+    "id": "t805-unread-claimed",
+    "guardFile": "tests/apply/phone_mirror.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mirror.test.mjs",
+    "file": "patches/core/mihrabMirror.ts",
+    "old": "\t\t\tseen = false;\n",
+    "new": "",
+    "expect": "في الذاكرة",
+    "why": "[T805] يقال إنّ النصَّ عاد ولا شيءَ أمام صاحبه."
   }
 ]

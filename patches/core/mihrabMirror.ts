@@ -1,10 +1,13 @@
 /*---------------------------------------------------------------------------------------------
- *  رُقعة نواة محراب — نسخةٌ من إعدادات المستخدم خارج الصفحة: ما يُستعاد وما يُنسخ (الطبقة 3) [PHN-01 · T781].
+ *  رُقعة نواة محراب — نسخةٌ من إعدادات المستخدم وممّا كتبه ولم يحفظه خارج الصفحة: ما يُستعاد وما يُنسخ (الطبقة 3) [PHN-01 · T781 · T805].
  *
  *  منطقٌ وحدَه بلا استيراد، يشغّله ‏tests/apply/phone_mirror.test.mjs. والوصلُ في ‏mihrabSettingsMirror.ts.
  *--------------------------------------------------------------------------------------------*/
 
-/** ملفّاتُ الإعدادات في الصفحة، أو نسختُها على القرص. والاسمُ نسبيّ: ‏settings.json أو snippets/x.code-snippets. */
+/** ما كُتب ولم يُحفظ، بترتيب المنبع نفسِه: ‏unsaved/<المساحة>/<المخطّط>/<البصمة>. */
+export const UNSAVED = 'unsaved/';
+
+/** ملفّاتٌ في الصفحة، أو نسختُها على القرص. والاسمُ نسبيّ: ‏settings.json أو snippets/x.code-snippets. */
 export interface IMirrorSide {
 	list(): Promise<readonly string[]>;
 	/** نصُّ الملفّ، أو لا شيءَ إن لم يوجد. وإن تعذّرت قراءتُه يُرمى: لا يُظنّ غائبًا. */
@@ -60,37 +63,93 @@ export class MirrorCopy {
 	}
 }
 
-/** المجلّدُ الذي فيه النسخة، وعلامةٌ في قاعدة الصفحة نفسِها: إن وُجد المجلّدُ وغابت العلامةُ فالقاعدةُ ضاعت. */
+/**
+ * علامةٌ في مخزن الصفحة نفسِه مع ما يُنسخ: إن غابت والنسخةُ موجودةٌ فالمخزنُ ضاع، أو فُتح غيرُه فارغًا. ‏restored: أُعيد إليه ما ضاع ولم يُقَل
+ * لصاحبه بعد.
+ */
+export type MirrorMark = 'restored' | 'copied';
+
 export interface IMirrorPlace {
-	marked(): boolean;
-	mark(): Promise<void>;
+	marked(): Promise<MirrorMark | undefined>;
+	mark(mark: MirrorMark): Promise<void>;
+	/** مجلّدُ النسخة. */
 	exists(): Promise<boolean>;
 	create(): Promise<void>;
+	/** تُفتح الصفحةُ من جديد. و«لا» إن فُتحت مرّتين ولم يبقَ ما أُعيد: مخزنٌ في الذاكرة. */
+	reopen(): boolean;
 }
 
-/** يعيد ما ضاع ثمّ ينسخ. وقد يُغلق التطبيقُ عند أيّ خطوةٍ منها، فيكمل الفتحُ التالي ويقول ما وقع. */
-export async function openMirror(page: IMirrorSide, mirror: IMirrorSide, place: IMirrorPlace): Promise<{ copy: MirrorCopy; lost: boolean; settings: boolean }> {
-	const lost = !place.marked() && await place.exists();
-	if (lost) {
-		await restore(page, mirror);
-	} else {
-		await place.mark(); // قبل أن يوجد المجلّد: من أُغلق تطبيقُه في أوّل نسخةٍ لا يقال له إنّ بياناته تلفت
+export interface IOpenedMirror {
+	readonly copy: MirrorCopy;
+	readonly lost: boolean;
+	/** أفي الصفحة إعداداتٌ بعد الضياع؟ لا ما أُعيد الآن: قد يكون أُعيد في فتحٍ قبله أُغلق في وسطه. */
+	readonly settings: boolean;
+	/** ما عاد ولم يُحفظ، بأسمائه، وقد قرأه المحرّرُ عند الإقلاع. */
+	readonly unsaved: readonly string[];
+}
+
+/**
+ * يعيد ما ضاع ثمّ ينسخ. وقد يُغلق التطبيقُ عند أيّ خطوةٍ منها، فيكمل الفتحُ التالي ويقول ما وقع.
+ * والمحرّرُ يقرأ ما لم يُحفظ عند الإقلاع وحدَه: فإن أُعيد شيءٌ منه فُتحت الصفحةُ من جديد. ⇒ لا شيءَ إن كانت ستُفتح.
+ */
+export async function openMirror(page: IMirrorSide, mirror: IMirrorSide, place: IMirrorPlace): Promise<IOpenedMirror | undefined> {
+	const mark = await place.marked(), gone = !mark && await place.exists(), lost = gone || mark === 'restored';
+	let seen = lost; // ما عاد في فتحٍ قبله قرأه المحرّرُ عند إقلاعه، وما عاد الآن لم يقرأه
+	if (gone) {
+		if ((await restore(page, mirror)).some(isUnsaved)) {
+			await place.mark('restored'); // بعد أن تمّت الإعادة: من أُغلق تطبيقُه في وسطها تُعاد له من جديد
+			if (place.reopen()) {
+				return undefined;
+			}
+			seen = false;
+		}
+	} else if (!mark) {
+		await place.mark('copied'); // قبل أن يوجد المجلّد: من أُغلق تطبيقُه في أوّل نسخةٍ لا يقال له إنّ بياناته تلفت
 	}
-	const settings = lost && (await page.list()).length > 0; // ما في الصفحة، لا ما أُعيد الآن: قد يكون أُعيد في فتحٍ قبله أُغلق في وسطه
+	const here = await page.list();
+	if (mark) { // المخزنُ هو الذي نُسخ منه، فما غاب عنه حُفظ أو تُرك قبل أن تلحق به النسخة: لو بقي لعاد نصٌّ قديمٌ فوق المحفوظ
+		for (const name of (await mirror.list()).filter(isUnsaved)) {
+			if (!here.includes(name)) {
+				await mirror.delete(name);
+			}
+		}
+	}
 	const copy = new MirrorCopy(page, mirror);
 	await place.create();
 	await copy.run();
 	if (lost) {
-		await place.mark(); // بعد أن تمّت الإعادة: من أُغلق تطبيقُه في وسطها تُعاد له من جديد
+		await place.mark('copied');
 	}
-	return { copy, lost, settings };
+	return { copy, lost, settings: lost && !here.every(isUnsaved), unsaved: seen ? here.filter(isUnsaved) : [] };
 }
 
-/** ما يقال لمن ضاع تخزينُه. ولا يُذكر المشروعُ إلّا وقد وُجد في مجلّده، ولا الثقةُ إلّا ومجلّدٌ مفتوحٌ ينتظرها. */
-export function lossMessage(settings: boolean, projects: boolean, untrusted: boolean): string {
+function isUnsaved(name: string): boolean {
+	return name.startsWith(UNSAVED);
+}
+
+export interface ILoss {
+	readonly settings: boolean;
+	/** ما عاد ولم يُحفظ في المجلّد المفتوح: عددُه. */
+	readonly here: number;
+	/** وفي مجلّدٍ غيره. */
+	readonly elsewhere: boolean;
+	readonly projects: boolean;
+	/** مجلّدٌ مفتوحٌ ينتظر الثقة. */
+	readonly untrusted: boolean;
+}
+
+/** ما يقال لمن ضاع تخزينُه. ولا يُذكر المشروعُ إلّا وقد وُجد في مجلّده. */
+export function lossMessage({ settings, here, elsewhere, projects, untrusted }: ILoss): string {
+	const unsaved = here > 0 || elsewhere;
 	return [
-		settings ? 'تلفت بيانات محراب، فاستُعيدت إعداداتك من نسخة محفوظة.' : 'تلفت بيانات محراب، ولم توجد إعدادات محفوظة تُستعاد.',
-		projects ? 'مشاريعك في مكانها، لكن ما كتبته ولم تحفظه ربما ضاع.' : 'وما لم تحفظه ربما ضاع.',
+		unsaved ? `تلفت بيانات محراب، فاستُعيد${settings ? 'ت' : ''} من نسخة محفوظة ${settings ? 'إعداداتك و' : ''}ما كتبته ولم تحفظه.`
+			: settings ? 'تلفت بيانات محراب، فاستُعيدت إعداداتك من نسخة محفوظة.' : 'تلفت بيانات محراب، ولم توجد إعدادات محفوظة تُستعاد.',
+		...here === 1 ? ['احفظه الآن.']
+			: here === 2 ? ['عاد نصان لم يُحفظا، فاحفظهما الآن.']
+				: here > 10 ? [`عاد ${here} نصًا لم يُحفظ، فاحفظها الآن.`]
+					: here ? [`عادت ${here} نصوص لم تُحفظ، فاحفظها الآن.`] : [],
+		...elsewhere ? ['وما كتبته في مجلد آخر تجده حين تفتحه.'] : [],
+		...projects ? [unsaved ? 'مشاريعك في مكانها.' : 'مشاريعك في مكانها، لكن ما كتبته ولم تحفظه ربما ضاع.'] : unsaved ? [] : ['وما لم تحفظه ربما ضاع.'],
 		...untrusted ? ['وعند التشغيل سيسألك محراب هل تثق بالمجلد.'] : [],
 	].join(' ');
 }
