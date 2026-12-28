@@ -202,6 +202,10 @@ APPLY_STEPS = [
     # ‏063 ⇐ المقترح م-٩٧ [T240 · T248]: السهمان الأيمنُ والأيسر في القوائم وأشرطة الأدوات والتبويبات معكوسان في القشرة اليمينيّة. المنبعُ
     # يربط الأيمنَ بالتالي وبفتح القائمة الفرعيّة، وكلاهما يسارًا. فيُقرأ اتّجاهُ العنصر المحسوب، وما هو من اليسار يبقى على حاله.
     ("diff", "patches/core/063-arrow-keys-in-direction.patch", None),
+    # ‏064 ⇐ المقترح م-٩٩ [T451]: المحرّرُ في المتصفّح يقدّم المثبَّتةَ على المدمجة بمعرّفها إن كانت أحدث، فإضافةٌ غريبةٌ بمعرّف إضافةٍ لنا تأخذ مكانَها.
+    # وفيها أيضًا: حسابُ هويّة الإضافة، وما يأتي من مجلّد المشروع.
+    # فما في `reservedExtensionIds` من ملفّ المنتج (‏`patch_web_host.py` يشتقّه من `extensions/`) لا يُثبَّت، ولا يُقرأ ممّا خُزّن من قبل.
+    ("diff", "patches/core/064-reserved-extension-ids.patch", None),
     # ‏065 ⇐ المقترح م-١٠٠ [T450]: من يضع محرابَ المتصفّح داخل تطبيقٍ (آيفون) لا يجد كيف يفتح الروابطَ بنفسه، ولا كيف يطلب حفظَ الحالة قبل أن
     # يوقف النظامُ الصفحة. فالخيارُ `externalURLOpener` يُسأل أوّلًا، والأمرُ `_workbench.flushStorage` يحفظ. وبلا الخيار تُفتح الروابطُ كما كانت.
     ("diff", "patches/core/065-web-host-hooks.patch", None),
@@ -502,6 +506,7 @@ DIFF_PROPOSED_TO = {
     "patches/core/061-display-path-order.patch": PROPOSED_MICROSOFT,
     "patches/core/062-webview-overlay-webkit.patch": PROPOSED_MICROSOFT,
     "patches/core/063-arrow-keys-in-direction.patch": PROPOSED_MICROSOFT,
+    "patches/core/064-reserved-extension-ids.patch": PROPOSED_MICROSOFT,
     "patches/core/065-web-host-hooks.patch": PROPOSED_MICROSOFT,
     "patches/core/066-webview-resource-host.patch": PROPOSED_MICROSOFT,
 }
@@ -1625,6 +1630,16 @@ UPSTREAM_CONTRACTS += [
     ("src/vs/workbench/contrib/chat/browser/agentSessions/experiments/media/agenttitlebarstatuswidget.css",
      ".agent-status-pill.compact-mode .agent-status-label {\n\ttext-align: left;\n}",
      "نصُّ حبّة الوكلاء المختصرة إلى اليسار [T230]"),
+]
+# ── ما رُفض تثبيتُه لا يدخل النافذةَ المفتوحة [T451] (‏الرقعة 064): حدثُ التثبيت الفاشل يصل بلا `local`، وهذا الشرطُ يتجاوزه. فإن غيّره
+# المنبعُ راجِع: هل صار ما رُفض يدخل النافذةَ إلى أن يُعاد تحميلُها؟ فاختبارُ الرقعة لا يشغّل من هذا الملفّ إلّا `_canAddExtension`، والعقدُ الثاني على من يناديها.
+UPSTREAM_CONTRACTS += [
+    ("src/vs/workbench/services/extensions/common/abstractExtensionService.ts",
+     "if (local && local.isValid && operation !== InstallOperation.Migrate && this._safeInvokeIsEnabled(local)) {\n\t\t\t\t\textensions.push(local);",
+     "ما فشل تثبيتُه لا يُضاف إلى النافذة المفتوحة [T451]"),
+    ("src/vs/workbench/services/extensions/common/abstractExtensionService.ts",
+     "if (!this._canAddExtension(extensionDescription, toRemove)) {",
+     "كلُّ إضافةٍ تدخل النافذةَ المفتوحة تمرّ بهذا الشرط [T451]"),
 ]
 # ‏يقرؤه L0 (‏_type_acquisition_default) من اللقطة: تعريفُ المفتاحين ونطاقُهما؛ ليس ملفَّ عقد.
 REFERENCE_FILES.append("extensions/typescript-language-features/package.json")

@@ -1,0 +1,172 @@
+[
+  {
+    "id": "t451-case",
+    "guardFile": "tests/apply/reserved_extensions.test.mjs",
+    "guard": "node tests/apply/reserved_extensions.test.mjs",
+    "file": "patches/core/064-reserved-extension-ids.patch",
+    "old": "+\t\tconst id = identifier.id.toLowerCase();\n",
+    "new": "+\t\tconst id = identifier.id;\n",
+    "expect": "MIHRAB.MIHRAB-WELCOME",
+    "why": "[T451] المعرّفُ بأحرفٍ كبيرةٍ هو نفسُه عند المحرّر، ويمرّ."
+  },
+  {
+    "id": "t451-code",
+    "guardFile": "tests/apply/reserved_extensions.test.mjs",
+    "guard": "node tests/apply/reserved_extensions.test.mjs",
+    "file": "patches/core/064-reserved-extension-ids.patch",
+    "old": "ExtensionManagementErrorCode.NotAllowed);",
+    "new": "ExtensionManagementErrorCode.Internal);",
+    "expect": "NotAllowed",
+    "why": "[T451] الرفضُ يظهر عطلًا داخليًّا لا قرارًا."
+  },
+  {
+    "id": "t451-default-changes",
+    "guardFile": "tests/apply/reserved_extensions.test.mjs",
+    "guard": "node tests/apply/reserved_extensions.test.mjs",
+    "file": "patches/core/064-reserved-extension-ids.patch",
+    "old": "(this.reservedExtensionIds.size > 0 && id.includes('%'))",
+    "new": "id.includes('%')",
+    "expect": "من ملفّ الترجمة يصير",
+    "why": "[T451] بلا قائمةٍ يتغيّر سلوكُ المنبع."
+  },
+  {
+    "id": "t451-default-reads-less",
+    "guardFile": "tests/apply/reserved_extensions.test.mjs",
+    "guard": "node tests/apply/reserved_extensions.test.mjs",
+    "file": "patches/core/064-reserved-extension-ids.patch",
+    "old": "+\t\t\t\t\tif (this.isReserved(e.identifier)) {\n",
+    "new": "+\t\t\t\t\tif (!e.metadata || this.isReserved(e.identifier)) {\n",
+    "expect": "ما خُزّن من قبلُ",
+    "why": "[T451] بلا قائمةٍ تضيع إضافاتٌ خُزّنت قبل هذا الإصدار."
+  },
+  {
+    "id": "t451-described-identity",
+    "guardFile": "tests/apply/reserved_extensions.test.mjs",
+    "guard": "node tests/apply/reserved_extensions.test.mjs",
+    "file": "patches/core/064-reserved-extension-ids.patch",
+    "old": "+\t\t...extension.manifest,\n \t\tid,\n",
+    "new": " \t\tid,\n+\t\t...extension.manifest,\n",
+    "expect": "حقولٌ في بيان الإضافة",
+    "why": "[T451] حسابُ هويّة الإضافة يعود كما كان."
+  },
+  {
+    "id": "t451-list-case",
+    "guardFile": "tests/apply/reserved_extensions.test.mjs",
+    "guard": "node tests/apply/reserved_extensions.test.mjs",
+    "file": "patches/core/064-reserved-extension-ids.patch",
+    "old": "productService.reservedExtensionIds?.map(id => id.toLowerCase())",
+    "new": "productService.reservedExtensionIds?.map(id => id)",
+    "expect": "يعطيها المضيف",
+    "why": "[T451] معرّفٌ كُتب في القائمة بحرفٍ كبيرٍ لا يحمي شيئًا."
+  },
+  {
+    "id": "t451-live-add",
+    "guardFile": "tests/apply/reserved_extensions.test.mjs",
+    "guard": "node tests/apply/reserved_extensions.test.mjs",
+    "file": "patches/core/064-reserved-extension-ids.patch",
+    "old": "+\t\t\treturn false;\n",
+    "new": "+\t\t\treturn true;\n",
+    "expect": "من مجلّد المشروع",
+    "why": "[T451] إضافةٌ من مجلّد المشروع تدخل النافذةَ المفتوحة بمعرّفٍ محجوز."
+  },
+  {
+    "id": "t451-live-host",
+    "guardFile": "tests/apply/reserved_extensions.test.mjs",
+    "guard": "node tests/apply/reserved_extensions.test.mjs",
+    "file": "patches/core/064-reserved-extension-ids.patch",
+    "old": "!extension.isBuiltin && !extension.isUserBuiltin && ",
+    "new": "!extension.isBuiltin && ",
+    "expect": "ما نقدّمه نحن",
+    "why": "[T451] إضافةٌ يعطيها المضيف لا تعود إلى النافذة."
+  },
+  {
+    "id": "t451-live-ours",
+    "guardFile": "tests/apply/reserved_extensions.test.mjs",
+    "guard": "node tests/apply/reserved_extensions.test.mjs",
+    "file": "patches/core/064-reserved-extension-ids.patch",
+    "old": "if (!extension.isBuiltin && !extension.isUserBuiltin && ",
+    "new": "if (",
+    "expect": "ما نقدّمه نحن",
+    "why": "[T451] إضافتُنا نفسُها لا تعود إلى النافذة بعد إيقافها وتشغيلها."
+  },
+  {
+    "id": "t451-location-install",
+    "guardFile": "tests/apply/reserved_extensions.test.mjs",
+    "guard": "node tests/apply/reserved_extensions.test.mjs",
+    "file": "patches/core/064-reserved-extension-ids.patch",
+    "old": "undefined, metadata);\n+\t\tthis.assertNotReserved(webExtension.identifier);\n",
+    "new": "undefined, metadata);\n+\n",
+    "expect": "لم يُرفض",
+    "why": "[T451] «تثبيت إضافة من موقع» يمرّ بمعرّفٍ محجوز."
+  },
+  {
+    "id": "t451-publisher-hidden",
+    "guardFile": "tests/apply/reserved_extensions.test.mjs",
+    "guard": "node tests/apply/reserved_extensions.test.mjs",
+    "file": "patches/core/064-reserved-extension-ids.patch",
+    "old": "id.includes('%'))",
+    "new": "id.split('.')[1].includes('%'))",
+    "expect": "%p%.mihrab-welcome",
+    "why": "[T451] الناشرُ من ملفّ الترجمة يمرّ، والاسمُ وحدَه يُفحَص."
+  },
+  {
+    "id": "t451-refuses-publisher",
+    "guardFile": "tests/apply/reserved_extensions.test.mjs",
+    "guard": "node tests/apply/reserved_extensions.test.mjs",
+    "file": "patches/core/064-reserved-extension-ids.patch",
+    "old": "+\t\treturn this.reservedExtensionIds.has(id) ||",
+    "new": "+\t\treturn id.startsWith('mihrab.') ||",
+    "expect": "من ناشرنا وليست في القائمة",
+    "why": "[T451] إضافةٌ لناشرنا في السوق وليست مدمجةً لا تُثبَّت."
+  },
+  {
+    "id": "t451-store-install",
+    "guardFile": "tests/apply/reserved_extensions.test.mjs",
+    "guard": "node tests/apply/reserved_extensions.test.mjs",
+    "file": "patches/core/064-reserved-extension-ids.patch",
+    "old": " \tprivate async addWebExtension(webExtension: IWebExtension, profileLocation: URI): Promise<IScannedExtension> {\n+\t\tthis.assertNotReserved(webExtension.identifier);\n",
+    "new": " \tprivate async addWebExtension(webExtension: IWebExtension, profileLocation: URI): Promise<IScannedExtension> {\n+\n",
+    "expect": "لم يُرفض",
+    "why": "[T451] إضافةٌ من السوق بمعرّف إضافةٍ لنا تُثبَّت وتأخذ مكانَها في النافذة المفتوحة."
+  },
+  {
+    "id": "t451-stored-copy",
+    "guardFile": "tests/apply/reserved_extensions.test.mjs",
+    "guard": "node tests/apply/reserved_extensions.test.mjs",
+    "file": "patches/core/064-reserved-extension-ids.patch",
+    "old": "+\t\t\t\t\tif (this.isReserved(e.identifier)) {\n",
+    "new": "+\t\t\t\t\tif (!e.identifier) {\n",
+    "expect": "محفوظةٌ من قبلُ",
+    "why": "[T451] إضافةٌ ثُبّتت قبل الرقعة تبقى مكانَ إضافتنا."
+  },
+  {
+    "id": "t451-stored-drops-rest",
+    "guardFile": "tests/apply/reserved_extensions.test.mjs",
+    "guard": "node tests/apply/reserved_extensions.test.mjs",
+    "file": "patches/core/064-reserved-extension-ids.patch",
+    "old": "e.identifier.id);\n+\t\t\t\t\t\tcontinue;\n",
+    "new": "e.identifier.id);\n+\t\t\t\t\t\tbreak;\n",
+    "expect": "ضاعت إضافةٌ أخرى",
+    "why": "[T451] معرّفٌ محجوزٌ في المخزن يُسقط ما بعده من إضافات المستخدم."
+  },
+  {
+    "id": "t451-stored-hidden",
+    "guardFile": "tests/apply/reserved_extensions.test.mjs",
+    "guard": "node tests/apply/reserved_extensions.test.mjs",
+    "file": "patches/core/064-reserved-extension-ids.patch",
+    "old": "+\t\t\t\t\tif (this.isReserved(e.identifier)) {\n",
+    "new": "+\t\t\t\t\tif (this.reservedExtensionIds.has(e.identifier.id.toLowerCase())) {\n",
+    "expect": "بقيت النسخةُ المخزَّنة",
+    "why": "[T451] إضافةٌ خفيّةُ الاسم ثُبّتت قبل القائمة تبقى مكانَ إضافتنا."
+  },
+  {
+    "id": "t451-translated-name",
+    "guardFile": "tests/apply/reserved_extensions.test.mjs",
+    "guard": "node tests/apply/reserved_extensions.test.mjs",
+    "file": "patches/core/064-reserved-extension-ids.patch",
+    "old": " || (this.reservedExtensionIds.size > 0 && id.includes('%'))",
+    "new": "",
+    "expect": "من ملفّ الترجمة",
+    "why": "[T451] معرّفٌ غيرُ نهائيٍّ يمرّ."
+  }
+]

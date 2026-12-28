@@ -3189,6 +3189,25 @@ def _web_resource_worker_shipped():
     _once_each(_web_worker_texts(), _WEB_RESOURCE_WORKER, "066", "T450")
 
 
+# ‏[T451] الرقعةُ 064 كما يُخرجها المصغِّر (قِيست على ملفّها مصغَّرًا وحدَه): أسماءُ الدوالّ والحقل باقية.
+_WEB_RESERVED = (
+    ("القائمةُ تُقرأ من ملفّ المنتج", r'this\.reservedExtensionIds=new Set\([\w$]+\.reservedExtensionIds\?\.map\(', 1),
+    ("التثبيتُ يُرفض من السوق ومن عنوان", r'this\.assertNotReserved\([\w$]+\.identifier\)', 2),
+    ("والاسمُ من ملفّ الترجمة يُرفض", r'this\.reservedExtensionIds\.size>0&&[\w$]+\.includes\("%"\)', 1),
+    ("والمحفوظُ من قبلُ لا يُقرأ", r'if\(this\.isReserved\([\w$]+\.identifier\)\)\{', 1),
+    ("الهويّةُ المحسوبة تغلب بيانَ الإضافة", r'return\{\.\.\.[\w$]+\.manifest,id:[\w$]+,identifier:new [\w$]+\(', 1),
+    ("وإضافةٌ من مجلّد المشروع لا تدخل بمعرّفٍ محجوز", r'!([\w$]+)\.isBuiltin&&!\1\.isUserBuiltin&&this\._productService\.reservedExtensionIds\?\.some\(', 1),
+)
+
+
+@check("المعرّفاتُ المحجوزة في المتصفّح (064): لا تأخذ إضافةٌ مكانَ إضافةٍ لنا في حزمتَي المتصفّح [T451]")
+def _web_reserved_shipped():
+    for path, js in _web_bundle_texts():
+        for what, pat, want in _WEB_RESERVED:
+            got = len(re.findall(pat, js))
+            assert got == want, f"{what} في {os.path.basename(path)}: {got} لا {want} — سقطت 064، أو تغيّر شكلُ التصغير [T451]"
+
+
 # ‏[T622] الرقعةُ 053: المقبسُ يُسلّم رسائلَ الخادم بايتات. وسطرُها يلي في المُنشئ سطرَ التشخيص، ونصُّه لا يغيّره المصغِّر.
 _SOCKET_BYTES = re.compile(r'\{type:"BrowserWebSocket",url:[\w$]+\}\)[,;]\s*this\._socket\.binaryType="arraybuffer"')
 _SOCKET_DELIVERS = re.compile(r'this\._socketMessageListener=\(?([\w$]+)\)?=>\{\s*this\.traceSocketEvent\("read",\1\.data\)[,;]\s*this\._onData\.fire\(\1\.data\)')

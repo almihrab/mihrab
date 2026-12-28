@@ -1,0 +1,12 @@
+[
+  {
+    "id": "t451-ci-step",
+    "guardFile": "tests/static/lint_checks/tests/apply/reserved_extensions_test_mjs.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.apply.reserved_extensions_test_mjs",
+    "file": ".github/workflows/ci.yml",
+    "old": "        run: node tests/apply/reserved_extensions.test.mjs\n",
+    "new": "        run: node tests/apply/reserved_extensions.test.mjs || true\n",
+    "expect": "خطوةُ الاختبار ليست أمرًا واحدًا",
+    "why": "[T451] الاختبارُ يسقط في CI والسيرُ أخضر."
+  }
+]

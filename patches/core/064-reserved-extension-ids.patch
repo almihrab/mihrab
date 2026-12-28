@@ -1,0 +1,125 @@
+diff --git a/src/vs/base/common/product.ts b/src/vs/base/common/product.ts
+index 0f06e10..caa3851 100644
+--- a/src/vs/base/common/product.ts
++++ b/src/vs/base/common/product.ts
+@@ -276,6 +276,8 @@ export interface IProductConfiguration {
+ 	}>;
+ 	readonly extensionsForceVersionByQuality?: readonly string[];
+ 	readonly builtInExtensionsEnabledWithAutoUpdates: readonly string[];
++	/** Extension ids that only the product itself may provide on the web. They cannot be installed, and stored copies are ignored. */
++	readonly reservedExtensionIds?: readonly string[];
+ 	readonly sessionsWindowAllowedExtensions?: readonly string[];
+ 
+ 	readonly msftInternalDomains?: string[];
+diff --git a/src/vs/workbench/services/extensionManagement/browser/webExtensionsScannerService.ts b/src/vs/workbench/services/extensionManagement/browser/webExtensionsScannerService.ts
+index f5c752b..4a7efcc 100644
+--- a/src/vs/workbench/services/extensionManagement/browser/webExtensionsScannerService.ts
++++ b/src/vs/workbench/services/extensionManagement/browser/webExtensionsScannerService.ts
+@@ -15,7 +15,7 @@ import { Queue } from '../../../../base/common/async.js';
+ import { VSBuffer } from '../../../../base/common/buffer.js';
+ import { ILogService } from '../../../../platform/log/common/log.js';
+ import { CancellationToken } from '../../../../base/common/cancellation.js';
+-import { IExtensionGalleryService, IExtensionInfo, IGalleryExtension, IGalleryMetadata, Metadata } from '../../../../platform/extensionManagement/common/extensionManagement.js';
++import { ExtensionManagementError, ExtensionManagementErrorCode, IExtensionGalleryService, IExtensionInfo, IGalleryExtension, IGalleryMetadata, Metadata } from '../../../../platform/extensionManagement/common/extensionManagement.js';
+ import { areSameExtensions, getGalleryExtensionId, getExtensionId, isMalicious } from '../../../../platform/extensionManagement/common/extensionManagementUtil.js';
+ import { Disposable } from '../../../../base/common/lifecycle.js';
+ import { ITranslations, localizeManifest } from '../../../../platform/extensionManagement/common/extensionNls.js';
+@@ -100,6 +100,7 @@ export class WebExtensionsScannerService extends Disposable implements IWebExten
+ 	private readonly systemExtensionsCacheResource: URI | undefined = undefined;
+ 	private readonly customBuiltinExtensionsCacheResource: URI | undefined = undefined;
+ 	private readonly resourcesAccessQueueMap = new ResourceMap<Queue<IWebExtension[]>>();
++	private readonly reservedExtensionIds: ReadonlySet<string>;
+ 
+ 	constructor(
+ 		@IBrowserWorkbenchEnvironmentService private readonly environmentService: IBrowserWorkbenchEnvironmentService,
+@@ -117,6 +118,7 @@ export class WebExtensionsScannerService extends Disposable implements IWebExten
+ 		@ILifecycleService lifecycleService: ILifecycleService,
+ 	) {
+ 		super();
++		this.reservedExtensionIds = new Set(productService.reservedExtensionIds?.map(id => id.toLowerCase()));
+ 		if (isWeb) {
+ 			this.systemExtensionsCacheResource = joinPath(environmentService.userRoamingDataHome, 'systemExtensionsCache.json');
+ 			this.customBuiltinExtensionsCacheResource = joinPath(environmentService.userRoamingDataHome, 'customBuiltinExtensionsCache.json');
+@@ -530,6 +532,7 @@ export class WebExtensionsScannerService extends Disposable implements IWebExten
+ 
+ 	async addExtension(location: URI, metadata: Metadata, profileLocation: URI): Promise<IScannedExtension> {
+ 		const webExtension = await this.toWebExtension(location, undefined, undefined, undefined, undefined, undefined, undefined, metadata);
++		this.assertNotReserved(webExtension.identifier);
+ 		const extension = await this.toScannedExtension(webExtension, false);
+ 		await this.addToInstalledExtensions([webExtension], profileLocation);
+ 		return extension;
+@@ -574,7 +577,24 @@ export class WebExtensionsScannerService extends Disposable implements IWebExten
+ 		}
+ 	}
+ 
++	private isReserved(identifier: IExtensionIdentifier): boolean {
++		const id = identifier.id.toLowerCase();
++		// An id that still holds a translation key (`%key%`) is not final.
++		return this.reservedExtensionIds.has(id) || (this.reservedExtensionIds.size > 0 && id.includes('%'));
++	}
++
++	/**
++	 * An installed extension reaches the running window without being read back from
++	 * the stores, so a reserved id has to be refused before anything is written.
++	 */
++	private assertNotReserved(identifier: IExtensionIdentifier): void {
++		if (this.isReserved(identifier)) {
++			throw new ExtensionManagementError(localize('reservedExtension', "Can't install this extension because its identifier '{0}' is reserved for an extension that is built into {1}.", identifier.id, this.productService.nameLong), ExtensionManagementErrorCode.NotAllowed);
++		}
++	}
++
+ 	private async addWebExtension(webExtension: IWebExtension, profileLocation: URI): Promise<IScannedExtension> {
++		this.assertNotReserved(webExtension.identifier);
+ 		const isSystem = !!(await this.scanSystemExtensions()).find(e => areSameExtensions(e.identifier, webExtension.identifier));
+ 		const isBuiltin = !!webExtension.metadata?.isBuiltin;
+ 		const extension = await this.toScannedExtension(webExtension, isBuiltin);
+@@ -873,6 +893,10 @@ export class WebExtensionsScannerService extends Disposable implements IWebExten
+ 						this.logService.info('Ignoring invalid extension while scanning', storedWebExtensions);
+ 						continue;
+ 					}
++					if (this.isReserved(e.identifier)) {
++						this.logService.info('Ignoring stored extension with a reserved identifier', e.identifier.id);
++						continue;
++					}
+ 					let packageNLSUris: Map<string, URI> | undefined;
+ 					if (e.packageNLSUris) {
+ 						packageNLSUris = new Map<string, URI>();
+diff --git a/src/vs/workbench/services/extensions/common/abstractExtensionService.ts b/src/vs/workbench/services/extensions/common/abstractExtensionService.ts
+index 13b6d66..c91fb3d 100644
+--- a/src/vs/workbench/services/extensions/common/abstractExtensionService.ts
++++ b/src/vs/workbench/services/extensions/common/abstractExtensionService.ts
+@@ -367,6 +367,11 @@ export abstract class AbstractExtensionService extends Disposable implements IEx
+ 	}
+ 
+ 	private _canAddExtension(extension: IExtensionDescription, extensionsBeingRemoved: IExtensionDescription[]): boolean {
++		if (!extension.isBuiltin && !extension.isUserBuiltin && this._productService.reservedExtensionIds?.some(id => ExtensionIdentifier.equals(id, extension.identifier))) {
++			// Only the product itself may provide this extension, whatever the install path was
++			return false;
++		}
++
+ 		// (Also check for renamed extensions)
+ 		const existing = this._registry.getExtensionDescriptionByIdOrUUID(extension.identifier, extension.id);
+ 		if (existing) {
+diff --git a/src/vs/workbench/services/extensions/common/extensions.ts b/src/vs/workbench/services/extensions/common/extensions.ts
+index c7fee71..384859c 100644
+--- a/src/vs/workbench/services/extensions/common/extensions.ts
++++ b/src/vs/workbench/services/extensions/common/extensions.ts
+@@ -577,6 +577,8 @@ export function toExtension(extensionDescription: IExtensionDescription): IExten
+ export function toExtensionDescription(extension: IExtension, isUnderDevelopment?: boolean): IExtensionDescription {
+ 	const id = getExtensionId(extension.manifest.publisher, extension.manifest.name);
+ 	return {
++		// Keep the manifest first
++		...extension.manifest,
+ 		id,
+ 		identifier: new ExtensionIdentifier(id),
+ 		isBuiltin: extension.type === ExtensionType.System,
+@@ -586,8 +588,7 @@ export function toExtensionDescription(extension: IExtension, isUnderDevelopment
+ 		uuid: extension.identifier.uuid,
+ 		targetPlatform: extension.targetPlatform,
+ 		publisherDisplayName: extension.publisherDisplayName,
+-		preRelease: extension.preRelease,
+-		...extension.manifest
++		preRelease: extension.preRelease
+ 	};
+ }
+ 

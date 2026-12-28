@@ -122,6 +122,43 @@ def _gallery_resource_errors(gallery):
                     " ".join(missing) + " — المنبعُ يملأ الأربعةَ كلَّها [WEB-28]")
     return errs
 
+# ── [T451] معرّفاتُ إضافاتنا محجوزةٌ في المتصفّح ──
+# المحرّرُ في المتصفّح يقدّم المثبَّتةَ على المدمجة بمعرّفها إن كانت أحدث، فإضافةٌ غريبةٌ بمعرّف إضافةٍ لنا تأخذ مكانَها. والرقعةُ 064 ترفض
+# تثبيتَ ما في `reservedExtensionIds`. والقائمةُ من مجلّد `extensions/` لا مكتوبةٌ ثانيةً: إضافةٌ جديدةٌ تدخلها وحدَها.
+# ولا تدخل product-overrides: الرقعةُ في خدمة المتصفّح.
+OUR_EXTENSIONS = os.path.join(ROOT, "extensions")
+
+
+def _reserved_extension_ids():
+    ids = []
+    for name in sorted(os.listdir(OUR_EXTENSIONS)):
+        path = os.path.join(OUR_EXTENSIONS, name, "package.json")
+        if os.path.isfile(path):
+            with open(path, encoding="utf-8-sig") as f:
+                man = json.load(f)
+            ids.append(man["publisher"] + "." + man["name"])
+    return ids
+
+
+def _reserved_id_errors(web, reserved):
+    """إضافاتٌ لنا مشحونةٌ في الشجرة وليست في القائمة، مقيسةً من الشجرة لا من المصدر [T451]."""
+    root = os.path.join(web, "extensions")
+    reserved = {str(i).lower() for i in reserved or []}
+    if not reserved:
+        return [PRODUCT_JS + ".reservedExtensionIds غائبٌ أو فارغ — إضافةٌ غريبةٌ تأخذ مكانَ إضافةٍ لنا [T451]"]
+    missing = []
+    for name in sorted(os.listdir(root)) if os.path.isdir(root) else []:
+        path = os.path.join(root, name, "package.json")
+        if not os.path.isfile(path) or not os.path.isdir(os.path.join(OUR_EXTENSIONS, name)):
+            continue
+        with open(path, encoding="utf-8-sig") as f:
+            man = json.load(f)
+        ident = str(man.get("publisher")) + "." + str(man.get("name"))
+        if ident.lower() not in reserved:
+            missing.append(ident)
+    return [PRODUCT_JS + ".reservedExtensionIds ينقصه " + " ".join(missing) + " [T451]"] if missing else []
+
+
 # ── [WEB-30] ترجماتُ الإضافات المدمجة من حزمتنا المشحونة ──
 # ‏`boot.js` يسمّي `extensions/language-pack-{language}` من هذه الشجرة (رقعةُ 048)، ولا يُسأل السوق. فحزمةٌ
 # غائبةٌ أو بلا لغة الواجهة أو بملفٍّ مذكورٍ لا وجودَ له: كلُّ إضافةٍ مدمجةٍ تنشط تطلب ما لا يُخدَم، بلا رسالةٍ يراها أحد.
@@ -253,6 +290,7 @@ def _web_product(over):
         gallery = dict(prod["extensionsGallery"])
         gallery["resourceUrlTemplate"] = _gallery_resource_template(gallery)
         prod["extensionsGallery"] = gallery
+    prod["reservedExtensionIds"] = _reserved_extension_ids()
     return prod
 
 
@@ -425,6 +463,7 @@ def verify(web):
             # ‏[WEB-28] مقيسٌ مستقلًّا عن `_web_product`: لو سقط الاشتقاقُ من الطرفين
             # تساويا وسكتت المقارنةُ أعلاه، والمتصفّحُ بلا تثبيتٍ إطلاقًا.
             errs.extend(_gallery_resource_errors(got.get("extensionsGallery")))
+            errs.extend(_reserved_id_errors(web, got.get("reservedExtensionIds")))
             if got.get("updateUrl") is not None:
                 errs.append("updateUrl ليس null — تحديثٌ يجرّ منبعًا")
             _sdl = str(got.get("serverDownloadUrlTemplate") or "")

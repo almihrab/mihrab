@@ -1801,3 +1801,27 @@ def _l2_web_resource_host_selftest():
         if where is None:
             cases.append(("الجذورُ تُؤخذ مرّةً لا لحظةَ السؤال", False, good.replace("()=>t.contentOptions.localResourceRoots??[]", "t.contentOptions.localResourceRoots??[]")))
         _judge_web_bundles(L2, probe, name, good, cases, where)
+
+
+@check("مِجَسُّ L2 للمعرّفات المحجوزة في المتصفّح يعضّ على حزمٍ وهميّة (مرقَّعة · منبعيّة · كلُّ جزءٍ ساقطٌ وحدَه) [T451]",
+       subject="tests/bundle/check_injected.py")
+def _l2_web_reserved_selftest():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        "_mihrab_check_injected_t451", os.path.join(ROOT, "tests", "bundle", "check_injected.py"))
+    L2 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(L2)
+    # المقاطعُ من ملفّ الرقعة 064 مصغَّرًا بـesbuild: ‏(بالرقعة، بلاها).
+    parts = [
+        ("this.reservedExtensionIds=new Set(m.reservedExtensionIds?.map(L=>L.toLowerCase())),w&&", "w&&"),
+        ("void 0,o);this.assertNotReserved(s.identifier);const i=await", "void 0,o),i=await"),
+        ("async addWebExtension(e,o){this.assertNotReserved(e.identifier);const t=!!", "async addWebExtension(e,o){const t=!!"),
+        ('return this.reservedExtensionIds.has(o)||this.reservedExtensionIds.size>0&&o.includes("%")}', "return this.reservedExtensionIds.has(o)}"),
+        ('scanning",i);continue}if(this.isReserved(n.identifier)){this.logService.info(', 'scanning",i);continue}let c;'),
+        ("return{...s.manifest,id:e,identifier:new yi(e),isBuiltin:s.type===0", "return{id:e,identifier:new yi(e),isBuiltin:s.type===0,...s.manifest"),
+        ("if(!e.isBuiltin&&!e.isUserBuiltin&&this._productService.reservedExtensionIds?.some(r=>yi.equals(r,e.identifier)))return!1;", ""),
+    ]
+    good = "".join(ok for ok, _bad in parts)
+    cases = [("مرقَّعة", True, good), ("منبعيّة", False, "".join(bad for _ok, bad in parts)), ("مكرَّرة", False, good + parts[1][0])]
+    cases += [(f"الجزءُ {i + 1}", False, good.replace(ok, bad)) for i, (ok, bad) in enumerate(parts)]
+    _judge_web_bundles(L2, L2._web_reserved_shipped, "المعرّفات المحجوزة", good, cases)

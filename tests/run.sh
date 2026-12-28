@@ -34,6 +34,7 @@ if command -v node >/dev/null 2>&1; then
   node "$HERE/apply/webview_overlay.test.mjs" || rc=1
   node "$HERE/apply/web_host_hooks.test.mjs" || rc=1
   node "$HERE/apply/webview_resource_host.test.mjs" || rc=1
+  node "$HERE/apply/reserved_extensions.test.mjs" || rc=1
   node --experimental-strip-types "$HERE/apply/phone_nav.test.mjs" || rc=1
   node --experimental-strip-types "$HERE/apply/phone_head.test.mjs" || rc=1
   node --experimental-strip-types "$HERE/apply/phone_status.test.mjs" || rc=1

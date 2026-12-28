@@ -30,6 +30,56 @@
     "why": "[BR-07] هويّةُ الخادم تُكتب ولا تُفحَص قبل التحزيم: نسخٌ ساقطٌ يُشحَن صامتًا."
   },
   {
+    "id": "t451-message-untranslated",
+    "guardFile": "tests/static/lint_checks/build/patch_web_host.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_web_host",
+    "file": "build/mihrab_ar_supplement.json",
+    "old": "محجوز لإضافة مدمجة في {1}.",
+    "new": "is taken: {1}.",
+    "expect": "بلا ترجمة",
+    "why": "[T451] رسالةُ الرفض تظهر بالإنجليزيّة."
+  },
+  {
+    "id": "t451-ids-not-shipped",
+    "guardFile": "tests/static/lint_checks/build/patch_web_host.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_web_host",
+    "file": "build/patch_web_host.py",
+    "old": "    prod[\"reservedExtensionIds\"] = _reserved_extension_ids()\n",
+    "new": "",
+    "expect": "المحجوزُ في هويّة الويب",
+    "why": "[T451] القائمةُ لا تصل ملفَّ المنتج، فالرقعةُ لا تعمل."
+  },
+  {
+    "id": "t451-ids-ours-only",
+    "guardFile": "tests/static/lint_checks/build/patch_web_host.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_web_host",
+    "file": "build/patch_web_host.py",
+    "old": "            ids.append(man[\"publisher\"] + \".\" + man[\"name\"])\n",
+    "new": "            if man[\"publisher\"] == \"mihrab\": ids.append(man[\"publisher\"] + \".\" + man[\"name\"])\n",
+    "expect": "المحجوزُ في هويّة الويب",
+    "why": "[T451] حزمةُ اللغة بناشرٍ آخر، فتسقط من القائمة."
+  },
+  {
+    "id": "t451-verify-misses-one",
+    "guardFile": "tests/static/lint_checks/build/patch_web_host.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_web_host",
+    "file": "build/patch_web_host.py",
+    "old": "        if ident.lower() not in reserved:\n",
+    "new": "        if ident.lower() not in reserved and not reserved:\n",
+    "expect": "يمرّ",
+    "why": "[T451] إضافةٌ لنا خارج القائمة لا يُبلَّغ عنها."
+  },
+  {
+    "id": "t451-verify-skips-ids",
+    "guardFile": "tests/static/lint_checks/build/patch_web_host.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_web_host",
+    "file": "build/patch_web_host.py",
+    "old": "            errs.extend(_reserved_id_errors(web, got.get(\"reservedExtensionIds\")))\n",
+    "new": "",
+    "expect": "لا يفحص القائمة",
+    "why": "[T451] شجرةٌ بلا القائمة تُنشر."
+  },
+  {
     "id": "tst04-web-check-loop-cut",
     "guardFile": "tests/static/lint_checks/build/patch_web_host.py",
     "guard": "python tests/static/lint_patchers.py --module build.patch_web_host",

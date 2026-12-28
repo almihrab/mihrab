@@ -1210,6 +1210,26 @@
     "why": "[T450] مِجَسُّ الحزمة لا يقرأ عاملَ الإضافات."
   },
   {
+    "id": "t451-l2-not-judged",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "            assert got == want, f\"{what} في {os.path.basename(path)}: {got} لا {want} — سقطت 064",
+    "new": "            assert got >= 0, f\"{what} في {os.path.basename(path)}: {got} لا {want} — سقطت 064",
+    "expect": "المعرّفات المحجوزة",
+    "why": "[T451] حزمةٌ بلا الرقعة تمرّ."
+  },
+  {
+    "id": "t451-l2-one-refusal",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "r'this\\.assertNotReserved\\([\\w$]+\\.identifier\\)', 2)",
+    "new": "r'this\\.assertNotReserved\\([\\w$]+\\.identifier\\)', 1)",
+    "expect": "المعرّفات المحجوزة",
+    "why": "[T451] الحزمةُ بموضع رفضٍ واحدٍ تمرّ."
+  },
+  {
     "id": "t593-l2-three-pickers",
     "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
     "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",

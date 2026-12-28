@@ -151,6 +151,9 @@ jobs:
       # ‏[T450] رقعة 066: من يضع محرابَ المتصفّح في تطبيقٍ يخدم موارِدَ صفحات الإضافات بنفسه، ويعرف المسموحَ لكلّ صفحة. وL0 يشترط هذه الخطوة.
       - name: L1 — مواردُ صفحات الإضافات من المضيف (رقعة 066)
         run: node tests/apply/webview_resource_host.test.mjs
+      # ‏[T451] رقعة 064: إضافةٌ غريبةٌ بمعرّف إضافةٍ لنا لا تأخذ مكانَها في المتصفّح. وL0 يشترط هذه الخطوة.
+      - name: L1 — المعرّفاتُ المحجوزة (رقعة 064)
+        run: node tests/apply/reserved_extensions.test.mjs
       # ‏[PHN-01 · T398] شريطُ التحديد على الهاتف: ‏patches/core/mihrabSelection.ts كما هو.
       - name: L1 — شريطُ التحديد على الهاتف
         run: node --experimental-strip-types tests/apply/phone_selection.test.mjs

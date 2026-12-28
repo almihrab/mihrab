@@ -184,6 +184,51 @@ def _web_server_identity():
         assert "favicon.ico ≠" in _err.getvalue(), "verify الثابت لا يفحص أيقوناتِ الشجرة"
 
 
+# ── [T451] معرّفاتُ إضافاتنا محجوزةٌ في المتصفّح: القائمةُ من `extensions/` والرسالةُ معرَّبة
+@check("هويّةُ الويب تحجز معرّفَ كلّ إضافةٍ لنا، ورسالةُ الرفض معرَّبة، و‎--verify‎ يرفض القائمةَ الغائبةَ والناقصة [T451]",
+       subject="build/patch_web_host.py", reads=["build/mihrab_ar_supplement.json", "patches/core/064-reserved-extension-ids.patch"])
+def _web_reserved_ids():
+    import contextlib
+    import io
+    import re
+    import tempfile
+    W = _web_host_mod()
+    # (1) مقيسةٌ من المجلّد مستقلّةً عن الاشتقاق، ومعها حزمةُ اللغة وناشرُها غيرُ `mihrab`.
+    exts = os.path.join(ROOT, "extensions")
+    mans = {n: json.loads(_read(os.path.join(exts, n, "package.json"))) for n in os.listdir(exts)
+            if os.path.isfile(os.path.join(exts, n, "package.json"))}
+    want = {f"{m['publisher']}.{m['name']}" for m in mans.values()}
+    got = W._web_product(W._read_overrides()).get("reservedExtensionIds")
+    assert got and set(got) == want and len(want) >= 5, f"المحجوزُ في هويّة الويب {got} لا {sorted(want)}"
+    assert "arabic-dev.vscode-language-pack-ar" in got, "حزمةُ اللغة خارج القائمة"
+    # (2) الرسالةُ نفسُها، حرفًا، في مُلحَق الترجمة.
+    patch = _read(os.path.join(ROOT, "patches", "core", "064-reserved-extension-ids.patch"))
+    texts = re.findall(r"localize\('reservedExtension', \"([^\"]+)\"", patch)
+    supp = json.loads(_read(os.path.join(ROOT, "build", "mihrab_ar_supplement.json")))
+    assert len(texts) == 1 and "محجوز" in supp.get(texts[0], ""), f"رسالةُ الرفض بلا ترجمة: {texts}"
+    # (3) الفحصُ من الشجرة المبنيّة، وإضافاتُ المنبع فيها لا تُحجز.
+    with tempfile.TemporaryDirectory() as t:
+        for name, man in {**mans, "emmet": {"publisher": "vscode", "name": "emmet"}}.items():
+            os.makedirs(os.path.join(t, "extensions", name))
+            with open(os.path.join(t, "extensions", name, "package.json"), "w", encoding="utf-8") as f:
+                json.dump(man, f)
+        assert W._reserved_id_errors(t, got) == [], "شجرةٌ سليمةٌ تُرفض"
+        assert W._reserved_id_errors(t, [i.upper() for i in got]) == [], "حالةُ الأحرف تُرفض، والرقعةُ لا تفرّق بينها"
+        for bad in (None, []):
+            assert any("غائبٌ أو فارغ" in e for e in W._reserved_id_errors(t, bad)), f"قائمةٌ {bad!r} تمرّ"
+        for one in got:
+            errs = W._reserved_id_errors(t, [i for i in got if i != one])
+            assert len(errs) == 1 and one in errs[0], f"غيابُ {one} يمرّ: {errs}"
+        # (4) و‎--verify‎ يستدعيه: الخطأُ في مخرجه لا في الدالّة وحدَها.
+        prod = {**W._web_product(W._read_overrides()), "reservedExtensionIds": []}
+        with open(os.path.join(t, W.PRODUCT_JS), "w", encoding="utf-8") as f:
+            f.write(W.PRODUCT_PREFIX + json.dumps(prod, ensure_ascii=False) + ";\n")
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
+            W.verify(t)
+        assert "reservedExtensionIds غائبٌ أو فارغ" in err.getvalue(), "‎--verify‎ لا يفحص القائمة"
+
+
 # ── [WEB-28] ملفّاتُ الإضافة في المتصفّح: ‏resourceUrlTemplate مشتقٌّ في هويّة الويب وحدَها
 @check("هويّةُ الويب تحمل extensionsGallery.resourceUrlTemplate مشتقًّا من serviceUrl، والمكتبيُّ بلاه، و‎--verify‎ يرفض غيابَه وعيبَه [WEB-28]",
        subject="build/patch_web_host.py", reads=["product-overrides/product.json"])
