@@ -6,12 +6,14 @@ const edit = (file, list) => { const p = path.join(tree, file); let s = fs.readF
   fs.writeFileSync(p, s); console.log("ok", file, list.length); };
 const resource = [[/scheme:\w+\.https,(authority:`\$\{\w+\.scheme\}\+)/, `scheme:"${S}",$1`], [/`'self' https:\/\/\*\.\$\{/, `\`'self' ${S}://*.\${`]];
 const refuse = e => `if(/^mihrab\\.mihrab-|%/i.test(${e}.identifier.id))throw new Error("لا يمكن تثبيت هذه الإضافة: معرفها محجوز لإضافة مدمجة في محراب.");`;
-edit("out/vs/workbench/workbench.web.main.internal.js", [...resource,
+const main = "out/vs/workbench/workbench.web.main.internal.js";
+const storage = [...fs.readFileSync(path.join(tree, main), "utf8").matchAll(/([\w$]+)=[\w$]+\("storageService"\)/g)]; if (storage.length !== 1) throw new Error("storage service found " + storage.length);
+edit(main, [...resource,
   [/(\w+)\.scheme!==(\w+)\.http&&\1\.scheme!==\2\.https&&\1\.scheme!==\2\.data/, `$1.scheme!=="${S}"&&$&`],
   [/(this\._register\(this\._fileService\.registerProvider\()(\w+)\.http,(\w+)\)\)/, `$1"${S}",$3)),$&`],
   [/this\._options\.disableServiceWorker&&\(/, "!0&&("],
-  // الحالة تحفظ دوريًا ولو لم تكن الصفحة في التركيز، وعند الخلفية بطلب من التطبيق
-  [/shouldFlushWhenIdle\(\)\{return \w+\(\)\.document\.hasFocus\(\)&&!this\.hasPendingUpdate\}/, "shouldFlushWhenIdle(){return globalThis.__mihrabFlush??=()=>this.flush(1),!this.hasPendingUpdate}"],
+  // أمر يحفظ الحالة الآن، يناديه التطبيق عند الخلفية. والحفظ الدوري كما هو في المنبع
+  [/([\w$]+)\.registerCommand\("workbench\.experimental\.requestUsbDevice"/, `$1.registerCommand("_workbench.flushStorage",e=>e.get(${storage[0][1]}).flush(1)),$&`],
   // الجسر الأصلي يسأل الورشة عن جذور الـwebview صاحب الطلب، والورشة مصدرها الوحيد
   [/(Webview already registered"\);)(this\._webviews\.set\((\w+),(\w+)\))/, `$1(globalThis.__mihrabWebviews??=new Map).set($3,$4),$2`],
   // مخازن الإضافات الثلاثة (المثبت، وتحديث المدمجة، وتحديث إضافات المضيف) تُقرأ من دالة واحدة. لا نقرأ منها معرفًا محجوزًا،
@@ -21,9 +23,8 @@ edit("out/vs/workbench/workbench.web.main.internal.js", [...resource,
   // والتثبيت نفسه يُرفض قبل أن يُكتب، من المتجر ومن عنوان: الإضافة المثبتة تصل إلى الجلسة الجارية مباشرة، بلا مرور بالمخازن
   [/async addWebExtension\((\w+),\w+\)\{(?=let \w+=!!\(await this\.scanSystemExtensions\(\))/, `$&${refuse("$1")}`],
   [/(async addExtension\(\w+,\w+,\w+\)\{let (\w+)=await this\.toWebExtension\([^()]*\)),(?=\w+=await this\.toScannedExtension\(\2,!1\);)/, `$1;${refuse("$2")}let `],
-  // الرابط الخارجي يفتحه النظام في المتصفح، والتنزيل يسأل أين يحفظ: النافذة نفسها لا تفتح نافذة ولا تنزل (T453)
-  [/(\w+\|\|\w+\(\)\?)\w+\(e,!t\)(\|\|await this\.dialogService\.prompt)/, "$1await globalThis.__mihrabOpen(e)$2"],
-  [/(function \w+\((\w+),(\w+)\)\{)(let \w+;if\((\w+)\.isUri\(\2\)\)\w+=\2\.toString\(!0\);else\{let \w+=new Blob\(\[\2\]\))/, "$1return void globalThis.__mihrabDownload($5.isUri($2)?void 0:$2,$3);$4"],
+  // الرابط الخارجي يُعرض أولًا على المضيف (externalURLOpener في خيارات create)، وما لا يأخذه يمضي كما في المنبع (T453)
+  [/setDefaultExternalOpener\(\{openExternal:async (\w+)=>\{/, "$&if(await this.browserEnvironmentService.options?.externalURLOpener?.openExternal($1))return!0;"],
   // مكان المعاينة بالحساب لا بخاصية CSS anchor وحدها (T662)
   [/(this\._updateClipping\(\w+\?\.clippingContainer\),this\._updateZIndex\(\w+\))\}/, "$1,globalThis.__mihrabOverlay(this)}"],
   [/(dispose\(\)\{)(this\.root\.remove\(\)\}get root\(\)\{return this\._root\}setAnchorElement)/, "$1globalThis.__mihrabOverlay(this,!0),$2"],
@@ -51,9 +52,14 @@ const native = m => globalThis.webkit.messageHandlers.mihrabNative.postMessage(m
 const info = await native({ op: 'info' });
 const say = t => native({ op: 'log', text: String(t).slice(0, 600) });
 globalThis.__mihrabSay = say;
-globalThis.__mihrabOpen = url => native({ op: 'external', url }).catch(() => false);
-// data غائبة إن كان الملف أكبر مما تقرؤه الورشة: التطبيق يخبر المستخدم
-globalThis.__mihrabDownload = (data, name) => { if (data === undefined) return void native({ op: 'export', name }); const r = new FileReader(); r.onload = () => native({ op: 'export', name, data: r.result.slice(r.result.indexOf(',') + 1) }).catch(e => say('FAIL export ' + e)); r.readAsDataURL(new Blob([data])); };
+const externalURLOpener = { openExternal: url => /^https?:/i.test(url) ? native({ op: 'external', url }).catch(() => false) : false };
+// التنزيل نقرة على رابط download، والنافذة لا تنزل. عنوان blob يُلغى قبل أن تُقرأ محتوياته، فنمسك الملف من لحظة إنشاء العنوان إلى إلغائه.
+// وما ليس blob ملف أكبر مما تقرؤه الورشة: التطبيق يخبر المستخدم
+{ const blobs = new Map(), make = URL.createObjectURL, drop = URL.revokeObjectURL;
+  URL.createObjectURL = b => { const u = make.call(URL, b); if (b instanceof Blob) blobs.set(u, b); return u; }; URL.revokeObjectURL = u => { blobs.delete(u); drop.call(URL, u); };
+  const send = (name, data) => native({ op: 'export', name, data }).catch(e => say('FAIL export ' + e));
+  addEventListener('click', e => { const a = e.target; if (!(a instanceof HTMLAnchorElement) || !a.hasAttribute('download')) return; e.preventDefault();
+    const name = a.download, b = blobs.get(a.href); if (!b) return void send(name); const r = new FileReader(); r.onload = () => send(name, r.result.slice(r.result.indexOf(',') + 1)); r.onerror = () => send(name); r.readAsDataURL(b); }, true); }
 ${fs.readFileSync(path.join(import.meta.dirname, "web", "overlay-sync.js"), "utf8")}
 say('origin ' + window.origin + ' secure=' + isSecureContext + ' idb=' + !!globalThis.indexedDB);
 for (const k of ['error', 'warn', 'info', 'log']) { const old = console[k].bind(console); console[k] = (...a) => { old(...a); const t = a.map(x => x?.stack ? x.message + ' ' + x.stack : typeof x === 'object' ? JSON.stringify(x) : x).join(' '); if (k === 'error' || /responsive|same-origin iframe/i.test(t)) say('console.' + k + ' ' + t); }; }
@@ -82,7 +88,7 @@ setTimeout(async () => { try { say('workbench databases ' + (await indexedDB.dat
     if (editor && tap && !shown && focus !== document.body && editor.contains(focus)) { focus.blur(); say('editor tap: focus renewed for the keyboard'); }
     else if (info.stage && e.target.closest?.('.monaco-workbench')) say('touch left alone: editor=' + !!editor + ' tap=' + tap + ' ' + (b ? Math.round(b[2] - at[2]) + 'ms' : 'no start') + ' keyboard=' + shown + ' focus=' + (focus?.className || focus?.tagName) + ' on=' + String(e.target.className).slice(0, 80));
   }, { capture: true, passive: true }); }
-globalThis.__mihrabSave = () => { const t = Date.now(); say('saving state, focus=' + document.hasFocus()); Promise.resolve(globalThis.__mihrabFlush?.()).then(() => say('state saved in ' + (Date.now() - t) + ' ms'), e => say('FAIL state save ' + e?.message)); };
+globalThis.__mihrabSave = () => { const t = Date.now(); say('saving state, focus=' + document.hasFocus()); Promise.resolve(globalThis.__mihrabCommands?.executeCommand('_workbench.flushStorage')).then(() => say('state saved in ' + (Date.now() - t) + ' ms'), e => say('FAIL state save ' + e?.message)); };
 if (info.stage === 'store') { const t = setInterval(() => { const b = document.querySelector('.monaco-dialog-box .monaco-button'); if (b && /الوثوق/.test(b.textContent)) { clearInterval(t); say('trust dialog: ' + b.textContent); b.click(); } }, 500); }
 const filesPort = new MessageChannel(), testPort = new MessageChannel();
 const FILE_OPS = ['stat', 'list', 'read', 'write', 'mkdir', 'delete', 'rename', 'pick'];
@@ -95,7 +101,8 @@ if (info.folder) new MutationObserver((_, o) => { if (document.querySelector('.e
     additionalBuiltinExtensions: [builtin('mihrab-ios'), builtin('mihrab-spike-test')],
     webviewEndpoint: '${S}://{{uuid}}.webview/out/vs/workbench/contrib/webview/browser/pre/'`],
   [/workspace: undefined,/, "workspace: info.folder ? { folderUri: URI.from({ scheme: 'mihrab-file', authority: info.folder.id, path: '/' + info.folder.name }) } : undefined,"],
-  [/const \{ create \} = await import/, 'const { create, URI } = await import'],
+  [/const \{ create \} = await import/, 'const { create, URI, commands } = await import'],
+  [/\n( +)create\(document\.body, \{/, "\n$1globalThis.__mihrabCommands = commands;$&\n    externalURLOpener,"],
   [/async open\(\) \{ return false; \}/, "async open(w) { if (w?.folderUri?.scheme !== 'mihrab-file') return false; try { await native({ op: 'open', folder: w.folderUri.authority }); } catch { return false; } setTimeout(() => location.reload(), 100); return true; }"],
   [/label: '\$\(globe\) محراب في المتصفّح'/, "label: '$(device-mobile) محراب على آيفون'"],
   [/\n\s+capabilityNotice\(\);/, ""]]);
