@@ -211,7 +211,7 @@ const PROJECTS = "files/home/projects", KEPT = `${PROJECTS}/.smoke-kept`, KEEPER
     await touch(".editor-instance .editor-scrollable");
     ok(await happens("لوحةُ المفاتيح", async () => shown() && await known()), "لمسةٌ على المحرّر تفتح لوحةَ المفاتيح، والصفحةُ تعرف");
     // [T398] الضغطُ المطوّل يحدّد الكلمةَ وفوق لوحة المفاتيح شريطٌ لها، والقائمةُ في «المزيد».
-    const menu = "document.querySelector('.shadow-root-host')?.shadowRoot", copy = '.action-label[aria-label="نسخ"]', strip = n => `.mihrab-selection-strip button:nth-child(${n})`;
+    const menu = "document.querySelector('.mihrab-menu-sheet')", copy = '.action-label[aria-label="نسخ"]', strip = n => `.mihrab-selection-strip button:nth-child(${n})`;
     const wrote = () => cdp.evaluate("[...document.querySelectorAll('.editor-instance .view-line')].map(e => e.innerText).join('')");
     await touch(".editor-instance .view-line > span", 900);
     ok(await happens("الشريط", () => cdp.evaluate(`!!document.querySelector('.editor-instance .selected-text') && document.querySelector('${strip(1)}')?.disabled === false`)) && shown(), "ضغطةٌ مطوّلةٌ تحدّد الكلمةَ وتُظهر الشريطَ، ولوحةُ المفاتيح باقية");

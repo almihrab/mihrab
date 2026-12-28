@@ -1190,6 +1190,16 @@
     "why": "[T613] لوحيٌّ يعرف نفسَه حاسوبًا تُنشأ له أربعُ قنواتٍ كلَّ ثانية."
   },
   {
+    "id": "t366-sheet-renamed",
+    "file": "patches/core/mihrabMenuSheet.ts",
+    "old": "const SHEET_CLASS = 'mihrab-menu-sheet';",
+    "new": "const SHEET_CLASS = 'mihrab-sheet-menu';",
+    "expect": "والقائمةَ حيث تُفتح",
+    "why": "[T366] تغيّر اسمُ اللوح ولم تتبعه التجربة.",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py"
+  },
+  {
     "id": "android-smoke-online",
     "guardFile": "tests/static/test_android_app.py",
     "guard": "python tests/static/test_android_app.py",
@@ -1398,6 +1408,16 @@
     "new": "",
     "expect": "ما لم يصل لا يُعاد",
     "why": "[T365] لا تُقاس لمسة، فلا يُعرف لمَ لم يفعل الزرُّ شيئًا."
+  },
+  {
+    "id": "t366-smoke-menu-elsewhere",
+    "file": "tests/android/smoke.mjs",
+    "old": "document.querySelector('.mihrab-menu-sheet')",
+    "new": "document.querySelector('.shadow-root-host')?.shadowRoot",
+    "expect": "والقائمةَ حيث تُفتح",
+    "why": "[T366] القائمةُ لوحٌ سفليّ والتجربةُ تبحث عنها في مكانها القديم، فتقف عندها. وهي تُشغَّل بيدٍ فلا يُرى ذلك في الطلب.",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py"
   },
   {
     "id": "t367-one-repository",

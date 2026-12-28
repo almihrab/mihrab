@@ -358,6 +358,8 @@ report("ok(written && await backCloses()," in smoke and re.search(r"return open 
 report("const answered = question && await happens(" in smoke and "async () => !await asks());" in smoke and "ok(answered && front()," in smoke, "وزرَّ الرجوع ونافذةُ السؤال مفتوحة: يلغيها ولا يخرج")
 report("ok(stays && await happens(" in smoke and "const stays = typing && shown() && await field();" in smoke and "list.height * 0.8" in smoke, "وإعادةَ تسمية ملفٍّ في أسفل المستكشف: تبقى لوحةُ المفاتيح والمؤشّرُ فيه")
 report("!await commands(), 5000);\n      await sleep(1500);" in smoke, "المُجرِّبُ ينتظر لوحةَ المفاتيح بعد فتح الملفّ، فلا يخرج بـ«رجوع» من التطبيق")
+sheet = re.search(r"^const SHEET_CLASS = '([\w-]+)';$", pathlib.Path(ROOT, "patches", "core", "mihrabMenuSheet.ts").read_text(encoding="utf-8"), re.M)
+report(bool(sheet) and f"const menu = \"document.querySelector('.{sheet[1]}')\"," in smoke, "والقائمةَ حيث تُفتح على الهاتف: اللوحُ السفليّ باسمه في ‏mihrabMenuSheet.ts [T366]")
 report("const returned = opened && await happens(" in smoke and "!await sheet() && await picked()" in smoke and "ok(returned && await happens(" in smoke and "async () => !await picked()) && front()," in smoke,
        "ورجوعين بعد التلميح: الأوّلُ يعيد شريطَ التحديد، والثاني يزيل التحديدَ ولا يخرج")
 report("for (let was; was !== (was = shown());) await sleep(500);" in smoke, "ثمّ حتّى تستقرّ، فلا يتحرّك زرُّ التشغيل من تحت الإصبع")
