@@ -61,12 +61,15 @@ if (info.stage) { let own = 1; addEventListener('securitypolicyviolation', e => 
 if (info.stage) addEventListener('focusin', e => { if (e.target.closest?.('.quick-input-box')) setTimeout(() => { const z = visualViewport.scale; say((z < 1.01 ? 'PASS' : 'FAIL') + ' page not zoomed by a small field | ' + z.toFixed(2) + ' keyboard=' + globalThis.__mihrabKeyboard); }, 1500); });
 // الجسر من إطار في أصل الورشة نفسه: يجب أن يرفضه شرط الإطار الرئيسي وحده
 if (info.stage === 'files' || info.stage === 'picker') setTimeout(() => { const f = document.createElement('iframe'); f.hidden = true; f.src = '/manifest.json'; f.onload = async () => { try { await f.contentWindow.webkit.messageHandlers.mihrabNative.postMessage({ op: 'info' }); say('FAIL framed bridge answered'); } catch (e) { say('PASS framed bridge | ' + (e?.message || e)); } f.remove(); }; document.body.append(f); }, 6000);
+// هل توقفت الصفحة نفسها والتطبيق يعمل؟ نظير «device paused» في التطبيق. للفحص وحده
+if (info.stage) { let last = performance.now(); setInterval(() => { const now = performance.now(), gap = Math.round(now - last); last = now; if (gap > 2000) say('page paused ' + gap + ' ms hidden=' + document.hidden); }, 250); }
 setTimeout(async () => { try { say('workbench databases ' + (await indexedDB.databases()).map(d => d.name).sort().join()); } catch (e) { say('workbench databases ? ' + e?.message); } }, 9000);
 // الورشة تركز على المحرر بلا لمس، فلا يظهر النظام اللوحة، واللمس بعدها لا يغير التركيز فلا تظهر أيضًا.
 // نرفع التركيز عند نقرة على المحرر واللوحة غائبة، والورشة تعيده داخل اللمسة نفسها فتظهر.
 // ولا نرفعه عند لمس شريط التمرير. والتطبيق هو الذي يقول هل اللوحة ظاهرة.
 { let at; const where = e => [e.changedTouches[0].clientX, e.changedTouches[0].clientY, e.timeStamp];
-  addEventListener('touchstart', e => { at = e.touches.length === 1 ? where(e) : undefined; }, { capture: true, passive: true });
+  addEventListener('touchstart', e => { at = e.touches.length === 1 ? where(e) : undefined; if (info.stage) say('touch ' + e.changedTouches[0].clientX.toFixed() + ',' + e.changedTouches[0].clientY.toFixed()); }, { capture: true, passive: true });
+  if (info.stage) addEventListener('touchcancel', () => say('touch cancelled'), { capture: true, passive: true });
   addEventListener('touchend', e => {
     const editor = e.target instanceof Element && !e.target.closest('.scrollbar, .minimap') && e.target.closest('.monaco-editor'), focus = document.activeElement, b = at && where(e);
     const tap = b && Math.hypot(b[0] - at[0], b[1] - at[1]) < 10 && b[2] - at[2] < 500, shown = globalThis.__mihrabKeyboard === true;
