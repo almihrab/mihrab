@@ -8,11 +8,11 @@
 import { mainWindow } from '../../../../base/browser/window.js';
 import { RunOnceScheduler } from '../../../../base/common/async.js';
 import { VSBuffer } from '../../../../base/common/buffer.js';
-import { Disposable } from '../../../../base/common/lifecycle.js';
+import { Disposable, DisposableStore, toDisposable } from '../../../../base/common/lifecycle.js';
 import { isMobile } from '../../../../base/common/platform.js';
 import { dirname, joinPath } from '../../../../base/common/resources.js';
 import { URI } from '../../../../base/common/uri.js';
-import { ICommandService } from '../../../../platform/commands/common/commands.js';
+import { CommandsRegistry, ICommandService } from '../../../../platform/commands/common/commands.js';
 import { FileOperationResult, IFileService, toFileOperationResult } from '../../../../platform/files/common/files.js';
 import { ILogService } from '../../../../platform/log/common/log.js';
 import { INotificationService, Severity } from '../../../../platform/notification/common/notification.js';
@@ -40,6 +40,11 @@ const WELCOME = 'workbench.editors.gettingStartedInput';
 
 const FILES = ['settings.json', 'keybindings.json'], SNIPPETS = 'snippets', TMP = '.tmp'; // ‏TMP: ما بقي من كتابةٍ لم تتمّ
 
+/** ينادَى قبل «إعادة تعيين بيانات المستخدم» (‏build/patch_phone_mode.py): لو بقيت النسخةُ لأعادت ما أراد صاحبُه محوَه [T806]. */
+const FORGET_COMMAND = '_mihrab.forgetSettingsMirror';
+let forget: (() => Promise<void>) | undefined;
+CommandsRegistry.registerCommand(FORGET_COMMAND, () => forget?.()); // في المتصفّح لا نسخةَ فلا شيء
+
 /** ‏exists في المحرّر تقول «لا» عن كلّ خطأ. وهنا يُرمى الخطأ: ما تعذّر النظرُ إليه لا يُظنّ غائبًا. */
 async function has(files: IFileService, resource: URI): Promise<boolean> {
 	try {
@@ -51,6 +56,11 @@ async function has(files: IFileService, resource: URI): Promise<boolean> {
 		}
 		throw e;
 	}
+}
+
+/** ‏‎.mihrab-server/data/Machine/settings.json: بجانب بيانات الخادم، لا في المشاريع ولا في ما يُصدَّر منها. */
+function mirrorFolder(machineSettings: URI): URI {
+	return joinPath(dirname(dirname(machineSettings)), 'mihrab-settings');
 }
 
 class Side implements IMirrorSide {
@@ -114,6 +124,11 @@ export class MihrabSettingsMirror extends Disposable implements IWorkbenchContri
 
 	static readonly ID = 'workbench.contrib.mihrabSettingsMirror';
 
+	private readonly watching = this._register(new DisposableStore());
+	private started: Promise<void> | undefined;
+	private running = Promise.resolve();
+	private forgotten = false;
+
 	constructor(
 		@IMihrabShellService shell: IMihrabShellService,
 		@IFileService private readonly fileService: IFileService,
@@ -133,11 +148,11 @@ export class MihrabSettingsMirror extends Disposable implements IWorkbenchContri
 		if (!isMobile) {
 			return;
 		}
-		let started = false;
 		const start = () => {
-			if (shell.app && !started) {
-				started = true;
-				this.start().catch(e => this.logService.error('[mihrab] settings mirror', e));
+			if (shell.app && !this.started) {
+				this.started = this.start().catch(e => this.logService.error('[mihrab] settings mirror', e));
+				forget = () => this.forget(); // قبل أن تتمّ: قد يُطلب المحوُ وهي تعمل، أو بعد أن فشلت
+				this._register(toDisposable(() => forget = undefined));
 			}
 		};
 		this._register(shell.onDidConnect(start));
@@ -146,11 +161,10 @@ export class MihrabSettingsMirror extends Disposable implements IWorkbenchContri
 
 	private async start(): Promise<void> {
 		const server = await this.remoteAgentService.getEnvironment();
-		if (!server || this._store.isDisposed) {
+		if (!server || this.forgotten || this._store.isDisposed) {
 			return;
 		}
-		// ‏‎.mihrab-server/data/Machine/settings.json: بجانب بيانات الخادم، لا في المشاريع ولا في ما يُصدَّر منها
-		const folder = joinPath(dirname(dirname(server.settingsPath)), 'mihrab-settings');
+		const folder = mirrorFolder(server.settingsPath);
 		const { settingsResource, keybindingsResource, snippetsHome } = this.profilesService.defaultProfile;
 		const backups = joinPath(this.environmentService.userRoamingDataHome, 'Backups'); // كما في ‏BrowserWorkingCopyBackupService
 		const page = new Side(this.fileService, name => name === FILES[0] ? settingsResource : name === FILES[1] ? keybindingsResource
@@ -165,17 +179,16 @@ export class MihrabSettingsMirror extends Disposable implements IWorkbenchContri
 			create: async () => { await this.fileService.createFolder(folder); },
 			reopen: () => this.reopen(),
 		});
-		if (!opened || this._store.isDisposed) {
+		if (!opened || this.forgotten || this._store.isDisposed) {
 			return;
 		}
 		mainWindow.sessionStorage.removeItem(REOPENED_KEY);
 		const { copy, lost, settings, unsaved } = opened;
 
-		let running = Promise.resolve();
-		const later = this._register(new RunOnceScheduler(() => {
-			running = running.then(() => copy.run()).catch(e => this.logService.error('[mihrab] settings mirror', e));
+		const later = this.watching.add(new RunOnceScheduler(() => {
+			this.running = this.running.then(() => copy.run()).catch(e => this.logService.error('[mihrab] settings mirror', e));
 		}, 500));
-		this._register(this.fileService.onDidFilesChange(e => {
+		this.watching.add(this.fileService.onDidFilesChange(e => {
 			if (e.affects(settingsResource) || e.affects(keybindingsResource) || e.affects(snippetsHome) || e.affects(backups)) {
 				later.schedule();
 			}
@@ -194,6 +207,21 @@ export class MihrabSettingsMirror extends Disposable implements IWorkbenchContri
 			if (here) {
 				await this.show();
 			}
+		}
+	}
+
+	private async forget(): Promise<void> {
+		this.forgotten = true;
+		this.watching.clear(); // لئلّا تُكتب من جديدٍ بعد حذفها
+		await this.started;
+		await this.running;
+		const server = await this.remoteAgentService.getEnvironment();
+		if (!server) {
+			throw new Error('تعذّر محو بياناتك الآن. أعد المحاولة بعد لحظات.');
+		}
+		const folder = mirrorFolder(server.settingsPath);
+		if (await has(this.fileService, folder)) {
+			await this.fileService.del(folder, { recursive: true });
 		}
 	}
 

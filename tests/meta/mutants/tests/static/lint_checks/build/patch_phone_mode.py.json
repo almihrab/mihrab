@@ -420,6 +420,16 @@
     "why": "[T781] ملفٌّ منسوخٌ لا يستورده أحد."
   },
   {
+    "id": "t806-after-reset",
+    "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",
+    "file": "build/patch_phone_mode.py",
+    "old": "executeCommand('_mihrab.forgetSettingsMirror');\\n\" + _RESET, 1)",
+    "new": "executeCommand('_mihrab.forgetSettingsMirror');\\n\".join((_RESET, \"\")), 1)",
+    "expect": "قبل المحو",
+    "why": "[T806] إن أُغلق التطبيقُ بينهما عاد ما مُحي."
+  },
+  {
     "id": "t391-patcher-step",
     "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
     "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",

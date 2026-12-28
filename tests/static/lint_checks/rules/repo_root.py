@@ -65,7 +65,7 @@ CLIMB_ALLOWED = {
         "استيرادٌ ثابتٌ في موضعٍ واحد: نقلُ المجلّد يُسقطه عند التحميل بصوت، في journal.test.mjs قبل أيّ رحلة",
     ("tests/static/lint_checks/_framework.py", "os.path.dirname(os.path.dirname(os.path.realpath(git)))"):
         "يصعد من git.exe المثبَّت إلى جذر Git لإيجاد bash.exe، لا داخل المستودع",
-    ("tests/static/lint_checks/patches/core/mihrabSettingsMirror_ts.py", "joinPath(dirname(dirname(server.settingsPath)), 'mihrab-settings')"):
+    ("tests/static/lint_checks/patches/core/mihrabSettingsMirror_ts.py", "joinPath(dirname(dirname(machineSettings)), 'mihrab-settings')"):
         "نصٌّ من شيفرة المنتج يُبحث عنه: مجلّدُ بيانات الخادم على جهاز المستخدم، لا مسارٌ في المستودع",
 }
 

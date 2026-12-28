@@ -14,8 +14,8 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabSettingsMirror_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSettingsMirror_ts",
     "file": "patches/core/mihrabSettingsMirror.ts",
-    "old": "if (shell.app && !started)",
-    "new": "if (!started)",
+    "old": "if (shell.app && !this.started)",
+    "new": "if (!this.started)",
     "expect": "لا تطبيقَ وراءه",
     "why": "[T781] تكتب إعداداتِ متصفّحٍ على خادمٍ لغيره."
   },
@@ -188,5 +188,55 @@
     "new": "joinPath(this.environmentService.userRoamingDataHome, 'backups')",
     "expect": "من غير مكانه",
     "why": "[T805] لا يُنسخ ما لم يُحفظ."
+  },
+  {
+    "id": "t806-browser-fails",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSettingsMirror_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSettingsMirror_ts",
+    "file": "patches/core/mihrabSettingsMirror.ts",
+    "old": "() => forget?.());",
+    "new": "() => forget!());",
+    "expect": "حيث لا نسخة",
+    "why": "[T806] تفشل إعادةُ التعيين في المتصفّح."
+  },
+  {
+    "id": "t806-failed-start",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSettingsMirror_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSettingsMirror_ts",
+    "file": "patches/core/mihrabSettingsMirror.ts",
+    "old": "\t\tawait this.started;\n",
+    "new": "",
+    "expect": "تُكتب من جديدٍ بعد حذفها",
+    "why": "[T806] يُحذف المجلّدُ والنسخةُ الأولى ما زالت تكتبه."
+  },
+  {
+    "id": "t806-kept-writing",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSettingsMirror_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSettingsMirror_ts",
+    "file": "patches/core/mihrabSettingsMirror.ts",
+    "old": "\t\tthis.watching.clear(); // لئلّا",
+    "new": "\t\t// لئلّا",
+    "expect": "تُكتب من جديدٍ بعد حذفها",
+    "why": "[T806] تعود النسخةُ قبل أن تُفتح الصفحةُ من جديد."
+  },
+  {
+    "id": "t806-late-write",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSettingsMirror_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSettingsMirror_ts",
+    "file": "patches/core/mihrabSettingsMirror.ts",
+    "old": "if (!opened || this.forgotten || ",
+    "new": "if (!opened || ",
+    "expect": "بغير التسلسل المختبَر",
+    "why": "[T806] مُحيت وهي تُفتح، فتعود المتابعةُ وتكتبها."
+  },
+  {
+    "id": "t806-renamed",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSettingsMirror_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSettingsMirror_ts",
+    "file": "patches/core/mihrabSettingsMirror.ts",
+    "old": "'_mihrab.forgetSettingsMirror'",
+    "new": "'_mihrab.forgetMirror'",
+    "expect": "لا تُحذف مع بيانات المستخدم",
+    "why": "[T806] ينادي المنبعُ أمرًا لا وجودَ له."
   }
 ]

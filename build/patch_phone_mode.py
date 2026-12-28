@@ -62,6 +62,7 @@
 
 وينسخ نسخةَ الإعدادات وما لم يُحفظ خارج الصفحة [T781 · T805] إلى ‏`src/vs/workbench/contrib/mihrabMirror/browser` (‏`mihrabMirror.ts` و`mihrabSettingsMirror.ts`)،
 في نسخة المتصفّح وحدَها، ولا تعمل إلّا في تطبيق أندرويد: محرّكُه يحذف تخزينَ الصفحة إن تلف، وفيه الإعدادات.
+و«إعادة تعيين بيانات المستخدم» (‏`web.main.ts`) تحذفها أوّلًا [T806]: لو بقيت لأعادت ما أراد صاحبُه محوَه.
 
 idempotent عبر الوسم mihrab-phone-mode، وعبر النصّ المضاف نفسِه فيما عداه. كتابة ذرّيّة، وسلامةُ CRLF.
 الاستعمال: python patch_phone_mode.py <جذر مصدر vscode>
@@ -166,6 +167,8 @@ _PAGE_LANGUAGE = """\
 
 # صنفُ الهاتف كما في ‏patches/core/mihrabPhone.ts (‏PHONE_CLASS)؛ ويطابق L0 بينهما.
 PHONE_CLASS = "mihrab-phone"
+_RESET_SERVICES = "\t\t\t\tconst logService = accessor.get(ILogService);\n"
+_RESET = "\t\t\t\t\t\tawait provider?.reset();\n"
 _MAIN_PART_END = ("\t\tsuper(editorPartsView, Parts.EDITOR_PART, '', mainWindow.vscodeWindowId, instantiationService, themeService, "
                   "configurationService, storageService, layoutService, hostService, contextKeyService);\n\t}\n")
 
@@ -198,6 +201,15 @@ FILES = [
                 + PHONE_CLASS + "') ? 0 : super.minimumWidth; }\n",
                 1,
             ),
+        ],
+    ),
+    (
+        # [T806] قبل المحو لا بعده: إن أُغلق التطبيقُ بينهما بقيت البياناتُ كلُّها ونُسخت من جديد، ولم يُظنّ أنّها تلفت.
+        "src/vs/workbench/browser/web.main.ts",
+        "_mihrab.forgetSettingsMirror",
+        [
+            (_RESET_SERVICES, _RESET_SERVICES + "\t\t\t\tconst commandService = accessor.get(ICommandService);\n", 1),
+            (_RESET, "\t\t\t\t\t\tawait commandService.executeCommand('_mihrab.forgetSettingsMirror');\n" + _RESET, 1),
         ],
     ),
     (

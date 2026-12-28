@@ -23,6 +23,7 @@ _MENU_FONT = "src/vs/base/browser/ui/menu/menu.ts"
 _PART = "src/vs/workbench/browser/parts/editor/editorPart.ts"
 _SNAP = "tests/apply/snapshot/"
 _SCM = "src/vs/workbench/contrib/scm/browser/scmViewPane.ts"
+_WEB_MAIN = "src/vs/workbench/browser/web.main.ts"
 _LAYOUT = "src/vs/workbench/browser/layout.ts"
 _EXPLORER = "src/vs/workbench/contrib/files/browser/views/explorerViewer.ts"
 _MODERN_UI = "src/vs/workbench/contrib/modernUI/browser/modernUI.contribution.ts"
@@ -76,6 +77,10 @@ _EDITS = {
     _PART: ("mainWindow.vscodeWindowId, instantiationService, themeService", (
         (r"\n\t// mihrab-phone-mode: .*\n\toverride get minimumWidth\(\): number \{ return this\.layoutService\.mainContainer\.classList\.contains\('@CLASS@'\) \? 0 : super\.minimumWidth; \}\n",
          "", "أقلُّ عرض المحرّر ليس صفرًا بصنف الهاتف وحدَه [T364]"),)),
+    _WEB_MAIN: ("await provider?.reset();", (
+        (r"(?<=\t\t\t\tconst logService = accessor\.get\(ILogService\);\n)\t\t\t\tconst commandService = accessor\.get\(ICommandService\);\n", "", "إعادةُ التعيين بلا خدمة الأوامر [T806]"),
+        (r"\t\t\t\t\t\tawait commandService\.executeCommand\('_mihrab\.forgetSettingsMirror'\);\n(?=\t\t\t\t\t\tawait provider\?\.reset\(\);\n)", "",
+         "إعادةُ التعيين لا تحذف النسخةَ قبل المحو، فتعود الإعدادات [T806]"))),
     _LAYOUT: ("this.workbenchGrid.layout(this._mainContainerDimension.width", (
         (r"(?<=this\.workbenchGrid\.layout\(this\._mainContainerDimension\.width) - phoneSideWidth\(\)(?=, this\._mainContainerDimension\.height)", "",
          "التنقّلُ أو الناتجُ يغطّي طرفَ المحرّر والهاتفُ بالعرض [T409]"),
