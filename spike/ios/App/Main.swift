@@ -41,9 +41,12 @@ enum Background {
             lock.withLock { timer?.cancel(); since = ContinuousClock.now; timer = t }; t.resume(); Log.line("app in the background")
         }
         n.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { _ in
-            Log.line("app back in front")
+            lock.withLock { timer?.cancel(); timer = nil; since = nil }; Log.line("app back in front")
+        }
+        // لا نجدد قبل أن ينشط التطبيق: قيس أن مهمة طُلبت قبله وقعت في المهلة القديمة، فأنهاها النظام فورًا
+        n.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
             // عملية أُنهيت مهمتها ولم تنته هي: لها مهمة جديدة، فقد يخرج المستخدم مرة أخرى قبل أن تكتمل
-            let rest = lock.withLock { timer?.cancel(); timer = nil; since = nil; return open.filter { tasks[$0.key] == nil } }
+            let rest = lock.withLock { open.filter { tasks[$0.key] == nil } }
             MainActor.assumeIsolated { for (key, name) in rest { begin(key, name); Log.line("background time renewed: \(name)") } }
         }
     }
