@@ -139,6 +139,9 @@ jobs:
       # ‏[TRM-01 · T317] إطارُ نتيجة البحث في الطرفيّة على الكلمة في السطر العربيّ: ما يحقنه build/patch_xterm_bidi.py. وL0 يشترط هذه الخطوة.
       - name: L1 — العلاماتُ على كلمات الطرفيّة
         run: node tests/apply/terminal_marks.test.mjs
+      # ‏[T336 · T337 · T756] سمةُ النظام مع «زيادة التباين» على ماك، ولونُ النافذة في أوّل تشغيل. وL0 يشترط هذه الخطوة.
+      - name: L1 — خدمةُ السمة في العمليّة الرئيسيّة
+        run: node tests/apply/theme_main_service.test.mjs
       # ‏[PHN-01 · T398] شريطُ التحديد على الهاتف: ‏patches/core/mihrabSelection.ts كما هو.
       - name: L1 — شريطُ التحديد على الهاتف
         run: node --experimental-strip-types tests/apply/phone_selection.test.mjs

@@ -286,9 +286,11 @@ APPLY_STEPS = [
     # طبقةُ النظام مصمتةٌ لا تبلغها ورقةُ الزجاج. ‏`getWindowControlsStyle` (تقرؤها العمليّةُ الرئيسيّة أيضًا) وطلبُ
     # إعادة التشغيل يتبع النمطَ الفعليّ.
     ("patcher", "build/patch_glass_window_controls.py", "."),
-    # «زيادة التباين» على ماك تبدّل السمةَ مرّةً واحدة [T171]: في ‏`auto` (افتراضُ patch_window_backdrop أعلاه) تأخذ السمةُ العاليةُ ‏`themeSource`
-    # عائلتِها (الداكنةُ ‏`dark` والفاتحةُ ‏`light`)، فلا يقلبه حفظُها إلى ‏`system` فيأتي حدثٌ ثانٍ بالعالية الأخرى.
+    # «زيادة التباين» على ماك [T171 · T336 · T337]: في ‏`auto` (افتراضُ patch_window_backdrop أعلاه) تُختار العاليةُ من عائلة سمة المستخدم مرّةً
+    # واحدة وتُحفظ العائلة، و‏`themeSource` يتبع السمةَ الظاهرة، فأدواتُ النظام بلونها.
     ("patcher", "build/patch_hc_system_theme.py", "src/vs/platform/theme/electron-main/themeMainServiceImpl.ts"),
+    # أوّلُ تشغيلٍ بألوان محراب من أوّل لحظة [T187 · T756]: لا سمةَ محفوظةً بعد، فلونُ النافذة وألوانُ الواجهة حتّى تصل السمةُ من ملفَّي السمتين.
+    ("patcher", "build/patch_first_launch_look.py", "."),
     # مكانُ إشارات المرور على ماك [MAC-01]: في الجهة التي يرسمها فيها النظام، وكشفُ لغة النظام العربيّة بـ‏`getTextInfo()`.
     ("patcher", "build/patch_mac_traffic_lights.py", "src/vs/workbench/browser/parts/titlebar/titlebarPart.ts"),
     # ومثلُه في نافذة الوكلاء [T289]، ومعه أزرارُ النظام على ويندوز: مكانُها في الجهة التي يرسمها فيها النظام.
@@ -378,6 +380,7 @@ ROOT_PATCHER_FILES_ATTR = {
     "patch_activitybar_card.py": "FILES",
     "patch_titlebar_card.py": "FILES",
     "patch_window_backdrop.py": "FILES",
+    "patch_first_launch_look.py": "FILES",
     "patch_glass_window_controls.py": "FILES",
 }
 
@@ -1395,6 +1398,12 @@ UPSTREAM_CONTRACTS += [
     ("src/vs/base/browser/ui/iconLabel/iconLabel.ts",
      "\t\t\tif (options.extraClasses) {\n\t\t\t\tlabelClasses.push(...options.extraClasses);",
      "والأصنافُ الإضافيّة على عنصر ‏.monaco-icon-label نفسِه [T170]"),
+]
+# ── أوّلُ تشغيل [T187 · T756] (‏build/patch_first_launch_look.py): الألوانُ الأولى من جدولٍ يُختار باسم السمة في الإعداد حين لا سمةَ محفوظة.
+UPSTREAM_CONTRACTS += [
+    ("src/vs/workbench/services/themes/browser/workbenchThemeService.ts",
+     "themeData = ColorThemeData.createUnloadedThemeForThemeType(colorScheme, defaultColorMap);",
+     "بلا سمةٍ محفوظة تُرسم الواجهةُ بجدول الألوان الأوّل [T187]"),
 ]
 # ── «زيادة التباين» على ماك [T171] (‏build/patch_hc_system_theme.py): التبديلُ الثاني يأتي من أنّ حفظَ السمة يعيد حسابَ
 # ‏themeSource، ومن أنّ ماك يقرأ داكنَ التباين العالي من shouldUseDarkColors التابعِ له. فإن تغيّر أحدُهما في المنبع أُعيد النظرُ في الرقعة.

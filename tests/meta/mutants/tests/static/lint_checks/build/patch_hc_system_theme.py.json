@@ -14,30 +14,10 @@
     "guardFile": "tests/static/lint_checks/build/patch_hc_system_theme.py",
     "guard": "python tests/static/lint_patchers.py --module build.patch_hc_system_theme",
     "file": "build/patch_hc_system_theme.py",
-    "old": "    if n != 1:\n",
-    "new": "    if n < 1:\n",
+    "old": "        if n != 1:\n",
+    "new": "        if n < 1:\n",
     "expect": "مكرَّرة",
     "why": "[T171] مرساةٌ مكرَّرة تُرقَّع أولاها صامتةً."
-  },
-  {
-    "id": "t171-hc-black-light",
-    "guardFile": "tests/static/lint_checks/build/patch_hc_system_theme.py",
-    "guard": "python tests/static/lint_patchers.py --module build.patch_hc_system_theme",
-    "file": "build/patch_hc_system_theme.py",
-    "old": "HC_BLACK: electron.nativeTheme.themeSource = 'dark'",
-    "new": "HC_BLACK: electron.nativeTheme.themeSource = 'light'",
-    "expect": "لا التعليقُ ثمّ HC_BLACK",
-    "why": "[T171] العاليةُ الداكنة تأخذ light: يخالف themeSource السمةَ، فيقرأ الحدثُ التالي «فاتح» ويأتي التبديلُ الثاني بالعالية الفاتحة."
-  },
-  {
-    "id": "t171-hc-light-missing",
-    "guardFile": "tests/static/lint_checks/build/patch_hc_system_theme.py",
-    "guard": "python tests/static/lint_patchers.py --module build.patch_hc_system_theme",
-    "file": "build/patch_hc_system_theme.py",
-    "old": "    \"\\t\\t\\t\\t\\t\\tcase ThemeTypeSelector.HC_LIGHT: electron.nativeTheme.themeSource = 'light'; break; /* \" + MARK + \" */\\n\"\n",
-    "new": "",
-    "expect": "لا التعليقُ ثمّ HC_BLACK",
-    "why": "[T171] العاليةُ الفاتحة بلا حالة: تقع في system فتتبدّل مرّتين على نظامٍ داكن."
   },
   {
     "id": "t171-no-idempotency",
@@ -54,10 +34,10 @@
     "guardFile": "tests/static/lint_checks/build/patch_hc_system_theme.py",
     "guard": "python tests/static/lint_patchers.py --module build.patch_hc_system_theme",
     "file": "build/patch_hc_system_theme.py",
-    "old": "MARK = \"mihrab-hc-system-theme\"",
-    "new": "MARK = \"mihrab-hc-theme\"",
-    "expect": "لا التعليقُ ثمّ HC_BLACK",
-    "why": "[T171] وسمٌ آخر: لا يُعرف في الشجرة المرقَّعة أنّ السطرين من محراب."
+    "old": "const THEME_HC_DARK_STORAGE_KEY = 'themeHighContrastDark'; /* \" + MARK + \" */",
+    "new": "const THEME_HC_DARK_STORAGE_KEY = 'themeHighContrastDark'; /* x */",
+    "expect": "لا وسم",
+    "why": "[T171] بلا وسم: لا يُعرف في الشجرة أنّ الملفَّ مرقَّع، فيفشل البناءُ الثاني."
   },
   {
     "id": "t171-backdrop-default-not-auto",
@@ -85,7 +65,7 @@
     "guard": "python tests/static/lint_patchers.py --module build.patch_hc_system_theme",
     "file": "patches/manifest.py",
     "old": "    (\"patcher\", \"build/patch_window_backdrop.py\", \".\"),\n",
-    "new": "    # «زيادة التباين» على ماك تبدّل السمةَ مرّةً واحدة [T171]: في ‏`auto` (افتراضُ patch_window_backdrop أعلاه) تُبقي السمةُ العالية وضعَ النظام\n    # الذي اختار تباينَها، فلا يقلبه حفظُها إلى ‏`system` فيأتي حدثٌ ثانٍ بالعالية الأخرى.\n    (\"patcher\", \"build/patch_hc_system_theme.py\", \"src/vs/platform/theme/electron-main/themeMainServiceImpl.ts\"),\n    (\"patcher\", \"build/patch_window_backdrop.py\", \".\"),\n",
+    "new": "    (\"patcher\", \"build/patch_hc_system_theme.py\", \"src/vs/platform/theme/electron-main/themeMainServiceImpl.ts\"),\n    (\"patcher\", \"build/patch_window_backdrop.py\", \".\"),\n",
     "expect": "الخطوةُ قبل patch_window_backdrop",
     "why": "[T171] الخطوةُ قبل رقعة الزجاج: معناها قائمٌ على auto الذي تجعله تلك افتراضًا."
   }

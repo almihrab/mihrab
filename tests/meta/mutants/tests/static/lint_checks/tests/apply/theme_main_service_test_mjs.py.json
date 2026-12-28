@@ -1,0 +1,12 @@
+[
+  {
+    "id": "t336-test-not-in-ci",
+    "guardFile": "tests/static/lint_checks/tests/apply/theme_main_service_test_mjs.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.apply.theme_main_service_test_mjs",
+    "file": ".github/workflows/ci.yml",
+    "old": "        run: node tests/apply/theme_main_service.test.mjs\n",
+    "new": "        run: echo skipped\n",
+    "expect": "في 0 خطوةٍ",
+    "why": "[T336] الاختبارُ لا يجري في CI."
+  }
+]

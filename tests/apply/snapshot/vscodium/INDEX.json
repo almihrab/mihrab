@@ -338,6 +338,7 @@
   "src/vs/workbench/services/themes/browser/modernTabColorCustomizations.ts",
   "src/vs/workbench/services/themes/browser/workbenchThemeService.ts",
   "src/vs/workbench/services/themes/common/colorThemeData.ts",
+  "src/vs/workbench/services/themes/common/workbenchThemeService.ts",
   "src/vs/workbench/services/themes/electron-browser/themes.contribution.ts",
   "src/vs/workbench/services/userDataProfile/browser/iconSelectBox.ts",
   "src/vs/workbench/services/workingCopy/browser/workingCopyBackupService.ts",

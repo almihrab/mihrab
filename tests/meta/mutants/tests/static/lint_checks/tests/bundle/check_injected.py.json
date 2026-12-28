@@ -794,8 +794,8 @@
     "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
     "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
     "file": "tests/bundle/check_injected.py",
-    "old": "    got = _hc_auto_sources(open(main, encoding=\"utf-8\", errors=\"replace\").read())\n",
-    "new": "    got = _hc_auto_sources(open(main, encoding=\"utf-8\", errors=\"replace\").read())[:1]\n",
+    "old": "    got = _hc_auto_sources(mj)  # كلُّ فرعٍ لا أوّلُها\n",
+    "new": "    got = _hc_auto_sources(mj)[:1]\n",
     "expect": "فرعان",
     "why": "[T171] فرعان في الحزمة ويُقرأ أوّلُهما: نسخةٌ غيرُ مرقَّعةٍ تمرّ."
   },
@@ -818,6 +818,26 @@
     "new": "    want = [{\"vs\": \"light\", \"vs-dark\": \"dark\", \"*\": \"system\"}]",
     "expect": "مرقَّعة",
     "why": "[T171] المطلوبُ فرعُ المنبع: يخضرّ والرقعةُ لم تصل."
+  },
+  {
+    "id": "t187-l2-one-table",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "    for kind in (\"dark\", \"light\"):\n        with open(os.path.join(ROOT, \"extensions\", \"mihrab-themes\"",
+    "new": "    for kind in (\"dark\",):\n        with open(os.path.join(ROOT, \"extensions\", \"mihrab-themes\"",
+    "expect": "جدولُ الداكنة وحده",
+    "why": "[T187] المِجَسُّ يفحص السمةَ الداكنة وحدها."
+  },
+  {
+    "id": "t337-l2-family-unread",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "    assert n == 1, f\"العائلةُ المحفوظة",
+    "new": "    assert n < 9, f\"العائلةُ المحفوظة",
+    "expect": "العائلةُ لا تُقرأ",
+    "why": "[T337] المِجَسُّ يقبل حزمةً لا تقرأ العائلةَ المحفوظة."
   },
   {
     "id": "t343-l2-terminal-view-any-condition",

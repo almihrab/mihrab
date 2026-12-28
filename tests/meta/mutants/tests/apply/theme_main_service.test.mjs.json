@@ -1,0 +1,122 @@
+[
+  {
+    "id": "t187-window-upstream-grey",
+    "guardFile": "tests/apply/theme_main_service.test.mjs",
+    "guard": "node tests/apply/theme_main_service.test.mjs",
+    "file": "build/patch_first_launch_look.py",
+    "old": "f\"const DEFAULT_BG_DARK = '{dark['editor.background']}';\\n\"",
+    "new": "\"const DEFAULT_BG_DARK = '#1F1F1F';\\n\"",
+    "expect": "❌ أوّلُ تشغيلٍ على",
+    "why": "[T187] النافذةُ قبل الواجهة رماديّةُ المنبع لا لونُ محراب."
+  },
+  {
+    "id": "t756-light-prefix-only",
+    "guardFile": "tests/apply/theme_main_service.test.mjs",
+    "guard": "node tests/apply/theme_main_service.test.mjs",
+    "file": "build/patch_first_launch_look.py",
+    "old": "|| /\\\\bLight\\\\b/.test(mihrabConfigured",
+    "new": "|| /^(?:Default )?Light\\\\b/.test(mihrabConfigured",
+    "expect": "❌ أوّلُ تشغيلٍ على",
+    "why": "[T756] ‏Quiet Light وSolarized Light تُفتحان بنافذةٍ داكنة في أوّل تشغيل."
+  },
+  {
+    "id": "t756-setting-ignored",
+    "guardFile": "tests/apply/theme_main_service.test.mjs",
+    "guard": "node tests/apply/theme_main_service.test.mjs",
+    "file": "build/patch_first_launch_look.py",
+    "old": "ThemeTypeSelector>(THEME_STORAGE_KEY, mihrabFirst)",
+    "new": "ThemeTypeSelector>(THEME_STORAGE_KEY, ThemeTypeSelector.VS_DARK)",
+    "expect": "❌ أوّلُ تشغيلٍ على",
+    "why": "[T756] من كتب الفاتحةَ في إعداداته قبل أوّل تشغيلٍ يرى نافذةً داكنة."
+  },
+  {
+    "id": "t171-hc-black-light",
+    "guardFile": "tests/apply/theme_main_service.test.mjs",
+    "guard": "node tests/apply/theme_main_service.test.mjs",
+    "file": "build/patch_hc_system_theme.py",
+    "old": "HC_BLACK: electron.nativeTheme.themeSource = 'dark'",
+    "new": "HC_BLACK: electron.nativeTheme.themeSource = 'light'",
+    "expect": "❌ الإقلاعُ والخيارُ",
+    "why": "[T171] العاليةُ الداكنة تأخذ light: أدواتُ النظام فاتحةٌ على سمةٍ داكنة."
+  },
+  {
+    "id": "t171-system-change-skips-family",
+    "guardFile": "tests/apply/theme_main_service.test.mjs",
+    "guard": "node tests/apply/theme_main_service.test.mjs",
+    "file": "build/patch_hc_system_theme.py",
+    "old": "\"(electron.nativeTheme, 'updated')(() => {\\n\\t\\t\\t\" + _FAMILY",
+    "new": "\"(electron.nativeTheme, 'updated')(() => {\\n\"",
+    "expect": "❌ سمةٌ عاديّةٌ من العائلة الأخرى",
+    "why": "[T171] تفعيلُ الخيار في الجلسة لا يحفظ العائلة: اختيارُ السمة العاديّة يُلغى."
+  },
+  {
+    "id": "t336-family-from-system",
+    "guardFile": "tests/apply/theme_main_service.test.mjs",
+    "guard": "node tests/apply/theme_main_service.test.mjs",
+    "file": "build/patch_hc_system_theme.py",
+    "old": "?? (stored ? stored === ThemeTypeSelector.VS_DARK || stored === ThemeTypeSelector.HC_BLACK : electron.nativeTheme.shouldUseDarkColors)",
+    "new": "?? electron.nativeTheme.shouldUseDarkColors",
+    "expect": "❌ الإقلاعُ والخيارُ",
+    "why": "[T336] الإقلاعُ والخيارُ مفعَّل يختار العاليةَ بمظهر النظام لا بعائلة سمة المستخدم."
+  },
+  {
+    "id": "t337-detection-change-ignored",
+    "guardFile": "tests/apply/theme_main_service.test.mjs",
+    "guard": "node tests/apply/theme_main_service.test.mjs",
+    "file": "build/patch_hc_system_theme.py",
+    "old": " || e.affectsConfiguration(Setting.DETECT_HC.key)) {\\n",
+    "new": ") {\\n",
+    "expect": "❌ اكتشافُ التباين مطفأٌ",
+    "why": "[T337] تشغيلُ اكتشاف التباين في الجلسة لا يحفظ العائلة: أوّلُ سمةٍ عاديّةٍ بعده تُبدَّل بعالية."
+  },
+  {
+    "id": "t337-family-not-saved",
+    "guardFile": "tests/apply/theme_main_service.test.mjs",
+    "guard": "node tests/apply/theme_main_service.test.mjs",
+    "file": "build/patch_hc_system_theme.py",
+    "old": "{ key: THEME_HC_DARK_STORAGE_KEY, data: this.mihrabHighContrastDark }",
+    "new": "{ key: THEME_HC_DARK_STORAGE_KEY, data: undefined }",
+    "expect": "❌ وبعد إعادة",
+    "why": "[T337] العائلةُ لا تُحفظ: بعد إعادة التشغيل تعود العاليةُ بدل سمة المستخدم."
+  },
+  {
+    "id": "t337-family-without-detection",
+    "guardFile": "tests/apply/theme_main_service.test.mjs",
+    "guard": "node tests/apply/theme_main_service.test.mjs",
+    "file": "build/patch_hc_system_theme.py",
+    "old": "!Setting.DETECT_HC.getValue(this.configurationService) || ",
+    "new": "",
+    "expect": "❌ اكتشافُ التباين مطفأٌ",
+    "why": "[T337] العائلةُ تُحفظ واكتشافُ التباين مطفأ: يُشغَّل فتُختار عاليةٌ من سمةٍ تركها المستخدم."
+  },
+  {
+    "id": "t337-preferred-before-stored",
+    "guardFile": "tests/apply/theme_main_service.test.mjs",
+    "guard": "node tests/apply/theme_main_service.test.mjs",
+    "file": "build/patch_hc_system_theme.py",
+    "old": "switch (this.stateService.getItem<string>(THEME_STORAGE_KEY) ? this.getStoredBaseTheme() : this.getPreferredBaseTheme() ?? this.getStoredBaseTheme()) {",
+    "new": "switch (this.getPreferredBaseTheme() ?? this.getStoredBaseTheme()) {",
+    "expect": "❌ سمةٌ عاديّةٌ من العائلة",
+    "why": "[T337] المقترحةُ قبل المحفوظة: حواراتُ النظام داكنةٌ لمن اختار سمةً فاتحة والخيارُ مفعَّل."
+  },
+  {
+    "id": "t337-read-back-themesource",
+    "guardFile": "tests/apply/theme_main_service.test.mjs",
+    "guard": "node tests/apply/theme_main_service.test.mjs",
+    "file": "build/patch_hc_system_theme.py",
+    "old": "dark: this.mihrabHighContrastDark ?? electron.nativeTheme.shouldUseDarkColors",
+    "new": "dark: electron.nativeTheme.shouldUseDarkColors",
+    "expect": "❌ سمةٌ عاديّةٌ من العائلة",
+    "why": "[T337] العائلةُ تُقرأ ممّا كتبناه في themeSource: يُلغى اختيارُ المستخدم."
+  },
+  {
+    "id": "t337-setting-change-skips-family",
+    "guardFile": "tests/apply/theme_main_service.test.mjs",
+    "guard": "node tests/apply/theme_main_service.test.mjs",
+    "file": "build/patch_hc_system_theme.py",
+    "old": "\"\\t\\t\\t\\t\\t\" + _FAMILY + \"\\t\\t\\t\\t\\tthis.updateSystemColorTheme();\\n\"",
+    "new": "\"\\t\\t\\t\\t\\tthis.updateSystemColorTheme();\\n\"",
+    "expect": "❌ ‏default إلى auto في الجلسة",
+    "why": "[T337] مَن انتقل إلى auto والخيارُ مفعَّل: أوّلُ سمةٍ عاديّةٍ يختارها تُبدَّل بعالية."
+  }
+]

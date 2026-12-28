@@ -1226,11 +1226,13 @@ def _l2_hc_system_theme_selftest():
     L2 = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(L2)
     # المقطعُ كما في mainImpl.js من 1.143.18245 (منسوخٌ منه)، وما بعده كما يُخرجه المصغِّرُ للرقعة.
-    head = 'case"auto":switch(this.getPreferredBaseTheme()??this.getStoredBaseTheme()){'
-    up = head + 'case"vs":ar.nativeTheme.themeSource="light";break;case"vs-dark":ar.nativeTheme.themeSource="dark";break;default:ar.nativeTheme.themeSource="system"}break;'
+    pref = 'this.getPreferredBaseTheme()??this.getStoredBaseTheme()){'
+    head = 'case"auto":switch(this.stateService.getItem(ln)?this.getStoredBaseTheme():' + pref
+    kept = 'return{dark:this.mihrabHighContrastDark??ar.nativeTheme.shouldUseDarkColors,highContrast:!0}'
+    up = 'case"auto":switch(' + pref + 'case"vs":ar.nativeTheme.themeSource="light";break;case"vs-dark":ar.nativeTheme.themeSource="dark";break;default:ar.nativeTheme.themeSource="system"}break;'
     hc = 'case"hc-black":ar.nativeTheme.themeSource="dark";break;case"hc-light":ar.nativeTheme.themeSource="light";break;'
-    patched = up.replace("default:", hc + "default:")
-    merged = (head + 'case"vs":case"hc-light":ar.nativeTheme.themeSource="light";break;case"vs-dark":case"hc-black":'
+    patched = kept + up.replace("default:", hc + "default:").replace("switch(" + pref, head[len('case"auto":'):])
+    merged = (kept + head + 'case"vs":case"hc-light":ar.nativeTheme.themeSource="light";break;case"vs-dark":case"hc-black":'
               'ar.nativeTheme.themeSource="dark";break;default:ar.nativeTheme.themeSource="system"}break;')
     tmp = tempfile.mkdtemp()
     real = L2._bundle_pair
@@ -1250,14 +1252,15 @@ def _l2_hc_system_theme_selftest():
                 return True
             except AssertionError:
                 return False
-        assert L2._hc_auto_sources(up) == [{"vs": "light", "vs-dark": "dark", "*": "system"}], "مِجَسُّ L2 لا يقرأ فرعَ المنبع كما هو"
+        assert L2._hc_auto_sources(up) == [], "مِجَسُّ L2 يقرأ فرعَ المنبع، والمقترحةُ فيه قبل المحفوظة"
         cases = (
             ("مرقَّعة", True, patched),
             ("حالتان مدمَجتان بجسمٍ واحد", True, merged),
             ("المنبعُ", False, up),
-            ("العاليتان معكوستان", False, up.replace("default:", hc.replace('"dark"', '"x"').replace('"light"', '"dark"').replace('"x"', '"light"') + "default:")),
-            ("العاليةُ الداكنة وحدها", False, up.replace("default:", hc.split("break;")[0] + "break;default:")),
-            ("فرعان", False, patched + patched),
+            ("العاليتان معكوستان", False, patched.replace(hc, hc.replace('"dark"', '"x"').replace('"light"', '"dark"').replace('"x"', '"light"'))),
+            ("العاليةُ الداكنة وحدها", False, patched.replace(hc, hc.split("break;")[0] + "break;")),
+            ("العائلةُ لا تُقرأ", False, patched.replace("this.mihrabHighContrastDark??", "")),
+            ("فرعان", False, patched + patched.replace(kept, "")),
             ("default بغير system", False, patched.replace('default:ar.nativeTheme.themeSource="system"', 'default:ar.nativeTheme.themeSource="dark"')),
             ("لا حزمة", False, None),
         )
@@ -1668,3 +1671,45 @@ def _l2_web_tabs_selftest():
     cases = [("مرقَّعة", True, good), ("منبعيّة", False, "".join(bad for _ok, bad in parts.values())), ("مكرَّرة", False, good + parts["claim"][0])]
     cases += [(f"بلا {part}", False, bundle(part)) for part in parts]
     _judge_web_bundles(L2, L2._web_tabs_shipped, "علامات التبويب", good, cases)
+
+
+@check("مِجَسُّ L2 لألوان أوّل تشغيلٍ يعضّ على حزمٍ وهميّة (مشحونة · خلفيّةُ المنبع · جدولٌ واحد · لا حزمة) [T187 · T756]",
+       subject="tests/bundle/check_injected.py", reads=[f"extensions/mihrab-themes/themes/mihrab-{k}-color-theme.json" for k in ("dark", "light")])
+def _l2_first_launch_selftest():
+    import importlib.util
+    import shutil as _sh
+    import tempfile
+    spec = importlib.util.spec_from_file_location(
+        "_mihrab_check_injected_t187", os.path.join(ROOT, "tests", "bundle", "check_injected.py"))
+    L2 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(L2)
+    dark, light = (json.loads(_read(os.path.join(ROOT, "extensions", "mihrab-themes", "themes", f"mihrab-{k}-color-theme.json")))["colors"]["editor.background"]
+                   for k in ("dark", "light"))
+    mj, table = f'var a="{light}",b="{dark}";', lambda c: f'x={{"editor.background":"{c}","a.b":"#000000"}};'
+    tmp = tempfile.mkdtemp()
+    real = L2._bundle_pair, L2.JS
+    try:
+        main, js = os.path.join(tmp, "mainImpl.js"), os.path.join(tmp, "wb.js")
+        L2._bundle_pair, L2.JS = (lambda rel: main), js
+        for label, want, m, w in (
+            ("مشحونة", True, mj, table(dark) + table(light)),
+            ("مشحونةٌ باقتباسٍ مائل", True, mj.replace('"', "`"), (table(dark) + table(light)).replace('"', "`")),
+            ("خلفيّةُ المنبع", False, mj.replace(dark, "#1F1F1F"), table(dark) + table(light)),
+            ("جدولُ الداكنة وحده", False, mj, table(dark)),
+            ("لا حزمة", False, None, table(dark) + table(light)),
+        ):
+            for path, text in ((main, m), (js, w)):
+                if os.path.exists(path):
+                    os.remove(path)
+                if text is not None:
+                    with open(path, "w", encoding="utf-8", newline="") as f:
+                        f.write(text)
+            try:
+                L2._first_launch_colours_shipped()
+                got = True
+            except AssertionError:
+                got = False
+            assert got == want, f"مِجَسُّ L2 لألوان أوّل تشغيلٍ {'يرفض' if want else 'يقبل'} حالةَ «{label}»"
+    finally:
+        L2._bundle_pair, L2.JS = real
+        _sh.rmtree(tmp, ignore_errors=True)

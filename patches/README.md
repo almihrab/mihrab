@@ -102,7 +102,8 @@ patches/
 │  │  │  patch_activitybar_card.py
 │  │  │  patch_titlebar_card.py
 │  │  │  patch_window_backdrop.py
-│  │  │  patch_hc_system_theme.py        ← «زيادة التباين» على ماك تبدّل السمةَ مرّةً واحدة لا مرّتين
+│  │  │  patch_hc_system_theme.py        ← «زيادة التباين» على ماك: عاليةٌ من عائلة السمة مرّةً واحدة، وأدواتُ النظام بلون السمة
+│  │  │  patch_first_launch_look.py      ← أوّلُ تشغيلٍ بألوان محراب قبل أن تُقرأ السمة [T187]
 │  │  │  patch_glass_window_controls.py
 │  │  │  patch_mac_traffic_lights.py     ← مكانُ إشارات المرور على ماك في جهتها [MAC-01]
 │  │  │  patch_agents_window_controls.py ← مكانُ أزرار النظام في نافذة الوكلاء [T289]

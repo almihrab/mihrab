@@ -3120,7 +3120,7 @@ def _web_tabs_shipped():
 
 # ‏[T171] فرعُ ‏auto في ‏updateSystemColorTheme كما يُخرجه المصغِّر (‏mainImpl.js في 1.143.18245): الثوابتُ مدمَجةٌ سلاسل
 # (‏`case"vs-dark":`)، والمتغيّرُ قبل ‏`.nativeTheme` يتغيّر كلَّ بناء. وقد يدمج المصغِّرُ حالتين بجسمٍ واحد (‏`case"a":case"b":`)، فتُقرأ كذلك.
-_HC_AUTO = re.compile(r'case"auto":switch\(this\.getPreferredBaseTheme\(\)\?\?this\.getStoredBaseTheme\(\)\)\{(.*?)\}break;')
+_HC_AUTO = re.compile(r'case"auto":switch\(this\.stateService\.getItem\((?:"theme"|[\w$]+)\)\?this\.getStoredBaseTheme\(\):this\.getPreferredBaseTheme\(\)\?\?this\.getStoredBaseTheme\(\)\)\{(.*?)\}break;')
 _HC_CASES = re.compile(r'((?:case"[\w-]+":)+)[\w$]+\.nativeTheme\.themeSource="(\w+)";break;')
 
 
@@ -3138,14 +3138,31 @@ def _hc_auto_sources(mj):
     return out
 
 
-@check("«زيادة التباين» على ماك: في الحزمة تُبقي السمةُ العاليةُ في auto وضعَ النظام (الداكنةُ dark والفاتحةُ light) [T171]")
+@check("«زيادة التباين» على ماك: في الحزمة أدواتُ النظام بلون السمة الظاهرة، والعائلةُ محفوظة [T171 · T336 · T337]")
 def _hc_system_theme_shipped():
     main = _bundle_pair(("mainImpl.js",))
     assert os.path.isfile(main), f"لا شيفرةَ للعمليّة الرئيسة: {main}"
-    got = _hc_auto_sources(open(main, encoding="utf-8", errors="replace").read())
+    mj = open(main, encoding="utf-8", errors="replace").read()
+    got = _hc_auto_sources(mj)  # كلُّ فرعٍ لا أوّلُها
     want = [{"vs": "light", "vs-dark": "dark", "hc-black": "dark", "hc-light": "light", "*": "system"}]
     assert got == want, (f"فرعُ auto في mainImpl.js {got} لا {want} — لم تصل رقعةُ build/patch_hc_system_theme.py، "
                          "أو تغيّر شكلُ التصغير")
+    n = len(re.findall(r"dark:this\.mihrabHighContrastDark\?\?", mj))
+    assert n == 1, f"العائلةُ المحفوظة تُقرأ في {n} موضعٍ من mainImpl.js لا واحد [T337]"
+
+
+# ‏[T187] في الحزمة: خلفيّةُ النافذة الأولى في العمليّة الرئيسيّة، وجدولا الألوان في الواجهة. والألوانُ من ملفَّي السمتين.
+@check("أوّلُ تشغيل: ألوانُ سمتَي محراب في الحزمة قبل أن تُقرأ السمة [T187 · T756]")
+def _first_launch_colours_shipped():
+    main = _bundle_pair(("mainImpl.js",))
+    assert os.path.isfile(main), f"لا شيفرةَ للعمليّة الرئيسة: {main}"
+    mj, wj = _readtext(main), _readtext(JS)
+    for kind in ("dark", "light"):
+        with open(os.path.join(ROOT, "extensions", "mihrab-themes", "themes", f"mihrab-{kind}-color-theme.json"), encoding="utf-8") as f:
+            colors = json.load(f)["colors"]
+        bg = colors["editor.background"]
+        assert re.search("[\"'`]" + bg + "[\"'`]", mj), f"خلفيّةُ النافذة الأولى {bg} ({kind}) ليست في mainImpl.js — سقط build/patch_first_launch_look.py"
+        assert re.search("[\"'`]editor\\.background[\"'`]:[\"'`]" + bg + "[\"'`]", wj), f"جدولُ ألوان السمة ({kind}) ليس في حزمة الواجهة — سقط build/patch_first_launch_look.py"
 
 
 def main():

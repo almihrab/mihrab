@@ -1,0 +1,62 @@
+[
+  {
+    "id": "t187-arabic-in-source",
+    "guardFile": "tests/static/lint_checks/build/patch_first_launch_look.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_first_launch_look",
+    "file": "build/patch_first_launch_look.py",
+    "old": "c if c.isascii() else f\"\\\\u{ord(c):04x}\"",
+    "new": "c",
+    "expect": "ASCII",
+    "why": "[T187] محارفُ عربيّةٌ في مصدر المنبع: يرفضها فحصُ hygiene."
+  },
+  {
+    "id": "t187-crlf-ignored",
+    "guardFile": "tests/static/lint_checks/build/patch_first_launch_look.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_first_launch_look",
+    "file": "build/patch_first_launch_look.py",
+    "old": "        nl = \"\\r\\n\" if \"\\r\\n\" in text else \"\\n\"\n",
+    "new": "        nl = \"\\n\"\n",
+    "expect": "CRLF",
+    "why": "[T187] شجرةُ منبعٍ بنهايات CRLF على ويندوز: المرساةُ لا تُطابَق فيفشل البناء."
+  },
+  {
+    "id": "t187-dark-table-twice",
+    "guardFile": "tests/static/lint_checks/build/patch_first_launch_look.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_first_launch_look",
+    "file": "build/patch_first_launch_look.py",
+    "old": "MIHRAB_LIGHT_INITIAL_COLORS = {\\n\" + table(light)",
+    "new": "MIHRAB_LIGHT_INITIAL_COLORS = {\\n\" + table(dark)",
+    "expect": "MIHRAB_LIGHT_INITIAL_COLORS",
+    "why": "[T187] الواجهةُ الأولى للسمة الفاتحة بألوان الداكنة."
+  },
+  {
+    "id": "t187-duplicate-anchor-accepted",
+    "guardFile": "tests/static/lint_checks/build/patch_first_launch_look.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_first_launch_look",
+    "file": "build/patch_first_launch_look.py",
+    "old": "            if n != 1:\n",
+    "new": "            if n < 1:\n",
+    "expect": "مكرَّرة",
+    "why": "[T187] مرساةٌ مكرَّرة تُرقَّع أولاها صامتةً."
+  },
+  {
+    "id": "t187-half-written",
+    "guardFile": "tests/static/lint_checks/build/patch_first_launch_look.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_first_launch_look",
+    "file": "build/patch_first_launch_look.py",
+    "old": "        out[path] = text\n",
+    "new": "        out[path] = text\n        open(path, \"w\", encoding=\"utf-8\", newline=\"\").write(text)\n",
+    "expect": "نصفُ رقعةٍ",
+    "why": "[T187] ملفٌّ يُكتب قبل أن تُطابَق الثلاثة: نصفُ رقعةٍ لا يُبنى."
+  },
+  {
+    "id": "t187-web-changed",
+    "guardFile": "tests/static/lint_checks/build/patch_first_launch_look.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_first_launch_look",
+    "file": "build/patch_first_launch_look.py",
+    "old": "const mihrabLight = !isWeb && colorThemeSetting",
+    "new": "const mihrabLight = colorThemeSetting",
+    "expect": "في خدمة السمات غاب",
+    "why": "[T187] المتصفّحُ يتجاوز ما اختاره المُستضيف."
+  }
+]
