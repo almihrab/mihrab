@@ -174,7 +174,7 @@ test('من يكتب بالعرض: ما فوق الشيفرة وما تحتها �
 	cutPhoneEdges(host, 0, 0);
 	reservePhoneBar(host, 'mihrabKeyRow', 0);
 	assert.deepEqual([seen, vars['--mihrab-phone-cut']], [[44, -103, 44, 0], '0px']);
-	assert.match(css, /\.mihrab-phone > \.monaco-grid-view \{\s*height: calc\(100% \+ var\(--mihrab-phone-cut, 0px\)\);\s*margin-top: calc\(-1 \* var\(--mihrab-phone-cut, 0px\)\);/, 'الورقةُ لا ترفع المنضدة');
+	assert.match(css, /\.mihrab-phone > \.monaco-grid-view \{\s*height: calc\(100% - var\(--mihrab-phone-top, 0px\) \+ var\(--mihrab-phone-cut, 0px\)\);\s*margin-top: calc\(var\(--mihrab-phone-top, 0px\) - var\(--mihrab-phone-cut, 0px\)\);/, 'الورقةُ لا ترفع المنضدة');
 });
 
 test('والمنضدةُ لم تُبنَ شبكتُها: لا عمودَ ولا رفعَ يخطّطها، وبعد الترميم مرّةً واحدة [T409]', async () => {

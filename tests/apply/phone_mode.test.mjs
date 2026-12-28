@@ -114,9 +114,9 @@ test('من أعاد المنبعُ حجمَ نصّه: تُسجَّل الافت�
 test('الافتراضاتُ المعتمدة وحدَها: خطُّ المحرّر 13 والطرفيّةُ بحجمه، وشاشةُ المحرّر [T362]، وشريطُ النشاط مخفيٌّ للتنقّل السفليّ [T399]، وآخرُ سطرٍ وسطرُ المؤشّر فوق زرّ التشغيل [T365]، وشاشةُ التغييرات [T367]', () =>
 	assert.deepEqual(PHONE_DEFAULTS, {
 		'editor.fontSize': 13, 'terminal.integrated.fontSize': 13,
-		'editor.wordWrap': 'on', 'editor.wrappingIndent': 'indent', 'workbench.editor.showTabs': 'single', 'editor.glyphMargin': false, 'editor.folding': false,
+		'editor.wordWrap': 'on', 'editor.wrappingIndent': 'indent', 'workbench.editor.showTabs': 'none', 'editor.glyphMargin': false, 'editor.folding': false,
 		'editor.minimap.enabled': false,
-		'workbench.layoutControl.enabled': false,
+		'workbench.layoutControl.enabled': false, 'window.commandCenter': false, 'window.menuBarVisibility': 'hidden', 'workbench.editor.editorActionsLocation': 'hidden', 'breadcrumbs.enabled': false,
 		'scm.showActionButton': false, 'scm.alwaysShowActions': true, 'git.showInlineOpenFileAction': false, 'git.enableSmartCommit': true,
 		'git.useEditorAsCommitInput': false, 'git.confirmSync': false, 'git.openAfterClone': 'always', 'diffEditor.hideUnchangedRegions.enabled': true,
 		'workbench.editor.useModal': 'off', 'extensions.allowOpenInModalEditor': false, 'workbench.panel.opensMaximized': 'always',
@@ -126,8 +126,8 @@ test('الافتراضاتُ المعتمدة وحدَها: خطُّ المحر�
 		'workbench.sideBar.experimental.fontSize': 13, 'workbench.bottomPane.experimental.fontSize': 13, 'workbench.tabs.experimental.fontSize': 13, 'workbench.statusBar.experimental.fontSize': 12,
 	}));
 
-test('ولا يُخفي الوضعُ ما لم يظهر بديلُه بعد: شريطُ الحالة ومركزُ الأوامر [T362]، وشريطُ النشاط يُخفى وحدَه لأنّ التنقّلَ السفليّ بديلُه [T399]', () => {
-	const hiding = Object.keys(PHONE_DEFAULTS).filter(k => k !== 'workbench.statusBar.experimental.fontSize' && /^(workbench\.statusBar\.|window\.commandCenter)/.test(k));
+test('ولا يُخفي الوضعُ ما لم يظهر بديلُه بعد: شريطُ الحالة [T362]، وشريطُ النشاط يُخفى لأنّ التنقّلَ السفليّ بديلُه [T399]، وشريطُ العنوان لأنّ الرأسَ بديلُه [T623]', () => {
+	const hiding = Object.keys(PHONE_DEFAULTS).filter(k => k !== 'workbench.statusBar.experimental.fontSize' && /^workbench\.statusBar\./.test(k));
 	assert.deepEqual(hiding, [], 'مفتاحٌ يخفي جزءًا قبل بديله');
 	const activity = Object.entries(PHONE_DEFAULTS).filter(([k]) => /^workbench\.activityBar\./.test(k));
 	assert.deepEqual(activity, [['workbench.activityBar.location', 'hidden']], 'شريطُ النشاط يُغيَّر بغير إخفائه للتنقّل السفليّ');

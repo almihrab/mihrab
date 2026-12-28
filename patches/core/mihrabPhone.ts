@@ -34,7 +34,7 @@ export const PHONE_DEFAULTS: Readonly<Record<string, unknown>> = {
 	// فلا يُطبَّق افتراضُهما (قِيس على بناء الطلب، والحارسُ في lint_checks/patches/core/mihrabPhone_ts.py).
 	'editor.wordWrap': 'on',
 	'editor.wrappingIndent': 'indent',
-	'workbench.editor.showTabs': 'single',
+	'workbench.editor.showTabs': 'none',
 	'editor.glyphMargin': false,
 	'editor.folding': false,
 	'editor.minimap.enabled': false,
@@ -42,8 +42,15 @@ export const PHONE_DEFAULTS: Readonly<Record<string, unknown>> = {
 	'editor.padding.bottom': 80,
 	'editor.cursorSurroundingLines': 3,
 	// وأزرارُ التخطيط الأربعة في شريط العنوان لا مكانَ لها على الهاتف.
-	// ويبقى شريطُ الحالة ومركزُ الأوامر: لا يُحذف شيءٌ قبل أن يظهر بديلُه. وشريطُ النشاط يحلّ محلَّه التنقّلُ السفليّ [T399].
+	// ويبقى شريطُ الحالة: لا يُحذف شيءٌ قبل أن يظهر بديلُه. وشريطُ النشاط يحلّ محلَّه التنقّلُ السفليّ [T399].
 	'workbench.layoutControl.enabled': false,
+	// ورأسُ الهاتف (‏mihrabPhoneHead.ts) يحلّ محلّ شريط العنوان ورأس المحرّر [T623]. والمنبعُ يخفي شريطَ العنوان حين لا يبقى فيه شيء:
+	// لا مركزُ الأوامر، ولا القائمة، ولا أفعالُ المحرّر (تنتقل إليه مع ‏showTabs ‏none إن بقي مكانُها الافتراضيّ).
+	'window.commandCenter': false,
+	'window.menuBarVisibility': 'hidden',
+	'workbench.editor.editorActionsLocation': 'hidden',
+	// وسطرُ المسار 22 تحته يكرّر الاسم: المسارُ في لوح النقاط، والرموزُ بندٌ فيه.
+	'breadcrumbs.enabled': false,
 	// شاشةُ التغييرات [T367]: الوصفُ والزرُّ في شريط الإيداع (‏mihrabCommitBar.ts)، وأزرارُ الصفّ ظاهرةٌ بلا تحويم، وفتحُ الملفّ من فرقه.
 	// والوصفُ لا يُكتب في ملفّ، والمزامنةُ من القائمة لا تسأل: الزرُّ يقول ما يفعل. والفرقُ تُطوى فيه الأسطرُ البعيدةُ عن التغيير.
 	'scm.showActionButton': false,

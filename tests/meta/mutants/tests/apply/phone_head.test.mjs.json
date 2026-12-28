@@ -1,0 +1,242 @@
+[
+  {
+    "id": "t623-close-nothing",
+    "guardFile": "tests/apply/phone_head.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_head.test.mjs",
+    "file": "patches/core/mihrabHead.ts",
+    "old": "o.open ? [item(CLOSE)] : []",
+    "new": "[item(CLOSE)]",
+    "expect": "ولا ملفَّ مفتوح",
+    "why": "[T623] «إغلاق» لا يفعل شيئًا."
+  },
+  {
+    "id": "t623-empty-group",
+    "guardFile": "tests/apply/phone_head.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_head.test.mjs",
+    "file": "patches/core/mihrabHead.ts",
+    "old": ".filter(group => group.length > 0)",
+    "new": "",
+    "expect": "فاصلٌ لمجموعةٍ فارغة",
+    "why": "[T623] فاصلان متتاليان في اللوح."
+  },
+  {
+    "id": "t623-errors-plural",
+    "guardFile": "tests/apply/phone_head.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_head.test.mjs",
+    "file": "patches/core/mihrabHead.ts",
+    "old": "errors % 100 >= 3 && ",
+    "new": "",
+    "expect": "عددُ الأخطاء",
+    "why": "[T623] قارئُ الشاشة يقول «101 أخطاء»."
+  },
+  {
+    "id": "t623-head-over-panel",
+    "guardFile": "tests/apply/phone_head.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_head.test.mjs",
+    "file": "patches/core/mihrabHead.ts",
+    "old": "state.phone && state.editor &&",
+    "new": "state.phone &&",
+    "expect": "فوق اللوحة المكبَّرة",
+    "why": "[T623] رأسُ المحرّر فوق الطرفيّة المكبَّرة."
+  },
+  {
+    "id": "t623-head-over-sidebar",
+    "guardFile": "tests/apply/phone_head.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_head.test.mjs",
+    "file": "patches/core/mihrabHead.ts",
+    "old": "state.editor && !state.sidebar &&",
+    "new": "state.editor &&",
+    "expect": "فوق الشريط الجانبيّ",
+    "why": "[T623] رأسان فوق شاشة الملفّات."
+  },
+  {
+    "id": "t623-head-typing-wide",
+    "guardFile": "tests/apply/phone_head.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_head.test.mjs",
+    "file": "patches/core/mihrabHead.ts",
+    "old": " && !state.typingWide;",
+    "new": ";",
+    "expect": "ومن يكتب بالعرض",
+    "why": "[T623] الرأسُ يأخذ سطرين ممّن يكتب والهاتفُ بالعرض."
+  },
+  {
+    "id": "t623-name-squeezed",
+    "guardFile": "tests/apply/phone_head.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_head.test.mjs",
+    "file": "patches/core/mihrabHead.ts",
+    "old": "< NAME_MIN_WIDTH ? all.filter(b => b !== 'redo') : all",
+    "new": "< 0 ? all.filter(b => b !== 'redo') : all",
+    "expect": "زرُّ الاسم لا يضيق",
+    "why": "[T623] الاسمُ يضيق عن اللمس على هاتفٍ ضيّق."
+  },
+  {
+    "id": "t623-redo-lost",
+    "guardFile": "tests/apply/phone_head.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_head.test.mjs",
+    "file": "patches/core/mihrabHead.ts",
+    "old": "...(o.redoHidden ? [REDO] : []), ",
+    "new": "",
+    "expect": "غابت من الرأس ومن اللوح",
+    "why": "[T623] لا إعادةَ على هاتفٍ ضيّق."
+  },
+  {
+    "id": "t623-split-any-extension",
+    "guardFile": "tests/apply/phone_head.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_head.test.mjs",
+    "file": "patches/core/mihrabHead.ts",
+    "old": "{1,10}$",
+    "new": "{1,99}$",
+    "expect": "notes.configuration",
+    "why": "[T623] امتدادٌ طويلٌ لا يُقصّ يفيض على الأزرار."
+  },
+  {
+    "id": "t623-split-joined",
+    "guardFile": "tests/apply/phone_head.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_head.test.mjs",
+    "file": "patches/core/mihrabHead.ts",
+    "old": " || JOINS.test(stem.slice(0, at).join(''))",
+    "new": "",
+    "expect": "الحاسبة_الكبرى.py",
+    "why": "[T623] حرفان متّصلان يُرسمان منفصلين."
+  },
+  {
+    "id": "t623-split-long-extension",
+    "guardFile": "tests/apply/phone_head.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_head.test.mjs",
+    "file": "patches/core/mihrabHead.ts",
+    "old": "\\.[\\w-]{1,10}$",
+    "new": "\\.[^.]{1,30}$",
+    "expect": "settings.json",
+    "why": "[T623] عنوانُ الفرق يفيض على الأزرار."
+  },
+  {
+    "id": "t623-split-long-tail",
+    "guardFile": "tests/apply/phone_head.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_head.test.mjs",
+    "file": "patches/core/mihrabHead.ts",
+    "old": " && stem.length - at <= TAIL",
+    "new": "",
+    "expect": "مستكشفمستقبلي",
+    "why": "[T623] نصفٌ ثانٍ طويلٌ لا يُقصّ يفيض على الأزرار."
+  },
+  {
+    "id": "t623-split-lost-extension",
+    "guardFile": "tests/apply/phone_head.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_head.test.mjs",
+    "file": "patches/core/mihrabHead.ts",
+    "old": ": [whole, extension];",
+    "new": ": [name, ''];",
+    "expect": "مستكشفمستقبلي.py",
+    "why": "[T623] اسمٌ كلُّه متّصلٌ يفقد امتدادَه حين يضيق المكان."
+  },
+  {
+    "id": "t623-split-mark",
+    "guardFile": "tests/apply/phone_head.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_head.test.mjs",
+    "file": "patches/core/mihrabHead.ts",
+    "old": "/\\p{M}/u.test(stem[at]) || ",
+    "new": "",
+    "expect": "حركةٌ فُصلت",
+    "why": "[T623] الحركةُ تُرسم وحدَها أوّلَ النصف الثاني."
+  },
+  {
+    "id": "t623-split-mixed",
+    "guardFile": "tests/apply/phone_head.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_head.test.mjs",
+    "file": "patches/core/mihrabHead.ts",
+    "old": " || RTL.test(whole) && LTR.test(whole)",
+    "new": "",
+    "expect": "مشروع_main.py",
+    "why": "[T623] «مشروع_main.py» يُرسم «ain.pym»."
+  },
+  {
+    "id": "t623-three-digits",
+    "guardFile": "tests/apply/phone_head.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_head.test.mjs",
+    "file": "patches/core/mihrabHead.ts",
+    "old": "errors > 99 ? '+99' : String(errors)",
+    "new": "String(errors)",
+    "expect": "عددُ الأخطاء",
+    "why": "[T623] العددُ يفيض عن دائرته."
+  },
+  {
+    "id": "t623-undo-in-settings",
+    "guardFile": "tests/apply/phone_head.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_head.test.mjs",
+    "file": "patches/core/mihrabHead.ts",
+    "old": "...(editable ? ['undo' as const, 'redo' as const] : [])",
+    "new": "'undo' as const, 'redo' as const",
+    "expect": "صفحةُ الإعدادات",
+    "why": "[T623] تراجعٌ في صفحةٍ ليست نصًّا."
+  },
+  {
+    "id": "t623-top-not-taken",
+    "guardFile": "tests/apply/phone_head.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_head.test.mjs",
+    "file": "patches/core/mihrabPhoneBar.ts",
+    "old": "return reservedAt('top') + reservedAt('bottom')",
+    "new": "return reservedAt('bottom')",
+    "expect": "مكانُه من أعلى المنضدة",
+    "why": "[T623] آخرُ 48 من المنضدة تحت التنقّل السفليّ."
+  },
+  {
+    "id": "t623-every-row-button",
+    "guardFile": "tests/apply/phone_head.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_head.test.mjs",
+    "file": "patches/core/mihrabPhoneHead.css",
+    "old": ".action-label.codicon-close {",
+    "new": ".action-label {",
+    "expect": "زرُّ الإغلاق وحدَه",
+    "why": "[T623] ترسُ الاختصار في كلّ صفٍّ من لوحة الأوامر."
+  },
+  {
+    "id": "t623-name-fixed-size",
+    "guardFile": "tests/apply/phone_head.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_head.test.mjs",
+    "file": "patches/core/mihrabPhoneHead.css",
+    "old": "font-size: calc(13px * var(--mihrab-text-scale, 1));",
+    "new": "font-size: 13px;",
+    "expect": "الورقةُ بمقاسات المنطق",
+    "why": "[T623] الاسمُ لا يكبر مع خطّ النظام."
+  },
+  {
+    "id": "t623-name-over-buttons",
+    "guardFile": "tests/apply/phone_head.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_head.test.mjs",
+    "file": "patches/core/mihrabPhoneHead.css",
+    "old": "\tmin-width: 0;\n\toverflow: hidden;\n",
+    "new": "\tmin-width: 0;\n",
+    "expect": "فوق الأزرار",
+    "why": "[T623] اسمٌ طويلٌ يُرسم فوق «تراجع»."
+  },
+  {
+    "id": "t623-no-close-button",
+    "guardFile": "tests/apply/phone_head.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_head.test.mjs",
+    "file": "patches/core/mihrabPhoneHead.css",
+    "old": ".action-label.codicon-close {\n\tdisplay: flex;",
+    "new": ".action-label.codicon-close {\n",
+    "expect": "زرُّ الإغلاق وحدَه",
+    "why": "[T623] لا إغلاقَ إلّا للصفّ المحدَّد."
+  },
+  {
+    "id": "t623-panel-grip",
+    "guardFile": "tests/apply/phone_head.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_head.test.mjs",
+    "file": "patches/core/mihrabPhoneHead.css",
+    "old": ".monaco-sash.horizontal.minimum:not(.part *) {\n\tdisplay: none;",
+    "new": ".monaco-sash.horizontal.minimum:not(.part *) {\n",
+    "expect": "مقبضُ التكبير",
+    "why": "[T623] لمسُ أعلى العنوان يسحب اللوحة."
+  },
+  {
+    "id": "t623-terminal-crowded",
+    "guardFile": "tests/apply/phone_head.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_head.test.mjs",
+    "file": "patches/core/mihrabPhoneHead.css",
+    "old": ",\n.monaco-workbench.mihrab-phone-rows .part.panel > .title > .title-actions .action-item:has(.codicon-split-horizontal) {",
+    "new": " {",
+    "expect": "تغطّي اسمَها",
+    "why": "[T623] زرٌّ فوق اسم الطرفيّة."
+  }
+]

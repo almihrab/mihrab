@@ -11,7 +11,7 @@
 export const PHONE_BAR_VARIABLE = '--mihrab-phone-bar';
 
 /** الحوافُّ ومتغيّراتُها. ويمينٌ ويسارٌ لا بدايةٌ ونهاية: مكانُ الأصابع لا يتبع اللغة. */
-const EDGES = { bottom: PHONE_BAR_VARIABLE, right: '--mihrab-phone-right', left: '--mihrab-phone-left' } as const;
+const EDGES = { top: '--mihrab-phone-top', bottom: PHONE_BAR_VARIABLE, right: '--mihrab-phone-right', left: '--mihrab-phone-left' } as const;
 
 export type PhoneEdge = keyof typeof EDGES;
 
@@ -76,9 +76,9 @@ export function cutPhoneEdges(host: IPhoneBarHost, top: number, bottom: number):
 	relayout(host);
 }
 
-/** ما يُطرح من ارتفاع المنضدة: المحجوزُ من أسفلها، إلّا ما خرج عن الشاشة. */
+/** ما يُطرح من ارتفاع المنضدة: المحجوزُ من أعلاها [T623] ومن أسفلها، إلّا ما خرج عن الشاشة. */
 export function phoneTakenHeight(): number {
-	return reservedAt('bottom') - cut.top - cut.bottom;
+	return reservedAt('top') + reservedAt('bottom') - cut.top - cut.bottom;
 }
 
 /** المحجوزُ من أسفل الآن. و‏`except` لمن يقف فوق غيره فيسأل عمّا تحته. */

@@ -28,6 +28,7 @@ if command -v node >/dev/null 2>&1; then
   node --experimental-strip-types "$HERE/apply/phone_sheet.test.mjs" || rc=1
   node "$HERE/apply/late_fonts.test.mjs" || rc=1
   node --experimental-strip-types "$HERE/apply/phone_nav.test.mjs" || rc=1
+  node --experimental-strip-types "$HERE/apply/phone_head.test.mjs" || rc=1
   node --experimental-strip-types "$HERE/apply/phone_selection.test.mjs" || rc=1
   node --experimental-strip-types "$HERE/apply/phone_run.test.mjs" || rc=1
   node --experimental-strip-types "$HERE/apply/phone_trace.test.mjs" || rc=1

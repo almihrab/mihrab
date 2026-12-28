@@ -349,7 +349,7 @@ emulator = pathlib.Path(ROOT, "tests", "android", "emulator.sh").read_text(encod
 cut = emulator.find("airplane-mode enable")
 report("ok(after.every(other)," in smoke and "const same = (v, i) => Math.abs(v - before[i]) < 0.5;" in smoke and "ok((await read(same)).every(same)," in smoke,
        "المُجرِّبُ يقيس تغيّرَ الخطّ وعودةَ الخطّ")
-report('[false, ".mihrab-phone-nav .label"], [false, ".part.titlebar .command-center .search-label"]];' in smoke and "ok(large, `" in smoke
+report('[false, ".mihrab-phone-nav .label"], [false, ".mihrab-phone-head > .name"]];' in smoke and "ok(large, `" in smoke
        and "evaluate(\"['.part.statusbar', " in smoke and "every((v, i) => v > [15, 15, 13][i])" in smoke, "ومعه نصَّ الواجهة، والتطبيقُ مفتوحٌ وحين يُفتح")
 report('  } finally {\n    if (scale) adb(["shell", "settings", ' in smoke.replace("\r\n", "\n"), "ويعيد خطَّ الجهاز إلى ما كان وإن فشلت التجربة")
 report("const closed = !shown();" in smoke and re.search(r"ok\(closed && await happens\([^\n]*ولمسةٌ على الطرفيّة", smoke), "لمسةُ الطرفيّة تُقاس ولوحةُ المفاتيح مغلقةٌ قبلها")
@@ -360,12 +360,14 @@ report("ok(stays && await happens(" in smoke and "const stays = typing && shown(
 report("!await commands(), 5000);\n      await sleep(1500);" in smoke, "المُجرِّبُ ينتظر لوحةَ المفاتيح بعد فتح الملفّ، فلا يخرج بـ«رجوع» من التطبيق")
 sheet = re.search(r"^const SHEET_CLASS = '([\w-]+)';$", pathlib.Path(ROOT, "patches", "core", "mihrabMenuSheet.ts").read_text(encoding="utf-8"), re.M)
 report(bool(sheet) and f"const menu = \"document.querySelector('.{sheet[1]}')\"," in smoke, "والقائمةَ حيث تُفتح على الهاتف: اللوحُ السفليّ باسمه في ‏mihrabMenuSheet.ts [T366]")
+report("ok(added && named && await happens(\"التراجع\", async () => await wrote() === unedited, 5000) && shown(), `رأسُ الهاتف" in smoke and 'await touch(".mihrab-phone-head > .undo");' in smoke,
+       "ورأسَ الهاتف: اسمَ الملفّ، و«تراجع» ولوحةُ المفاتيح باقية")
 report("const returned = opened && await happens(" in smoke and "!await sheet() && await picked()" in smoke and "ok(returned && await happens(" in smoke and "async () => !await picked()) && front()," in smoke,
        "ورجوعين بعد التلميح: الأوّلُ يعيد شريطَ التحديد، والثاني يزيل التحديدَ ولا يخرج")
 report("for (let was; was !== (was = shown());) await sleep(500);" in smoke, "ثمّ حتّى تستقرّ، فلا يتحرّك زرُّ التشغيل من تحت الإصبع")
 report("ok(warned && await happens(" in smoke and "ok(await happens(\"المجلّدُ بعد الإنهاء\"" in smoke and 'adb(["shell", "am", "force-stop", APP]);\n    adb(["shell", "am", "start"' in smoke.replace("\r\n", "\n"), "وسؤالَ المغادرة، والمجلّدَ المفتوحَ بعد أن يُنهى التطبيق")
-report(all(s in smoke for s in ('ok(beside, `', "document.querySelector('.editor-instance .mihrab-run-error-line') && !!document.querySelector('.mihrab-run-output.beside')\")), ", 'ok(roomy && shown(), `', "return !row || document.querySelector('.mihrab-run-button') ? null : [code.top, code.bottom - row.top,",
-                                  'String(seen) === was && seen[3] < full * 0.6 && Math.abs(seen[0]) <= 1 && Math.abs(seen[1]) <= 2 && seen[2] >= 2.5', "async () => !shown() && await bottom() === null && await top() >= 0)", 'ok(down, `')),
+report(all(s in smoke for s in ('ok(beside, `', "document.querySelector('.editor-instance .mihrab-run-error-line') && !!document.querySelector('.mihrab-run-output.beside')\")), ", 'ok(roomy && shown() && await top() === null, `', "return !row || document.querySelector('.mihrab-run-button') ? null : [code.top, code.bottom - row.top,",
+                                  'String(seen) === was && seen[3] < full * 0.6 && Math.abs(seen[0]) <= 1 && Math.abs(seen[1]) <= 2 && seen[2] >= 2.5', "async () => !shown() && await bottom() === null && await top() === 0)", 'ok(down, `')),
        "والهاتفَ بالعرض: الناتجَ بجانب الشيفرة، والكتابةَ، والعودةَ إلى الطول")
 report('} finally {\n        set("user_rotation", side);\n        set("accelerometer_rotation", auto);\n' in smoke.replace("\r\n", "\n"), "ويعيد دورانَ الجهاز إلى ما كان وإن فشلت التجربة")
 report("ok(less && await happens(" in smoke and "await pull(-whole / 2);" in smoke, "ومقبضَ التحديد يُسحب فيضيق المحدَّدُ ويعود")

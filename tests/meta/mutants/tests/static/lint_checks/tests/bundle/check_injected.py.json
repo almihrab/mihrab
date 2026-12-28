@@ -1140,6 +1140,16 @@
     "why": "[T622] الرسائلُ تعود إلى الطابور والمجسُّ أخضر."
   },
   {
+    "id": "t623-l2-no-head-count",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "        got = text.count(_HEAD_ID)\n        assert got == want, f\"رأسُ الهاتف في {os.path.basename(path)} ×{got} لا ×{want} [T623]\"\n",
+    "new": "",
+    "expect": "«بلا رأس الهاتف»",
+    "why": "[T623] حزمةٌ بلا الرأس أو برأسين تمرّ في L2."
+  },
+  {
     "id": "t636-l2-language",
     "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
     "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",

@@ -1461,6 +1461,16 @@ UPSTREAM_CONTRACTS += [
 ]
 # ‏يقرؤه L0 (‏_type_acquisition_default) من اللقطة: تعريفُ المفتاحين ونطاقُهما؛ ليس ملفَّ عقد.
 REFERENCE_FILES.append("extensions/typescript-language-features/package.json")
+# ‏رأسُ الهاتف [T623]: شريطُ العنوان يخفيه المنبعُ حين لا يبقى فيه شيء، وأوامرُ الرأس بأسمائها في المنبع.
+UPSTREAM_CONTRACTS += [
+    ("src/vs/workbench/browser/parts/editor/breadcrumbs.ts", "'breadcrumbs.enabled': {", "رأسُ الهاتف: سطرُ المسار يُخفى بافتراض [T623]"),
+    ("src/vs/workbench/services/layout/browser/layoutService.ts",
+     "editorActionsLocation === EditorActionsLocation.DEFAULT && editorTabsMode === EditorTabsMode.NONE",
+     "رأسُ الهاتف: بلا ألسنةٍ تنتقل أفعالُ المحرّر إلى شريط العنوان فيبقى، إلّا أن يُخفى مكانُها [T623]"),
+    ("src/vs/workbench/browser/parts/editor/editorQuickAccess.ts", ": ThemeIcon.asClassName(Codicon.close),", "رأسُ الهاتف: لكلّ ملفٍّ في قائمة المفتوحة زرُّ إغلاقٍ بهذه الأيقونة [T623]"),
+    ("src/vs/workbench/contrib/markers/browser/markers.contribution.ts", "id: 'workbench.actions.view.problems',", "رأسُ الهاتف: لمسةُ عدد الأخطاء تفتح المشاكل [T623]"),
+    ("src/vs/workbench/browser/parts/editor/editorActions.ts", "static readonly ID = 'workbench.action.showAllEditors';", "رأسُ الهاتف: لمسةُ الاسم تفتح قائمةَ المفتوحة [T623]"),
+]
 REFERENCE_FILES += sorted({rel for rel, _n, _w in UPSTREAM_CONTRACTS} - set(REFERENCE_FILES))
 
 # الملفُّ الذي يفحصه حارسُ بصمةِ CSP (‏L1) — مُسمًّى مرّةً ليقرأه الحارسُ والوثائقُ معًا.

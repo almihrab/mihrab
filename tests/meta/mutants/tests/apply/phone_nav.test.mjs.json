@@ -274,8 +274,8 @@
     "guardFile": "tests/apply/phone_nav.test.mjs",
     "guard": "node --experimental-strip-types tests/apply/phone_nav.test.mjs",
     "file": "patches/core/mihrabPhoneBar.ts",
-    "old": "return reservedAt('bottom') - cut.top - cut.bottom;",
-    "new": "return reservedAt('bottom');",
+    "old": "reservedAt('bottom') - cut.top - cut.bottom;",
+    "new": "reservedAt('bottom');",
     "expect": "المنضدةُ لا تطول بقدر ما خرج",
     "why": "[T409] المنضدةُ ترتفع ولا تطول، فأسفلُها فارغ."
   },
@@ -344,8 +344,8 @@
     "guardFile": "tests/apply/phone_nav.test.mjs",
     "guard": "node --experimental-strip-types tests/apply/phone_nav.test.mjs",
     "file": "patches/core/mihrabPhoneNav.css",
-    "old": "\tmargin-top: calc(-1 * var(--mihrab-phone-cut, 0px));\n",
-    "new": "",
+    "old": "margin-top: calc(var(--mihrab-phone-top, 0px) - var(--mihrab-phone-cut, 0px));",
+    "new": "margin-top: var(--mihrab-phone-top, 0px);",
     "expect": "الورقةُ لا ترفع المنضدة",
     "why": "[T409] ما خرج هو آخرُ الشيفرة لا شريطُ العنوان."
   },
@@ -378,5 +378,15 @@
     "new": ":is(.notifications-toasts, .notifications-center) {\n\tmargin-right: 0;",
     "expect": "الإشعارُ يغطّي العمود",
     "why": "[T409] زرُّ الملفّات تحت الإشعار."
+  },
+  {
+    "id": "t623-head-under",
+    "guardFile": "tests/apply/phone_nav.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_nav.test.mjs",
+    "file": "patches/core/mihrabPhoneNav.css",
+    "old": "calc(100% - var(--mihrab-phone-top, 0px) + ",
+    "new": "calc(100% + ",
+    "expect": "الورقةُ لا ترفع المنضدة",
+    "why": "[T623] المنضدةُ أطولُ ممّا تحت الرأس، فأسفلُها تحت التنقّل السفليّ."
   }
 ]

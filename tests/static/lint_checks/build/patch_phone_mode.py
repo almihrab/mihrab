@@ -29,6 +29,7 @@ _SNAP = "tests/apply/snapshot/"
 _SCM = "src/vs/workbench/contrib/scm/browser/scmViewPane.ts"
 _WEB_MAIN = "src/vs/workbench/browser/web.main.ts"
 _LAYOUT = "src/vs/workbench/browser/layout.ts"
+_TITLE = "src/vs/workbench/browser/part.ts"
 _EXPLORER = "src/vs/workbench/contrib/files/browser/views/explorerViewer.ts"
 _MODERN_UI = "src/vs/workbench/contrib/modernUI/browser/modernUI.contribution.ts"
 _FILE_MENU = "src/vs/workbench/contrib/files/browser/fileActions.contribution.ts"
@@ -37,7 +38,7 @@ _FILE_ACTIONS = "src/vs/workbench/contrib/files/browser/fileActions.ts"
 _VSCODIUM = (_EXPLORER, _MODERN_UI, _SCM, _QUICK_TREE_ROW)
 _NEW = {n: "src/vs/workbench/browser/" + n for n in (
     "mihrabPhone.ts", "mihrabPhoneMode.ts", "mihrabShell.ts", "mihrabPhoneShell.ts", "mihrabPhoneBar.ts", "mihrabKeys.ts", "mihrabKeyRow.ts",
-    "mihrabNav.ts", "mihrabPhoneNav.ts", "mihrabSheet.ts", "mihrabHoverSheet.ts", "mihrabSelection.ts", "mihrabSelectionStrip.ts", "mihrabHandles.ts", "mihrabSuggest.ts", "mihrabSuggestStrip.ts", "mihrabPinch.ts", "mihrabPinchZoom.ts")}
+    "mihrabNav.ts", "mihrabPhoneNav.ts", "mihrabHead.ts", "mihrabPhoneHead.ts", "mihrabSheet.ts", "mihrabHoverSheet.ts", "mihrabSelection.ts", "mihrabSelectionStrip.ts", "mihrabHandles.ts", "mihrabSuggest.ts", "mihrabSuggestStrip.ts", "mihrabPinch.ts", "mihrabPinchZoom.ts")}
 _NEW.update({n: "src/vs/workbench/contrib/mihrabRun/browser/" + n for n in ("mihrabRun.ts", "mihrabTrace.ts", "mihrabRunner.ts", "mihrabRunView.ts")})
 _NEW["mihrabPhoneFiles.ts"] = "src/vs/workbench/contrib/mihrabPhoneFiles/browser/mihrabPhoneFiles.ts"
 _NEW["mihrabPhoneRows.ts"] = "src/vs/workbench/browser/mihrabPhoneRows.ts"
@@ -54,6 +55,7 @@ _NEW["mihrabRunView.css"] = "src/vs/workbench/contrib/mihrabRun/browser/media/mi
 _NEW["mihrabPhone.css"] = "src/vs/workbench/browser/media/mihrabPhone.css"
 _NEW["mihrabKeyRow.css"] = "src/vs/workbench/browser/media/mihrabKeyRow.css"
 _NEW["mihrabPhoneNav.css"] = "src/vs/workbench/browser/media/mihrabPhoneNav.css"
+_NEW["mihrabPhoneHead.css"] = "src/vs/workbench/browser/media/mihrabPhoneHead.css"
 _NEW["mihrabHoverSheet.css"] = "src/vs/workbench/browser/media/mihrabHoverSheet.css"
 _NEW["mihrabSelectionStrip.css"] = "src/vs/workbench/browser/media/mihrabSelectionStrip.css"
 _NEW["mihrabSuggestStrip.css"] = "src/vs/workbench/browser/media/mihrabSuggestStrip.css"
@@ -71,6 +73,7 @@ _EDITS = {
         (r"import '\./browser/mihrabSuggestStrip\.js';\n", "", "مدخلُ المتصفّح لا يستورد شريطَ الاقتراحات [T408]"),
         (r"import '\./browser/mihrabSelectionStrip\.js';\n", "", "مدخلُ المتصفّح لا يستورد شريطَ التحديد [T398]"),
         (r"import '\./browser/mihrabPhoneNav\.js';\n", "", "مدخلُ المتصفّح لا يستورد التنقّلَ السفليّ [T399]"),
+        (r"import '\./browser/mihrabPhoneHead\.js';\n", "", "مدخلُ المتصفّح لا يستورد رأسَ الهاتف [T623]"),
         (r"import '\./browser/mihrabHoverSheet\.js';\n", "", "مدخلُ المتصفّح لا يستورد لوحَ التلميح [T672]"),
         (r"import '\./browser/mihrabQuickSheet\.js';\n", "", "مدخلُ المتصفّح لا يستورد لوحَ الاختيار السريع [T366]"),
         (r"import '\./browser/mihrabKeyRow\.js';\n", "", "مدخلُ المتصفّح لا يستورد صفَّ المفاتيح [T363]"),
@@ -95,6 +98,11 @@ _EDITS = {
          r"\t\t\t\t\tprimaryButton: localize\('mihrabResetButton', \"[^\"]+\"\)(?=\n\t\t\t\t\}\);\n)",
          "message: localize('reset user data message', \"Would you like to reset your data (settings, keybindings, extensions, snippets and UI State) and reload?\")",
          "سؤالُ إعادة التعيين لا يقول ما يُمحى وما يبقى [T823]"))),
+    _TITLE: ("const titleHeight = this.options.titleHeight?.() ?? (", (
+        (r"import \{ phoneTitleSize \} from '\./mihrabPhoneRows\.js';\n", "", "الأجزاءُ لا تستورد ارتفاعَ عنوان الهاتف [T623]"),
+        (r"phoneTitleSize\((this\.options\.titleHeight\?\.\(\) \?\? \(this\.layoutService\.isFloatingPanelsEnabled\(\) \? PartLayout\.AREA_HEIGHT_MODERN_UI : PartLayout\.TITLE_HEIGHT\))\);",
+         "this.options.titleHeight?.() ?? (this.layoutService.isFloatingPanelsEnabled() ? PartLayout.AREA_HEIGHT_MODERN_UI : PartLayout.TITLE_HEIGHT);",
+         "عنوانُ الشريط الجانبيّ واللوحة يُحسب 32 ويُرسم 48 على الهاتف [T623]"))),
     _LAYOUT: ("this.workbenchGrid.layout(this._mainContainerDimension.width", (
         (r"(?<=this\.workbenchGrid\.layout\(this\._mainContainerDimension\.width) - phoneSideWidth\(\)(?=, this\._mainContainerDimension\.height)", "",
          "التنقّلُ أو الناتجُ يغطّي طرفَ المحرّر والهاتفُ بالعرض [T409]"),
@@ -199,7 +207,7 @@ def _raw(path):
         return f.read()
 
 
-@check("وضعُ الهاتف: المُرقِّعُ يضيف ما قُصد وحدَه مرّةً في كلّ ملفٍّ يمسّه، ويُعيد التشغيلَ بلا أثر، وعلى CRLF، ويفشل إن غابت مرساةٌ أيًّا كانت [T391، T345، T394، T363، T399، T672، T401، T733، T636، T366]؛ "
+@check("وضعُ الهاتف: المُرقِّعُ يضيف ما قُصد وحدَه مرّةً في كلّ ملفٍّ يمسّه، ويُعيد التشغيلَ بلا أثر، وعلى CRLF، ويفشل إن غابت مرساةٌ أيًّا كانت [T391، T345، T394، T363، T399، T672، T401، T733، T636، T366، T623]؛ "
        "وأقلُّ عرض المحرّر الرئيس صفرٌ بصنف الهاتف وحدَه [T364]",
        subject="build/patch_phone_mode.py", reads=["build/mihrab_ar_supplement.json", *(_SNAP + f for f in _EDITS), "tests/apply/snapshot/vscodium/linux.patch", "tests/apply/vscodium_tree.py", "patches/manifest.py", *("patches/core/" + n for n in _NEW)])
 def _phone_mode_patcher():

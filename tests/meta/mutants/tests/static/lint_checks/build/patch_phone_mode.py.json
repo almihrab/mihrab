@@ -380,6 +380,26 @@
     "why": "[T410] القوائمُ لا تتبع خطَّ النظام."
   },
   {
+    "id": "t623-not-imported",
+    "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",
+    "file": "build/patch_phone_mode.py",
+    "old": "import './browser/mihrabPhoneHead.js';\\n",
+    "new": "",
+    "expect": "رأسَ الهاتف",
+    "why": "[T623] الرأسُ في الشجرة ولا يعمل، وشريطُ العنوان مخفيّ."
+  },
+  {
+    "id": "t623-title-not-measured",
+    "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",
+    "file": "build/patch_phone_mode.py",
+    "old": "_PART_TITLE.replace(\"= this\", \"= phoneTitleSize(this\").replace(\";\", \");\")",
+    "new": "_PART_TITLE",
+    "expect": "32 ويُرسم 48",
+    "why": "[T623] أوّلُ 16 من الشاشة تحت عنوانها."
+  },
+  {
     "id": "t636-pack-elsewhere",
     "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
     "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",

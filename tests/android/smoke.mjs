@@ -285,6 +285,13 @@ const PROJECTS = "files/home/projects", KEPT = `${PROJECTS}/.smoke-kept`, KEEPER
     await happens("ضغطُ Ctrl", () => cdp.evaluate(`document.querySelector('${key("تحكّم، مع المفتاح التالي وحدَه")}').getAttribute('aria-pressed') === 'true'`), 5000);
     await cdp.cmd("Input.insertText", { text: "z" });
     ok(await happens("التراجع", async () => (await wrote()).length <= before.length, 5000), "‏Ctrl ثمّ z في المحرّر يتراجع، ولا يُكتب الحرف");
+    // [T623] رأسُ الهاتف: اسمُ الملفّ المفتوح، و«تراجع» يعمل ولوحةُ المفاتيح باقية.
+    const unedited = await wrote();
+    await cdp.cmd("Input.insertText", { text: "q7" });
+    const added = await happens("الكتابة", async () => (await wrote()).includes("q7") && await cdp.evaluate("document.querySelector('.mihrab-phone-head > .undo')?.getAttribute('aria-disabled') === null"), 5000);
+    const named = await cdp.evaluate("(n => !!n && document.title.includes(n))(document.querySelector('.mihrab-phone-head > .name bdi')?.textContent)");
+    if (added) await touch(".mihrab-phone-head > .undo");
+    ok(added && named && await happens("التراجع", async () => await wrote() === unedited, 5000) && shown(), `رأسُ الهاتف فيه اسمُ الملفّ، و«تراجع» منه لا يغلق لوحةَ المفاتيح (${await wrote()})`);
     // [T368] سطرٌ من اليمين فيه كلمةٌ لاتينيّة: السهمُ إلى حيث يشير في الكلمتين. والمنبعُ يعكسه للسطر كلِّه، فيرجع في اللاتينيّة.
     await press("rawKeyDown", { modifiers: 2, key: "End", code: "End", windowsVirtualKeyCode: 35 }); // آخرَ الملفّ: السهمُ في طرف السطر يدخل ما بعده
     await press("rawKeyDown", { key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
@@ -344,7 +351,7 @@ const PROJECTS = "files/home/projects", KEPT = `${PROJECTS}/.smoke-kept`, KEEPER
     if (isEmulator) {
       // كلٌّ وهو ظاهر: ما خلف غيره لا يُرسم حتّى يظهر.
       const size = sel => cdp.evaluate(`parseFloat(getComputedStyle(document.querySelector('${sel}')).fontSize)`);
-      const places = [[true, ".terminal-wrapper.active .xterm-rows"], [false, ".editor-instance .view-line"], [false, ".mihrab-phone-nav .label"], [false, ".part.titlebar .command-center .search-label"]];
+      const places = [[true, ".terminal-wrapper.active .xterm-rows"], [false, ".editor-instance .view-line"], [false, ".mihrab-phone-nav .label"], [false, ".mihrab-phone-head > .name"]];
       const read = async (wanted = () => true) => {
         const got = [];
         for (const [open, sel] of places) {
@@ -478,19 +485,19 @@ const PROJECTS = "files/home/projects", KEPT = `${PROJECTS}/.smoke-kept`, KEEPER
         ok(beside, `بالعرض: التنقّلُ عن اليمين، والناتجُ بجانب الشيفرة ولا يغطّيها${beside ? "" : ` — ${JSON.stringify(seen)}`}`);
         await click(".mihrab-run-output button.error");
         ok(await happens("السطرُ الملوَّن", () => cdp.evaluate("!!document.querySelector('.editor-instance .mihrab-run-error-line') && !!document.querySelector('.mihrab-run-output.beside')")), "ولمسُ الخطأ يفتح سطرَه والناتجُ باقٍ بجانبه");
-        // ومن يكتب: الشيفرةُ من أعلى الشاشة إلى صفّ المفاتيح، ولا شريطَ فوقها ولا تحتها ولا زرَّ عليها. وبإغلاق اللوحة يعود شريطُ العنوان.
-        const [top, bottom] = [".part.titlebar", ".mihrab-key-row"].map(s => () => cdp.evaluate(`document.querySelector('${s}')?.getBoundingClientRect().top ?? null`));
+        // ومن يكتب: الشيفرةُ من أعلى الشاشة إلى صفّ المفاتيح، ولا شريطَ فوقها ولا تحتها ولا زرَّ عليها. وبإغلاق اللوحة يعود رأسُ الهاتف [T623].
+        const [top, bottom] = [".mihrab-phone-head", ".mihrab-key-row"].map(s => () => cdp.evaluate(`document.querySelector('${s}')?.getBoundingClientRect().top ?? null`));
         const lines = () => cdp.evaluate(`(() => { const [code, row, line] = ['.editor-group-container.active .editor-instance', '.mihrab-key-row', '.editor-instance .view-line'].map(s => document.querySelector(s)?.getBoundingClientRect()); return !row || document.querySelector('.mihrab-run-button') ? null : [code.top, code.bottom - row.top, (row.top - Math.max(code.top, 0)) / line.height, innerHeight].map(v => Math.round(v * 10) / 10); })()`);
         const full = await cdp.evaluate("innerHeight");
         await touch(".editor-instance .view-line > span");
         // واللوحةُ تصعد على مهل: تُؤخذ القراءةُ حين تتكرّر، وإلّا قالت 13 سطرًا في وسط الطريق.
         const roomy = await happens("الشيفرةُ وصفُّ المفاتيح وحدَهما", async () => { const was = String(seen); seen = await lines(); return !!seen && String(seen) === was && seen[3] < full * 0.6 && Math.abs(seen[0]) <= 1 && Math.abs(seen[1]) <= 2 && seen[2] >= 2.5; });
-        ok(roomy && shown(), `ومن يكتب بالعرض لا يرى إلّا الشيفرةَ وصفَّ المفاتيح (${seen?.[2]} أسطر)${roomy ? "" : ` — ${JSON.stringify(seen)}`}`);
+        ok(roomy && shown() && await top() === null, `ومن يكتب بالعرض لا يرى إلّا الشيفرةَ وصفَّ المفاتيح (${seen?.[2]} أسطر)${roomy ? "" : ` — ${JSON.stringify(seen)}`}`);
         // [T735] ما يُمرَّر إليه خارجَ الشاشة تنزاح إليه الواجهةُ كلُّها حين يُظهر المتصفّحُ موضعَ الكتابة، ولا تعود.
         const spill = await cdp.evaluate("(e => [e.scrollWidth - e.clientWidth, e.scrollLeft])(document.querySelector('.monaco-workbench'))");
         ok(spill.every(v => Math.abs(v) <= 1), `والواجهةُ لا تنزاح جانبًا (${spill})`);
         if (shown()) back();
-        ok(await happens("شريطُ العنوان", async () => !shown() && await bottom() === null && await top() >= 0), "ومن أغلق اللوحةَ عاد له شريطُ العنوان");
+        ok(await happens("رأسُ الهاتف", async () => !shown() && await bottom() === null && await top() === 0), "ومن أغلق اللوحةَ عاد له رأسُ الهاتف");
       } finally {
         set("user_rotation", side);
         set("accelerometer_rotation", auto);
@@ -699,7 +706,7 @@ s.listen(0, "127.0.0.1", () => spawn("git", ["ls-remote", "http://127.0.0.1:" + 
     ok(await happens("المجلّدُ بعد الإنهاء", inFolder, 30000), "أُنهي التطبيقُ وفُتح: عاد إلى المجلّد الذي كان مفتوحًا");
     if (scale) {
       let sizes;
-      const large = await happens("النصُّ المكبَّر", async () => (sizes = await cdp.evaluate("['.part.statusbar', '.part.titlebar .command-center .search-label', '.mihrab-phone-nav .label'].map(s => parseFloat(getComputedStyle(document.querySelector(s)).fontSize))")).every((v, i) => v > [15, 15, 13][i]));
+      const large = await happens("النصُّ المكبَّر", async () => (sizes = await cdp.evaluate("['.part.statusbar', '.mihrab-phone-head > .name', '.mihrab-phone-nav .label'].map(s => parseFloat(getComputedStyle(document.querySelector(s)).fontSize))")).every((v, i) => v > [15, 15, 13][i]));
       ok(large, `ومن خطُّ نظامه مكبَّرٌ فُتح له بنصٍّ مكبَّر (${sizes})`);
     }
   } finally {

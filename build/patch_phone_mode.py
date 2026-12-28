@@ -64,6 +64,9 @@
 في نسخة المتصفّح وحدَها، ولا تعمل إلّا في تطبيق أندرويد: محرّكُه يحذف تخزينَ الصفحة إن تلف، وفيه الإعدادات.
 و«إعادة تعيين بيانات المستخدم» (‏`web.main.ts`) تحذفها أوّلًا [T806]: لو بقيت لأعادت ما أراد صاحبُه محوَه.
 
+ورأسُ الهاتف [T623]: ‏`mihrabPhoneHead.ts` صفٌّ 48 مكانَ شريط العنوان ورأس المحرّر، تخفيهما افتراضاتٌ في ‏`PHONE_DEFAULTS`. وعنوانُ الشريط الجانبيّ واللوحة
+بارتفاعه: ‏`Part` في ‏part.ts يسأل ‏`phoneTitleSize`، وهو على الحاسوب ما يعطيه المنبع.
+
 idempotent عبر الوسم mihrab-phone-mode، وعبر النصّ المضاف نفسِه فيما عداه. كتابة ذرّيّة، وسلامةُ CRLF.
 الاستعمال: python patch_phone_mode.py <جذر مصدر vscode>
 """
@@ -100,6 +103,9 @@ NEW_FILES = [
     ("mihrabNav.ts", "src/vs/workbench/browser/mihrabNav.ts"),
     ("mihrabPhoneNav.ts", "src/vs/workbench/browser/mihrabPhoneNav.ts"),
     ("mihrabPhoneNav.css", "src/vs/workbench/browser/media/mihrabPhoneNav.css"),
+    ("mihrabHead.ts", "src/vs/workbench/browser/mihrabHead.ts"),
+    ("mihrabPhoneHead.ts", "src/vs/workbench/browser/mihrabPhoneHead.ts"),
+    ("mihrabPhoneHead.css", "src/vs/workbench/browser/media/mihrabPhoneHead.css"),
     ("mihrabSheet.ts", "src/vs/workbench/browser/mihrabSheet.ts"),
     ("mihrabHoverSheet.ts", "src/vs/workbench/browser/mihrabHoverSheet.ts"),
     ("mihrabHoverSheet.css", "src/vs/workbench/browser/media/mihrabHoverSheet.css"),
@@ -132,6 +138,8 @@ _MENU_IMPORT = "import { ContextMenuService } from '../platform/contextview/brow
 _MENU_REGISTER = "registerSingleton(IContextMenuService, ContextMenuService, InstantiationType.Delayed);\n"
 _LAYOUT_IMPORT = "import { SidebarPart } from './parts/sidebar/sidebarPart.js';\n"
 _LAYOUT_PLATFORM = "isWeb, isIOS }"
+_PART_IMPORT = "import { assertReturnsDefined } from '../../base/common/types.js';\n"
+_PART_TITLE = "const titleHeight = this.options.titleHeight?.() ?? (this.layoutService.isFloatingPanelsEnabled() ? PartLayout.AREA_HEIGHT_MODERN_UI : PartLayout.TITLE_HEIGHT);"
 _CHAT_HIDDEN = "if (isWeb && !this.environmentService.remoteAuthority) {"
 _GRID_LAYOUT = "this.workbenchGrid.layout(this._mainContainerDimension.width, this._mainContainerDimension.height);"
 _MENU_RESIZE = "this.delegate!.canRelayout === false && !("
@@ -213,7 +221,7 @@ FILES = [
         [
             (
                 _ANCHOR,
-                _ANCHOR + "\n// " + MARK + ": وضعُ الهاتف — في المتصفّح وحدَه\nimport './browser/mihrabPhoneMode.js';\nimport './browser/mihrabKeyRow.js';\nimport './browser/mihrabPhoneNav.js';\nimport './browser/mihrabHoverSheet.js';\nimport './browser/mihrabQuickSheet.js';\nimport './browser/mihrabSelectionStrip.js';\nimport './contrib/mihrabRun/browser/mihrabRunView.js';\nimport './contrib/mihrabPhoneFiles/browser/mihrabPhoneFiles.js';\nimport './contrib/mihrabExport/browser/mihrabExport.js';\nimport './contrib/mihrabMirror/browser/mihrabSettingsMirror.js';\nimport './contrib/mihrabCommit/browser/mihrabCommitBar.js';\nimport './browser/mihrabPinchZoom.js';\nimport './browser/mihrabSuggestStrip.js';\n",
+                _ANCHOR + "\n// " + MARK + ": وضعُ الهاتف — في المتصفّح وحدَه\nimport './browser/mihrabPhoneMode.js';\nimport './browser/mihrabKeyRow.js';\nimport './browser/mihrabPhoneNav.js';\nimport './browser/mihrabPhoneHead.js';\nimport './browser/mihrabHoverSheet.js';\nimport './browser/mihrabQuickSheet.js';\nimport './browser/mihrabSelectionStrip.js';\nimport './contrib/mihrabRun/browser/mihrabRunView.js';\nimport './contrib/mihrabPhoneFiles/browser/mihrabPhoneFiles.js';\nimport './contrib/mihrabExport/browser/mihrabExport.js';\nimport './contrib/mihrabMirror/browser/mihrabSettingsMirror.js';\nimport './contrib/mihrabCommit/browser/mihrabCommitBar.js';\nimport './browser/mihrabPinchZoom.js';\nimport './browser/mihrabSuggestStrip.js';\n",
                 1,
             ),
             (_MENU_IMPORT, "import { MihrabContextMenuService } from './browser/mihrabMenuSheet.js';\n", 1),
@@ -245,6 +253,15 @@ FILES = [
             (_RESET_SERVICES, _RESET_SERVICES + "\t\t\t\tconst commandService = accessor.get(ICommandService);\n", 1),
             (_RESET, "\t\t\t\t\t\tawait commandService.executeCommand('_mihrab.forgetSettingsMirror');\n" + _RESET, 1),
             (_RESET_QUESTION, _RESET_WARNING, 1),
+        ],
+    ),
+    (
+        # [T623] عنوانُ الشريط الجانبيّ واللوحة 48 على هاتفٍ عند الإقلاع، كرأس المحرّر (‏phoneTitleSize في mihrabPhoneRows.ts).
+        "src/vs/workbench/browser/part.ts",
+        "mihrabPhoneRows.js",
+        [
+            (_PART_IMPORT, _PART_IMPORT + "import { phoneTitleSize } from './mihrabPhoneRows.js';\n", 1),
+            (_PART_TITLE, _PART_TITLE.replace("= this", "= phoneTitleSize(this").replace(";", ");"), 1),
         ],
     ),
     (

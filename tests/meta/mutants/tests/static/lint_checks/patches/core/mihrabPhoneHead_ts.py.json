@@ -1,0 +1,172 @@
+[
+  {
+    "id": "t623-count-not-refreshed",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneHead_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneHead_ts",
+    "file": "patches/core/mihrabPhoneHead.ts",
+    "old": "dirty, errors, shown, can,",
+    "new": "dirty, shown, can,",
+    "expect": "لا يتجدّد",
+    "why": "[T623] عددٌ قديم."
+  },
+  {
+    "id": "t623-dimmed-button-works",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneHead_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneHead_ts",
+    "file": "patches/core/mihrabPhoneHead.ts",
+    "old": "button.getAttribute('aria-disabled') !== 'true'",
+    "new": "true",
+    "expect": "زرٌّ باهتٌ",
+    "why": "[T623] زرٌّ باهتٌ يرتجّ."
+  },
+  {
+    "id": "t623-dirty-not-followed",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneHead_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneHead_ts",
+    "file": "patches/core/mihrabPhoneHead.ts",
+    "old": "\t\tstore.add(this.groupsService.activeGroup.onDidModelChange(() => this.soon.schedule()));\n",
+    "new": "",
+    "expect": "لا يتبع الحفظَ",
+    "why": "[T623] نقطةُ «غير محفوظ» تبقى بعد الحفظ."
+  },
+  {
+    "id": "t623-dots-dead",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneHead_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneHead_ts",
+    "file": "patches/core/mihrabPhoneHead.ts",
+    "old": "\t\tthis.contextMenuService.showContextMenu(menu);\n",
+    "new": "",
+    "expect": "لا يفتح شيئًا",
+    "why": "[T623] زرُّ النقاط لا يفعل شيئًا."
+  },
+  {
+    "id": "t623-double-close",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneHead_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneHead_ts",
+    "file": "patches/core/mihrabPhoneHead.ts",
+    "old": "action.id !== 'workbench.action.closeActiveEditor' && ",
+    "new": "",
+    "expect": "مرّتين",
+    "why": "[T623] بندان للإغلاق."
+  },
+  {
+    "id": "t623-editor-menu-lost",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneHead_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneHead_ts",
+    "file": "patches/core/mihrabPhoneHead.ts",
+    "old": "page: secondary.length ? [new SubmenuAction('mihrab.phone.editorMenu', 'إجراءات المحرر', secondary)] : [],",
+    "new": "page: [],",
+    "expect": "بلا قائمة رأس",
+    "why": "[T623] قائمةُ رأس المحرّر لا طريقَ إليها."
+  },
+  {
+    "id": "t623-errors-all-files",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneHead_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneHead_ts",
+    "file": "patches/core/mihrabPhoneHead.ts",
+    "old": "{ resource: model.uri, severities: MarkerSeverity.Error }",
+    "new": "{ severities: MarkerSeverity.Error }",
+    "expect": "يعدّ أخطاءَ غير",
+    "why": "[T623] عددُ أخطاء المشروع على اسم الملفّ."
+  },
+  {
+    "id": "t623-focus-stolen",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneHead_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneHead_ts",
+    "file": "patches/core/mihrabPhoneHead.ts",
+    "old": "e => e.preventDefault()",
+    "new": "() => { }",
+    "expect": "يأخذ المؤشّرَ",
+    "why": "[T623] لمسةُ «تراجع» تغلق لوحةَ المفاتيح."
+  },
+  {
+    "id": "t623-group-not-followed",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneHead_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneHead_ts",
+    "file": "patches/core/mihrabPhoneHead.ts",
+    "old": "\t\tthis._register(groupsService.onDidChangeActiveGroup(() => { this.follow(); this.update(); }));\n",
+    "new": "",
+    "expect": "لا يتبع المجموعةَ",
+    "why": "[T623] الرأسُ يعرض ملفَّ المجموعة الأخرى."
+  },
+  {
+    "id": "t623-id-renamed",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneHead_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneHead_ts",
+    "file": "patches/core/mihrabPhoneHead.ts",
+    "old": "'workbench.contrib.mihrabPhoneHead'",
+    "new": "'workbench.contrib.mihrabHead'",
+    "expect": "غير اسم المساهمة",
+    "why": "[T623] فحصُ الحزمة يبحث عن اسمٍ لا وجودَ له."
+  },
+  {
+    "id": "t623-not-drawn",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneHead_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneHead_ts",
+    "file": "patches/core/mihrabPhoneHead.ts",
+    "old": "mainContainer.prepend(this.element);",
+    "new": "",
+    "expect": "ولا يُرسم",
+    "why": "[T623] مكانٌ فارغٌ 48 ولا رأس."
+  },
+  {
+    "id": "t623-readonly-no-find",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneHead_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneHead_ts",
+    "file": "patches/core/mihrabPhoneHead.ts",
+    "old": "this.more(!!model, ",
+    "new": "this.more(editable, ",
+    "expect": "للقراءة",
+    "why": "[T623] لا بحثَ في ملفٍّ للقراءة."
+  },
+  {
+    "id": "t623-room-not-reserved",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneHead_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneHead_ts",
+    "file": "patches/core/mihrabPhoneHead.ts",
+    "old": "shown ? HEAD_HEIGHT : 0, 'top'",
+    "new": "HEAD_HEIGHT, 'top'",
+    "expect": "لا يحجز مكانَه",
+    "why": "[T623] فراغُ 48 فوق شاشة الملفّات."
+  },
+  {
+    "id": "t623-text-not-refreshed",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneHead_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneHead_ts",
+    "file": "patches/core/mihrabPhoneHead.ts",
+    "old": "icons, folder, !!model]",
+    "new": "icons, folder]",
+    "expect": "حين يُحمَّل النصّ",
+    "why": "[T623] ملفٌّ للقراءة هو أوّلُ ما يُفتح: لا بحثَ في لوحه."
+  },
+  {
+    "id": "t623-undo-command",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneHead_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneHead_ts",
+    "file": "patches/core/mihrabPhoneHead.ts",
+    "old": "() => this.code?.getModel()?.undo()]",
+    "new": "() => this.commandService.executeCommand('undo')]",
+    "expect": "«تراجع» يفتح",
+    "why": "[T623] الأمرُ يضع المؤشّرَ في المحرّر فتُفتح لوحةُ المفاتيح."
+  },
+  {
+    "id": "t623-undo-readonly",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneHead_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneHead_ts",
+    "file": "patches/core/mihrabPhoneHead.ts",
+    "old": "const editable = !!model && !code!.getOption(EditorOption.readOnly)",
+    "new": "const editable = !!model",
+    "expect": "للقراءة",
+    "why": "[T623] تراجعٌ في ملفٍّ لا يُكتب فيه."
+  },
+  {
+    "id": "t623-undo-redo-swapped",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneHead_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneHead_ts",
+    "file": "patches/core/mihrabPhoneHead.ts",
+    "old": "undo: !!model?.canUndo()",
+    "new": "undo: !!model?.canRedo()",
+    "expect": "يخلط",
+    "why": "[T623] «تراجع» باهتٌ وفي الملفّ ما يُتراجع عنه."
+  }
+]

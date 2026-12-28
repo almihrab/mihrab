@@ -1,0 +1,160 @@
+/* رأسُ الهاتف [T623]. يستورده mihrabPhoneHead.ts، فلا يبلغ نسخةَ سطح المكتب. صفٌّ بارتفاع 48، وكلُّ زرٍّ فيه 48×48. */
+
+.monaco-workbench > .mihrab-phone-head {
+	position: absolute;
+	top: 0;
+	right: var(--mihrab-phone-right, 0px);
+	left: var(--mihrab-phone-left, 0px);
+	z-index: 30; /* كالتنقّل السفليّ */
+	display: flex;
+	height: 48px;
+	direction: rtl;
+	color: var(--vscode-foreground);
+	background: var(--vscode-sideBar-background, var(--vscode-editor-background));
+	-webkit-user-select: none;
+	user-select: none;
+	-webkit-touch-callout: none;
+}
+
+.mihrab-phone-head > button {
+	display: flex;
+	flex: 0 0 48px;
+	align-items: center;
+	justify-content: center;
+	height: 48px;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+	-webkit-tap-highlight-color: transparent;
+}
+
+.mihrab-phone-head > button[aria-disabled='true'] {
+	opacity: .4;
+}
+
+.mihrab-phone-head .codicon {
+	font-size: 20px;
+	color: inherit;
+}
+
+.mihrab-phone-head > .name {
+	flex: 1 1 0;
+	gap: 6px;
+	justify-content: flex-start;
+	min-width: 0;
+	overflow: hidden;
+	padding-inline: 14px 4px;
+	font-size: calc(13px * var(--mihrab-text-scale, 1));
+	font-weight: 600;
+}
+
+/* أيقونةُ الملفّ من السمة: ‏::before على صنفها، كما في ‏ResourceLabel. */
+.mihrab-phone-head .file::before {
+	display: inline-block;
+	flex: none;
+	width: 16px;
+	height: 22px;
+	padding: 0;
+	background-position: center;
+	background-repeat: no-repeat;
+	background-size: 16px;
+}
+
+/* الاسمُ يُقصّ من وسطه: أوّلُه بنقاط، وآخرُه وامتدادُه باقيان. */
+.mihrab-phone-head bdi {
+	display: flex;
+	min-width: 0;
+	line-height: 1.8; /* ‏.start يقصّ ما نزل عن سطره من الحروف */
+	white-space: pre;
+}
+
+.mihrab-phone-head .start {
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.mihrab-phone-head .end {
+	flex: none;
+}
+
+.mihrab-phone-head .dirty {
+	flex: none;
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	background: currentColor;
+}
+
+.mihrab-phone-head .count {
+	min-width: 20px;
+	padding: 0 5px;
+	box-sizing: border-box;
+	border-radius: 10px;
+	font-size: 12px;
+	font-weight: 600;
+	line-height: 20px;
+	color: var(--vscode-editor-background);
+	background: var(--vscode-editorError-foreground);
+}
+
+/* عنوانُ الشريط الجانبيّ واللوحة 48 كهذا الرأس، والارتفاعُ في ‏part.ts (‏phoneTitleSize). وأزرارُه هدفُ لمسٍ كاملٌ بلا حشوةٍ تصغّره. */
+.monaco-workbench.mihrab-phone-rows .part:is(.sidebar, .panel, .auxiliarybar) > .title {
+	height: 48px;
+}
+
+.monaco-workbench.mihrab-phone-rows .part:is(.sidebar, .panel, .auxiliarybar) > .title > .title-label {
+	line-height: 48px;
+}
+
+.monaco-workbench.mihrab-phone-rows .part:is(.sidebar, .panel, .auxiliarybar) > .title > :is(.title-actions, .global-actions) {
+	height: 48px; /* الواجهةُ الحديثة تضعه 32 فتعلو الأزرارُ عن الاسم */
+}
+
+.monaco-workbench.mihrab-phone-rows .part:is(.sidebar, .panel, .auxiliarybar) > .title > :is(.title-actions, .global-actions) .action-item {
+	margin: 0;
+}
+
+.monaco-workbench.mihrab-phone-rows .part:is(.sidebar, .panel, .auxiliarybar) > .title > :is(.title-actions, .global-actions) .action-label.codicon {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	width: 48px;
+	height: 48px;
+	padding: 0;
+}
+
+/* ومبدّلُ اللوحات في وسط الصفّ، ونقاطُه هدفُ لمسٍ كامل. والواجهةُ الحديثة تكتب أقلَّ المقاس وأكثرَه بمحدّدٍ أخصّ. */
+.monaco-workbench.mihrab-phone-rows .part.panel > .title > .composite-bar-container .action-item {
+	align-self: center !important;
+}
+
+.monaco-workbench.mihrab-phone-rows .part.panel > .title > .composite-bar-container .action-item.icon {
+	flex: 0 0 48px !important;
+	justify-content: center;
+	min-width: 48px !important;
+	max-width: 48px !important;
+	height: 48px !important;
+	min-height: 48px !important;
+	max-height: 48px !important;
+	padding: 0 !important;
+}
+
+/* وصفُّ الطرفيّة لا يتّسع لأزرارها كلِّها فتغطّي اسمَها. فلا «استعادة» للّوحة المكبَّرة: شاشةٌ واحدةٌ لكلّ شيء. و«تقسيم» في قائمة السهم بجانبه. */
+.monaco-workbench.mihrab-phone-rows .part.panel > .title > .global-actions .action-item:has(> .action-label.checked),
+.monaco-workbench.mihrab-phone-rows .part.panel > .title > .title-actions .action-item:has(.codicon-split-horizontal) {
+	display: none;
+}
+
+/* ولا مقبضَ تكبيرٍ في أعلى اللوحة المكبَّرة: يأخذ لمسَ أوّل عنوانها. */
+.monaco-workbench.mihrab-phone-rows .monaco-sash.horizontal.minimum:not(.part *) {
+	display: none;
+}
+
+/* إغلاقُ كلّ ملفٍّ في قائمة المفتوحة: المنبعُ يُظهره بالتحويم أو على الصفّ المحدَّد، ولا تحويمَ على الهاتف. وغيرُ المحفوظ ظاهرٌ من
+   المنبع. وبالأيقونة نفسِها يظهر في لوحة الأوامر «الإزالة من المستخدمة مؤخرًا». ولا يظهر ترسُ الاختصار: هو على كلّ صفّ. */
+.monaco-workbench.mihrab-phone .quick-input-list .quick-input-list-entry .quick-input-list-entry-action-bar .action-label.codicon-close {
+	display: flex;
+}

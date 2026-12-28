@@ -132,8 +132,8 @@
 
 /* ومن يكتب وهو بالعرض: الشيفرةُ وصفُّ المفاتيح وحدَهما، وما فوقها وما تحتها خارج الشاشة (‏mihrabKeyRow.ts). */
 .monaco-workbench.mihrab-phone > .monaco-grid-view {
-	height: calc(100% + var(--mihrab-phone-cut, 0px));
-	margin-top: calc(-1 * var(--mihrab-phone-cut, 0px));
+	height: calc(100% - var(--mihrab-phone-top, 0px) + var(--mihrab-phone-cut, 0px));
+	margin-top: calc(var(--mihrab-phone-top, 0px) - var(--mihrab-phone-cut, 0px)); /* والرأسُ فوقها [T623] */
 }
 
 .mihrab-phone > :is(.notifications-toasts, .notifications-center) {

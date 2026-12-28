@@ -29,6 +29,7 @@ _REGISTRIES = (
     _EXTENSIONS,
     _FILES,
     _SNAP + "src/vs/editor/common/config/editorConfigurationSchema.ts",
+    _SNAP + "src/vs/workbench/browser/parts/editor/breadcrumbs.ts",  # سطرُ المسار [T623]
     _SNAP + "src/vs/workbench/contrib/scm/browser/scm.contribution.ts",
     _SNAP + "extensions/git/package.json",  # إعداداتُ شاشة التغييرات [T367]
     _SNAP + "vscodium/linux.patch",  # أحجامُ خطّ الأجزاء تضيفها VSCodium لا مايكروسوفت [T410]، وما يُبنى للهاتف من نسخة لينكس
