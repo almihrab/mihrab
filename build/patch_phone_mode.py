@@ -58,7 +58,7 @@
 وما يمرّ بخدمة القوائم من قوائم السياق والمنسدلات لوحٌ سفليٌّ على الهاتف [T366]: ‏`mihrabMenuSheet.ts` يرث ‏`ContextMenuService`، ويُسجَّل مكانَها في
 ‏`workbench.web.main.ts`. ويُبدَل سطرُ التسجيل نفسُه: تسجيلٌ ثانٍ من ملفٍّ يُستورد يسبقه فيغلبه تسجيلُ المنبع.
 
-ولوحةُ الأوامر وكلُّ اختيارٍ سريعٍ لوحٌ سفليٌّ على الهاتف [T366]: ‏`mihrabQuickSheet.ts` وورقتُه، في نسخة المتصفّح وحدَها وبلا تعديلٍ في المنبع.
+ولوحةُ الأوامر وكلُّ اختيارٍ سريعٍ لوحٌ سفليٌّ على الهاتف [T366]: ‏`mihrabQuickSheet.ts` وورقتُه، في نسخة المتصفّح وحدَها. وارتفاعُ صفوفه في النسختين: ‏`quickInputList.ts` و`tree/quickInputDelegate.ts` (ويغيّره VSCodium قبلنا: ‏FONT) و`tree/quickInputTreeController.ts` تسأل ‏`mihrabQuickRows.ts` (في ‏platform)، ولا يجيب أحدٌ على سطح المكتب فيبقى ارتفاعُ المنبع.
 
 وينسخ نسخةَ الإعدادات وما لم يُحفظ خارج الصفحة [T781 · T805] إلى ‏`src/vs/workbench/contrib/mihrabMirror/browser` (‏`mihrabMirror.ts` و`mihrabSettingsMirror.ts`)،
 في نسخة المتصفّح وحدَها، ولا تعمل إلّا في تطبيق أندرويد: محرّكُه يحذف تخزينَ الصفحة إن تلف، وفيه الإعدادات.
@@ -124,6 +124,7 @@ NEW_FILES = [
     ("mihrabMenuSheet.css", "src/vs/workbench/browser/media/mihrabMenuSheet.css"),
     ("mihrabQuickSheet.ts", "src/vs/workbench/browser/mihrabQuickSheet.ts"),
     ("mihrabQuickSheet.css", "src/vs/workbench/browser/media/mihrabQuickSheet.css"),
+    ("mihrabQuickRows.ts", "src/vs/platform/quickinput/browser/mihrabQuickRows.ts"),
 ]
 
 _ANCHOR = "//#region --- workbench contributions\n"
@@ -137,6 +138,15 @@ _MENU_RESIZE = "this.delegate!.canRelayout === false && !("
 _MENU_FONT = ".monaco-menu {\n\tfont-size: 13px;"
 _SCM_IMPORT = "import { asCSSUrl } from '../../../../base/browser/cssValue.js';\n"
 _SCM_ROW = "FONT.sidebarSize28 + 8;\n\t\t} else {\n\t\t\treturn "
+_QUICK_IMPORT = "import { IQuickInputStyles } from './quickInput.js';\n"
+_QUICK_HEIGHTS = "\t\t\treturn 30;\n\t\t}\n\t\treturn element.saneDetail ? 44 : 22;\n"
+_QUICK_STEP = "Math.floor(maxHeight / 44) * 44"
+_QUICK_STEP_PHONE = "Math.floor(maxHeight / quickRowSize(44)) * quickRowSize(44)"
+_QUICK_PEEK = "\t\t\t+ 6\n\t\t\t}px`"
+_QUICK_PEEK_PHONE = _QUICK_PEEK.replace("6", "quickRowPeek()")
+_TREE_ROW_IMPORT = "import { QuickInputTreeRenderer } from './quickInputTreeRenderer.js';\n"
+_TREE_ROW = "\tgetHeight(_element: T): number {\n\t\treturn FONT.sidebarSize22;\n"
+_TREE_IMPORT = "import { IQuickInputStyles } from '../quickInput.js';\n"
 _VIEWPORT = "width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no"
 _EXPLORER_IMPORT = "import { asCssVariable } from '../../../../../platform/theme/common/colorUtils.js';\n"
 _EXPLORER_STATIC_HEIGHT = "\tstatic getHeight(): number {\n\t\treturn FONT.sidebarSize22;\n"
@@ -326,6 +336,35 @@ FILES = [
         "src/vs/base/browser/ui/menu/menu.ts",
         "--mihrab-text-scale",
         [(_MENU_FONT, _MENU_FONT.replace("13px", "calc(13px * var(--mihrab-text-scale, 1))"), 1)],
+    ),
+    (
+        # [T366] صفُّ الاختيار السريع 48 على الهاتف ويكبر مع الخطّ (‏phoneQuickRow في mihrabQuickRows.ts)، وأقصى القائمة صفوفٌ
+        # ونصفُ صفّ (‏quickRowPeek). وبلا جوابٍ من ‏mihrabQuickSheet.ts (سطحُ المكتب) يبقى ارتفاعُ المنبع.
+        "src/vs/platform/quickinput/browser/quickInputList.ts",
+        "mihrabQuickRows.js",
+        [
+            (_QUICK_IMPORT, "import { quickRowPeek, quickRowSize } from './mihrabQuickRows.js';\n" + _QUICK_IMPORT, 1),
+            (_QUICK_HEIGHTS, _QUICK_HEIGHTS.replace("return 30;", "return quickRowSize(30);").replace("element.saneDetail ? 44 : 22;", "quickRowSize(element.saneDetail ? 44 : 22);"), 1),
+            (_QUICK_STEP, _QUICK_STEP_PHONE, 1),
+            (_QUICK_PEEK, _QUICK_PEEK_PHONE, 1),
+        ],
+    ),
+    (
+        "src/vs/platform/quickinput/browser/tree/quickInputDelegate.ts",
+        "mihrabQuickRows.js",
+        [
+            (_TREE_ROW_IMPORT, "import { quickRowSize } from '../mihrabQuickRows.js';\n" + _TREE_ROW_IMPORT, 1),
+            (_TREE_ROW, _TREE_ROW.replace("return FONT.sidebarSize22;", "return quickRowSize(FONT.sidebarSize22);"), 1),
+        ],
+    ),
+    (
+        "src/vs/platform/quickinput/browser/tree/quickInputTreeController.ts",
+        "mihrabQuickRows.js",
+        [
+            (_TREE_IMPORT, "import { quickRowPeek, quickRowSize } from '../mihrabQuickRows.js';\n" + _TREE_IMPORT, 1),
+            (_QUICK_STEP, _QUICK_STEP_PHONE, 1),
+            (_QUICK_PEEK, _QUICK_PEEK_PHONE, 1),
+        ],
     ),
 ]
 

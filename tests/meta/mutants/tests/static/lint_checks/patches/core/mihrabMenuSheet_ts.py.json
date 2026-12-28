@@ -80,6 +80,16 @@
     "why": "[T366] السهمُ بعيدٌ عن اسمه والهاتفُ مُدار."
   },
   {
+    "id": "t366-title-scale",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabMenuSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabMenuSheet_ts",
+    "file": "patches/core/mihrabMenuSheet.css",
+    "old": "\tfont-size: calc(13px * var(--mihrab-text-scale, 1));\n",
+    "new": "",
+    "expect": "لا يكبر مع بنودها",
+    "why": "[T366] اسمُ الملفّ أصغرُ من البنود تحته."
+  },
+  {
     "id": "t366-animation",
     "guardFile": "tests/static/lint_checks/patches/core/mihrabMenuSheet_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabMenuSheet_ts",

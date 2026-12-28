@@ -11,6 +11,17 @@ from lint_checks._framework import ROOT, _read, check
 
 _CORE = os.path.join(ROOT, "patches", "core")
 _SNAP = os.path.join(ROOT, "tests", "apply", "snapshot", "src", "vs")
+_PHONE = ".monaco-workbench.mihrab-phone > .quick-input-widget"
+_SCALED = "calc(%spx * var(--mihrab-text-scale, 1))"
+# ما تصيبه الورقةُ في صفّ القائمة وصفّ الشجرة، كما يكتبه المنبع: لو تغيّر اسمٌ عاد ما في الصفّ إلى أعلاه وزرُّه إلى 22 بلا خطأ.
+_ROW_NAMES = {
+    "quickInputList.ts": {
+        "القائمة": "$('.quick-input-list')", "الصفّ": "$('.quick-input-list-entry')", "السطرين": "$('.quick-input-list-rows')", "الأيقونة": "$('.quick-input-list-icon')",
+        "ما بجانبه": "$('.quick-input-list-separator')", "العنوانَ بين الصفوف": "classList.add('quick-input-list-separator-as-item')", "الأزرار": "classList.add('quick-input-list-entry-action-bar')"},
+    "tree/quickInputTreeRenderer.ts": {
+        "صفَّ الشجرة": "$('.quick-input-tree-entry')", "سطرَ الشجرة": "$('.quick-input-tree-rows')", "أيقونةَ الشجرة": "$('.quick-input-tree-icon')",
+        "أزرارَ الشجرة": "classList.add('quick-input-tree-entry-action-bar')"},
+}
 _SHEET = ".monaco-workbench.mihrab-phone > .quick-input-widget:not(.quick-input-widget-overlay)"
 
 
@@ -23,14 +34,16 @@ def _flat(src):
 def _quick_sheet_wiring():
     flat = _flat(_read(os.path.join(_CORE, "mihrabQuickSheet.ts")))
     for what, needle in (
-        ("يسجّل مستمعين على الحاسوب", "super(); if (!isMobile) { return; } this._register(quickInputService.onShow(() => this.show()));"),
+        ("يسجّل مستمعين على الحاسوب", "super(); if (!isMobile) { return; }"),
+        ("لا يعلم بفتحه", "this._register(quickInputService.onShow(() => this.show()));"),
         ("يترك الستارَ بعد الإغلاق، أو لوحةَ المفاتيح مأذونًا لها لما بعده", "onHide(() => { this.typing.hidden(); this.scrim.remove(); })"),
         ("يغلقه ستارُه بنقرة الزرّ الذي فتحه", "addDisposableListener(this.scrim, EventType.POINTER_DOWN, () => { down = true; })"),
         ("يأخذ ستارُه المؤشّرَ إلى لا مكان", "addDisposableListener(this.scrim, EventType.MOUSE_DOWN, e => e.preventDefault())"),
         ("لا يغلقه ستارُه، أو يغلق ما طلب صاحبُه أن يبقى", "if (down && !quickInputService.currentQuickInput?.ignoreFocusOut) { quickInputService.cancel(); } down = false;"),
-        ("يعمل على غير الهاتف", "const phone = !!this.contextKeyService.getContextKeyValue(PHONE_CONTEXT);"),
+        ("يعمل على غير الهاتف", "private get phone(): boolean { return !!this.contextKeyService.getContextKeyValue(PHONE_CONTEXT); }"),
+        ("صفوفُه بارتفاع المنبع، أو لا تتبع خطَّ النظام، أو تتغيّر على غير الهاتف", "setQuickRowSize(upstream => this.phone ? phoneQuickRow(upstream, textScale(shell.fontScale)) : upstream);"),
         ("يفتح لوحةَ المفاتيح لما يُختار منه، أو يمنعها عمّا يُكتب فيه",
-         "field.inputMode = phone && !this.typing.shown(this.quickInputService.currentQuickInput?.type === QuickInputType.InputBox) ? 'none' : '';"),
+         "field.inputMode = this.phone && !this.typing.shown(this.quickInputService.currentQuickInput?.type === QuickInputType.InputBox) ? 'none' : '';"),
         ("بلا ستار", "'none' : ''; } this.layoutService.mainContainer.append(this.scrim); }"),
         ("يبني مقبضَه في كلّ فتح", "const field = this.field ??= this.attach();"),
         ("مقبضُه لا يغلقه", "widget.prepend(head); dragToClose(head, () => this.quickInputService.cancel());"),
@@ -44,7 +57,7 @@ def _quick_sheet_wiring():
        subject="patches/core/mihrabQuickSheet.css",
        reads=["patches/core/mihrabQuickSheet.ts", "patches/core/mihrabPhone.ts", *("tests/apply/snapshot/src/vs/" + f for f in (
                   "platform/quickinput/browser/quickInputController.ts", "platform/quickinput/browser/quickInputService.ts", "platform/quickinput/browser/quickInputList.ts",
-                  "base/browser/ui/inputbox/inputBox.ts")),
+                  "platform/quickinput/browser/tree/quickInputTreeRenderer.ts", "base/browser/ui/inputbox/inputBox.ts")),
               "patches/core/mihrabHoverSheet.css", "patches/core/mihrabShell.ts"])
 def _quick_sheet_upstream():
     css = _flat(_read(os.path.join(_CORE, "mihrabQuickSheet.css")))
@@ -59,6 +72,17 @@ def _quick_sheet_upstream():
         ("حقلُه أصغرُ من هدف اللمس", _SHEET + " .quick-input-filter .monaco-inputbox .input { height: 44px; }"),
         ("عنوانُه شريطٌ بلونٍ آخر تحت المقبض", _SHEET + " > .quick-input-titlebar { background: none !important; }"),
         ("زرُّ الرجوع فيه أصغرُ من هدف اللمس", _SHEET + " > .quick-input-titlebar .action-label.codicon { display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 44px; height: 44px; }"),
+        ("«تحديد الكلّ» أصغرُ من هدف اللمس", _SHEET + " > .quick-input-header > .monaco-checkbox { position: relative; overflow: visible; margin: 14px; align-self: flex-start; } " + _SHEET + " > .quick-input-header > .monaco-checkbox::after { content: ''; position: absolute; inset: -16px; }"),
+        ("نصُّه لا يتبع خطَّ النظام", _PHONE + ", " + _PHONE + " .monaco-inputbox { font-size: " + _SCALED % 13 + "; }"),
+        ("سطرُه أضيقُ من نصِّه حين يكبر", _PHONE + " :is(.quick-input-list, .quick-input-tree) { line-height: " + _SCALED % 22 + "; }"),
+        ("ما بجانب الصفّ في أعلاه، أو لا يكبر", _PHONE + " .quick-input-list .quick-input-list-separator { align-self: center; font-size: " + _SCALED % 11 + "; }"),
+        ("العنوانُ بين الصفوف لا يكبر", _PHONE + " .quick-input-list .quick-input-list-separator-as-item { font-size: " + _SCALED % 12 + "; }"),
+        ("الصفُّ في أعلى ارتفاعه", _PHONE + " :is(.quick-input-list-entry, .quick-input-tree-entry) { height: 100%; } " + _PHONE + " :is(.quick-input-list-rows, .quick-input-tree-rows) { justify-content: center; }"),
+        ("أيقونةُ الصفّ في أعلاه", _PHONE + " :is(.quick-input-list-icon, .quick-input-tree-icon) { height: 100%; }"),
+        ("أيقونةُ الملفّ فوق سطره حين يكبر", _PHONE + " :is(.quick-input-list, .quick-input-tree) .monaco-icon-label::before { height: " + _SCALED % 22 + "; }"),
+        ("مربّعُ الاختيار في أعلى الصفّ، أو ملتصقٌ بالاسم", _PHONE + " :is(.quick-input-list, .quick-input-tree) .monaco-checkbox { align-self: center; margin: 0; margin-inline-end: 8px; }"),
+        ("أزرارُ الصفّ في أعلاه", _PHONE + " :is(.quick-input-list-entry-action-bar, .quick-input-tree-entry-action-bar) { align-items: center; margin-top: 0; }"),
+        ("أزرارُ الصفّ أصغرُ من هدف اللمس", _PHONE + " :is(.quick-input-list-entry-action-bar, .quick-input-tree-entry-action-bar) .action-label.codicon { align-items: center; justify-content: center; box-sizing: border-box; width: 44px; height: 44px; margin: 0; }"),
         ("فيه اختصاراتٌ لا تُضغط", ".monaco-workbench.mihrab-phone > .quick-input-widget .quick-input-list-entry-keybinding { display: none; }"),
         ("مقبضُه يظهر في غيره", ".quick-input-widget > .mihrab-quick-head { display: none; } " + _SHEET + " > .mihrab-quick-head { display: block; }"),
         ("ستارُه فوقه أو تحت المنضدة", ".monaco-workbench > .mihrab-sheet-scrim.mihrab-quick-scrim { z-index: 2549; }"),
@@ -89,6 +113,7 @@ def _quick_sheet_upstream():
     for f, what, needle in (
         ("platform/quickinput/browser/quickInputService.ts", "لا يضع الحاويةَ في المنضدة نفسِها، فلا تصيبها الورقةُ ولا يوجد الحقل", "container: host.activeContainer,"),
         ("platform/quickinput/browser/quickInputList.ts", "لا يسمّي الاختصار", "$('.quick-input-list-entry-keybinding')"),
+        *(("platform/quickinput/browser/" + f, f"لا يسمّي {c} في الصفّ", n) for f, names in _ROW_NAMES.items() for c, n in names.items()),
         ("base/browser/ui/inputbox/inputBox.ts", "لا يسمّي حقلَ النصّ", "this.input = dom.append(wrapper, $(tagName + '.input.empty'));"),
     ):
         assert needle in _flat(_read(os.path.join(_SNAP, *f.split("/")))), f"المنبعُ {what} كما يفترض لوحُ الاختيار السريع: {f} [T366]"

@@ -1,5 +1,5 @@
 // ‏[PHN-01 · T672] اللوحُ السفليّ على الهاتف سلوكيًّا: السحبُ إلى أعلى وإلى أسفل، واللمسة، وموضعُ لوح التلميح بين ما يغلقه الرجوع.
-// يشغّل patches/core/mihrabSheet.ts وmihrabShell.ts أنفسَهما (بلا استيراد، فلا يلزمهما بناء):
+// يشغّل patches/core/mihrabSheet.ts وmihrabShell.ts وmihrabQuickRows.ts أنفسَها (بلا استيراد، فلا يلزمها بناء):
 //   node --experimental-strip-types tests/apply/phone_sheet.test.mjs
 import assert from 'node:assert/strict';
 import { readFileSync, statSync } from 'node:fs';
@@ -12,6 +12,7 @@ const ROOT = (() => { for (let d = HERE; ; d = dirname(d)) { if (statSync(join(d
 const core = name => join(ROOT, 'patches', 'core', name);
 const { QuickTyping, SHEET_DRAG, SHEET_HANDLE, SHEET_TAP, sheetAfterDrag, sheetAfterRelease, sheetAfterTap } = await import(pathToFileURL(core('mihrabSheet.ts')).href);
 const { BackActions, BackRank } = await import(pathToFileURL(core('mihrabShell.ts')).href);
+const { phoneQuickRow, QUICK_ROW_HEIGHT, quickRowPeek, quickRowSize, setQuickRowSize } = await import(pathToFileURL(core('mihrabQuickRows.ts')).href);
 const css = readFileSync(core('mihrabHoverSheet.css'), 'utf8');
 
 test('السحبُ إلى أعلى يملأ الشاشة، وإلى أسفل ينزل من الكلّ إلى النصف ومن النصف يُغلق [T672]', () => {
@@ -97,4 +98,21 @@ test('الاختيارُ السريع: لوحةُ المفاتيح لما يُك
 	assert.equal(typing.shown(false), true, 'أُغلقت لوحةُ المفاتيح وصاحبُها يكتب حين تبدّلت القائمة');
 	typing.hidden();
 	assert.equal(typing.shown(false), false, 'لمسةٌ في لوحٍ أُغلق فتحت لوحةَ المفاتيح للتالي');
+});
+
+test('صفُّ الاختيار السريع 48 على الأقلّ ويكبر مع خطّ النظام، وتنتهي قائمتُه في نصف صفّ، وبلا جوابٍ ارتفاعُ المنبع [T366]', () => {
+	assert.equal(QUICK_ROW_HEIGHT, 48, 'أقصرُ صفٍّ ليس هدفَ اللمس');
+	assert.equal(phoneQuickRow(22 * 1.3, 1.3), phoneQuickRow(22, 1.3), 'صفُّ الشجرة ضُرب في الخطّ مرّتين');
+	assert.deepEqual([22, 44].map(h => phoneQuickRow(h, 1)), [48, 48], 'صفٌّ أقصرُ من إصبع');
+	assert.deepEqual([22, 44].map(h => phoneQuickRow(h, 1.3)), [57, 57], 'السطران لا يسعهما الصفُّ بالخطّ الكبير، أو اختلف ارتفاعُ الصفوف');
+	assert.deepEqual([22, 44].map(h => phoneQuickRow(h, 0.85)), [48, 48], 'خطٌّ صغيرٌ صغّر هدفَ اللمس');
+	assert.deepEqual([1, 1.3].map(s => phoneQuickRow(30, s)), [30, 39], 'عنوانٌ لا يُلمس بارتفاع صفٍّ يُلمس، أو لا يكبر');
+	assert.deepEqual([...[22, 30, 44].map(quickRowSize), quickRowPeek()], [22, 30, 44, 6], 'ارتفاعُ المنبع تغيّر قبل أن يضع الهاتفُ جوابَه');
+	setQuickRowSize(h => phoneQuickRow(h, 1));
+	assert.equal(quickRowSize(22), 48, 'جوابُ الهاتف لا يبلغ القائمة');
+	assert.equal(quickRowPeek(), 24, 'القائمةُ تنتهي عند حدّ صفّ، فلا يُعلم أنّ تحتها غيرَها');
+	setQuickRowSize(h => phoneQuickRow(h, 1.3));
+	assert.equal(quickRowPeek(), 29, 'ما يظهر من الصفّ التالي لا يكبر معه');
+	setQuickRowSize(h => h);
+	assert.deepEqual([quickRowSize(22), quickRowPeek()], [22, 6], 'صفٌّ بقي كبيرًا بعد أن خرج الجهازُ من وضع الهاتف');
 });

@@ -569,6 +569,8 @@ REFERENCE_FILES = [
     # وأنّ حاويته ابنُ المنضدة [T366].
     "src/vs/platform/quickinput/browser/quickInputController.ts",
     "src/vs/platform/quickinput/browser/quickInputService.ts",
+    # ‏ومنه أسماءُ أصناف صفّ الشجرة التي تصيبها ورقتُه.
+    "src/vs/platform/quickinput/browser/tree/quickInputTreeRenderer.ts",
 ]
 
 # ‏**إعداداتُ المنبع الموسومة usesOnlineServices** [NET-SETTINGS]: لكلّ ملفٍّ ما يعرّفه منها، (المفتاحُ كما يُكتب في الملفّ،

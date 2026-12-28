@@ -10,12 +10,22 @@
     "why": "[T366] الستارُ يختفي حين يُسمّى أساسُه بغير اسمه."
   },
   {
+    "id": "t366-check-all-touch",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabQuickSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabQuickSheet_ts",
+    "file": "patches/core/mihrabQuickSheet.css",
+    "old": "\tinset: -16px;\n",
+    "new": "",
+    "expect": "«تحديد الكلّ» أصغرُ",
+    "why": "[T366] المربّعُ 18 لا يُصاب بالإصبع."
+  },
+  {
     "id": "t366-quick-css-back",
     "guardFile": "tests/static/lint_checks/patches/core/mihrabQuickSheet_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabQuickSheet_ts",
     "file": "patches/core/mihrabQuickSheet.css",
-    "old": "\twidth: 44px;\n",
-    "new": "",
+    "old": "\tbox-sizing: border-box;\n\twidth: 44px;\n\theight: 44px;\n}",
+    "new": "\tbox-sizing: border-box;\n\theight: 44px;\n}",
     "expect": "زرُّ الرجوع فيه أصغرُ",
     "why": "[T366] زرُّ الرجوع يفوت الإصبع."
   },
@@ -138,6 +148,106 @@
     "new": "z-index: 2551;",
     "expect": "ستارُه فوقه",
     "why": "[T366] الستارُ يغطّي اللوح."
+  },
+  {
+    "id": "t366-row-actions-small",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabQuickSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabQuickSheet_ts",
+    "file": "patches/core/mihrabQuickSheet.css",
+    "old": "\theight: 44px;\n\tmargin: 0;",
+    "new": "\theight: 22px;\n\tmargin: 0;",
+    "expect": "أزرارُ الصفّ أصغرُ",
+    "why": "[T366] زرُّ الترس أصغرُ من إصبع."
+  },
+  {
+    "id": "t366-row-actions-top",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabQuickSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabQuickSheet_ts",
+    "file": "patches/core/mihrabQuickSheet.css",
+    "old": "\talign-items: center;\n\tmargin-top: 0;",
+    "new": "\tmargin-top: 0;",
+    "expect": "أزرارُ الصفّ في أعلاه",
+    "why": "[T366] زرُّ الصفّ في أعلاه بالخطّ الكبير."
+  },
+  {
+    "id": "t366-row-checkbox",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabQuickSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabQuickSheet_ts",
+    "file": "patches/core/mihrabQuickSheet.css",
+    "old": "\talign-self: center;\n\tmargin: 0;\n\tmargin-inline-end: 8px;",
+    "new": "\tmargin: 0;\n\tmargin-inline-end: 8px;",
+    "expect": "مربّعُ الاختيار في أعلى",
+    "why": "[T366] المربّعُ فوق اسمه."
+  },
+  {
+    "id": "t366-row-file-icon",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabQuickSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabQuickSheet_ts",
+    "file": "patches/core/mihrabQuickSheet.css",
+    "old": "\theight: calc(22px * var(--mihrab-text-scale, 1));",
+    "new": "\theight: 22px;",
+    "expect": "أيقونةُ الملفّ فوق سطره",
+    "why": "[T366] أيقونةُ الملفّ أعلى من اسمه بالخطّ الكبير."
+  },
+  {
+    "id": "t366-row-font",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabQuickSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabQuickSheet_ts",
+    "file": "patches/core/mihrabQuickSheet.css",
+    "old": ".monaco-workbench.mihrab-phone > .quick-input-widget .monaco-inputbox {\n\tfont-size: calc(13px * var(--mihrab-text-scale, 1));",
+    "new": ".monaco-workbench.mihrab-phone > .quick-input-widget .monaco-inputbox {\n\tfont-size: 13px;",
+    "expect": "نصُّه لا يتبع",
+    "why": "[T366] النصُّ يبقى 13 وخطُّ النظام أكبر."
+  },
+  {
+    "id": "t366-row-heading",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabQuickSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabQuickSheet_ts",
+    "file": "patches/core/mihrabQuickSheet.css",
+    "old": "\tfont-size: calc(12px * var(--mihrab-text-scale, 1));",
+    "new": "\tfont-size: 12px;",
+    "expect": "العنوانُ بين الصفوف لا يكبر",
+    "why": "[T366] العنوانُ أصغرُ ممّا تحته."
+  },
+  {
+    "id": "t366-row-icon",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabQuickSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabQuickSheet_ts",
+    "file": "patches/core/mihrabQuickSheet.css",
+    "old": ".monaco-workbench.mihrab-phone > .quick-input-widget :is(.quick-input-list-icon, .quick-input-tree-icon) {\n\theight: 100%;",
+    "new": ".monaco-workbench.mihrab-phone > .quick-input-widget :is(.quick-input-list-icon, .quick-input-tree-icon) {\n\theight: 22px;",
+    "expect": "أيقونةُ الصفّ في أعلاه",
+    "why": "[T366] الأيقونةُ فوق اسمها."
+  },
+  {
+    "id": "t366-row-line",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabQuickSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabQuickSheet_ts",
+    "file": "patches/core/mihrabQuickSheet.css",
+    "old": "\tline-height: calc(22px * var(--mihrab-text-scale, 1));",
+    "new": "\tline-height: 22px;",
+    "expect": "سطرُه أضيقُ",
+    "why": "[T366] السطرُ المكبَّر يُقصّ."
+  },
+  {
+    "id": "t366-row-middle",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabQuickSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabQuickSheet_ts",
+    "file": "patches/core/mihrabQuickSheet.css",
+    "old": "\tjustify-content: center;\n}\n\n.monaco-workbench.mihrab-phone > .quick-input-widget :is(.quick-input-list-icon",
+    "new": "}\n\n.monaco-workbench.mihrab-phone > .quick-input-widget :is(.quick-input-list-icon",
+    "expect": "الصفُّ في أعلى ارتفاعه",
+    "why": "[T366] الاسمُ في أعلى صفّه."
+  },
+  {
+    "id": "t366-row-side-label",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabQuickSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabQuickSheet_ts",
+    "file": "patches/core/mihrabQuickSheet.css",
+    "old": "\talign-self: center;\n\tfont-size: calc(11px * var(--mihrab-text-scale, 1))",
+    "new": "\tfont-size: calc(11px * var(--mihrab-text-scale, 1))",
+    "expect": "ما بجانب الصفّ في أعلاه",
+    "why": "[T366] «المفتوحة مؤخراً» ملتصقةٌ بأعلى الصفّ."
   },
   {
     "id": "t366-quick-class",
@@ -278,6 +388,26 @@
     "new": "",
     "expect": "بلمس حقله",
     "why": "[T366] لمسُ الحقل لا يفتح لوحةَ المفاتيح."
+  },
+  {
+    "id": "t366-row-any-device",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabQuickSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabQuickSheet_ts",
+    "file": "patches/core/mihrabQuickSheet.ts",
+    "old": "this.phone ? phoneQuickRow(upstream, textScale(shell.fontScale)) : upstream",
+    "new": "phoneQuickRow(upstream, textScale(shell.fontScale))",
+    "expect": "صفوفُه بارتفاع المنبع",
+    "why": "[T366] الجهازُ اللوحيّ بصفوف الهاتف."
+  },
+  {
+    "id": "t366-row-wire",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabQuickSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabQuickSheet_ts",
+    "file": "patches/core/mihrabQuickSheet.ts",
+    "old": "\t\tsetQuickRowSize(upstream => this.phone ? phoneQuickRow(upstream, textScale(shell.fontScale)) : upstream);\n",
+    "new": "",
+    "expect": "صفوفُه بارتفاع المنبع",
+    "why": "[T366] الصفوفُ على الهاتف 22."
   },
   {
     "id": "t366-quick-up-input",
@@ -438,5 +568,15 @@
     "new": "container: host.mainContainer.firstElementChild,",
     "expect": "في المنضدة نفسِها",
     "why": "[T366] اللوحُ يعود أعلى الشاشة وتنفتح لوحةُ المفاتيح."
+  },
+  {
+    "id": "t366-row-tree-name",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabQuickSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabQuickSheet_ts",
+    "file": "tests/apply/snapshot/src/vs/platform/quickinput/browser/tree/quickInputTreeRenderer.ts",
+    "old": "$('.quick-input-tree-rows')",
+    "new": "$('.quick-input-tree-lines')",
+    "expect": "لا يسمّي سطرَ الشجرة",
+    "why": "[T366] المنبعُ غيّر الاسم، فما في الصفّ في أعلاه بلا خطأ."
   }
 ]

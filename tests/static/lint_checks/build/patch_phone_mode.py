@@ -21,6 +21,9 @@ _MAIN = "src/vs/workbench/workbench.web.main.ts"
 _HTML = "src/vs/code/browser/workbench/workbench.html"
 _MENU = "src/vs/base/browser/ui/contextview/contextview.ts"
 _MENU_FONT = "src/vs/base/browser/ui/menu/menu.ts"
+_QUICK_LIST = "src/vs/platform/quickinput/browser/quickInputList.ts"
+_QUICK_TREE_ROW = "src/vs/platform/quickinput/browser/tree/quickInputDelegate.ts"
+_QUICK_TREE = "src/vs/platform/quickinput/browser/tree/quickInputTreeController.ts"
 _PART = "src/vs/workbench/browser/parts/editor/editorPart.ts"
 _SNAP = "tests/apply/snapshot/"
 _SCM = "src/vs/workbench/contrib/scm/browser/scmViewPane.ts"
@@ -31,7 +34,7 @@ _MODERN_UI = "src/vs/workbench/contrib/modernUI/browser/modernUI.contribution.ts
 _FILE_MENU = "src/vs/workbench/contrib/files/browser/fileActions.contribution.ts"
 _FILE_ACTIONS = "src/vs/workbench/contrib/files/browser/fileActions.ts"
 # ملفّاتٌ يغيّرها VSCodium قبلنا (‏FONT من رقعة الخطّ)، فتُرقَّع كما يبنيها البناءُ لا كما في اللقطة النقيّة [T401].
-_VSCODIUM = (_EXPLORER, _MODERN_UI, _SCM)
+_VSCODIUM = (_EXPLORER, _MODERN_UI, _SCM, _QUICK_TREE_ROW)
 _NEW = {n: "src/vs/workbench/browser/" + n for n in (
     "mihrabPhone.ts", "mihrabPhoneMode.ts", "mihrabShell.ts", "mihrabPhoneShell.ts", "mihrabPhoneBar.ts", "mihrabKeys.ts", "mihrabKeyRow.ts",
     "mihrabNav.ts", "mihrabPhoneNav.ts", "mihrabSheet.ts", "mihrabHoverSheet.ts", "mihrabSelection.ts", "mihrabSelectionStrip.ts", "mihrabHandles.ts", "mihrabSuggest.ts", "mihrabSuggestStrip.ts", "mihrabPinch.ts", "mihrabPinchZoom.ts")}
@@ -46,6 +49,7 @@ _NEW["mihrabMenuSheet.ts"] = "src/vs/workbench/browser/mihrabMenuSheet.ts"
 _NEW["mihrabMenuSheet.css"] = "src/vs/workbench/browser/media/mihrabMenuSheet.css"
 _NEW["mihrabQuickSheet.ts"] = "src/vs/workbench/browser/mihrabQuickSheet.ts"
 _NEW["mihrabQuickSheet.css"] = "src/vs/workbench/browser/media/mihrabQuickSheet.css"
+_NEW["mihrabQuickRows.ts"] = "src/vs/platform/quickinput/browser/mihrabQuickRows.ts"
 _NEW["mihrabRunView.css"] = "src/vs/workbench/contrib/mihrabRun/browser/media/mihrabRunView.css"
 _NEW["mihrabPhone.css"] = "src/vs/workbench/browser/media/mihrabPhone.css"
 _NEW["mihrabKeyRow.css"] = "src/vs/workbench/browser/media/mihrabKeyRow.css"
@@ -146,6 +150,19 @@ _EDITS = {
         (r"(?<=stats, false), false, false, accessor\.get\(IFileService\)(?=\);)", "", "«حذف» لا يعرف أحجامَ الملفّات [T733]"))),
     _MENU_FONT: (".monaco-menu {\n\tfont-size: 13px;", (
         (r"(?<=\n\.monaco-menu \{\n\tfont-size: )calc\(13px \* var\(--mihrab-text-scale, 1\)\)(?=;)", "13px", "القوائمُ لا تتبع خطَّ النظام [T410]"),)),
+    _QUICK_LIST: ("return element.saneDetail ? 44 : 22;", (
+        (r"import \{ quickRowPeek, quickRowSize \} from '\./mihrabQuickRows\.js';\n", "", "الاختيارُ السريع لا يستورد صفوفَ الهاتف [T366]"),
+        (r"(?<=\t\t\treturn )quickRowSize\(30\)(?=;)", "30", "العنوانُ بين صفوف الاختيار السريع لا يكبر مع الخطّ [T366]"),
+        (r"(?<=\t\treturn )quickRowSize\(element\.saneDetail \? 44 : 22\)(?=;)", "element.saneDetail ? 44 : 22", "صفُّ الاختيار السريع 22 على الهاتف [T366]"),
+        (r"(?<=Math\.floor\(maxHeight / )quickRowSize\(44\)\) \* quickRowSize\(44\)", "44) * 44", "أقصى الاختيار السريع بصفوف المنبع لا بصفوف الهاتف [T366]"),
+        (r"(?<=\t\t\t\+ )quickRowPeek\(\)(?=\n\t\t\t\}px`)", "6", "القائمةُ لا تُظهر أنّ تحتها غيرَها على الهاتف [T366]"))),
+    _QUICK_TREE_ROW: ("getHeight(_element: T): number {\n\t\treturn FONT.sidebarSize22;", (
+        (r"import \{ quickRowSize \} from '\.\./mihrabQuickRows\.js';\n", "", "شجرةُ الاختيار السريع لا تستورد صفوفَ الهاتف [T366]"),
+        (r"(?<=\t\treturn )quickRowSize\(FONT\.sidebarSize22\)(?=;)", "FONT.sidebarSize22", "صفُّ شجرة الاختيار السريع 22 على الهاتف [T366]"))),
+    _QUICK_TREE: ("Math.floor(maxHeight / 44) * 44", (
+        (r"import \{ quickRowPeek, quickRowSize \} from '\.\./mihrabQuickRows\.js';\n", "", "تخطيطُ الشجرة لا يستورد صفوفَ الهاتف [T366]"),
+        (r"(?<=Math\.floor\(maxHeight / )quickRowSize\(44\)\) \* quickRowSize\(44\)", "44) * 44", "أقصى الشجرة بصفوف المنبع لا بصفوف الهاتف [T366]"),
+        (r"(?<=\t\t\t\+ )quickRowPeek\(\)(?=\n\t\t\t\}px`)", "6", "الشجرةُ لا تُظهر أنّ تحتها غيرَها على الهاتف [T366]"))),
 }
 
 

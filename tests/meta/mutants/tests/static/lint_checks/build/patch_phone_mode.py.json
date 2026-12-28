@@ -130,6 +130,66 @@
     "why": "[T366] لوحةُ الأوامر تبقى أعلى الشاشة."
   },
   {
+    "id": "t366-row-copied",
+    "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",
+    "file": "build/patch_phone_mode.py",
+    "old": "    (\"mihrabQuickRows.ts\", \"src/vs/platform/quickinput/browser/mihrabQuickRows.ts\"),\n",
+    "new": "",
+    "expect": "ملفّاتٌ غيرُ المقصودة",
+    "why": "[T366] القائمةُ تستورد ملفًّا لا يُنسخ، فينكسر البناء."
+  },
+  {
+    "id": "t366-row-list",
+    "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",
+    "file": "build/patch_phone_mode.py",
+    "old": "\"quickRowSize(element.saneDetail ? 44 : 22);\"",
+    "new": "\"element.saneDetail ? 44 : 22;\"",
+    "expect": "صفُّ الاختيار السريع 22",
+    "why": "[T366] صفوفُ لوحة الأوامر أصغرُ من إصبع."
+  },
+  {
+    "id": "t366-row-peek",
+    "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",
+    "file": "build/patch_phone_mode.py",
+    "old": "_QUICK_PEEK_PHONE = _QUICK_PEEK.replace(\"6\", \"quickRowPeek()\")",
+    "new": "_QUICK_PEEK_PHONE = _QUICK_PEEK",
+    "expect": "لا تُظهر أنّ تحتها",
+    "why": "[T366] آخرُ القائمة شريحةٌ من صفٍّ تبدو نقاطًا."
+  },
+  {
+    "id": "t366-row-separator",
+    "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",
+    "file": "build/patch_phone_mode.py",
+    "old": "\"return quickRowSize(30);\"",
+    "new": "\"return 30;\"",
+    "expect": "لا يكبر مع الخطّ",
+    "why": "[T366] العنوانُ يُقصّ بالخطّ الكبير."
+  },
+  {
+    "id": "t366-row-step",
+    "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",
+    "file": "build/patch_phone_mode.py",
+    "old": "\"Math.floor(maxHeight / quickRowSize(44)) * quickRowSize(44)\"",
+    "new": "_QUICK_STEP",
+    "expect": "بصفوف المنبع لا بصفوف الهاتف",
+    "why": "[T366] القائمةُ تنتهي في وسط صفّ."
+  },
+  {
+    "id": "t366-row-tree",
+    "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",
+    "file": "build/patch_phone_mode.py",
+    "old": "\"return quickRowSize(FONT.sidebarSize22);\"",
+    "new": "\"return FONT.sidebarSize22;\"",
+    "expect": "صفُّ شجرة الاختيار السريع 22",
+    "why": "[T366] صفوفُ الشجرة أصغرُ من إصبع."
+  },
+  {
     "id": "t367-not-imported",
     "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
     "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",

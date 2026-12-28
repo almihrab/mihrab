@@ -72,6 +72,7 @@ def _menu_sheet_upstream():
     for const, rule in (("GRIP_HEIGHT", ".mihrab-menu-head > .grip { display: grid; place-items: center; height: %spx; }"),
                         ("TITLE_HEIGHT", ".mihrab-menu-head > .title { box-sizing: border-box; height: %spx;")):
         assert rule % re.search(rf"^const {const} = (\d+);$", ts, re.M).group(1) in css, f"{const} في mihrabMenuSheet.ts غيرُ ارتفاعه في الورقة: آخرُ القائمة خارج الشاشة [T366]"
+    assert "overflow: hidden; font-size: calc(13px * var(--mihrab-text-scale, 1)); font-weight: 600;" in css, "اسمُ ما فُتحت له القائمةُ لا يكبر مع بنودها [T366]"
     assert ".mihrab-menu-head { touch-action: none; }" in css, "سحبُ المقبض يقطعه تمريرُ المتصفّح [T366]"
     read = lambda f: _flat(_read(os.path.join(_SNAP, *f.split("/"))))  # noqa: E731
     handler = read("platform/contextview/browser/contextMenuHandler.ts")

@@ -3,7 +3,8 @@
  *
  *  الحقلُ أسفلَ اللوح قربَ الإبهام، والنتائجُ فوقه. وما يُختار منه لا تنفتح له لوحةُ المفاتيح حتّى يُلمس حقلُه، وما يُكتب فيه (‏InputBox:
  *  اسمٌ أو رسالة) تنفتح له من أوّله (قرارُ المالك 2026-12-27). والمؤشّرُ في الحقل في الحالين: لوحةٌ موصولةٌ تكتب بلا لمس.
- *  الموضعُ والترتيبُ من ‏mihrabQuickSheet.css، والمنبعُ كما هو: هنا المقبضُ والستارُ ولوحةُ المفاتيح. والرجوعُ في ‏mihrabPhoneShell.ts.
+ *  الموضعُ والترتيبُ من ‏mihrabQuickSheet.css، والمنبعُ كما هو إلّا ارتفاعَ صفوفه (‏mihrabQuickRows.ts): هنا المقبضُ والستارُ
+ *  ولوحةُ المفاتيح وجوابُ الارتفاع. والرجوعُ في ‏mihrabPhoneShell.ts.
  *  يستورده ‏workbench.web.main.ts وحدَه (‏build/patch_phone_mode.py).
  *--------------------------------------------------------------------------------------------*/
 
@@ -12,11 +13,13 @@ import { $, addDisposableListener, EventType } from '../../base/browser/dom.js';
 import { Disposable } from '../../base/common/lifecycle.js';
 import { isMobile } from '../../base/common/platform.js';
 import { IContextKeyService } from '../../platform/contextkey/common/contextkey.js';
+import { phoneQuickRow, setQuickRowSize } from '../../platform/quickinput/browser/mihrabQuickRows.js';
 import { IQuickInputService, QuickInputType } from '../../platform/quickinput/common/quickInput.js';
 import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase } from '../common/contributions.js';
 import { IWorkbenchLayoutService } from '../services/layout/browser/layoutService.js';
 import { dragToClose } from './mihrabMenuSheet.js';
-import { PHONE_CONTEXT } from './mihrabPhone.js';
+import { PHONE_CONTEXT, textScale } from './mihrabPhone.js';
+import { IMihrabShellService } from './mihrabPhoneShell.js';
 import { QuickTyping } from './mihrabSheet.js';
 
 export class MihrabQuickSheet extends Disposable implements IWorkbenchContribution {
@@ -31,11 +34,14 @@ export class MihrabQuickSheet extends Disposable implements IWorkbenchContributi
 		@IQuickInputService private readonly quickInputService: IQuickInputService,
 		@IWorkbenchLayoutService private readonly layoutService: IWorkbenchLayoutService,
 		@IContextKeyService private readonly contextKeyService: IContextKeyService,
+		@IMihrabShellService shell: IMihrabShellService,
 	) {
 		super();
 		if (!isMobile) {
 			return;
 		}
+		// تُسأل عند كلّ قائمةٍ تُملأ، فتتبع خطَّ النظام وجهازًا يُطوى من غير إعادة تشغيل.
+		setQuickRowSize(upstream => this.phone ? phoneQuickRow(upstream, textScale(shell.fontScale)) : upstream);
 		this._register(quickInputService.onShow(() => this.show()));
 		this._register(quickInputService.onHide(() => {
 			this.typing.hidden();
@@ -54,12 +60,15 @@ export class MihrabQuickSheet extends Disposable implements IWorkbenchContributi
 		}));
 	}
 
+	private get phone(): boolean {
+		return !!this.contextKeyService.getContextKeyValue(PHONE_CONTEXT);
+	}
+
 	/** يسبق وضعَ المؤشّر في الحقل: المنبعُ يخبر بالفتح ثمّ يضعه. */
 	private show(): void {
-		const phone = !!this.contextKeyService.getContextKeyValue(PHONE_CONTEXT);
 		const field = this.field ??= this.attach();
 		if (field) {
-			field.inputMode = phone && !this.typing.shown(this.quickInputService.currentQuickInput?.type === QuickInputType.InputBox) ? 'none' : '';
+			field.inputMode = this.phone && !this.typing.shown(this.quickInputService.currentQuickInput?.type === QuickInputType.InputBox) ? 'none' : '';
 		}
 		this.layoutService.mainContainer.append(this.scrim); // والورقةُ تُظهره للّوح وحدَه، فيزول إن فُتح جهازٌ يُطوى
 	}

@@ -60,10 +60,18 @@
 	height: 44px;
 }
 
-/* وما بجانبه في وسطه: «تحديد الكلّ» (18) وأزرارُ السطر، و«موافق» بارتفاعه. */
+/* وما بجانبه في وسطه: «تحديد الكلّ» (15) وأزرارُ السطر، و«موافق» بارتفاعه. وما حول المربّع يُلمس معه: 47. */
 .monaco-workbench.mihrab-phone > .quick-input-widget:not(.quick-input-widget-overlay) > .quick-input-header > .monaco-checkbox {
-	margin-top: 13px;
+	position: relative;
+	overflow: visible; /* وإلّا قُصّ ما حوله */
+	margin: 14px;
 	align-self: flex-start;
+}
+
+.monaco-workbench.mihrab-phone > .quick-input-widget:not(.quick-input-widget-overlay) > .quick-input-header > .monaco-checkbox::after {
+	content: '';
+	position: absolute;
+	inset: -16px;
 }
 
 .monaco-workbench.mihrab-phone > .quick-input-widget:not(.quick-input-widget-overlay) > .quick-input-header > .quick-input-inline-action-bar {
@@ -75,11 +83,70 @@
 .monaco-workbench.mihrab-phone > .quick-input-widget:not(.quick-input-widget-overlay) > .quick-input-header > .quick-input-action > .monaco-button {
 	box-sizing: border-box;
 	height: 44px;
+	font-size: calc(13px * var(--mihrab-text-scale, 1));
 }
 
 /* الاختصارُ على الهاتف لا يُضغط، ويأخذ من عرض الاسم. */
 .monaco-workbench.mihrab-phone > .quick-input-widget .quick-input-list-entry-keybinding {
 	display: none;
+}
+
+/* النصُّ يتبع خطَّ النظام، والصفُّ يكبر معه (‏phoneQuickRow في mihrabQuickRows.ts). والمنبعُ يثبّت سطرَ الصفّ على 22. */
+.monaco-workbench.mihrab-phone > .quick-input-widget,
+.monaco-workbench.mihrab-phone > .quick-input-widget .monaco-inputbox {
+	font-size: calc(13px * var(--mihrab-text-scale, 1));
+}
+
+.monaco-workbench.mihrab-phone > .quick-input-widget :is(.quick-input-list, .quick-input-tree) {
+	line-height: calc(22px * var(--mihrab-text-scale, 1));
+}
+
+.monaco-workbench.mihrab-phone > .quick-input-widget .quick-input-list .quick-input-list-separator {
+	align-self: center;
+	font-size: calc(11px * var(--mihrab-text-scale, 1));
+}
+
+.monaco-workbench.mihrab-phone > .quick-input-widget .quick-input-list .quick-input-list-separator-as-item {
+	font-size: calc(12px * var(--mihrab-text-scale, 1));
+}
+
+/* ما في الصفّ في وسطه: المنبعُ يضعه من أعلى، وصفُّه بارتفاع سطره. */
+.monaco-workbench.mihrab-phone > .quick-input-widget :is(.quick-input-list-entry, .quick-input-tree-entry) {
+	height: 100%;
+}
+
+.monaco-workbench.mihrab-phone > .quick-input-widget :is(.quick-input-list-rows, .quick-input-tree-rows) {
+	justify-content: center;
+}
+
+.monaco-workbench.mihrab-phone > .quick-input-widget :is(.quick-input-list-icon, .quick-input-tree-icon) {
+	height: 100%;
+}
+
+.monaco-workbench.mihrab-phone > .quick-input-widget :is(.quick-input-list, .quick-input-tree) .monaco-icon-label::before {
+	height: calc(22px * var(--mihrab-text-scale, 1));
+}
+
+/* والمربّعُ لا يلتصق بالاسم: لا هامشَ بينهما في المنبع حين يكون النصُّ من اليمين. */
+.monaco-workbench.mihrab-phone > .quick-input-widget :is(.quick-input-list, .quick-input-tree) .monaco-checkbox {
+	align-self: center;
+	margin: 0;
+	margin-inline-end: 8px;
+}
+
+/* وأزرارُ الصفّ بارتفاعه: هدفُ لمسٍ 44 على الأقلّ. */
+.monaco-workbench.mihrab-phone > .quick-input-widget :is(.quick-input-list-entry-action-bar, .quick-input-tree-entry-action-bar) {
+	align-items: center;
+	margin-top: 0;
+}
+
+.monaco-workbench.mihrab-phone > .quick-input-widget :is(.quick-input-list-entry-action-bar, .quick-input-tree-entry-action-bar) .action-label.codicon {
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	width: 44px;
+	height: 44px;
+	margin: 0;
 }
 
 /* المقبضُ للّوح وحدَه. */
