@@ -113,7 +113,9 @@ if not device:
     ends = [t for s, _, t in lines if s == "stall" and t.startswith("background time over: write")]
     for end in ends:  # في كل خروج إلى الخلفية
         took = re.search(r"asked after ([\d.e-]+) seconds, the system took ([\d.e-]+) seconds", end)
-        if not took or float(took[1]) > 22 or float(took[1]) + float(took[2]) > 27: bad.append(f"stall: the background task must end well before the system's notice: {end}")
+        # زمن النداء لا يحكم: قد يجمد النظام التطبيق قبل أن يعود النداء، فتدخل مدة التجميد فيه (قيس 63 ثانية والمهمة تُركت عند 11). متى تُركت حقًا يقوله سجل النظام أدناه
+        if took and float(took[2]) > 5: print(f"NOTE stall: the call that ends our task returned after {float(took[2]):.1f} s, the system's record below says when it was let go")
+        if not took or float(took[1]) > 22: bad.append(f"stall: the background task must end well before the system's notice: {end}")
         if took and float(took[1]) > 15: print(f"NOTE stall: the end was asked for {float(took[1]):.1f} s after the app went back, the limit in the app is 10")
     if ends:
         # توقف نبضنا وحده لا يحكم: WebKit يمسك التطبيق بمهمته هو، أحيانًا حتى تنبيه النظام، ثم يتركها. فنسأل سجل النظام: هل تُركت مهمتنا نحن؟
