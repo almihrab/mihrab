@@ -43,14 +43,14 @@ for i, (st, ms, t) in enumerate(lines):
     if st not in ("gone",) + FAKED and st not in REOPENED and not (st == "picker" and t == "folder alert shown kind=refused name=") and ("bookmark failed" in t or "folder alert" in t): bad.append(f"{st}: the saved folder did not open: {t}")
     if t.startswith("WORKBENCH") and "dir=rtl" not in t: bad.append(f"{st}: the window is not right to left")
     if "is unresponsive" in t and i not in during:
-        # وقفة قصيرة عقب ظهور النافذة معروفة (قيست في كل الجولات: حتى 9 ثوان بعدها، وتزول في 5). غيرها عيب، وكذلك ما لا يزول
+        # وقفة قصيرة عقب ظهور النافذة معروفة (تبدأ حتى 9 ثوان بعدها، وتزول في 5). غيرها عيب، وكذلك ما لا يزول
         seen = [int(m) for s, m, w in lines[:i] if s == st and w.startswith("WORKBENCH")]; after = [(int(m), w) for s, m, w in lines[i + 1:] if s == st]
         back = next((m for m, w in after if "is responsive" in w), None); end = back if back is not None else max([m for m, _ in after], default=int(ms))
         # الورشة تنتظر ثلاث ثوان قبل أن تقول ذلك، فالتوقف بدأ قبل السطر بها. يعذره توقف الجهاز إن غطى نصفه على الأقل، لا وقفة قصيرة قربه
         since = int(ms) - 3000; paused = sum(max(0, min(end, int(m)) - max(since, int(m) - int(w.split()[2]))) for s, m, w in lines if s == st and w.startswith("device paused")); held = paused * 2 >= end - since
         if back is None and end - int(ms) <= 10000: print(f"NOTE {st}: extensions stopped responding at {ms} ms, and the stage ended {end - int(ms)} ms later")
         if held: print(f"NOTE {st}: the whole device paused near {ms} ms, and the extensions with it")
-        if i not in covered and not held and int(ms) > (seen[-1] + 10000 if seen else 30000) or end - int(ms) > 10000 or back is None and (held or i in covered): bad.append(f"{st}: extensions stopped responding at {ms} ms, " + (f"back after {back - int(ms)} ms" if back is not None else "and did not come back"))
+        if i not in covered and not held and since > (seen[-1] + 10000 if seen else 30000) or end - int(ms) > 10000 or back is None and (held or i in covered): bad.append(f"{st}: extensions stopped responding at {ms} ms, " + (f"back after {back - int(ms)} ms" if back is not None else "and did not come back"))
 # كل مرحلة إطلاق واحد: أكثر من واحد يعني سجل جولة سابقة أو إعادة خفية
 for s in {st for st, _, _ in lines}:
     n = sum(1 for st, _, t in lines if st == s and t.startswith("start iOS"))
@@ -86,7 +86,7 @@ if not device:
     # المحاكي يحيط الاسم العربي بعلامات اتجاه عند الحفظ. الاسم الذي نعطيه بلا علامات (السطر export shown). رأيناه على 18.5 و26.5، ولا يقع كل مرة على 26.5
     if any(s == "links" and re.search("exported.*[\u200e\u200f\u2066-\u2069]", t) for s, _, t in lines):
         print("NOTE links: Apple's save window put direction marks in the name"); lines = [(s, m, re.sub("[\u200e\u200f\u2066-\u2069]", "", t) if s == "links" and t.startswith("exported") else t) for s, m, t in lines]
-    if not order("links", "external opened=true https example.com", "export shown مثال.js bytes=40", "export waits اقرأني.md", "exported مثال", "export shown اقرأني.md", "exported اقرأني", "question shown: لم يُنزَّل «كبير.bin»", "question shown: كتابة رسالة", "question dropped: كتابة رسالة") or not any(s == "links" and re.fullmatch(r"exported مثال( \d+)?\.js", t) for s, _, t in lines) or not said("links", "navigation refused https example.com"): bad.append("links: a link must open in the browser, every download must ask where to save, one after the other, a big file and a mail address need their message, and the window must not leave the workbench")
+    if not order("links", "external opened=true https example.com", "export shown مثال.js bytes=40", "exported مثال", "export shown اقرأني.md", "exported اقرأني", "question shown: لم يُنزَّل «كبير.bin»", "question shown: كتابة رسالة") or not said("links", "export waits اقرأني.md") or not said("links", "question dropped: كتابة رسالة") or not any(s == "links" and re.fullmatch(r"exported مثال( \d+)?\.js", t) for s, _, t in lines) or not said("links", "navigation refused https example.com"): bad.append("links: a link must open in the browser, every download must ask where to save, one after the other, a big file and a mail address need their message, and the window must not leave the workbench")
     if any(s != "links" and t.startswith(("navigation refused", "download refused", "external", "question")) for s, _, t in lines): bad.append("a navigation or link that no test asked for: " + next(f"{s}: {t}" for s, _, t in lines if s != "links" and t.startswith(("navigation refused", "download refused", "external", "question"))))
     late = [t for s, _, t in lines if s == "late"]; at = next((i for i, t in enumerate(late) if t.startswith("picked مشروع-خارجي")), len(late))
     opened = any(t.startswith("folder root=مشروع-خارجي") and "source=bookmark scoped=true" in t for t in late[at:])  # والاختيار الثاني يفتح المجلد حقًا

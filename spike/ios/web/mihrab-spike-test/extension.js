@@ -34,8 +34,8 @@ async function run(port) {
       await vscode.commands.executeCommand("revealInExplorer", at("اقرأني.md")); await sleep(1000); await vscode.commands.executeCommand("explorer.download"); });
     // أكبر من 32 ميغابايت: لا تقرؤه الورشة، فيجب أن تظهر رسالة
     await sleep(60000); await check("a big file is not dropped in silence", async () => { const big = at("كبير.bin"); await fs.writeFile(big, new Uint8Array(33 * 1024 * 1024)); await vscode.commands.executeCommand("revealInExplorer", big); await sleep(2000); await vscode.commands.executeCommand("explorer.download"); await sleep(1000); await fs.delete(big); }, 120000);
-    // إضافة تطلب البريد: التطبيق يسأل أولًا
-    await sleep(10000); await vscode.env.openExternal(vscode.Uri.parse("mailto:name@example.com?subject=x")); await sleep(3000); await vscode.env.openExternal(vscode.Uri.parse("mailto:other@example.com"));
+    // إضافة تطلب البريد مرتين: التطبيق يسأل مرة. والانتظار حتى تُغلق رسالة الملف الكبير
+    await sleep(40000); await vscode.env.openExternal(vscode.Uri.parse("mailto:name@example.com?subject=x")); await sleep(1000); await vscode.env.openExternal(vscode.Uri.parse("mailto:other@example.com"));
   }
   // المجلد المختار يتأخر عن مهلته، ثم يختاره المستخدم من جديد
   if (stage === "late") { await sleep(15000); await open(); await sleep(15000); await open(); return; }
