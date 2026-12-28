@@ -482,6 +482,8 @@ report('case "paste": send(new JSONObject().put("type", "clipboard").put("id", m
 report("clip == null || clip.getItemCount() == 0 ? null : clip.getItemAt(0).getText();" in shell and 'return text == null ? "" : text.toString();' in shell,
        "الحافظةُ الفارغةُ نصٌّ فارغٌ لا انهيار، وما فيها يصل الصفحة")
 smoke = pathlib.Path(ROOT, "tests", "android", "smoke.mjs").read_text(encoding="utf-8")
+report("return Build.VERSION.SDK_INT >= 30 ? WindowInsets.CONSUMED : in.consumeSystemWindowInsets().consumeDisplayCutout();" in activity
+       and "ok(edge === '0px', " in smoke, "وحوافُّ النظام تُحسب مرّةً واحدة: ما ترك التطبيقُ مكانَه لا يُمرَّر إلى الصفحة [T869]")
 # لا يعمل المُجرِّبُ في الطلبات بل يدويًّا (android.yml)، فاسمٌ يتكرّر بعد ربطٍ يمرّ أخضر.
 if shutil.which("node"):
     parsed = subprocess.run([shutil.which("node"), "--check", os.path.join(ROOT, "tests", "android", "smoke.mjs")], capture_output=True, text=True, encoding="utf-8")

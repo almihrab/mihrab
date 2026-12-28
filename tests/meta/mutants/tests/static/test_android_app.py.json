@@ -1180,6 +1180,16 @@
     "why": "[T633] بلا كعكةٍ تبقى الأسرارُ في الذاكرة، ويضيع الدخولُ مع كلّ فتح."
   },
   {
+    "id": "t869-insets-passed-on",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/MainActivity.java",
+    "old": "return Build.VERSION.SDK_INT >= 30 ? WindowInsets.CONSUMED : in.consumeSystemWindowInsets().consumeDisplayCutout();",
+    "new": "return in;",
+    "expect": "تُحسب مرّةً واحدة",
+    "why": "[T869] فراغٌ بقدر أزرار النظام تحت كلّ لوحٍ سفليّ."
+  },
+  {
     "id": "t881-page-open-to-adb",
     "guardFile": "tests/static/test_android_app.py",
     "guard": "python tests/static/test_android_app.py",
@@ -2378,6 +2388,16 @@
     "new": "!await sheet()",
     "expect": "ورجوعين بعد التلميح",
     "why": "[T700] زال التحديدُ مع اللوح ولا يُرى."
+  },
+  {
+    "id": "t869-smoke-blind",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "tests/android/smoke.mjs",
+    "old": "ok(edge === '0px', ",
+    "new": "ok(true, ",
+    "expect": "تُحسب مرّةً واحدة",
+    "why": "[T869] التجربةُ لا ترى الفراغ."
   },
   {
     "id": "t884-smoke-unread",

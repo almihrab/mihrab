@@ -232,6 +232,9 @@ const PROJECTS = "files/home/projects", KEPT = `${PROJECTS}/.smoke-kept`, KEEPER
     ok(less && await happens("عودةُ المحدَّد", async () => Math.abs(await breadth() - whole) < 1, 5000) && shown(), `مقبضُ التحديد يُسحب فيضيق المحدَّدُ ويعود (${Math.round(whole)})`);
     await touch(strip(7));
     ok(await happens("القائمة", async () => await cdp.evaluate(`!!${menu}?.querySelector('${copy}')`) && !shown()), "«المزيد» يفتح القائمةَ ويغلق لوحةَ المفاتيح");
+    // [T869] التطبيقُ يترك مكانَ أزرار النظام، فإن ذكرتها الصفحةُ أيضًا صار تحت كلّ لوحٍ فراغ. ويُقاس ولوحةُ المفاتيح مغلقة: قد لا تُذكر وهي مفتوحة. ومتصفّحٌ قديمٌ لا يذكرها أصلًا.
+    const edge = await cdp.evaluate("(e => { e.style.height = 'env(safe-area-inset-bottom)'; e.style.position = 'fixed'; document.body.append(e); const h = getComputedStyle(e).height; e.remove(); return h; })(document.createElement('div'))");
+    ok(edge === '0px', `ولا فراغَ تحت الألواح لأزرار النظام (${edge})`);
     await touch(copy, 50, menu);
     ok(await happens("لوحةُ المفاتيح", async () => shown() && await known()), "ومن كان يكتب واختار من القائمة تعود إليه لوحةُ المفاتيح");
     await until("الشريطُ بعد القائمة", () => cdp.evaluate(`!!document.querySelector('${strip(1)}')`), 15000);

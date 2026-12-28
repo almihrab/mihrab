@@ -40,7 +40,8 @@ public class MainActivity extends Activity {
                 v.setPadding(in.getSystemWindowInsetLeft(), in.getSystemWindowInsetTop(), in.getSystemWindowInsetRight(), in.getSystemWindowInsetBottom());
                 if (shell != null) shell.setKeyboard(in.getSystemWindowInsetBottom() > in.getStableInsetBottom());
             }
-            return in;
+            // The padding above is their room: a newer WebView handed them again adds it a second time, as safe-area-inset-bottom under every bottom sheet.
+            return Build.VERSION.SDK_INT >= 30 ? WindowInsets.CONSUMED : in.consumeSystemWindowInsets().consumeDisplayCutout();
         });
         text = new TextView(this); text.setTextColor(0xffd7e4e0); text.setTextSize(18); text.setGravity(Gravity.CENTER); text.setTextDirection(View.TEXT_DIRECTION_RTL);
         text.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
