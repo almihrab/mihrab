@@ -1,0 +1,222 @@
+[
+  {
+    "id": "t623-status-alert-last",
+    "guardFile": "tests/apply/phone_status.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_status.test.mjs",
+    "file": "patches/core/mihrabStatus.ts",
+    "old": "return [alert, calm.filter(file), calm.filter(i => !file(i))]",
+    "new": "return [calm.filter(file), calm.filter(i => !file(i)), alert]",
+    "expect": "ما يحتاج انتباهًا أوّلًا",
+    "why": "[T623] الخطأُ آخرَ الصفحة."
+  },
+  {
+    "id": "t623-status-alert-unsaid",
+    "guardFile": "tests/apply/phone_status.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_status.test.mjs",
+    "file": "patches/core/mihrabStatus.ts",
+    "old": "item.alert && label.trim()",
+    "new": "false",
+    "expect": "لا يقول إنّه تحذير",
+    "why": "[T623] بندٌ نصُّه «ESLint» ولا يُعرف أنّه خطأ."
+  },
+  {
+    "id": "t623-status-all-enabled",
+    "guardFile": "tests/apply/phone_status.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_status.test.mjs",
+    "file": "patches/core/mihrabStatus.ts",
+    "old": "enabled: e.classList.contains('has-command')",
+    "new": "enabled: true",
+    "expect": "قُرئ البندُ خطأ",
+    "why": "[T623] بندٌ يُلمس ولا يفعل شيئًا."
+  },
+  {
+    "id": "t623-status-bare-digits",
+    "guardFile": "tests/apply/phone_status.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_status.test.mjs",
+    "file": "patches/core/mihrabStatus.ts",
+    "old": " && /\\p{L}/u.test(item.text)",
+    "new": "",
+    "expect": "لا تقول ما هي",
+    "why": "[T623] «0 1» في الصفحة."
+  },
+  {
+    "id": "t623-status-bell-twice",
+    "guardFile": "tests/apply/phone_status.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_status.test.mjs",
+    "file": "patches/core/mihrabStatus.ts",
+    "old": "i.id !== NOTIFICATIONS_ENTRY && ",
+    "new": "",
+    "expect": "لا يتكرّر فيها",
+    "why": "[T623] الإشعاراتُ في موضعين."
+  },
+  {
+    "id": "t623-status-blank-row",
+    "guardFile": "tests/apply/phone_status.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_status.test.mjs",
+    "file": "patches/core/mihrabStatus.ts",
+    "old": " && statusLabel(i).trim()",
+    "new": "",
+    "expect": "لا يتكرّر فيها",
+    "why": "[T623] سطرٌ فارغٌ في الصفحة."
+  },
+  {
+    "id": "t623-status-busy-blind",
+    "guardFile": "tests/apply/phone_status.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_status.test.mjs",
+    "file": "patches/core/mihrabStatus.ts",
+    "old": "'.codicon-modifier-spin'",
+    "new": "'.codicon-loading'",
+    "expect": "قُرئ البندُ خطأ",
+    "why": "[T623] لا خطَّ وGit يعمل."
+  },
+  {
+    "id": "t623-status-by-text",
+    "guardFile": "tests/apply/phone_status.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_status.test.mjs",
+    "file": "patches/core/mihrabStatus.ts",
+    "old": "BY_TEXT.has(item.id) || ",
+    "new": "",
+    "expect": "كلُّ بندٍ يُقرأ وحدَه",
+    "why": "[T623] وصفٌ إنجليزيٌّ أو أطولُ من سطر."
+  },
+  {
+    "id": "t623-status-dead-tooltip",
+    "guardFile": "tests/apply/phone_status.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_status.test.mjs",
+    "file": "patches/core/mihrabStatus.ts",
+    "old": " && !TOOLTIP_ONLY.has(item.id)",
+    "new": "",
+    "expect": "يُقرأ ولا يُلمس",
+    "why": "[T623] «حالة لغة المحرر» تُلمس ولا يحدث شيء."
+  },
+  {
+    "id": "t623-status-empty-group",
+    "guardFile": "tests/apply/phone_status.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_status.test.mjs",
+    "file": "patches/core/mihrabStatus.ts",
+    "old": ".filter(group => group.length > 0)",
+    "new": "",
+    "expect": "فاصلًا في أوّل الصفحة",
+    "why": "[T623] فاصلان متتاليان."
+  },
+  {
+    "id": "t623-status-glued-counts",
+    "guardFile": "tests/apply/phone_status.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_status.test.mjs",
+    "file": "patches/core/mihrabStatus.ts",
+    "old": "|| item.aria.replace(SCM, '') || item.text",
+    "new": "|| item.text || item.aria",
+    "expect": "العددان ملتصقان",
+    "why": "[T623] «20» وهو خطآن ولا تحذير."
+  },
+  {
+    "id": "t623-status-hidden-shown",
+    "guardFile": "tests/apply/phone_status.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_status.test.mjs",
+    "file": "patches/core/mihrabStatus.ts",
+    "old": ".filter(e => e.style.display !== 'none')",
+    "new": "",
+    "expect": "أخفاه صاحبُه",
+    "why": "[T623] ما أخفاه صاحبُه من الشريط يعود في الصفحة."
+  },
+  {
+    "id": "t623-status-layout-twice",
+    "guardFile": "tests/apply/phone_status.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_status.test.mjs",
+    "file": "patches/core/mihrabStatus.ts",
+    "old": ".replace(/^[^:]+: /, '')",
+    "new": "",
+    "expect": "كلُّ بندٍ يُقرأ وحدَه",
+    "why": "[T623] «تخطيط لوحة المفاتيح: التخطيط: us»."
+  },
+  {
+    "id": "t623-status-no-name",
+    "guardFile": "tests/apply/phone_status.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_status.test.mjs",
+    "file": "patches/core/mihrabStatus.ts",
+    "old": "name && item.text ? `${name}: ${",
+    "new": "name && item.text ? `${''}${",
+    "expect": "كلُّ بندٍ يُقرأ وحدَه",
+    "why": "[T623] «LF» في قائمةٍ لا يُعرف ما هي."
+  },
+  {
+    "id": "t623-status-offline-kind",
+    "guardFile": "tests/apply/phone_status.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_status.test.mjs",
+    "file": "patches/core/mihrabStatus.ts",
+    "old": ", 'offline-kind']",
+    "new": "]",
+    "expect": "لمسٌ لعنصره هو",
+    "why": "[T623] انقطاعُ الخادم بلا نقطة."
+  },
+  {
+    "id": "t623-status-offline-lost",
+    "guardFile": "tests/apply/phone_status.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_status.test.mjs",
+    "file": "patches/core/mihrabStatus.ts",
+    "old": "|| i.text || i.alert)",
+    "new": "|| i.text)",
+    "expect": "ولا يُقال",
+    "why": "[T623] انقطاعُ الخادم لا يُقال."
+  },
+  {
+    "id": "t623-status-raw-tooltip",
+    "guardFile": "tests/apply/phone_status.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_status.test.mjs",
+    "file": "patches/core/mihrabStatus.ts",
+    "old": " || !item.id.startsWith('status.') && /\\p{L}/u.test(item.text)",
+    "new": "",
+    "expect": "وتلميحٌ خامّ",
+    "why": "[T623] «git-commit أحمد» وروابطُ التلميح في السطر."
+  },
+  {
+    "id": "t623-status-remote-row",
+    "guardFile": "tests/apply/phone_status.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_status.test.mjs",
+    "file": "patches/core/mihrabStatus.ts",
+    "old": " && (i.id !== HOST_ENTRY || i.text || i.alert)",
+    "new": "",
+    "expect": "لا تعني شيئًا",
+    "why": "[T623] سطرٌ اسمُه «remote» لا يفعل شيئًا."
+  },
+  {
+    "id": "t623-status-scm-mixed",
+    "guardFile": "tests/apply/phone_status.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_status.test.mjs",
+    "file": "patches/core/mihrabStatus.ts",
+    "old": "item.aria.replace(SCM, '')",
+    "new": "item.aria",
+    "expect": "يقلب اتّجاه السطر",
+    "why": "[T623] «…إلى فرع أو وسم ,repo623»: السطرُ مقلوب."
+  },
+  {
+    "id": "t623-status-trust-twice",
+    "guardFile": "tests/apply/phone_status.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_status.test.mjs",
+    "file": "patches/core/mihrabStatus.ts",
+    "old": "i.id !== TRUST_ENTRY && ",
+    "new": "",
+    "expect": "لا يتكرّر فيها",
+    "why": "[T623] الوضعُ المقيّد في اللوح مرّتين."
+  },
+  {
+    "id": "t623-status-wrong-tap",
+    "guardFile": "tests/apply/phone_status.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_status.test.mjs",
+    "file": "patches/core/mihrabStatus.ts",
+    "old": "tap: () => label?.click(),",
+    "new": "tap: () => [...elements].find(x => x.id === e.id)?.querySelector<HTMLElement>('.statusbar-item-label')?.click(),",
+    "expect": "شغّل غيرَه",
+    "why": "[T623] لمسُ «Upload» يشغّل «Build»."
+  },
+  {
+    "id": "t623-status-zero",
+    "guardFile": "tests/apply/phone_status.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_status.test.mjs",
+    "file": "patches/core/mihrabStatus.ts",
+    "old": "count > 0 ?",
+    "new": "count >= 0 ?",
+    "expect": "ولا يُكتب «0»",
+    "why": "[T623] «الإشعارات (0)»."
+  }
+]

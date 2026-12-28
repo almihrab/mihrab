@@ -1294,7 +1294,8 @@ def _l2_phone_mode_selftest():
     spec.loader.exec_module(L2)
     nav = 'ue(nv,"ID","workbench.contrib.mihrabPhoneNav");'
     keys = 'ue(kr,"ID","workbench.contrib.mihrabKeyRow");'
-    head = 'ue(hd,"ID","workbench.contrib.mihrabPhoneHead");'
+    status = 'var St=ye("mihrabStatusService");'
+    head = status + 'ue(hd,"ID","workbench.contrib.mihrabPhoneHead");'
     strip = 'ue(st,"ID","workbench.contrib.mihrabSelectionStrip");'
     suggest = 'ue(sg,"ID","workbench.contrib.mihrabSuggestStrip");'
     pinch = 'ue(pz,"ID","workbench.contrib.mihrabPinchZoom");'
@@ -1360,9 +1361,11 @@ def _l2_phone_mode_selftest():
             ("شريطُ الاقتراحات في سطح المكتب", "فشل", {"desktop": suggest + copy}),
             ("بلا التكبير بإصبعين", "فشل", {"reh": good.replace(pinch, "")}),
             ("التكبيرُ بإصبعين في سطح المكتب", "فشل", {"desktop": pinch + copy}),
-            ("بلا رأس الهاتف", "فشل", {"static": good.replace(head, "")}),
-            ("رأسُ الهاتف مكرَّر", "فشل", {"reh": head + good}),
-            ("رأسُ الهاتف في سطح المكتب", "فشل", {"desktop": head + copy}),
+            ("بلا رأس الهاتف", "فشل", {"static": good.replace(head, status)}),
+            ("بلا صفحة الحالة", "فشل", {"static": good.replace(status, "")}),
+            ("رأسُ الهاتف مكرَّر", "فشل", {"reh": head.replace(status, "") + good}),
+            ("رأسُ الهاتف في سطح المكتب", "فشل", {"desktop": head.replace(status, "") + copy}),
+            ("صفحةُ الحالة في سطح المكتب", "فشل", {"desktop": status + copy}),
             ("بلا شريط التحديد", "فشل", {"static": good.replace(strip, "")}),
             ("شريطُ التحديد في سطح المكتب", "فشل", {"desktop": strip + copy}),
             ("بلا زرّ التشغيل", "فشل", {"reh": good.replace(run, "")}),

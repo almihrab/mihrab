@@ -1800,6 +1800,26 @@
     "guard": "python tests/static/test_android_app.py"
   },
   {
+    "id": "t623-smoke-status-page",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "tests/android/smoke.mjs",
+    "old": "some(t => t.startsWith('الترميز: '))`)) && ",
+    "new": "some(t => true)`)) && ",
+    "expect": "وصفحةَ الحالة",
+    "why": "[T623] صفحةٌ فارغةٌ تمرّ."
+  },
+  {
+    "id": "t623-smoke-status-tap",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "tests/android/smoke.mjs",
+    "old": "some(e => e.innerText.includes('CRLF'))",
+    "new": "some(() => true)",
+    "expect": "وصفحةَ الحالة",
+    "why": "[T623] لمسُ البند لا يفعل شيئًا ولا تراه التجربة."
+  },
+  {
     "id": "t623-smoke-undo",
     "file": "tests/android/smoke.mjs",
     "old": "await wrote() === unedited, 5000) && shown(), `",

@@ -38,7 +38,7 @@ _FILE_ACTIONS = "src/vs/workbench/contrib/files/browser/fileActions.ts"
 _VSCODIUM = (_EXPLORER, _MODERN_UI, _SCM, _QUICK_TREE_ROW)
 _NEW = {n: "src/vs/workbench/browser/" + n for n in (
     "mihrabPhone.ts", "mihrabPhoneMode.ts", "mihrabShell.ts", "mihrabPhoneShell.ts", "mihrabPhoneBar.ts", "mihrabKeys.ts", "mihrabKeyRow.ts",
-    "mihrabNav.ts", "mihrabPhoneNav.ts", "mihrabHead.ts", "mihrabPhoneHead.ts", "mihrabSheet.ts", "mihrabHoverSheet.ts", "mihrabSelection.ts", "mihrabSelectionStrip.ts", "mihrabHandles.ts", "mihrabSuggest.ts", "mihrabSuggestStrip.ts", "mihrabPinch.ts", "mihrabPinchZoom.ts")}
+    "mihrabNav.ts", "mihrabPhoneNav.ts", "mihrabHead.ts", "mihrabPhoneHead.ts", "mihrabStatus.ts", "mihrabPhoneStatus.ts", "mihrabSheet.ts", "mihrabHoverSheet.ts", "mihrabSelection.ts", "mihrabSelectionStrip.ts", "mihrabHandles.ts", "mihrabSuggest.ts", "mihrabSuggestStrip.ts", "mihrabPinch.ts", "mihrabPinchZoom.ts")}
 _NEW.update({n: "src/vs/workbench/contrib/mihrabRun/browser/" + n for n in ("mihrabRun.ts", "mihrabTrace.ts", "mihrabRunner.ts", "mihrabRunView.ts")})
 _NEW["mihrabPhoneFiles.ts"] = "src/vs/workbench/contrib/mihrabPhoneFiles/browser/mihrabPhoneFiles.ts"
 _NEW["mihrabPhoneRows.ts"] = "src/vs/workbench/browser/mihrabPhoneRows.ts"

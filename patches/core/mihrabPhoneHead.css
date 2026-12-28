@@ -158,3 +158,63 @@
 .monaco-workbench.mihrab-phone .quick-input-list .quick-input-list-entry .quick-input-list-entry-action-bar .action-label.codicon-close {
 	display: flex;
 }
+
+/* ---- ما كان في شريط الحالة. ---- */
+
+/* المجلّدُ المقيّد بعد إغلاق شريط تنبيهه. */
+.mihrab-phone-head > .name .codicon-shield {
+	flex: none;
+	font-size: 16px;
+}
+
+/* خطأٌ أو تحذيرٌ أو انقطاعٌ في «الحالة». */
+.mihrab-phone-head > .more {
+	position: relative;
+}
+
+.mihrab-phone-head > .more.alert::after {
+	content: '';
+	position: absolute;
+	top: 12px;
+	left: 12px;
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	background: var(--mihrab-alert-dot);
+}
+
+/* والنقطةُ نفسُها على «الحالة» في اللوح. */
+.mihrab-menu-sheet .monaco-menu .action-menu-item > .mihrab-menu-icon.mihrab-status-alert {
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	background: var(--mihrab-alert-dot);
+}
+
+/* لونُ التحذير وحدَه 2.5:1 في السمة الفاتحة، والنقطةُ لا علامةَ غيرُها. */
+.monaco-workbench {
+	--mihrab-alert-dot: color-mix(in srgb, var(--vscode-editorWarning-foreground) 70%, var(--vscode-foreground));
+}
+
+/* عملٌ جارٍ: خطٌّ أسفلَ الرأس. */
+.mihrab-phone-head.busy::after {
+	content: '';
+	position: absolute;
+	right: 0;
+	bottom: 0;
+	width: 30%;
+	height: 2px;
+	background: var(--vscode-progressBar-background);
+	animation: mihrab-head-busy 1.6s ease-in-out infinite alternate;
+}
+
+@keyframes mihrab-head-busy {
+	to { right: 70%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.mihrab-phone-head.busy::after {
+		width: 100%;
+		animation: none;
+	}
+}

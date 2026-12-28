@@ -106,3 +106,8 @@
 	margin-inline-end: 14px;
 	font-size: 18px;
 }
+
+/* يُقرأ ولا يُلمس [T623]: لونُ المعطَّل في السمة الفاتحة دون 4.5:1. */
+.mihrab-menu-sheet .monaco-menu .monaco-action-bar .action-item.disabled .mihrab-menu-read > .action-label {
+	color: color-mix(in srgb, var(--vscode-menu-foreground) 75%, transparent);
+}

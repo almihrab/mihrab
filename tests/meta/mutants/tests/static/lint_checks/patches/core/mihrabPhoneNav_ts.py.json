@@ -190,6 +190,36 @@
     "why": "[T409] الإدارةُ لا تنقل التنقّل."
   },
   {
+    "id": "t623-more-always-bell",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneNav_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneNav_ts",
+    "file": "patches/core/mihrabPhoneNav.ts",
+    "old": "this.status.replaced ? this.status.notifications : undefined",
+    "new": "this.status.notifications",
+    "expect": "ببندٍ وهو ظاهر",
+    "why": "[T623] الإشعاراتُ في موضعين لمن أظهر الشريط."
+  },
+  {
+    "id": "t623-more-dot-silent",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneNav_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneNav_ts",
+    "file": "patches/core/mihrabPhoneNav.ts",
+    "old": "this.status.unread ? 'المزيد، وفيه إشعارات جديدة' : 'المزيد'",
+    "new": "'المزيد'",
+    "expect": "لا يُسمع أنّ إشعارًا",
+    "why": "[T623] قارئُ الشاشة لا يقول إنّ إشعارًا جاء."
+  },
+  {
+    "id": "t623-more-no-dot",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneNav_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneNav_ts",
+    "file": "patches/core/mihrabPhoneNav.ts",
+    "old": "\t\t\tmore?.classList.toggle('unread', this.status.unread);\n",
+    "new": "",
+    "expect": "لا يُرى أنّ إشعارًا",
+    "why": "[T623] رسالةٌ لا يُعرف أنّها جاءت."
+  },
+  {
     "id": "t671-command-not-registered",
     "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneNav_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneNav_ts",

@@ -90,10 +90,11 @@ const CLOSE: IHeadItem = { id: 'close', label: 'إغلاق', command: 'workbench
 /**
  * بنودُ لوح النقاط، مجموعاتٍ بينها فواصل [T623]. والبحثُ والرموزُ لكلّ نصّ، ولو كان للقراءة. ‏`icons` ما كان ظاهرًا أيقوناتٍ في رأس المحرّر (التقسيم، وما تضيفه الإضافات)، و‏`page`
  * قائمتُه صفحةً واحدة: كانت أحدَ عشر بندًا تدفع «إغلاق» تحت حافّة اللوح. والبحثُ والأوامرُ هنا لأنّ التنقّلَ السفليّ يختفي ولوحةُ
- * المفاتيح مفتوحة، والرمزُ بديلُ سطر المسار.
+ * المفاتيح مفتوحة، والرمزُ بديلُ سطر المسار. و‏`first` ما يجب أن يُرى أوّلًا: المجلّدُ المقيّد، و«الحالة» إن كان فيها تنبيه.
  */
-export function headMenu<A>(o: { readonly open: boolean; readonly text: boolean; readonly redoHidden: boolean; readonly icons: readonly A[]; readonly page: readonly A[] }, item: (item: IHeadItem) => A): readonly (readonly A[])[] {
+export function headMenu<A>(o: { readonly first: readonly A[]; readonly open: boolean; readonly text: boolean; readonly redoHidden: boolean; readonly icons: readonly A[]; readonly page: readonly A[] }, item: (item: IHeadItem) => A): readonly (readonly A[])[] {
 	return [
+		o.first,
 		[...(o.redoHidden ? [REDO] : []), ...(o.text ? TEXT : [])].map(item),
 		o.icons,
 		PLACES.map(item),

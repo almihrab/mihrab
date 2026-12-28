@@ -1,0 +1,202 @@
+[
+  {
+    "id": "t623-status-alert-twice",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneStatus_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneStatus_ts",
+    "file": "patches/core/mihrabPhoneStatus.ts",
+    "old": "get alert(): boolean { return this.replaced && ",
+    "new": "get alert(): boolean { return ",
+    "expect": "والشريطُ ظاهر",
+    "why": "[T623] نقطةٌ في الرأس عمّا يُرى في الشريط."
+  },
+  {
+    "id": "t623-status-dead-tap",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneStatus_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneStatus_ts",
+    "file": "patches/core/mihrabPhoneStatus.ts",
+    "old": "run: item.tap",
+    "new": "run: () => { }",
+    "expect": "لا تشغّل البند",
+    "why": "[T623] لمسُ البند لا يفعل شيئًا."
+  },
+  {
+    "id": "t623-status-id-renamed",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneStatus_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneStatus_ts",
+    "file": "patches/core/mihrabPhoneStatus.ts",
+    "old": "'mihrabStatusService'",
+    "new": "'mihrabStatus'",
+    "expect": "غير اسم الخدمة",
+    "why": "[T623] فحصُ الحزمة يبحث عن اسمٍ لا وجودَ له."
+  },
+  {
+    "id": "t623-status-late-bar",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneStatus_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneStatus_ts",
+    "file": "patches/core/mihrabPhoneStatus.ts",
+    "old": "\t\tthis._register(layoutService.onDidLayoutMainContainer(this.later)); // الشريطُ يُنشأ بعد هذه الخدمة\n",
+    "new": "",
+    "expect": "أُنشئ بعدها",
+    "why": "[T623] صفحةٌ فارغةٌ دائمًا."
+  },
+  {
+    "id": "t623-status-never-observes",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneStatus_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneStatus_ts",
+    "file": "patches/core/mihrabPhoneStatus.ts",
+    "old": "\t\tthis.observe();\n",
+    "new": "",
+    "expect": "لا تبدأ بمراقبة",
+    "why": "[T623] النقاطُ لا تتبع الشريط."
+  },
+  {
+    "id": "t623-status-never-restricted",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneStatus_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneStatus_ts",
+    "file": "patches/core/mihrabPhoneStatus.ts",
+    "old": "\t\t\tthis.restricted = restricted;\n",
+    "new": "",
+    "expect": "لا تخبر بما",
+    "why": "[T623] لا درعَ أبدًا."
+  },
+  {
+    "id": "t623-status-no-observe",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneStatus_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneStatus_ts",
+    "file": "patches/core/mihrabPhoneStatus.ts",
+    "old": "characterData: true, attributes: true,",
+    "new": "attributes: true,",
+    "expect": "لا تتبع بنودَ",
+    "why": "[T623] قيمٌ قديمةٌ في الصفحة."
+  },
+  {
+    "id": "t623-status-not-replaced",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneStatus_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneStatus_ts",
+    "file": "patches/core/mihrabPhoneStatus.ts",
+    "old": "= !this.layoutService.isVisible(Parts.STATUSBAR_PART",
+    "new": "= this.layoutService.isVisible(Parts.STATUSBAR_PART",
+    "expect": "أنّ الشريطَ مخفيّ",
+    "why": "[T623] لا «الحالة» على الهاتف."
+  },
+  {
+    "id": "t623-status-on-desktop",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneStatus_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneStatus_ts",
+    "file": "patches/core/mihrabPhoneStatus.ts",
+    "old": "\t\tif (!isMobile) {\n\t\t\treturn;\n\t\t}\n",
+    "new": "",
+    "expect": "على الحاسوب",
+    "why": "[T623] مراقبٌ على شريط الحاسوب بلا نفع."
+  },
+  {
+    "id": "t623-status-page-twice",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneStatus_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneStatus_ts",
+    "file": "patches/core/mihrabPhoneStatus.ts",
+    "old": "return this.replaced ? Separator",
+    "new": "return true ? Separator",
+    "expect": "شريطٍ أظهره صاحبُه",
+    "why": "[T623] الصفحةُ والشريطُ معًا."
+  },
+  {
+    "id": "t623-status-parts",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneStatus_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneStatus_ts",
+    "file": "patches/core/mihrabPhoneStatus.ts",
+    "old": "\t\tthis._register(layoutService.onDidChangePartVisibility(this.later));\n",
+    "new": "",
+    "expect": "لا تتبع ما يظهر",
+    "why": "[T623] الدرعُ لا يظهر حين يُغلق شريطُ التنبيه."
+  },
+  {
+    "id": "t623-status-read-pale",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneStatus_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneStatus_ts",
+    "file": "patches/core/mihrabPhoneStatus.ts",
+    "old": "MENU_READ_CLASS,\n",
+    "new": "undefined,\n",
+    "expect": "وُضع ليُقرأ",
+    "why": "[T623] نصٌّ باهتٌ لا يُقرأ في السمة الفاتحة."
+  },
+  {
+    "id": "t623-status-shield-twice",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneStatus_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneStatus_ts",
+    "file": "patches/core/mihrabPhoneStatus.ts",
+    "old": " && !this.layoutService.isVisible(Parts.BANNER_PART, mainWindow)",
+    "new": "",
+    "expect": "مع شريط التنبيه",
+    "why": "[T623] الدرعُ والشريطُ معًا."
+  },
+  {
+    "id": "t623-status-silent",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneStatus_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneStatus_ts",
+    "file": "patches/core/mihrabPhoneStatus.ts",
+    "old": "\t\t\tthis._onDidChange.fire();\n",
+    "new": "",
+    "expect": "لا تخبر",
+    "why": "[T623] الرأسُ لا يتغيّر."
+  },
+  {
+    "id": "t623-status-stale-element",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneStatus_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneStatus_ts",
+    "file": "patches/core/mihrabPhoneStatus.ts",
+    "old": "\t\tthis.items = items; // ولو لم يتغيّر نصٌّ: قد يُبدل المنبعُ العنصرَ نفسَه\n",
+    "new": "",
+    "expect": "أبدله المنبع",
+    "why": "[T623] لمسُ البند لا يفعل شيئًا بعد أن يُعاد رسمُه."
+  },
+  {
+    "id": "t623-status-starved",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneStatus_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneStatus_ts",
+    "file": "patches/core/mihrabPhoneStatus.ts",
+    "old": "if (!this.soon.isScheduled()) { this.soon.schedule(); }",
+    "new": "this.soon.schedule();",
+    "expect": "تؤخّر القراءة",
+    "why": "[T623] بندٌ يتغيّر كلَّ لحظةٍ يوقف الصفحة."
+  },
+  {
+    "id": "t623-status-tooltip-enabled",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneStatus_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneStatus_ts",
+    "file": "patches/core/mihrabPhoneStatus.ts",
+    "old": "enabled: statusEnabled(item)",
+    "new": "enabled: item.enabled",
+    "expect": "فعلُه تلميح",
+    "why": "[T623] «حالة لغة المحرر» تُلمس ولا يحدث شيء."
+  },
+  {
+    "id": "t623-status-unread-blind",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneStatus_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneStatus_ts",
+    "file": "patches/core/mihrabPhoneStatus.ts",
+    "old": ":is(.codicon-bell-dot, .codicon-bell-slash-dot)",
+    "new": ".never",
+    "expect": "لم يُقرأ",
+    "why": "[T623] لا نقطةَ على «المزيد»."
+  },
+  {
+    "id": "t623-status-unread-unsaid",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneStatus_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneStatus_ts",
+    "file": "patches/core/mihrabPhoneStatus.ts",
+    "old": "[items, replaced, restricted, unread]",
+    "new": "[items, replaced, restricted]",
+    "expect": "بكلّ ما يتغيّر",
+    "why": "[T623] نقطةُ «المزيد» لا تظهر."
+  },
+  {
+    "id": "t623-status-unregistered",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneStatus_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneStatus_ts",
+    "file": "patches/core/mihrabPhoneStatus.ts",
+    "old": "registerSingleton(IMihrabStatusService, MihrabStatusService, InstantiationType.Delayed);",
+    "new": "",
+    "expect": "لا تُسجَّل",
+    "why": "[T623] المنضدةُ لا تُقلع."
+  }
+]

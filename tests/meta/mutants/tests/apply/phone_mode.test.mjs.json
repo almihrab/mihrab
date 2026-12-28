@@ -1480,6 +1480,16 @@
     "why": "[T410] صفوفُ المستكشف لا تكبر."
   },
   {
+    "id": "t623-statusbar-shown",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "\t'workbench.statusBar.visible': false,\n",
+    "new": "",
+    "expect": "الافتراضاتُ المعتمدة وحدَها",
+    "why": "[T623] شريطٌ ثانٍ فوق التنقّل السفليّ."
+  },
+  {
     "id": "t733-size-edge",
     "guardFile": "tests/apply/phone_mode.test.mjs",
     "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",

@@ -1,5 +1,35 @@
 [
   {
+    "id": "t623-alert-no-mark",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneHead_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneHead_ts",
+    "file": "patches/core/mihrabPhoneHead.ts",
+    "old": "first ? `${MENU_ICON_CLASS} mihrab-status-alert` : undefined",
+    "new": "undefined",
+    "expect": "لا تتقدّم",
+    "why": "[T623] النقطةُ على الزرّ ولا شيءَ يقول أين سببُها."
+  },
+  {
+    "id": "t623-alert-not-first",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneHead_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneHead_ts",
+    "file": "patches/core/mihrabPhoneHead.ts",
+    "old": "...(first ? state : []),",
+    "new": "",
+    "expect": "لا تتقدّم",
+    "why": "[T623] «الحالة» تختفي حين يكون فيها خطأ."
+  },
+  {
+    "id": "t623-alert-not-refreshed",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneHead_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneHead_ts",
+    "file": "patches/core/mihrabPhoneHead.ts",
+    "old": "folder, alert, restricted,",
+    "new": "folder, restricted,",
+    "expect": "لا يتجدّد",
+    "why": "[T623] نقطةُ التنبيه تبقى بعد زواله."
+  },
+  {
     "id": "t623-count-not-refreshed",
     "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneHead_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneHead_ts",
@@ -54,8 +84,8 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneHead_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneHead_ts",
     "file": "patches/core/mihrabPhoneHead.ts",
-    "old": "page: secondary.length ? [new SubmenuAction('mihrab.phone.editorMenu', 'إجراءات المحرر', secondary)] : [],",
-    "new": "page: [],",
+    "old": "...(secondary.length ? [new SubmenuAction('mihrab.phone.editorMenu', 'إجراءات المحرر', secondary)] : []), ",
+    "new": "",
     "expect": "بلا قائمة رأس",
     "why": "[T623] قائمةُ رأس المحرّر لا طريقَ إليها."
   },
@@ -88,6 +118,66 @@
     "new": "",
     "expect": "لا يتبع المجموعةَ",
     "why": "[T623] الرأسُ يعرض ملفَّ المجموعة الأخرى."
+  },
+  {
+    "id": "t623-head-no-alert-dot",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneHead_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneHead_ts",
+    "file": "patches/core/mihrabPhoneHead.ts",
+    "old": "\t\tmore?.classList.toggle('alert', alert);\n",
+    "new": "",
+    "expect": "على نقاطه تنبيه",
+    "why": "[T623] خطأٌ لا يُرى."
+  },
+  {
+    "id": "t623-head-no-shield",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneHead_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneHead_ts",
+    "file": "patches/core/mihrabPhoneHead.ts",
+    "old": "$('span.codicon.codicon-shield')",
+    "new": "$('span')",
+    "expect": "بلا درع",
+    "why": "[T623] لا يُعرف أنّ المجلّدَ مقيّد."
+  },
+  {
+    "id": "t623-head-no-trust",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneHead_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneHead_ts",
+    "file": "patches/core/mihrabPhoneHead.ts",
+    "old": "'workbench.trust.manage'",
+    "new": "'workbench.trust.none'",
+    "expect": "ثقة المجلّد",
+    "why": "[T623] البندُ لا يفتح شيئًا."
+  },
+  {
+    "id": "t623-head-not-busy",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneHead_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneHead_ts",
+    "file": "patches/core/mihrabPhoneHead.ts",
+    "old": "classList.toggle('busy', this.status.busy)",
+    "new": "classList.toggle('busy', false)",
+    "expect": "عملٌ جارٍ",
+    "why": "[T623] لا يُرى أنّ Git يعمل."
+  },
+  {
+    "id": "t623-head-shield-silent",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneHead_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneHead_ts",
+    "file": "patches/core/mihrabPhoneHead.ts",
+    "old": "restricted ? `${label}، الوضع المقيد` : label",
+    "new": "label",
+    "expect": "لقارئ الشاشة إنّ المجلّد",
+    "why": "[T623] الدرعُ لا يُسمع."
+  },
+  {
+    "id": "t623-head-trust-hidden",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneHead_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneHead_ts",
+    "file": "patches/core/mihrabPhoneHead.ts",
+    "old": "...(this.status.restricted ? [toAction(",
+    "new": "...(false ? [toAction(",
+    "expect": "ثقة المجلّد",
+    "why": "[T623] الدرعُ يظهر ولا بندَ له."
   },
   {
     "id": "t623-id-renamed",
@@ -130,12 +220,32 @@
     "why": "[T623] فراغُ 48 فوق شاشة الملفّات."
   },
   {
+    "id": "t623-state-page-lost",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneHead_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneHead_ts",
+    "file": "patches/core/mihrabPhoneHead.ts",
+    "old": "...(first ? [] : state)]",
+    "new": "]",
+    "expect": "بلا قائمة رأس",
+    "why": "[T623] لا طريقَ إلى الترميز ولغة الملفّ."
+  },
+  {
+    "id": "t623-status-not-followed",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneHead_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneHead_ts",
+    "file": "patches/core/mihrabPhoneHead.ts",
+    "old": "\t\tthis._register(status.onDidChange(soon));\n",
+    "new": "",
+    "expect": "لا يتبع الحالة",
+    "why": "[T623] درعٌ ونقطةٌ لا يظهران."
+  },
+  {
     "id": "t623-text-not-refreshed",
     "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneHead_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneHead_ts",
     "file": "patches/core/mihrabPhoneHead.ts",
-    "old": "icons, folder, !!model]",
-    "new": "icons, folder]",
+    "old": "restricted, !!model]",
+    "new": "restricted]",
     "expect": "حين يُحمَّل النصّ",
     "why": "[T623] ملفٌّ للقراءة هو أوّلُ ما يُفتح: لا بحثَ في لوحه."
   },

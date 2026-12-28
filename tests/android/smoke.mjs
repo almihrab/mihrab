@@ -466,6 +466,16 @@ const PROJECTS = "files/home/projects", KEPT = `${PROJECTS}/.smoke-kept`, KEEPER
     })()`));
     ok(marked && !shown(), "ولمسةٌ عليها تفتح السطرَ ملوَّنًا بلا لوحة مفاتيح");
 
+    // [T623] شريطُ الحالة مخفيّ، وما كان فيه صفحةٌ في لوح النقاط.
+    const listed = "[...document.querySelectorAll('.mihrab-menu-sheet .action-label')].map(e => e.ariaLabel || e.innerText)", stateRow = '.action-label[aria-label="الحالة"]';
+    await touch(".mihrab-phone-head > .more");
+    if (await happens("«الحالة»", () => cdp.evaluate(`!!${menu}?.querySelector('${stateRow}')`))) await touch(stateRow, 50, menu);
+    ok(await happens("صفحةُ الحالة", () => cdp.evaluate(`${listed}.some(t => t.startsWith('الترميز: '))`)) && await cdp.evaluate("!document.querySelector('.part.statusbar')?.offsetHeight"), `شريطُ الحالة مخفيّ، و«الحالة» في لوح النقاط فيها ما كان فيه (${await cdp.evaluate(listed)})`);
+    await touch('.action-label[aria-label^="نهاية السطر"]', 50, menu);
+    ok(await happens("نهايةُ السطر", () => cdp.evaluate("[...document.querySelectorAll('.quick-input-widget .monaco-list-row')].some(e => e.innerText.includes('CRLF'))")), "ولمسُ «نهاية السطر» فيها يفتح اختيارَها والشريطُ مخفيّ");
+    back();
+    await happens("إغلاقُ الاختيار", async () => !await commands());
+
     // [T409] الهاتفُ بالعرض: التنقّلُ عن اليمين والناتجُ عن اليسار والشيفرةُ بينهما، ولمسُ الخطأ لا يخفي الناتج. ثمّ يعود كما كان.
     if (isEmulator) {
       const click = selector => cdp.evaluate(`document.querySelector('${selector}')?.click()`);

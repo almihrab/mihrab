@@ -110,6 +110,13 @@ test('«المزيد» لا يعرض أمرًا لا يسجّله المنبع،
 	assert.deepEqual(ids(moreItems(true, true, () => false)), ['menus'], '«كل القوائم» قائمةٌ لا أمر، فلا يسجّلها أحد: تُعرض دائمًا، ولا يُعرض غيرُها بلا أمره');
 });
 
+test('الإشعاراتُ في «المزيد» باسمها وعددها حين يُخفى شريطُ الحالة، ولا تُكرَّر وهو ظاهر [T623]', () => {
+	const items = moreItems(true, true, all, 'الإشعارات (2)');
+	assert.deepEqual(ids(items).slice(0, 2), ['changes', 'notifications']);
+	assert.deepEqual([items[1].label, items[1].command], ['الإشعارات (2)', 'notifications.showList']);
+	assert.ok(!ids(moreItems(true, true, all)).includes('notifications'));
+});
+
 test('«المزيد» بفواصلَ بين مجموعاته: التغييرات، فالملفّ، فالتحرير، فالضبطُ والحساب، فالقوائمُ والأوامر [T671، T681]', () => {
 	const shape = items => moreRows(items, i => i.label, () => '|').join(' ');
 	assert.equal(shape(moreItems(true, false, all)),

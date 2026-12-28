@@ -1150,6 +1150,16 @@
     "why": "[T623] حزمةٌ بلا الرأس أو برأسين تمرّ في L2."
   },
   {
+    "id": "t623-l2-no-status",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "        got = text.count(_STATUS_ID)\n        assert got == want, f\"صفحةُ الحالة في {os.path.basename(path)} ×{got} لا ×{want} [T623]\"\n",
+    "new": "",
+    "expect": "بلا صفحة الحالة",
+    "why": "[T623] حزمةٌ بلا صفحة الحالة تمرّ في L2."
+  },
+  {
     "id": "t636-l2-language",
     "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
     "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",

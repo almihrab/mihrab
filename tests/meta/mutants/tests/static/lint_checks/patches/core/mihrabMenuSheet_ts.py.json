@@ -90,6 +90,16 @@
     "why": "[T366] اسمُ الملفّ أصغرُ من البنود تحته."
   },
   {
+    "id": "t623-read-colour-lost",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabMenuSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabMenuSheet_ts",
+    "file": "patches/core/mihrabMenuSheet.css",
+    "old": "var(--vscode-menu-foreground) 75%",
+    "new": "var(--vscode-disabledForeground) 75%",
+    "expect": "ورقةُ لوح القوائم بلا",
+    "why": "[T623] البندُ الباهتُ دون 4.5:1."
+  },
+  {
     "id": "t366-animation",
     "guardFile": "tests/static/lint_checks/patches/core/mihrabMenuSheet_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabMenuSheet_ts",
@@ -328,6 +338,16 @@
     "new": "",
     "expect": "لا يعلم الانتقالَ من الإغلاق",
     "why": "[T366] فتحُ الفرعيّة يُحسب إغلاقًا."
+  },
+  {
+    "id": "t623-read-class-lost",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabMenuSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabMenuSheet_ts",
+    "file": "patches/core/mihrabMenuSheet.ts",
+    "old": " || kind === MENU_READ_CLASS",
+    "new": "",
+    "expect": "لا يميّز",
+    "why": "[T623] صنفُ القراءة لا يبلغ السطر."
   },
   {
     "id": "t681-icon-drawn",

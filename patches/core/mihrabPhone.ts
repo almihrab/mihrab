@@ -42,8 +42,9 @@ export const PHONE_DEFAULTS: Readonly<Record<string, unknown>> = {
 	'editor.padding.bottom': 80,
 	'editor.cursorSurroundingLines': 3,
 	// وأزرارُ التخطيط الأربعة في شريط العنوان لا مكانَ لها على الهاتف.
-	// ويبقى شريطُ الحالة: لا يُحذف شيءٌ قبل أن يظهر بديلُه. وشريطُ النشاط يحلّ محلَّه التنقّلُ السفليّ [T399].
+	// وشريطُ الحالة بدلَه «الحالة» في لوح النقاط، والإشعاراتُ في «المزيد» (‏mihrabPhoneStatus.ts) [T623]. وشريطُ النشاط يحلّ محلَّه التنقّلُ السفليّ [T399].
 	'workbench.layoutControl.enabled': false,
+	'workbench.statusBar.visible': false,
 	// ورأسُ الهاتف (‏mihrabPhoneHead.ts) يحلّ محلّ شريط العنوان ورأس المحرّر [T623]. والمنبعُ يخفي شريطَ العنوان حين لا يبقى فيه شيء:
 	// لا مركزُ الأوامر، ولا القائمة، ولا أفعالُ المحرّر (تنتقل إليه مع ‏showTabs ‏none إن بقي مكانُها الافتراضيّ).
 	'window.commandCenter': false,

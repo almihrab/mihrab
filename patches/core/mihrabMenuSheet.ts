@@ -34,6 +34,8 @@ const LINK_CLASS = 'mihrab-menu-link';
 const BACK_CLASS = 'mihrab-menu-back';
 /** بندٌ بأيقونة: صنفُه هذا وبعده صنفا ‏codicon. لِما نفتحه نحن وحدَه: المنبعُ يضع أيقوناتٍ على بنودٍ ولا يرسمها في القوائم. */
 export const MENU_ICON_CLASS = 'mihrab-menu-icon';
+/** بندٌ يُقرأ ولا يُلمس: لونُه للقراءة، لا لونُ زرٍّ معطَّل. */
+export const MENU_READ_CLASS = 'mihrab-menu-read';
 
 /** أقصى اللوح من ارتفاع الشاشة، وارتفاعُ مقبضه، ورأسِه حين يكون له اسم. والورقةُ تقرأ أقصى القائمة من المتغيّر. */
 const SHEET_MAX = 0.75;
@@ -137,7 +139,7 @@ export class MihrabContextMenuService extends ContextMenuService {
 				rows.filter(row => !(row instanceof Separator)).forEach((row, i) => {
 					const item = items.item(i);
 					const [kind] = row.class?.split(' ') ?? [];
-					if (kind === LINK_CLASS || kind === BACK_CLASS) {
+					if (kind === LINK_CLASS || kind === BACK_CLASS || kind === MENU_READ_CLASS) {
 						item?.classList.add(kind);
 					}
 					if (kind === LINK_CLASS) {

@@ -18,12 +18,12 @@
 
 /* ---- الزرّ: في ركن المحرّر الأيمن. ---- */
 
-/* من حافّة المحرّر لا حافّة الشاشة: تحته شريطُ الحالة، وعن يمينه شريطُ الأنشطة لمن أظهره، ولا يُغطّى منهما زرّ. ويقيسها mihrabRunView.ts. */
+/* من حافّة المحرّر لا حافّة الشاشة: تحته شريطُ الحالة وعن يمينه شريطُ الأنشطة لمن أظهرهما، ولا يُغطّى منهما زرّ. ويقيسها mihrabRunView.ts. */
 .monaco-workbench:has(> .mihrab-run-button) {
 	--mihrab-run-bottom: max(var(--mihrab-phone-bar, 0px), var(--mihrab-editor-bottom, 0px));
 }
 
-/* وفوق شريط الناتج، ومكانُه فوق ما حُجز، على شريط الحالة. */
+/* وفوق شريط الناتج، ومكانُه فوق ما حُجز، وفوق شريط الحالة لمن أظهره. */
 .monaco-workbench:has(> .mihrab-run-button):has(> .mihrab-run-strip) {
 	--mihrab-run-bottom: max(calc(var(--mihrab-phone-bar, 0px) + 51px), var(--mihrab-editor-bottom, 0px));
 }

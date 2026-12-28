@@ -177,7 +177,9 @@ export class MihrabKeyRow extends Disposable implements IWorkbenchContribution {
 		};
 		// eslint-disable-next-line no-restricted-syntax
 		const status = grid.querySelector<HTMLElement>('.part.statusbar'), end = topOf(part) + part.offsetHeight;
-		cutPhoneEdges(this.layoutService, title ? topOf(title) + title.offsetHeight : topOf(part), status?.offsetHeight ? topOf(status) + status.offsetHeight - end : 0);
+		// وشريطُ الحالة مخفيٌّ على الهاتف [T623]: فآخرُ المنضدة آخرُ خانة الجزء، وبينهما هامشُه.
+		const last = status?.offsetHeight ? status : part.closest<HTMLElement>('.split-view-view') ?? part;
+		cutPhoneEdges(this.layoutService, title ? topOf(title) + title.offsetHeight : topOf(part), topOf(last) + last.offsetHeight - end);
 	}
 
 	private get shown(): boolean {

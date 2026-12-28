@@ -1471,6 +1471,15 @@ UPSTREAM_CONTRACTS += [
     ("src/vs/workbench/contrib/markers/browser/markers.contribution.ts", "id: 'workbench.actions.view.problems',", "رأسُ الهاتف: لمسةُ عدد الأخطاء تفتح المشاكل [T623]"),
     ("src/vs/workbench/browser/parts/editor/editorActions.ts", "static readonly ID = 'workbench.action.showAllEditors';", "رأسُ الهاتف: لمسةُ الاسم تفتح قائمةَ المفتوحة [T623]"),
 ]
+# ‏وصفحةُ الحالة [T623] تقرأ بنودَ الشريط من عناصرها وهو مخفيّ: معرّفاتُها وأصنافُها كما يكتبها المنبع.
+UPSTREAM_CONTRACTS += [
+    ("src/vs/workbench/browser/parts/statusbar/statusbarPart.ts", "const itemContainer = $('.statusbar-item', { id });", "صفحةُ الحالة: لكلّ بندٍ معرّفُه [T623]"),
+    ("src/vs/workbench/browser/parts/statusbar/statusbarItem.ts", "this.container.classList.add(`${entry.kind}-kind`);", "صفحةُ الحالة: الخطأُ والتحذيرُ والانقطاعُ صنفٌ على البند [T623]"),
+    ("src/vs/workbench/browser/parts/statusbar/statusbarItem.ts", "this.labelContainer = $('a.statusbar-item-label', {", "صفحةُ الحالة: لمسُ البند لمسٌ لهذا العنصر [T623]"),
+    ("src/vs/workbench/browser/parts/statusbar/statusbarItem.ts", "this.container.classList.add('has-command');", "صفحةُ الحالة: ما لا أمرَ له يبهت [T623]"),
+    ("src/vs/workbench/browser/parts/notifications/notificationsStatus.ts", "'$(bell-dot)' : '$(bell)'", "نقطةُ «المزيد»: الجرسُ بنقطةٍ حين يبقى إشعارٌ لم يُقرأ [T623]"),
+    ("src/vs/workbench/contrib/workspace/browser/workspace.contribution.ts", "private readonly entryId = `status.workspaceTrust`;", "درعُ الرأس: بندُ الوضع المقيّد [T623]"),
+]
 REFERENCE_FILES += sorted({rel for rel, _n, _w in UPSTREAM_CONTRACTS} - set(REFERENCE_FILES))
 
 # الملفُّ الذي يفحصه حارسُ بصمةِ CSP (‏L1) — مُسمًّى مرّةً ليقرأه الحارسُ والوثائقُ معًا.

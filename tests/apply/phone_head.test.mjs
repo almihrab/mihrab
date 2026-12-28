@@ -62,18 +62,24 @@ test('الاسمُ يُقصّ من وسطه ويبقى امتدادُه، ولا
 	assert.equal(splitName('ملفّات👩‍💻جديدة.md').join(''), 'ملفّات👩‍💻جديدة.md');
 });
 
+test('نقطةُ التنبيه تُرى في السمة الفاتحة، على الزرّ وعلى «الحالة»', () => {
+	assert.ok(css.includes("--mihrab-alert-dot: color-mix(in srgb, var(--vscode-editorWarning-foreground) 70%, var(--vscode-foreground));"), 'لونُ التحذير وحدَه 2.5:1');
+	assert.equal(css.split('background: var(--mihrab-alert-dot);').length, 3);
+});
+
 test('عددُ الأخطاء: شكلُه لا يتّسع لثلاثة أرقام، وقارئُ الشاشة يقوله بالعربيّة', () => {
 	assert.deepEqual([1, 99, 100].map(errorsText), ['1', '99', '+99']);
 	assert.deepEqual([1, 2, 3, 10, 11, 101, 103].map(errorsLabel), ['خطأ واحد في الملف', 'خطآن في الملف', '3 أخطاء في الملف', '10 أخطاء في الملف', '11 خطأ في الملف', '101 خطأ في الملف', '103 أخطاء في الملف']);
 });
 
 test('لوحُ النقاط: ما كان في الرأس الذي حُذف، وما يلزم من يكتب، و«إغلاق» آخرًا', () => {
-	const ids = o => headMenu({ open: true, text: true, redoHidden: false, icons: ['معاينة'], page: ['أفعال'], ...o }, i => i.id);
-	assert.deepEqual(ids({}), [['find', 'symbol'], ['معاينة'], ['back', 'forward'], ['أفعال', 'commands'], ['close']]);
+	const ids = o => headMenu({ first: [], open: true, text: true, redoHidden: false, icons: ['معاينة'], page: ['أفعال'], ...o }, i => i.id);
+	assert.deepEqual(ids({}), [['find', 'symbol'], ['معاينة'], ['back', 'forward'], ['أفعال', 'commands'], ['close']], 'فاصلٌ لمجموعةٍ فارغة، أو ترتيبٌ آخر');
 	assert.deepEqual(ids({ redoHidden: true })[0], ['redo', 'find', 'symbol'], '«إعادة» غابت من الرأس ومن اللوح');
 	assert.deepEqual(ids({ text: false, icons: [] }), [['back', 'forward'], ['أفعال', 'commands'], ['close']], 'فاصلٌ لمجموعةٍ فارغة، أو بحثٌ في غير نصّ');
 	assert.deepEqual(ids({ open: false, text: false, icons: [], page: [] }), [['back', 'forward'], ['commands']], '«إغلاق» ولا ملفَّ مفتوح');
-	const commands = Object.fromEntries(headMenu({ open: true, text: true, redoHidden: true, icons: [], page: [] }, i => [i.id, i.command]).flat());
+	assert.deepEqual(ids({ first: ['الحالة'] })[0], ['الحالة'], 'التنبيهُ ليس أوّلَ اللوح');
+	const commands = Object.fromEntries(headMenu({ first: [], open: true, text: true, redoHidden: true, icons: [], page: [] }, i => [i.id, i.command]).flat());
 	assert.deepEqual(commands, { redo: 'redo', find: 'actions.find', symbol: 'workbench.action.gotoSymbol', back: 'workbench.action.navigateBack', forward: 'workbench.action.navigateForward', commands: 'workbench.action.showCommands', close: 'workbench.action.closeActiveEditor' });
 });
 

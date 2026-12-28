@@ -33,7 +33,7 @@ def _menu_sheet_wiring():
         ("بلا صنف الورقة، أو يُسقط صنفَ صاحب القائمة", "getMenuClassName: () => `${menu.getMenuClassName?.() ?? ''} ${SHEET_CLASS}`.trim(),"),
         ("يخبر صاحبَ القائمة بالإغلاق وهو ينتقل بين صفحتين، أو لا يخبره حين تُغلق", "onHide: didCancel => { if (!pages.moving) { open = undefined; store.dispose(); menu.onHide?.(didCancel); } },"),
         ("يعلّم غيرَ بنده: الفواصلُ تُعدّ", "rows.filter(row => !(row instanceof Separator)).forEach((row, i) => {"),
-        ("لا يميّز بندَي الانتقال", "if (kind === LINK_CLASS || kind === BACK_CLASS) { item?.classList.add(kind); }"),
+        ("لا يميّز بندَي الانتقال", "if (kind === LINK_CLASS || kind === BACK_CLASS || kind === MENU_READ_CLASS) { item?.classList.add(kind); }"),
         ("لا يقول لقارئ الشاشة إنّ البندَ يفتح قائمة", "if (kind === LINK_CLASS) { item?.setAttribute('aria-haspopup', 'menu'); }"),
         ("لا يرسم أيقوناتِ «المزيد»، أو يقرؤها قارئُ الشاشة", "if (icon) { item?.prepend($('span', { class: icon, 'aria-hidden': 'true' })); }"),
         ("لا يختصر قائمةَ المستكشف، أو يختصر غيرَها", "const explorer = 'menuId' in delegate && delegate.menuId === MenuId.ExplorerContext; const actions = explorer ? phoneExplorerMenu<IAction>(all, {"),
@@ -65,7 +65,8 @@ def _menu_sheet_upstream():
     names = dict(re.findall(r"^(?:export )?const (\w+_CLASS) = '([^']+)';$", _read(os.path.join(_CORE, "mihrabMenuSheet.ts")), re.M))
     for rule in (".monaco-workbench > .context-view.{SHEET_CLASS} { top: auto !important; bottom: 0 !important; left: 0 !important; right: 0 !important; width: 100% !important; max-width: 640px; margin-inline: auto; }",
                  ".{SHEET_CLASS} > .context-view-block {", ".{SHEET_CLASS} .monaco-menu { max-width: none; max-height: var(--mihrab-menu-height, 75vh) !important; border: none; }",
-                 ".{SHEET_CLASS} .{LINK_CLASS}::after {", ".{SHEET_CLASS} .{BACK_CLASS}::before {", ".{SHEET_CLASS} .monaco-menu .action-menu-item > .{MENU_ICON_CLASS} {"):
+                 ".{SHEET_CLASS} .{LINK_CLASS}::after {", ".{SHEET_CLASS} .{BACK_CLASS}::before {", ".{SHEET_CLASS} .monaco-menu .action-menu-item > .{MENU_ICON_CLASS} {",
+                 ".{SHEET_CLASS} .monaco-menu .monaco-action-bar .action-item.disabled .{MENU_READ_CLASS} > .action-label { color: color-mix(in srgb, var(--vscode-menu-foreground) 75%, transparent); }"):
         rule = re.sub(r"\{(\w+_CLASS)\}", lambda m: names[m.group(1)], rule)
         assert rule in css, f"ورقةُ لوح القوائم بلا «{rule}»: القائمةُ عند المؤشّر، أو بلا ستارٍ أو سهم [T366]"
     ts = _read(os.path.join(_CORE, "mihrabMenuSheet.ts"))

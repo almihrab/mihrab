@@ -362,6 +362,8 @@ sheet = re.search(r"^const SHEET_CLASS = '([\w-]+)';$", pathlib.Path(ROOT, "patc
 report(bool(sheet) and f"const menu = \"document.querySelector('.{sheet[1]}')\"," in smoke, "والقائمةَ حيث تُفتح على الهاتف: اللوحُ السفليّ باسمه في ‏mihrabMenuSheet.ts [T366]")
 report("ok(added && named && await happens(\"التراجع\", async () => await wrote() === unedited, 5000) && shown(), `رأسُ الهاتف" in smoke and 'await touch(".mihrab-phone-head > .undo");' in smoke,
        "ورأسَ الهاتف: اسمَ الملفّ، و«تراجع» ولوحةُ المفاتيح باقية")
+report("t.startsWith('الترميز: '))`)) && await cdp.evaluate(\"!document.querySelector('.part.statusbar')?.offsetHeight\"), `" in smoke
+       and "await touch('.action-label[aria-label^=\"نهاية السطر\"]', 50, menu);" in smoke and "e.innerText.includes('CRLF'))\")), \"" in smoke, "وصفحةَ الحالة: ما فيها، ولمسَ بندٍ منها والشريطُ مخفيّ")
 report("const returned = opened && await happens(" in smoke and "!await sheet() && await picked()" in smoke and "ok(returned && await happens(" in smoke and "async () => !await picked()) && front()," in smoke,
        "ورجوعين بعد التلميح: الأوّلُ يعيد شريطَ التحديد، والثاني يزيل التحديدَ ولا يخرج")
 report("for (let was; was !== (was = shown());) await sleep(500);" in smoke, "ثمّ حتّى تستقرّ، فلا يتحرّك زرُّ التشغيل من تحت الإصبع")

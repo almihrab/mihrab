@@ -930,6 +930,16 @@
     "why": "[T409] من يكتب في ترشيح المشكلات تُكبَّر له اللوحةُ ولا يخرج عنوانُها."
   },
   {
+    "id": "t623-cut-margin-kept",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
+    "file": "patches/core/mihrabKeyRow.ts",
+    "old": "status?.offsetHeight ? status : part.closest<HTMLElement>('.split-view-view') ?? part;",
+    "new": "status?.offsetHeight ? status : part;",
+    "expect": "أو هامشَ المحرّر",
+    "why": "[T623] خمسُ بكسلات فارغة بين الشيفرة وصفّ المفاتيح بالعرض."
+  },
+  {
     "id": "t363-l2-other-name",
     "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",

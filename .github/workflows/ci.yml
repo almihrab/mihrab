@@ -124,6 +124,9 @@ jobs:
       # ‏[PHN-01 · T623] رأسُ الهاتف: ‏patches/core/mihrabHead.ts كما هو.
       - name: L1 — رأسُ الهاتف
         run: node --experimental-strip-types tests/apply/phone_head.test.mjs
+      # ‏[PHN-01 · T623] ما كان في شريط الحالة: ‏patches/core/mihrabStatus.ts كما هو.
+      - name: L1 — صفحةُ الحالة على الهاتف
+        run: node --experimental-strip-types tests/apply/phone_status.test.mjs
       # ‏[PHN-01 · T672] لوحُ التلميح السفليّ على الهاتف: ‏patches/core/mihrabSheet.ts ورتبتُه في mihrabShell.ts كما هما.
       - name: L1 — لوحُ التلميح على الهاتف
         run: node --experimental-strip-types tests/apply/phone_sheet.test.mjs

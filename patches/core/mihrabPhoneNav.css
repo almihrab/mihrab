@@ -69,6 +69,22 @@
 	background: color-mix(in srgb, var(--vscode-focusBorder) 30%, transparent);
 }
 
+/* إشعارٌ لم يُقرأ [T623]. */
+.mihrab-phone-nav > button.unread .icon {
+	position: relative;
+}
+
+.mihrab-phone-nav > button.unread .icon::after {
+	content: '';
+	position: absolute;
+	top: 2px;
+	left: 10px;
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	background: var(--vscode-focusBorder);
+}
+
 /* الأوامرُ في الوسط بقوس محراب، وقنديلُه بلون المؤشّر، وتسميتُها أوضحُ من جيرانها وإن لم تكن ظاهرة. */
 .mihrab-phone-nav > button.cmd {
 	color: var(--vscode-foreground);

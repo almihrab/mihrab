@@ -66,6 +66,7 @@
 
 ورأسُ الهاتف [T623]: ‏`mihrabPhoneHead.ts` صفٌّ 48 مكانَ شريط العنوان ورأس المحرّر، تخفيهما افتراضاتٌ في ‏`PHONE_DEFAULTS`. وعنوانُ الشريط الجانبيّ واللوحة
 بارتفاعه: ‏`Part` في ‏part.ts يسأل ‏`phoneTitleSize`، وهو على الحاسوب ما يعطيه المنبع.
+وشريطُ الحالة مخفيٌّ بافتراضٍ مثلِها: ‏`mihrabPhoneStatus.ts` يقرأ بنودَه من عناصرها، فتصير صفحةَ «الحالة» في لوح النقاط، والإشعاراتُ في «المزيد».
 
 idempotent عبر الوسم mihrab-phone-mode، وعبر النصّ المضاف نفسِه فيما عداه. كتابة ذرّيّة، وسلامةُ CRLF.
 الاستعمال: python patch_phone_mode.py <جذر مصدر vscode>
@@ -105,6 +106,8 @@ NEW_FILES = [
     ("mihrabPhoneNav.css", "src/vs/workbench/browser/media/mihrabPhoneNav.css"),
     ("mihrabHead.ts", "src/vs/workbench/browser/mihrabHead.ts"),
     ("mihrabPhoneHead.ts", "src/vs/workbench/browser/mihrabPhoneHead.ts"),
+    ("mihrabStatus.ts", "src/vs/workbench/browser/mihrabStatus.ts"),
+    ("mihrabPhoneStatus.ts", "src/vs/workbench/browser/mihrabPhoneStatus.ts"),
     ("mihrabPhoneHead.css", "src/vs/workbench/browser/media/mihrabPhoneHead.css"),
     ("mihrabSheet.ts", "src/vs/workbench/browser/mihrabSheet.ts"),
     ("mihrabHoverSheet.ts", "src/vs/workbench/browser/mihrabHoverSheet.ts"),

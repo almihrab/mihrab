@@ -116,7 +116,7 @@ test('الافتراضاتُ المعتمدة وحدَها: خطُّ المحر�
 		'editor.fontSize': 13, 'terminal.integrated.fontSize': 13,
 		'editor.wordWrap': 'on', 'editor.wrappingIndent': 'indent', 'workbench.editor.showTabs': 'none', 'editor.glyphMargin': false, 'editor.folding': false,
 		'editor.minimap.enabled': false,
-		'workbench.layoutControl.enabled': false, 'window.commandCenter': false, 'window.menuBarVisibility': 'hidden', 'workbench.editor.editorActionsLocation': 'hidden', 'breadcrumbs.enabled': false,
+		'workbench.layoutControl.enabled': false, 'workbench.statusBar.visible': false, 'window.commandCenter': false, 'window.menuBarVisibility': 'hidden', 'workbench.editor.editorActionsLocation': 'hidden', 'breadcrumbs.enabled': false,
 		'scm.showActionButton': false, 'scm.alwaysShowActions': true, 'git.showInlineOpenFileAction': false, 'git.enableSmartCommit': true,
 		'git.useEditorAsCommitInput': false, 'git.confirmSync': false, 'git.openAfterClone': 'always', 'diffEditor.hideUnchangedRegions.enabled': true,
 		'workbench.editor.useModal': 'off', 'extensions.allowOpenInModalEditor': false, 'workbench.panel.opensMaximized': 'always',
@@ -126,11 +126,10 @@ test('الافتراضاتُ المعتمدة وحدَها: خطُّ المحر�
 		'workbench.sideBar.experimental.fontSize': 13, 'workbench.bottomPane.experimental.fontSize': 13, 'workbench.tabs.experimental.fontSize': 13, 'workbench.statusBar.experimental.fontSize': 12,
 	}));
 
-test('ولا يُخفي الوضعُ ما لم يظهر بديلُه بعد: شريطُ الحالة [T362]، وشريطُ النشاط يُخفى لأنّ التنقّلَ السفليّ بديلُه [T399]، وشريطُ العنوان لأنّ الرأسَ بديلُه [T623]', () => {
-	const hiding = Object.keys(PHONE_DEFAULTS).filter(k => k !== 'workbench.statusBar.experimental.fontSize' && /^workbench\.statusBar\./.test(k));
-	assert.deepEqual(hiding, [], 'مفتاحٌ يخفي جزءًا قبل بديله');
-	const activity = Object.entries(PHONE_DEFAULTS).filter(([k]) => /^workbench\.activityBar\./.test(k));
-	assert.deepEqual(activity, [['workbench.activityBar.location', 'hidden']], 'شريطُ النشاط يُغيَّر بغير إخفائه للتنقّل السفليّ');
+test('ولا يُخفي الوضعُ إلّا ما ظهر بديلُه: شريطُ النشاط للتنقّل السفليّ [T399]، وشريطُ الحالة لصفحة «الحالة» في لوح النقاط [T623]', () => {
+	const hidden = part => Object.entries(PHONE_DEFAULTS).filter(([k]) => k.startsWith(`workbench.${part}.`) && !k.endsWith('.fontSize'));
+	assert.deepEqual(hidden('statusBar'), [['workbench.statusBar.visible', false]]);
+	assert.deepEqual(hidden('activityBar'), [['workbench.activityBar.location', 'hidden']], 'شريطُ النشاط يُغيَّر بغير إخفائه للتنقّل السفليّ');
 });
 
 test('نصُّ الواجهة يتبع خطَّ النظام بين 0.85 و1.3، وفوقه تغيب أسماءُ التنقّل [T410]', () => {

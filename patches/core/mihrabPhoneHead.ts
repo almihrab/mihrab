@@ -28,10 +28,11 @@ import { IEditorGroupsService } from '../services/editor/common/editorGroupsServ
 import { IEditorService } from '../services/editor/common/editorService.js';
 import { IWorkbenchLayoutService, Parts } from '../services/layout/browser/layoutService.js';
 import { errorsLabel, errorsText, headButtons, HeadButton, HEAD_HEIGHT, headMenu, headShown, splitName } from './mihrabHead.js';
-import { IPhoneMenuDelegate } from './mihrabMenuSheet.js';
+import { IPhoneMenuDelegate, MENU_ICON_CLASS } from './mihrabMenuSheet.js';
 import { isSideBySide, PHONE_CLASS } from './mihrabPhone.js';
 import { reservePhoneBar } from './mihrabPhoneBar.js';
 import { IMihrabShellService } from './mihrabPhoneShell.js';
+import { IMihrabStatusService } from './mihrabPhoneStatus.js';
 import { mainWindow } from '../../base/browser/window.js';
 
 const OWNER = 'mihrabPhoneHead';
@@ -59,6 +60,7 @@ export class MihrabPhoneHead extends Disposable implements IWorkbenchContributio
 		@IModelService private readonly modelService: IModelService,
 		@ILanguageService private readonly languageService: ILanguageService,
 		@IMihrabShellService private readonly shell: IMihrabShellService,
+		@IMihrabStatusService private readonly status: IMihrabStatusService,
 	) {
 		super();
 		if (!isMobile) {
@@ -75,6 +77,7 @@ export class MihrabPhoneHead extends Disposable implements IWorkbenchContributio
 		this._register(editorService.onDidActiveEditorChange(() => { this.follow(); this.update(); }));
 		this._register(groupsService.onDidChangeActiveGroup(() => { this.follow(); this.update(); }));
 		this._register(markerService.onMarkerChanged(soon));
+		this._register(status.onDidChange(soon));
 		this._register(contextService.onDidChangeWorkbenchState(soon));
 		this._register(contextService.onDidChangeWorkspaceName(soon));
 		this.follow();
@@ -129,8 +132,10 @@ export class MihrabPhoneHead extends Disposable implements IWorkbenchContributio
 		const editable = !!model && !code!.getOption(EditorOption.readOnly);
 		const width = this.element.clientWidth || mainWindow.innerWidth;
 		const shown = headButtons(width, editable, errors), can = { undo: !!model?.canUndo(), redo: !!model?.canRedo() };
+		const { alert, restricted } = this.status;
+		this.element.classList.toggle('busy', this.status.busy); // خارجَ ما يُعاد رسمُه: يتغيّر كثيرًا
 		const icons = resource ? getIconClasses(this.modelService, this.languageService, resource) : [];
-		const drawn = JSON.stringify([name, resource?.toString(), dirty, errors, shown, can, icons, folder, !!model]); // الملفُّ يُعلَن قبل أن يُحمَّل نصُّه
+		const drawn = JSON.stringify([name, resource?.toString(), dirty, errors, shown, can, icons, folder, alert, restricted, !!model]); // الملفُّ يُعلَن قبل أن يُحمَّل نصُّه
 		if (drawn === this.drawn) {
 			return;
 		}
@@ -138,7 +143,7 @@ export class MihrabPhoneHead extends Disposable implements IWorkbenchContributio
 		this.buttons.clear();
 		clearNode(this.element);
 		const label = editor ? `الملفات المفتوحة، ${name}${dirty ? '، غير محفوظ' : ''}` : folder ? `الملفات، ${name}` : name;
-		const file = this.button('name', label, () => this.commandService.executeCommand(editor ? 'workbench.action.showAllEditors' : folder ? 'workbench.view.explorer' : 'mihrab.phone.more'));
+		const file = this.button('name', restricted ? `${label}، الوضع المقيد` : label, () => this.commandService.executeCommand(editor ? 'workbench.action.showAllEditors' : folder ? 'workbench.view.explorer' : 'mihrab.phone.more'));
 		if (icons.length) {
 			file.classList.add('show-file-icons');
 			append(file, $('span.file')).classList.add(...icons);
@@ -149,12 +154,15 @@ export class MihrabPhoneHead extends Disposable implements IWorkbenchContributio
 		if (dirty) {
 			append(file, $('span.dirty'));
 		}
+		if (restricted) {
+			append(file, $('span.codicon.codicon-shield'));
+		}
 		const run: Record<HeadButton, [string, string | undefined, () => unknown]> = {
 			errors: [errorsLabel(errors), undefined, () => this.commandService.executeCommand('workbench.actions.view.problems')],
 			// من النموذج لا بالأمر: الأمرُ يضع المؤشّرَ في المحرّر فتنفتح لوحةُ المفاتيح لمن يقرأ.
 			undo: ['تراجع', 'discard', () => this.code?.getModel()?.undo()],
 			redo: ['إعادة', 'redo', () => this.code?.getModel()?.redo()],
-			more: ['المزيد من الإجراءات', 'ellipsis', () => this.more(!!model, editable && !shown.includes('redo'))],
+			more: [alert ? 'المزيد من الإجراءات، وفي الحالة تنبيه' : 'المزيد من الإجراءات', 'ellipsis', () => this.more(!!model, editable && !shown.includes('redo'))],
 		};
 		for (const id of shown) {
 			const [title, icon, action] = run[id], button = this.button(id, title, action);
@@ -167,7 +175,9 @@ export class MihrabPhoneHead extends Disposable implements IWorkbenchContributio
 				button.setAttribute('aria-disabled', 'true');
 			}
 		}
-		this.element.querySelector('.more')?.setAttribute('aria-haspopup', 'menu'); // eslint-disable-line no-restricted-syntax
+		const more = this.element.querySelector<HTMLElement>('.more'); // eslint-disable-line no-restricted-syntax
+		more?.setAttribute('aria-haspopup', 'menu');
+		more?.classList.toggle('alert', alert);
 	}
 
 	private button(id: string, label: string, run: () => unknown): HTMLElement {
@@ -186,12 +196,18 @@ export class MihrabPhoneHead extends Disposable implements IWorkbenchContributio
 		const editor = this.editorService.activeEditor, group = this.groupsService.activeGroup, store = new DisposableStore();
 		const { primary, secondary } = group.createEditorActions(store).actions;
 		const resource = EditorResourceAccessor.getOriginalUri(editor, { supportSideBySide: SideBySideEditor.PRIMARY });
+		const rows = this.status.page(), first = this.status.alert;
+		const state = rows.length ? [new SubmenuAction('mihrab.phone.status', 'الحالة', rows, first ? `${MENU_ICON_CLASS} mihrab-status-alert` : undefined)] : [];
 		const groups = headMenu<IAction>({
+			first: [
+				...(first ? state : []),
+				...(this.status.restricted ? [toAction({ id: 'mihrab.phone.trust', label: 'إدارة الوضع المقيد...', run: () => this.commandService.executeCommand('workbench.trust.manage') })] : []),
+			],
 			open: !!editor,
 			text,
 			redoHidden: redoHidden && !!this.code?.getModel()?.canRedo(),
 			icons: primary.filter(action => action.id !== 'workbench.action.closeActiveEditor' && !(action instanceof Separator)),
-			page: secondary.length ? [new SubmenuAction('mihrab.phone.editorMenu', 'إجراءات المحرر', secondary)] : [],
+			page: [...(secondary.length ? [new SubmenuAction('mihrab.phone.editorMenu', 'إجراءات المحرر', secondary)] : []), ...(first ? [] : state)],
 		}, item => toAction({ id: item.command, label: item.label, run: () => item.id === 'redo' ? this.code?.getModel()?.redo() : this.commandService.executeCommand(item.command) }));
 		const menu: IPhoneMenuDelegate = {
 			phoneTitle: resource ? this.labelService.getUriLabel(resource, { relative: true }) : editor?.getName(),

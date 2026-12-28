@@ -43,7 +43,7 @@ export function navItems(app: boolean): readonly INavItem[] {
 }
 
 /** مجموعاتُ «المزيد»، بينها فواصلُ كما في النموذج: التغييراتُ، فالملفّ، فالتحرير، فالضبط، فكلُّ الأوامر. */
-export type MoreGroup = 'changes' | 'file' | 'edit' | 'settings' | 'commands';
+export type MoreGroup = 'changes' | 'notifications' | 'file' | 'edit' | 'settings' | 'commands';
 
 /** بندٌ في قائمة «المزيد»: اسمُه، وأيقونةُ codicon، والأمرُ الذي يشغّله، ومجموعتُه. */
 export interface IMoreItem {
@@ -66,11 +66,12 @@ const OPEN_FOLDER = more('file', 'openFolder', 'فتح مجلد...', 'folder-ope
  * بنودُ «المزيد» بترتيبها [T671]: في التطبيق التغييراتُ أوّلًا (خرجت من الشريط). وبلا مجلّدٍ مفتوحٍ «فتح مجلد» أوّلُ ما يُرى
  * (قرارُ المالك 2026-12-26): بلا مجلّدٍ لا يرى المطوّرُ ملفّاتِه في «الملفّات». ثمّ الحفظ، فالتراجع، فما يُضبط، وآخرُها كلُّ الأوامر.
  * و‏`has` يُسقط أمرًا لا يسجّله المنبعُ هنا. وهو يسأل عن التسجيل لا عن شرط التفعيل: أمرٌ مسجَّلٌ شرطُه كاذبٌ يبقى بندُه.
- * و«الحساب» مع ما يُضبط، و«كل القوائم» قبل «كل الأوامر» [T681].
+ * و«الحساب» مع ما يُضبط، و«كل القوائم» قبل «كل الأوامر» [T681]. و‏`notifications` اسمُ بندها حين يكون شريطُ الحالة مخفيًّا [T623].
  */
-export function moreItems(app: boolean, folder: boolean, has: (command: string) => boolean): readonly IMoreItem[] {
+export function moreItems(app: boolean, folder: boolean, has: (command: string) => boolean, notifications?: string): readonly IMoreItem[] {
 	return [
 		...(app ? [more('changes', 'changes', CHANGES.label, CHANGES.icon, CHANGES.command)] : []),
+		...(notifications ? [more('notifications', 'notifications', notifications, 'bell', 'notifications.showList')] : []),
 		...(folder ? [] : [OPEN_FOLDER]),
 		more('file', 'newFile', 'ملف نصي جديد', 'new-file', 'workbench.action.files.newUntitledFile'),
 		more('file', 'openFile', 'فتح ملف...', 'go-to-file', 'workbench.action.files.openFile'),

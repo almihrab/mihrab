@@ -29,6 +29,7 @@ import { IPhoneMenuDelegate, MENU_ICON_CLASS } from './mihrabMenuSheet.js';
 import { isSideBySide, PHONE_CLASS } from './mihrabPhone.js';
 import { reservePhoneBar } from './mihrabPhoneBar.js';
 import { IMihrabShellService } from './mihrabPhoneShell.js';
+import { IMihrabStatusService } from './mihrabPhoneStatus.js';
 
 const OWNER = 'mihrabPhoneNav';
 /** لوحٌ فوق الشريط لا عليه: لو غطّى زرَّه لوقعت اللمسةُ الثانية على بندٍ فشغّلته [T682]. والورقةُ ‏mihrabMenuSheet.css. */
@@ -75,6 +76,7 @@ export class MihrabPhoneNav extends Disposable implements IWorkbenchContribution
 		@IContextKeyService private readonly contextKeyService: IContextKeyService,
 		@IMenuService private readonly menuService: IMenuService,
 		@IAuthenticationService private readonly authenticationService: IAuthenticationService,
+		@IMihrabStatusService private readonly status: IMihrabStatusService,
 	) {
 		super();
 		if (!isMobile) {
@@ -91,6 +93,7 @@ export class MihrabPhoneNav extends Disposable implements IWorkbenchContribution
 		this._register(shell.onDidChangeKeyboard(update));
 		this._register(shell.onDidConnect(() => { this.draw(); update(); }));
 		this._register(layoutService.onDidChangePartVisibility(update));
+		this._register(status.onDidChange(update));
 		// يُضاف صنفُ الهاتف ويُزال عند القياس، في مستمعِ ‏MihrabPhoneMode. وهو في طور ‏BlockStartup، أسبقَ من هذا، فيُسجَّل قبله
 		// ويُغيِّر الصنفَ قبل أن يُقرأ هنا في الحدث نفسه.
 		this._register(layoutService.onDidLayoutMainContainer(update));
@@ -123,6 +126,9 @@ export class MihrabPhoneNav extends Disposable implements IWorkbenchContribution
 			reservePhoneBar(this.layoutService, OWNER, shown ? side ? NAV_SIDE_WIDTH : NAV_HEIGHT : 0, side ? 'right' : 'bottom');
 		}
 		if (shown) {
+			const more = this.element.querySelector<HTMLElement>('button[aria-haspopup]');
+			more?.classList.toggle('unread', this.status.unread);
+			more?.setAttribute('aria-label', this.status.unread ? 'المزيد، وفيه إشعارات جديدة' : 'المزيد');
 			const active = navActive(this.items, this.state());
 			for (const button of this.element.querySelectorAll<HTMLElement>('button[data-id]')) {
 				const on = button.dataset.id === active;
@@ -162,7 +168,7 @@ export class MihrabPhoneNav extends Disposable implements IWorkbenchContribution
 	private more(): void {
 		const folder = this.contextService.getWorkbenchState() !== WorkbenchState.EMPTY;
 		const app = this.shell.app;
-		const items = moreItems(app, folder, id => !!CommandsRegistry.getCommand(id));
+		const items = moreItems(app, folder, id => !!CommandsRegistry.getCommand(id), this.status.replaced ? this.status.notifications : undefined);
 		this.sheet(moreRows<IAction>(items, ({ command, label, icon }) => {
 			const cssClass = `${MENU_ICON_CLASS} codicon codicon-${icon}`;
 			return command === ALL_MENUS
