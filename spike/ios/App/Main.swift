@@ -266,7 +266,8 @@ final class BundleSchemeHandler: NSObject, WKURLSchemeHandler {
     private func locate(_ url: URL) -> URL? {
         let host = url.host(percentEncoded: false) ?? "", path = url.path(percentEncoded: false)
         if host.hasSuffix(".vscode-resource.vscode-cdn.net") {
-            guard host.hasPrefix(appScheme + "+app.") else { return nil }
+            // موارد الحزمة: من الإضافات بمعرف الـwebview، ومن صفحات المحرر نفسه بلا معرف
+            guard host.wholeMatch(of: #/([0-9a-fA-F-]{36}\.)?mihrab-app\+app\.vscode-resource\.vscode-cdn\.net/#) != nil else { return nil }
         } else if host.hasSuffix(".webview") {
             guard path.hasPrefix("/out/vs/workbench/contrib/webview/browser/pre/") else { return nil }
         } else if host.hasSuffix(".host") {

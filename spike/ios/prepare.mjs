@@ -29,9 +29,9 @@ edit(main, [...resource,
   [/(this\._updateClipping\(\w+\?\.clippingContainer\),this\._updateZIndex\(\w+\))\}/, "$1,globalThis.__mihrabOverlay(this)}"],
   [/(dispose\(\)\{)(this\.root\.remove\(\)\}get root\(\)\{return this\._root\}setAnchorElement)/, "$1globalThis.__mihrabOverlay(this,!0),$2"],
   [/this\._webviews\.delete\((\w+)\)(?=\}\)\)\}onDidClickLink)/, `globalThis.__mihrabWebviews.delete($1),$&`]]);
-// معرف الـwebview عشوائي ولا يعرفه غيره، فيدخل في عنوان كل ملف من المجلد
+// معرف الـwebview عشوائي ولا يعرفه غيره، فيدخل في عنوان كل مورد يطلبه، كما في الرقعة 066. ولا يضاف إلى روابط الويب
 edit("out/vs/workbench/api/worker/extensionHostWorkerMain.js", [...resource,
-  [/asWebviewUri\((\w+)\)\{return (this\.#\w+=!0),(\w+\(\1,this\.#\w+\))\}/, `asWebviewUri($1){$2;let mihrabUri=$3;return $1.scheme==="mihrab-file"?mihrabUri.with({authority:this.#e+"."+mihrabUri.authority}):mihrabUri}`],
+  [/asWebviewUri\((\w+)\)\{return (this\.#\w+=!0),(\w+\(\1,this\.#\w+\))\}/, `asWebviewUri($1){$2;let mihrabUri=$3;return mihrabUri.scheme==="${S}"?mihrabUri.with({authority:this.#e+"."+mihrabUri.authority}):mihrabUri}`],
   // تأكيد فقط: #e هو أول حقل في المنشئ، أي المعرف
   [/this\.#e=(\w+),this\.#t=\w+,this\.#a=\w+,this\.#o=\w+,this\.#s=\w+,this\.#r=\w+/, "$&"]]);
 // مضيف الإضافات في أصل وحده: لا يصل إلى مخازن الورشة. الشيفرة تأتيه من أصل الورشة
