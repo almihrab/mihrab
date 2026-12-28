@@ -13,8 +13,9 @@ edit("out/vs/workbench/workbench.web.main.internal.js", [...resource,
   [/shouldFlushWhenIdle\(\)\{return \w+\(\)\.document\.hasFocus\(\)&&!this\.hasPendingUpdate\}/, "shouldFlushWhenIdle(){return globalThis.__mihrabFlush??=()=>this.flush(1),!this.hasPendingUpdate}"],
   // الجسر الأصلي يسأل الورشة عن جذور الـwebview صاحب الطلب، والورشة مصدرها الوحيد
   [/(Webview already registered"\);)(this\._webviews\.set\((\w+),(\w+)\))/, `$1(globalThis.__mihrabWebviews??=new Map).set($3,$4),$2`],
-  // إضافة من المتجر بمعرف محجوز وإصدار أعلى كانت تأخذ مكان إضافة محراب، ومعها جسر الملفات (T451)
-  [/(\.isBuiltin\)\{if\()(\w+\((\w+)\.version,(\w+)\.version\)\)\{\w+\.warn\(`Skipping extension \$\{\4\.extensionLocation\.path\} in favour of the builtin)/, `$1/^mihrab\\.mihrab-/i.test($3.identifier.value)||$2`],
+  // مخازن الإضافات الثلاثة (المثبت، وتحديث المدمجة، وتحديث إضافات المضيف) تُقرأ من دالة واحدة. لا نقرأ منها معرفًا محجوزًا،
+  // وإلا أخذت إضافة من المتجر مكان إضافة محراب، ومعها جسر الملفات الذي يعطى بالمعرف (T451)
+  [/(if\(!(\w+)\.location\|\|!\2\.identifier\|\|!\2\.version)(\)\{this\.logService\.info\("Ignoring invalid extension while scanning")/, "$1||/^mihrab\\.mihrab-/i.test($2.identifier.id)$3"],
   // الرابط الخارجي يفتحه النظام في المتصفح، والتنزيل يسأل أين يحفظ: النافذة نفسها لا تفتح نافذة ولا تنزل (T453)
   [/(\w+\|\|\w+\(\)\?)\w+\(e,!t\)(\|\|await this\.dialogService\.prompt)/, "$1await globalThis.__mihrabOpen(e)$2"],
   [/(function \w+\((\w+),(\w+)\)\{)(let \w+;if\((\w+)\.isUri\(\2\)\)\w+=\2\.toString\(!0\);else\{let \w+=new Blob\(\[\2\]\))/, "$1return void globalThis.__mihrabDownload($5.isUri($2)?void 0:$2,$3);$4"],
