@@ -11,6 +11,13 @@ from html.parser import HTMLParser
 from .core import *  # noqa: F401,F403
 
 
+def _outside_site(page, site):
+    """عناوينُ `page` التي على مضيف `site` وليست تحت مساره، مرتَّبة."""
+    host = "/".join(site.split("/", 3)[:3]) + "/"
+    return sorted({m.group(0) for m in re.finditer(r"https?://[^\s\"'<>)]+", page)
+                   if m.group(0).startswith(host) and not (m.group(0) + "/").startswith(site)})
+
+
 def _urls_product():
     """تجاوزاتُ الهويّة مُصيَّرةً من `urls.json` (‏`build/lib/urls.py`)، بلا `__pycache__` [GEN-01]."""
     return urls_mod().product()
@@ -100,8 +107,13 @@ def s39_w404_every_origin(c):
     #    مضيفٍ مشترك، والمضيفُ وحده يُخدَم لغيره: ‏`<المضيف>/assets/…` بلا البادئة مضيفٌ
     #    صحيحٌ وملفٌّ لا وجودَ له، فتصل الصفحةُ عاريةً كما في ①. (والمسارُ نفسُه بلا شرطةٍ أخيرة
     #    سليم: ‏`data-base` يُلحَق به `/…`.)
-    off = sorted({m.group(0) for m in re.finditer(r"https?://[^\s\"'<>)]+", nf)
-                  if m.group(0).startswith(origin + "/") and not (m.group(0) + "/").startswith(URLS["site"])})
+    #    و`site` اليومَ بلا مسار، فلا يخالف هذه القاعدةَ عنوانٌ في الصفحة: تُجرَّب أوّلًا على موقعٍ تحت بادئة.
+    _pre = "https://h.example/mihrab/"
+    _got = _outside_site('<a href="https://h.example/download/"><a href="%sdocs/"><b data-base="%s">'
+                         '<a href="https://other.example/x">' % (_pre, _pre[:-1]), _pre)
+    check(_got == ["https://h.example/download/"], lambda: "‏`_outside_site` (‏tests/docs/site_guard/release.py) لا يعضّ على موقعٍ "
+          "تحت بادئة: وجد %s، والمنتظَرُ ['https://h.example/download/'] وحده [W404]" % _got)
+    off = _outside_site(nf, URLS["site"])
     check(not off, lambda: "‏404.html تشير إلى مضيف الموقع خارجَ مساره (‏`site`: %s): %s [W404]"
           % (URLS["site"], ", ".join(off)))
 

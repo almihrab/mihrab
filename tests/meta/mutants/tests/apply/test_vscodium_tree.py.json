@@ -174,10 +174,10 @@
     "guardFile": "tests/apply/test_vscodium_tree.py",
     "guard": "python tests/apply/test_vscodium_tree.py",
     "file": "tests/apply/vscodium_tree.py",
-    "old": "        cmd, quote, expr, raw_target = m.groups()\n        if h is False:\n",
-    "new": "        cmd, quote, expr, raw_target = m.groups()\n        if False:\n",
+    "old": "or _holds(conds[i], env) is False:\n            continue\n        s = line.strip()\n        if s in _KNOWN_CALLS:",
+    "new": "or False:\n            continue\n        s = line.strip()\n        if s in _KNOWN_CALLS:",
     "expect": "order_and_os",
-    "why": "[L1-01] تعديلٌ لا تُقرأ صيغتُه في فرعٍ لا يجري يُعدّ مجهولًا: يُرفض ما لا يقع."
+    "why": "[L1-01] أسطرُ الفرع الذي لا يجري تُقرأ: ما لا تُقرأ صيغتُه يُعدّ مجهولًا، وما تُقرأ يُحاكى، فيُرفض أو يُطبَّق ما لا يقع."
   },
   {
     "id": "vt-func-body-skipped",
@@ -784,8 +784,8 @@
     "guardFile": "tests/apply/test_vscodium_tree.py",
     "guard": "python tests/apply/test_vscodium_tree.py",
     "file": "tests/apply/vscodium_tree.py",
-    "old": "                edits.append(\"telemetry\")\n",
-    "new": "                pass\n",
+    "old": "            edits.append(\"telemetry\")\n",
+    "new": "            pass\n",
     "expect": "prepare_edits",
     "why": "[L1-01] ‏undo_telemetry.sh لا يُحاكى: عناوينُ data.microsoft.com تبقى في الشجرة وVSCodium يمحوها."
   },
@@ -794,8 +794,8 @@
     "guardFile": "tests/apply/test_vscodium_tree.py",
     "guard": "python tests/apply/test_vscodium_tree.py",
     "file": "tests/apply/vscodium_tree.py",
-    "old": "            elif h:\n                tele = up.show",
-    "new": "            elif True:\n                tele = up.show",
+    "old": "or _holds(conds[i], env) is False:\n            continue\n        s = line.strip()\n        if s in _KNOWN_CALLS:",
+    "new": "or _holds(conds[i], env) is False and line.strip() != \"../undo_telemetry.sh\":\n            continue\n        s = line.strip()\n        if s in _KNOWN_CALLS:",
     "expect": "telemetry_condition_and_search",
     "why": "[L1-01] ‏undo_telemetry تحت شرطٍ كاذب يُطبَّق: الشجرةُ غيرُ ما يُبنى."
   },
@@ -864,8 +864,8 @@
     "guardFile": "tests/apply/test_vscodium_tree.py",
     "guard": "python tests/apply/test_vscodium_tree.py",
     "file": "tests/apply/vscodium_tree.py",
-    "old": "            if rel in s:\n                raise VscodiumTreeError(f\"prepare_vscode.sh:{n} يمسّ",
-    "new": "            if False:\n                raise VscodiumTreeError(f\"prepare_vscode.sh:{n} يمسّ",
+    "old": "            if h is None:\n                unknown.append((i + 1, s))\n                blind[i + 1] = \"precd\"\n",
+    "new": "            if h is None:\n                pass\n",
     "expect": "unmodeled_prepare_is_fatal",
     "why": "[L1-01] نسخُ ملفٍّ من الخطّة (‏LICENSE.txt) تحت شرطٍ مجهول يُتخطّى: سطرُه معدودٌ «منسوخًا» فلا يمسكه فحصُ الذِّكر."
   },

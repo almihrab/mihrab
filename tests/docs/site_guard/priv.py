@@ -211,7 +211,16 @@ def s53_priv03_privacy_page(c):
             check(c_["title"] in _pv_text(sec),
                   "[PRIV-03] قسمُ «الخصوصيّة» في التنزيل لا يسمّي %s («%s»)" % (c_["id"], c_["title"]))
     pol = read("code-signing-policy/index.html")
-    check('href="%sprivacy/"' % URLS["site"] in pol, "[PRIV-03] سياسةُ التوقيع لا تحيل إلى صفحة الخصوصيّة")
+    # المتنُ العربيّ والملخّصُ الإنجليزيّ كلٌّ بقارئه: رابطٌ في أحدهما لا يشهد للآخر.
+    en = re.search(r'<section class="sign-en".*?</section>', pol, re.S)
+    check(en, "[PRIV-03] سياسةُ التوقيع بلا ملخّصها الإنجليزيّ (‏section.sign-en) — تغيّرت بنيتُها؛ "
+              "وإن تغيّر الصنفُ عمدًا فحدِّث النمطَ في tests/docs/site_guard/priv.py")
+    en = en.group(0) if en else ""
+    link = 'href="%sprivacy/"' % URLS["site"]
+    where = "لا يحيل إلى صفحة الخصوصيّة (‏%s) — أضِف الرابطَ في docs/سياسة-توقيع-الشيفرة.md" % link
+    check(link in pol.replace(en, "", 1), "[PRIV-03] المتنُ العربيّ لسياسة التوقيع " + where)
+    if en:      # غيابُ القسم أُبلغ عنه فوق: لا سطرَ ثانيًا لسببٍ واحد
+        check(link in en, "[PRIV-03] الملخّصُ الإنجليزيّ لسياسة التوقيع " + where)
 
 
 def s55_priv04_english_line(c):

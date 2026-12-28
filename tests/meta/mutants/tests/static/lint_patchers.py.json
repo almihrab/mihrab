@@ -1,15 +1,5 @@
 [
   {
-    "id": "manifest-branding-loaded-from-patches",
-    "guardFile": "tests/static/lint_patchers.py",
-    "guard": "python tests/static/lint_patchers.py",
-    "file": "build/lib/manifests.py",
-    "old": "os.path.join(root, \"assets\", \"branding\", \"manifest.py\"), \"branding_manifest\")",
-    "new": "os.path.join(root, \"patches\", \"manifest.py\"), \"branding_manifest\")",
-    "expect": "مكانَ assets/branding/manifest.py",
-    "why": "الملفّان باسمٍ واحد: مسارٌ خاطئٌ يحمّل مانيفست الرُّقَع مكانَ الهويّة، فتسقط جداولُ BRANDING_* أخطاءَ سماتٍ متفرّقةً لا تدلّ على السبب."
-  },
-  {
     "id": "tst04-modguard-full-l0",
     "file": "tests/meta/mutants/tests/static/lint_checks/rules/runtime_templates.py.json",
     "old": "\"id\": \"l01-backtick-in-rtl-spec\",\n    \"guardFile\": \"tests/static/lint_checks/rules/runtime_templates.py\",\n    \"guard\": \"python tests/static/lint_patchers.py --module rules.runtime_templates\",\n    \"file\": \"tests/runtime/rtl.spec.mjs\",",
@@ -155,8 +145,8 @@
     "guard": "python tests/static/lint_patchers.py",
     "file": "tests/static/lint_patchers.py",
     "old": "_ENTRY_REEXPORTS = (\"patched\",)\n",
-    "new": "_ENTRY_REEXPORTS = (\"patched\", \"_upstream_skips\")\n",
-    "expect": "لا يستعمله tests/static/test_lint_framework.py بـ`lp.NAME`: _upstream_skips",
+    "new": "_ENTRY_REEXPORTS = (\"patched\", \"_used_by_nobody\")\n",
+    "expect": "لا يستعمله tests/static/test_lint_framework.py بـ`lp.NAME`: _used_by_nobody",
     "why": "[TST-04] إعفاءٌ لاسمٍ لا يستعمله اختبارُ الإطار يُبقي استيرادًا ميّتًا في نقطة الدخول بلا مستهلك."
   },
   {

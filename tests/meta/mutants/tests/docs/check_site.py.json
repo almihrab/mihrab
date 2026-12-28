@@ -44,11 +44,22 @@
     "sec": "s53_priv03_privacy_page"
   },
   {
+    "id": "priv03-signing-en-no-link",
+    "file": "docs/سياسة-توقيع-الشيفرة.md",
+    "old": "[privacy page](",
+    "new": "privacy page (",
+    "expect": "الملخّصُ الإنجليزيّ لسياسة التوقيع لا يحيل",
+    "why": "[PRIV-03] رابطُ الخصوصيّة يزول من الملخّص الإنجليزيّ وحده: مراجعُ SignPath يقرؤه، ورابطُ المتن العربيّ كان يشهد له.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s53_priv03_privacy_page"
+  },
+  {
     "id": "priv03-signing-no-link",
     "file": "docs/سياسة-توقيع-الشيفرة.md",
     "old": "[صفحة الخصوصيّة](https://mihrab.dev/privacy/)",
     "new": "صفحة الخصوصيّة",
-    "expect": "سياسةُ التوقيع لا تحيل",
+    "expect": "المتنُ العربيّ لسياسة التوقيع لا يحيل",
     "why": "[PRIV-03] قسمُ الخصوصيّة في سياسة التوقيع بلا رابط: شرطُ SignPath أن تحيل إلى سياسة الخصوصيّة.",
     "guardFile": "tests/docs/check_site.py",
     "guard": "python tests/docs/check_site.py",
@@ -4676,7 +4687,7 @@
     "id": "site-content-parsed-raw",
     "file": "site/build.py",
     "old": "meta, body_md = parse_front_matter(raw, fn)",
-    "new": "meta, body_md = parse_front_matter(open(os.path.join(CONTENT, fn), encoding=\"utf-8\").read(), fn)",
+    "new": "meta, body_md = parse_front_matter(open(os.path.join(content_dir, fn), encoding=\"utf-8\").read(), fn)",
     "expect": "رمزُ عنوانٍ في المخرَج",
     "why": "[URL-02] سطرُ التصيير باقٍ ويُحلَّل الخامُ من سطرٍ آخر: ثماني صفحاتٍ تشحن `@@app@@` رابطًا نسبيًّا.",
     "guardFile": "tests/docs/check_site.py",
@@ -4803,9 +4814,9 @@
     "id": "dl-origin-dropped",
     "file": "site/data/releases.json",
     "old": "  \"origin\": \"https://github.com/",
-    "new": "  \"origin_\": \"https://github.com/",
+    "new": "  \"origin\": \"https://github.example/",
     "expect": "ليس `downloads`",
-    "why": "[W404] مانيفستٌ بلا `origin`: الصفحةُ وsite.js يعودان إلى روابطَ نسبيّةٍ تحت `../v<…>/` لا يخدمها الموقع، والقياسُ كان يتخطّى نفسَه فيمرّ أخضر (lint وحده يمسكه بالمصادفة: عددُ النطاقات).",
+    "why": "[W404] ‏`origin` في المانيفست يفترق عن `downloads` في urls.json: كلُّ رابطِ تنزيلٍ إلى مضيفٍ لا يحمل الملفّات. (وغيابُه يوقف بناءَ الموقع: تغذيةُ المحدِّث ترفض قاعدةً ليست https.)",
     "guardFile": "tests/docs/check_site.py",
     "guard": "python tests/docs/check_site.py"
   },
@@ -5840,16 +5851,6 @@
     "expect": "رابطُ javascript: تمنعه السياسة",
     "why": "[HOST-01] رابطٌ لا يفعل شيئًا عند الزائر: السياسةُ تمنع `javascript:`.",
     "sec": "s44_host01_headers",
-    "guardFile": "tests/docs/check_site.py",
-    "guard": "python tests/docs/check_site.py"
-  },
-  {
-    "id": "nf-links-drop-site-path",
-    "file": "site/sitegen/pages.py",
-    "old": "    _ORIGIN = html.escape(ORIGIN)\n",
-    "new": "    _ORIGIN = html.escape(ORIGIN.rsplit(\"/\", 1)[0])\n",
-    "expect": "خارجَ مساره",
-    "why": "[W404] أزرارُ صفحة 404 على مضيف الموقع بلا مساره (‏`<المضيف>/download/`): المضيفُ يُخدَم لمستودعاتٍ أخرى، فكلُّ زرٍّ ‎404‎ والفحصُ بالمضيف وحده يمرّ أخضر.",
     "guardFile": "tests/docs/check_site.py",
     "guard": "python tests/docs/check_site.py"
   },
@@ -7369,9 +7370,9 @@
     "id": "upd01-archive-asset-url",
     "file": "site/sitegen/update.py",
     "old": "put(\"%s/win32/%s/archive/latest.json\" % (QUALITY, m.group(1)), dict(base, url=download_page))",
-    "new": "put(\"%s/win32/%s/archive/latest.json\" % (QUALITY, m.group(1)), dict(base, url=root + a[\"file\"]))",
+    "new": "put(\"%s/win32/%s/archive/latest.json\" % (QUALITY, m.group(1)), dict(base, url=root))",
     "expect": "archive/latest.json:url =",
-    "why": "[UPD-01] الأرشيفُ يفتح `url` في المتصفّح: ملفٌّ بعينه بدل صفحة التنزيل.",
+    "why": "[UPD-01] الأرشيفُ يفتح `url` في المتصفّح: مجلّدُ الأصول بدل صفحة التنزيل. (وملفٌّ بعينه يوقف البناء: المثبِّتُ والأرشيفُ بالوجهة نفسها ومحتوًى مختلف.)",
     "guardFile": "tests/docs/check_site.py",
     "guard": "python tests/docs/check_site.py",
     "sec": "s51_upd01_update_feed"
@@ -7537,6 +7538,16 @@
     "guard": "python tests/docs/check_site.py",
     "file": "tests/docs/site_guard/out.py",
     "sec": "s12_no_absolute_paths"
+  },
+  {
+    "id": "nf-links-drop-site-path",
+    "file": "tests/docs/site_guard/release.py",
+    "old": "not (m.group(0) + \"/\").startswith(site)",
+    "new": "not (m.group(0) + \"/\").startswith(host)",
+    "expect": "لا يعضّ على موقعٍ تحت بادئة",
+    "why": "[W404] فحصُ مسار الموقع يعود إلى المضيف وحده: يومَ يُنشر الموقعُ تحت بادئةٍ على مضيفٍ مشترك تمرّ روابطُ 404 بلا البادئة، وكلُّ زرٍّ ‎404‎.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py"
   },
   {
     "id": "notes-base-elsewhere",

@@ -568,18 +568,20 @@ if BASH:
         import shutil as _shu
         _shu.copy(_TRACKED, os.path.join(_rt, "r.json"))
         _rej = []
-        # ‏--no-web في كلّ حالةٍ لا تخصّ نسخةَ الويب: يُرفض كلٌّ لسببه وحده.
-        for name, argv in (("معرّفٌ مجهول", ["--no-web", "--target", _SHA, "--out", _out, "9.9.9", "nowhere:" + _zip]),
-                           ("بلا --target", ["--no-web", "--out", _out, "9.9.9", "win-x64-zip:" + _zip]),
-                           ("إصدارٌ أقدم", ["--no-web", "--target", _SHA, "--out", _out, "0.1.0", "win-x64-zip:" + _old["win-x64-zip"]]),
-                           ("اسمٌ مكرَّر", ["--no-web", "--target", _SHA, "--out", _out, "9.9.9", "win-x64-zip:" + _zip,
-                                          "win-x64-setup:" + _zip]),
-                           ("نسخةُ ويبٍ بغير اسمها", ["--target", _SHA, "--out", _out, "9.9.9", "web:" + _zip]),
-                           ("بلا نسخة ويبٍ ولا --no-web", ["--target", _SHA, "--out", _out, "9.9.9",
-                                                         "win-x64-zip:" + _zip])):
+        # ‏--no-web في كلّ حالةٍ لا تخصّ نسخةَ الويب، ويُشترط أن تذكر الرسالةُ سببَ الحالة: فحصٌ لاحقٌ (‏[VER-01]
+        # لاسم الأصل) يرفض بعضَها إن زال فحصُها، فتخضرّ وهي لا تقيسه.
+        for name, why, argv in (("معرّفٌ مجهول", "معرّفُ منصّةٍ مجهول", ["--no-web", "--target", _SHA, "--out", _out, "9.9.9", "nowhere:" + _zip]),
+                                ("بلا --target", "--target إلزاميّ", ["--no-web", "--out", _out, "9.9.9", "win-x64-zip:" + _zip]),
+                                ("إصدارٌ أقدم", "أقدمُ من المانيفست", ["--no-web", "--target", _SHA, "--out", _out, "0.1.0", "win-x64-zip:" + _old["win-x64-zip"]]),
+                                ("اسمٌ مكرَّر", "اسمُ الملفّ %s مكرَّر" % os.path.basename(_zip), ["--no-web", "--target", _SHA, "--out", _out, "9.9.9", "win-x64-zip:" + _zip,
+                                               "win-x64-setup:" + _zip]),
+                                ("نسخةُ ويبٍ بغير اسمها", "نسخةُ الويب اسمُها", ["--target", _SHA, "--out", _out, "9.9.9", "web:" + _zip]),
+                                ("بلا نسخة ويبٍ ولا --no-web", "لا نسخةَ ويب", ["--target", _SHA, "--out", _out, "9.9.9",
+                                                              "win-x64-zip:" + _zip])):
             r, calls, _m = _rel(_rt, argv, keep=True)
-            if r.returncode == 0 or calls:
-                _rej.append("%s: خروج %s و%d نداء" % (name, r.returncode, len(calls)))
+            if r.returncode == 0 or calls or why not in r.stderr:
+                _rej.append("%s: خروج %s و%d نداء، والمنتظَرُ في الرسالة «%s»: %r"
+                            % (name, r.returncode, len(calls), why, r.stderr[-160:]))
         report(not _rej, "[REL-01] مدخلٌ مرفوضٌ قبل أيّ شبكة", " ؛ ".join(_rej))
         # ‏[UPD-01] إصدارٌ ليس X.Y.Z يُرفض قبل أيّ شبكة — وأصلُه باسمه هو (‏9.9.9.9)، وإلّا رفضه [VER-01]
         # لاختلاف الرقم فتمرّ الحالةُ وهي لا تقيس شيئًا؛ ولذلك يُشترط أن تذكر الرسالةُ X.Y.Z.

@@ -372,6 +372,12 @@ def unmodeled_prepare_is_fatal(tmp):
         (PREPARE.replace("cd ..\n", 'replace "s|${OLD}|X|" src/keep.ts\ncd ..\n'), FILES, "src/keep.ts"),
         # ‏cp إلى ملفٍّ من الخطّة (لا `cp X{,.bak}` المستثنى)
         (PREPARE.replace("cd ..\n", "cp ../x src/keep.ts\ncd ..\n"), FILES, "src/keep.ts"),
+        # فحصُ الذِّكر وحدَه، لا الشبكة: أداةٌ لا تعرفها، و`cp` بعد `cd ..` الأخير (الاستثناءُ لـ`cp X{,.bak}` لا لكلّ cp)
+        (PREPARE.replace("cd ..\n", "prettier --write src/keep.ts\ncd ..\n"), FILES, "يذكر src/keep.ts"),
+        (PREPARE + "cp -f x.ts vscode/src/keep.ts\n", FILES, "يذكر src/keep.ts"),
+        # و`//` قبل `cd vscode` تحت شرطٍ مجهول: لا تطابقه الشبكة ولا يُعدّ سطرَ نسخ، فيبقى لفحص الذِّكر
+        (PREPARE.replace("cp -f LICENSE vscode/LICENSE.txt\n", unknown % "cp -f LICENSE vscode//LICENSE.txt"), FILES,
+         "يذكر LICENSE.txt"),
         # الشبكةُ المغلقة: أداةٌ تكتب في غير أوّل السطر، أو بصيغةٍ لا تُقرأ، أو هدفٌ لا يُقرأ مسارًا واحدًا
         (PREPARE.replace("cd ..\n", "[[ \"${CI_BUILD}\" == x ]] && sed -i 's|same|X|' src/*.ts\ncd ..\n"), FILES, "قد يبلغ src/"),
         (PREPARE.replace("cd ..\n", "find src -name '*.ts' -exec sed -i 's|same|X|' {} +\ncd ..\n"), FILES, "قد يبلغ src/"),

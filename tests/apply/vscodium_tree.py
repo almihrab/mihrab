@@ -914,12 +914,11 @@ def prepare_plan(up, os_name):
             h = _holds(conds[i], env)
             if h is None:
                 raise VscodiumTreeError(f"prepare_vscode.sh:{i + 1} undo_telemetry تحت شرطٍ لا تعرفه المحاكاة" + EXTEND)
-            elif h:
-                tele = up.show("undo_telemetry.sh")
-                if TELEMETRY_SEARCH not in tele or TELEMETRY_REPLACEMENT not in tele:
-                    raise VscodiumTreeError("سطرا SEARCH/REPLACEMENT في undo_telemetry.sh تغيّرا: TELEMETRY_SEARCH "
-                                            "وTELEMETRY_REPLACEMENT لم يعودا ما يجري" + EXTEND)
-                edits.append("telemetry")
+            tele = up.show("undo_telemetry.sh")
+            if TELEMETRY_SEARCH not in tele or TELEMETRY_REPLACEMENT not in tele:
+                raise VscodiumTreeError("سطرا SEARCH/REPLACEMENT في undo_telemetry.sh تغيّرا: TELEMETRY_SEARCH "
+                                        "وTELEMETRY_REPLACEMENT لم يعودا ما يجري" + EXTEND)
+            edits.append("telemetry")
             continue
         m = _EDIT.match(line)
         h = _holds(conds[i], env)
@@ -928,8 +927,6 @@ def prepare_plan(up, os_name):
                 unknown.append((i + 1, s))      # ‏أداةٌ تكتب بصيغةٍ لا نقرؤها: لا تسقط بصمت
             continue
         cmd, quote, expr, raw_target = m.groups()
-        if h is False:
-            continue
         if quote == '"':
             expr = expr.replace('\\\\', '\\')
         target = _target(raw_target)
@@ -1021,9 +1018,6 @@ def _check_unmodeled(lines, edits, unknown, copy_lines, wanted, os_name, blind=N
         if hit:
             raise VscodiumTreeError(f"prepare_vscode.sh:{n} لا تحاكيه الشجرة، وكلمةٌ فيه مسارٌ أو نمطٌ أو متغيّرٌ قد يبلغ "
                                     f"{hit[0]}: {s[:120]}" + EXTEND)
-        for rel in wanted:
-            if rel in s:
-                raise VscodiumTreeError(f"prepare_vscode.sh:{n} يمسّ {rel} بما لا تحاكيه الشجرة: {s[:120]}" + EXTEND)
     conds = _conditions(lines)
     env = _build_env(os_name)
     for n, line in enumerate(lines, 1):

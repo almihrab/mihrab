@@ -5,7 +5,7 @@
     "guard": "python tests/static/lint_patchers.py --module build.lib.manifests",
     "file": "assets/branding/manifest.py",
     "old": "BRANDING_LINUX_FILES = [",
-    "new": "LINUX_FILES = [",
+    "new": "LINUX_FILES = []\nBRANDING_LINUX_FILES = [",
     "expect": "أسماءٌ ليست BRANDING_*",
     "why": "جدولٌ بلا بادئة BRANDING_ في مانيفست الهويّة (أو جدولُ هويّةٍ في مانيفست الرُّقَع) لا يقرؤه أحد: القرّاءُ يقرؤون B.BRANDING_*، فيصير بياناتٍ ميّتةً بصمت."
   },
@@ -18,6 +18,16 @@
     "new": "يشتقّ المرقِّعاتِ وأهدافَها من `tests/patch_manifest.py`",
     "expect": "الاسمُ القديم patch_manifest في",
     "why": "مسارُ المانيفست القديم في تعليقٍ يُرسل القارئَ إلى ملفٍّ زال؛ وفي سطر استيرادٍ يُسقط الأداة. ولا يُخفي الاسمَ أنّ الملفَّ خارج tests/."
+  },
+  {
+    "id": "manifest-branding-loaded-from-patches",
+    "guardFile": "tests/static/lint_checks/build/lib/manifests.py",
+    "guard": "python tests/static/lint_patchers.py --module build.lib.manifests",
+    "file": "build/lib/manifests.py",
+    "old": "os.path.join(root, \"assets\", \"branding\", \"manifest.py\"), \"branding_manifest\")",
+    "new": "__import__(\"shutil\").copy(os.path.join(root, \"assets\", \"branding\", \"manifest.py\"),\n                 __import__(\"tempfile\").mkdtemp()), \"branding_manifest\")",
+    "expect": "مكانَ assets/branding/manifest.py",
+    "why": "مانيفستُ الهويّة يُحمَّل من نسخةٍ غيرِ ملفّه: تعديلُ الجداول لا يبلغ القرّاء، ولا يسقط شيءٌ لأنّ في النسخة الأسماءَ نفسَها. (ومانيفستُ الرُّقَع مكانَه يُسقط L0 كلَّه عند الاستيراد.)"
   },
   {
     "id": "manifest-reader-path-typo",
