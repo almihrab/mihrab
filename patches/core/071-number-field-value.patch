@@ -1,0 +1,71 @@
+diff --git a/src/vs/base/browser/ui/inputbox/inputBox.ts b/src/vs/base/browser/ui/inputbox/inputBox.ts
+index 529aaa2..d6e7916 100644
+--- a/src/vs/base/browser/ui/inputbox/inputBox.ts
++++ b/src/vs/base/browser/ui/inputbox/inputBox.ts
+@@ -18,6 +18,7 @@ import { IAction } from '../../../common/actions.js';
+ import { Emitter, Event } from '../../../common/event.js';
+ import { HistoryNavigator, IHistory } from '../../../common/history.js';
+ import { equals } from '../../../common/objects.js';
++import { isAndroid, isLinux } from '../../../common/platform.js';
+ import { ScrollbarVisibility } from '../../../common/scrollable.js';
+ import './inputBox.css';
+ import * as nls from '../../../../nls.js';
+@@ -26,6 +27,47 @@ import { DisposableStore, MutableDisposable, type IDisposable } from '../../../c
+ 
+ const $ = dom.$;
+ 
++/**
++ * Keeps a number field from losing its value to characters that the browser does not take. It drops
++ * them after emptying the selection, and the next press of the up arrow then stores 1.
++ *
++ * Text without a digit is kept out, unless it can be part of a number: a sign, a decimal separator or
++ * an exponent. Out of text with digits the browser takes the number.
++ *
++ * On Linux the browser drops Arabic and Persian digits too, whatever the system language, so there they
++ * are turned into Latin ones. On Windows and macOS it reads Arabic digits itself, and may show the
++ * number in them, where a Latin digit would make it invalid.
++ */
++function keepNumberInputValue(input: HTMLInputElement): IDisposable {
++	const toLatin = (text: string) => !isLinux || isAndroid ? text : text
++		.replace(/[\u0660-\u0669\u06F0-\u06F9]/g, digit => String(digit.charCodeAt(0) & 0xF))
++		.replace(/\u066B/g, '.') // decimal separator
++		.replace(/\u066C/g, ''); // thousands separator
++	const insert = (text: string) => input.ownerDocument.execCommand('insertText', false, text);
++
++	const store = new DisposableStore();
++	store.add(dom.addDisposableListener(input, 'beforeinput', (e: InputEvent) => {
++		if (!e.cancelable || !e.data) {
++			return;
++		}
++		const latin = toLatin(e.data);
++		if (!/\p{Nd}/u.test(latin) && !/^[eE+\-.,\u2212\u066B]+$/.test(latin)) {
++			e.preventDefault();
++		} else if (latin !== e.data) {
++			e.preventDefault();
++			insert(latin);
++		}
++	}));
++	// What an input method composes cannot be cancelled. It is dropped, then inserted here.
++	store.add(dom.addDisposableListener(input, 'compositionend', (e: CompositionEvent) => {
++		const latin = toLatin(e.data);
++		if (latin !== e.data) {
++			insert(latin);
++		}
++	}));
++	return store;
++}
++
+ export interface IInputOptions {
+ 	readonly placeholder?: string;
+ 	readonly showPlaceholderOnFocus?: boolean;
+@@ -187,6 +229,10 @@ export class InputBox extends Widget {
+ 			this.input.setAttribute('wrap', 'off');
+ 		}
+ 
++		if (this.input.type === 'number') {
++			this._register(keepNumberInputValue(this.input as HTMLInputElement));
++		}
++
+ 		if (this.ariaLabel) {
+ 			this.input.setAttribute('aria-label', this.ariaLabel);
+ 		}

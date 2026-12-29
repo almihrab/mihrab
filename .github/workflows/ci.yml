@@ -169,6 +169,8 @@ jobs:
       # ‏[T837] سهما الاختصارات باتّجاه المنضدة: الرقعةُ 067 على سجلّ الاختصارات في اللقطة. وL0 يشترط هذه الخطوة.
       - name: L1 — سهما الاختصارات باتّجاه الواجهة
         run: node tests/apply/arrow_keybindings.test.mjs
+      - name: L1 — أرقامُ حقول الأعداد على لينكس
+        run: node tests/apply/number_digits.test.mjs
       # ‏[PHN-01 · T398] شريطُ التحديد على الهاتف: ‏patches/core/mihrabSelection.ts كما هو.
       - name: L1 — شريطُ التحديد على الهاتف
         run: node --experimental-strip-types tests/apply/phone_selection.test.mjs

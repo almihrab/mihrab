@@ -209,6 +209,8 @@ APPLY_STEPS = [
     ("diff", "patches/core/068-terminal-cwd-non-ascii.patch", None),
     # ‏069 ⇐ المقترح م-١٠٦ [T911]: تلميحُ عنوان الإعداد المعدَّل يلصق «Modified» مكتوبةً في الشيفرة بلا ترجمة.
     ("diff", "patches/core/069-settings-modified-tooltip.patch", None),
+    # ‏071 ⇐ المقترح م-١٠٨ [T912]: حقلُ العدد يُفرغه حرفٌ أو علامةٌ يرفضها كروم (وعلى لينكس الأرقامُ العربيّة والفارسيّة أيضًا)، ثمّ يحفظ سهمُ الزيادة 1. بعد 035: الملفُّ نفسُه.
+    ("diff", "patches/core/071-number-field-value.patch", None),
     # ‏064 ⇐ المقترح م-٩٩ [T451]: المحرّرُ في المتصفّح يقدّم المثبَّتةَ على المدمجة بمعرّفها إن كانت أحدث، فإضافةٌ غريبةٌ بمعرّف إضافةٍ لنا تأخذ مكانَها.
     # وفيها أيضًا: حسابُ هويّة الإضافة، وما يأتي من مجلّد المشروع.
     # فما في `reservedExtensionIds` من ملفّ المنتج (‏`patch_web_host.py` يشتقّه من `extensions/`) لا يُثبَّت، ولا يُقرأ ممّا خُزّن من قبل.
@@ -550,6 +552,7 @@ DIFF_PROPOSED_TO = {
     "patches/core/067-shell-arrow-keybindings.patch": PROPOSED_MICROSOFT,
     "patches/core/068-terminal-cwd-non-ascii.patch": PROPOSED_MICROSOFT,
     "patches/core/069-settings-modified-tooltip.patch": PROPOSED_MICROSOFT,
+    "patches/core/071-number-field-value.patch": PROPOSED_MICROSOFT,
     "patches/core/072-telemetry-setting-text.patch": PROPOSED_VSCODIUM,
     "patches/core/075-settings-narrow-width.patch": PROPOSED_MICROSOFT,
     "patches/core/076-bash-redirect-sequences.patch": PROPOSED_MICROSOFT,

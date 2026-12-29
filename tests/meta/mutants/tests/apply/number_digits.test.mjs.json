@@ -1,0 +1,72 @@
+[
+  {
+    "id": "t912-composition-lost",
+    "guardFile": "tests/apply/number_digits.test.mjs",
+    "guard": "node tests/apply/number_digits.test.mjs",
+    "file": "patches/core/071-number-field-value.patch",
+    "old": "'compositionend'",
+    "new": "'compositionstart'",
+    "expect": "تأليفُ لوحة الإدخال",
+    "why": "[T912] ما تؤلّفه لوحةُ الإدخال يضيع."
+  },
+  {
+    "id": "t912-decimal-dropped",
+    "guardFile": "tests/apply/number_digits.test.mjs",
+    "guard": "node tests/apply/number_digits.test.mjs",
+    "file": "patches/core/071-number-field-value.patch",
+    "old": "replace(/\\u066B/g, '.')",
+    "new": "replace(/\\u066B/g, '')",
+    "expect": "الفاصلةُ العشريّة نقطة",
+    "why": "[T912] ١٫٥ تصير 15."
+  },
+  {
+    "id": "t912-every-system",
+    "guardFile": "tests/apply/number_digits.test.mjs",
+    "guard": "node tests/apply/number_digits.test.mjs",
+    "file": "patches/core/071-number-field-value.patch",
+    "old": "!isLinux || isAndroid ? text : text",
+    "new": "text",
+    "expect": "الأرقامُ تُترك للمتصفّح",
+    "why": "[T912] التحويلُ على ويندوز وماك يُفسد ما يُكتب في وسط الرقم."
+  },
+  {
+    "id": "t912-letter-empties",
+    "guardFile": "tests/apply/number_digits.test.mjs",
+    "guard": "node tests/apply/number_digits.test.mjs",
+    "file": "patches/core/071-number-field-value.patch",
+    "old": "if (!/\\p{Nd}/u.test(latin) && !/^[eE+\\-.,\\u2212\\u066B]+$/.test(latin))",
+    "new": "if (false)",
+    "expect": "«م» لا يُفرغ الحقل",
+    "why": "[T912] حرفٌ أو علامةٌ فوق المحدَّد تُفرغ الحقل، وسهمُ الزيادة يحفظ 1."
+  },
+  {
+    "id": "t912-mark-empties",
+    "guardFile": "tests/apply/number_digits.test.mjs",
+    "guard": "node tests/apply/number_digits.test.mjs",
+    "file": "patches/core/071-number-field-value.patch",
+    "old": "if (!/\\p{Nd}/u.test(latin) && !/^[eE+\\-.,\\u2212\\u066B]+$/.test(latin))",
+    "new": "if (/^[\\p{L}\\s]+$/u.test(latin) && latin !== 'e')",
+    "expect": "«،» لا يُفرغ الحقل",
+    "why": "[T912] الفاصلةُ العربيّة فوق المحدَّد تُفرغ الحقل."
+  },
+  {
+    "id": "t912-persian-forgotten",
+    "guardFile": "tests/apply/number_digits.test.mjs",
+    "guard": "node tests/apply/number_digits.test.mjs",
+    "file": "patches/core/071-number-field-value.patch",
+    "old": "\\u0660-\\u0669\\u06F0-\\u06F9",
+    "new": "\\u0660-\\u0669",
+    "expect": "أرقامٌ فارسيّة",
+    "why": "[T912] الأرقامُ الفارسيّة تُفرغ الحقل."
+  },
+  {
+    "id": "t912-thousands-kept",
+    "guardFile": "tests/apply/number_digits.test.mjs",
+    "guard": "node tests/apply/number_digits.test.mjs",
+    "file": "patches/core/071-number-field-value.patch",
+    "old": "replace(/\\u066C/g, '')",
+    "new": "replace(/\\u066C/g, '.')",
+    "expect": "لصقٌ بفاصل الآلاف",
+    "why": "[T912] ٢٬٥٠٠ تصير 2.500."
+  }
+]
