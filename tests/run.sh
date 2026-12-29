@@ -31,6 +31,7 @@ if command -v node >/dev/null 2>&1; then
   node "$HERE/apply/late_fonts.test.mjs" || rc=1
   node "$HERE/apply/indent_guides.test.mjs" || rc=1
   PYTHON="$PY" node "$HERE/apply/terminal_marks.test.mjs" || rc=1
+  node "$HERE/apply/bash_redirect.test.mjs" || rc=1
   PYTHON="$PY" node "$HERE/apply/theme_main_service.test.mjs" || rc=1
   node "$HERE/apply/webview_overlay.test.mjs" || rc=1
   node "$HERE/apply/web_host_hooks.test.mjs" || rc=1

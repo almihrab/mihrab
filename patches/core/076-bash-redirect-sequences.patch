@@ -1,0 +1,21 @@
+diff --git a/src/vs/workbench/contrib/terminal/common/scripts/shellIntegration-bash.sh b/src/vs/workbench/contrib/terminal/common/scripts/shellIntegration-bash.sh
+index eb2e680..c9fcfe2 100644
+--- a/src/vs/workbench/contrib/terminal/common/scripts/shellIntegration-bash.sh
++++ b/src/vs/workbench/contrib/terminal/common/scripts/shellIntegration-bash.sh
+@@ -355,8 +355,14 @@ __vsc_command_output_start() {
+ 	if [[ -z "${__vsc_first_prompt-}" ]]; then
+ 		builtin return
+ 	fi
+-	builtin printf '\e]633;E;%s;%s\a' "$(__vsc_escape_value "${__vsc_current_command}")" $__vsc_nonce
+-	builtin printf '\e]633;C\a'
++	builtin local sequences
++	builtin printf -v sequences '\e]633;E;%s;%s\a\e]633;C\a' "$(__vsc_escape_value "${__vsc_current_command}")" "$__vsc_nonce"
++	# The DEBUG trap runs after the redirections of a loop or a group are in place, so stdout can be the user's file.
++	if [ -t 1 ]; then
++		builtin printf '%s' "$sequences"
++	else
++		builtin printf '%s' "$sequences" 2>/dev/null >/dev/tty || builtin true
++	fi
+ }
+ 
+ __vsc_continuation_start() {

@@ -218,6 +218,9 @@ APPLY_STEPS = [
     # ‏075 ⇐ المقترح م-١١٢ [T936]: قائمةُ الإعدادات لا تنزل عن ‎500‎ وإن كانت الصفحةُ أضيق، كشاشة الهاتف، فيُقصّ آخرُ كلّ سطر.
     # فأقلُّ عرضها عرضُ الصفحة إن كان دون ذلك.
     ("diff", "patches/core/075-settings-narrow-width.patch", None),
+    # ‏076 ⇐ المقترح م-١١٣ [T935]: تكاملُ bash يكتب رموزَه في ملفّ المستخدم حين يُحوَّل إليه ناتجُ حلقةٍ أو كتلة، ومعها رمزُ الجلسة.
+    # فتُكتب إلى الطرفيّة نفسِها.
+    ("diff", "patches/core/076-bash-redirect-sequences.patch", None),
     ("patcher", "build/patch_welcome_rtl.py",
      "src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.ts"),
     # ‏[SIGN-04] لوحُ الترحيب لا يطلب `announcements-extra.json` (شيفرةُ رقعة VSCodium ‏00-community-add-announcements)،
@@ -522,6 +525,7 @@ DIFF_PROPOSED_TO = {
     "patches/core/066-webview-resource-host.patch": PROPOSED_MICROSOFT,
     "patches/core/072-telemetry-setting-text.patch": PROPOSED_VSCODIUM,
     "patches/core/075-settings-narrow-width.patch": PROPOSED_MICROSOFT,
+    "patches/core/076-bash-redirect-sequences.patch": PROPOSED_MICROSOFT,
 }
 
 # طبقة الأنماط (تُفحَص في L0/L2 لا L1):

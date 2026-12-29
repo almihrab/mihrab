@@ -1,0 +1,33 @@
+[
+  {
+    "id": "t935-always-stdout",
+    "guardFile": "tests/apply/bash_redirect.test.mjs",
+    "guard": "node tests/apply/bash_redirect.test.mjs",
+    "file": "patches/core/076-bash-redirect-sequences.patch",
+    "old": "+\tif [ -t 1 ]; then\n",
+    "new": "+\tif [ -n 1 ]; then\n",
+    "expect": "ملفُّ المستخدم فيه ناتجُ أمره وحدَه",
+    "why": "[T935] الرموزُ تعود إلى الناتج، فتدخل ملفَّ المستخدم ومعها رمزُ الجلسة."
+  },
+  {
+    "id": "t935-sequences-lost",
+    "guardFile": "tests/apply/bash_redirect.test.mjs",
+    "guard": "node tests/apply/bash_redirect.test.mjs",
+    "file": "patches/core/076-bash-redirect-sequences.patch",
+    "old": "2>/dev/null >/dev/tty",
+    "new": "2>/dev/null >/dev/null",
+    "expect": "وفي طرفيّةٍ حقيقيّة تصلها رموزُ كلّ أمر",
+    "why": "[T935] الملفُّ نظيفٌ، والرموزُ ضاعت: لا علامةَ على الأمر في الطرفيّة.",
+    "platform": "linux"
+  },
+  {
+    "id": "t935-sequences-to-stderr",
+    "guardFile": "tests/apply/bash_redirect.test.mjs",
+    "guard": "node tests/apply/bash_redirect.test.mjs",
+    "file": "patches/core/076-bash-redirect-sequences.patch",
+    "old": "2>/dev/null >/dev/tty || builtin true",
+    "new": ">&2 || builtin true",
+    "expect": "ملفُّ المستخدم فيه ناتجُ أمره وحدَه",
+    "why": "[T935] خطُّ الأخطاء يُحوَّل هو أيضًا: ‏`&> ملفّ` يعود فاسدًا."
+  }
+]
