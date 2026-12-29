@@ -588,15 +588,20 @@ _SB_WANT = {
     _SB_BASE + ".setting-item-cat-label-container": {"float": "right"},
     _SB_BASE + ".setting-item-label": {"margin-right": "0", "margin-left": "7px"},
     _SB_BASE + ".setting-item-title > .setting-indicators-container .setting-indicator.setting-item-preview":
-        {"margin-right": "0", "margin-left": "4px"},
+        {"margin-right": "0", "margin-left": "4px", "font-style": "normal", "unicode-bidi": "isolate"},
+    _SB_BASE + ".setting-item-title > .setting-indicators-container": {"font-style": "normal"},
 }
 _SB_UPSTREAM = [("media/settingsEditor2.css", ".setting-item-cat-label-container {\n\tfloat: left;"),
                 ("media/settingsEditor2.css", ".setting-item-label {\n\tmargin-right: 7px;"),
                 ("media/settingsEditor2.css", ".setting-item-preview {\n\tcolor: var(--vscode-badge-foreground);\n"
                  "\tbackground: var(--vscode-badge-background);\n\tfont-style: italic;\n\tmargin-right: 4px;"),
+                ("media/settingsEditor2.css", ".setting-indicators-container {\n\tfont-style: italic;"),
                 ("settingsTree.ts", "DOM.append(titleElement, $('.setting-item-cat-label-container'));")]
-_SB_TOUCHED = re.compile(r"\.setting-item-(?:cat-label-container|label|preview)(?![\w-])")
+_SB_TOUCHED = re.compile(r"\.setting-(?:item-(?:cat-label-container|label|preview)|indicators-container)(?![\w-])")
 _SB_SIDE = re.compile(r"(?:float|direction|display|all)$|(?:margin|padding)(?:$|-left|-right|-inline)")
+# وللشارات وحدها: ما يصل حروفَ شارتين أو يُميلهما [T581]. وعنوانُ الإعداد يعزله القسم 35.
+_SB_BADGE = re.compile(r"\.setting-(?:item-preview|indicators-container)(?![\w-])")
+_SB_TEXT = re.compile(r"(?:unicode-bidi|font-style|font)$")
 
 
 def _setting_badge_errors(css, others=()):
@@ -612,8 +617,9 @@ def _setting_badge_errors(css, others=()):
                 continue
             last = re.split(r"[\s>+~]+", re.sub(r":(?:has|not)\([^()]*(?:\([^()]*\)[^()]*)*\)", "", s).strip())[-1]
             moved = sorted(k for k in d if _SB_SIDE.match(k)) if _SB_TOUCHED.search(last) else []
+            moved += sorted(k for k in d if _SB_TEXT.match(k)) if _SB_BADGE.search(last) else []
             if moved:
-                errs.append(f"{sheet_name}: قاعدةٌ أخرى تنقل العنوانَ أو شاراتِه ({', '.join(moved)}): «{s[-80:]}»")
+                errs.append(f"{sheet_name}: قاعدةٌ أخرى تغيّر العنوانَ أو شاراتِه ({', '.join(moved)}): «{s[-80:]}»")
     return errs
 
 
@@ -631,6 +637,8 @@ def _setting_badges_follow_title():
                         ("بهامشٍ منطقيّ", label + " { margin-inline-end: 0; }"),
                         ("بحشوةٍ جانبيّة", label + " { padding-left: 4px; }"),
                         ("تجعل الحاويةَ flex", box + " { display: flex; }"),
+                        ("تصل حروفَ الشارتين", _RTL + ".setting-item-preview { unicode-bidi: normal; }"),
+                        ("تُميل الشارات", _RTL + ".setting-indicators-container { font-style: italic; }"),
                         ("على الشارة", _RTL + ".setting-item-preview { margin-left: 0; }"),
                         ("تمحوها بـall", label + " { all: unset; }")):
         assert _setting_badge_errors(css + "\n" + extra + "\n", others), f"الفحصُ لا يرى قاعدةً {what} [RTL-17]"

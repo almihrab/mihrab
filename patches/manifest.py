@@ -199,7 +199,7 @@ APPLY_STEPS = [
     # فتظهر فارغة، و26 لا يطبّقها أحيانًا فتصغر. فعلى WebKit وحدَه يُقاس مكانُها عند كلّ إطار رسمٍ ما دامت ظاهرة. وهي ملفُّ المصدر في
     # microsoft/vscode#340752 ومعه إصلاحان (صفحةُ محرّرٍ مخفيّ، والعرضُ في الواجهة اليمينيّة): تُحذف عند الترقية إلى إصدارٍ هي فيه.
     ("diff", "patches/core/062-webview-overlay-webkit.patch", None),
-    # ‏063 ⇐ المقترح م-٩٧ [T240 · T248]: السهمان الأيمنُ والأيسر في القوائم وأشرطة الأدوات والتبويبات معكوسان في القشرة اليمينيّة. المنبعُ
+    # ‏063 ⇐ المقترح م-٩٧ [T240 · T248]: السهمان الأيمنُ والأيسر في القوائم وأشرطة الأدوات والتبويبات، وبين شارات الإعداد [T582]، معكوسان في القشرة اليمينيّة. المنبعُ
     # يربط الأيمنَ بالتالي وبفتح القائمة الفرعيّة، وكلاهما يسارًا. فيُقرأ اتّجاهُ العنصر المحسوب، وما هو من اليسار يبقى على حاله.
     ("diff", "patches/core/063-arrow-keys-in-direction.patch", None),
     # ‏064 ⇐ المقترح م-٩٩ [T451]: المحرّرُ في المتصفّح يقدّم المثبَّتةَ على المدمجة بمعرّفها إن كانت أحدث، فإضافةٌ غريبةٌ بمعرّف إضافةٍ لنا تأخذ مكانَها.
@@ -1378,6 +1378,8 @@ UPSTREAM_CONTRACTS += [
     ("src/vs/workbench/contrib/preferences/browser/media/settingsEditor2.css",
      ".setting-indicator.setting-item-preview {\n\tcolor: var(--vscode-badge-foreground);\n\tbackground: var(--vscode-badge-background);\n"
      "\tfont-style: italic;\n\tmargin-right: 4px;", "فسحةُ شارة «تجريبيّ» يمينًا [RTL-17]"),
+    ("src/vs/workbench/contrib/preferences/browser/media/settingsEditor2.css",
+     ".setting-item-title > .setting-indicators-container {\n\tfont-style: italic;", "شاراتُ الإعداد بخطٍّ مائل [RTL-17]"),
     ("src/vs/workbench/contrib/preferences/browser/settingsTree.ts",
      "const labelCategoryContainer = DOM.append(titleElement, $('.setting-item-cat-label-container'));\n"
      "\t\tconst categoryElement = DOM.append(labelCategoryContainer, $('span.setting-item-category'));\n"

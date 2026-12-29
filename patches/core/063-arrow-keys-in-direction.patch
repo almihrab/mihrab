@@ -288,3 +288,20 @@ index aeed0c4..b7350f7 100644
  					editorIndex = editorIndex + 1;
  				} else if (event.equals(KeyCode.Home)) {
  					editorIndex = 0;
+diff --git a/src/vs/workbench/contrib/preferences/browser/settingsEditorSettingIndicators.ts b/src/vs/workbench/contrib/preferences/browser/settingsEditorSettingIndicators.ts
+index b462148..e3d06e1 100644
+--- a/src/vs/workbench/contrib/preferences/browser/settingsEditorSettingIndicators.ts
++++ b/src/vs/workbench/contrib/preferences/browser/settingsEditorSettingIndicators.ts
+@@ -255,10 +255,10 @@ export class SettingsTreeIndicatorsLabel implements IDisposable {
+ 				this.focusIndicatorAt(indicators, 0);
+ 			} else if (ev.equals(KeyCode.End)) {
+ 				this.focusIndicatorAt(indicators, indicators.length - 1);
+-			} else if (ev.equals(KeyCode.RightArrow)) {
++			} else if (ev.equals(DOM.arrowKeyInDirection(this.indicatorsContainerElement, KeyCode.RightArrow))) {
+ 				const indexToFocus = (this.focusedIndex + 1) % indicators.length;
+ 				this.focusIndicatorAt(indicators, indexToFocus);
+-			} else if (ev.equals(KeyCode.LeftArrow)) {
++			} else if (ev.equals(DOM.arrowKeyInDirection(this.indicatorsContainerElement, KeyCode.LeftArrow))) {
+ 				const indexToFocus = this.focusedIndex ? this.focusedIndex - 1 : indicators.length - 1;
+ 				this.focusIndicatorAt(indicators, indexToFocus);
+ 			} else {

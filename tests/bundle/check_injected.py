@@ -472,7 +472,10 @@ BUNDLE_MARKERS = [
      "{margin-right:0;margin-left:7px}", 1),
     ("CSS58: فسحةُ «تجريبيّ» عمّا بعدها [RTL-17]", CSS,
      ".monaco-workbench[dir=rtl] .settings-editor>.settings-body .settings-tree-container .setting-item-contents .setting-item-title"
-     ">.setting-indicators-container .setting-indicator.setting-item-preview{margin-right:0;margin-left:4px}", 1),
+     ">.setting-indicators-container .setting-indicator.setting-item-preview{margin-right:0;margin-left:4px;font-style:normal;unicode-bidi:isolate}", 1),
+    ("CSS58: شاراتُ الإعداد بخطٍّ معتدل [T581]", CSS,
+     ".monaco-workbench[dir=rtl] .settings-editor>.settings-body .settings-tree-container .setting-item-contents .setting-item-title"
+     ">.setting-indicators-container{font-style:normal}", 1),
     # القسم 59 [THM-01l]: فسحةُ العدّاد والأزرار في مربّع بحث الطرفيّة في جهة البداية.
     ("CSS59: عدّادُ مربّع بحث الطرفيّة بعيدٌ عن الحقل [THM-01l]", CSS,
      ".monaco-workbench[dir=rtl] .simple-find-part .matchesCount{padding-left:0;padding-right:5px}", 1),

@@ -288,6 +288,7 @@
   "src/vs/workbench/contrib/preferences/browser/preferencesActions.ts",
   "src/vs/workbench/contrib/preferences/browser/preferencesSearch.ts",
   "src/vs/workbench/contrib/preferences/browser/settingsEditor2.ts",
+  "src/vs/workbench/contrib/preferences/browser/settingsEditorSettingIndicators.ts",
   "src/vs/workbench/contrib/preferences/browser/settingsTree.ts",
   "src/vs/workbench/contrib/preferences/browser/settingsWidgets.ts",
   "src/vs/workbench/contrib/preferences/common/preferences.ts",

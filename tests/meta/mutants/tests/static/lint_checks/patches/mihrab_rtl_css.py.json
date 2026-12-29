@@ -210,6 +210,16 @@
     "why": "[RTL-16] عقدُ حساب الأعمدة سقط: لو ترك المنبعُ الفراغَ في جهةٍ أخرى بقيت القاعدةُ تعالج ما لم يعد."
   },
   {
+    "id": "t581-contract-italic-unpinned",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/manifest.py",
+    "old": "\"شاراتُ الإعداد بخطٍّ مائل [RTL-17]\"",
+    "new": "\"شاراتُ الإعداد بخطٍّ مائل\"",
+    "expect": ".setting-indicators-container {",
+    "why": "[T581] عقدُ المنبع يسقط ويبقى الحارسُ أخضر."
+  },
+  {
     "id": "t589-contract-gone",
     "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
     "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
@@ -860,6 +870,36 @@
     "why": "[RTL-16] حاويةُ التمرير سقطت من القاعدة: الشاشةُ تعود إلى الحافّة اليمنى وآخرُ كلّ سطرٍ تحت الشريط، ولا يكسر ذلك بناءً."
   },
   {
+    "id": "t581-badge-italic",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": "\tfont-style: normal;\n\tunicode-bidi: isolate;\n",
+    "new": "\tunicode-bidi: isolate;\n",
+    "expect": "القسم 58 [RTL-17]",
+    "why": "[T581] شارةُ «تجريبي» مائلة."
+  },
+  {
+    "id": "t581-badges-joined",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": "\tfont-style: normal;\n\tunicode-bidi: isolate;\n",
+    "new": "\tfont-style: normal;\n",
+    "expect": "القسم 58 [RTL-17]",
+    "why": "[T581] ياءُ «تجريبي» تتّصل بميم «متقدم»."
+  },
+  {
+    "id": "t581-container-italic",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": ".setting-indicators-container {\n\tfont-style: normal;",
+    "new": ".setting-indicators-container {\n\tfont-style: italic;",
+    "expect": "القسم 58 [RTL-17]",
+    "why": "[T581] الشاراتُ بين القوسين مائلة."
+  },
+  {
     "id": "t589-phone-narrower",
     "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
     "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
@@ -1458,6 +1498,26 @@
     "new": "|xterm-decoration|xterm-screen)",
     "expect": "الفحصُ لا يرى قاعدةً تنقل الشريطَ يسارًا",
     "why": "[RTL-16] الحارسُ لا يرى قاعدةً تنقل شريطَ الطرفيّة إلى اليسار، فيقع على الهامش والعلامات؛ وبقاؤه يمينًا قرارٌ كشريط المحرّر."
+  },
+  {
+    "id": "t581-guard-ignores-bidi",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "old": "(?:unicode-bidi|font-style|font)$",
+    "new": "(?:font-style|font)$",
+    "expect": "الفحصُ لا يرى قاعدةً تصل حروفَ الشارتين",
+    "why": "[T581] الفحصُ لا يرى قاعدةً أخرى تصل الشارتين."
+  },
+  {
+    "id": "t581-guard-ignores-container",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "old": "(?:item-preview|indicators-container)",
+    "new": "(?:item-preview)",
+    "expect": "الفحصُ لا يرى قاعدةً تُميل الشارات",
+    "why": "[T581] الفحصُ لا يرى قاعدةً أخرى تُميل الشارات."
   },
   {
     "id": "t602-guard-any-context",

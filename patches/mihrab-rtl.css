@@ -1422,12 +1422,13 @@ html[dir="rtl"] .monaco-dialog-box:not(.align-vertical) > .dialog-buttons-row > 
 	unicode-bidi: isolate;
 }
 
-/* ── 58. شاراتُ الإعداد («تجريبيّ»، «تم تعديل القيمة الافتراضيّة»…) بعد عنوانه وبفسحته [RTL-17]. المنبعُ
+/* ── 58. شاراتُ الإعداد («تجريبي»، «تم تعديل القيمة الافتراضيّة»…) بعد عنوانه وبفسحته [RTL-17]. المنبعُ
    (‏settingsEditor2.css) يكتب الجهةَ فيزيائيّةً في ثلاثة مواضع: ‏`float: left` على حاوية الفئة والعنوان،
-   و`margin-right: 7px` بعد العنوان، و`margin-right: 4px` بعد شارة «تجريبيّ» أو «متقدّم». والحاويةُ في كلّ إعدادٍ إلّا المنطقيّ
+   و`margin-right: 7px` بعد العنوان، و`margin-right: 4px` بعد شارة «تجريبي» أو «متقدم». والحاويةُ في كلّ إعدادٍ إلّا المنطقيّ
    (‏settingsTree.ts)؛ فالطفوُ يسارًا يضع الشارةَ في اليمين **قبل** العنوان ملتصقةً بالفئة، والإعدادُ المنطقيُّ بلا
    حاويةٍ فترتيبُه صحيحٌ لكنّ الشارةَ تلصق بالعنوان. قِيس قبلًا وبعدًا في Chromium على صفحةٍ مبنيّةٍ من ورقة المنبع
-   وهذه الورقة، لا على لوحة إعداداتٍ حيّة. ── */
+   وهذه الورقة، لا على لوحة إعداداتٍ حيّة. والشارةُ معزولةُ الاتّجاه [T581]: كانت ياءُ «تجريبي» تتّصل بميم «متقدم» بعدها رغم الفسحة،
+   والعزلُ يقطع اتّصالَ الحروف. وخطُّ الشارات معتدل، فالمائلُ ليس من العربيّة. قِيس الاثنان كذلك. ── */
 .monaco-workbench[dir="rtl"] .settings-editor > .settings-body .settings-tree-container .setting-item-contents .setting-item-cat-label-container {
 	float: right;
 }
@@ -1440,6 +1441,12 @@ html[dir="rtl"] .monaco-dialog-box:not(.align-vertical) > .dialog-buttons-row > 
 .monaco-workbench[dir="rtl"] .settings-editor > .settings-body .settings-tree-container .setting-item-contents .setting-item-title > .setting-indicators-container .setting-indicator.setting-item-preview {
 	margin-right: 0;
 	margin-left: 4px;
+	font-style: normal;
+	unicode-bidi: isolate;
+}
+
+.monaco-workbench[dir="rtl"] .settings-editor > .settings-body .settings-tree-container .setting-item-contents .setting-item-title > .setting-indicators-container {
+	font-style: normal;
 }
 
 /* ── 59. عدّادُ مربّع البحث في الطرفيّة بعيدٌ عن الحقل [THM-01l]. المربّعُ (‏simple-find-part: الطرفيّةُ والمحادثةُ

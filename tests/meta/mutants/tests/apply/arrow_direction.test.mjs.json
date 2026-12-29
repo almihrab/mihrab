@@ -1,0 +1,32 @@
+[
+  {
+    "id": "t582-always-mirrored",
+    "guardFile": "tests/apply/arrow_direction.test.mjs",
+    "guard": "node --no-warnings tests/apply/arrow_direction.test.mjs",
+    "file": "patches/core/063-arrow-keys-in-direction.patch",
+    "old": "+\tif (getComputedStyle(el).direction !== 'rtl') {",
+    "new": "+\tif (false) {",
+    "expect": "not ok 2",
+    "why": "[T582] الواجهةُ الإنجليزيّة تنعكس سهامُها."
+  },
+  {
+    "id": "t582-next-physical",
+    "guardFile": "tests/apply/arrow_direction.test.mjs",
+    "guard": "node --no-warnings tests/apply/arrow_direction.test.mjs",
+    "file": "patches/core/063-arrow-keys-in-direction.patch",
+    "old": "+\t\t\t} else if (ev.equals(DOM.arrowKeyInDirection(this.indicatorsContainerElement, KeyCode.RightArrow))) {",
+    "new": "+\t\t\t} else if (ev.equals(KeyCode.RightArrow)) {",
+    "expect": "not ok 1",
+    "why": "[T582] السهمُ الأيمن إلى التالية، وهي على اليسار."
+  },
+  {
+    "id": "t582-previous-physical",
+    "guardFile": "tests/apply/arrow_direction.test.mjs",
+    "guard": "node --no-warnings tests/apply/arrow_direction.test.mjs",
+    "file": "patches/core/063-arrow-keys-in-direction.patch",
+    "old": "+\t\t\t} else if (ev.equals(DOM.arrowKeyInDirection(this.indicatorsContainerElement, KeyCode.LeftArrow))) {",
+    "new": "+\t\t\t} else if (ev.equals(KeyCode.LeftArrow)) {",
+    "expect": "not ok 1",
+    "why": "[T582] السهمُ الأيسر إلى السابقة، وهي على اليمين."
+  }
+]
