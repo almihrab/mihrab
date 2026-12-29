@@ -10,6 +10,16 @@
     "why": "[RTL-7] النمطُ في التلميح معكوس."
   },
   {
+    "id": "t848-dash-starts-line",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "extensions/mihrab-welcome/package.json",
+    "old": "عربيّ\\u00a0— من",
+    "new": "عربيّ — من",
+    "expect": "عنوانُ جولةٍ قد تبدأ سطرَه الثاني شرطة",
+    "why": "[T848] عنوانُ الجولة في نافذةٍ ضيّقة يبدأ سطرُه الثاني بالشرطة."
+  },
+  {
     "id": "rtl7-caret-hidden",
     "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
     "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
@@ -288,6 +298,56 @@
     "new": "شارةُ العدد مثبَّتةٌ على يمين الحقل",
     "expect": "عقودُ [T839] في UPSTREAM_CONTRACTS",
     "why": "[T839] العقدُ بلا وسمه."
+  },
+  {
+    "id": "t846-contract-dropped",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/manifest.py",
+    "old": "المنبعُ يطلب النقطَ لاسم مركز الأوامر [T846]",
+    "new": "المنبعُ يطلب النقطَ لاسم مركز الأوامر",
+    "expect": "لا عقدَ [T846]",
+    "why": "[T846] عقدُ المنبع يسقط فتبقى القاعدةُ على ما تغيّر تحتها."
+  },
+  {
+    "id": "t848-contract-dropped",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/manifest.py",
+    "old": "صنفُ صفحة الترحيب الضيّقة [T848]",
+    "new": "صنفُ صفحة الترحيب الضيّقة",
+    "expect": "لا عقدَ [T848]",
+    "why": "[T848] عقدُ المنبع يسقط فتبقى القاعدةُ على ما تغيّر تحتها."
+  },
+  {
+    "id": "t892-gear-contract-dropped",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/manifest.py",
+    "old": "ترسُ الإعداد يسارًا [T892]",
+    "new": "ترسُ الإعداد يسارًا",
+    "expect": "لا عقدَ [T892]",
+    "why": "[T892] عقدُ المنبع يسقط فتبقى القاعدةُ على ما تغيّر تحتها."
+  },
+  {
+    "id": "t892-marker-contract-dropped",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/manifest.py",
+    "old": "علامةُ الإعداد المعدَّل يسارًا [T892]",
+    "new": "علامةُ الإعداد المعدَّل يسارًا",
+    "expect": "لا عقدَ [T892]",
+    "why": "[T892] عقدُ المنبع يسقط فتبقى القاعدةُ على ما تغيّر تحتها."
+  },
+  {
+    "id": "t892-padding-contract-dropped",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/manifest.py",
+    "old": "حشوةُ صفوف الإعدادات للترس في الوضع الضيّق [T892]",
+    "new": "حشوةُ صفوف الإعدادات للترس في الوضع الضيّق",
+    "expect": "لا عقدَ [T892]",
+    "why": "[T892] عقدُ المنبع يسقط فتبقى القاعدةُ على ما تغيّر تحتها."
   },
   {
     "id": "thm01l-count-contract-gone",
@@ -574,9 +634,9 @@
     "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
     "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
     "file": "patches/mihrab-rtl.css",
-    "old": "html[dir=\"rtl\"] .monaco-workbench .settings-editor > .settings-body .select-container::after",
-    "new": ".monaco-workbench[dir=\"rtl\"] .settings-editor > .settings-body .select-container::after",
-    "expect": "select-container::after",
+    "old": "html[dir=\"rtl\"] .monaco-workbench .select-container:dir(rtl)::after",
+    "new": ".monaco-workbench[dir=\"rtl\"] .select-container:dir(rtl)::after",
+    "expect": ".select-container:dir(rtl)::after",
     "why": "[RTL-6] القاعدةُ لا تصل إلى الإعدادات في نافذةٍ مساعدة: حاويتُها بلا dir."
   },
   {
@@ -604,8 +664,8 @@
     "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
     "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
     "file": "patches/mihrab-rtl.css",
-    "old": ".settings-body .select-container::after {\n\tright: auto;\n\tleft: 4px;\n}",
-    "new": ".settings-body .select-container::after {\n\tright: auto;\n\tleft: 4px;\n}\nhtml[dir=\"rtl\"] .settings-header > .search-container {\n\tdirection: ltr;\n}",
+    "old": ".select-container:dir(rtl)::after {\n\tright: auto;\n\tleft: 4px;\n}",
+    "new": ".select-container:dir(rtl)::after {\n\tright: auto;\n\tleft: 4px;\n}\nhtml[dir=\"rtl\"] .settings-header > .search-container {\n\tdirection: ltr;\n}",
     "expect": "قاعدةٌ أخرى تمسّ الجهةَ",
     "why": "[RTL-6] فرضُ اليسار على الحقل يعيد الأيقونات فوق أوّله."
   },
@@ -624,9 +684,9 @@
     "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
     "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
     "file": "patches/mihrab-rtl.css",
-    "old": ".select-container::after {\n\tright: auto;\n\tleft: 4px;\n}",
-    "new": ".select-container::after {\n\tright: 4px;\n\tleft: auto;\n}",
-    "expect": "select-container::after",
+    "old": ".select-container:dir(rtl)::after {\n\tright: auto;\n\tleft: 4px;\n}",
+    "new": ".select-container:dir(rtl)::after {\n\tright: 4px;\n\tleft: auto;\n}",
+    "expect": ".select-container:dir(rtl)::after",
     "why": "[RTL-6] السهمُ فوق قيمة القائمة."
   },
   {
@@ -1088,6 +1148,76 @@
     "new": "> .quick-input-count",
     "expect": "القسم 66 [T839]: «",
     "why": "[T839] كلُّ حقلٍ يضيق ‎72‎ نقطةً ولو لم تظهر الشارة."
+  },
+  {
+    "id": "t846-ellipsis-lost",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": ".command-center-center > .monaco-toolbar {\n\tmin-width: 0;",
+    "new": ".command-center-center > .monaco-toolbar {\n\tmin-width: auto;",
+    "expect": "command-center-center > .monaco-toolbar» = ",
+    "why": "[T846] الاسمُ الطويل يُقصّ من طرفيه بلا علامة."
+  },
+  {
+    "id": "t847-reserved-side-kept",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": "\tpadding-right: 8px;\n\tpadding-left: 23px;\n",
+    "new": "\tpadding-right: 23px;\n\tpadding-left: 8px;\n",
+    "expect": "«html[dir=\"rtl\"] .monaco-workbench .select-container.select-container",
+    "why": "[T847] السهمُ يسارًا والفراغُ المحجوزُ له يمينًا: النصُّ الطويل تحت السهم."
+  },
+  {
+    "id": "t848-badge-squeezes-title",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": "\tflex-wrap: wrap;\n}\n.monaco-workbench[dir=\"rtl\"] .part.editor > .content .gettingStartedContainer.width-semi",
+    "new": "\tflex-wrap: nowrap;\n}\n.monaco-workbench[dir=\"rtl\"] .part.editor > .content .gettingStartedContainer.width-semi",
+    "expect": ".main-content» = ",
+    "why": "[T848] عنوانُ البطاقة ينزل حرفًا حرفًا بجانب شارته."
+  },
+  {
+    "id": "t848-lone-word",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": "\ttext-wrap: balance;\n",
+    "new": "",
+    "expect": ".gettingStartedSlideDetails .category-title» = ",
+    "why": "[T848] كلمةٌ وحدَها في سطر العنوان الثاني."
+  },
+  {
+    "id": "t892-gear-left",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": "\tleft: auto;\n\tright: -22px;\n",
+    "new": "",
+    "expect": ".setting-toolbar-container» = ",
+    "why": "[T892] الترسُ في الطرف الآخر من البطاقة."
+  },
+  {
+    "id": "t892-gear-under-scrollbar",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": "\tpadding-right: 33px;\n",
+    "new": "\tpadding-right: 24px;\n",
+    "expect": ".monaco-tl-contents» = ",
+    "why": "[T892] طرفُ الترس تحت شريط التمرير: الضغطُ عليه يحرّك القائمة."
+  },
+  {
+    "id": "t892-marker-left",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": "\tleft: auto;\n\tright: 5px;\n",
+    "new": "\tleft: 5px;\n\tright: auto;\n",
+    "expect": ".setting-item-modified-indicator» = ",
+    "why": "[T892] علامةُ التعديل في الطرف الآخر من البطاقة، بعيدًا عن العنوان."
   },
   {
     "id": "thm01l-button-keeps-left",

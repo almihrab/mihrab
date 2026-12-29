@@ -971,6 +971,19 @@ UPSTREAM_CONTRACTS += [
     ("src/vs/workbench/browser/media/style.css",
      "\ttop: 0;\n\tbottom: 0;\n\tright: 4px;\n\tmargin: auto;", "سهمُ القوائم المنسدلة يمينًا [RTL-6]"),
 ]
+# ── الأقسام 67 إلى 69 من ورقة الاتّجاه [T892 · T846 · T848]: ما تقلبه أو تعتمد عليه.
+UPSTREAM_CONTRACTS += [
+    ("src/vs/workbench/contrib/preferences/browser/media/settingsEditor2.css",
+     "\tborder-left-width: 2px;\n\tborder-left-style: solid;\n\tleft: 5px;", "علامةُ الإعداد المعدَّل يسارًا [T892]"),
+    ("src/vs/workbench/contrib/preferences/browser/media/settingsEditor2.css",
+     ".setting-toolbar-container {\n\tposition: absolute;\n\tleft: -22px;", "ترسُ الإعداد يسارًا [T892]"),
+    ("src/vs/workbench/contrib/preferences/browser/media/settingsEditor2.css",
+     ".settings-editor.narrow-width > .settings-body .settings-tree-container .monaco-list-row .monaco-tl-contents {\n\tpadding-left: 33px;", "حشوةُ صفوف الإعدادات للترس في الوضع الضيّق [T892]"),
+    ("src/vs/workbench/browser/parts/titlebar/media/titlebarpart.css",
+     ".command-center-quick-pick .search-label {\n\toverflow: hidden;\n\ttext-overflow: ellipsis;", "المنبعُ يطلب النقطَ لاسم مركز الأوامر [T846]"),
+    ("src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.ts",
+     "this.container.classList.toggle('width-semi-constrained', size.width <= 950);", "صنفُ صفحة الترحيب الضيّقة [T848]"),
+]
 # ── حشوةُ السطر اليمينيّ [RTL-7] (رقعةُ 040): لو ربطها المنبعُ بظهور الشريط سقطت الرقعة.
 UPSTREAM_CONTRACTS += [
     ("src/vs/editor/browser/viewParts/viewLines/viewLine.ts",

@@ -380,8 +380,11 @@ BUNDLE_MARKERS = [
      "html[dir=rtl] .monaco-workbench .settings-editor>.settings-header>.search-container>.search-container-widgets{right:auto;left:0;", 1),
     ("CSS51: عددُ نتائج بحث الإعدادات مفصولٌ عن أيقوناته [RTL-6]", CSS,
      "html[dir=rtl] .monaco-workbench .settings-editor>.settings-header>.search-container>.search-container-widgets>.settings-count-widget{margin-right:0;margin-left:3px}", 1),
-    ("CSS52: سهمُ قوائم الإعدادات في آخرها [RTL-6]", CSS,
-     "html[dir=rtl] .monaco-workbench .settings-editor>.settings-body .select-container:after{right:auto;left:4px}", 1),
+    ("CSS52: سهمُ القوائم المنسدلة في آخرها [RTL-6 · T847]", CSS,
+     "html[dir=rtl] .monaco-workbench .select-container:dir(rtl):after{right:auto;left:4px}", 1),
+    ("CSS67: ترسُ الإعداد في أوّل بطاقته [T892]", CSS, ".settings-tree-container .setting-toolbar-container{left:auto;right:-22px}", 1),
+    ("CSS68: الاسمُ الطويل في مركز الأوامر ينتهي بنقطٍ [T846]", CSS, ".command-center .action-item.command-center-center>.monaco-toolbar{min-width:0}", 1),
+    ("CSS69: عنوانُ الجولة متوازن [T848]", CSS, ".gettingStartedSlideDetails .category-title{text-wrap:balance}", 1),
     # رقعةُ 067 [T837]: قائمةُ الأوامر التي يتبع سهماها اتّجاهَ المنضدة. أوّلُها كما يكتبه المصغِّر، ولا يكتبه المنبعُ متتابعًا.
     ("سهما الاختصارات باتّجاه المنضدة (067) [T837]", JS, '"workbench.statusBar.focusNext","workbench.statusBar.focusPrevious","workbench.banner.focusNextAction"', 1),
     # رقعةُ 040 [RTL-7]: عرضُ شريط التمرير المخفيّ نقطةٌ في حقول البحث، فلا فراغَ قبل ما يُكتب، والمؤشّرُ ظاهر.

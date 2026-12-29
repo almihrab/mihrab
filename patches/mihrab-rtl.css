@@ -1332,12 +1332,17 @@ html[dir="rtl"] .monaco-workbench .settings-editor > .settings-header > .search-
 	margin-left: 3px;
 }
 
-/* ── 52. سهمُ القوائم المنسدلة في الإعدادات في آخرها [RTL-6]. المنبعُ (‏style.css) يثبّته بـ‏`right: 4px`، وحشوةُ القائمة
-   هناك متماثلة (‏`2px 6px`)، فكان فوق أوّل القيمة. ومعظمُ القوائم خارج الإعدادات يحجز له ‎20‎ إلى ‎24‎ نقطةً
-   يمينًا بحشوته، فنقلُه فيها وحدَه يصنع التراكب: فالقاعدةُ مقصورةٌ على الإعدادات. ── */
-html[dir="rtl"] .monaco-workbench .settings-editor > .settings-body .select-container::after {
+/* ── 52. سهمُ القوائم المنسدلة في آخرها، حيثما كانت [RTL-6 · T847]. المنبعُ (‏style.css) يثبّته بـ‏`right: 4px` لكلّ قائمة، فكان في
+   الإعدادات فوق أوّل القيمة (حشوتُها متماثلة، ‏`2px 6px`)، وفي غيرها ملاصقًا لأوّل النصّ: منتقي الطرفيّات مثلًا يحجز له
+   ‎22‎ إلى ‎24‎ نقطةً يمينًا. فالسهمُ يسارًا في الكلّ، والحشوةُ المحجوزةُ له تنتقل معه إلّا في الإعدادات. وتكرارُ الصنف في المحدِّد
+   ليغلب أطولَ محدِّدات المنبع بلا ‏`!important`. و`:dir(rtl)` يستثني ما داخل المحرّر (قائمةَ مقارنة التغييرات)، فهو من اليسار. ── */
+html[dir="rtl"] .monaco-workbench .select-container:dir(rtl)::after {
 	right: auto;
 	left: 4px;
+}
+html[dir="rtl"] .monaco-workbench .select-container.select-container:not(.setting-item-control):not(.setting-list-object-list-row):dir(rtl) > .monaco-select-box {
+	padding-right: 8px;
+	padding-left: 23px;
 }
 
 /* ── 53. القيمُ في قوائم الإعدادات، والشيفرةُ في وصف الإعداد، تُقرأ باتّجاه محتواها [RTL-7]. كلاهما في فقرةٍ يمينيّة، فكان
@@ -1604,4 +1609,44 @@ html[dir="rtl"] .monaco-workbench[dir="rtl"].linux:not(.web):not(.fullscreen).fl
 }
 .monaco-workbench[dir="rtl"] .quick-input-widget .quick-input-filter:has(> .quick-input-count:not([style*="display: none"])) .monaco-inputbox > .ibwrapper > .input {
 	padding-left: 72px;
+}
+
+/* ── 67. الإعدادُ المعدَّل: علامتُه وترسُه في أوّل بطاقته [T892]. المنبعُ (‏settingsEditor2.css) يثبّت الخطَّ الأزرق بـ‏`left: 5px`
+   وحدٍّ أيسر، والترسَ بـ‏`left: -22px`، أي قبل العنوان في الإنجليزيّة. وفي القشرة اليمينيّة يبدأ العنوانُ يمينًا وهما يسارًا في
+   الطرف الآخر (قِيس على ويندوز: العلامةُ عند ‎133‎ والعنوانُ ينتهي عند ‎683‎)، فلا يُربطان به. فالعلامةُ والترسُ يمينًا عند العنوان، بمسافاتهما.
+   وشريطُ التمرير يمينًا أيضًا (‎8‎ إلى ‎10‎ نقط)، فيقع طرفُ الترس تحته في قائمةٍ طويلة. فالحشوةُ في جهته ‎33‎، كما يفعل المنبعُ له في الوضع الضيّق. ── */
+.monaco-workbench[dir="rtl"] .settings-editor > .settings-body .settings-tree-container .setting-item-contents.is-configured .setting-item-modified-indicator {
+	left: auto;
+	right: 5px;
+	border-left-width: 0;
+	border-right-width: 2px;
+	border-right-style: solid;
+}
+.monaco-workbench[dir="rtl"] .settings-editor > .settings-body .settings-tree-container .setting-toolbar-container {
+	left: auto;
+	right: -22px;
+}
+.monaco-workbench[dir="rtl"] .settings-editor > .settings-body .settings-tree-container .monaco-list-row .monaco-tl-contents {
+	padding-right: 33px;
+}
+
+/* ── 68. اسمُ مساحة العمل الطويل في مركز الأوامر الضيّق ينتهي بثلاث نقط [T846]. المنبعُ يطلب ذلك (‏`text-overflow: ellipsis` على
+   التسمية)، لكنّ شريطَ الأدوات حولها لا ينكمش دون عرضها (‏`min-width` التلقائيّ)، فيفيض ويقصّه مركزُ الأوامر بلا علامة.
+   وليس العطبُ من الاتّجاه: يقع في الإنجليزيّة أيضًا. ── */
+.monaco-workbench[dir="rtl"] .part.titlebar > .titlebar-container > .titlebar-center > .window-title > .command-center .action-item.command-center-center > .monaco-toolbar {
+	min-width: 0;
+}
+
+/* ── 69. بطاقةُ الجولة في عمودٍ ضيّق، وعنوانُ الجولة في سطرين [T848]. شارةُ «جديد» لا تنكمش وعنوانُ البطاقة ينكمش إلى حرف (القسم 55
+   يأذن بكسر الكلمة)، والمنبعُ لا يجعل الصفحةَ عمودًا واحدًا إلّا عند ‎400‎ نقطة. ففي محرّرٍ عرضُه نحو ‎450‎ نزل العنوانُ حرفًا حرفًا
+   (قِيس على ويندوز بشاشة ‎1024‎). فالشارةُ تنزل تحت العنوان حين لا يبقى له ‎100‎ نقطة. وسطرا عنوان الجولة يتوازنان، فلا تبقى
+   كلمةٌ وحدَها في الثاني. ── */
+.monaco-workbench[dir="rtl"] .part.editor > .content .gettingStartedContainer.width-semi-constrained .gettingStartedSlideCategories .getting-started-category .main-content {
+	flex-wrap: wrap;
+}
+.monaco-workbench[dir="rtl"] .part.editor > .content .gettingStartedContainer.width-semi-constrained .gettingStartedSlideCategories .getting-started-category .main-content > .category-title {
+	flex: 1 1 100px;
+}
+.monaco-workbench[dir="rtl"] .part.editor > .content .gettingStartedContainer .gettingStartedSlideDetails .category-title {
+	text-wrap: balance;
 }

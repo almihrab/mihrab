@@ -31,7 +31,10 @@ _WANT = {
         {"right": "auto", "left": "0"},
     _SETTINGS: {"right": "auto", "left": "0", "margin-right": "0", "margin-left": "1px"},
     _SETTINGS + " > .settings-count-widget": {"margin-right": "0", "margin-left": "3px"},
-    _RTL + ".settings-editor > .settings-body .select-container::after": {"right": "auto", "left": "4px"},
+    # ‏[T847] الحشوةُ المحجوزةُ للسهم تنتقل معه خارج الإعدادات (هناك متماثلة).
+    _RTL + ".select-container.select-container:not(.setting-item-control):not(.setting-list-object-list-row):dir(rtl) > .monaco-select-box":
+        {"padding-right": "8px", "padding-left": "23px"},
+    _RTL + ".select-container:dir(rtl)::after": {"right": "auto", "left": "4px"},
 }
 # الأيقوناتُ والسهمُ، وما يحويها وحقولُها: قلبُ اتّجاه الحقل يعيدها فوق أوّله ولو بقيت قيمُها. بالعنصر الذي تقع عليه
 # القاعدةُ (آخرِ المحدِّد): ما بداخل الحقل، كعزل الكلمات في القسم 4، لا ينقل الأيقونات.
@@ -91,7 +94,7 @@ def _field_errors(css):
     return errs
 
 
-@check("أيقوناتُ بحث الإضافات والإعدادات وعدّادُه وسهمُ قوائم الإعدادات في آخر الحقل، ولا قاعدةَ أخرى تعيدها فوق النصّ [RTL-6]",
+@check("أيقوناتُ بحث الإضافات والإعدادات وعدّادُه وسهمُ القوائم المنسدلة في آخر الحقل، ولا قاعدةَ أخرى تعيدها فوق النصّ [RTL-6 · T847]",
        subject="patches/mihrab-rtl.css", reads=["patches/manifest.py"])
 def _field_icons_at_end():
     css = _read(os.path.join(ROOT, M.CSS_PATCH))
@@ -414,6 +417,58 @@ def _step_card_fits():
         assert _step_card_errors(css + "\n" + extra + "\n"), f"الفحصُ لا يرى قاعدةً {what} [T461]"
     missing = _unpinned("[T461]", _STEP_UPSTREAM)
     assert not missing, f"لا عقدَ [T461] في UPSTREAM_CONTRACTS على {' · '.join(missing)} — لو كفّ المنبعُ عن المنع بقيت القاعدةُ بلا معنى"
+
+
+# ── الأقسام 67 إلى 69 [T892 · T846 · T848]: قواعدُ قليلةٌ بأعيانها، وما في المنبع يلزمها.
+_CONTENTS = '.monaco-workbench[dir="rtl"] .settings-editor > .settings-body .settings-tree-container '
+_WELCOME = '.monaco-workbench[dir="rtl"] .part.editor > .content .gettingStartedContainer'
+_CARD = _WELCOME + ".width-semi-constrained .gettingStartedSlideCategories .getting-started-category .main-content"
+_LOOKS = {
+    "علامةُ الإعداد المعدَّل وترسُه في أوّل بطاقته (القسم 67) [T892]": ({
+        _CONTENTS + ".setting-item-contents.is-configured .setting-item-modified-indicator":
+            {"left": "auto", "right": "5px", "border-left-width": "0", "border-right-width": "2px", "border-right-style": "solid"},
+        _CONTENTS + ".setting-toolbar-container": {"left": "auto", "right": "-22px"},
+        _CONTENTS + ".monaco-list-row .monaco-tl-contents": {"padding-right": "33px"},  # وإلّا وقع الترسُ تحت شريط التمرير
+    }, r"\.(?:setting-item-modified-indicator|setting-toolbar-container|settings-tree-container \.monaco-list-row \.monaco-tl-contents)$",
+        [("media/settingsEditor2.css", "\tborder-left-width: 2px;\n\tborder-left-style: solid;\n\tleft: 5px;"),
+         ("media/settingsEditor2.css", ".setting-toolbar-container {\n\tposition: absolute;\n\tleft: -22px;"),
+         ("media/settingsEditor2.css", ".monaco-list-row .monaco-tl-contents {\n\tpadding-left: 33px;")]),
+    "الاسمُ الطويل في مركز الأوامر الضيّق ينتهي بنقطٍ (القسم 68) [T846]": ({
+        '.monaco-workbench[dir="rtl"] .part.titlebar > .titlebar-container > .titlebar-center > .window-title > .command-center'
+        ' .action-item.command-center-center > .monaco-toolbar': {"min-width": "0"},
+    }, r"\.command-center-center > \.monaco-toolbar$", [("media/titlebarpart.css", ".search-label {\n\toverflow: hidden;\n\ttext-overflow: ellipsis;")]),
+    "بطاقةُ الجولة الضيّقة تُنزل شارتَها، وعنوانُ الجولة متوازن (القسم 69) [T848]": ({
+        _CARD: {"flex-wrap": "wrap"}, _CARD + " > .category-title": {"flex": "1 1 100px"},
+        _WELCOME + " .gettingStartedSlideDetails .category-title": {"text-wrap": "balance"},
+    }, r"\.main-content(?: > \.category-title)?$|\.gettingStartedSlideDetails \.category-title$",
+        [("gettingStarted.ts", "toggle('width-semi-constrained', size.width <= 950)")]),
+}
+
+
+def _look_errors(css, want, touched):
+    rules = _rules(css)
+    errs = [f"«{s}» = {got} لا [{w}]" for s, w in want.items()
+            if (got := [d for x, d, ctx in rules if x == s and not ctx]) != [w]]
+    keys = {k for w in want.values() for k in w} | {"direction", "all"}
+    return errs + [f"قاعدةٌ أخرى على العنصر نفسِه: «{s}»" for s, d, ctx in rules
+                   if (s not in want or ctx) and re.search(touched, s) and keys & set(d)]
+
+
+@check("علامةُ الإعداد المعدَّل وترسُه، والاسمُ الطويل في مركز الأوامر، وبطاقاتُ الترحيب الضيّقة [T892 · T846 · T848]",
+       subject="patches/mihrab-rtl.css", reads=["patches/manifest.py", "extensions/mihrab-welcome/package.json"])
+def _small_looks():
+    tours = json.loads(_read(os.path.join(ROOT, "extensions", "mihrab-welcome", "package.json")))["contributes"]["walkthroughs"]
+    loose = [t for w in tours for t in [w["title"], *(s["title"] for s in w["steps"])] if " —" in t]
+    assert not loose, f"عنوانُ جولةٍ قد تبدأ سطرَه الثاني شرطة: {loose}. اكتب قبلها مسافةً لا تنكسر ‏(\\u00a0) [T848]"
+    css = _read(os.path.join(ROOT, M.CSS_PATCH))
+    for name, (want, touched, upstream) in _LOOKS.items():
+        errs = _look_errors(css, want, touched)
+        assert not errs, f"{M.CSS_PATCH}، {name}: " + " · ".join(errs)
+        s, d = next(iter(want.items()))
+        assert _look_errors(f"{css}\n@media print {{ {s} {{ {next(iter(d))}: initial; }} }}\n", want, touched), f"الفحصُ لا يرى قاعدةً ثانيةً: {name}"
+        tag = "[" + name.split("[")[-1]
+        missing = _unpinned(tag, upstream)
+        assert not missing, f"لا عقدَ {tag} في UPSTREAM_CONTRACTS على {' · '.join(missing)} — يغيّره المنبعُ وقاعدتُنا باقية"
 
 
 # ── [RTL-14] تسميةُ مركز الأوامر («بحث»، أو اسمُ مساحة العمل) بعيدةٌ عن حافّته (القسم 56).
