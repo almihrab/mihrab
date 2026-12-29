@@ -48,7 +48,11 @@ async function run(port, storage) {
     // نقرتان تحددان كلمة، ثم حرف من اللوحة يحل محلها، والصفحة مكبرة
     await check("a word picked and replaced while zoomed", async () => { const was = d.getText(); let want; for (let i = 0; i < 160 && d.getText() === was; i++) { await sleep(250); if (!e.selection.isEmpty && d.getText() === was) { word = d.getText(e.selection); want = was.slice(0, d.offsetAt(e.selection.start)) + "س" + was.slice(d.offsetAt(e.selection.end)); } } need(word && !/\s/.test(word) && d.getText() === want, "word " + word + " text " + JSON.stringify(d.getText().slice(0, 120))); return word; }, 60000);
     // سطر أطول من الشاشة ثم خمسة أسطر: النافذة تتبع الكتابة. والحكم على السجل: caret typing whole=true
+    await check("long line while zoomed", async () => { for (let i = 0; i < 160 && !/نهاية السطر الطويل/.test(d.getText()); i++) await sleep(250); need(/نهاية السطر الطويل/.test(d.getText()), "text " + JSON.stringify(d.getText().slice(0, 200))); }, 50000); s.text = "LONG-HERE";
     await check("long line and new lines while zoomed", async () => { for (let i = 0; i < 240 && !/نهاية السطر الطويل\n\n\n\n\nآخر/.test(d.getText()); i++) await sleep(250); need(/نهاية السطر الطويل\n\n\n\n\nآخر/.test(d.getText()), "text " + JSON.stringify(d.getText().slice(0, 200))); }, 80000);
+    await sleep(2500); s.text = "ZOOM-MORE";
+    // أكبر تكبير: حرف واحد، والسطر يبقى ظاهرًا
+    await check("typed at the largest zoom", async () => { for (let i = 0; i < 160 && !/آخرن/.test(d.getText()); i++) await sleep(250); need(/آخرن/.test(d.getText()), "text " + JSON.stringify(d.getText().slice(0, 200))); }, 50000);
     await sleep(2500); s.text = "ZOOM-BACK"; await sleep(6000); log("CHECK fling"); await sleep(4000); s.dispose(); }
   // معاينة: الورشة لا تحجب اللمس داخلها، فالتكبير لا يحسب مرتين
   if (stage === "zoomview") { const f = vscode.Uri.joinPath(storage, "معاينة.md"); await vscode.workspace.fs.createDirectory(storage); await vscode.workspace.fs.writeFile(f, bytes("# مرحبا بك في محراب\n\nهذه معاينة عربية."));

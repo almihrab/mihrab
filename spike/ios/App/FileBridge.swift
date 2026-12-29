@@ -211,7 +211,7 @@ final class FileBridge: NSObject, WKScriptMessageHandlerWithReply, UIDocumentPic
             guard let u = (a["url"] as? String).flatMap({ URL(string: $0) }), let s = u.scheme?.lowercased(), ["https", "http", "mihrab"].contains(s) else { Log.line("external refused"); reply(false, nil); return }
             // الجواب «نعم» في كل حال: التطبيق يخبر المستخدم بنفسه، وإلا قالت الورشة إن المتصفح منع النافذة، أو إن محراب فُتح على الحاسوب.
             // وحد ذلك: إضافة تسأل هل فُتح الرابط يصلها «نعم» وإن لم يُفتح
-            if s == "mihrab" { reply(true, nil); askAboutLink("رابط لمحراب على الحاسوب", "لا يفتح محراب على آيفون الروابط التي تبدأ بكلمة mihrab. افتح هذا الرابط على حاسوبك.", nil) {}; return }
+            if s == "mihrab" { reply(true, nil); askAboutLink("رابط لمحراب على الحاسوب", "لا يفتح محراب على آيفون الروابط التي تبدأ بكلمة mihrab. افتح هذا الرابط على حاسوبك.", nil, question: true) {}; return }
             let answer = { [weak self] (ok: Bool) in
                 Log.line("external opened=\(ok) \(s) \(u.host() ?? "")"); reply(true, nil)
                 if !ok { self?.askAboutLink("تعذّر فتح الرابط", "لم يفتح النظام رابطًا إلى \(u.host() ?? ""). يمكنك نسخه وفتحه في المتصفّح.", "نسخ الرابط") { UIPasteboard.general.url = u; Log.line("link copied") } }
@@ -304,11 +304,11 @@ final class FileBridge: NSObject, WKScriptMessageHandlerWithReply, UIDocumentPic
         ask("لم يُنزَّل «\(name)»", why, nil) {}
     }
     /// رسالة من التطبيق نفسه. واحدة في كل مرة: ما يأتي وهي ظاهرة يُترك، فلا تغرق إضافة المستخدم بالأسئلة.
-    @discardableResult func ask(_ title: String, _ text: String, _ yes: String?, _ then: @escaping () -> Void, no: @escaping () -> Void = {}) -> UIAlertController? {
+    @discardableResult func ask(_ title: String, _ text: String, _ yes: String?, closing cancel: String = "إلغاء", _ then: @escaping () -> Void, no: @escaping () -> Void = {}) -> UIAlertController? {
         guard let top, !(top is UIAlertController) else { Log.line("question dropped: \(title)"); no(); return nil }
         let a = UIAlertController(title: title, message: text, preferredStyle: .alert)
         if let yes { a.addAction(UIAlertAction(title: yes, style: .default) { _ in then() }) }
-        a.addAction(UIAlertAction(title: yes == nil ? "حسنًا" : "إلغاء", style: .cancel) { _ in no() })
+        a.addAction(UIAlertAction(title: yes == nil ? "حسنًا" : cancel, style: .cancel) { _ in no() })
         top.present(a, animated: true) { Log.line("question shown: \(a.title ?? title)") }; return a
     }
 
@@ -320,11 +320,11 @@ final class FileBridge: NSObject, WKScriptMessageHandlerWithReply, UIDocumentPic
     func askAboutLink(_ title: String, _ text: String, _ yes: String?, question: Bool = false, _ then: @escaping () -> Void) {
         linkAsked.removeAll { $0.timeIntervalSinceNow < -60 }
         if linkWaits.contains(title) || (linkAlert?.title == title && linkAlert?.presentingViewController != nil) || question && linkAsked.count >= 3 { Log.line("question dropped: \(title)"); return }
-        if question { linkAsked.append(Date()) }; linkWaits.insert(title); showLink(title, text, yes, then)
+        if question { linkAsked.append(Date()) }; linkWaits.insert(title); showLink(title, text, yes, question ? "إلغاء" : "إغلاق", then)
     }
-    private func showLink(_ title: String, _ text: String, _ yes: String?, _ then: @escaping () -> Void) {
-        guard let presenter, presenter.presentedViewController == nil else { DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in self?.showLink(title, text, yes, then) }; return }
-        linkWaits.remove(title); linkAlert = ask(title, text, yes, then)
+    private func showLink(_ title: String, _ text: String, _ yes: String?, _ no: String, _ then: @escaping () -> Void) {
+        guard let presenter, presenter.presentedViewController == nil else { DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in self?.showLink(title, text, yes, no, then) }; return }
+        linkWaits.remove(title); linkAlert = ask(title, text, yes, closing: no, then)
     }
 
     private var top: UIViewController? { var t = presenter; while let next = t?.presentedViewController, !next.isBeingDismissed { t = next }; return t }

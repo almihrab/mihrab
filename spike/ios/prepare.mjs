@@ -100,9 +100,11 @@ setTimeout(async () => { try { say('workbench databases ' + (await indexedDB.dat
     if (two) { e.stopImmediatePropagation(); if (e.cancelable) e.preventDefault(); } if (two || k === 'touchcancel') { drop(); return; }
     for (const t of e.changedTouches) k === 'touchstart' ? seen.set(t.identifier, t.target) : k === 'touchend' && seen.delete(t.identifier);
   }, { capture: true, passive: false }); }
-// موضع الكتابة: سطر المؤشر في المحرر، أو الحقل أو الزر الذي عليه التركيز. والتطبيق يبقيه ظاهرًا والصفحة مكبرة
-globalThis.__mihrabCaret = () => { const a = document.activeElement; if (!a || a === document.body) return []; const c = a.closest('.monaco-editor')?.querySelector('.cursors-layer .cursor') ?? a, r = c.getBoundingClientRect(); return r.height ? [r.x, r.y, r.width, r.height, getComputedStyle(a).direction === 'rtl' ? 1 : 0] : []; };
-{ let t, u; const moved = () => { if (document.documentElement.clientWidth / innerWidth < 1.02) return; clearTimeout(t); t = setTimeout(() => native({ op: 'caret' }), 60); if (info.stage) { clearTimeout(u); u = setTimeout(() => native({ op: 'caret', check: true }), 1200); } };
+// وحد معروف: نقرة خلال 400 مللي ثانية بعد لمسة ألغاها النظام تعدها الورشة نقرتين.
+// ونقيسه من أول الصفحة: إطار القياس ينزاح داخل الصفحة المكبرة.
+// موضع الكتابة: سطر المؤشر في المحرر، أو الحقل أو الزر الذي عليه التركيز. لا المعاينة: هي أكبر من الشاشة المكبرة. والتطبيق يبقيه ظاهرًا والصفحة مكبرة
+globalThis.__mihrabCaret = () => { const a = document.activeElement; if (!a || a === document.body || a.tagName === 'IFRAME') return []; const c = a.closest('.monaco-editor')?.querySelector('.cursors-layer .cursor') ?? a, r = c.getBoundingClientRect(), p = document.documentElement.getBoundingClientRect(); return r.height ? [r.x - p.x, r.y - p.y, r.width, r.height, getComputedStyle(a).direction === 'rtl' ? 1 : 0] : []; };
+{ let t, u; const moved = () => { if (document.documentElement.clientWidth / innerWidth < 1.02) return; t ??= setTimeout(() => { t = undefined; native({ op: 'caret' }); }, 60); if (info.stage) { clearTimeout(u); u = setTimeout(() => native({ op: 'caret', check: true }), 1200); } };
   for (const k of ['focusin', 'input', 'keyup']) addEventListener(k, moved, { capture: true, passive: true }); }
 // الورشة على iOS تأخذ حجمها من الجزء الظاهر، فتنكمش كلما كبر المستخدم الصفحة. نعطيها حجم النافذة كله، ولا نخبرها بتغير لم يغيره
 { const v = visualViewport, root = document.documentElement, size = () => root.clientWidth + 'x' + root.clientHeight;
@@ -110,13 +112,15 @@ globalThis.__mihrabCaret = () => { const a = document.activeElement; if (!a || a
   let last = size(); v.addEventListener('resize', e => { const now = size(); if (now === last) e.stopImmediatePropagation(); last = now; });
   // وإن تغير الحجم ولم يصل الحدث، أو وصل قبل أن يتغير، أرسلناه
   new ResizeObserver(() => { if (size() !== last) v.dispatchEvent(new Event('resize')); }).observe(root); }
+// بلا إنهاء اللمسة القديمة لا يزيد ما بعد التكبير على 20 (ست مرات من ست)، ومعه بين 56 و116.
 // هل يستمر التمرير بعد رفع الإصبع، قبل تكبير وبعده؟ بلمسات مصنوعة، لأن أداة الاختبار تنزل الإصبعين معًا. للفحص وحده
-async function fling() { let on; const aim = () => { on = [...document.querySelectorAll('.monaco-editor .view-line')].find(l => { const y = l.getBoundingClientRect().top; return y > 200 && y < 600; }); }, top = () => document.querySelector('.monaco-editor .lines-content').getBoundingClientRect().top, wait = ms => new Promise(r => setTimeout(r, ms)); let id = 5e6;
+// واللمسات تنزل على أدنى سطر ظاهر: يبقى في الصفحة إلى آخر الحركة.
+async function fling() { let on; const aim = () => { on = [...document.querySelectorAll('.monaco-editor .view-line')].map(l => [l.getBoundingClientRect().bottom, l]).filter(([y]) => y < document.querySelector('.monaco-editor').getBoundingClientRect().bottom).sort((a, b) => b[0] - a[0])[0][1]; }, top = () => document.querySelector('.monaco-editor .lines-content').getBoundingClientRect().top, wait = ms => new Promise(r => setTimeout(r, ms)); let id = 5e6;
   const send = (k, all, changed) => { const e = new Event(k, { bubbles: true, cancelable: true }), list = a => Object.assign([...a], { item: i => a[i] }); for (const [p, v] of [['touches', all], ['targetTouches', all], ['changedTouches', changed]]) Object.defineProperty(e, p, { value: list(v) }); on.dispatchEvent(e); };
   const at = (identifier, y) => ({ identifier, target: on, pageX: 200, pageY: y, clientX: 200, clientY: y });
-  const swipe = async () => { const n = id++; aim(); send('touchstart', [at(n, 500)], [at(n, 500)]); for (let y = 480; y >= 300; y -= 20) { await wait(16); send('touchmove', [at(n, y)], [at(n, y)]); } send('touchend', [], [at(n, 300)]); const was = top(); await wait(700); return Math.round(was - top()); };
+  const swipe = async () => { const n = id++; aim(); send('touchstart', [at(n, 500)], [at(n, 500)]); for (let y = 480; y >= 300; y -= 20) { await wait(16); send('touchmove', [at(n, y)], [at(n, y)]); } send('touchend', [], [at(n, 300)]); if (!on.isConnected) say('FAIL the touched line was removed during the swipe'); const was = top(); await wait(700); return Math.round(was - top()); };
   aim(); on.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch', bubbles: true })); const before = await swipe(), a = id++, b = id++; aim(); send('touchstart', [at(a, 300)], [at(a, 300)]); await wait(80); send('touchstart', [at(a, 300), at(b, 400)], [at(b, 400)]); send('touchmove', [at(a, 250), at(b, 450)], [at(a, 250), at(b, 450)]); send('touchend', [at(b, 450)], [at(a, 250)]); send('touchend', [], [at(b, 450)]);
-  const after = await swipe(); say((before > 20 && after > 20 ? 'PASS' : 'FAIL') + ' scrolling keeps going after a pinch | before ' + before + ' after ' + after); }
+  const after = await swipe(); say((before > 35 && after > 35 ? 'PASS' : 'FAIL') + ' scrolling keeps going after a pinch | before ' + before + ' after ' + after); }
 globalThis.__mihrabSave = () => { const t = Date.now(); say('saving state, focus=' + document.hasFocus()); Promise.resolve(globalThis.__mihrabCommands?.executeCommand('_workbench.flushStorage')).then(() => say('state saved in ' + (Date.now() - t) + ' ms'), e => say('FAIL state save ' + e?.message)); };
 if (info.stage === 'store') { const t = setInterval(() => { const b = document.querySelector('.monaco-dialog-box .monaco-button'); if (b && /الوثوق/.test(b.textContent)) { clearInterval(t); say('trust dialog: ' + b.textContent); b.click(); } }, 500); }
 const filesPort = new MessageChannel(), testPort = new MessageChannel();

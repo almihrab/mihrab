@@ -197,9 +197,10 @@ final class EditorController: UIViewController, WKNavigationDelegate, WKScriptMe
             let c = WKSnapshotConfiguration(); c.rect = CGRect(x: q[0] + 12, y: q[1] + 8, width: q[2] - 24, height: q[3] - 24)
             web.takeSnapshot(with: c) { image, error in
                 guard let g = image?.cgImage else { Log.line("PREVIEW drawn=0 \(String(describing: error))"); return }
-                let w = g.width, h = g.height; var px = [UInt8](repeating: 0, count: w * h)
+                // خارج الخيط الرئيسي: العد طويل، ولو وافق حركة إصبعين لوصلت لمساتها مضغوطة وضاع التكبير
+                DispatchQueue.global().async { let w = g.width, h = g.height; var px = [UInt8](repeating: 0, count: w * h)
                 px.withUnsafeMutableBytes { CGContext(data: $0.baseAddress, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue)?.draw(g, in: CGRect(x: 0, y: 0, width: w, height: h)) }
-                Log.line("PREVIEW drawn=\(px.filter { abs(Int($0) - Int(px[0])) > 60 }.count) of \(px.count)")
+                Log.line("PREVIEW drawn=\(px.filter { abs(Int($0) - Int(px[0])) > 60 }.count) of \(px.count)") }
             }
         }
     }
@@ -219,7 +220,7 @@ final class EditorController: UIViewController, WKNavigationDelegate, WKScriptMe
         if ["mailto", "tel"].contains(s), a.sourceFrame.isMainFrame {
             let to = String((u.absoluteString.dropFirst(s.count + 1).split(separator: "?").first.map(String.init) ?? "").removingPercentEncoding?.prefix(100) ?? "")
             files.askAboutLink(s == "tel" ? "الاتصال بهذا الرقم؟" : "كتابة رسالة إلى هذا العنوان؟", to, s == "tel" ? "اتصال" : "فتح البريد", question: true) { [files] in
-                UIApplication.shared.open(u) { ok in Log.line("\(s) opened=\(ok)"); if !ok { files.askAboutLink(s == "tel" ? "تعذّر الاتصال" : "تعذّر فتح البريد", s == "tel" ? "لا يستطيع هذا الجهاز الاتصال بهذا الرقم." : "لم يجد النظام تطبيق بريد.", nil) {} } }
+                UIApplication.shared.open(u) { ok in Log.line("\(s) opened=\(ok)"); if !ok { files.askAboutLink(s == "tel" ? "تعذّر الاتصال" : "تعذّر فتح البريد", s == "tel" ? "لا يستطيع هذا الجهاز الاتصال بهذا الرقم." : "لم يجد النظام تطبيق بريد.", s == "tel" ? "نسخ الرقم" : "نسخ العنوان") { UIPasteboard.general.string = to } } }
             }
         }
         Log.line("navigation refused \(s) \(u.host() ?? "")"); return .cancel
@@ -236,7 +237,7 @@ final class PinchZoom: NSObject, UIGestureRecognizerDelegate {
     private let scroll: UIScrollView
     private weak var web: WKWebView?
     /// ما اختاره المستخدم: التكبير والموضع. WebKit يعيد الصفحة إلى حجمها كلما تغير حجم النافذة، كظهور لوحة المفاتيح، فنعيد اختياره.
-    private var wanted = 1.0, spot = CGPoint.zero, mine = false, pinching = false, tries = 0, settling = 0, watch: NSKeyValueObservation?
+    private var wanted = 1.0, spot = CGPoint.zero, middle: CGPoint?, mine = false, pinching = false, tries = 0, settling = 0, watch: NSKeyValueObservation?
     init(_ w: WKWebView, on v: UIView) {
         web = w; scroll = w.scrollView; super.init()
         watch = scroll.observe(\.zoomScale) { [weak self] s, _ in
@@ -244,18 +245,23 @@ final class PinchZoom: NSObject, UIGestureRecognizerDelegate {
             DispatchQueue.main.async { self.restore() }
         }
         let pan = UIPanGestureRecognizer(target: self, action: #selector(move)); pan.minimumNumberOfTouches = 2; pan.maximumNumberOfTouches = 2
+        scroll.panGestureRecognizer.addTarget(self, action: #selector(scrolled))
         for g in [UIPinchGestureRecognizer(target: self, action: #selector(pinch)), pan] { g.delegate = self; g.cancelsTouchesInView = false; v.addGestureRecognizer(g) }
     }
     /// صفحة جديدة تبدأ بحجمها.
     func reset() { wanted = 1; spot = .zero; pinching = false; tries = 0; settling += 1 }
     func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith o: UIGestureRecognizer) -> Bool { true }
+    /// داخل المعاينات يحرك WebKit الصفحة المكبرة بنفسه: موضعها الجديد هو ما يعود إليه المستخدم.
+    @objc private func scrolled() { if wanted > 1, !pinching, abs(scroll.zoomScale - wanted) < 0.01 { spot = scroll.contentOffset } }
     @objc private func pinch(_ g: UIPinchGestureRecognizer) {
         // داخل المعاينات لا تحجب الورشة اللمس، فمكبر WebKit يعمل مع مكبرنا. نوقفه في كل مرة لأن WebKit قد يعيده
-        if g.state == .began { pinching = true; tries = 0; scroll.pinchGestureRecognizer?.isEnabled = false; hint() }
+        if g.state == .began { pinching = true; middle = nil; tries = 0; scroll.pinchGestureRecognizer?.isEnabled = false }
         // رفع إصبع قبل الآخر ينقل الوسط فجأة، فلا نتبعه
-        if g.state == .began || g.state == .changed, g.numberOfTouches == 2 { set(scroll.zoomScale * g.scale, around: g.location(in: scroll.superview)); g.scale = 1 }
+        if g.state == .began || g.state == .changed, g.numberOfTouches == 2 { let p = g.location(in: scroll.superview); middle = p; set(scroll.zoomScale * g.scale, around: p); g.scale = 1 }
+        // إن انشغل الهاتف وصل آخر الحركة مع رفع الإصبعين
+        if g.state == .ended, let p = middle, g.scale.isFinite, abs(g.scale - 1) > 0.01 { set(scroll.zoomScale * g.scale, around: p) }
         if [.ended, .cancelled, .failed].contains(g.state) {
-            pinching = false; if scroll.zoomScale < 1.08 { set(1, around: .zero) }; settle()
+            pinching = false; if scroll.zoomScale < 1.08 { set(1, around: .zero) } else { hint() }; settle()
             Log.line("pinch ended zoom=\(String(format: "%.2f", scroll.zoomScale)) at=\(Int(scroll.contentOffset.x)),\(Int(scroll.contentOffset.y))")
         }
     }
