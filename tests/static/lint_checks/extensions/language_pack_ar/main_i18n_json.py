@@ -226,13 +226,18 @@ _AGENT_OLD = re.compile("(?<![" + _L + "])[وفبكل]*(?:ال|لل)?مساعد(
 _SIDE_BAR = re.compile("(?:ال|لل)شريط المساعد(?![" + _L + "])|شريط مساعد(?![" + _L + "])")
 _PROXY_OLD = re.compile("(?<![" + _L + "])[وفبكل]*(?:ال|لل)?(?:وكيل|وكلاء)(?![" + _L + "])")
 _MARKET_OLD = re.compile("(?<![" + _L + "])[وفبكل]*(?:ال|لل)?(?:متجر|متاجر|معرض(?! لل(?:خطر|تلف|حذف))|معارض)(?![" + _L + "])")
+# picker «المنتقي» لا «المحدّد» (وهذه تعني selected وspecified)، ومحرّرُ التخصيصات باسمٍ واحد [T906]. ولفظُ chat يوحّده البناء (CHAT_FORMS) [T52].
+_PICKER_OLD = re.compile("(?<![" + _L + "])[وفبكل]*محدد (?:نموذج|نماذج|وضع|الأذونات|البيئة|الإفلات|اللصق|النموذج|الوكيل|الوكلاء|عنصر)(?![" + _L + "])")
+_PICKER_ANY = re.compile("(?<![" + _L + "])[وفبكل]*(?:ال|لل)?محدد(?:ات)?(?![" + _L + "])")
+_CUSTOM_OLD = re.compile("تخصيصات (?:المحادثة|الدردشة)")
 # معناها proxy ومفتاحُها لا يذكره؛ ووحدةُ request كلُّها إعداداتُ الشبكة.
 _PROXY_MODULE = "vs/platform/request/common/request"
 
 
-def _word_problems(ar, agent=True, proxy=False, store=False):
+def _word_problems(ar, agent=True, proxy=False, store=False, picker=False):
     """ما يخالف القاعدةَ في نصٍّ واحد. `agent`: «المساعد» فيه تعني agent (لا assistant ولا helper)، و`proxy`: يتكلّم عن proxy
-    وحدَه، و`store`: يسمّي متجرَ تطبيقات (Microsoft Store)."""
+    وحدَه، و`store`: يسمّي متجرَ تطبيقات (Microsoft Store)،
+    و`picker`: نصُّه الإنجليزيّ فيه picker، فلا «محدد» فيه أصلًا."""
     bare, bad = _MARKS.sub("", ar), []
     if agent and _AGENT_OLD.search(_SIDE_BAR.sub("", bare)):
         bad.append("agent «الوكيل» لا «المساعد»")
@@ -240,6 +245,10 @@ def _word_problems(ar, agent=True, proxy=False, store=False):
         bad.append("proxy «الوسيط» لا «الوكيل»")
     if not store and _MARKET_OLD.search(bare):
         bad.append("marketplace وgallery «السوق» لا «المتجر» ولا «المعرض»")
+    if (_PICKER_ANY if picker else _PICKER_OLD).search(bare):
+        bad.append("picker «المنتقي» لا «المحدّد»")
+    if _CUSTOM_OLD.search(bare):
+        bad.append("«تخصيصات الوكيل» لا «تخصيصات المحادثة»")
     return bad
 
 
@@ -251,7 +260,9 @@ def _one_word_terms():
                       ("مساعد لميزة الإرفاق", {"agent": False}, 0), ("إعداد الوكيل", {"proxy": True}, 1),
                       ("إعداد الوسيط", {"proxy": True}, 0), ("جلسات الوكيل", {}, 0), ("البحث في المتجر", {}, 1),
                       ("معرض MCP", {}, 1), ("النماذج المعرضة", {}, 0), ("معرَّضٌ للخطر", {}, 0), ("معرض للإضافات", {}, 1), ("سوق الإضافات", {}, 0),
-                      ("من متجر Microsoft", {"store": True}, 0)):
+                      ("من متجر Microsoft", {"store": True}, 0), ("في محدِّد نموذج المحادثة", {}, 1),
+                      ("النموذج المحدّد", {}, 0), ("محدد المستودع", {"picker": True}, 1), ("محدد الوكيل", {}, 1),
+                      ("فتح محرّر تخصيصات المحادثة", {}, 1), ("تخصيص المحادثة", {}, 0)):
         got = _word_problems(ar, **kw)
         assert len(got) == n, f"الحكمُ على «{ar}» ({kw}): {got}"
 
@@ -273,7 +284,8 @@ def _one_word_terms():
             if isinstance(ar, str) and not en.startswith("//"):
                 judge(rel, ar, agent=bool(re.search("agent", en, re.I)) and not re.search("assistant|helper", en, re.I),
                       proxy=bool(re.search("proxy|proxies", en, re.I)) and not re.search("agent", en, re.I),
-                      store=bool(re.search(r"\b(?:Microsoft|App|Play) Store\b", en)))
+                      store=bool(re.search(r"\b(?:Microsoft|App|Play) Store\b", en)),
+                      picker=bool(re.search(r"\bpickers?\b", en, re.I)))
     root = os.path.join(ROOT, _SCANNED[0], "extensions")
     for name in sorted(os.listdir(root)):
         for keys in _json(f"{_SCANNED[0]}/extensions/{name}")["contents"].values():

@@ -41,6 +41,26 @@
     "why": "[BR-15 · T583] الملحقُ يخالف الحزمة."
   },
   {
+    "id": "t906-customizations-back",
+    "guardFile": "tests/static/lint_checks/extensions/language_pack_ar/main_i18n_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.language_pack_ar.main_i18n_json",
+    "file": "build/mihrab_ar_supplement.json",
+    "old": "\"فتح محرّر تخصيصات الوكيل\"",
+    "new": "\"فتح محرّر تخصيصات المحادثة\"",
+    "expect": "«تخصيصات الوكيل» لا «تخصيصات المحادثة»",
+    "why": "[BR-15 · T906] الأمرُ يسمّي المحرّرَ بغير عنوانه."
+  },
+  {
+    "id": "t906-sup-picker-back",
+    "guardFile": "tests/static/lint_checks/extensions/language_pack_ar/main_i18n_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.language_pack_ar.main_i18n_json",
+    "file": "build/mihrab_ar_supplement.json",
+    "old": "\"منتقي المستودع\"",
+    "new": "\"محدد المستودع\"",
+    "expect": "picker «المنتقي» لا «المحدّد»",
+    "why": "[BR-15 · T906] picker في الملحق بلفظٍ ليس في قائمة الحزمة: نصُّه الإنجليزيّ هو الحَكَم."
+  },
+  {
     "id": "br12-ms-ext-translation",
     "guardFile": "tests/static/lint_checks/extensions/language_pack_ar/main_i18n_json.py",
     "guard": "python tests/static/lint_patchers.py --module extensions.language_pack_ar.main_i18n_json",
@@ -199,6 +219,16 @@
     "new": "\"proxyAuthRequired\": \"مصادقة الوكيل مطلوبة\"",
     "expect": "proxy «الوسيط» لا «الوكيل»: «مصادقة",
     "why": "[BR-15 · T583] «الوكيل» لـproxy تلتبس بوكيل المحادثة."
+  },
+  {
+    "id": "t906-picker-back",
+    "guardFile": "tests/static/lint_checks/extensions/language_pack_ar/main_i18n_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.language_pack_ar.main_i18n_json",
+    "file": "extensions/language-pack-ar/translations/main.i18n.json",
+    "old": "يتحكم في توفر وضع الطيار الآلي في منتقي الأذونات",
+    "new": "يتحكم في توفر وضع الطيار الآلي في محدد الأذونات",
+    "expect": "picker «المنتقي» لا «المحدّد»",
+    "why": "[BR-15 · T906] picker يعود «المحدّد»، وهي في الحزمة نفسها selected."
   },
   {
     "id": "br12-gallery-changed",
