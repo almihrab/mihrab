@@ -132,3 +132,13 @@ export function planChanged({ mutants, guard, base, changed, depsFor, allowFull 
   const { picked, wholesale } = selectChanged({ mutants: scoped, base, changed, depsOf: depsFor(scoped.map(m => m.guardFile)) });
   return { scoped, picked, wholesale, stop: mustStop(wholesale, allowFull) };
 }
+
+// ── الحصص [T901] ──
+// ‏`i/n` بعددين صحيحين، و1 ≤ i ≤ n: ما سواه خطأُ استعمالٍ لا «الكلّ» — حصّةٌ مكتوبةٌ خطأً تُنقص ما يُقاس بصمت.
+export function parseShard(text) {
+  const m = /^([1-9]\d*)\/([1-9]\d*)$/.exec(text);
+  if (!m || +m[1] > +m[2]) return { error: `--shard ${text}: المطلوب i/n وفيه ‎1 ≤ i ≤ n‎ (مثل 2/3)` };
+  return { i: +m[1], n: +m[2] };
+}
+// بالتناوب لا بالكتل: مُصاباتُ الحارس متجاورةٌ وزمنُها متقارب، فالكتلُ تعطي حصّةً أبطأَ الحرّاس كلَّها.
+export const shardOf = (list, { i, n }) => list.filter((_, k) => k % n === i - 1);

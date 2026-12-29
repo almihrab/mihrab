@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { coveredGuards, elsewhere, onlyHere } from "./mutants_spec.mjs";
-import { FIELDS, byGuardFilter, changedPaths, guardScript, jsImports, mustStop, parseNameStatusZ, planChanged, selectChanged, specAt } from "./changed.mjs";
+import { FIELDS, byGuardFilter, changedPaths, guardScript, jsImports, mustStop, parseNameStatusZ, planChanged, selectChanged, specAt, parseShard, shardOf } from "./changed.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PY = process.platform === "win32" ? "python" : "python3";
@@ -288,6 +288,8 @@ test("الأعلام: ‏--allow-full-guard بلا --changed، و--changed مع 
     [["--changed", "a", "--allow-full-guard", "--allow-full-guard"], "--allow-full-guard مكرَّر"],
     [["--platform-only", "--only", "x"], "--platform-only مع --only"],
     [["--platform-only", "--platform-only"], "--platform-only مكرَّر"],
+    [["--shard", "1/2", "--only", "__none__"], "--shard مع --only"],
+    [["--shard", "3/2", "--guard", "__none__"], "--shard 3/2"],
   ]) {
     const r = run(...args);
     assert.equal(r.status, 2, `${args.join(" ")}: خرج ${r.status}`);
@@ -323,4 +325,34 @@ test("‏--platform-only لا يطابق شيئًا ⇒ خرج 2 يسمّي ال
     { encoding: "utf8", timeout: 120_000 });
   assert.equal(r.status, 2, `خرج ${r.status}: ${r.stdout.slice(-300)}`);
   assert.ok(r.stdout.includes(`--platform-only على ${process.platform}`), r.stdout.slice(-300));
+});
+
+test("‏--shard: الحصصُ معًا هي المختارُ كلُّه بلا تكرار، والصيغةُ الخاطئةُ تُرفَض [T901]", () => {
+  const list = Array.from({ length: 11 }, (_, k) => `m${k}`);
+  for (const n of [1, 2, 3, 8]) {
+    const parts = Array.from({ length: n }, (_, k) => shardOf(list, parseShard(`${k + 1}/${n}`)));
+    assert.deepEqual(parts.flat().sort(), [...list].sort(), `n=${n}`);
+    assert.ok(Math.max(...parts.map(x => x.length)) - Math.min(...parts.map(x => x.length)) <= 1, `n=${n}: متقاربة`);
+  }
+  // بالتناوب: المتجاوران (حارسٌ واحدٌ وزمنٌ متقارب) في حصّتين.
+  assert.deepEqual(shardOf(list, { i: 2, n: 3 }), ["m1", "m4", "m7", "m10"]);
+  for (const bad of ["0/2", "3/2", "1", "1/0", "a/2", "1/2/3", " 1/2", "-1/2"]) assert.ok(parseShard(bad).error, bad);
+});
+
+test("‏mutation_shards.mjs: كلُّ حصّةٍ في نسختها، والمختارُ كلُّه مرّةً واحدة، وفشلُ حصّةٍ فشلُه [T901]", () => {
+  // ‏--dry-run: لا زرعَ ولا قفل، فهو آمنٌ تحت المشغِّل. والحارسُ صغير، فتُملأ الحصّتان.
+  const run = (...a) => spawnSync(process.execPath, [join(HERE, "mutation_shards.mjs"), ...a], { encoding: "utf8", timeout: 120_000 });
+  const all = JSON.parse(readFileSync(join(HERE, "mutants", "tests", "static", "test_linux_tar.py.json"), "utf8")).map(m => m.id);
+  const r = run("2", "--guard", "test_linux_tar", "--dry-run");
+  assert.equal(r.status, 0, r.stdout.slice(-300) + r.stderr.slice(-300));
+  const got = [...r.stdout.matchAll(/^\[([12])\/2\]   · (\S+)$/gm)];
+  assert.deepEqual(got.map(x => x[2]).sort(), [...all].sort());
+  assert.deepEqual([...new Set(got.map(x => x[1]))].sort(), ["1", "2"]);
+  assert.match(r.stdout, /✅ الحصصُ الـ2 كلُّها خضراء/);
+  // مرشِّحٌ لا يطابق شيئًا يخرج بـ2 في كلّ حصّة، فلا يُقرأ المجموعُ أخضر.
+  const one = run("2", "--guard", "__none__", "--dry-run");
+  assert.equal(one.status, 2, one.stdout.slice(-300));
+  assert.match(one.stdout, /❌ حصصٌ لم تنجح: 1\/2 \(خرج 2\)، 2\/2 \(خرج 2\)/);
+  for (const a of [[], ["1", "--platform-only"], ["9"], ["2", "--shard", "1/2"], ["2", "--dump-failures", "x"]])
+    assert.equal(run(...a).status, 2, a.join(" "));
 });

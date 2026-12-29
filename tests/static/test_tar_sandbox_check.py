@@ -24,6 +24,7 @@ import json
 import os
 import pathlib
 import re
+import select
 import shutil
 import subprocess
 import sys
@@ -95,14 +96,16 @@ STAT = ('#!/bin/sh\necho "stat $*" >> "%s"\n'
 MNT = '#!/bin/sh\necho "findmnt $*" >> "%s"\nprintf \'%%s\\n\' "$FAKE_MNT"\n' % LOG
 ELECTRON = ('#!/bin/sh\necho "electron ELECTRON_RUN_AS_NODE=$ELECTRON_RUN_AS_NODE $1" >> "%s"\n'
             '[ -z "$FAKE_AA_ERR" ] || echo "$FAKE_AA_ERR" >&2\nprintf \'%%s\' "$FAKE_AA"\n' % LOG)
-# ‏يسجّل وسائطَه سطرًا لكلّ وسيط ثمّ ينام: الفحصُ يرسله إلى الخلفيّة، فخروجُه لا ينتظر النوم. و`sleep` بمساره المطلق:
+# ‏يسجّل وسائطَه سطرًا لكلّ وسيط ثمّ ينتظر: الفحصُ يرسله إلى الخلفيّة، فخروجُه لا ينتظره. و`sleep` بمساره المطلق:
 # ‏PATH لا يحمل غيرَ المزيَّف.
 SLEEP = (shutil.which("sleep") or "sleep").replace("\\", "/")
-# ينام 8 ثوانٍ ثمّ يكتب ملفَّ ‎$FAKE_DONE‎: إن وُجد حين يعود الفحصُ فقد انتظره. وملفٌّ لكلّ تشغيل: ما يكتبه
-# مزيَّفُ تشغيلٍ سابقٍ متأخّرًا لا يقع في سجلّ التالي.
-NOTIFY = ('#!/bin/sh\n{ echo "notify-send"; for a in "$@"; do echo "  $a"; done; } >> "%s"\n"%s" 8\n: > "$FAKE_DONE"\n'
+# ينتظر ملفَّ ‎$FAKE_GO‎ (ويضعه الاختبارُ بعد أن يعود الفحص، وإلّا فثماني ثوانٍ) ثمّ يكتب ‎$FAKE_DONE‎: إن وُجد هذا حين
+# يعود الفحصُ فقد انتظره. وملفّان لكلّ تشغيل: ما يكتبه مزيَّفُ تشغيلٍ سابقٍ متأخّرًا لا يقع في سجلّ التالي.
+NOTIFY = ('#!/bin/sh\n{ echo "notify-send"; for a in "$@"; do echo "  $a"; done; } >> "%s"\n'
+          'i=0; while [ ! -e "$FAKE_GO" ] && [ $i -lt 80 ]; do i=$((i+1)); "%s" 0.1; done\n: > "$FAKE_DONE"\n'
           % (LOG, SLEEP))
 _runs = [0]
+LIMIT = 20  # ثانيةً لتشغيلٍ واحدٍ للفحص: السليمُ دون الثانية
 HOME = os.path.join(tmp, "home")
 for d in (FAKE, FAKE_NO_MNT, FAKE_NOTIFY):
     put(os.path.join(d, "stat"), STAT)
@@ -165,13 +168,21 @@ def run(sysvals=None, stat_out="", mnt="rw,relatime", aa="unconfined", args=(), 
     _runs[0] += 1
     done = os.path.join(tmp, "notify-done-%d" % _runs[0])
     env["FAKE_DONE"] = pathlib.Path(done).as_posix() if os.name != "nt" else done
+    env["FAKE_GO"] = env["FAKE_DONE"] + "-go"
+    # ‏[T901] أنبوبٌ يرثه كلُّ ما يشغّله الفحصُ ولو في الخلفيّة: نهايتُه تقول إنّ لا أحدَ بقي، فلا يُنتظر إشعارٌ لم يُستدعَ.
+    # ‏(لينكس وحدَه: ويندوز لا يورّثه.)
+    alive_r, alive_w = os.pipe() if notify and os.name != "nt" else (None, None)
+    held = {} if alive_w is None else {"pass_fds": (alive_w,)}
     t0 = time.monotonic()
     if stderr_tty:  # ‏stderr طرفيّةٌ حقيقيّة (‏pty، لينكس وحده): من شغّله من الطرفيّة
         import pty
-        import select
         mfd, sfd = pty.openpty()
         os.write(mfd, b"\n")  # ‏Enter في مدخلها: من ينتظره خطأً يُرى ولا يعلق
-        p = subprocess.run([SH, script or SCRIPT_FILE, *args], env=env, stdin=sfd, stdout=subprocess.PIPE, stderr=sfd, timeout=60)
+        cmd = [SH, script or SCRIPT_FILE, *args]
+        try:
+            p = subprocess.run(cmd, env=env, stdin=sfd, stdout=subprocess.PIPE, stderr=sfd, timeout=LIMIT, **held)
+        except subprocess.TimeoutExpired:
+            p = subprocess.CompletedProcess(cmd, 124, b"")
         os.close(sfd)
         err = b""
         while select.select([mfd], [], [], 0.3)[0]:
@@ -186,18 +197,42 @@ def run(sysvals=None, stat_out="", mnt="rw,relatime", aa="unconfined", args=(), 
         r = subprocess.CompletedProcess(p.args, p.returncode, p.stdout.decode("utf-8", "replace"),
                                         err.decode("utf-8", "replace").replace("\r\n", "\n"))
     else:
-        r = subprocess.run([SH, script or SCRIPT_FILE, *args], env=env, capture_output=True, text=True,
-                           encoding="utf-8", errors="replace", timeout=60)
+        cmd = [SH, script or SCRIPT_FILE, *args]
+        try:
+            r = subprocess.run(cmd, env=env, capture_output=True, text=True,
+                               encoding="utf-8", errors="replace", timeout=LIMIT, **held)
+        except subprocess.TimeoutExpired:  # ‏[T901] حالةٌ علقت تُسمّى وتفشل وحدَها، ولا ينهار الاختبارُ قبل ما بعدها
+            r = subprocess.CompletedProcess(cmd, 124, "", f"لم ينتهِ في {LIMIT} ثانية")
     r.elapsed = time.monotonic() - t0
     r.waited = os.path.exists(done)
     r.done = done
-    # ‏notify-send في الخلفيّة: يُنتظر سطرُ الرابط (آخرُ ما يكتبه) قليلًا، فإن لم يأتِ فلم يُستدعَ.
-    for _ in range(30 if notify else 0):
-        if os.path.exists(LOG) and "  " + LINK in open(LOG, encoding="utf-8").read().splitlines():
+    # ‏notify-send في الخلفيّة: يُنتظر سطرُ الرابط (آخرُ ما يكتبه، بلا إزاحة: هو سطرٌ في نصّ الإشعار)، حتى يأتي أو لا يبقى أحد.
+    if alive_w is not None:
+        os.close(alive_w)
+    end = time.monotonic() + (0 if not notify else 3 if alive_r is None else 20)
+    while time.monotonic() < end:
+        if os.path.exists(LOG) and LINK in open(LOG, encoding="utf-8").read().splitlines():
             break
-        time.sleep(0.1)
+        if alive_r is not None and select.select([alive_r], [], [], 0)[0]:  # نهايةُ الأنبوب: لا أحدَ يكتب فيه
+            break
+        time.sleep(0.02)
+    if alive_r is not None:
+        os.close(alive_r)
+    open(done + "-go", "w").close()
     log = open(LOG, encoding="utf-8").read().splitlines() if os.path.exists(LOG) else []
     return r, log
+
+
+def reap(pid):
+    """حالةُ خروجه، ومن لم يخرج في المهلة يُقتل: يفشل فحصُه ولا يعلق الاختبار."""
+    end = time.monotonic() + LIMIT
+    while time.monotonic() < end:
+        got, st = os.waitpid(pid, os.WNOHANG)
+        if got:
+            return st
+        time.sleep(0.05)
+    os.kill(pid, 9)
+    return os.waitpid(pid, 0)[1]
 
 
 def outcome(r):
@@ -407,13 +442,13 @@ report(outcome(r) == "apparmor", "ومع notify-send الرسالةُ في stder
 report(body.startswith("  -u\n  critical\n  -a\n  محراب\n  لا يُفتح محرابٌ من هذا المجلّد\n  ") and body.endswith("\n" + LINK)
        and "شغّل bin/mihrab في الطرفيّة" in body and "run bin/mihrab in a terminal" in body,
        "‏stderr ليس طرفيّة ⇐ notify-send ‎-u critical‎ باسم محراب، وفيه bin/mihrab بالعربيّة والإنجليزيّة والرابطُ آخرًا", log)
-report(not r.waited and r.elapsed < 6, "والإشعارُ في الخلفيّة: الخروجُ لا ينتظره (‏notify-send المزيَّف ينام 8 ثوانٍ ثمّ يكتب ملفَّه)",
+report(not r.waited and r.elapsed < 6, "والإشعارُ في الخلفيّة: الخروجُ لا ينتظره (‏notify-send المزيَّف ينتظر إذنَ الاختبار أو 8 ثوانٍ، ثمّ يكتب ملفَّه)",
        (r.waited, round(r.elapsed, 2)))
-for _ in range(120):  # ‏ضبطٌ موجب: الملفُّ يظهر بعد نوم المزيَّف، فغيابُه أعلاه ليس لأنّ مسارَه خطأ
+for _ in range(120):  # ‏ضبطٌ موجب: الملفُّ يظهر بعد الإذن للمزيَّف، فغيابُه أعلاه ليس لأنّ مسارَه خطأ
     if os.path.exists(r.done):
         break
     time.sleep(0.1)
-report(os.path.exists(r.done), "وملفُّ الانتهاء يظهر بعد نوم المزيَّف: غيابُه حين عاد الفحصُ يُقاس فعلًا", r.done)
+report(os.path.exists(r.done), "وملفُّ الانتهاء يظهر بعد الإذن للمزيَّف: غيابُه حين عاد الفحصُ يُقاس فعلًا", r.done)
 r, log = run(AA, stat_out="1000 755", notify=True, display="WAYLAND_DISPLAY")
 report("notify-send" in log, "وWayland وحده (‏WAYLAND_DISPLAY بلا DISPLAY) ⇐ إشعار", (outcome(r), log))
 report(not re.search(r"[&<>]", LINK), "والرابطُ بلا ‎& < >‎: ‏GNOME يقرأ نصَّ الإشعار وسومًا", LINK)
@@ -433,7 +468,6 @@ if sys.platform.startswith("linux"):
 
     # ‏[T151] طرفيّةٌ فُتحت له وحدَها («Run as a Program» في أوبنتو 24.04) تُغلق حين يخرج: ينتظر Enter.
     import pty
-    import select
     put(os.path.join(tmp, "proc", "sys", *SYS["restrict"].split("/")), "1\n", 0o644)
     # ومن حوّل الرسالةَ إلى ملفٍّ لا ينتظر: لا يرى ما يُطلب منه.
     errf = os.path.join(tmp, "stderr.txt")
@@ -447,7 +481,7 @@ if sys.platform.startswith("linux"):
         gone = os.waitpid(pid, os.WNOHANG)[0]
     if not gone:
         os.write(fd, b"\n")
-        os.waitpid(pid, 0)
+        reap(pid)
     os.close(fd)
     report(bool(gone) and LINK in open(errf, encoding="utf-8").read(), "ورسالةٌ محوَّلةٌ إلى ملفّ: يخرج ولا ينتظر Enter", gone)
     pid, fd = pty.fork()
@@ -464,7 +498,7 @@ if sys.platform.startswith("linux"):
     code = None
     if waits:
         os.write(fd, b"\n")
-        code = os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1])
+        code = os.waitstatus_to_exitcode(reap(pid))
     os.close(fd)
     said = out.decode("utf-8", "replace")
     report(waits and code == 1 and LINK in said and "اضغط Enter" in said, "وطرفيّةٌ فُتحت له وحدَه: الرسالةُ تبقى حتى Enter، ثمّ 1", (waits, code, said[-300:]))

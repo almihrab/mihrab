@@ -1,5 +1,35 @@
 [
   {
+    "id": "t901-shard-blocks",
+    "guardFile": "tests/meta/changed.test.mjs",
+    "guard": "node --test tests/meta/changed.test.mjs",
+    "file": "tests/meta/changed.mjs",
+    "old": "list.filter((_, k) => k % n === i - 1)",
+    "new": "list.filter((_, k) => Math.floor(k * n / list.length) === i - 1)",
+    "expect": "--shard: الحصصُ معًا",
+    "why": "[T901] حصّةٌ تأخذ أبطأَ الحرّاس كلَّها."
+  },
+  {
+    "id": "t901-shard-drops-first",
+    "guardFile": "tests/meta/changed.test.mjs",
+    "guard": "node --test tests/meta/changed.test.mjs",
+    "file": "tests/meta/changed.mjs",
+    "old": "k % n === i - 1",
+    "new": "k % n === i",
+    "expect": "--shard: الحصصُ معًا",
+    "why": "[T901] الحصّةُ الأخيرة فارغة، فما فيها لا يُقاس."
+  },
+  {
+    "id": "t901-shard-over",
+    "guardFile": "tests/meta/changed.test.mjs",
+    "guard": "node --test tests/meta/changed.test.mjs",
+    "file": "tests/meta/changed.mjs",
+    "old": "if (!m || +m[1] > +m[2])",
+    "new": "if (!m)",
+    "expect": "--shard: الحصصُ معًا",
+    "why": "[T901] ‏3/2 حصّةٌ لا وجودَ لها، ولا تُرفَض."
+  },
+  {
     "id": "tst04-changed-script-ignored",
     "guardFile": "tests/meta/changed.test.mjs",
     "guard": "node --test tests/meta/changed.test.mjs",
@@ -490,6 +520,16 @@
     "why": "[T196] ‏--platform-only مع --only يُقبل فيُقاس المسمّى أو لا يُقاس بحسب منصّته بصمت."
   },
   {
+    "id": "t901-shard-with-only",
+    "guardFile": "tests/meta/changed.test.mjs",
+    "guard": "node --test tests/meta/changed.test.mjs",
+    "file": "tests/meta/mutation.mjs",
+    "old": "if (SHARD && ONLY) usage(",
+    "new": "if (false && ONLY) usage(",
+    "expect": "الأعلام: ",
+    "why": "[T901] مُصابٌ مسمًّى قد يقع في غير الحصّة فلا يُقاس."
+  },
+  {
     "id": "tst07-allow-full-alone",
     "guardFile": "tests/meta/changed.test.mjs",
     "guard": "node --test tests/meta/changed.test.mjs",
@@ -508,5 +548,35 @@
     "new": "if (false) usage(",
     "expect": "الأعلام",
     "why": "[TST-07] ‏--changed مع --only يُقبل فيُفرَغ الاختيار ويُقرأ «لا مُصابَ يمسّه التغيير»."
+  },
+  {
+    "id": "t901-shards-any-green",
+    "guardFile": "tests/meta/changed.test.mjs",
+    "guard": "node --test tests/meta/changed.test.mjs",
+    "file": "tests/meta/mutation_shards.mjs",
+    "old": "codes.every(c => c === 0)",
+    "new": "codes.length > 0",
+    "expect": "mutation_shards.mjs: كلُّ حصّةٍ",
+    "why": "[T901] فشلُ حصّةٍ لا يُفشِل."
+  },
+  {
+    "id": "t901-shards-same",
+    "guardFile": "tests/meta/changed.test.mjs",
+    "guard": "node --test tests/meta/changed.test.mjs",
+    "file": "tests/meta/mutation_shards.mjs",
+    "old": "`${i}/${n}`],",
+    "new": "`1/${n}`],",
+    "expect": "mutation_shards.mjs: كلُّ حصّةٍ",
+    "why": "[T901] كلُّ النسخ تقيس الحصّةَ الأولى، والبقيّةُ لا تُقاس."
+  },
+  {
+    "id": "t901-shards-swallow",
+    "guardFile": "tests/meta/changed.test.mjs",
+    "guard": "node --test tests/meta/changed.test.mjs",
+    "file": "tests/meta/mutation_shards.mjs",
+    "old": "process.exitCode = rc;",
+    "new": "process.exitCode = 0;",
+    "expect": "mutation_shards.mjs: كلُّ حصّةٍ",
+    "why": "[T901] حصّةٌ تفشل والوظيفةُ خضراء."
   }
 ]

@@ -37,6 +37,7 @@
 //   node tests/meta/mutation.mjs --changed origin/main   # ما يمسّه التغييرُ منذ نقطة التفرّع — تغذيةٌ لا إثبات [TST-07]
 //   node tests/meta/mutation.mjs --guard check_site --baseline-each   # أساسٌ قبل كلّ مُصاب (تشخيصُ أثرٍ متسرّب) [TST-08]
 //   node tests/meta/mutation.mjs --platform-only   # مُصاباتُ منصّة العدّاء بالاسم وحدَها (‏"platform") — خطوةُ CI على لينكس [T196]
+//   node tests/meta/mutation_shards.mjs 3 --platform-only   # المختارُ نفسُه موزَّعًا على 3 نسخٍ متوازيةٍ من الشجرة [T901]
 //   node tests/meta/mutation.mjs --guard check_site --dry-run   # معرّفاتُ المختار بلا زرعٍ ولا قفل (آمنٌ داخل تشغيلٍ آخر) [T196]
 // خرج 0 = كلُّ حارسٍ يستطيع أن يحمرّ · 1 = حارسٌ لا يفشل، أو تغطيةٌ ناقصة · 2 = خطأٌ تشغيليّ، أو مرشِّحٌ
 // لا يطابق شيئًا (ومنه ‎--platform-only‎ بلا مُصابٍ لهذه المنصّة)، أو `--changed` توقّف قبل كلِّ مُصابات حارسٍ
@@ -51,7 +52,7 @@ import { dirname, join, posix, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { dumpText, failureText, makeNorm, parseTimeout, tail } from "./dump_norm.mjs";
 import { DIR as SPEC_DIR, LEGACY, META, coveredGuards, elsewhere, loadSpec, onlyHere } from "./mutants_spec.mjs";
-import { byGuardFilter, changedPaths, jsImports, planChanged, specAt } from "./changed.mjs";
+import { byGuardFilter, changedPaths, jsImports, parseShard, planChanged, shardOf, specAt } from "./changed.mjs";
 import { classify, entryHash, fingerprintOf, groupByGuard, runBlocks } from "./baseline_plan.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -65,8 +66,8 @@ const ROOT = (() => { for (let d = HERE; ; d = dirname(d)) { if (statSync(join(d
 const moduleHint = m => {
   if (/\s--module[\s=]/.test(m.guard)) console.log(`       الحارسُ يشغّل وحدةً واحدة (${m.guard}) — قد يقتله فحصٌ في وحدةٍ أخرى أو في نقطة الدخول. لتجده انقله مؤقّتًا إلى L0 كلِّه (‏guardFile ‏tests/static/lint_patchers.py والحارسُ بلا --module، ثمّ python tests/meta/mutants_spec.py --fix) وشغّله بـ--only ${m.id} --dump-failures <مجلّد فارغ>: في السطر تحت ❌ موضعُ قاتله`);
 };
-const usage = msg => { console.error(`❌ ${msg}\n   node tests/meta/mutation.mjs [--only <id>] [--guard <جزء من الأمر>] [--dump-failures <مجلّد فارغ>] [--timeout <ثوانٍ>] [--changed <أساس> [--allow-full-guard]] [--baseline-each] [--platform-only] [--dry-run]`); process.exit(2); };
-const FLAGS = ["--only", "--guard", "--dump-failures", "--timeout", "--changed"];
+const usage = msg => { console.error(`❌ ${msg}\n   node tests/meta/mutation.mjs [--only <id>] [--guard <جزء من الأمر>] [--dump-failures <مجلّد فارغ>] [--timeout <ثوانٍ>] [--changed <أساس> [--allow-full-guard]] [--baseline-each] [--platform-only] [--shard <i/n>] [--dry-run]`); process.exit(2); };
+const FLAGS = ["--only", "--guard", "--dump-failures", "--timeout", "--changed", "--shard"];
 const BOOL_FLAGS = ["--allow-full-guard", "--baseline-each", "--platform-only", "--dry-run"];
 const opt = {};
 {
@@ -101,6 +102,11 @@ if (CHANGED && ONLY) usage("--changed مع --only: مُصابٌ مسمًّى ل�
 // تقيس ما لا يُقاس على ويندوز بلا أن تعيد البقيّة. ولا يقول «كلُّ حارسٍ مُغطًّى»: قاس جزءًا، ويقول أيَّه.
 const PLATFORM_ONLY = !!opt["--platform-only"];
 if (PLATFORM_ONLY && ONLY) usage("--platform-only مع --only: مُصابٌ مسمًّى لا يُختار بمنصّته — اختر أحدهما");
+// ‏`--shard i/n` [T901]: الحصّةُ i من n ممّا اختارته المرشِّحات (‏`shardOf` في `changed.mjs`)، ليُقاس متوازيًا في n نسخةً من
+// الشجرة (القفلُ يمنع تشغيلين في واحدة). ويطلقها معًا `mutation_shards.mjs`. ومع --only لا معنى لها.
+const SHARD = opt["--shard"] ? parseShard(opt["--shard"]) : null;
+if (SHARD?.error) usage(SHARD.error);
+if (SHARD && ONLY) usage("--shard مع --only: مُصابٌ واحدٌ لا يُقسَم — اختر أحدهما");
 // ‏`--dry-run`: يطبع معرّفاتِ المختار سطرًا سطرًا ويخرج قبل أن يزرع شيئًا — لترى ما ستقيسه المرشِّحات، ويقيس به
 // ‏changed.test.mjs الاختيارَ بلا زرع.
 const DRY_RUN = !!opt["--dry-run"];
@@ -458,9 +464,14 @@ if (CHANGED) {
   changedSel = new Set(picked.map(p => p.m.id));
 }
 
-const selected = byGuard.filter(m => (!ONLY || m.id === ONLY) && (!changedSel || changedSel.has(m.id))
+const inScope = byGuard.filter(m => (!ONLY || m.id === ONLY) && (!changedSel || changedSel.has(m.id))
   && (!PLATFORM_ONLY || onlyHere(m, process.platform)));
+const selected = SHARD ? shardOf(inScope, SHARD) : inScope;
 selectedIds = selected.map(m => m.id);
+if (SHARD && inScope.length && !selected.length) {
+  console.log(`\n╚══ ❌ الحصّةُ ${SHARD.i}/${SHARD.n} فارغة: اختير ${inScope.length} مُصابًا وحدَها — قلّل الحصص ══╝`);
+  process.exit(2);
+}
 if (CHANGED && !selected.length) {
   // لا مُصابَ يمسّه التغيير: ليس خطأً، ولا أخضرَ أيضًا — لم يُقَس شيء.
   console.log(`\n╚══ ⏭️  لا مُصابَ يمسّه التغيير${GUARD ? " مع --guard " + GUARD : ""}${PLATFORM_ONLY ? " و--platform-only على " + process.platform : ""} — لم يُقَس شيء${rc ? "، وتغطيةٌ ناقصةٌ أعلاه" : ""} ══╝`);
@@ -648,6 +659,13 @@ if (CHANGED) {
   console.log(rc === 0
     ? `\n╚══ ✅ ${ran} مُصابًا يمسّه التغييرُ شوهد يحمرّ — ولم يُقَس ${left}${unplanted ? ` (${[needs.length && `${needs.length} لغياب المنبع`, otherOs.length && `${otherOs.length} لمنصّةٍ أخرى`].filter(Boolean).join(" و")} لم يُزرَع)` : ""}: تغذيةٌ لا إثبات ══╝`
     : "\n╚══ ❌ حارسٌ لا يفشل، أو تغطيةٌ ناقصة ══╝");
+  process.exit(rc);
+}
+if (SHARD) {
+  // حصّةٌ لا تقول «كلُّ حارسٍ مُغطًّى»: قاست جزءًا، والبقيّةُ في الحصص الأخرى.
+  console.log(rc === 0
+    ? `\n╚══ ✅ الحصّةُ ${SHARD.i}/${SHARD.n}: ${selected.length - unplanted} من ${inScope.length} مُصابًا شوهد يحمرّ${unplanted ? `، و${unplanted} لم يُزرَع (مُعلَن)` : ""} — والبقيّةُ في الحصص الأخرى ══╝`
+    : `\n╚══ ❌ الحصّةُ ${SHARD.i}/${SHARD.n}: حارسٌ لا يفشل، أو تغطيةٌ ناقصة ══╝`);
   process.exit(rc);
 }
 if (PLATFORM_ONLY) {

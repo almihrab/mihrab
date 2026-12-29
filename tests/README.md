@@ -247,7 +247,8 @@ tests/meta/mutants/extensions/mihrab-welcome/accent-color.test.js.json
 - **مُصابٌ لا يُقاس إلّا على لينكس** [T196] (صلاحيّاتُ ملفّات الأرشيف، بتُّ setuid، ‏dash، طرفيّةُ pty): ‏`"platform": "linux"`.
   يُتخطّى على غيرها «لم يُزرَع (مُعلَن)» لا ❌ ولا أخضرَ كاذب، ولا يُغطّي حارسَه: حارسٌ كلُّ مُصاباته لينكسيّةٌ
   يُطلب له مُصابٌ يُقاس على ويندوز. ويقيسه CI في كلّ دفعة: وظيفةُ «اختبارُ الحرّاس على لينكس (مُصابات)» (‏`linux-mutants`) من
-  `build-matrix.yml` تشغّل ‏`node tests/meta/mutation.mjs --platform-only` (مُصاباتُ منصّة العدّاء وحدَها)، ولا ينتظرها البناء.
+  `build-matrix.yml` تشغّل ‏`node tests/meta/mutation_shards.mjs 3 --platform-only` (مُصاباتُ منصّة العدّاء وحدَها)، ولا ينتظرها البناء.
+  ويوزّعها `mutation_shards.mjs` على ثلاث نسخٍ متوازيةٍ من الشجرة (‏`--shard i/n`) [T901].
   وقبل الدفع يُقاس محلّيًّا في حاوية
   ‏`node:22` (‏sh فيها dash وtar من GNU، وبعضُ المُصابات لا يُقاس إلّا بـdash)، بمستخدمٍ غيرِ root (بتُّ setuid)،
   وبلغة العدّاء C.UTF-8، على نسخةٍ من الشجرة مستودعًا git (البصمةُ بين المُصابات من `git status`). من جذر
@@ -260,7 +261,7 @@ tests/meta/mutants/extensions/mihrab-welcome/accent-color.test.js.json
     cp -r /src /w && rm -rf /w/.git && cd /w && git init -q && git add -A \
       && git -c user.email=x@x -c user.name=x commit -qm base && chown -R t /w
     su t -c "cd /w && git config --global --add safe.directory /w \
-      && PYTHONUTF8=1 node tests/meta/mutation.mjs --platform-only"'
+      && PYTHONUTF8=1 node tests/meta/mutation_shards.mjs 3 --platform-only"'
   ```
 - **ما سيُختار بلا زرع** [T196]: ‏`--dry-run` مع أيّ مرشِّح يطبع المعرّفاتِ ويخرج قبل الزرع، بلا قفلٍ ولا استعادةٍ
   من السجلّ — فهو آمنٌ داخل تشغيلٍ آخر (به يقيس `meta/changed.test.mjs` مرشِّحَ ‎--platform-only‎).

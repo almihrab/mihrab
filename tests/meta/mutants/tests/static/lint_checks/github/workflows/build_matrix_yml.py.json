@@ -144,8 +144,8 @@
     "guardFile": "tests/static/lint_checks/github/workflows/build_matrix_yml.py",
     "guard": "python tests/static/lint_patchers.py --module github.workflows.build_matrix_yml",
     "file": ".github/workflows/build-matrix.yml",
-    "old": "        run: node tests/meta/mutation.mjs --platform-only\n",
-    "new": "        run: node tests/meta/mutation.mjs --platform-only --dry-run\n",
+    "old": "        run: node tests/meta/mutation_shards.mjs 3 --platform-only\n",
+    "new": "        run: node tests/meta/mutation_shards.mjs 3 --platform-only --dry-run\n",
     "expect": "لا تشغّل المُصابات كما يجب",
     "why": "[T361] يطبع المعرّفاتِ ولا يزرع شيئًا، والسيرُ أخضر."
   },

@@ -75,9 +75,9 @@ def _linux_mutants_job():
     body = _job(wf, "linux-mutants")
     assert body, "لا وظيفةَ `linux-mutants` في build-matrix.yml — مُصاباتُ لينكس لا تُقاس في CI [T361]"
     assert re.search(r"(?m)^    runs-on: ubuntu-", body), "وظيفةُ `linux-mutants` ليست على أوبنتو [T361]"
-    assert re.search(r"(?m)^\s+run: node tests/meta/mutation\.mjs --platform-only$", body), (
+    assert re.search(r"(?m)^\s+run: node tests/meta/mutation_shards\.mjs [2-8] --platform-only$", body), (
         "وظيفةُ `linux-mutants` لا تشغّل المُصابات كما يجب — المطلوب خطوةٌ سطرُها بلا زيادة: "
-        "`run: node tests/meta/mutation.mjs --platform-only` [T361]")
+        "`run: node tests/meta/mutation_shards.mjs 3 --platform-only` [T361]")
     assert not re.search(r"(?m)^\s+(- )?(continue-on-error|if):", body), (
         "وظيفةُ `linux-mutants` أو خطوةٌ فيها مشروطةٌ أو لا تُفشِل السيرَ (`if:` أو `continue-on-error`) [T361]")
     for job in ("build", "quick"):
