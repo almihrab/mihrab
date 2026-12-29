@@ -71,6 +71,36 @@
     "why": "[BR-15 · T906] picker في الملحق بلفظٍ ليس في قائمة الحزمة: نصُّه الإنجليزيّ هو الحَكَم."
   },
   {
+    "id": "t919-both-sides",
+    "guardFile": "tests/static/lint_checks/extensions/language_pack_ar/main_i18n_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.language_pack_ar.main_i18n_json",
+    "file": "build/mihrab_ext_nls_ar.json",
+    "old": "\"Delete Left\": \"حذف الحرف قبل المؤشّر\"",
+    "new": "\"Delete Left\": \"حذف الحرف قبل المؤشّر أو بعد المؤشّر\"",
+    "expect": "بلا «قبل المؤشر» وحدها",
+    "why": "[T919] اسمٌ يقول الجهتين لا يقول شيئًا."
+  },
+  {
+    "id": "t919-side-under-unknown-key",
+    "guardFile": "tests/static/lint_checks/extensions/language_pack_ar/main_i18n_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.language_pack_ar.main_i18n_json",
+    "file": "build/mihrab_ext_nls_ar.json",
+    "old": "\"Delete Line\": \"حذف السطر\"",
+    "new": "\"Delete Line\": \"حذف ما على اليسار\"",
+    "expect": "نصُّ حذفٍ يسمّي جهةً",
+    "why": "[T919] أمرُ حذفٍ جديدٌ لا يعرفه تعبيرُ المفاتيح يعود بالجهة."
+  },
+  {
+    "id": "t919-supplement-swapped",
+    "guardFile": "tests/static/lint_checks/extensions/language_pack_ar/main_i18n_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.language_pack_ar.main_i18n_json",
+    "file": "build/mihrab_ext_nls_ar.json",
+    "old": "\"Delete Word Right\": \"حذف الكلمة بعد المؤشّر\"",
+    "new": "\"Delete Word Right\": \"حذف الكلمة قبل المؤشّر\"",
+    "expect": "بلا «بعد المؤشر»",
+    "why": "[T919] الاسمُ يقول عكسَ ما يُحذف."
+  },
+  {
     "id": "br12-ms-ext-translation",
     "guardFile": "tests/static/lint_checks/extensions/language_pack_ar/main_i18n_json.py",
     "guard": "python tests/static/lint_patchers.py --module extensions.language_pack_ar.main_i18n_json",
@@ -301,6 +331,26 @@
     "why": "[BR-15 · T906] picker يعود «المحدّد»، وهي في الحزمة نفسها selected."
   },
   {
+    "id": "t919-keys-renamed",
+    "guardFile": "tests/static/lint_checks/extensions/language_pack_ar/main_i18n_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.language_pack_ar.main_i18n_json",
+    "file": "extensions/language-pack-ar/translations/main.i18n.json",
+    "old": "\"deleteLeftMultiSelection\":",
+    "new": "\"removeLeftMultiSelection\":",
+    "expect": "تغيّرت مفاتيحُها",
+    "why": "[T919] مفتاحٌ تغيّر اسمُه يخرج من الفحص صامتًا."
+  },
+  {
+    "id": "t919-pack-side-again",
+    "guardFile": "tests/static/lint_checks/extensions/language_pack_ar/main_i18n_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.language_pack_ar.main_i18n_json",
+    "file": "extensions/language-pack-ar/translations/main.i18n.json",
+    "old": "\"lines.deleteAllLeft\": \"حذف كل ما قبل المؤشر في السطر\"",
+    "new": "\"lines.deleteAllLeft\": \"حذف كل ما على اليسار\"",
+    "expect": "بلا «قبل المؤشر»",
+    "why": "[T919] في السطر العربيّ يحذف الأمرُ ما على يمين المؤشّر."
+  },
+  {
     "id": "br12-gallery-changed",
     "guardFile": "tests/static/lint_checks/extensions/language_pack_ar/main_i18n_json.py",
     "guard": "python tests/static/lint_patchers.py --module extensions.language_pack_ar.main_i18n_json",
@@ -369,6 +419,26 @@
     "new": "bare if not _SIDE_BAR.search(bare) else \"\"",
     "expect": "الحكمُ على «للشريط المساعد وللمساعد»",
     "why": "[BR-15 · T583] «الشريط المساعد» في الجملة يُعفي ما بعده."
+  },
+  {
+    "id": "t919-side-adjective-unseen",
+    "guardFile": "tests/static/lint_checks/extensions/language_pack_ar/main_i18n_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.language_pack_ar.main_i18n_json",
+    "file": "tests/static/lint_checks/extensions/language_pack_ar/main_i18n_json.py",
+    "old": "|يمنى|أيسر|أيمن)\")",
+    "new": "|يمنى)\")",
+    "expect": "الفحصُ لا يرى الجهةَ",
+    "why": "[T919] «الجانب الأيسر» يمرّ."
+  },
+  {
+    "id": "t919-side-far-unseen",
+    "guardFile": "tests/static/lint_checks/extensions/language_pack_ar/main_i18n_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.language_pack_ar.main_i18n_json",
+    "file": "tests/static/lint_checks/extensions/language_pack_ar/main_i18n_json.py",
+    "old": "(?:\\s+\\S+){0,8}?\\s+",
+    "new": "(?: \\S+){0,4} ",
+    "expect": "الفحصُ لا يرى الجهةَ",
+    "why": "[T919] جهةٌ بعد سطرٍ جديدٍ أو بعد كلماتٍ كثيرةٍ تمرّ."
   },
   {
     "id": "br12-urls-notes-moved",

@@ -1672,8 +1672,8 @@
       "lines.copyDown": "نسخ السطر للأسفل",
       "lines.copyUp": "نسخ السطر للأعلى",
       "lines.delete": "حذف السطر",
-      "lines.deleteAllLeft": "حذف كل ما على اليسار",
-      "lines.deleteAllRight": "حذف كل ما على اليمين",
+      "lines.deleteAllLeft": "حذف كل ما قبل المؤشر في السطر",
+      "lines.deleteAllRight": "حذف كل ما بعد المؤشر في السطر",
       "lines.deleteDuplicates": "حذف الأسطر المكررة",
       "lines.indent": "إضافة مسافة بادئة للسطر",
       "lines.insertAfter": "إدراج سطر أسفل",
@@ -14785,8 +14785,8 @@
     },
     "vs/workbench/contrib/notebook/browser/contrib/multicursor/notebookMulticursor": {
       "addFindMatchToSelection": "إضافة تحديد إلى مطابقة البحث التالية",
-      "deleteLeftMultiSelection": "حذف لليسار",
-      "deleteRightMultiSelection": "حذف لليمين",
+      "deleteLeftMultiSelection": "حذف الحرف قبل المؤشر",
+      "deleteRightMultiSelection": "حذف الحرف بعد المؤشر",
       "exitMultiSelection": "الخروج من وضع المؤشرات المتعددة",
       "selectAllFindMatches": "تحديد جميع تكرارات مطابقات البحث"
     },

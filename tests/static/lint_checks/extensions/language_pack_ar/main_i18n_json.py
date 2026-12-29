@@ -12,7 +12,7 @@ Marketplace» تُرجم «تصفح سوق Microsoft» وليس في الإنج�
 و‏plugin «ملحق» (قرار المالك في الأوليين).
 
 سكنت `language_pack_ar/translations/` حتى TST-04 6و-1: ‏`translations/` مجلّدُ بياناتٍ لا يُعكَس، ففحصُه في المجلّد
-الأعلى. تشغيلُها وحدَها: ‏`python tests/static/lint_patchers.py --module extensions.language_pack_ar.main_i18n_json` (ثانية)،
+الأعلى. ومعه [T919]: أوامرُ الحذف تقول ما قبل المؤشّر وما بعده، لا جهةً في الشاشة. تشغيلُها وحدَها: ‏`python tests/static/lint_patchers.py --module extensions.language_pack_ar.main_i18n_json` (ثانية)،
 و`--where main.i18n.json` يسردها.
 """
 import json
@@ -340,3 +340,46 @@ def _close_names_side():
              if [s for s in ("اليمين", "اليسار") if f"على {s}" in name] != [side]]
     assert not wrong, " · ".join(wrong)
     assert len(set(names)) == len(names), f"اسمان متطابقان في لوحة الأوامر: {names}"
+
+
+# مفتاحُ أمرِ حذفٍ أو نصُّه الإنجليزيّ المنتهي بجهة: ‏deleteAllLeft، و«Delete Word Right».
+_DELETE_SIDE = re.compile(r"^(?:.*\.)?delete[A-Za-z]*?(Left|Right)(?![a-z])|^Delete (?:[A-Za-z]+ )*(Left|Right)$")
+
+# نصٌّ عربيٌّ فيه حذفٌ ثمّ جهةٌ في الشاشة.
+_DELETE_SIDED_AR = re.compile(r"(?:حذف|إزالة|مسح)(?:\s+\S+){0,8}?\s+\S*(?:يسار|يمين|يسرى|يمنى|أيسر|أيمن)")
+
+
+def _delete_side_problems(pairs):
+    """[(أين، المفتاحُ أو الإنجليزيّ، العربيّة)] ⇒ (كم أمرَ حذفٍ فيها، ما يسمّي جهةً أو لا يقول أقبل المؤشّر يحذف أم بعده)."""
+    seen, bad = 0, []
+    for where, key, ar in pairs:
+        side = _DELETE_SIDE.match(key)
+        if not side:
+            continue
+        seen += 1
+        want, other = ("قبل المؤشر", "بعد المؤشر") if "Left" in side.groups() else ("بعد المؤشر", "قبل المؤشر")
+        text = _MARKS.sub("", ar)
+        if want not in text or other in text:
+            bad.append(f"{where} {key}: «{ar}» بلا «{want}» وحدها")
+    return seen, bad
+
+
+@check("أوامرُ الحذف تقول «قبل المؤشر» و«بعد المؤشر» لا يسارًا ويمينًا: يسارُ السطر العربيّ ما بعد المؤشّر [T919]",
+       subject=_PACK, reads=[*_SCANNED])
+def _delete_names_follow_text():
+    """‏«Delete All Left» يحذف من بداية السطر إلى المؤشّر، وبدايةُ السطر العربيّ يمينُه: قِيس في المتصفّح (قرارُ المالك)."""
+    pack = [(mod.rsplit("/", 1)[-1], k, v) for mod, keys in _json(_PACK)["contents"].items() for k, v in keys.items() if isinstance(v, str)]
+    supplement = [("التكميليّ", en, ar) for en, ar in _json(_SCANNED[2]).items() if isinstance(ar, str)]
+    for name, pairs, least in (("الحزمة", pack, 4), ("التكميليّ", supplement, 6)):
+        seen, bad = _delete_side_problems(pairs)
+        assert seen >= least, f"{name}: {seen} من أوامر الحذف لا {least} — تغيّرت مفاتيحُها؟"
+        assert not bad, "أمرُ حذفٍ لا يقول أقبل المؤشّر يحذف أم بعده: " + "؛ ".join(bad)
+    for ar in ("حذف الجانب الأيسر", "مسح ما في الجزء\nالأيمن", "إزالة كلّ ما في هذا السطر من الجهة اليمنى"):
+        assert _DELETE_SIDED_AR.search(_MARKS.sub("", ar)), f"الفحصُ لا يرى الجهةَ في «{ar}»"
+    # ومن جهة العربيّة، مهما كان المفتاحُ أو الملفّ: أمرٌ جديدٌ لا يعرفه التعبيرُ أعلاه لا يعود بالجهة.
+    files = [_SCANNED[1], _SCANNED[2]]
+    for d, _dirs, names in os.walk(os.path.join(ROOT, *_SCANNED[0].split("/"))):
+        files += [os.path.relpath(os.path.join(d, n), ROOT).replace(os.sep, "/") for n in sorted(names) if n.endswith(".json")]
+    assert len(files) >= 50, f"ملفّاتُ الترجمة المقروءة {len(files)} لا 50 — انتقل مجلّدُها؟"
+    sided = [f"{rel}: «{ar}»" for rel in files for ar in _strings(_json(rel)) if _DELETE_SIDED_AR.search(_MARKS.sub("", ar))]
+    assert not sided, "نصُّ حذفٍ يسمّي جهةً في الشاشة: " + "؛ ".join(sided)
