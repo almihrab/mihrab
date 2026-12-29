@@ -29,7 +29,7 @@ import { IWorkingCopyIdentifier, NO_TYPE_ID } from '../services/workingCopy/comm
 import { IWorkingCopyBackupService } from '../services/workingCopy/common/workingCopyBackup.js';
 import { WorkingCopyBackupService } from '../services/workingCopy/common/workingCopyBackupService.js';
 import { IWorkingCopyService } from '../services/workingCopy/common/workingCopyService.js';
-import { isTabId, shortName, tabWindows } from './mihrabTabWindow.js';
+import { FIRST_TAB, isTabId, shortName, tabWindows } from './mihrabTabWindow.js';
 
 /** حين يعيد المتصفّحُ علاماتٍ معًا تحجز كلٌّ معرّفَها أوّلًا، فلا تأخذ إحداها نصَّ أختها. */
 const SETTLE = 3000;
@@ -52,6 +52,7 @@ export class MihrabTabRecovery extends Disposable implements IWorkbenchContribut
 	private readonly home: URI;
 	private failed = false;
 	private saidElsewhere = false;
+	private saidKept = false;
 	/** أوّلُ نصٍّ عاد خلف ما أمام صاحبه: الهاتفُ بلا شريط ألسنة، فلا يُرى إلّا بزرّ. */
 	private hidden: URI | undefined;
 	private anyOpened = false;
@@ -93,6 +94,7 @@ export class MihrabTabRecovery extends Disposable implements IWorkbenchContribut
 
 		const others = ((await this.fileService.resolve(this.home)).children ?? [])
 			.map(({ name }) => name).filter(name => isTabId(name) && name !== tabWindows.id)
+			.filter(name => name !== FIRST_TAB || tabWindows.opener !== '') // صاحبةٌ بلا معرّفٍ تعمل على الأوّل بلا قفل، فتبدو مغلقة
 			.sort((a, b) => tabWindows.lastUsed(b) - tabWindows.lastUsed(a)); // آخرُ ما استُعمل أوّلًا، فهو الذي يظهر
 
 		for (let waiting = others, isFirst = true; waiting.length; isFirst = false) {
@@ -115,7 +117,7 @@ export class MihrabTabRecovery extends Disposable implements IWorkbenchContribut
 	 * وهو الأحدث، فيُظهَر قبل نصوص غيرها.
 	 */
 	private async showMine(): Promise<void> {
-		if (!tabWindows.isNew || !this.isWelcome()) {
+		if (!tabWindows.isNew || tabWindows.opener !== undefined || !this.isWelcome()) {
 			return;
 		}
 		const mine = this.editorService.getEditors(EditorsOrder.MOST_RECENTLY_ACTIVE).find(({ editor }) => editor.isDirty());
@@ -148,7 +150,7 @@ export class MihrabTabRecovery extends Disposable implements IWorkbenchContribut
 						}
 					}
 				});
-				elsewhere ||= !closed && await this.hasText(name);
+				elsewhere ||= !closed && name !== tabWindows.opener && await this.hasText(name); // وصاحبةُ «نافذة جديدة» كانت أمامه الآن [T746]
 			} catch (error) {
 				this.logService.error(error);
 			} finally {
@@ -183,6 +185,14 @@ export class MihrabTabRecovery extends Disposable implements IWorkbenchContribut
 		return restored;
 	}
 
+	/** «نافذة جديدة» لا تأخذ معرّفَ علامةٍ مغلقة، فلا يعود فيها ما لا يُنقل: يُقال أين يعود [T746]. */
+	private sayKept(): void {
+		if (tabWindows.opener !== undefined && !this.saidKept) {
+			this.saidKept = true;
+			this.notificationService.info(localize('mihrabTabsKept', "You have an unsaved file. Open Mihrab from its link to get it back."));
+		}
+	}
+
 	/** الأصلُ باقٍ مكانَه، ويُجرَّب ثانيةً في الفتح التالي. */
 	private fail(error: Error): void {
 		this.failed = true;
@@ -200,7 +210,9 @@ export class MihrabTabRecovery extends Disposable implements IWorkbenchContribut
 	/** يعيد ‏`true` إن عاد النصُّ إلى مكانه. وما فُتح في ملفٍّ جديدٍ له رسالتُه. */
 	private async restore(name: string, backups: OtherTabBackups, backup: IWorkingCopyIdentifier): Promise<boolean> {
 		if (backup.typeId !== NO_TYPE_ID) {
-			return false; // ليس نصًّا (دفترٌ مثلًا): يبقى مكانَه، ويعود حين تُفتح علامتُه
+			tabWindows.keep(name); // ليس نصًّا (دفترٌ مثلًا): يبقى مكانَه، ويعود حين تُفتح علامتُه
+			this.sayKept();
+			return false;
 		}
 		const content = await backups.resolve(backup);
 		if (!content) {
@@ -220,7 +232,8 @@ export class MihrabTabRecovery extends Disposable implements IWorkbenchContribut
 		tabWindows.markMoved(name);
 		await backups.discardBackup(backup);
 
-		const isShown = !this.anyOpened && this.isWelcome();
+		// «نافذة جديدة» تبدأ فارغة: ما يعود فيها يعود خلف الترحيب، ويُظهره زرُّ الرسالة. وبلا ترحيبٍ لا شيءَ يعود خلفه [T746]
+		const isShown = !this.anyOpened && (tabWindows.opener === undefined ? this.isWelcome() : !this.editorService.activeEditor);
 		this.anyOpened = true;
 		await this.open(target.resource, isShown);
 		if (isTaken && !isUntitled) {

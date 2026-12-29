@@ -19,7 +19,7 @@ const BOOT = readFileSync(join(WEB, "boot.js"), "utf8");
 const HTML = readFileSync(join(WEB, "index.html"), "utf8");
 
 let ran = 0, bad = 0;
-const TOTAL = 34;
+const TOTAL = 37;
 function report(ok, msg) {
   ran++;
   if (!ok) bad++;
@@ -175,9 +175,15 @@ for (const [flag, want, what] of [[false, 1, "`false` (نافذةٌ عليا)"],
     && opened[0].url === "https://app.example.test/web/", `«نافذة جديدة» ⇒ علامةٌ على الصفحة نفسِها بلا استعلامها (${opened[0]?.url})`);
   report(!/noopener|noreferrer/.test(opened[0]?.features ?? ""), "وبلا `noopener`: معه لا يصلها ما طُلب، ويبدو المتصفّحُ مانعًا");
   report(!("mihrab.newWindow" in A.session.m) && A.session.m["mihrab.tabWindow"] === "empty-window", "والعلامةُ الأولى بلا أثرٍ للطلب، ومعرّفُها باقٍ");
+  const F = new Store(opened[0].session.m), put = F.setItem.bind(F); F.setItem = (k, v) => { if (k === "mihrab.tabWindow.opener") throw new Error("ممتلئ"); put(k, v); };
   const B = await tab(opened[0].session);
   report(JSON.stringify(B.payload) === '[["profile","عمل"]]', `والجديدةُ يصلها ما طُلب معها (${JSON.stringify(B.payload)})`);
-  report(Object.keys(B.session.m).length === 0 && Object.keys(B.shared.m).length === 0, "ولا تحمل معرّفَ صاحبتها، ولا الطلبَ إن أُعيد تحميلُها");
+  report(!("mihrab.tabWindow" in B.session.m) && !("mihrab.newWindow" in B.session.m) && Object.keys(B.shared.m).length === 0, "ولا تحمل معرّفَ صاحبتها، ولا الطلبَ إن أُعيد تحميلُها");
+  report(B.session.m["mihrab.tabWindow.opener"] === "empty-window" && !("mihrab.tabWindow.opener" in A.session.m), "وتعرف من فتحها، فتبدأ فارغة [T746]");
+  const E = await tab(F);
+  report(JSON.stringify(E.payload) === '[["profile","عمل"]]' && !("mihrab.tabWindow" in E.session.m), "تخزينٌ ممتلئٌ ⇒ يصلها ما طُلب معها، ولا تحمل معرّفَ صاحبتها [T746]");
+  const again = await tab(B.session);
+  report(again.payload === undefined && B.session.m["mihrab.tabWindow.opener"] === "empty-window", "وإن أُعيد تحميلُها قبل أن تعمل الحزمة ⇒ تعرف من فتحها، ولا يُعاد ما طُلب [T746]");
   const C = await tab(mine(), { blocked: true });
   report(await C.open(undefined, undefined) === false && !("mihrab.newWindow" in C.session.m), "متصفّحٌ يمنع العلامات ⇒ `false`، فيظهر حوارُ المنبع");
   const n = opened.length;

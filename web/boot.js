@@ -17,15 +17,18 @@
 if (globalThis.__mihrabFramed !== false) { await new Promise(() => {}); }
 
 // ‏[T442] «نافذة جديدة» علامةُ تبويبٍ جديدة. والمتصفّحُ ينسخ إليها ‏`sessionStorage` صاحبتِها، فبه يصلها ما طُلب معها
-// (ملفُّ تعريفٍ، أو ملفٌّ يُفتح) بلا رابطٍ يستطيع غيرُنا أن يصوغه. ومعه معرّفُ صاحبتها: يُحذف، فلا تنتظر قفلَه [T658].
+// (ملفُّ تعريفٍ، أو ملفٌّ يُفتح) بلا رابطٍ يستطيع غيرُنا أن يصوغه. ومعه معرّفُ صاحبتها: يُحذف، فلا تنتظر قفلَه [T658]، ويُحفظ
+// باسمٍ آخر: فتبدأ فارغةً، ولا تقول إنّ في صاحبتها نصًّا (‏patches/core/mihrabTabWindow.ts) [T746].
 const NEW_WINDOW = 'mihrab.newWindow';
 let payload;
 try {
   const asked = sessionStorage.getItem(NEW_WINDOW);
   if (asked) {
     sessionStorage.removeItem(NEW_WINDOW);
+    const opener = sessionStorage.getItem('mihrab.tabWindow') ?? '';
     sessionStorage.removeItem('mihrab.tabWindow');
     payload = JSON.parse(asked);
+    sessionStorage.setItem('mihrab.tabWindow.opener', opener); // آخرًا: تخزينٌ ممتلئٌ يرمي هنا، وما طُلب وصل
   }
 } catch { /* تخزينٌ محجوبٌ أو طلبٌ تالف: تُقلع بلا ما طُلب معها */ }
 

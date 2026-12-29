@@ -144,8 +144,8 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabTabRecovery_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabTabRecovery_ts",
     "file": "patches/core/mihrabTabRecovery.ts",
-    "old": "!tabWindows.isNew || !this.isWelcome()",
-    "new": "!this.isWelcome()",
+    "old": "if (!tabWindows.isNew || tabWindows.opener !== undefined || !this.isWelcome()) {",
+    "new": "if (tabWindows.opener !== undefined || !this.isWelcome()) {",
     "expect": "علامةٍ أُعيد تحميلُها",
     "why": "[T658] من ترك الترحيبَ أمامه يتغيّر عليه بعد إعادة التحميل."
   },
@@ -370,6 +370,56 @@
     "why": "[T658] علامةٌ أُغلقت للتوّ لا يُسأل عنها ثانية."
   },
   {
+    "id": "t746-kept-buried",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabTabRecovery_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabTabRecovery_ts",
+    "file": "patches/core/mihrabTabRecovery.ts",
+    "old": "\t\t\ttabWindows.keep(name); // ",
+    "new": "\t\t\t// ",
+    "expect": "يفتح نسخةَ دفترٍ نصًّا",
+    "why": "[T746] دفترٌ غيرُ محفوظ تدفنه النوافذُ الجديدة."
+  },
+  {
+    "id": "t746-kept-silent",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabTabRecovery_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabTabRecovery_ts",
+    "file": "patches/core/mihrabTabRecovery.ts",
+    "old": "\t\t\tthis.sayKept();\n",
+    "new": "",
+    "expect": "يفتح نسخةَ دفترٍ نصًّا",
+    "why": "[T746] لا يعرف صاحبُ الدفتر أين يعود."
+  },
+  {
+    "id": "t746-says-opener",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabTabRecovery_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabTabRecovery_ts",
+    "file": "patches/core/mihrabTabRecovery.ts",
+    "old": " && name !== tabWindows.opener",
+    "new": "",
+    "expect": "لصاحبة «نافذة جديدة»",
+    "why": "[T746] رسالةٌ عن العلامة التي فُتحت منها."
+  },
+  {
+    "id": "t746-shared-opener",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabTabRecovery_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabTabRecovery_ts",
+    "file": "patches/core/mihrabTabRecovery.ts",
+    "old": "\t\t\t.filter(name => name !== FIRST_TAB || tabWindows.opener !== '') // صاحبةٌ بلا معرّفٍ تعمل على الأوّل بلا قفل، فتبدو مغلقة\n",
+    "new": "",
+    "expect": "بلا قفل",
+    "why": "[T746] يُنقل نصُّ علامةٍ حيّة."
+  },
+  {
+    "id": "t746-shows-restored",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabTabRecovery_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabTabRecovery_ts",
+    "file": "patches/core/mihrabTabRecovery.ts",
+    "old": "(tabWindows.opener === undefined ? this.isWelcome() : !this.editorService.activeEditor)",
+    "new": "this.isWelcome()",
+    "expect": "يعود النصُّ خلف صفحة الترحيب",
+    "why": "[T746] النافذةُ الجديدة يحلّ فيها نصٌّ قديم."
+  },
+  {
     "id": "t658-boot-late",
     "guardFile": "tests/static/lint_checks/patches/core/mihrabTabRecovery_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabTabRecovery_ts",
@@ -388,5 +438,15 @@
     "new": "localStorage.setItem('mihrab.tabWindow.loading.' + tab",
     "expect": "بمفتاحٍ لا تقرؤه النواة",
     "why": "[T658] الصفحةُ تقوله بمفتاحٍ آخر."
+  },
+  {
+    "id": "t746-key-differs",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabTabRecovery_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabTabRecovery_ts",
+    "file": "web/boot.js",
+    "old": "setItem('mihrab.tabWindow.opener'",
+    "new": "setItem('mihrab.tabWindow.openedBy'",
+    "expect": "لا تقول من فتحها",
+    "why": "[T746] لا تقرأ النواةُ المفتاح."
   }
 ]

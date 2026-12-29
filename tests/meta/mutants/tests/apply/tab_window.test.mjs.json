@@ -4,8 +4,8 @@
     "guardFile": "tests/apply/tab_window.test.mjs",
     "guard": "node --experimental-strip-types tests/apply/tab_window.test.mjs",
     "file": "patches/core/mihrabTabWindow.ts",
-    "old": "key?.startsWith(USED) && isTabId(key.substring(USED.length))",
-    "new": "key?.startsWith(USED)",
+    "old": "key?.startsWith(prefix) && isTabId(key.substring(prefix.length))",
+    "new": "key?.startsWith(prefix)",
     "expect": "مفتاحٌ غريبٌ في التخزين",
     "why": "[T658] مفتاحٌ من التخزين يصير مسارًا."
   },
@@ -294,8 +294,8 @@
     "guardFile": "tests/apply/tab_window.test.mjs",
     "guard": "node --experimental-strip-types tests/apply/tab_window.test.mjs",
     "file": "patches/core/mihrabTabWindow.ts",
-    "old": "\t\tshared.removeItem(MOVED + id);\n\t\tthis.touch(id);\n",
-    "new": "\t\tshared.removeItem(MOVED + id);\n",
+    "old": "\t\tshared.removeItem(KEEPS + id);\n\t\tthis.touch(id);\n",
+    "new": "\t\tshared.removeItem(KEEPS + id);\n",
     "expect": "آخرُ استعمالٍ",
     "why": "[T658] يفسد ترتيبُ العلامات بصمت."
   },
@@ -348,5 +348,115 @@
     "new": "\t\t\t} catch (error) {\n\t\t\t\tthrow error;\n",
     "expect": "تخزينٌ ممتلئ",
     "why": "[T658] تخزينٌ ممتلئٌ يُفقد العلامةَ عزلَها."
+  },
+  {
+    "id": "t746-keep-throws",
+    "guardFile": "tests/apply/tab_window.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/tab_window.test.mjs",
+    "file": "patches/core/mihrabTabWindow.ts",
+    "old": "\t\t\tthis.environment().shared.setItem(KEEPS + id, '1');\n\t\t} catch {\n",
+    "new": "\t\t\tthis.environment().shared.setItem(KEEPS + id, '1');\n\t\t} catch (error) {\n\t\t\tthrow error;\n",
+    "expect": "ما لا يُنقل من علامةٍ أُغلقت",
+    "why": "[T746] تخزينٌ ممتلئٌ يوقف استرجاعَ بقيّة النصوص."
+  },
+  {
+    "id": "t746-keeps-ignored",
+    "guardFile": "tests/apply/tab_window.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/tab_window.test.mjs",
+    "file": "patches/core/mihrabTabWindow.ts",
+    "old": "Number(b.keeps) - Number(a.keeps) || ",
+    "new": "",
+    "expect": "ما لا يُنقل من علامةٍ أُغلقت",
+    "why": "[T746] دفترٌ غيرُ محفوظ تدفنه النوافذُ الجديدة."
+  },
+  {
+    "id": "t746-keeps-stays",
+    "guardFile": "tests/apply/tab_window.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/tab_window.test.mjs",
+    "file": "patches/core/mihrabTabWindow.ts",
+    "old": "\t\tshared.removeItem(KEEPS + id);\n",
+    "new": "",
+    "expect": "ما لا يُنقل من علامةٍ أُغلقت",
+    "why": "[T746] علامةٌ أُخذت تبقى مقدَّمةً على الأحدث."
+  },
+  {
+    "id": "t746-keeps-unlisted",
+    "guardFile": "tests/apply/tab_window.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/tab_window.test.mjs",
+    "file": "patches/core/mihrabTabWindow.ts",
+    "old": "of [USED, KEEPS])",
+    "new": "of [USED])",
+    "expect": "ما لا يُنقل من علامةٍ أُغلقت",
+    "why": "[T746] دفترٌ ضاع وقتُ استعماله لا يعود."
+  },
+  {
+    "id": "t746-loading-taken",
+    "guardFile": "tests/apply/tab_window.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/tab_window.test.mjs",
+    "file": "patches/core/mihrabTabWindow.ts",
+    "old": "=== null && !this.isLoading(id)",
+    "new": "=== null",
+    "expect": "لا تأخذ المعرّفَ الأوّل",
+    "why": "[T746] تأخذ معرّفَ علامةٍ تُحمَّل."
+  },
+  {
+    "id": "t746-opener-kept",
+    "guardFile": "tests/apply/tab_window.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/tab_window.test.mjs",
+    "file": "patches/core/mihrabTabWindow.ts",
+    "old": "\t\t\t\tsession.removeItem(OPENER);\n",
+    "new": "",
+    "expect": "تأخذ معرّفًا لم يُستعمل",
+    "why": "[T746] علامةٌ مكرَّرةٌ منها تبدأ فارغةً ولم يُطلب ذلك."
+  },
+  {
+    "id": "t746-opener-unknown",
+    "guardFile": "tests/apply/tab_window.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/tab_window.test.mjs",
+    "file": "patches/core/mihrabTabWindow.ts",
+    "old": "this._opener = opener ?? undefined;",
+    "new": "",
+    "expect": "تأخذ معرّفًا لم يُستعمل",
+    "why": "[T746] تقول إنّ في صاحبتها نصًّا."
+  },
+  {
+    "id": "t746-takes-closed",
+    "guardFile": "tests/apply/tab_window.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/tab_window.test.mjs",
+    "file": "patches/core/mihrabTabWindow.ts",
+    "old": "opener === null ? this.candidates() : this.unused()",
+    "new": "this.candidates()",
+    "expect": "تأخذ معرّفًا لم يُستعمل",
+    "why": "[T746] نصُّ علامةٍ أُغلقت يعود في «نافذة جديدة»."
+  },
+  {
+    "id": "t746-takes-first",
+    "guardFile": "tests/apply/tab_window.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/tab_window.test.mjs",
+    "file": "patches/core/mihrabTabWindow.ts",
+    "old": "for (let n = 2; ; n++) {\n\t\t\tconst id = `${FIRST_TAB}-${n}`;",
+    "new": "for (let n = 1; ; n++) {\n\t\t\tconst id = n === 1 ? FIRST_TAB : `${FIRST_TAB}-${n}`;",
+    "expect": "لا تأخذ المعرّفَ الأوّل",
+    "why": "[T746] يعود فيها ما كُتب قبل الترقية."
+  },
+  {
+    "id": "t746-unused-keeps",
+    "guardFile": "tests/apply/tab_window.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/tab_window.test.mjs",
+    "file": "patches/core/mihrabTabWindow.ts",
+    "old": " && shared.getItem(KEEPS + id) === null && ",
+    "new": " && ",
+    "expect": "لا تأخذ المعرّفَ الأوّل",
+    "why": "[T746] دفترُ علامةٍ أُغلقت يعود في «نافذة جديدة» إن ضاع وقتُ استعماله."
+  },
+  {
+    "id": "t746-used-ignored",
+    "guardFile": "tests/apply/tab_window.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/tab_window.test.mjs",
+    "file": "patches/core/mihrabTabWindow.ts",
+    "old": "!this.lastUsed(id) && shared",
+    "new": "shared",
+    "expect": "تأخذ معرّفًا لم يُستعمل",
+    "why": "[T746] تأخذ معرّفَ علامةٍ أُغلقت."
   }
 ]

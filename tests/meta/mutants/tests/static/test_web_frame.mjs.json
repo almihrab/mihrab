@@ -74,8 +74,8 @@
     "guardFile": "tests/static/test_web_frame.mjs",
     "guard": "node tests/static/test_web_frame.mjs",
     "file": "web/boot.js",
-    "old": "    sessionStorage.removeItem(NEW_WINDOW);\n    session",
-    "new": "    session",
+    "old": "    sessionStorage.removeItem(NEW_WINDOW);\n    const",
+    "new": "    const",
     "expect": "ولا الطلبَ إن أُعيد",
     "why": "[T442] إعادةُ تحميل الجديدة تعيد ما طُلب وتفقد معرّفَها."
   },
@@ -168,6 +168,26 @@
     "new": "        if (options?.reuse) { location.reload(); return true; }\n        if (workspace) { return false; }\n",
     "expect": "لا تُعاد الصفحةُ بلا مجلّدها",
     "why": "[T442] طلبُ مجلّدٍ في النافذة نفسِها يعيد تحميلَها ولا يفتحه."
+  },
+  {
+    "id": "t746-full-loses-payload",
+    "guardFile": "tests/static/test_web_frame.mjs",
+    "guard": "node tests/static/test_web_frame.mjs",
+    "file": "web/boot.js",
+    "old": "    payload = JSON.parse(asked);\n    sessionStorage.setItem('mihrab.tabWindow.opener', opener);",
+    "new": "    sessionStorage.setItem('mihrab.tabWindow.opener', opener);\n    payload = JSON.parse(asked);",
+    "expect": "يصلها ما طُلب معها، ولا تحمل",
+    "why": "[T746] تخزينٌ ممتلئٌ يُضيع ما طُلب مع النافذة."
+  },
+  {
+    "id": "t746-opener-after",
+    "guardFile": "tests/static/test_web_frame.mjs",
+    "guard": "node tests/static/test_web_frame.mjs",
+    "file": "web/boot.js",
+    "old": "    const opener = sessionStorage.getItem('mihrab.tabWindow') ?? '';\n    sessionStorage.removeItem('mihrab.tabWindow');",
+    "new": "    sessionStorage.removeItem('mihrab.tabWindow');\n    const opener = sessionStorage.getItem('mihrab.tabWindow') ?? '';",
+    "expect": "وتعرف من فتحها",
+    "why": "[T746] يُقرأ معرّفُها بعد حذفه."
   },
   {
     "id": "web-frame-boot-ignores-flag",

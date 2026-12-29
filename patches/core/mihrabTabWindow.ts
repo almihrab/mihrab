@@ -17,6 +17,10 @@ const USED = 'mihrab.tabWindow.used.';
 const BACK = 'mihrab.tabWindow.back.';
 /** نُقلت نصوصُها إلى علامةٍ أخرى. */
 const MOVED = 'mihrab.tabWindow.moved.';
+/** تكتبه ‏web/boot.js في علامةٍ فتحها أمرُ «نافذة جديدة»: معرّفُ العلامة التي فتحتها [T746]. */
+const OPENER = 'mihrab.tabWindow.opener';
+/** علامةٌ مغلقةٌ فيها ما لا يُنقل (دفترٌ مثلًا): لا يعود إلّا بمعرّفها، فتأخذه أوّلُ علامةٍ يفتحها صاحبُه [T746]. */
+const KEEPS = 'mihrab.tabWindow.keeps.';
 
 /**
  * إعادةُ التحميل تحرّر القفلَ مع الصفحة القديمة، فيُسأل عنه مرّات. والعلامةُ المكرَّرة تحمل المعرّفَ نفسَه وصاحبُه حيّ، فلا يطول ذلك.
@@ -75,6 +79,7 @@ export class TabWindows {
 	private readonly environment: () => ITabEnvironment;
 	private _id: string | undefined;
 	private _isNew = false;
+	private _opener: string | undefined;
 
 	constructor(environment: () => ITabEnvironment) {
 		this.environment = environment;
@@ -85,6 +90,9 @@ export class TabWindows {
 
 	/** علامةٌ فُتحت الآن أو كُرّرت، أو عادت وقد نُقلت نصوصُها. لا كلُّ علامةٍ أُعيد تحميلُها. */
 	get isNew(): boolean { return this._isNew; }
+
+	/** فتحها أمرُ «نافذة جديدة» الآن: معرّفُ صاحبتها، أو نصٌّ فارغٌ إن لم يُعرف. و‏`undefined` لغيرها، ولها بعد إعادة تحميلها [T746]. */
+	get opener(): string | undefined { return this._opener; }
 
 	/** يحجز معرّفَ العلامة قبل أن يُقرأ أيُّ تخزين. لا يرمي ولا يوقف الإقلاع: عند أيّ عطبٍ يبقى المعرّفُ المشترك. */
 	async claim(): Promise<string> {
@@ -117,12 +125,15 @@ export class TabWindows {
 			shared.removeItem(BACK + mine); // كتبناه نحن في ‏web/boot.js، ولن نعود إليه
 		}
 
-		for (const id of this.candidates()) {
+		const opener = session.getItem(OPENER);
+		for (const id of opener === null ? this.candidates() : this.unused()) {
 			if (gaveUp()) {
 				return undefined;
 			}
 			if (id !== mine && await this.hold(locks, id, gaveUp)) {
 				session.setItem(MINE, id);
+				session.removeItem(OPENER);
+				this._opener = opener ?? undefined;
 				this._isNew = true;
 				this.settle(id);
 				return id;
@@ -136,6 +147,7 @@ export class TabWindows {
 		const { shared } = this.environment();
 		shared.removeItem(BACK + id);
 		shared.removeItem(MOVED + id);
+		shared.removeItem(KEEPS + id);
 		this.touch(id);
 	}
 
@@ -154,19 +166,29 @@ export class TabWindows {
 		this.environment().shared.setItem(MOVED + id, '1');
 	}
 
-	/** آخرُ علامةٍ استُعملت أوّلًا، فيعود محتواها كاملًا. ثمّ الأولى، ثمّ أوّلُ رقمٍ خالٍ. ولا يؤخذ معرّفُ علامةٍ تُحمَّل. */
+	/** بقي فيها ما لا يُنقل. ولولا هذا لدفنته معرّفاتُ «نافذة جديدة»، وكلٌّ منها أحدثُ منه. */
+	keep(id: string): void {
+		try {
+			this.environment().shared.setItem(KEEPS + id, '1');
+		} catch {
+			// تخزينٌ ممتلئ: يبقى ترتيبُ الاستعمال
+		}
+	}
+
+	/** ما فيها ما لا يُنقل، ثمّ آخرُ علامةٍ استُعملت، فيعود محتواها كاملًا. ثمّ الأولى، ثمّ أوّلُ رقمٍ خالٍ. ولا يؤخذ معرّفُ علامةٍ تُحمَّل. */
 	private *candidates(): Iterable<string> {
 		const { shared } = this.environment();
-		const used: { id: string; time: number }[] = [];
+		const seen = new Set<string>();
 		for (let i = 0; i < shared.length; i++) {
 			const key = shared.key(i);
-			if (key?.startsWith(USED) && isTabId(key.substring(USED.length))) {
-				used.push({ id: key.substring(USED.length), time: Number(shared.getItem(key)) || 0 });
+			for (const prefix of [USED, KEEPS]) { // وقتُ الاستعمال قد يضيع في تخزينٍ ممتلئ
+				if (key?.startsWith(prefix) && isTabId(key.substring(prefix.length))) {
+					seen.add(key.substring(prefix.length));
+				}
 			}
 		}
-		const seen = new Set<string>();
-		for (const { id } of used.sort((a, b) => b.time - a.time)) {
-			seen.add(id);
+		const used = [...seen].map(id => ({ id, time: this.lastUsed(id), keeps: shared.getItem(KEEPS + id) !== null }));
+		for (const { id } of used.sort((a, b) => Number(b.keeps) - Number(a.keeps) || b.time - a.time)) {
 			if (!this.isLoading(id)) {
 				yield id;
 			}
@@ -174,6 +196,20 @@ export class TabWindows {
 		for (let n = 1; ; n++) {
 			const id = n === 1 ? FIRST_TAB : `${FIRST_TAB}-${n}`;
 			if (!seen.has(id) && !this.isLoading(id)) {
+				yield id;
+			}
+		}
+	}
+
+	/**
+	 * لأمر «نافذة جديدة» [T746]: معرّفٌ لم يُستعمل قطّ، فلا يعود فيها ما كان في علامةٍ أُغلقت. ولا يؤخذ الأوّل: قد يكون فيه ما كُتب
+	 * قبل هذه الرقعة، ولا وقتَ استعمالٍ له.
+	 */
+	private *unused(): Iterable<string> {
+		const { shared } = this.environment();
+		for (let n = 2; ; n++) {
+			const id = `${FIRST_TAB}-${n}`;
+			if (!this.lastUsed(id) && shared.getItem(KEEPS + id) === null && !this.isLoading(id)) {
 				yield id;
 			}
 		}

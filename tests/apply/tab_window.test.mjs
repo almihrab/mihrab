@@ -98,6 +98,73 @@ test('بعد إغلاق الكلّ تعود آخرُ علامةٍ استُعمل
 		['empty-window-2', 'empty-window-3', 'empty-window', 'empty-window-4']);
 });
 
+test('«نافذة جديدة» تأخذ معرّفًا لم يُستعمل، ولو أُغلقت علامةٌ قبلها، وتعرف صاحبتَها إلى أن يُعاد تحميلُها [T746]', async () => {
+	const b = new Browser(), A = b.open(), B = b.open();
+	await claimed(A); await claimed(B);
+	b.close(B);
+	const asked = new Store(); asked.setItem('mihrab.tabWindow.opener', 'empty-window');
+	const N = b.open(asked);
+	assert.equal(await claimed(N), 'empty-window-3');
+	assert.equal(N.windows.opener, 'empty-window');
+	assert.ok(N.windows.isNew);
+	b.close(N);
+	const again = b.open(N.session);
+	assert.equal(await claimed(again), 'empty-window-3');
+	assert.equal(again.windows.opener, undefined);
+	const copy = b.open(new Store(again.session));
+	assert.equal(await claimed(copy), 'empty-window-2', 'ومن كرّرها لم يطلب «نافذة جديدة»');
+	assert.equal(copy.windows.opener, undefined);
+	b.close(copy);
+	const plain = b.open();
+	assert.equal(await claimed(plain), 'empty-window-2', 'من فتح المتصفّحَ بنفسه يعود إليه ما أُغلق');
+	assert.equal(plain.windows.opener, undefined);
+});
+
+test('ما لا يُنقل من علامةٍ أُغلقت (دفترٌ مثلًا) تأخذ معرّفَه أوّلُ علامةٍ يفتحها صاحبُه، ولو فُتحت بعدها نوافذُ جديدة [T746]', async () => {
+	const b = new Browser(), A = b.open(), B = b.open();
+	await claimed(A); await claimed(B);
+	b.close(B);
+	for (let n = 0; n < 5; n++) {
+		const asked = new Store(); asked.setItem('mihrab.tabWindow.opener', 'empty-window');
+		const N = b.open(asked);
+		assert.equal(await claimed(N), `empty-window-${n + 3}`);
+		N.windows.keep('empty-window-2');
+		b.close(N);
+	}
+	const plain = b.open();
+	assert.equal(await claimed(plain), 'empty-window-2');
+	b.close(plain);
+	const first = b.open(), later = b.open();
+	assert.deepEqual([await claimed(first), await claimed(later)], ['empty-window-2', 'empty-window-7']);
+	b.close(first); b.close(later);
+	assert.equal(await claimed(b.open()), 'empty-window-7', 'أُخذ معرّفُ الدفتر، فلم يعد مقدَّمًا على الأحدث');
+	const lost = new Browser(), only = lost.open();
+	only.windows.keep('empty-window-5');
+	assert.equal(await claimed(only), 'empty-window-5', 'ضاع وقتُ استعماله في تخزينٍ ممتلئ');
+	const full = b.open(new Store(), { shared: { length: 0, key: () => null, getItem: () => null, removeItem() { }, setItem() { throw new Error('ممتلئ'); } } });
+	full.windows.keep('empty-window-2');
+});
+
+test('نافذةٌ جديدةٌ من نافذةٍ جديدة صاحبتُها الأقرب [T746]', async () => {
+	const b = new Browser(), A = b.open(), ask = from => { const s = new Store(from); s.removeItem('mihrab.tabWindow'); s.setItem('mihrab.tabWindow.opener', from.getItem('mihrab.tabWindow')); return s; };
+	await claimed(A);
+	const N = b.open(ask(A.session)); await claimed(N);
+	const M = b.open(ask(N.session));
+	assert.equal(await claimed(M), 'empty-window-3');
+	assert.equal(M.windows.opener, 'empty-window-2');
+});
+
+test('و«نافذة جديدة» لا تأخذ المعرّفَ الأوّل ولو لم يُعرف له استعمال، ولا معرّفَ علامةٍ حيّةٍ أو تُحمَّل [T746]', async () => {
+	const b = new Browser(), asked = () => { const s = new Store(); s.setItem('mihrab.tabWindow.opener', ''); return s; };
+	b.shared.setItem('mihrab.tabWindow.back.empty-window-2', String(b.time));
+	const N = b.open(asked()), M = b.open(asked());
+	assert.deepEqual(await Promise.all([claimed(N), claimed(M)]).then(ids => ids.sort()), ['empty-window-3', 'empty-window-4']);
+	assert.equal(N.windows.opener, '');
+	const lost = new Browser();
+	lost.shared.setItem('mihrab.tabWindow.keeps.empty-window-2', '1');
+	assert.equal(await claimed(lost.open(asked())), 'empty-window-3', 'فيه دفترٌ ضاع وقتُ استعماله');
+});
+
 test('مفتاحٌ غريبٌ في التخزين لا يصير معرّفًا', async () => {
 	const b = new Browser();
 	b.shared.setItem('mihrab.tabWindow.used.../../x', '9999999');

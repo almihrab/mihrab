@@ -28,17 +28,19 @@ _WANT = (
     ("يحذّر من نصٍّ حُذف أو استعادته علامةٌ أخرى", "if (await this.isInStore(file.resource)) { return true; }"),
     ("زرُّه يفتح نصًّا من مرّةٍ سابقة", "this.failed = false; this.hidden = undefined;"),
     ("يسكت حين لا يعود نصّ", "this.failed = true; this.logService.error(error);"),
-    ("يقول «في علامةٍ أخرى» ولا نصَّ فيها", "elsewhere ||= !closed && await this.hasText(name);"),
+    ("يقول «في علامةٍ أخرى» ولا نصَّ فيها، أو لصاحبة «نافذة جديدة»", "elsewhere ||= !closed && name !== tabWindows.opener && await this.hasText(name);"),
     ("يقوله عند كلّ إعادة تحميل", "if (elsewhere && tabWindows.isNew && !this.saidElsewhere) {"),
-    ("يفتح نسخةَ دفترٍ نصًّا", "if (backup.typeId !== NO_TYPE_ID) { return false; }"),
+    ("يفتح نسخةَ دفترٍ نصًّا", "if (backup.typeId !== NO_TYPE_ID) { tabWindows.keep(name); this.sayKept(); return false; }"),
+    ("لا يقول في «نافذة جديدة» أين يعود ما لا يُنقل", "if (tabWindows.opener !== undefined && !this.saidKept) { this.saidKept = true; this.notificationService.info("),
+    ("ينقل نصَّ صاحبةٍ حيّةٍ بلا قفل", "filter(name => name !== FIRST_TAB || tabWindows.opener !== '')"),
     ("يكتب فوق نصٍّ بالاسم نفسه", "const isTaken = this.workingCopyService.has(backup) || await this.isStored(backup);"),
     ("يحذف نصًّا لم يعد، أو يفتح المكرَّرَ مرّتين بعد انقطاع", "if ((isUntitled && !text.byteLength) || await this.isHere(backup, text, isUntitled || isTaken)) { await backups.discardBackup(backup); return false; }"),
     ("يعدّ كلَّ نصٍّ مكرَّرًا فيحذفه", "if (mine.typeId === NO_TYPE_ID && ((orUntitled && mine.resource.scheme === Schemas.untitled) || mine.resource.toString() === backup.resource.toString())) { const content = await this.backupService.resolve(mine); if (content && (await streamToBuffer(content.value)).equals(text)) { return true; } }"),
     ("لا تعرف العلامةُ العائدةُ أنّ نصَّها نُقل", "tabWindows.markMoved(name);"),
     ("يعود النصُّ خلف صفحة الترحيب فلا يُرى على الهاتف، أو يغيّر ما أمام صاحبه", "return !this.editorService.activeEditor || this.editorService.activeEditor.typeId === WELCOME;"),
-    ("يعود النصُّ خلف صفحة الترحيب فلا يُرى على الهاتف، أو يغيّر ما أمام صاحبه", "const isShown = !this.anyOpened && this.isWelcome(); this.anyOpened = true;"),
+    ("يعود النصُّ خلف صفحة الترحيب فلا يُرى على الهاتف، أو يغيّر ما أمام صاحبه", "const isShown = !this.anyOpened && (tabWindows.opener === undefined ? this.isWelcome() : !this.editorService.activeEditor); this.anyOpened = true;"),
     ("يُظهر نصًّا أقدم، وأحدثُها خلف الترحيب", "await this.showMine(); if (!await this.fileService.exists(this.home)) {"),
-    ("يغيّر ما أمام صاحبه في علامةٍ أُعيد تحميلُها", "if (!tabWindows.isNew || !this.isWelcome()) { return; }"),
+    ("يغيّر ما أمام صاحبه في علامةٍ أُعيد تحميلُها", "if (!tabWindows.isNew || tabWindows.opener !== undefined || !this.isWelcome()) { return; }"),
     ("يُظهر نصًّا أقدم، وأحدثُها خلف الترحيب", "getEditors(EditorsOrder.MOST_RECENTLY_ACTIVE).find(({ editor }) => editor.isDirty()); if (mine) { this.anyOpened = true; await this.editorService.openEditor(mine.editor, { pinned: true, preserveFocus: true }, mine.groupId); }"),
     ("يقطع اسمٌ طويلٌ زرَّ الرسالة على الهاتف", "const NARROW = 480;"),
     ("يقطع اسمٌ طويلٌ زرَّ الرسالة على الهاتف", "mainWindow.innerWidth < NARROW ? shortName(fileName) : fileName"),
@@ -76,7 +78,7 @@ def _tab_recovery():
     assert -1 < write < drop < show, f"الأصلُ يُحذف قبل أن تُكتب النسخة، أو لا يُحذف: {(write, drop, show)}"
     supp = json.loads(_read(os.path.join(ROOT, "build", "mihrab_ar_supplement.json")))
     texts = re.findall(r"localize\('\w+', \"([^\"]+)\"", flat)
-    assert len(texts) == 5, f"الفحصُ لا يرى الرسائلَ الأربعَ والزرّ: {texts}"
+    assert len(texts) == 6, f"الفحصُ لا يرى الرسائلَ الخمسَ والزرّ: {texts}"
     missing = [t for t in texts if t not in supp]
     assert not missing, f"رسائلُ بلا ترجمةٍ في mihrab_ar_supplement.json: {missing}"
 
@@ -84,8 +86,10 @@ def _tab_recovery():
 @check("علامةٌ يُعاد تحميلُها تقول إنّها عائدة قبل تحميل الحزمة، بالمفاتيح التي تقرؤها النواة [T658]",
        subject="patches/core/mihrabTabRecovery.ts", reads=["web/boot.js", "patches/core/mihrabTabWindow.ts"])
 def _coming_back():
-    keys = dict(re.findall(r"^const (MINE|BACK) = '([^']+)';", _read(os.path.join(ROOT, "patches", "core", "mihrabTabWindow.ts")), re.M))
+    keys = dict(re.findall(r"^const (MINE|BACK|OPENER) = '([^']+)';", _read(os.path.join(ROOT, "patches", "core", "mihrabTabWindow.ts")), re.M))
     boot = re.sub(r"^\s*//.*$", "", _read(os.path.join(ROOT, "web", "boot.js")), flags=re.M)
     mark = (f"const tab = sessionStorage.getItem('{keys['MINE']}');\n"
             f"  if (tab) {{ localStorage.setItem('{keys['BACK']}' + tab, String(Date.now())); }}")
     assert -1 < boot.find(mark) < boot.find("await import("), "web/boot.js لا يقول إنّ العلامةَ عائدة قبل الحزمة، أو بمفتاحٍ لا تقرؤه النواة"
+    opener = (f"const opener = sessionStorage.getItem('{keys['MINE']}') ?? '';", f"sessionStorage.setItem('{keys['OPENER']}', opener);")
+    assert all(boot.count(line) == 1 for line in opener), "«نافذة جديدة» لا تقول من فتحها بالمفتاح الذي تقرؤه النواة، فتبدأ بنصوص علامةٍ أُغلقت [T746]"
