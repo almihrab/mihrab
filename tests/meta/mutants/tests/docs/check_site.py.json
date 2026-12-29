@@ -6165,6 +6165,50 @@
     "guard": "python tests/docs/check_site.py"
   },
   {
+    "id": "priv03-android-gone",
+    "file": "site/sitegen/privacy.py",
+    "old": "out += [\"\", *ANDROID]",
+    "new": "out += [\"\"]",
+    "expect": "«تطبيق أندرويد» بلا",
+    "why": "[T882] الصفحةُ التي يفتحها متجرُ Google لا تذكر التطبيق.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s53_priv03_privacy_page"
+  },
+  {
+    "id": "priv03-android-google-sees",
+    "file": "site/sitegen/privacy.py",
+    "old": "وترى Google محاولةَ الاتّصال وعنوانَ IP. وأوقفنا",
+    "new": "وأوقفنا",
+    "expect": "«تطبيق أندرويد» بلا «وترى Google",
+    "why": "[T882] القطعُ لا يخفي المحاولةَ، والقارئُ يظنّ أنّ Google لا ترى شيئًا.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s53_priv03_privacy_page"
+  },
+  {
+    "id": "priv03-android-head",
+    "file": "site/sitegen/privacy.py",
+    "old": "+ '<p class=\"sub\"><a href=\"#%s\">%s</a> له قسمٌ",
+    "new": "+ '<p class=\"sub\"><b data-to=\"#%s\">%s</b> له قسمٌ",
+    "expect": "رأسُ الصفحة لا يحيل إلى",
+    "why": "[T882] من جاء من متجر Google لا يصل إلى قسم التطبيق إلّا بعد قسم الحاسوب.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s53_priv03_privacy_page"
+  },
+  {
+    "id": "priv03-android-limit",
+    "file": "site/sitegen/privacy.py",
+    "old": "**ما لم يُقَس:** هاتفٌ حقيقيّ، و",
+    "new": "**ما لم يُقَس:** ",
+    "expect": "«تطبيق أندرويد» بلا «ما لم يُقَس: هاتفٌ",
+    "why": "[T882] القارئُ يظنّ أنّ القياسَ كان على هاتف.",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "sec": "s53_priv03_privacy_page"
+  },
+  {
     "id": "priv03-completeness",
     "file": "site/sitegen/privacy.py",
     "old": "        \"ولم يرَ القياسُ أدناه اتّصالًا بها. ولا يطلب حسابًا.\",\n",
@@ -6453,8 +6497,8 @@
   {
     "id": "priv04-not-isolated",
     "file": "site/sitegen/privacy.py",
-    "old": "'<p class=\"sub\" lang=\"en\" dir=\"ltr\">%s</p>'",
-    "new": "'<p class=\"sub\">%s</p>'",
+    "old": "'<p class=\"sub\" lang=\"en\" dir=\"ltr\">%s</p>' % (EN_ANDROID",
+    "new": "'<p class=\"sub\">%s</p>' % (EN_ANDROID",
     "expect": "بلا فقرةٍ إنجليزيّة",
     "why": "[PRIV-04] فقرةٌ إنجليزيّةٌ بلا عزل اتّجاه: تنقلب نقاطُها وأقواسُها في صفحةٍ عربيّة.",
     "guardFile": "tests/docs/check_site.py",
@@ -6464,8 +6508,8 @@
   {
     "id": "priv04-source-drift",
     "file": "site/sitegen/privacy.py",
-    "old": "It is generated from <a href=\"%s/blob/main/network.json\">",
-    "new": "It is generated from <a href=\"%s/blob/main/docs/network.json\">",
+    "old": "is generated from <a href=\"%s/blob/main/network.json\">",
+    "new": "is generated from <a href=\"%s/blob/main/docs/network.json\">",
     "expect": "لا يطابق المتنَ",
     "why": "[PRIV-04] الفقرةُ تحيل إلى ملفٍّ غيرِ الذي تُولَّد منه الصفحة.",
     "guardFile": "tests/docs/check_site.py",
@@ -7028,7 +7072,7 @@
   {
     "id": "priv03-footer-gone",
     "file": "site/sitegen/templates.py",
-    "old": "        (\"{base}/privacy/\", \"الخصوصيّة\"),\n",
+    "old": "        (\"{base}/privacy/\", \"سياسة الخصوصيّة\"),\n",
     "new": "",
     "expect": "بلا رابطٍ إلى صفحة الخصوصيّة",
     "why": "[PRIV-03] التذييلُ بلا الخصوصيّة: لا يصلها الزائرُ من الصفحة الأولى.",

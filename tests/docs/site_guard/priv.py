@@ -9,8 +9,8 @@ from .core import *  # noqa: F401,F403
 TAGS = {
     "PRIV-01": "دعوى خصوصيّةٍ في الصفحة الأولى أوسعَ ممّا يُبرهَن عليه",
     "PRIV-02": "كلمةً من معجم المراقبة أو ملفّات تعريف الارتباط في نصّ أيّ صفحةٍ خارج الجملة المضبوطة — ولو فعلًا عاديًّا، فأعِد الصياغة —، أو JS يكتب على جهاز الزائر أو يبلّغ أصلًا آخر، أو مفتاحَ `localStorage` غيرَ مفتاحَي التفضيل",
-    "PRIV-04": "فقرةً إنجليزيّةً غائبةً من رأس صفحة الخصوصيّة، أو بلا `lang=\"en\" dir=\"ltr\"`، أو بعد أوّل قسم؛ أو بلا رابط `network.json` الذي يذكره المتنُ العربيّ أو برابطٍ غيرِه؛ أو بلا «we know» و«we did not»، أو بدعوى اكتمال (all/every … connections، أو complete list أو full list، أو everything) لا يتبعها «we know»",
-    "PRIV-03": "صفحةَ خصوصيّةٍ غائبةً، أو اتّصالًا من `network.json` غائبًا عن قسم صنفه، أو نصَّ `what`/`when`/`operator`/`gap` أو رابطَ سياسةٍ أو طريقةَ إيقافٍ ناقصًا منه، أو «قيس إيقافُه» بلا `off.measured_alone` (أو غائبًا معه)، أو إيقافًا لم يُقَس لا تقول الصفحةُ ذلك، أو قسمَ «ما لم يُقَس» غائبًا، أو دعوى اكتمال («كلُّ الاتّصالات»)؛ وتذييلًا أو قسمَ «الخصوصيّة» في التنزيل أو سياسةَ توقيعٍ بلا إحالةٍ إليها، أو قسمَ التنزيل لا يسمّي اتّصالًا يقع بلا طلب",
+    "PRIV-04": "فقرةً إنجليزيّةً (للحاسوب أو لأندرويد) غائبةً من رأس صفحة الخصوصيّة، أو بلا `lang=\"en\" dir=\"ltr\"`، أو بعد أوّل قسم؛ أو بلا رابط `network.json` الذي يذكره المتنُ العربيّ أو برابطٍ غيرِه؛ أو بلا «we know» و«we did not»، أو بدعوى اكتمال (all/every … connections، أو complete list أو full list، أو everything) لا يتبعها «we know»",
+    "PRIV-03": "صفحةَ خصوصيّةٍ غائبةً، أو اتّصالًا من `network.json` غائبًا عن قسم صنفه، أو نصَّ `what`/`when`/`operator`/`gap` أو رابطَ سياسةٍ أو طريقةَ إيقافٍ ناقصًا منه، أو «قيس إيقافُه» بلا `off.measured_alone` (أو غائبًا معه)، أو إيقافًا لم يُقَس لا تقول الصفحةُ ذلك، أو قسمَ «ما لم يُقَس» غائبًا، أو قسمَ «تطبيق أندرويد» ناقصًا ممّا يطلبه Google Play (ما يصلنا والحفظُ والحمايةُ والوصولُ والحذفُ ومن يُسأل) أو من حدود قياسه، أو رأسَ صفحةٍ لا يحيل إليه بالعربيّة والإنجليزيّة، أو دعوى اكتمال («كلُّ الاتّصالات»)؛ وتذييلًا أو قسمَ «الخصوصيّة» في التنزيل أو سياسةَ توقيعٍ بلا إحالةٍ إليها، أو قسمَ التنزيل لا يسمّي اتّصالًا يقع بلا طلب",
 }
 
 def s06_priv01_claim(c):
@@ -76,6 +76,8 @@ _PV_PLATFORMS = {"win": "ويندوز", "mac": "ماك", "linux": "لينكس"}
 # حدودُ ما قيس بنصّها: الاتّجاهُ الذي لم يُقَس (‏NET-SOLO)، ونفيُ الاكتمال.
 _PV_LIMITS = ("إطفاءُ مفتاحٍ واحدٍ والبقيّةُ تعمل: ما قيس هو كلُّ مفتاحٍ عنده «قيس إيقافُه» وحدَه يعمل والبقيّةُ مطفأة، لا هو وحدَه مطفأ.",
               "لا ضمانٌ أنّها كلُّ شيء")
+_PV_ANDROID = ("لا يرسل التطبيقُ إلينا شيئًا من تلقاء نفسه.", "وترى Google محاولةَ الاتّصال", "ما يبقى على هاتفك:", "كيف يُحمى:", "ما يصل إليه من هاتفك:", "والحافظةُ", "ما نعرفه ممّا يتّصل دون أن تطلبه:", "content-autofill.googleapis.com", "الحذف:", "من تسأل:",
+               "ما لم يُقَس: هاتفٌ حقيقيّ")
 # دعوى «في كلّ بناءٍ لويندوز x64» يصدّقها هذا السطرُ في build-matrix.yml وحدَه.
 _PV_CI_CLAIM = "في كلّ بناءٍ لويندوز x64"
 _PV_CI_STEP = "node tests/runtime/network.live.mjs --exe "
@@ -116,7 +118,7 @@ def s53_priv03_privacy_page(c):
     need(os.path.isfile(os.path.join(OUT, rel)), "[PRIV-03] لا صفحةَ %s في المخرَج" % rel)
     page = read(rel)
     main = page[page.find("<main"):page.find("</main>")]
-    check("<h1>الخصوصيّة</h1>" in main, "[PRIV-03] صفحةُ الخصوصيّة بلا عنوانها")
+    check("<h1>سياسة الخصوصيّة</h1>" in main, "[PRIV-03] صفحةُ الخصوصيّة بلا عنوانها")
     with open(os.path.join(ROOT, "network.json"), encoding="utf-8") as f:
         net = json.load(f)
     sections = _pv_blocks(main, "h2")
@@ -173,6 +175,15 @@ def s53_priv03_privacy_page(c):
               "[PRIV-03] not_connections[%d] («%s») غائبٌ عن «عناوين لا يتّصل بها محراب» باسمه وسببه" % (i, n["title"]))
     for line in _PV_LIMITS:
         check(line in _pv_text(limits or ""), "[PRIV-03] «ما لم يُقَس» بلا «%s»" % line)
+    # وتطبيقُ أندرويد: ما يطلبه Google Play من سياسة خصوصيّة، ولا يُحذف منه بندٌ ولا حدُّ ما قيس.
+    android = sections.get("تطبيق أندرويد", "")
+    for line in _PV_ANDROID:
+        check(line in _pv_text(android), "[PRIV-03] «تطبيق أندرويد» بلا «%s»" % line)
+    for href in ("https://policies.google.com/privacy", URLS["repo"].rstrip("/") + "/issues/new"):
+        check('href="%s"' % href in android, "[PRIV-03] «تطبيق أندرويد» لا يحيل إلى %s" % href)
+    aid = re.search(r'<h2[^>]*id="([^"]+)"[^>]*>(?:(?!</h2>).)*تطبيق أندرويد', main, re.S)
+    top = main[:main.find("<details")]
+    check(aid and top.count('href="#%s"' % aid.group(1)) == 2, "[PRIV-03] رأسُ الصفحة لا يحيل إلى «تطبيق أندرويد» بالعربيّة والإنجليزيّة")
     # المولِّدُ يكتب الدعوى دائمًا؛ فغيابُها تغييرٌ في نصّها يُسقط ربطَها بالخطوة صامتًا لو كان الفحصُ مشروطًا بها.
     check(_PV_CI_CLAIM in whole, "[PRIV-03] الصفحةُ بلا «%s» — عُدِّلت الدعوى؟ حدِّث _PV_CI_CLAIM وربطَها بالخطوة" % _PV_CI_CLAIM)
     with open(os.path.join(ROOT, ".github", "workflows", "build-matrix.yml"), encoding="utf-8") as f:
@@ -211,7 +222,9 @@ def s55_priv04_english_line(c):
     page = read("privacy/index.html")
     main = page[page.find("<main"):page.find("</main>")]
     m = re.search(r'<p class="sub" lang="en" dir="ltr">(.*?)</p>', main, re.S)
-    check(m, "[PRIV-04] صفحةُ الخصوصيّة بلا فقرةٍ إنجليزيّةٍ lang=\"en\" dir=\"ltr\"")
+    # فقرتان: للحاسوب ثمّ لأندرويد. وكلتاهما معزولة.
+    both = re.findall(r'<p class="sub" lang="en" dir="ltr">', main[:main.find("<details")])
+    check(m and len(both) == 2, "[PRIV-04] صفحةُ الخصوصيّة بلا فقرةٍ إنجليزيّةٍ lang=\"en\" dir=\"ltr\" للحاسوب أو لأندرويد")
     if not m:
         return
     first_h2 = main.find("<h2")

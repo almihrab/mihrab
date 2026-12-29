@@ -18,7 +18,7 @@ from .templates import nav_html, page_shell, toc_html, toc_phone_html
 from .text import render_md
 
 SLUG = "privacy"
-TITLE = "الخصوصيّة"
+TITLE = "سياسة الخصوصيّة"
 SRC = "network.json"
 
 PLATFORM_NAMES = {"win": "ويندوز", "mac": "ماك", "linux": "لينكس"}
@@ -86,6 +86,39 @@ def _connection_md(c):
     return "\n".join(lines)
 
 
+# تطبيقُ أندرويد ليس في `network.json`: الملفُّ عن الحاسوب، وفحوصُه تقيس ويندوز. فقسمُه مكتوبٌ هنا بما تطلبه سياسةُ Google Play: ما يصل إليه
+# التطبيق، وما يُشارَك ومع من، وكيف يُحمى، وكم يبقى، وكيف يُحذف، ومن يُسأل. وما قيس فيه قيس على محاكٍ في 2026-12-29.
+ANDROID_HEAD = "تطبيق أندرويد"
+ANDROID = [
+    "## " + ANDROID_HEAD, "",
+    "تطبيقُ «محراب» لأندرويد من المطوِّر نفسِه، «محراب». والمحرّرُ وخادمُه يعملان داخله على هاتفك.",
+    "",
+    "- **ما يصلنا منه:** لا يرسل التطبيقُ إلينا شيئًا من تلقاء نفسه. لا خادمَ لنا يستقبل ملفّاتِك أو ما تكتبه، ولا حسابَ في محراب، ولا إعلانات، ولا قياسَ استعمال. "
+    "وإن شغّلت أمرَ فحص الإصدار الجديد أو فتحت ملاحظات الإصدار قرأ التطبيقُ ملفًّا من موقع محراب، فيرى الموقعُ ومستضيفُه Cloudflare عنوانَ IP. وما قد يصلنا من متجر Google مذكورٌ أدناه.",
+    "- **ما يبقى على هاتفك:** مشاريعُك وإعداداتُك وإضافاتُك، ودخولُك إلى GitHub إن سجّلته. ولا يُنسخ شيءٌ منها احتياطيًّا إلى حسابك في Google.",
+    "- **كيف يُحمى:** يعزل أندرويد مساحةَ التطبيق عن التطبيقات الأخرى. وما تحفظه الإضافاتُ من أسرار، كدخولك إلى GitHub، معمًّى بمفتاحٍ مشتقٍّ من مفتاحٍ في مخزن "
+    "مفاتيح أندرويد. واتّصالاتُ محراب نفسِه المذكورةُ في هذه الصفحة مشفّرةٌ بـHTTPS.",
+    "- **ما يصل إليه من هاتفك:** الملفّاتُ التي تختارها أنت من شاشة أندرويد عند الإدخال، والمكانُ الذي تختاره عند التصدير، والحافظةُ حين تلصق أو حين "
+    "تطلبها إضافة. ويستأذنك في الإشعارات، ويعمل إن رفضت.",
+    "- **ما نعرفه ممّا يتّصل دون أن تطلبه:** قائمةُ الإضافات الخبيثة، وتحديثاتُ الإضافات، ومخطّطاتُ JSON، وحسابُ GitHub إن سجّلت دخولك، "
+    "كما هي [أعلاه](#ما-يتّصل-دون-أن-تطلبه). ولا يحدّث التطبيقُ نفسَه، ولا يفحص الإصدارَ الجديدَ من تلقاء نفسه.",
+    "- **ما يتّصل حين تطلبه:** معرضُ الإضافات وبقيّةُ ما في [هذا القسم](#ما-يتّصل-حين-تطلبه)، وفحصُ الإصدار الجديد وملاحظاتُ الإصدار إن شغّلت أمرَيهما. وما تأمر به في "
+    "الطرفيّة يتّصل بموقعه: npm وpip بسجلَّي حزمهما ما لم تغيّرهما، وGit بالمستودع الذي تعطيه إيّاه.",
+    "- **مكوّن Google الذي يعرض التطبيق:** اسمُه WebView، وهو جزءٌ من أندرويد. يحاول حين تكتب في حقلٍ أن يسأل `content-autofill.googleapis.com` عن "
+    "حقول الصفحة. يقطع محرابٌ هذه الصلةَ قبل أن يُرسَل السؤال، وترى Google محاولةَ الاتّصال وعنوانَ IP. وأوقفنا إرسالَ قياساته إلى Google.",
+    "- **متجر Google Play:** إن ثبّتَ التطبيقَ منه فله [سياستُه](https://policies.google.com/privacy)، وقد يعطينا أعدادَ التثبيت، وتقاريرَ الأعطال ممّن أذن بها في هاتفه.",
+    "- **الحذف:** حذفُ التطبيق يحذف كلَّ ما فيه، إلّا إن اخترتَ إبقاءَ بياناته حين يسألك أندرويد. فصدِّر مشاريعَك قبله، وما صدّرتَه يبقى حيث وضعته. "
+    "ولا نحتفظ نحن بشيءٍ يُطلب حذفُه.",
+    "- **من تسأل:** [صفحةُ البلاغات](%s/issues/new) في المستودع، وهي عامّةٌ يقرؤها غيرُنا." % REPO,
+    "",
+    "**ما قيس:** على محاكي أندرويد، رُوقبت اتّصالاتُ التطبيق أربعَ دقائق وهو مفتوحٌ بلا عمل: لم يتّصل إلّا بقائمة الإضافات الخبيثة. وعند البحث عن إضافةٍ وتثبيتها "
+    "اتّصل بمعرض الإضافات (‏Open VSX). وعند الكتابة في لوحة الأوامر حاول WebView سؤالَ Google، ولم يُرسَل السؤال.",
+    "",
+    "**ما لم يُقَس:** هاتفٌ حقيقيّ، ودخولُ GitHub، وإيقافُ قياسات WebView، وما يفعله أندرويد نفسُه، وما بعد هذه الدقائق.",
+    "",
+]
+
+
 def titles(cls):
     return [c["title"] for c in NETWORK["connections"] if c["class"] == cls]
 
@@ -114,11 +147,13 @@ def privacy_md():
     out += ["## عناوين لا يتّصل بها محراب", "",
             "في إعدادات محراب عناوينُ أخرى لا يتّصل بها من تلقاء نفسه:", ""]
     out += ["- **%s:** %s" % (n["title"], n["why"]) for n in NETWORK["not_connections"]]
+    out += ["", *ANDROID]
     out += [
-        "",
         "## كيف قسنا هذا، وحدوده", "",
         "تُولَّد هذه الصفحةُ من ملفٍّ واحدٍ في المستودع، [network.json](%s/blob/main/network.json)، "
-        "تقرؤه كذلك فحوصُ البناء واختبارُ الشبكة الحيّ." % REPO,
+        "تقرؤه كذلك فحوصُ البناء واختبارُ الشبكة الحيّ. إلّا قسمَ [%s](#%s)، فهو مكتوبٌ في "
+        "[privacy.py](%s/blob/main/site/sitegen/privacy.py)، وما قيس فيه مذكورٌ عنده. وما يلي عن الحاسوب."
+        % (REPO, ANDROID_HEAD, ANDROID_HEAD.replace(" ", "-"), REPO),
         "",
         "- **في كلّ بناءٍ لويندوز x64** يُشغَّل محرابٌ مرّتين، دقائقَ في كلّ مرّة، ويُراقَب كلُّ اتّصالٍ يفتحه فيها "
         "وهو يفتح ملفّاتِ JSON وJavaScript: بإعداداته كما يُشحن فلا يتّصل إلّا بما في هذه الصفحة، ثمّ بكلِّ إعدادٍ في «ما يوقفه» في القسمين الأوّلين مضبوطًا على ما يوقف، "
@@ -151,7 +186,7 @@ def privacy_md():
         "",
         "## إن تغيّر هذا", "",
         "تتغيّر هذه الصفحةُ مع الملفّ الذي تُولَّد منه، وسجلُّ تغييراته في "
-        "[المستودع](%s/commits/main/network.json)." % REPO,
+        "[المستودع](%s/commits/main/network.json). ولقسم تطبيق أندرويد [سجلُّه](%s/commits/main/site/sitegen/privacy.py)." % (REPO, REPO),
     ]
     return "\n".join(out) + "\n"
 
@@ -160,22 +195,36 @@ def privacy_md():
 # تُولَّد. وتقول «ما نعرفه» و«ما لم نقِس» كما يقولهما المتن، فلا تَعِد بأكثرَ منه. والفقرةُ كلُّها لاتينيّةُ
 # الاتّجاه: جملٌ كاملةٌ تُقرأ من اليسار، لا عبارةٌ قصيرةٌ معزولةٌ في سطرٍ عربيّ.
 EN_LINE = (
-    "This page lists the connections we know of that the Mihrab desktop app makes to the internet: "
+    "Privacy policy. This page lists the connections we know of that the Mihrab apps for desktop and Android make to the internet: "
     "when, to whom, what each reveals and how to stop it, with what we measured and what we did not; "
     "and what the Mihrab website sees of its visitors. "
-    'It is generated from <a href="%s/blob/main/network.json"><code>network.json</code></a>, the same '
+    'The desktop part is generated from <a href="%s/blob/main/network.json"><code>network.json</code></a>, the same '
     "file our build checks and our live network test read. The details below are in Arabic."
+)
+
+
+# ولمراجع Google Play ولمن جاء من المتجر: جوابُ التطبيق في رأس الصفحة، لا بعد اثني عشر اتّصالًا للحاسوب.
+EN_ANDROID = (
+    'Mihrab for Android (<a href="#%s">section in Arabic</a>): the app sends us nothing on its own; if you check for a new version or open the release notes, it reads a file from our website, which sees your IP address. Your projects, settings and sign-in secrets '
+    "stay in the app's private storage on your phone and are not backed up to Google. The app connects to the services listed "
+    "on this page, and each of them sees your IP address. Android's WebView also tries to reach a Google autofill server; the app cuts "
+    "that connection before the request is sent, but Google sees your IP address. Google Play may give us install counts, and crash "
+    "reports from users who agreed to share them. Uninstalling the app deletes its data unless you choose to keep it. "
+    'Questions: <a href="%s/issues/new">our public issue tracker</a>.'
 )
 
 
 def build_privacy():
     base = ".."
     body_html, headings = render_md(render_urls(privacy_md()), SRC, base=base)
+    android = next((h[1] for h in headings if ANDROID_HEAD in h), "")
     article = (
         '<main class="content">'
         '<h1>%s</h1>' % html.escape(TITLE)
-        + '<p class="sub">ما يتّصل به محرابُ المكتب بالإنترنت، ومتى، وإلى من، وكيف توقفه؛ وما يراه موقعُ محراب ممّن يزوره.</p>'
+        + '<p class="sub">ما يتّصل به محرابٌ بالإنترنت على الحاسوب وأندرويد، ومتى، وإلى من، وكيف توقفه؛ وما يراه موقعُ محراب ممّن يزوره.</p>'
+        + '<p class="sub"><a href="#%s">%s</a> له قسمٌ وحدَه: ما يبقى على هاتفك، وما يتّصل به، وكيف تحذفه.</p>' % (android, ANDROID_HEAD)
         + '<p class="sub" lang="en" dir="ltr">%s</p>' % (EN_LINE % html.escape(REPO, quote=True))
+        + '<p class="sub" lang="en" dir="ltr">%s</p>' % (EN_ANDROID % (android, html.escape(REPO, quote=True)))
         + toc_phone_html(headings)
         + body_html
         + '</main>'
