@@ -70,7 +70,7 @@ if (info.stage) { let own = 1; addEventListener('securitypolicyviolation', e => 
   const s = document.createElement('script'); s.textContent = 'globalThis.__cspRan = true'; document.head.append(s); s.remove(); say((globalThis.__cspRan ? 'FAIL' : 'PASS') + ' inline script refused');
   fetch('/out/vs/workbench/contrib/webview/browser/pre/index.html').then(r => say((r.ok ? 'FAIL' : 'PASS') + ' other pages not served ' + r.status));
   fetch('/out/vs/workbench/contrib/webview/browser/pre/index.html/').then(r => { say((r.ok ? 'FAIL' : 'PASS') + ' no page with a slash at its end ' + r.status); }); }
-if (info.stage) { let t; for (const k of ['resize', 'scroll']) visualViewport.addEventListener(k, () => { clearTimeout(t); t = setTimeout(() => say('zoom ' + (document.documentElement.clientWidth / innerWidth).toFixed(2) + ' window=' + document.querySelector('.monaco-workbench')?.offsetWidth + ' of ' + document.documentElement.clientWidth), 400); }); }
+if (info.stage) { let t; for (const k of ['resize', 'scroll']) visualViewport.addEventListener(k, () => { clearTimeout(t); t = setTimeout(() => say('zoom ' + (document.documentElement.clientWidth / innerWidth).toFixed(2) + ' window=' + (w => w?.offsetWidth + 'x' + w?.offsetHeight)(document.querySelector('.monaco-workbench')) + ' of ' + document.documentElement.clientWidth + 'x' + document.documentElement.clientHeight), 400); }); }
 if (info.stage) addEventListener('focusin', e => { if (e.target.closest?.('.quick-input-box')) setTimeout(() => { const z = visualViewport.scale; say((z < 1.01 ? 'PASS' : 'FAIL') + ' page not zoomed by a small field | ' + z.toFixed(2) + ' keyboard=' + globalThis.__mihrabKeyboard); }, 1500); });
 // الجسر من إطار في أصل الورشة نفسه: يجب أن يرفضه شرط الإطار الرئيسي وحده
 if (info.stage === 'files' || info.stage === 'picker') setTimeout(() => { const f = document.createElement('iframe'); f.hidden = true; f.src = '/manifest.json'; f.onload = async () => { try { await f.contentWindow.webkit.messageHandlers.mihrabNative.postMessage({ op: 'info' }); say('FAIL framed bridge answered'); } catch (e) { say('PASS framed bridge | ' + (e?.message || e)); } f.remove(); }; document.body.append(f); }, 6000);
@@ -81,26 +81,48 @@ setTimeout(async () => { try { say('workbench databases ' + (await indexedDB.dat
 // نرفع التركيز عند نقرة على المحرر واللوحة غائبة، والورشة تعيده داخل اللمسة نفسها فتظهر.
 // ولا نرفعه عند لمس شريط التمرير. والتطبيق هو الذي يقول هل اللوحة ظاهرة.
 { let at; const where = e => [e.changedTouches[0].clientX, e.changedTouches[0].clientY, e.timeStamp];
-  addEventListener('touchstart', e => { at = e.touches.length === 1 ? where(e) : undefined; if (info.stage) say('touch ' + e.changedTouches[0].clientX.toFixed() + ',' + e.changedTouches[0].clientY.toFixed()); }, { capture: true, passive: true });
+  addEventListener('touchstart', e => { if (e.ours) return; at = e.touches.length === 1 ? where(e) : undefined; if (info.stage) say('touch ' + e.changedTouches[0].clientX.toFixed() + ',' + e.changedTouches[0].clientY.toFixed()); }, { capture: true, passive: true });
   if (info.stage) addEventListener('touchcancel', () => say('touch cancelled'), { capture: true, passive: true });
-  addEventListener('touchend', e => {
+  addEventListener('touchend', e => { if (e.ours) return;
     const editor = e.target instanceof Element && !e.target.closest('.scrollbar, .minimap') && e.target.closest('.monaco-editor'), focus = document.activeElement, b = at && where(e);
     const tap = b && Math.hypot(b[0] - at[0], b[1] - at[1]) < 10 && b[2] - at[2] < 500, shown = globalThis.__mihrabKeyboard === true;
     if (editor && tap && !shown && focus !== document.body && editor.contains(focus)) { focus.blur(); say('editor tap: focus renewed for the keyboard'); }
     else if (info.stage && e.target.closest?.('.monaco-workbench')) say('touch left alone: editor=' + !!editor + ' tap=' + tap + ' ' + (b ? Math.round(b[2] - at[2]) + 'ms' : 'no start') + ' keyboard=' + shown + ' focus=' + (focus?.className || focus?.tagName) + ' on=' + String(e.target.className).slice(0, 80));
   }, { capture: true, passive: true }); }
-// إصبعان: التطبيق يكبر النافذة (PinchZoom). والورشة لا ترى الحركة ولا رفع الأصابع، حتى تبدأ لمسة بإصبع واحد، وإلا عدتها تمريرًا أو ضغطة مطولة وفتحت قائمة
-{ let two = false; for (const k of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) addEventListener(k, e => { two = e.touches.length > 1 || two && !(k === 'touchstart' && e.touches.length === 1); if (two) { e.stopImmediatePropagation(); if (e.cancelable) e.preventDefault(); } }, { capture: true, passive: false }); }
+// إصبعان: التطبيق يكبر النافذة (PinchZoom). والورشة لا ترى الحركة ولا رفع الأصابع، حتى تبدأ لمسة بإصبع واحد، وإلا عدتها تمريرًا أو ضغطة مطولة وفتحت قائمة.
+// والإصبع الأول رأته قبل أن ينزل الثاني، ولو بقي عندها لضاع اندفاع كل تمرير بعده. فننهيه: ننقله إلى عنصر خارج الصفحة ونرفعه، فلا يعد نقرة، ونخبر ما كان تحته بانتهاء السحب. ومثله لمسة ألغاها النظام
+{ let two = false; const seen = new Map(), nowhere = document.createElement('i');
+  const tell = (k, identifier) => { const t = { identifier, target: nowhere, pageX: 0, pageY: 0, clientX: 0, clientY: 0 }, one = { length: 1, 0: t, item: () => t }, e = new Event(k, { cancelable: true }); e.ours = true;
+    for (const p of ['touches', 'targetTouches', 'changedTouches']) Object.defineProperty(e, p, { value: one }); document.dispatchEvent(e); };
+  const drop = () => { for (const [id, target] of seen) { tell('touchstart', id); tell('touchend', id); for (let n = target; n; n = n.parentElement) n.dispatchEvent(new CustomEvent('-monaco-gesturesend')); } seen.clear(); };
+  for (const k of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) addEventListener(k, e => { if (e.ours) return;
+    two = e.touches.length > 1 || two && !(k === 'touchstart' && e.touches.length === 1);
+    if (two) { e.stopImmediatePropagation(); if (e.cancelable) e.preventDefault(); } if (two || k === 'touchcancel') { drop(); return; }
+    for (const t of e.changedTouches) k === 'touchstart' ? seen.set(t.identifier, t.target) : k === 'touchend' && seen.delete(t.identifier);
+  }, { capture: true, passive: false }); }
+// موضع الكتابة: سطر المؤشر في المحرر، أو الحقل أو الزر الذي عليه التركيز. والتطبيق يبقيه ظاهرًا والصفحة مكبرة
+globalThis.__mihrabCaret = () => { const a = document.activeElement; if (!a || a === document.body) return []; const c = a.closest('.monaco-editor')?.querySelector('.cursors-layer .cursor') ?? a, r = c.getBoundingClientRect(); return r.height ? [r.x, r.y, r.width, r.height, getComputedStyle(a).direction === 'rtl' ? 1 : 0] : []; };
+{ let t, u; const moved = () => { if (document.documentElement.clientWidth / innerWidth < 1.02) return; clearTimeout(t); t = setTimeout(() => native({ op: 'caret' }), 60); if (info.stage) { clearTimeout(u); u = setTimeout(() => native({ op: 'caret', check: true }), 1200); } };
+  for (const k of ['focusin', 'input', 'keyup']) addEventListener(k, moved, { capture: true, passive: true }); }
 // الورشة على iOS تأخذ حجمها من الجزء الظاهر، فتنكمش كلما كبر المستخدم الصفحة. نعطيها حجم النافذة كله، ولا نخبرها بتغير لم يغيره
 { const v = visualViewport, root = document.documentElement, size = () => root.clientWidth + 'x' + root.clientHeight;
   for (const [k, from] of [['width', 'clientWidth'], ['height', 'clientHeight']]) Object.defineProperty(v, k, { configurable: true, get: () => root[from] });
-  let last = size(); v.addEventListener('resize', e => { const now = size(); if (now === last) e.stopImmediatePropagation(); last = now; }); }
+  let last = size(); v.addEventListener('resize', e => { const now = size(); if (now === last) e.stopImmediatePropagation(); last = now; });
+  // وإن تغير الحجم ولم يصل الحدث، أو وصل قبل أن يتغير، أرسلناه
+  new ResizeObserver(() => { if (size() !== last) v.dispatchEvent(new Event('resize')); }).observe(root); }
+// هل يستمر التمرير بعد رفع الإصبع، قبل تكبير وبعده؟ بلمسات مصنوعة، لأن أداة الاختبار تنزل الإصبعين معًا. للفحص وحده
+async function fling() { let on; const aim = () => { on = [...document.querySelectorAll('.monaco-editor .view-line')].find(l => { const y = l.getBoundingClientRect().top; return y > 200 && y < 600; }); }, top = () => document.querySelector('.monaco-editor .lines-content').getBoundingClientRect().top, wait = ms => new Promise(r => setTimeout(r, ms)); let id = 5e6;
+  const send = (k, all, changed) => { const e = new Event(k, { bubbles: true, cancelable: true }), list = a => Object.assign([...a], { item: i => a[i] }); for (const [p, v] of [['touches', all], ['targetTouches', all], ['changedTouches', changed]]) Object.defineProperty(e, p, { value: list(v) }); on.dispatchEvent(e); };
+  const at = (identifier, y) => ({ identifier, target: on, pageX: 200, pageY: y, clientX: 200, clientY: y });
+  const swipe = async () => { const n = id++; aim(); send('touchstart', [at(n, 500)], [at(n, 500)]); for (let y = 480; y >= 300; y -= 20) { await wait(16); send('touchmove', [at(n, y)], [at(n, y)]); } send('touchend', [], [at(n, 300)]); const was = top(); await wait(700); return Math.round(was - top()); };
+  aim(); on.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch', bubbles: true })); const before = await swipe(), a = id++, b = id++; aim(); send('touchstart', [at(a, 300)], [at(a, 300)]); await wait(80); send('touchstart', [at(a, 300), at(b, 400)], [at(b, 400)]); send('touchmove', [at(a, 250), at(b, 450)], [at(a, 250), at(b, 450)]); send('touchend', [at(b, 450)], [at(a, 250)]); send('touchend', [], [at(b, 450)]);
+  const after = await swipe(); say((before > 20 && after > 20 ? 'PASS' : 'FAIL') + ' scrolling keeps going after a pinch | before ' + before + ' after ' + after); }
 globalThis.__mihrabSave = () => { const t = Date.now(); say('saving state, focus=' + document.hasFocus()); Promise.resolve(globalThis.__mihrabCommands?.executeCommand('_workbench.flushStorage')).then(() => say('state saved in ' + (Date.now() - t) + ' ms'), e => say('FAIL state save ' + e?.message)); };
 if (info.stage === 'store') { const t = setInterval(() => { const b = document.querySelector('.monaco-dialog-box .monaco-button'); if (b && /الوثوق/.test(b.textContent)) { clearInterval(t); say('trust dialog: ' + b.textContent); b.click(); } }, 500); }
 const filesPort = new MessageChannel(), testPort = new MessageChannel();
 const FILE_OPS = ['stat', 'list', 'read', 'write', 'mkdir', 'delete', 'rename', 'pick'];
 filesPort.port1.onmessage = async ({ data: { id, op, ...a } }) => { if (!FILE_OPS.includes(op)) return; try { filesPort.port1.postMessage({ id, ok: true, value: await native({ ...a, op }) }); } catch (e) { filesPort.port1.postMessage({ id, ok: false, value: e?.message || String(e) }); } };
-testPort.port1.onmessage = ({ data }) => { if (data.op === 'log') { say(data.text); if (data.text === 'DONE links') location.href = 'https://example.com/leave'; } if (data.op === 'stage') testPort.port1.postMessage({ stage: info.stage }); };
+testPort.port1.onmessage = ({ data }) => { if (data.op === 'log') { say(data.text); if (data.text === 'CHECK fling') fling(); if (data.text === 'DONE links') location.href = 'https://example.com/leave'; } if (data.op === 'stage') testPort.port1.postMessage({ stage: info.stage }); };
 const builtin = n => ({ scheme: '${S}', authority: 'app', path: '/extensions/' + n });
 new MutationObserver((_, o) => { const e = document.querySelector('.monaco-workbench .part.editor'); if (e?.offsetWidth) { o.disconnect(); requestAnimationFrame(() => say('WORKBENCH ' + Math.round(Date.now() - info.launched) + ' ms dir=' + getComputedStyle(document.querySelector('.monaco-workbench')).direction)); } }).observe(document, { childList: true, subtree: true });
 if (info.folder) new MutationObserver((_, o) => { if (document.querySelector('.explorer-folders-view .monaco-list-row')) { o.disconnect(); say('FILES ' + Math.round(Date.now() - info.launched) + ' ms'); } }).observe(document, { childList: true, subtree: true });`],

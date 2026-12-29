@@ -152,7 +152,7 @@ final class EditorController: UIViewController, WKNavigationDelegate, WKScriptMe
                 // في الوضع العرضي: لا شيء تحت الكاميرا
                 web.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor), web.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
                 web.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor)])
-            zoom = PinchZoom(web, on: view)
+            zoom = PinchZoom(web, on: view); files.caretMoved = { [weak self] in self?.zoom?.follow() }; files.caretCheck = { [weak self] in self?.zoom?.checkCaret("typing") }
             web.load(URLRequest(url: URL(string: "\(appScheme)://app/index.html")!))
         }
         // بلا مرحلة: المستخدم فتح التطبيق بيده، فالشبكة متاحة
@@ -174,6 +174,7 @@ final class EditorController: UIViewController, WKNavigationDelegate, WKScriptMe
             NotificationCenter.default.addObserver(forName: n, object: nil, queue: .main) { [weak self] n in
                 let h = (n.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect)?.height ?? 0
                 self?.web?.evaluateJavaScript("globalThis.__mihrabKeyboard = \(up && h > 120); 0")
+                self?.zoom?.follow(); if up { DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self?.zoom?.checkCaret("keyboard") } }
             }
         }
         guard stage == "typing" else { return }
@@ -217,10 +218,13 @@ final class EditorController: UIViewController, WKNavigationDelegate, WKScriptMe
         // قد يكون الطلب من إضافة لا من المستخدم، والورشة لا تسأل إلا عن روابط الويب. فنسأل نحن
         if ["mailto", "tel"].contains(s), a.sourceFrame.isMainFrame {
             let to = String((u.absoluteString.dropFirst(s.count + 1).split(separator: "?").first.map(String.init) ?? "").removingPercentEncoding?.prefix(100) ?? "")
-            files.askAboutLink(s == "tel" ? "الاتصال بهذا الرقم؟" : "كتابة رسالة إلى هذا العنوان؟", to, s == "tel" ? "اتصال" : "فتح البريد") { UIApplication.shared.open(u) }
+            files.askAboutLink(s == "tel" ? "الاتصال بهذا الرقم؟" : "كتابة رسالة إلى هذا العنوان؟", to, s == "tel" ? "اتصال" : "فتح البريد", question: true) { [files] in
+                UIApplication.shared.open(u) { ok in Log.line("\(s) opened=\(ok)"); if !ok { files.askAboutLink(s == "tel" ? "تعذّر الاتصال" : "تعذّر فتح البريد", s == "tel" ? "لا يستطيع هذا الجهاز الاتصال بهذا الرقم." : "لم يجد النظام تطبيق بريد.", nil) {} } }
+            }
         }
         Log.line("navigation refused \(s) \(u.host() ?? "")"); return .cancel
     }
+    func webView(_ w: WKWebView, didCommit n: WKNavigation!) { zoom?.reset() }
     func webView(_ w: WKWebView, didFail n: WKNavigation!, withError e: Error) { Log.line("nav fail \(e)") }
     func webView(_ w: WKWebView, didFailProvisionalNavigation n: WKNavigation!, withError e: Error) { Log.line("nav fail \(e)") }
     func webViewWebContentProcessDidTerminate(_ w: WKWebView) { Log.line("web process died"); w.reload() }
@@ -231,8 +235,8 @@ final class EditorController: UIViewController, WKNavigationDelegate, WKScriptMe
 final class PinchZoom: NSObject, UIGestureRecognizerDelegate {
     private let scroll: UIScrollView
     private weak var web: WKWebView?
-    /// ما اختاره المستخدم. WebKit يعيد الصفحة إلى حجمها كلما تغير حجم النافذة، كظهور لوحة المفاتيح، فنعيد اختياره.
-    private var wanted = 1.0, mine = false, restored: [Date] = [], watch: NSKeyValueObservation?
+    /// ما اختاره المستخدم: التكبير والموضع. WebKit يعيد الصفحة إلى حجمها كلما تغير حجم النافذة، كظهور لوحة المفاتيح، فنعيد اختياره.
+    private var wanted = 1.0, spot = CGPoint.zero, mine = false, pinching = false, tries = 0, settling = 0, watch: NSKeyValueObservation?
     init(_ w: WKWebView, on v: UIView) {
         web = w; scroll = w.scrollView; super.init()
         watch = scroll.observe(\.zoomScale) { [weak self] s, _ in
@@ -242,50 +246,89 @@ final class PinchZoom: NSObject, UIGestureRecognizerDelegate {
         let pan = UIPanGestureRecognizer(target: self, action: #selector(move)); pan.minimumNumberOfTouches = 2; pan.maximumNumberOfTouches = 2
         for g in [UIPinchGestureRecognizer(target: self, action: #selector(pinch)), pan] { g.delegate = self; g.cancelsTouchesInView = false; v.addGestureRecognizer(g) }
     }
+    /// صفحة جديدة تبدأ بحجمها.
+    func reset() { wanted = 1; spot = .zero; pinching = false; tries = 0; settling += 1 }
     func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith o: UIGestureRecognizer) -> Bool { true }
     @objc private func pinch(_ g: UIPinchGestureRecognizer) {
+        // داخل المعاينات لا تحجب الورشة اللمس، فمكبر WebKit يعمل مع مكبرنا. نوقفه في كل مرة لأن WebKit قد يعيده
+        if g.state == .began { pinching = true; tries = 0; scroll.pinchGestureRecognizer?.isEnabled = false; hint() }
         // رفع إصبع قبل الآخر ينقل الوسط فجأة، فلا نتبعه
-        if g.state == .began || g.state == .changed, g.numberOfTouches == 2 { pinching = true; set(scroll.zoomScale * g.scale, around: g.location(in: scroll.superview)); g.scale = 1 }
-        if [.ended, .cancelled, .failed].contains(g.state) { pinching = false; if scroll.zoomScale < 1.08 { set(1, around: .zero) }; settle(); Log.line("pinch ended zoom=\(String(format: "%.2f", scroll.zoomScale)) at=\(Int(scroll.contentOffset.x)),\(Int(scroll.contentOffset.y))") }
+        if g.state == .began || g.state == .changed, g.numberOfTouches == 2 { set(scroll.zoomScale * g.scale, around: g.location(in: scroll.superview)); g.scale = 1 }
+        if [.ended, .cancelled, .failed].contains(g.state) {
+            pinching = false; if scroll.zoomScale < 1.08 { set(1, around: .zero) }; settle()
+            Log.line("pinch ended zoom=\(String(format: "%.2f", scroll.zoomScale)) at=\(Int(scroll.contentOffset.x)),\(Int(scroll.contentOffset.y))")
+        }
     }
     @objc private func move(_ g: UIPanGestureRecognizer) {
         let t = g.translation(in: scroll.superview); g.setTranslation(.zero, in: scroll.superview)
-        if g.numberOfTouches == 2, scroll.zoomScale > 1 { place(CGPoint(x: scroll.contentOffset.x - t.x, y: scroll.contentOffset.y - t.y)) }
+        // تمرير WebKit نفسه يعمل داخل المعاينات، فلا نحرك معه مرتين
+        guard g.numberOfTouches == 2, scroll.zoomScale > 1, ![.began, .changed].contains(scroll.panGestureRecognizer.state) else { return }
+        place(CGPoint(x: scroll.contentOffset.x - t.x, y: scroll.contentOffset.y - t.y))
     }
     /// النقطة التي بين الإصبعين تبقى بينهما.
     private func set(_ s: CGFloat, around p: CGPoint) {
-        let at = CGPoint(x: p.x - scroll.frame.minX, y: p.y - scroll.frame.minY), old = scroll.zoomScale, was = scroll.contentOffset, new = min(max(s, 1), 4)
-        wanted = new; mine = true; scroll.zoomScale = new; mine = false
+        let at = CGPoint(x: p.x - scroll.frame.minX, y: p.y - scroll.frame.minY), old = scroll.zoomScale, was = scroll.contentOffset
+        scale(s); let new = scroll.zoomScale
         place(CGPoint(x: (was.x + at.x) / old * new - at.x, y: (was.y + at.y) / old * new - at.y))
     }
-    private var pinching = false
-    /// بعد إعادة الحجم نبقي موضع الكتابة ظاهرًا: قد يقع تحت لوحة المفاتيح. وثلاث مرات في الثانية على الأكثر، فلا نتنازع مع WebKit بلا نهاية.
+    /// WebKit قد يضيق الحد، فاختيار المستخدم هو ما وقع فعلًا.
+    private func scale(_ s: CGFloat) { mine = true; scroll.zoomScale = min(max(s, 1), 4); mine = false; wanted = scroll.zoomScale }
+    private func place(_ o: CGPoint) {
+        spot = CGPoint(x: min(max(o.x, 0), max(0, scroll.contentSize.width - scroll.bounds.width)), y: min(max(o.y, 0), max(0, scroll.contentSize.height - scroll.bounds.height)))
+        scroll.contentOffset = spot
+    }
+    /// يعود إلى ما كان المستخدم يراه. وخمس مرات على الأكثر بلا حركة منه أو ثبات ثانيتين، فلا نتنازع مع WebKit بلا نهاية.
     private func restore() {
         guard !pinching, wanted > 1, abs(scroll.zoomScale - wanted) > 0.01 else { return }
-        restored = restored.filter { $0.timeIntervalSinceNow > -1 }; guard restored.count < 3 else { Log.line("zoom given up"); wanted = 1; return }
-        restored.append(Date()); set(wanted, around: .zero); Log.line("zoom restored \(String(format: "%.2f", wanted))")
-        web?.evaluateJavaScript("(() => { const e = document.activeElement, r = e?.getBoundingClientRect(); return e && e !== document.body && r ? [r.x, r.y, r.width, r.height] : [] })()") { [self] r, _ in
-            if let q = r as? [Double], q.count == 4 {
-                let z = scroll.zoomScale, x = q[0] * z, y = q[1] * z, b = scroll.bounds
-                if x < b.minX + 24 || x > b.maxX - 24 || y < b.minY + 24 || y + q[3] * z > b.maxY - 24 { place(CGPoint(x: x - b.width / 2, y: y - b.height / 2)) }
-            }
-            settle()
+        tries += 1; let mark = tries; guard tries <= 5 else { Log.line("zoom given up"); reset(); return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in if self?.tries == mark { self?.tries = 0 } }
+        let to = spot; scale(wanted); place(to); Log.line("zoom restored \(String(format: "%.2f", wanted))"); follow(); settle()
+    }
+    /// موضع الكتابة يبقى ظاهرًا كله، سطرًا كاملًا وحوله هامش: بعد ظهور لوحة المفاتيح، ومع كل حرف، وحين ينتقل التركيز إلى حقل أو زر.
+    func follow() {
+        guard wanted > 1, !pinching else { return }
+        web?.evaluateJavaScript("globalThis.__mihrabCaret?.() ?? []") { [weak self] r, _ in
+            guard let self, wanted > 1, !pinching, let q = r as? [Double], q.count == 5 else { return }
+            let z = scroll.zoomScale, b = scroll.bounds.size, r = CGRect(x: q[0] * z, y: q[1] * z, width: q[2] * z, height: q[3] * z); var o = scroll.contentOffset
+            // ما هو أعرض من الشاشة يظهر من أوله
+            if r.width + 48 > b.width { o.x = q[4] == 1 ? r.maxX + 24 - b.width : r.minX - 24 } else { o.x = max(min(o.x, r.minX - 24), r.maxX + 24 - b.width) }
+            o.y = r.height + 24 > b.height ? r.minY - 12 : max(min(o.y, r.minY - 12), r.maxY + 12 - b.height)
+            if abs(o.x - scroll.contentOffset.x) + abs(o.y - scroll.contentOffset.y) > 1 { place(o); settle() }
         }
     }
-    /// WebKit يؤجل إخبار الصفحة بآخر تكبير حتى حركة تالية. فنحرك نقطة ونعيدها حتى تعرف الصفحة الحجم، وإلا بقيت تظن أنها مكبرة.
-    private func settle(_ left: Int = 6) {
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [self] in
-            guard !pinching else { return }; let at = scroll.contentOffset; scroll.contentOffset.y += 1
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [self] in
-                if !pinching, abs(scroll.contentOffset.y - at.y - 1) < 0.5 { scroll.contentOffset = at }
-                web?.evaluateJavaScript("Math.round(document.documentElement.clientWidth / innerWidth * 100) / 100") { [self] r, _ in
-                    if let page = r as? Double, abs(page - scroll.zoomScale) > 0.02 { left > 0 ? settle(left - 1) : Log.line("FAIL page thinks zoom=\(page), it is \(scroll.zoomScale)") }
+    /// للاختبار: هل السطر الذي يُكتب فيه ظاهر كله؟ يُسأل بعد السكون، ولا يحرك شيئًا.
+    func checkCaret(_ why: String) {
+        guard !stage.isEmpty, wanted > 1 else { return }
+        web?.evaluateJavaScript("globalThis.__mihrabCaret?.() ?? []") { [weak self] r, _ in
+            guard let self, let q = r as? [Double], q.count == 5 else { return }; let z = scroll.zoomScale, r = CGRect(x: q[0] * z, y: q[1] * z, width: q[2] * z, height: q[3] * z)
+            Log.line("caret \(why) whole=\(scroll.bounds.contains(r)) line=\(Int(r.height)) at=\(Int(r.minX - scroll.contentOffset.x)),\(Int(r.minY - scroll.contentOffset.y)) of \(Int(scroll.bounds.width))x\(Int(scroll.bounds.height))")
+        }
+    }
+    /// WebKit يؤجل إخبار الصفحة بآخر تكبير حتى حركة تالية. فنحرك نقطة ونعيدها حتى تعرف الصفحة الحجم، وإلا بقيت تظن أنها مكبرة. وطلب جديد يلغي السابق.
+    private func settle(_ left: Int = 6, _ of: Int? = nil) {
+        if of == nil { settling += 1 }; let turn = settling
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [weak self] in
+            guard let self, turn == settling, !pinching else { return }; let at = scroll.contentOffset; scroll.contentOffset.y += 1
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
+                guard let self else { return }; if !pinching, abs(scroll.contentOffset.y - at.y - 1) < 0.5 { scroll.contentOffset = at }
+                web?.evaluateJavaScript("document.documentElement.clientWidth / innerWidth") { [weak self] r, _ in
+                    guard let self, turn == settling, let page = r as? Double, abs(page - scroll.zoomScale) > 0.03 else { return }
+                    left > 0 ? settle(left - 1, turn) : Log.line("FAIL page thinks zoom=\(page), it is \(scroll.zoomScale)")
                 }
             }
         }
     }
-    private func place(_ o: CGPoint) {
-        scroll.contentOffset = CGPoint(x: min(max(o.x, 0), max(0, scroll.contentSize.width - scroll.bounds.width)), y: min(max(o.y, 0), max(0, scroll.contentSize.height - scroll.bounds.height)))
+    /// مرة واحدة، عند أول تكبير: التحريك بإصبعين لا يُعرف وحده، لأن إصبعًا واحدًا يمرر المحرر.
+    private func hint() {
+        let seen = UserDefaults.standard; guard !seen.bool(forKey: "zoomHint"), let v = scroll.superview?.superview ?? scroll.superview else { return }; seen.set(true, forKey: "zoomHint")
+        let text = "للتحرّك في النافذة المكبّرة استعمل إصبعين. وللعودة إلى الحجم الأصلي قرّب بينهما.", l = UILabel(), box = UIView()
+        l.text = text; l.numberOfLines = 0; l.textAlignment = .right; l.semanticContentAttribute = .forceRightToLeft; l.font = .preferredFont(forTextStyle: .callout); l.adjustsFontForContentSizeCategory = true; l.textColor = .white
+        box.backgroundColor = UIColor(white: 0.12, alpha: 0.96); box.layer.cornerRadius = 12; box.isUserInteractionEnabled = false; box.addSubview(l); v.addSubview(box)
+        for x in [l, box] { x.translatesAutoresizingMaskIntoConstraints = false }
+        NSLayoutConstraint.activate([l.topAnchor.constraint(equalTo: box.topAnchor, constant: 12), l.bottomAnchor.constraint(equalTo: box.bottomAnchor, constant: -12), l.leadingAnchor.constraint(equalTo: box.leadingAnchor, constant: 16), l.trailingAnchor.constraint(equalTo: box.trailingAnchor, constant: -16),
+            box.leadingAnchor.constraint(equalTo: v.safeAreaLayoutGuide.leadingAnchor, constant: 16), box.trailingAnchor.constraint(equalTo: v.safeAreaLayoutGuide.trailingAnchor, constant: -16), box.bottomAnchor.constraint(equalTo: v.keyboardLayoutGuide.topAnchor, constant: -16)])
+        UIAccessibility.post(notification: .announcement, argument: text); Log.line("zoom hint shown")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 8) { UIView.animate(withDuration: 0.3) { box.alpha = 0 } completion: { _ in box.removeFromSuperview() } }
     }
 }
 

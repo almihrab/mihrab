@@ -6,15 +6,18 @@ final class TouchTests: XCTestCase {
     override func setUp() { continueAfterFailure = false }
     private func label(_ t: String) -> XCUIElement { app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", t)).firstMatch }
     /// رسالة ظاهرة لا تسقط سؤال البريد: ينتظر إغلاقها. والبريد الثاني لا يضيف سؤالًا.
+    /// و-noopen يجيب عن رابط الويب بالفشل قبل نداء النظام: المفحوص رسالتنا بعد الفشل، لا فتح النظام.
     func testLinkMessages() {
-        app.launchArguments = ["-stage", "notices", "-noopen", "YES"]; app.launch()
+        app.launchArguments = ["-stage", "notices", "-noopen", "YES"]; app.launch(); let failed = app.alerts["تعذّر فتح الرابط"], noMail = app.alerts["تعذّر فتح البريد"]
         let far = app.alerts["رابط لمحراب على الحاسوب"], mail = app.alerts["كتابة رسالة إلى هذا العنوان؟"]
         XCTAssertTrue(far.waitForExistence(timeout: 90), "no message for a mihrab link"); shot("mihrab link")
         sleep(6); XCTAssertTrue(far.exists); far.buttons["حسنًا"].tap()
-        XCTAssertTrue(mail.waitForExistence(timeout: 10), "the mail question was lost"); shot("mail after message"); mail.buttons["إلغاء"].tap()
+        XCTAssertTrue(mail.waitForExistence(timeout: 10), "the mail question was lost"); shot("mail after message"); mail.buttons["فتح البريد"].tap()
+        // لا تطبيق بريد في المحاكي: رسالة، لا صمت
+        XCTAssertTrue(noMail.waitForExistence(timeout: 20), "mail did not open, and nothing was said"); shot("no mail"); noMail.buttons["حسنًا"].tap()
         sleep(2); XCTAssertFalse(mail.exists, "asked twice")
         let open = app.buttons["فتح"].firstMatch; XCTAssertTrue(open.waitForExistence(timeout: 60)); open.tap()
-        let failed = app.alerts["تعذر فتح الرابط"]; XCTAssertTrue(failed.waitForExistence(timeout: 20), "a link that did not open, and nothing was said"); shot("failed link"); failed.buttons["حسنًا"].tap()
+        XCTAssertTrue(failed.waitForExistence(timeout: 20), "a link that did not open, and nothing was said"); shot("failed link"); failed.buttons["نسخ الرابط"].tap()
         XCTAssertTrue(label("T376-DONE").waitForExistence(timeout: 30)); shot("after messages"); app.terminate()
     }
     /// يكبر المستخدم الصفحة، وينقر ويكتب وهي مكبرة، ثم يعيدها. والنقر مرتين يحدد كلمة ولا يكبر. والأرقام في السجل، ويحكم عليها verdict.py
@@ -25,7 +28,16 @@ final class TouchTests: XCTestCase {
         press { at(0.5, 0.2).tap() }; XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10), "no keyboard while zoomed"); sleep(2); shot("keyboard while zoomed")
         at(0.5, 0.3).doubleTap(); sleep(2); shot("double tap")
         app.typeText("س") /* لا زر من اللوحة: المحاكي قد يعد لوحة الماك خارجية فيخفيها */; sleep(2); shot("typed while zoomed")
+        app.typeText("سطر طويل يتجاوز عرض الشاشة المكبرة حتى يختبر أن النافذة تتبع المؤشر إلى نهاية السطر الطويل"); sleep(2); shot("long line while zoomed")
+        app.typeText("\n\n\n\n\nآخر"); sleep(2); shot("new lines while zoomed"); XCTAssertTrue(label("ZOOM-BACK").waitForExistence(timeout: 60), "text while zoomed did not arrive")
         web.pinch(withScale: 0.2, velocity: -2); sleep(2); shot("back"); XCTAssertFalse(menu.exists)
-        XCTAssertTrue(label("T376-DONE").waitForExistence(timeout: 60)); app.terminate()
+        XCTAssertTrue(label("T376-DONE").waitForExistence(timeout: 60))
+        // ضابط: القائمة نفسها تراها الأداة حين تفتح بضغطة مطولة
+        at(0.5, 0.3).press(forDuration: 1.2); XCTAssertTrue(menu.waitForExistence(timeout: 5), "control: the menu is not seen by the test"); shot("menu"); app.terminate()
+    }
+    /// التكبير فوق معاينة: مرة واحدة لا مرتين.
+    func testPinchPreview() {
+        app.launchArguments = ["-stage", "zoomview"]; app.launch(); XCTAssertTrue(label("T376-DONE").waitForExistence(timeout: 90)); sleep(2)
+        app.webViews.firstMatch.pinch(withScale: 2.2, velocity: 2); sleep(3); shot("preview zoomed"); app.webViews.firstMatch.pinch(withScale: 0.2, velocity: -2); sleep(3); shot("preview back"); app.terminate()
     }
 }

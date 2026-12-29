@@ -33,14 +33,14 @@ final class FolderTests: XCTestCase {
     /// خطأ عابر لم يزل في أربع محاولات: زر «أعد المحاولة» يفتح المجلد.
     func testRetryButton() {
         let app = XCUIApplication(); app.launchArguments = ["-stage", "busy", "-busy", "YES"]; app.launch()
-        let a = app.alerts["تعذر فتح المجلد"]; XCTAssertTrue(a.waitForExistence(timeout: 60)); shot("busy"); press { a.buttons["أعد المحاولة"].tap() }
+        let a = app.alerts["تعذّر فتح المجلد"]; XCTAssertTrue(a.waitForExistence(timeout: 60)); shot("busy"); press { a.buttons["أعد المحاولة"].tap() }
         XCTAssertTrue(a.waitForNonExistence(timeout: 10))
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "مشروع-خارجي")).firstMatch.waitForExistence(timeout: 60), "folder not opened"); shot("retried"); app.terminate()
     }
     /// مجلد محفوظ معلق، كمجلد سحابي بلا شبكة: رسالة بعد عشر ثوان، وزر «أعد المحاولة» يفتحه.
     func testHangingFolder() {
         let app = XCUIApplication(); app.launchArguments = ["-stage", "hang", "-hang", "YES"]; app.launch()
-        let a = app.alerts["تعذر فتح المجلد"]; XCTAssertTrue(a.waitForExistence(timeout: 60)); press { a.buttons["أعد المحاولة"].tap() }
+        let a = app.alerts["تعذّر فتح المجلد"]; XCTAssertTrue(a.waitForExistence(timeout: 60)); press { a.buttons["أعد المحاولة"].tap() }
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "مشروع-خارجي")).firstMatch.waitForExistence(timeout: 60), "folder not opened")
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "T376-DONE")).firstMatch.waitForExistence(timeout: 120), "the folder stopped working after the late answer"); app.terminate()
     }

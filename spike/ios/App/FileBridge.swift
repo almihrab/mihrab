@@ -154,7 +154,7 @@ final class FileBridge: NSObject, WKScriptMessageHandlerWithReply, UIDocumentPic
         case .unanswered: (title, text) = ("أعد فتح محراب", "لم يصل إلى محراب أي مجلد. إن ضغطت «فتح» ولم يحدث شيء، فأغلق محراب من مبدّل التطبيقات، ثم افتحه واختر المجلد من جديد.")
         case .gone: (title, text) = ("المجلد غير موجود", "نُقل \(it) أو حُذف. يمكنك أن تتابع، ثم تفتح مجلدًا آخر.")
         case .late: (title, text) = ("تأخر المجلد", "لم يصل \(it) إلى محراب خلال عشرين ثانية، ولم يُفتح. قد يكون في خدمة سحابية بطيئة. اختره من جديد بعد قليل.")
-        case .other: (title, text) = ("تعذر فتح المجلد", "لم يُفتح \(it). قد يكون مكانه غير متاح الآن.")
+        case .other: (title, text) = ("تعذّر فتح المجلد", "لم يُفتح \(it). قد يكون مكانه غير متاح الآن.")
         }
         DispatchQueue.main.async { [self] in
             let a = UIAlertController(title: title, message: text, preferredStyle: .alert)
@@ -205,14 +205,16 @@ final class FileBridge: NSObject, WKScriptMessageHandlerWithReply, UIDocumentPic
             guard let id = a["folder"] as? String, known.contains(where: { $0.id == id }) else { reply(nil, "FileNotFound"); return }
             store.set(id, forKey: "current"); reply(true, nil)
         case "pick": pick(reply)
+        case "caret": reply(true, nil); caretMoved(); if a["check"] as? Bool == true { caretCheck() }
         case "external":
             // بعد سؤال الورشة عن النطاق. وغير هذه العناوين قد يشغل تطبيقًا آخر بطلب من إضافة
             guard let u = (a["url"] as? String).flatMap({ URL(string: $0) }), let s = u.scheme?.lowercased(), ["https", "http", "mihrab"].contains(s) else { Log.line("external refused"); reply(false, nil); return }
-            // الجواب «نعم» في كل حال: التطبيق يخبر المستخدم بنفسه، وإلا قالت الورشة إن المتصفح منع النافذة، أو إن محراب فُتح على الحاسوب
-            if s == "mihrab" { reply(true, nil); askAboutLink("رابط لمحراب على الحاسوب", "لا يفتح محراب على آيفون الروابط التي تبدأ بكلمة mihrab.", nil) {}; return }
+            // الجواب «نعم» في كل حال: التطبيق يخبر المستخدم بنفسه، وإلا قالت الورشة إن المتصفح منع النافذة، أو إن محراب فُتح على الحاسوب.
+            // وحد ذلك: إضافة تسأل هل فُتح الرابط يصلها «نعم» وإن لم يُفتح
+            if s == "mihrab" { reply(true, nil); askAboutLink("رابط لمحراب على الحاسوب", "لا يفتح محراب على آيفون الروابط التي تبدأ بكلمة mihrab. افتح هذا الرابط على حاسوبك.", nil) {}; return }
             let answer = { [weak self] (ok: Bool) in
                 Log.line("external opened=\(ok) \(s) \(u.host() ?? "")"); reply(true, nil)
-                if !ok { self?.askAboutLink("تعذر فتح الرابط", "لم يفتح النظام هذا الرابط: \(u.host() ?? "")", nil) {} }
+                if !ok { self?.askAboutLink("تعذّر فتح الرابط", "لم يفتح النظام رابطًا إلى \(u.host() ?? ""). يمكنك نسخه وفتحه في المتصفّح.", "نسخ الرابط") { UIPasteboard.general.url = u; Log.line("link copied") } }
             }
             if Self.fake("noopen") { answer(false) } else { UIApplication.shared.open(u, completionHandler: answer) }
         case "export":
@@ -310,16 +312,19 @@ final class FileBridge: NSObject, WKScriptMessageHandlerWithReply, UIDocumentPic
         top.present(a, animated: true) { Log.line("question shown: \(a.title ?? title)") }; return a
     }
 
+    var caretMoved: () -> Void = {}, caretCheck: () -> Void = {}
     private weak var linkAlert: UIAlertController?
-    private var linkWaits = false
-    /// ما يخص رابطًا: ينتظر إغلاق النافذة التي أمامه، فلا يضيع. وينتظر واحد فقط، والسؤال الظاهر لا يتكرر، فلا تغرق إضافة المستخدم بالأسئلة.
-    func askAboutLink(_ title: String, _ text: String, _ yes: String?, _ then: @escaping () -> Void) {
-        if linkWaits || (linkAlert?.title == title && linkAlert?.presentingViewController != nil) { Log.line("question dropped: \(title)"); return }
-        linkWaits = true; showLink(title, text, yes, then)
+    private var linkWaits = Set<String>(), linkAsked: [Date] = []
+    /// ما يخص رابطًا: ينتظر إغلاق النافذة التي أمامه، فلا يضيع. وينتظر واحد من كل عنوان، والظاهر لا يتكرر.
+    /// والأسئلة (لا رسائل الفشل) ثلاثة في الدقيقة على الأكثر، فلا تغرق إضافة المستخدم بها.
+    func askAboutLink(_ title: String, _ text: String, _ yes: String?, question: Bool = false, _ then: @escaping () -> Void) {
+        linkAsked.removeAll { $0.timeIntervalSinceNow < -60 }
+        if linkWaits.contains(title) || (linkAlert?.title == title && linkAlert?.presentingViewController != nil) || question && linkAsked.count >= 3 { Log.line("question dropped: \(title)"); return }
+        if question { linkAsked.append(Date()) }; linkWaits.insert(title); showLink(title, text, yes, then)
     }
     private func showLink(_ title: String, _ text: String, _ yes: String?, _ then: @escaping () -> Void) {
         guard let presenter, presenter.presentedViewController == nil else { DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in self?.showLink(title, text, yes, then) }; return }
-        linkWaits = false; linkAlert = ask(title, text, yes, then)
+        linkWaits.remove(title); linkAlert = ask(title, text, yes, then)
     }
 
     private var top: UIViewController? { var t = presenter; while let next = t?.presentedViewController, !next.isBeingDismissed { t = next }; return t }

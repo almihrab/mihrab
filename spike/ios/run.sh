@@ -69,8 +69,8 @@ start refused -refuse YES; wait_for "\[refused\] .*DONE" 90; sleep 2; shot refus
 # حفظ أطول مما يسمح به النظام في الخلفية: التطبيق ينهي مهمته بنفسه، ولا يُغلق، ويكمل الحفظ حين يعود
 # سجل النظام نفسه: من يبقي التطبيق مستيقظًا في الخلفية، ومتى يترك
 xcrun simctl spawn "$D" log stream --style compact --level debug --predicate 'process == "runningboardd" AND eventMessage BEGINSWITH "Sending state update for app<dev.mihrab.spike"' > "$OUT/holds.txt" 2>/dev/null & HOLDS=$!
-start stall -stall YES; wait_for "\[stall\] .*stall: saving" 90; sleep 2; xcrun simctl launch "$D" com.apple.Preferences >/dev/null; wait_for "\[stall\] .*background time over: write" 90; sleep 12
-# نعود قبل الثانية 30: عندها يغلق النظام تطبيقًا بقي حفظه مفتوحًا عند خدمة تنسيق الملفات (0x2182BAAD، وقع على ماك Intel). وإغلاقه وسط حفظ تفحصه مرحلة cut
+start stall -stall YES; wait_for "\[stall\] .*stall: saving" 90; sleep 2; xcrun simctl launch "$D" com.apple.Preferences >/dev/null; wait_for "\[stall\] .*background time over: write" 90; sleep 6
+# نعود قبل الثانية 30 (العودة نفسها تأخذ 5 إلى 7 ثوان): عندها يغلق النظام تطبيقًا بقي حفظه مفتوحًا عند خدمة تنسيق الملفات (0x2182BAAD، وقع على ماك Intel). حد معروف: لا نرى هنا ما بعد الثانية 30. وإغلاقه وسط حفظ تفحصه مرحلة cut
 # عاد المستخدم ثم خرج مرة ثانية قبل أن ينتهي الحفظ: المهمة المجددة تحميه وتنتهي في وقتها
 xcrun simctl launch "$D" $ID >/dev/null; wait_for "\[stall\] .*background time renewed: write" 30; sleep 2; xcrun simctl launch "$D" com.apple.Preferences >/dev/null
 for _ in $(seq 40); do [ "$(grep -c "^\[stall\] .*background time over: write" "$(box)/Documents/log.txt")" -ge 2 ] && break; sleep 1; done; sleep 3

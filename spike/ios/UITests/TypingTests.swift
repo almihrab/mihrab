@@ -41,7 +41,7 @@ final class TypingTests: XCTestCase {
         app.typeText("السلام عليكم ورحمة الله وبركاته، هذا نص طويل يكتبه المستخدم على الهاتف: لا يضيع منه حرف، ولا يتكرر. والهمزة أ إ آ ؤ ئ، والأرقام 123، وكلمة code بينها.")
         XCTAssertTrue(find("label CONTAINS %@", "T376-DONE").waitForExistence(timeout: 110)); shot("long text"); app.terminate()
     }
-    /// لوحة مفاتيح خارجية: سطر جديد وسهم. واختصارات Command لا تُثبت هنا: الأداة ترسل الحرف بلا Command، وتضيع أولها حتى في حقل أصلي.
+    /// السهم من لوحة مفاتيح خارجية، وسطر جديد من الأداة (لا من مفتاح Enter). واختصارات Command لا تُثبت هنا: الأداة ترسل الحرف بلا Command، وتضيع أولها حتى في حقل أصلي.
     func testHardwareKeys() {
         editor("keys", "STEP-typed"); let step = { (n: String) in XCTAssertTrue(self.find("label CONTAINS %@", "STEP-" + n).waitForExistence(timeout: 60), "stopped before " + n) }
         app.typeText("سطر أول\nسطر ثان") // ‏.return و.escape لا ترسلهما الأداة على iOS

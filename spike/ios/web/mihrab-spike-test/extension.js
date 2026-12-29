@@ -1,9 +1,9 @@
 // يفحص معايير T376 من داخل مضيف الإضافات. منفذه للسجل فقط، ولا يملك جسر الملفات.
 // كل فحص يطبع PASS أو FAIL، وverdict.py يعرف القائمة المطلوبة لكل مرحلة ويفشل إن نقص واحد.
 const vscode = require("vscode");
-exports.activate = context => { run(context.messagePassingProtocol).catch(e => console.error("spike test crashed", e)); };
+exports.activate = context => { run(context.messagePassingProtocol, context.globalStorageUri).catch(e => console.error("spike test crashed", e)); };
 const ALWAYS = ["vscode.emmet", "vscode.git-base", "vscode.github-authentication", "vscode.merge-conflict", "mihrab.mihrab-welcome"];
-async function run(port) {
+async function run(port, storage) {
   const log = t => port.postMessage({ op: "log", text: t }), sleep = ms => new Promise(r => setTimeout(r, ms));
   const stage = await new Promise(r => { port.onDidReceiveMessage(m => m.stage !== undefined && r(m.stage)); port.postMessage({ op: "stage" }); });
   const need = (ok, why) => { if (!ok) throw new Error(why); };
@@ -46,7 +46,14 @@ async function run(port) {
   if (stage === "zoom") { const d = await vscode.workspace.openTextDocument({ content: Array.from({ length: 200 }, (_, i) => `سطر ${i + 1} للتكبير`).join("\n") }); const e = await vscode.window.showTextDocument(d);
     const s = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 1e6); s.text = "TYPE-NOW"; s.show(); let word = "";
     // نقرتان تحددان كلمة، ثم حرف من اللوحة يحل محلها، والصفحة مكبرة
-    await check("a word picked and replaced while zoomed", async () => { const was = d.getText(); for (let i = 0; i < 160 && d.getText() === was; i++) { await sleep(250); if (!e.selection.isEmpty) word = d.getText(e.selection); } need(word && !/\s/.test(word) && d.getText() !== was, "word " + word); return word; }, 60000); s.dispose(); }
+    await check("a word picked and replaced while zoomed", async () => { const was = d.getText(); let want; for (let i = 0; i < 160 && d.getText() === was; i++) { await sleep(250); if (!e.selection.isEmpty && d.getText() === was) { word = d.getText(e.selection); want = was.slice(0, d.offsetAt(e.selection.start)) + "س" + was.slice(d.offsetAt(e.selection.end)); } } need(word && !/\s/.test(word) && d.getText() === want, "word " + word + " text " + JSON.stringify(d.getText().slice(0, 120))); return word; }, 60000);
+    // سطر أطول من الشاشة ثم خمسة أسطر: النافذة تتبع الكتابة. والحكم على السجل: caret typing whole=true
+    await check("long line and new lines while zoomed", async () => { for (let i = 0; i < 240 && !/نهاية السطر الطويل\n\n\n\n\nآخر/.test(d.getText()); i++) await sleep(250); need(/نهاية السطر الطويل\n\n\n\n\nآخر/.test(d.getText()), "text " + JSON.stringify(d.getText().slice(0, 200))); }, 80000);
+    await sleep(2500); s.text = "ZOOM-BACK"; await sleep(6000); log("CHECK fling"); await sleep(4000); s.dispose(); }
+  // معاينة: الورشة لا تحجب اللمس داخلها، فالتكبير لا يحسب مرتين
+  if (stage === "zoomview") { const f = vscode.Uri.joinPath(storage, "معاينة.md"); await vscode.workspace.fs.createDirectory(storage); await vscode.workspace.fs.writeFile(f, bytes("# مرحبا بك في محراب\n\nهذه معاينة عربية."));
+    // لقطة PREVIEW drawn تؤخذ بعد 9 ثوان، وتقطع حركة الإصبعين إن وافقتها: ننتظرها أولًا
+    await vscode.commands.executeCommand("markdown.showPreview", f); await sleep(16000); }
   // نص عربي طويل، ثم مفاتيح لوحة خارجية. كل خطوة تنتظر ما يجب أن يصل إلى المستند حرفًا حرفًا، والاختبار ينتظر اسمها في شريط الحالة
   if (stage === "long" || stage === "keys") {
     await vscode.commands.executeCommand("workbench.action.closeSidebar");
@@ -56,7 +63,7 @@ async function run(port) {
     if (stage === "long") { await until("long text", () => d.getText() === long, 90); }
     else {
       await until("typed", () => d.getText() === "سطر أول\nسطر ثان");
-      await until("arrow", () => d.getText() === "سطرX أول\nسطر ثان" || d.getText() === "سطر أولX\nسطر ثان");
+      await until("arrow", () => d.getText() === "سطر أولX\nسطر ثان");
     }
     s.dispose();
   }
