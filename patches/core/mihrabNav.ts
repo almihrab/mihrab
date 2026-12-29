@@ -36,13 +36,13 @@ const MORE: INavItem = { id: 'more', label: 'المزيد', icon: 'menu', comman
 /**
  * الوجهاتُ الخمس من أوّل السطر (اليمين): الثلاثُ الأولى والخامسةُ واحدةٌ في التطبيق والمتصفّح، والأوامرُ في الوسط.
  * الرابعةُ في التطبيق الطرفيّة، وفي المتصفّح الإضافات. والخامسةُ «المزيد» [T671]: لم يجد المالكُ على الهاتف كيف يُنشئ ملفًّا،
- * فقوائمُ «ملف» و«تحرير» مخفيّةٌ مع شريط النشاط (قرارُه 2026-12-26). والتغييراتُ في التطبيق تنتقل إلى أوّل «المزيد».
+ * فقوائمُ «ملف» و«تحرير» مخفيّةٌ مع شريط النشاط (قرارُه 2026-12-26). والتغييراتُ والإضافاتُ في التطبيق في أوّل «المزيد».
  */
 export function navItems(app: boolean): readonly INavItem[] {
 	return app ? [FILES, SEARCH, COMMANDS, TERMINAL, MORE] : [FILES, SEARCH, COMMANDS, EXTENSIONS, MORE];
 }
 
-/** مجموعاتُ «المزيد»، بينها فواصلُ كما في النموذج: التغييراتُ، فالملفّ، فالتحرير، فالضبط، فكلُّ الأوامر. */
+/** مجموعاتُ «المزيد»، بينها فواصلُ كما في النموذج: التغييراتُ والإضافات، فالملفّ، فالتحرير، فالضبط، فكلُّ الأوامر. */
 export type MoreGroup = 'changes' | 'notifications' | 'file' | 'edit' | 'settings' | 'commands';
 
 /** بندٌ في قائمة «المزيد»: اسمُه، وأيقونةُ codicon، والأمرُ الذي يشغّله، ومجموعتُه. */
@@ -63,14 +63,14 @@ const more = (group: MoreGroup, id: string, label: string, icon: string, command
 const OPEN_FOLDER = more('file', 'openFolder', 'فتح مجلد...', 'folder-opened', 'workbench.action.files.openFolder');
 
 /**
- * بنودُ «المزيد» بترتيبها [T671]: في التطبيق التغييراتُ أوّلًا (خرجت من الشريط). وبلا مجلّدٍ مفتوحٍ «فتح مجلد» أوّلُ ما يُرى
+ * بنودُ «المزيد» بترتيبها [T671]: في التطبيق التغييراتُ فالإضافاتُ أوّلًا، ولا مكانَ لهما في الشريط [T978]. وبلا مجلّدٍ مفتوحٍ «فتح مجلد» أوّلُ ما يُرى
  * (قرارُ المالك 2026-12-26): بلا مجلّدٍ لا يرى المطوّرُ ملفّاتِه في «الملفّات». ثمّ الحفظ، فالتراجع، فما يُضبط، وآخرُها كلُّ الأوامر.
  * و‏`has` يُسقط أمرًا لا يسجّله المنبعُ هنا. وهو يسأل عن التسجيل لا عن شرط التفعيل: أمرٌ مسجَّلٌ شرطُه كاذبٌ يبقى بندُه.
  * و«الحساب» مع ما يُضبط، و«كل القوائم» قبل «كل الأوامر» [T681]. و‏`notifications` اسمُ بندها حين يكون شريطُ الحالة مخفيًّا [T623].
  */
 export function moreItems(app: boolean, folder: boolean, has: (command: string) => boolean, notifications?: string): readonly IMoreItem[] {
 	return [
-		...(app ? [more('changes', 'changes', CHANGES.label, CHANGES.icon, CHANGES.command)] : []),
+		...(app ? [CHANGES, EXTENSIONS].map(i => more('changes', i.id, i.label, i.icon, i.command)) : []),
 		...(notifications ? [more('notifications', 'notifications', notifications, 'bell', 'notifications.showList')] : []),
 		...(folder ? [] : [OPEN_FOLDER]),
 		more('file', 'newFile', 'ملف نصي جديد', 'new-file', 'workbench.action.files.newUntitledFile'),

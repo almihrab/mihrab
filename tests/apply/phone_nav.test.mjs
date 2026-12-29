@@ -92,15 +92,19 @@ test('«المزيد» بلا مجلّدٍ مفتوح: «فتح مجلد» أو�
 	assert.deepEqual(ids(items).slice(1), ids(moreItems(false, true, all)).filter(id => id !== 'openFolder'), 'بلا مجلّدٍ يتغيّر غيرُ موضع «فتح مجلد»');
 });
 
-test('«المزيد» في التطبيق: التغييراتُ أوّلًا، خرجت من الشريط إليه، ثمّ ما في المتصفّح [T671]', () => {
+test('«المزيد» في التطبيق: التغييراتُ فالإضافاتُ أوّلًا، ولا مكانَ لهما في الشريط، ثمّ ما في المتصفّح [T671، T978]', () => {
 	for (const folder of [true, false]) {
 		const items = moreItems(true, folder, all);
-		assert.equal(items[0].id, 'changes');
-		assert.equal(items[0].command, 'workbench.view.scm');
-		assert.equal(items[0].label, 'التغييرات');
-		assert.deepEqual(ids(items).slice(1), ids(moreItems(false, folder, all)));
+		assert.deepEqual(items.slice(0, 2).map(i => [i.id, i.label, i.command]), [['changes', 'التغييرات', 'workbench.view.scm'], ['extensions', 'الإضافات', 'workbench.view.extensions']]);
+		assert.deepEqual(ids(items).slice(2), ids(moreItems(false, folder, all)));
+		assert.equal(new Set(items.map(i => i.icon)).size, items.length, 'بندان بأيقونةٍ واحدة');
 	}
-	assert.ok(!navItems(true).some(i => i?.id === 'changes'), 'التغييراتُ في الشريط وفي «المزيد» معًا');
+	for (const app of [true, false]) {
+		const bar = ids(navItems(app)), items = ids(moreItems(app, true, all));
+		for (const id of ['extensions', ...(app ? ['changes'] : [])]) {
+			assert.equal([...bar, ...items].filter(i => i === id).length, 1, `«${id}» مرّةً واحدة: في الشريط أو في «المزيد»`);
+		}
+	}
 });
 
 test('«المزيد» لا يعرض أمرًا لا يسجّله المنبع، ويبقى ترتيبُ الباقي [T671]', () => {
@@ -112,15 +116,15 @@ test('«المزيد» لا يعرض أمرًا لا يسجّله المنبع،
 
 test('الإشعاراتُ في «المزيد» باسمها وعددها حين يُخفى شريطُ الحالة، ولا تُكرَّر وهو ظاهر [T623]', () => {
 	const items = moreItems(true, true, all, 'الإشعارات (2)');
-	assert.deepEqual(ids(items).slice(0, 2), ['changes', 'notifications']);
-	assert.deepEqual([items[1].label, items[1].command], ['الإشعارات (2)', 'notifications.showList']);
+	assert.deepEqual(ids(items).slice(0, 3), ['changes', 'extensions', 'notifications']);
+	assert.deepEqual([items[2].label, items[2].command], ['الإشعارات (2)', 'notifications.showList']);
 	assert.ok(!ids(moreItems(true, true, all)).includes('notifications'));
 });
 
-test('«المزيد» بفواصلَ بين مجموعاته: التغييرات، فالملفّ، فالتحرير، فالضبطُ والحساب، فالقوائمُ والأوامر [T671، T681]', () => {
+test('«المزيد» بفواصلَ بين مجموعاته: التغييراتُ والإضافات، فالملفّ، فالتحرير، فالضبطُ والحساب، فالقوائمُ والأوامر [T671، T681]', () => {
 	const shape = items => moreRows(items, i => i.label, () => '|').join(' ');
 	assert.equal(shape(moreItems(true, false, all)),
-		'التغييرات | فتح مجلد... ملف نصي جديد فتح ملف... حفظ حفظ باسم... | تراجع إعادة | السمة... الإعدادات اختصارات لوحة المفاتيح الحساب | كل القوائم كل الأوامر...');
+		'التغييرات الإضافات | فتح مجلد... ملف نصي جديد فتح ملف... حفظ حفظ باسم... | تراجع إعادة | السمة... الإعدادات اختصارات لوحة المفاتيح الحساب | كل القوائم كل الأوامر...');
 	assert.equal(shape(moreItems(false, true, all)),
 		'ملف نصي جديد فتح ملف... فتح مجلد... حفظ حفظ باسم... | تراجع إعادة | السمة... الإعدادات اختصارات لوحة المفاتيح الحساب | كل القوائم كل الأوامر...');
 	const lone = moreItems(false, true, c => c === 'undo' || c === 'workbench.action.showCommands');
