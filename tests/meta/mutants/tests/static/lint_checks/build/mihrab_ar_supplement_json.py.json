@@ -182,6 +182,126 @@
     "why": "‏رسالةٌ كتبناها نحن تعلّم المستخدمَ أمرًا لا وجودَ له على جهازه — وهو المعيارُ عينُه الذي يطبّقه publish_server.sh على البايتات [BR-06]."
   },
   {
+    "id": "supplement-command-changed",
+    "guardFile": "tests/static/lint_checks/build/mihrab_ar_supplement_json.py",
+    "guard": "python tests/static/lint_patchers.py --module build.mihrab_ar_supplement_json",
+    "file": "build/mihrab_ar_supplement.json",
+    "old": "to use this agent.\": \"[سجّل الدخول إلى GitHub Copilot](command:workbench.action.chat.triggerSetup)",
+    "new": "to use this agent.\": \"[سجّل الدخول إلى GitHub Copilot](command:workbench.action.chat.setup)",
+    "expect": "اختلال حوامل بين الإنجليزيّة والعربيّة، أو أيقونةٍ أو رابطٍ أو سطر",
+    "why": "رابطُ أمرٍ إلى أمرٍ لا وجودَ له."
+  },
+  {
+    "id": "supplement-duplicate-key",
+    "guardFile": "tests/static/lint_checks/build/mihrab_ar_supplement_json.py",
+    "guard": "python tests/static/lint_patchers.py --module build.mihrab_ar_supplement_json",
+    "file": "build/mihrab_ar_supplement.json",
+    "old": "\"Hosts\": \"المضيفات\",",
+    "new": "\"Hosts\": \"المضيفات\", \"Hosts\": \"المستضيفون\",",
+    "expect": "مفتاحٌ مكرّر",
+    "why": "مدخلٌ ثانٍ للنصّ نفسِه بعد دمج فرعين: JSON يأخذ الأخيرَ ولا يقول."
+  },
+  {
+    "id": "supplement-git-text-arabic",
+    "guardFile": "tests/static/lint_checks/build/mihrab_ar_supplement_json.py",
+    "guard": "python tests/static/lint_patchers.py --module build.mihrab_ar_supplement_json",
+    "file": "build/mihrab_ar_supplement.json",
+    "old": "\"'configuration.jsonValidationRegistry' must be an array\"",
+    "new": "\"Agent Host changes for {0}\": \"تغييرات مضيف الوكيل لـ {0}\",\n \"'configuration.jsonValidationRegistry' must be an array\"",
+    "expect": "نصٌّ يبقى إنجليزيًّا عمدًا",
+    "why": "رسالةُ إيداعٍ تدخل مستودعَ المستخدم عُرّبت."
+  },
+  {
+    "id": "supplement-icon-lost",
+    "guardFile": "tests/static/lint_checks/build/mihrab_ar_supplement_json.py",
+    "guard": "python tests/static/lint_patchers.py --module build.mihrab_ar_supplement_json",
+    "file": "build/mihrab_ar_supplement.json",
+    "old": "\"An icon that represents this language model chat provider, shown in the chat model picker. Either a theme icon reference, like `\\\\$(zap)`, a file path relative to the extension, or an object with file paths for light and dark themes.\": \"أيقونة تمثّل مزوّد محادثة النموذج اللغويّ هذا، وتظهر في منتقي نموذج المحادثة. وهي إمّا مرجع أيقونة سمة، مثل `\\\\$(zap)`، أو مسار ملفّ نسبيّ إلى الإضافة، أو كائن يحوي مسارات ملفّات للسمتين الفاتحة والداكنة.\"",
+    "new": "\"An icon that represents this language model chat provider, shown in the chat model picker. Either a theme icon reference, like `\\\\$(zap)`, a file path relative to the extension, or an object with file paths for light and dark themes.\": \"أيقونة تمثّل مزوّد محادثة النموذج اللغويّ هذا، وتظهر في منتقي نموذج المحادثة. وهي إمّا مرجع أيقونة سمة، مثل `\\\\`، أو مسار ملفّ نسبيّ إلى الإضافة، أو كائن يحوي مسارات ملفّات للسمتين الفاتحة والداكنة.\"",
+    "expect": "اختلال حوامل بين الإنجليزيّة والعربيّة، أو أيقونةٍ أو رابطٍ أو سطر",
+    "why": "مثالُ أيقونةٍ بين علامتَي شيفرةٍ سقط من الترجمة."
+  },
+  {
+    "id": "supplement-keybinding-tag-broken",
+    "guardFile": "tests/static/lint_checks/build/mihrab_ar_supplement_json.py",
+    "guard": "python tests/static/lint_patchers.py --module build.mihrab_ar_supplement_json",
+    "file": "build/mihrab_ar_supplement.json",
+    "old": "\"Start or stop dictation in the terminal<keybinding:{0}>.\": \"بدء الإملاء الصوتيّ في الطرفيّة أو إيقافه<keybinding:{0}>.\"",
+    "new": "\"Start or stop dictation in the terminal<keybinding:{0}>.\": \"بدء الإملاء الصوتيّ في الطرفيّة أو إيقافه<اختصار:{0}>.\"",
+    "expect": "اختلال حوامل بين الإنجليزيّة والعربيّة، أو أيقونةٍ أو رابطٍ أو سطر",
+    "why": "وسمُ الاختصار تُرجم، فيظهر للمستخدم كما هو بدل المفاتيح."
+  },
+  {
+    "id": "supplement-left-english",
+    "guardFile": "tests/static/lint_checks/build/mihrab_ar_supplement_json.py",
+    "guard": "python tests/static/lint_patchers.py --module build.mihrab_ar_supplement_json",
+    "file": "build/mihrab_ar_supplement.json",
+    "old": "\"Hosts\": \"المضيفات\",",
+    "new": "\"Hosts\": \"Hosts\",",
+    "expect": "بلا حرفٍ عربيّ، وليس في _SUPP_LATIN",
+    "why": "ترجمةٌ أُعيدت إنجليزيّةً كما هي، والملفُّ صالحٌ والحواملُ متكافئة."
+  },
+  {
+    "id": "supplement-link-lost",
+    "guardFile": "tests/static/lint_checks/build/mihrab_ar_supplement_json.py",
+    "guard": "python tests/static/lint_patchers.py --module build.mihrab_ar_supplement_json",
+    "file": "build/mihrab_ar_supplement.json",
+    "old": "\"By continuing, you agree to {0}'s [Terms]({1}) and [Privacy Statement]({2}). {3} Copilot may show [public code]({4}) suggestions and use your data to improve the product. You can change these [settings]({5}) anytime.\": \"بالمتابعة، فإنّك توافق على [شروط]({1}) {0} و[بيان الخصوصيّة]({2}). {3} قد يُظهِر Copilot اقتراحات [كود عامّ]({4}) ويستعمل بياناتك لتحسين المنتج. يمكنك تغيير هذه [الإعدادات]({5}) في أيّ وقت.\"",
+    "new": "\"By continuing, you agree to {0}'s [Terms]({1}) and [Privacy Statement]({2}). {3} Copilot may show [public code]({4}) suggestions and use your data to improve the product. You can change these [settings]({5}) anytime.\": \"بالمتابعة، فإنّك توافق على [شروط] {0} و[بيان الخصوصيّة]({2}). {3} قد يُظهِر Copilot اقتراحات [كود عامّ]({4}) ويستعمل بياناتك لتحسين المنتج. يمكنك تغيير هذه [الإعدادات]({5}) في أيّ وقت.\"",
+    "expect": "اختلال حوامل بين الإنجليزيّة والعربيّة، أو أيقونةٍ أو رابطٍ أو سطر",
+    "why": "رابطٌ صار نصًّا لا يُنقَر."
+  },
+  {
+    "id": "supplement-newline-lost",
+    "guardFile": "tests/static/lint_checks/build/mihrab_ar_supplement_json.py",
+    "guard": "python tests/static/lint_patchers.py --module build.mihrab_ar_supplement_json",
+    "file": "build/mihrab_ar_supplement.json",
+    "old": "\"Access Denied: The command was not executed because the terminal sandbox does not allow access to the requested file paths:\\n{0}\": \"رُفض الوصول: لم يُنفَّذ الأمر لأنّ عزل الطرفيّة لا يسمح بالوصول إلى مسارات الملفّات المطلوبة:\\n{0}\"",
+    "new": "\"Access Denied: The command was not executed because the terminal sandbox does not allow access to the requested file paths:\\n{0}\": \"رُفض الوصول: لم يُنفَّذ الأمر لأنّ عزل الطرفيّة لا يسمح بالوصول إلى مسارات الملفّات المطلوبة: {0}\"",
+    "expect": "اختلال حوامل بين الإنجليزيّة والعربيّة، أو أيقونةٍ أو رابطٍ أو سطر",
+    "why": "سطرٌ جديدٌ ضاع، فالتصقت فقرتان."
+  },
+  {
+    "id": "supplement-pr-language-lost",
+    "guardFile": "tests/static/lint_checks/build/mihrab_ar_supplement_json.py",
+    "guard": "python tests/static/lint_patchers.py --module build.mihrab_ar_supplement_json",
+    "file": "build/mihrab_ar_supplement.json",
+    "old": " واكتبهما ورسائل الإيداع باللغة المستعملة في المستودع، ولو اختلفت عن لغة هذه الرسالة.",
+    "new": "",
+    "expect": "لا يقول بأيّ لغة",
+    "why": "سقطت الجملةُ التي تحدّد لغةَ طلب السحب."
+  },
+  {
+    "id": "supplement-setting-cut",
+    "guardFile": "tests/static/lint_checks/build/mihrab_ar_supplement_json.py",
+    "guard": "python tests/static/lint_patchers.py --module build.mihrab_ar_supplement_json",
+    "file": "build/mihrab_ar_supplement.json",
+    "old": "\"'configuration.jsonValidationRegistry.url' is an invalid relative URI: {0}\": \"'configuration.jsonValidationRegistry.url' ‏URI نسبيّ غير صالح: {0}\"",
+    "new": "\"'configuration.jsonValidationRegistry.url' is an invalid relative URI: {0}\": \"'configuration.jsonValidationRegistry' ‏URI نسبيّ غير صالح: {0}\"",
+    "expect": "اختلال حوامل بين الإنجليزيّة والعربيّة، أو أيقونةٍ أو رابطٍ أو سطر",
+    "why": "اسمُ إعدادٍ ناقصٌ لا يجده المستخدمُ في الإعدادات."
+  },
+  {
+    "id": "supplement-stale-reshaped",
+    "guardFile": "tests/static/lint_checks/build/mihrab_ar_supplement_json.py",
+    "guard": "python tests/static/lint_patchers.py --module build.mihrab_ar_supplement_json",
+    "file": "build/mihrab_ar_supplement.json",
+    "old": "\"{0} archived turn{1} hidden.\": \"أدوار مؤرشفة مخفيّة: {0}.\"",
+    "new": "\"{0} archived turn{1} hidden.\": \"أدوار مؤرشفة مخفيّة: {0}{1}.\"",
+    "expect": "لا يطابقه",
+    "why": "حرفُ الجمع الإنجليزيُّ s عاد إلى النصّ: «5s»."
+  },
+  {
+    "id": "supplement-two-part-setting-cut",
+    "guardFile": "tests/static/lint_checks/build/mihrab_ar_supplement_json.py",
+    "guard": "python tests/static/lint_patchers.py --module build.mihrab_ar_supplement_json",
+    "file": "build/mihrab_ar_supplement.json",
+    "old": "\"'configuration.jsonValidationRegistry' must be an array\": \"يجب أن يكون 'configuration.jsonValidationRegistry' مصفوفة\"",
+    "new": "\"'configuration.jsonValidationRegistry' must be an array\": \"يجب أن يكون 'configuration.json' مصفوفة\"",
+    "expect": "اختلال حوامل بين الإنجليزيّة والعربيّة، أو أيقونةٍ أو رابطٍ أو سطر",
+    "why": "اسمُ إعدادٍ من جزأين نقص آخرُه."
+  },
+  {
     "id": "tst04-ar-supp-backtick-dropped",
     "guardFile": "tests/static/lint_checks/build/mihrab_ar_supplement_json.py",
     "guard": "python tests/static/lint_patchers.py --module build.mihrab_ar_supplement_json",
@@ -240,5 +360,25 @@
     "why": "[NLS-02] قيمةُ القشرة تتغيّر والوصفُ باقٍ: يقول افتراضًا ليس افتراضَ محراب.",
     "guardFile": "tests/static/lint_checks/build/mihrab_ar_supplement_json.py",
     "guard": "python tests/static/lint_patchers.py --module build.mihrab_ar_supplement_json"
+  },
+  {
+    "id": "supplement-min-count",
+    "guardFile": "tests/static/lint_checks/build/mihrab_ar_supplement_json.py",
+    "guard": "python tests/static/lint_patchers.py --module build.mihrab_ar_supplement_json",
+    "file": "tests/static/lint_checks/build/mihrab_ar_supplement_json.py",
+    "old": "_SUPP_MIN = 8900",
+    "new": "_SUPP_MIN = 89000",
+    "expect": "ضاعت ترجمات",
+    "why": "الملفُّ دون العدد المقبول، كما لو حُذفت مئاتٌ منه."
+  },
+  {
+    "id": "supplement-stale-latin",
+    "guardFile": "tests/static/lint_checks/build/mihrab_ar_supplement_json.py",
+    "guard": "python tests/static/lint_patchers.py --module build.mihrab_ar_supplement_json",
+    "file": "tests/static/lint_checks/build/mihrab_ar_supplement_json.py",
+    "old": "\"VSIX\", \"Windsurf\",",
+    "new": "\"VSIX\", \"Windsurf\", \"Windsurfer\",",
+    "expect": "استثناءٌ لا نصَّ له في الملفّ",
+    "why": "اسمٌ مستثنًى زال نصُّه من الملفّ."
   }
 ]
