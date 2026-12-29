@@ -66,10 +66,35 @@ _fix_said=
 _fix_gui=
 [ -n "${DISPLAY-}${WAYLAND_DISPLAY-}" ] && ! ( : > /dev/tty ) 2>/dev/null && _fix_gui=1
 # النصُّ يُقرأ وسومًا في GNOME، وفي المسار قد يكون ‎& < >‎. وفي الخلفيّة: إشعارٌ بلا خادمٍ قد ينتظر.
+# ‏[T925] والعاجلُ في GNOME يبقى حتى يُغلق ويحجب ما بعده: فيحلّ كلُّ إشعارٍ محلَّ سابقه، ورقمُه في مجلّد الجلسة (ومنه إشعارُ
+# bin/mihrab أيضًا). وnotify-send أقدمُ من ‎-p‎ يرفضه، فيُشعَر كما كان.
+_fix_note=
 notify() {
 	[ -n "$_fix_gui" ] && command -v notify-send >/dev/null 2>&1 || return 0
-	notify-send -u critical -a محراب "$1" "$(printf '%s' "${2#"$_fix_nl"}" | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g')" >/dev/null 2>&1 &
+	(
+		# سابقُه في الخلفيّة أيضًا: يُنتظر رقمُه، ثانيتين على الأكثر.
+		_i=0
+		while [ -n "$_fix_note" ] && kill -0 "$_fix_note" && [ $_i -lt 20 ]; do _i=$((_i + 1)); sleep 0.1; done
+		_body="$(printf '%s' "${2#"$_fix_nl"}" | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g')"
+		# ومجلّدُ الجلسة لصاحبه وحدَه: من شغّلها بحسابٍ آخر وبقيت له بيئةُ الأوّل لا يقرأ فيه ولا يكتب.
+		_idf=/dev/null _id=
+		[ -O "${XDG_RUNTIME_DIR-}" ] && _idf="$XDG_RUNTIME_DIR/mihrab-notify-id"
+		[ -r "$_idf" ] && read -r _id < "$_idf"
+		case "$_id" in *[!0-9]*) _id= ;; esac
+		if _id="$(notify-send -u critical -a محراب "$1" "$_body" -p ${_id:+-r "$_id"})"; then
+			printf '%s\n' "$_id" > "$_idf"
+		else
+			notify-send -u critical -a محراب "$1" "$_body"
+			printf '' > "$_idf" # رقمٌ رفضه لا يُعاد
+		fi
+	) >/dev/null 2>&1 &
+	_fix_note=$!
 }
+# ‏[T925] ‏VTE (طرفيّةُ أوبنتو) يعرض السطرَ العربيَّ من اليسار فتتبدّل أجزاؤه حول الكلمة اللاتينيّة: ‎2501‎ يجعل اتّجاهَ كلّ سطرٍ من نصّه،
+# وغيرُه من الطرفيّات يتجاهله. ولا يفعله ما يجري بصلاحيّة المدير تحت الأداة، فهي تضعه وتعيده.
+_fix_bidi=
+case "${1-}" in --apply | --apply-helper | --remove-root) ;; *) [ -t 2 ] && _fix_bidi=1 && printf '\033[?2501h' >&2 ;; esac
+bidi_off() { [ -z "$_fix_bidi" ] || printf '\033[?2501l' >&2; }
 # طرفيّةٌ فُتحت لهذه الأداة وحدَها (هي قائدةُ جلستها: الحقلُ السادس في stat) تُغلق حين تخرج، فلا تُقرأ النتيجة.
 _fix_wait=
 pause() {
@@ -88,7 +113,7 @@ finish() {
 	esac
 	pause
 }
-trap 'finish $?' EXIT
+trap 'finish $?; bidi_off' EXIT
 
 # بمسارها الحقيقيّ لا ‎$0‎: ما وافق عليه المستخدمُ هو ما يُشغَّل.
 _fix_cancelled=
@@ -274,7 +299,7 @@ apply() {
 	# وملفٌّ نُسخ ولم يُحمَّل (رُفض أو قُطع) يُحذف، وما حُمِّل قبلها بالاسم نفسِه (إعادةُ التشغيل فوق ملفّها) يُفرَّغ: لا إذنَ في
 	# النواة بلا ملفّ.
 	_half=
-	trap 'rm -f "$_tmp"; [ -z "$_half" ] || { apparmor_parser -R "$_f" 2>/dev/null; rm -f "$_f"; }' EXIT
+	trap 'rm -f "$_tmp"; [ -z "$_half" ] || { apparmor_parser -R "$_f" 2>/dev/null; rm -f "$_f"; }; bidi_off' EXIT
 	profile_text "$_t" > "$_tmp" || exit 1
 	apparmor_parser -Q -K "$_tmp" || die "رفض apparmor_parser النصّ: لم يُكتب شيء." "apparmor_parser rejected the profile: nothing was written."
 	_half=1
@@ -331,7 +356,7 @@ apply_helper() {
 	[ ! -L "$_fix_lib" ] || die "المجلّدُ رابطٌ رمزيّ:" "This folder is a symbolic link:" "  $_fix_lib"
 	# محاولةٌ وقفت قبل النسخة لا تترك شيئًا.
 	_tmp=
-	trap '[ -z "$_tmp" ] || rm -f -- "$_tmp"; [ -e "$_h/chrome-sandbox" ] || { rm -f -- "$_h/target"; rmdir -- "$_h" "$_fix_lib"; } 2>/dev/null' EXIT
+	trap '[ -z "$_tmp" ] || rm -f -- "$_tmp"; [ -e "$_h/chrome-sandbox" ] || { rm -f -- "$_h/target"; rmdir -- "$_h" "$_fix_lib"; } 2>/dev/null; bidi_off' EXIT
 	# ‏‎/usr/local/lib‎ في دبيان ‏2775، فيرث ما يُنشأ فيه بتَّ setgid، ولا يزيله ‎-m 0755‎.
 	install -d -o root -g root -m 0755 "$_fix_lib" "$_h" && chmod g-s "$_fix_lib" "$_h" || exit 1
 	for _p in "$_fix_lib" "$_h"; do
@@ -489,11 +514,15 @@ _fix_wait=1
 _t="$(here_target)" || exit 1
 _run="\"${_t%/*}/bin/mihrab\""
 _do=--apply _apply=apply
+# ‏[T925] للإشعار: من لا طرفيّةَ له. ‏بلا المسار: GNOME يجمع الأسطرَ في سطرٍ فينقلب المسارُ الطويل ويُقطع. ولذلك تنتهي العربيّةُ بكلمةٍ عربيّة.
+_how="في مجلّد bin انقر mihrab بالزرّ الأيمن ثمّ «Run as a Program» أو ما يقابله."
+_how_en='In the bin folder, right-click mihrab, then "Run as a Program".'
 case "$(need)" in
 	kernel) _do=--apply-helper _apply=apply_helper ;;
 	no)
 		say "لا يحتاج هذا النظامُ إلى هذه الأداة: شغّل محرابًا بهذا:" "This system does not need this tool: run Mihrab with:" "  $_run"
-		notify "أداةُ محراب" "$_fix_said"
+		notify "أداةُ محراب" "لا يحتاج هذا النظامُ إلى هذه الأداة. $_how
+This system does not need this tool. $_how_en"
 		exit 0 ;;
 esac
 [ "$_do" = --apply ] || no_space "$_t" || exit 1
@@ -502,7 +531,8 @@ if [ "$_do" = --apply-helper ]; then
 	# ملكُ المدير ببتّ setuid (في /opt بأمر الصفحة، أو رابطُ هذه الأداة)، وقرصُه لا يُسقط البتّ: لا يُطلب شيء.
 	if [ "$(stat -L -c '%u %a' -- "${_t%/*}/chrome-sandbox" 2>/dev/null)" = "0 4755" ] && ! nosuid "${_t%/*}/chrome-sandbox"; then
 		say "‏chrome-sandbox هنا للمدير كما يلزم: شغّل محرابًا بهذا:" "The chrome-sandbox here is already owned by root as needed: run Mihrab with:" "  $_run"
-		notify "أداةُ محراب" "$_fix_said"
+		notify "أداةُ محراب" "محرابٌ جاهزٌ هنا ولا يلزمه شيء. $_how
+Mihrab is already set up here. $_how_en"
 		exit 0
 	fi
 	say "نظامُك يمنع وسيلةَ الحماية التي يعتمد عليها محراب، وبديلُها chrome-sandbox لا يعمل إلّا إذا ملكه المدير. فتضع الأداةُ نسخةً" \
@@ -536,8 +566,8 @@ fi
 if [ "$_do" = --apply ] || ! helper_ready "$_t"; then
 	# ‏[T151] الثمنُ قبل نافذة كلمة المرور، ومن الطرفيّة هو فوق سؤال sudo. وهو هنا قصيرٌ وحدَه: ‏GNOME يعرض من الإشعار ستّةَ أسطر.
 	if [ "$_do" = --apply ]; then
-		notify "محراب يطلب كلمةَ المرور" "ليسمح النظامُ بتشغيل محراب من هذا المجلّد. ويشمل الإذنُ كلَّ ما يوضع مكانَه وما يشغّله. التفصيل في اقرأني.txt.
-Mihrab needs your password so that it can run from this folder. The permission covers anything put in its place and anything it starts."
+		notify "محراب يطلب كلمةَ المرور" "ليسمح النظامُ بتشغيل محراب من هذا المجلّد. ويشمل الإذنُ كلَّ ما يوضع مكانَه وما يشغّله. وفي «اقرأني.txt» التفصيل.
+Allows Mihrab to run from this folder, and anything put in its place or started by it."
 	else
 		notify "محراب يطلب كلمةَ المرور" "ليضع نسخةً من chrome-sandbox يملكها المدير. أعِد تشغيلَ الأداة بعد كلّ إصدار.
 Mihrab needs your password to install a root-owned copy of chrome-sandbox. Run the tool again after every release."
@@ -554,4 +584,5 @@ fi
 _fix_said=
 [ "$_do" = --apply ] || linked "$_t" || link_helper "$_t" || cannot_link "$_t"
 say "" "تمّ. شغّله الآن، وكلّما أردته:" "Done. Run it now, and whenever you want:" "  $_run"
-notify "محرابٌ جاهز" "$_fix_said"
+notify "محرابٌ جاهز" "تمّ. $_how
+Done. $_how_en"

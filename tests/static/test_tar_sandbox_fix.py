@@ -31,6 +31,7 @@
 
     python tests/static/test_tar_sandbox_fix.py
 """
+import contextlib
 import hashlib
 import os
 import pathlib
@@ -130,9 +131,13 @@ put(os.path.join(FAKE, "stat"), '#!/bin/sh\nfor a in "$@"; do last="$a"; done\nu
 put(os.path.join(FAKE, "pkexec"), '#!/bin/sh\ni=0\n'
     'case "$*" in *--apply*) ;; *) i=20 ;; esac\n'
     'while [ $i -lt 20 ]; do grep -q "^notify محراب يطلب" "%s" 2>/dev/null && { echo price-first >> "%s"; break; }; i=$((i+1)); sleep 0.1; done\n'
+    'while [ -n "${FAKE_IDS-}" ] && [ -z "${FAKE_SLOW-}" ] && [ $i -lt 20 ] && [ ! -s "$XDG_RUNTIME_DIR/mihrab-notify-id" ]; do i=$((i+1)); sleep 0.1; done\n'
     'echo "pkexec $*" >> "%s"\n[ -z "${FAKE_SUDO_FAIL-}" ] || exit 126\n'
     'unset DISPLAY WAYLAND_DISPLAY\nFAKE_UID=0 exec "$@"\n' % (LOG, LOG, LOG))
-put(os.path.join(FAKE, "notify-send"), '#!/bin/sh\nprintf \'notify %%s\\n\' "$5|$(printf "%%s" "$6" | tr "\\n" "~")" >> "%s"\nsleep "${FAKE_SLOW:-0}"\n' % LOG)
+# ومع ‎$FAKE_IDS‎ (ملفّ) يعرف ‎-p‎ و‎-r‎ كما في 0.8: يطبع رقمًا، ويسجّل ما حلّ محلّه. وبلا ذلك فهو أقدمُ منهما فيرفضهما بلا إشعار.
+put(os.path.join(FAKE, "notify-send"), '#!/bin/sh\nif [ "${7-}" = -p ]; then\n\t[ -n "${FAKE_IDS-}" ] && [ ${#9} -lt 10 ] || exit 1\n'
+    '\tn="${9-}"; [ -n "$n" ] || { n=$(($(/bin/cat "$FAKE_IDS" 2>/dev/null || echo 40)+1)); echo $n > "$FAKE_IDS"; }\n\techo $n\n\techo "note-id $n ${8-new}" >> "%s"\nfi\n' % LOG +
+    'printf \'notify %%s\\n\' "$5|$(printf "%%s" "$6" | tr "\\n" "~")" >> "%s"\nsleep "${FAKE_SLOW:-0}"\n' % LOG)
 
 # و‏getent يجيب عن حسابنا ومجموعته من البيئة، لا من نظام الاختبار (مجموعةُ حساب CI الأولى ليست باسمه): ‏‎$FAKE_GR‎ سطرُ
 # مجموعتنا، و‏‎$FAKE_PG‎ مجموعةُ حسابنا الأولى، و‏‎$FAKE_PW_MORE‎ حسابٌ آخر في القائمة. ومجموعةٌ غيرُها باسمٍ غيرِ اسمنا.
@@ -753,10 +758,52 @@ notes = [l for l in r.calls.splitlines() if l.startswith("notify ")]
 report(r.returncode == 0 and ("pkexec %s/mihrab-sandbox-fix --apply %s\n" % (GUI, target(GUI))) in r.calls and "sudo" not in r.calls
        and profiles() == [name_of(target(GUI))], "شاشةٌ بلا طرفيّة: ‏pkexec بالمسار الحقيقيّ، والملفُّ يُكتب", r.out + r.calls)
 order = [l.split("|")[0] for l in r.calls.splitlines() if l.startswith(("notify", "pkexec"))]
-report(len(notes) == 2 and "price-first" in r.calls and any("محراب يطلب كلمةَ المرور|" in n and "كلَّ ما يوضع مكانَه وما يشغّله" in n and "covers anything" in n for n in notes)
-       and any("محرابٌ جاهز|تمّ." in n and "bin/mihrab" in n for n in notes), "والثمنُ إشعارٌ قصيرٌ قبلها، والنتيجةُ بعدها بأمر التشغيل", (order, notes))
-report(any("a &amp; &lt;b&gt;" in n for n in notes) and not any("a & <b>" in n for n in notes), "والمسارُ في الإشعار بلا وسوم (‎& < >‎)", notes)
+report(len(notes) == 2 and "price-first" in r.calls and any("محراب يطلب كلمةَ المرور|" in n and "كلَّ ما يوضع مكانَه وما يشغّله" in n and "and anything put in its place" in n for n in notes)
+       and any("محرابٌ جاهز|تمّ." in n and "Run as a Program" in n and GUI not in n and "/a &" not in n for n in notes), "والثمنُ إشعارٌ قصيرٌ قبلها، والنتيجةُ بعدها بما يُشغَّل، بلا المسار الذي ينقلب في GNOME", (order, notes))
+# ‏[T925] والعاجلُ في GNOME يبقى ويحجب ما بعده: كلُّ إشعارٍ يحلّ محلَّ سابقه، في التشغيل نفسِه وفي الذي بعده.
+# ولكلّ حالةٍ مجلّدُ جلستها: الرقمُ يُكتب في الخلفيّة، فقد يُكتب بعد أن تعود الأداة.
+def session(name, was=None):
+    d = os.path.join(tmp, "session-" + name)
+    os.makedirs(d)
+    if was:
+        put(os.path.join(d, "mihrab-notify-id"), was + "\n", 0o600)
+    return {"XDG_RUNTIME_DIR": d, "FAKE_IDS": os.path.join(d, "ids")}
+
+
+def note_ids(r):
+    return [l for l in r.calls.splitlines() if l.startswith("note-id ")]
+
+
+reset_etc()
+r = run(GUI, gui=True, notes=2, grp=session("one"))
+report(r.returncode == 0 and note_ids(r) == ["note-id 41 new", "note-id 41 -r"], "«جاهز» يحلّ محلَّ «يطلب كلمةَ المرور»", r.calls)
+r = run(GUI, "--remove", gui=True, grp=session("next", "7"))
+report(r.returncode == 0 and note_ids(r) == ["note-id 7 -r"], "وإشعارُ التشغيل التالي محلَّ الباقي من سابقه", r.calls)
+reset_etc()
+run(GUI)
+r = run(GUI, "--remove", gui=True, grp=session("bad", "--help"))
+report(note_ids(r) == ["note-id 41 new"], "ورقمٌ فاسدٌ في الملفّ لا يُمرَّر", r.calls)
+reset_etc()
+r = run(GUI, gui=True, sudo_fail="1", notes=2, grp={**session("race"), "FAKE_SLOW": "0.5"})
+report(note_ids(r) == ["note-id 41 new", "note-id 41 -r"], "ونافذةٌ تفشل فورًا: «لم تُكمل» ينتظر رقمَ ما قبله ويحلّ محلَّه", r.calls)
+stuck = session("stuck", "99999999999")
+r = run(GUI, "--remove", gui=True, grp=stuck)  # لا إذنَ يُزال: يُشعَر على كلّ حال
+r = run(GUI, gui=True, notes=2, grp={**stuck, "FAKE_SLOW": "0.1"})
+report(note_ids(r) == ["note-id 41 new", "note-id 41 -r"], "ورقمٌ يرفضه notify-send لا يبقى في الملفّ", r.calls)
+# ‏‎/tmp‎ يُكتب فيه وليس لحسابنا. ومرّتين: طقمٌ آخر على الجهاز قد يحذف الملفَّ بين الإشعارين.
+for n in (1, 2):
+    reset_etc()
+    r = run(GUI, gui=True, notes=2, grp={**session("theirs%d" % n), "XDG_RUNTIME_DIR": "/tmp"})
+    report(note_ids(r) == ["note-id 41 new", "note-id 42 new"], "ومجلّدُ جلسةٍ لحسابٍ آخر: لا يُقرأ فيه ولا يُكتب (%d)" % n, r.calls)
+with contextlib.suppress(FileNotFoundError, PermissionError):  # حذفه طقمٌ آخر، أو هو لغيرنا
+    os.remove("/tmp/mihrab-notify-id")
+reset_etc()
+r = run(GUI, gui=True, notes=2, grp={**session("old", "7"), "FAKE_IDS": ""})
+report(r.returncode == 0 and r.calls.count("\nnotify ") + r.calls.startswith("notify ") == 2 and "note-id" not in r.calls,
+       "وnotify-send أقدمُ من ‎-p‎: يُشعَر كما كان", r.calls)
 r = run(GUI, "--remove", gui=True)
+notes = [l for l in r.calls.splitlines() if l.startswith("notify ")]
+report(any("a &amp; &lt;b&gt;" in n for n in notes) and not any("a & <b>" in n for n in notes), "والمسارُ في الإشعار بلا وسوم (‎& < >‎)", notes)
 report(r.returncode == 0 and "pkexec" in r.calls and "notify أُزيل إذنُ محراب|" in r.calls and not profiles(), "و‎--remove‎ كذلك", r.out + r.calls)
 r = run(GUI, gui=True, sudo_fail="1", notes=2)
 report(r.returncode != 0 and not profiles() and "notify لم تُكمل أداةُ محراب عملَها|أُلغي، ولم يُكتب شيء" in r.calls
@@ -764,12 +811,20 @@ report(r.returncode != 0 and not profiles() and "notify لم تُكمل أداة
        "وإلغاءُ النافذة (126): لا يُكتب شيء، ويُقال", r.out + r.calls)
 reset_etc(restrict="0")
 r = run(GUI, gui=True)
-report(r.returncode == 0 and "notify أداةُ محراب|لا يحتاج" in r.calls and "pkexec" not in r.calls, "ونظامٌ لا يحتاج: يُقال إشعارًا", r.calls)
+report(r.returncode == 0 and "notify أداةُ محراب|لا يحتاج" in r.calls and "pkexec" not in r.calls and "Run as a Program" in r.calls
+       and "/bin/mihrab" not in r.calls, "ونظامٌ لا يحتاج: يُقال إشعارًا، بلا المسار", r.calls)
+reset_etc(maxns="0")
+READY = make_app("جاهز")
+os.chmod(os.path.join(READY, "chrome-sandbox"), 0o4755)
+r = run(READY, gui=True, grp=ALL)
+report(r.returncode == 0 and "notify أداةُ محراب|محرابٌ جاهزٌ هنا" in r.calls and "pkexec" not in r.calls and "Run as a Program" in r.calls
+       and "/bin/mihrab" not in r.calls, "وchrome-sandbox للمدير من قبل: كذلك", r.out + r.calls)
 reset_etc()
 r = run(GUI, gui=True, tty=True, notes=0)
 report(r.returncode == 0 and "sudo -- " in r.calls and "pkexec" not in r.calls and "notify" not in r.calls,
        "وفي الطرفيّة: ‏sudo، ولا إشعار", r.out + r.calls)
 report("Press Enter" not in r.out, "وطرفيّةٌ تُكتب فيها الأوامر: لا تنتظر", r.out)
+report("2501" not in r.out, "ومخرَجٌ محوَّلٌ إلى أنبوب: بلا مفتاح الاتّجاه", r.out[:200])
 reset_etc()
 r = run(GUI, grp={"WAYLAND_DISPLAY": "wayland-0"})
 report(r.returncode == 0 and "pkexec " in r.calls and "sudo -- " not in r.calls, "و‏Wayland بلا DISPLAY: ‏pkexec", r.out + r.calls)
@@ -785,11 +840,11 @@ r = run(K, "--remove", gui=True, sudo_fail="1")
 report(r.returncode != 0 and "أُلغي، ولم يُزَل شيء" in r.out and os.path.islink(KL), "وإلغاءُ الإزالة: يبقى كلُّ شيء، ويُقال", r.out + r.calls)
 
 
-def own_terminal(**fake):
-    """طرفيّةٌ فُتحت للأداة وحدَها، كما تفعل «الملفّات» في أوبنتو: (المخرَج، أتنتظر، رمزُ الخروج بعد Enter)."""
+def own_terminal(app=None, **fake):
+    """طرفيّةٌ فُتحت للأداة وحدَها، كما تفعل «الملفّات» في أوبنتو: (المخرَج، أتنتظر، رمزُ الخروج بعد Enter، ما بعد Enter)."""
     pid, fd = pty.fork()
     if not pid:
-        tool = GUI + "/mihrab-sandbox-fix"
+        tool = (app or GUI) + "/mihrab-sandbox-fix"
         os.execve(SH, [SH, tool], {"PATH": FAKE + ":/usr/bin:/bin", "MIHRAB_FIX_TEST_ROOT": T + "/root", "LANG": "C.UTF-8", "DISPLAY": ":0", **fake})
     out, end = b"", time.time() + 20
     while b"Press Enter to close" not in out and time.time() < end:
@@ -801,19 +856,41 @@ def own_terminal(**fake):
     waits = os.waitpid(pid, os.WNOHANG)[0] == 0
     if waits:
         os.write(fd, b"\n")
-        st = os.waitpid(pid, 0)[1]
+        end = time.time() + 20
+        got = 0
+        while not got and time.time() < end:
+            time.sleep(0.05)
+            got, st = os.waitpid(pid, os.WNOHANG)
+        if not got:  # علق: يُقتل فيفشل فحصُه، ولا يعلق الاختبار
+            os.kill(pid, 9)
+            st = os.waitpid(pid, 0)[1]
     else:
         st = -1
+    after = b""
+    try:
+        while select.select([fd], [], [], 0.3)[0]:
+            after += os.read(fd, 4096)
+    except OSError:
+        pass
     os.close(fd)
-    return out.decode("utf-8", "replace"), waits, st
+    return out.decode("utf-8", "replace"), waits, st, after.decode("utf-8", "replace")
 
 
 reset_etc()
-out, waits, st = own_terminal()
+out, waits, st, after = own_terminal()
+report(out.startswith("\033[?2501h") and out.count("2501h") == 1, "وVTE يجعل اتّجاهَ كلّ سطرٍ من نصّه، مرّةً لا تعيدها الأداةُ تحت sudo", out)
+report(waits and "2501l" not in out and after.endswith("\033[?2501l"), "ويعود بعد Enter لا قبله", (out[-80:], after))
 report(waits and "تمّ." in out and "اضغط Enter" in out and st == 0, "طرفيّةٌ فُتحت لها وحدَها: النتيجةُ تبقى حتى Enter", (out, waits, st))
 reset_etc()
-out, waits, st = own_terminal(FAKE_SUDO_FAIL="1")
+out, waits, st, after = own_terminal(FAKE_SUDO_FAIL="1")
 report(waits and "لم يُكتب شيء" in out and st != 0, "والفشلُ كذلك، ويبقى رمزُه", (out, waits, st))
+# ومن شغّلها بالمدير مباشرةً: ما يكتب يعمل في الصدفة نفسِها، وله trap يحلّ محلَّ الأوّل.
+reset_etc()
+out = own_terminal(FAKE_UID="0")[0]
+report("كُتب الملفّ" in out and out.count("2501h") == 1 and out.endswith("\033[?2501l"), "وبحساب المدير يعود الاتّجاهُ بعد ملفّ AppArmor", out)
+reset_etc(maxns="0")
+out = own_terminal(make_app("مدير"), FAKE_UID="0")[0]
+report("كُتبت نسخةُ chrome-sandbox" in out and out.count("2501h") == 1 and out.endswith("\033[?2501l"), "وبعد نسخة chrome-sandbox", out)
 # ‏ولا sudo على الجهاز (دبيان بلا مجموعته): ‏pkexec ولو بلا شاشة، فيسأل في الطرفيّة.
 BARE = os.path.join(tmp, "bare")
 os.makedirs(BARE)

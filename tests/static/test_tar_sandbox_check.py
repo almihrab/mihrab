@@ -20,6 +20,7 @@ AppArmor) فيحبس من لا علّةَ عنده، أو يمضي حيث لا �
 
     python tests/static/test_tar_sandbox_check.py
 """
+import contextlib
 import json
 import os
 import pathlib
@@ -101,7 +102,8 @@ ELECTRON = ('#!/bin/sh\necho "electron ELECTRON_RUN_AS_NODE=$ELECTRON_RUN_AS_NOD
 SLEEP = (shutil.which("sleep") or "sleep").replace("\\", "/")
 # ينتظر ملفَّ ‎$FAKE_GO‎ (ويضعه الاختبارُ بعد أن يعود الفحص، وإلّا فثماني ثوانٍ) ثمّ يكتب ‎$FAKE_DONE‎: إن وُجد هذا حين
 # يعود الفحصُ فقد انتظره. وملفّان لكلّ تشغيل: ما يكتبه مزيَّفُ تشغيلٍ سابقٍ متأخّرًا لا يقع في سجلّ التالي.
-NOTIFY = ('#!/bin/sh\n{ echo "notify-send"; for a in "$@"; do echo "  $a"; done; } >> "%s"\n'
+# ومع ‎$FAKE_ID‎ يعرف ‎-p‎ و‎-r‎ كما في 0.8 ويطبع ذلك الرقم، وبلا ذلك فهو أقدمُ منهما فيرفضهما بلا إشعار.
+NOTIFY = ('#!/bin/sh\nif [ "${7-}" = -p ]; then [ -n "${FAKE_ID-}" ] && [ ${#9} -lt 10 ] || exit 1; echo "$FAKE_ID"; fi\n{ echo "notify-send"; for a in "$@"; do echo "  $a"; done; } >> "%s"\n'
           'i=0; while [ ! -e "$FAKE_GO" ] && [ $i -lt 80 ]; do i=$((i+1)); "%s" 0.1; done\n: > "$FAKE_DONE"\n'
           % (LOG, SLEEP))
 _runs = [0]
@@ -128,7 +130,7 @@ SYS = {"restrict": "kernel/apparmor_restrict_unprivileged_userns", "clone": "ker
 
 
 def run(sysvals=None, stat_out="", mnt="rw,relatime", aa="unconfined", args=(), helper=True, findmnt=True, skip=None, display="DISPLAY",
-        aa_err="", argv=None, portable=None, portable_env=None, notify=False, stderr_tty=False, script=None):
+        aa_err="", argv=None, portable=None, portable_env=None, notify=False, stderr_tty=False, script=None, session=None):
     shutil.rmtree(os.path.join(tmp, "proc"), ignore_errors=True)
     shutil.rmtree(HOME, ignore_errors=True)
     shutil.rmtree(os.path.join(APP, "data"), ignore_errors=True)
@@ -165,6 +167,8 @@ def run(sysvals=None, stat_out="", mnt="rw,relatime", aa="unconfined", args=(), 
         env["MIHRAB_SKIP_SANDBOX_CHECK"] = skip
     if notify and display:  # ‏[T238] سطحُ مكتبٍ يُرى عليه الإشعار: X11 أو Wayland
         env[display] = {"DISPLAY": ":0", "WAYLAND_DISPLAY": "wayland-0"}[display]
+    if session:  # ‏[T925] مجلّدُ الجلسة، وفيه رقمُ إشعارٍ سابق
+        env.update(XDG_RUNTIME_DIR=pathlib.Path(session).as_posix(), FAKE_ID="42")
     _runs[0] += 1
     done = os.path.join(tmp, "notify-done-%d" % _runs[0])
     env["FAKE_DONE"] = pathlib.Path(done).as_posix() if os.name != "nt" else done
@@ -449,6 +453,35 @@ for _ in range(120):  # ‏ضبطٌ موجب: الملفُّ يظهر بعد ا�
         break
     time.sleep(0.1)
 report(os.path.exists(r.done), "وملفُّ الانتهاء يظهر بعد الإذن للمزيَّف: غيابُه حين عاد الفحصُ يُقاس فعلًا", r.done)
+# ‏[T925] والعاجلُ في GNOME يبقى ويحجب ما بعده: يحلّ محلَّ سابقه، ويترك رقمَه لمن بعده (وهو رقمُ أداة الإصلاح أيضًا).
+SESSION = os.path.join(tmp, "session")
+IDF = os.path.join(SESSION, "mihrab-notify-id")
+put(IDF, "7\n", 0o600)
+r, log = run(AA, stat_out="1000 755", notify=True, session=SESSION)
+end = time.monotonic() + 5
+while open(IDF, encoding="utf-8").read() != "42\n" and time.monotonic() < end:
+    time.sleep(0.02)
+report(log[-3:] == ["  -p", "  -r", "  7"] and log.count("notify-send") == 1 and open(IDF, encoding="utf-8").read() == "42\n",
+       "والإشعارُ يحلّ محلَّ سابقه ويُحفظ رقمُه", (log[-4:], open(IDF, encoding="utf-8").read()))
+for was, left, args, name in (("--help", "42\n", ["  -p"], "ورقمٌ فاسدٌ في الملفّ لا يُمرَّر"),
+                              ("99999999999", "", None, "ورقمٌ يرفضه notify-send يُشعَر بدونه، ولا يبقى في الملفّ")):
+    put(IDF, was + "\n", 0o600)
+    r, log = run(AA, stat_out="1000 755", notify=True, session=SESSION)
+    end = time.monotonic() + 5
+    while open(IDF, encoding="utf-8").read() != left and time.monotonic() < end:
+        time.sleep(0.02)
+    report((log[-1:] == args if args else log[-1:] == [LINK]) and log.count("notify-send") == 1 and open(IDF, encoding="utf-8").read() == left,
+           name, (log[-3:], open(IDF, encoding="utf-8").read()))
+if sys.platform.startswith("linux") and os.stat("/tmp").st_uid != os.getuid():
+    # ‏‎/tmp‎ يُكتب فيه وليس لحسابنا. وثلاثًا: طقمٌ آخر على الجهاز قد يحذف الملفَّ قبل أن يُقرأ.
+    theirs = "/tmp/mihrab-notify-id"
+    for n in (1, 2, 3):
+        with contextlib.suppress(FileNotFoundError, PermissionError):  # حذفه طقمٌ آخر قبل chmod، أو هو لغيرنا
+            put(theirs, "7\n", 0o600)
+        r, log = run(AA, stat_out="1000 755", notify=True, session="/tmp")
+        report(log[-1:] == ["  -p"] and log.count("notify-send") == 1, "ومجلّدُ جلسةٍ لحسابٍ آخر: لا يُقرأ فيه (%d)" % n, log[-3:])
+    with contextlib.suppress(FileNotFoundError, PermissionError):
+        os.remove(theirs)
 r, log = run(AA, stat_out="1000 755", notify=True, display="WAYLAND_DISPLAY")
 report("notify-send" in log, "وWayland وحده (‏WAYLAND_DISPLAY بلا DISPLAY) ⇐ إشعار", (outcome(r), log))
 report(not re.search(r"[&<>]", LINK), "والرابطُ بلا ‎& < >‎: ‏GNOME يقرأ نصَّ الإشعار وسومًا", LINK)
@@ -464,6 +497,7 @@ if sys.platform.startswith("linux"):
     r, log = run(AA, stat_out="1000 755", notify=True, stderr_tty=True)
     report(r.returncode == 1 and LINK in r.stderr and "notify-send" not in log,
            "‏stderr طرفيّة (‏pty) ⇐ الرسالةُ أمامه، ولا إشعار", (r.returncode, log, r.stderr[-200:]))
+    report(r.stderr.lstrip("\n").startswith("\033[?2501h") and r.stderr.endswith("\033[?2501l"), "وVTE يجعل اتّجاهَ كلّ سطرٍ من نصّه، ثمّ يعود", r.stderr[:80])
     report("Press Enter" not in r.stderr, "ومن طرفيّةٍ تُكتب فيها الأوامر: لا ينتظر Enter", r.stderr[-200:])
 
     # ‏[T151] طرفيّةٌ فُتحت له وحدَها («Run as a Program» في أوبنتو 24.04) تُغلق حين يخرج: ينتظر Enter.
@@ -483,7 +517,9 @@ if sys.platform.startswith("linux"):
         os.write(fd, b"\n")
         reap(pid)
     os.close(fd)
-    report(bool(gone) and LINK in open(errf, encoding="utf-8").read(), "ورسالةٌ محوَّلةٌ إلى ملفّ: يخرج ولا ينتظر Enter", gone)
+    said = open(errf, encoding="utf-8").read()
+    report(bool(gone) and LINK in said, "ورسالةٌ محوَّلةٌ إلى ملفّ: يخرج ولا ينتظر Enter", gone)
+    report("\033" not in said, "ولا رموزَ طرفيّةٍ فيها", said[:80])
     pid, fd = pty.fork()
     if not pid:
         os.execve(SH, [SH, SCRIPT_FILE], {"PATH": FAKE, "FAKE_STAT": "1000 755", "FAKE_MNT": "rw", "FAKE_AA": "unconfined", "FAKE_AA_ERR": "", "HOME": HOME})
@@ -501,6 +537,7 @@ if sys.platform.startswith("linux"):
         code = os.waitstatus_to_exitcode(reap(pid))
     os.close(fd)
     said = out.decode("utf-8", "replace")
+    report("2501l" not in said, "ولا يعود الاتّجاهُ قبل Enter", said[-120:])
     report(waits and code == 1 and LINK in said and "اضغط Enter" in said, "وطرفيّةٌ فُتحت له وحدَه: الرسالةُ تبقى حتى Enter، ثمّ 1", (waits, code, said[-300:]))
 else:
     print("  ⏭  ‏stderr طرفيّةً (‏pty) يُقاس على لينكس (CI)")

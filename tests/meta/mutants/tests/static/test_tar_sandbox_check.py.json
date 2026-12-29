@@ -159,6 +159,105 @@
     "why": "[T152] الرسالةُ تذكر أداةً ترفض المجلّد."
   },
   {
+    "id": "t925-check-autodir-piped",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "platform": "linux",
+    "old": "\t\t[ -t 2 ] && printf '\\033[?2501h' >&2\n",
+    "new": "\t\tprintf '\\033[?2501h' >&2\n",
+    "expect": "ولا رموزَ طرفيّةٍ فيها",
+    "why": "[T925] رموزٌ في سجلٍّ أو ملفّ."
+  },
+  {
+    "id": "t925-check-autodir-stays",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "platform": "linux",
+    "old": "\t[ -t 2 ] && printf '\\033[?2501l' >&2\n",
+    "new": "",
+    "expect": "ثمّ يعود",
+    "why": "[T925] طرفيّةُ المستخدم تبقى على غير ما كانت."
+  },
+  {
+    "id": "t925-check-bad-id-stuck",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "platform": "linux",
+    "old": "\t\t\tprintf '' > \"$_mihrab_idf\" # رقمٌ رفضه لا يُعاد\n",
+    "new": "",
+    "expect": "ولا يبقى في الملفّ",
+    "why": "[T925] رقمٌ واحدٌ فاسد يعطّل الاستبدالَ حتى نهاية الجلسة."
+  },
+  {
+    "id": "t925-check-foreign-session",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "platform": "linux",
+    "old": "[ -O \"${XDG_RUNTIME_DIR-}\" ]",
+    "new": "[ -d \"${XDG_RUNTIME_DIR-}\" ]",
+    "expect": "ومجلّدُ جلسةٍ لحسابٍ آخر",
+    "why": "[T925] يُكتب في مجلّد حسابٍ آخر."
+  },
+  {
+    "id": "t925-check-id-not-kept",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "platform": "linux",
+    "old": "\t\t\tprintf '%s\\n' \"$_mihrab_id\" > \"$_mihrab_idf\"\n",
+    "new": "\t\t\t:\n",
+    "expect": "يحلّ محلَّ سابقه",
+    "why": "[T925] إشعارُ أداة الإصلاح بعده لا يعرف رقمَه."
+  },
+  {
+    "id": "t925-check-id-unchecked",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "platform": "linux",
+    "old": "\t\tcase \"$_mihrab_id\" in *[!0-9]*) _mihrab_id= ;; esac\n",
+    "new": "",
+    "expect": "ورقمٌ فاسدٌ",
+    "why": "[T925] ما في الملفّ يُمرَّر وسيطًا كما هو."
+  },
+  {
+    "id": "t925-check-no-autodir",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "platform": "linux",
+    "old": "\t\t[ -t 2 ] && printf '\\033[?2501h' >&2\n",
+    "new": "",
+    "expect": "اتّجاهَ كلّ سطرٍ من نصّه",
+    "why": "[T925] أجزاءُ السطر العربيّ تتبدّل في طرفيّة أوبنتو."
+  },
+  {
+    "id": "t925-check-notes-pile",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "platform": "linux",
+    "old": " -p ${_mihrab_id:+-r \"$_mihrab_id\"})\"",
+    "new": " -p)\"",
+    "expect": "يحلّ محلَّ سابقه",
+    "why": "[T925] الإشعارُ السابق يبقى ويحجب هذا."
+  },
+  {
+    "id": "t925-check-old-notify-silent",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "platform": "linux",
+    "old": "\t\telse\n\t\t\tnotify-send \"$@\"\n",
+    "new": "",
+    "expect": "باسم محراب",
+    "why": "[T925] نظامٌ فيه notify-send قديم: لا إشعارَ البتّة."
+  },
+  {
     "id": "tar01-check-aa-for-kernel",
     "guardFile": "tests/static/test_tar_sandbox_check.py",
     "guard": "python tests/static/test_tar_sandbox_check.py",
@@ -354,8 +453,8 @@
     "guardFile": "tests/static/test_tar_sandbox_check.py",
     "guard": "python tests/static/test_tar_sandbox_check.py",
     "file": "build/lib/tar_sandbox_check.sh",
-    "old": "\n\tfi\n\texit 1\n}",
-    "new": "\n\tfi\n\texit 0\n}",
+    "old": "2501l' >&2\n\texit 1\n}",
+    "new": "2501l' >&2\n\texit 0\n}",
     "expect": "⇐ apparmor",
     "why": "[TAR-01] يقف ويخرج سليمًا: ‏`mihrab && …` يمضي."
   },
@@ -775,8 +874,8 @@
     "guardFile": "tests/static/test_tar_sandbox_check.py",
     "guard": "python tests/static/test_tar_sandbox_check.py",
     "file": "build/lib/tar_sandbox_check.sh",
-    "old": "\n@@download_page@@#first-run-linux\" >/dev/null",
-    "new": "\" >/dev/null",
+    "old": "\n@@download_page@@#first-run-linux\"\n\t\t# ومجلّدُ",
+    "new": "\"\n\t\t# ومجلّدُ",
     "expect": "باسم محراب",
     "why": "[T238] إشعارٌ بلا رابطٍ إلى العلاج."
   },
@@ -805,8 +904,8 @@
     "guardFile": "tests/static/test_tar_sandbox_check.py",
     "guard": "python tests/static/test_tar_sandbox_check.py",
     "file": "build/lib/tar_sandbox_check.sh",
-    "old": "notify-send -u critical -a",
-    "new": "notify-send -a",
+    "old": "set -- -u critical -a",
+    "new": "set -- -a",
     "expect": "باسم محراب",
     "why": "[T238] إشعارٌ عاديّ يختفي بعد ثوانٍ."
   },

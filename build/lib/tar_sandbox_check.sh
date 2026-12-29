@@ -34,9 +34,24 @@ _mihrab_notify() {
 	[ -t 2 ] && return 0
 	[ -n "${DISPLAY-}${WAYLAND_DISPLAY-}" ] || return 0
 	command -v notify-send >/dev/null 2>&1 || return 0
-	notify-send -u critical -a محراب "لا يُفتح محرابٌ من هذا المجلّد" "السببُ والعلاجُ في صفحة التنزيل، أو شغّل bin/mihrab في الطرفيّة لترى الرسالةَ كاملة.
+	# ‏[T925] ويحلّ محلَّ إشعارٍ سابقٍ لمحراب أو لأداة الإصلاح (رقمُه في مجلّد الجلسة): العاجلُ في GNOME يبقى ويحجب ما بعده.
+	(
+		_mihrab_body="السببُ والعلاجُ في صفحة التنزيل، أو شغّل bin/mihrab في الطرفيّة لترى الرسالةَ كاملة.
 Mihrab cannot start from this folder: see the download page, or run bin/mihrab in a terminal for details.
-@@download_page@@#first-run-linux" >/dev/null 2>&1 &
+@@download_page@@#first-run-linux"
+		# ومجلّدُ الجلسة لصاحبه وحدَه: من شغّله بحسابٍ آخر وبقيت له بيئةُ الأوّل لا يقرأ فيه ولا يكتب.
+		_mihrab_idf=/dev/null _mihrab_id=
+		[ -O "${XDG_RUNTIME_DIR-}" ] && _mihrab_idf="$XDG_RUNTIME_DIR/mihrab-notify-id"
+		[ -r "$_mihrab_idf" ] && read -r _mihrab_id < "$_mihrab_idf"
+		case "$_mihrab_id" in *[!0-9]*) _mihrab_id= ;; esac
+		set -- -u critical -a محراب "لا يُفتح محرابٌ من هذا المجلّد" "$_mihrab_body"
+		if _mihrab_id="$(notify-send "$@" -p ${_mihrab_id:+-r "$_mihrab_id"})"; then
+			printf '%s\n' "$_mihrab_id" > "$_mihrab_idf"
+		else
+			notify-send "$@"
+			printf '' > "$_mihrab_idf" # رقمٌ رفضه لا يُعاد
+		fi
+	) >/dev/null 2>&1 &
 }
 # ‏[T151] و«Run as a Program» في «الملفّات» على أوبنتو 24.04 يفتح طرفيّةً تُغلق حين يخرج، فلا تُقرأ الرسالة: ينتظر ضغطةَ Enter حيث
 # هو قائدُ جلسة الطرفيّة (الحقلُ السادس في stat)، أي فُتحت له وحدَه، لا حيث كُتب فيها الأمر.
@@ -46,6 +61,7 @@ _mihrab_stop() {
 		printf '\n%s\n%s\n' "اضغط Enter لإغلاق النافذة." "Press Enter to close this window." >&2
 		read -r _ || :
 	fi
+	[ -t 2 ] && printf '\033[?2501l' >&2
 	exit 1
 }
 _mihrab_check=
@@ -138,6 +154,9 @@ if [ -n "$_mihrab_why" ]; then
 		esac
 	fi
 	if [ -z "$_mihrab_ok" ]; then
+		# ‏[T925] ‏VTE (طرفيّةُ أوبنتو) يعرض السطرَ العربيَّ من اليسار فتتبدّل أجزاؤه حول الكلمة اللاتينيّة: ‎2501‎ يجعل اتّجاهَ كلّ سطرٍ
+		# من نصّه (ويعيده `_mihrab_stop`)، وغيرُه من الطرفيّات يتجاهله.
+		[ -t 2 ] && printf '\033[?2501h' >&2
 		# بالعربيّة سطرين ثمّ بالإنجليزيّة سطرين (وبعدها أمرُ الأداة سطرًا حيث تصلح [T150، T152])، والرابطُ وحدَه آخرًا: طرفيّةٌ بلا اتّجاه تُفسد السطرَ المختلط.
 		# والمساعدُ الصالحُ على قرصٍ بـnosuid عيبُه غيرُ عيب الأرشيف المفكوك بحسابك، فله سببُه، ولا يُقال فيه إنّ
 		# نقلَ المجلّد لا يكفي: علاجُه قرصٌ بلا nosuid.
