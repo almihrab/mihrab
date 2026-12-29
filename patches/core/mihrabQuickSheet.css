@@ -36,9 +36,13 @@
 	padding: 8px 6px 6px; /* كحشوة الصفوف فوقه */
 }
 
-/* شرحُ الحقل يُقرأ قبله. */
+/* شرحُ الحقل يُقرأ قبله. وحقلٌ بلا شرحٍ بلا سطرٍ خالٍ مكانَه [T977]. */
 .monaco-workbench.mihrab-phone > .quick-input-widget:not(.quick-input-widget-overlay) .quick-input-message {
 	order: -1;
+}
+
+.monaco-workbench.mihrab-phone > .quick-input-widget:not(.quick-input-widget-overlay) .quick-input-message:empty {
+	display: none;
 }
 
 /* العنوانُ تحت المقبض بلون اللوح، وزرُّ الرجوع وأخواتُه 44. */

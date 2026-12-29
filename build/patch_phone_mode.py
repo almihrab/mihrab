@@ -60,6 +60,7 @@
 ‏`workbench.web.main.ts`. ويُبدَل سطرُ التسجيل نفسُه: تسجيلٌ ثانٍ من ملفٍّ يُستورد يسبقه فيغلبه تسجيلُ المنبع.
 
 ولوحةُ الأوامر وكلُّ اختيارٍ سريعٍ لوحٌ سفليٌّ على الهاتف [T366]: ‏`mihrabQuickSheet.ts` وورقتُه، في نسخة المتصفّح وحدَها. وارتفاعُ صفوفه في النسختين: ‏`quickInputList.ts` و`tree/quickInputDelegate.ts` (ويغيّره VSCodium قبلنا: ‏FONT) و`tree/quickInputTreeController.ts` تسأل ‏`mihrabQuickRows.ts` (في ‏platform)، ولا يجيب أحدٌ على سطح المكتب فيبقى ارتفاعُ المنبع.
+وحقلُ الإدخال على الهاتف شرحُه وحدَه، بلا «اضغط Enter أو Escape» [T977]: ‏`quickInput.ts` يسأل الملفَّ نفسَه.
 
 وصفحاتُ الإضافات كالمعاينة تتبع مكانَها على الهاتف بالحساب لا بربط CSS [T888]: ‏`mihrabOverlayFollow.ts` (في ‏base) يستوردها
 ‏`overlayLayoutElement.ts` في النسختين، ولا تعمل بلا صنف الهاتف. محرّكُ WebView 134 يسقط حين تختفي منطقةُ المحرّر وهي مربوطةٌ بها.
@@ -171,6 +172,9 @@ _QUICK_STEP = "Math.floor(maxHeight / 44) * 44"
 _QUICK_STEP_PHONE = "Math.floor(maxHeight / quickRowSize(44)) * quickRowSize(44)"
 _QUICK_PEEK = "\t\t\t+ 6\n\t\t\t}px`"
 _QUICK_PEEK_PHONE = _QUICK_PEEK.replace("6", "quickRowPeek()")
+_INPUT_IMPORT = "import { QuickInputBox } from './quickInputBox.js';\n"
+_INPUT_MESSAGE = "protected noValidationMessage: string | undefined = QuickInput.noPromptMessage;"
+_INPUT_PROMPT = "\t\tthis.noValidationMessage = prompt\n\t\t\t? localize('inputModeEntryDescription', \"{0} (Press 'Enter' to confirm or 'Escape' to cancel)\", prompt)\n\t\t\t: QuickInput.noPromptMessage;\n"
 _TREE_ROW_IMPORT = "import { QuickInputTreeRenderer } from './quickInputTreeRenderer.js';\n"
 _TREE_ROW = "\tgetHeight(_element: T): number {\n\t\treturn FONT.sidebarSize22;\n"
 _TREE_IMPORT = "import { IQuickInputStyles } from '../quickInput.js';\n"
@@ -406,6 +410,16 @@ FILES = [
             (_QUICK_HEIGHTS, _QUICK_HEIGHTS.replace("return 30;", "return quickRowSize(30);").replace("element.saneDetail ? 44 : 22;", "quickRowSize(element.saneDetail ? 44 : 22);"), 1),
             (_QUICK_STEP, _QUICK_STEP_PHONE, 1),
             (_QUICK_PEEK, _QUICK_PEEK_PHONE, 1),
+        ],
+    ),
+    (
+        # [T977] حقلُ الإدخال على الهاتف شرحُه وحدَه. وبلا جوابٍ من ‏mihrabQuickSheet.ts (سطحُ المكتب) يبقى نصُّ المنبع.
+        "src/vs/platform/quickinput/browser/quickInput.ts",
+        "mihrabQuickRows.js",
+        [
+            (_INPUT_IMPORT, "import { inputMessage } from './mihrabQuickRows.js';\n" + _INPUT_IMPORT, 1),
+            (_INPUT_MESSAGE, _INPUT_MESSAGE.replace("QuickInput.noPromptMessage", "inputMessage(undefined, QuickInput.noPromptMessage)"), 1),
+            (_INPUT_PROMPT, _INPUT_PROMPT.replace("= prompt\n", "= inputMessage(prompt, prompt\n").replace("noPromptMessage;", "noPromptMessage);"), 1),
         ],
     ),
     (

@@ -24,6 +24,7 @@ _MENU = "src/vs/base/browser/ui/contextview/contextview.ts"
 _MENU_FONT = "src/vs/base/browser/ui/menu/menu.ts"
 _OVERLAY = "src/vs/base/browser/overlayLayoutElement.ts"
 _QUICK_LIST = "src/vs/platform/quickinput/browser/quickInputList.ts"
+_QUICK_INPUT = "src/vs/platform/quickinput/browser/quickInput.ts"
 _QUICK_TREE_ROW = "src/vs/platform/quickinput/browser/tree/quickInputDelegate.ts"
 _QUICK_TREE = "src/vs/platform/quickinput/browser/tree/quickInputTreeController.ts"
 _PART = "src/vs/workbench/browser/parts/editor/editorPart.ts"
@@ -190,6 +191,12 @@ _EDITS = {
         (r"(?<=\t\treturn )quickRowSize\(element\.saneDetail \? 44 : 22\)(?=;)", "element.saneDetail ? 44 : 22", "صفُّ الاختيار السريع 22 على الهاتف [T366]"),
         (r"(?<=Math\.floor\(maxHeight / )quickRowSize\(44\)\) \* quickRowSize\(44\)", "44) * 44", "أقصى الاختيار السريع بصفوف المنبع لا بصفوف الهاتف [T366]"),
         (r"(?<=\t\t\t\+ )quickRowPeek\(\)(?=\n\t\t\t\}px`)", "6", "القائمةُ لا تُظهر أنّ تحتها غيرَها على الهاتف [T366]"))),
+    _QUICK_INPUT: ("'inputModeEntryDescription'", (
+        (r"import \{ inputMessage \} from '\./mihrabQuickRows\.js';\n", "", "حقلُ الإدخال لا يستورد رسالةَ الهاتف [T977]"),
+        (r"(?<=noValidationMessage: string \| undefined = )inputMessage\(undefined, QuickInput\.noPromptMessage\)(?=;)", "QuickInput.noPromptMessage",
+         "حقلٌ بلا شرحٍ على الهاتف يقول «اضغط Enter» [T977]"),
+        (r"(?<=this\.noValidationMessage = )inputMessage\(prompt, (prompt\n)", "prompt\n", "شرحُ الحقل على الهاتف يزيد «اضغط Enter أو Escape» [T977]"),
+        (r"(?<=\t\t\t: QuickInput\.noPromptMessage)\)(?=;)", "", "شرحُ الحقل على الهاتف لا يُغلق نداءَه [T977]"))),
     _QUICK_TREE_ROW: ("getHeight(_element: T): number {\n\t\treturn FONT.sidebarSize22;", (
         (r"import \{ quickRowSize \} from '\.\./mihrabQuickRows\.js';\n", "", "شجرةُ الاختيار السريع لا تستورد صفوفَ الهاتف [T366]"),
         (r"(?<=\t\treturn )quickRowSize\(FONT\.sidebarSize22\)(?=;)", "FONT.sidebarSize22", "صفُّ شجرة الاختيار السريع 22 على الهاتف [T366]"))),

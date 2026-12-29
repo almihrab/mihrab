@@ -13,7 +13,7 @@ import { $, addDisposableListener, EventType } from '../../base/browser/dom.js';
 import { Disposable, MutableDisposable } from '../../base/common/lifecycle.js';
 import { isMobile } from '../../base/common/platform.js';
 import { IContextKeyService } from '../../platform/contextkey/common/contextkey.js';
-import { phoneQuickRow, setQuickRowSize } from '../../platform/quickinput/browser/mihrabQuickRows.js';
+import { phoneQuickRow, setInputKeyboard, setQuickRowSize } from '../../platform/quickinput/browser/mihrabQuickRows.js';
 import { IQuickInputService, IQuickPick, IQuickPickItem, QuickInputType } from '../../platform/quickinput/common/quickInput.js';
 import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase } from '../common/contributions.js';
 import { IWorkbenchLayoutService } from '../services/layout/browser/layoutService.js';
@@ -43,6 +43,7 @@ export class MihrabQuickSheet extends Disposable implements IWorkbenchContributi
 		}
 		// تُسأل عند كلّ قائمةٍ تُملأ، فتتبع خطَّ النظام وجهازًا يُطوى من غير إعادة تشغيل.
 		setQuickRowSize(upstream => this.phone ? phoneQuickRow(upstream, textScale(shell.fontScale)) : upstream);
+		setInputKeyboard(() => !this.phone);
 		this._register(quickInputService.onShow(() => this.show()));
 		this._register(quickInputService.onHide(() => {
 			this.typing.hidden();
@@ -73,6 +74,7 @@ export class MihrabQuickSheet extends Disposable implements IWorkbenchContributi
 			const input = this.quickInputService.currentQuickInput;
 			const keyboard = !this.phone || this.typing.shown(input?.type === QuickInputType.InputBox);
 			field.inputMode = keyboard ? '' : 'none';
+			field.enterKeyHint = this.phone && input?.type === QuickInputType.InputBox ? 'done' : ''; // مفتاحُ التأكيد يقول «تمّ» بكلمةٍ أو علامة، ولا جملةَ تشرحه [T977]
 			// من الاختيار نفسِه لا من الحقل: المنبعُ يخبر بالفتح قبل أن يكتب فيه. ويتبع قيمتَه: يكتبها صاحبُه، أو لوحةٌ موصولةٌ بلا لمس.
 			const pick = input?.type === QuickInputType.QuickPick ? input as IQuickPick<IQuickPickItem> : undefined;
 			const hint = (value: string | undefined) => this.hint(commandHint(value, field.inputMode !== 'none'));

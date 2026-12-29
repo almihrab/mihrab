@@ -324,8 +324,8 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabQuickSheet_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabQuickSheet_ts",
     "file": "patches/core/mihrabQuickSheet.ts",
-    "old": "QuickInputType.InputBox",
-    "new": "QuickInputType.QuickPick",
+    "old": "this.typing.shown(input?.type === QuickInputType.InputBox)",
+    "new": "this.typing.shown(input?.type === QuickInputType.QuickPick)",
     "expect": "لما يُختار منه، أو يمنعها",
     "why": "[T366] لوحةُ المفاتيح تنفتح للأوامر لا للاسم."
   },
@@ -448,6 +448,26 @@
     "new": "undefined",
     "expect": "فوق ما يُكتب بلوحةٍ موصولة",
     "why": "[T917] ما يُكتب بلوحةٍ موصولة يُرسم فوقه النصّ."
+  },
+  {
+    "id": "t977-always-keyboard",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabQuickSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabQuickSheet_ts",
+    "file": "patches/core/mihrabQuickSheet.ts",
+    "old": "setInputKeyboard(() => !this.phone);",
+    "new": "",
+    "expect": "اضغط Enter",
+    "why": "[T977] لا أحدَ يجيب، فيبقى نصُّ المنبع على الهاتف."
+  },
+  {
+    "id": "t977-enter-unnamed",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabQuickSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabQuickSheet_ts",
+    "file": "patches/core/mihrabQuickSheet.ts",
+    "old": "field.enterKeyHint = this.phone && input?.type === QuickInputType.InputBox ? 'done' : '';",
+    "new": "",
+    "expect": "«تم»",
+    "why": "[T977] مفتاحُ التأكيد لا يقول ما يفعل."
   },
   {
     "id": "t366-quick-up-input",

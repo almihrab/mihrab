@@ -12,7 +12,7 @@ const ROOT = (() => { for (let d = HERE; ; d = dirname(d)) { if (statSync(join(d
 const core = name => join(ROOT, 'patches', 'core', name);
 const { commandHint, QuickTyping, SHEET_DRAG, SHEET_HANDLE, SHEET_TAP, sheetAfterDrag, sheetAfterRelease, sheetAfterTap } = await import(pathToFileURL(core('mihrabSheet.ts')).href);
 const { BackActions, BackRank } = await import(pathToFileURL(core('mihrabShell.ts')).href);
-const { phoneQuickRow, QUICK_ROW_HEIGHT, quickRowPeek, quickRowSize, setQuickRowSize } = await import(pathToFileURL(core('mihrabQuickRows.ts')).href);
+const { inputMessage, phoneQuickRow, QUICK_ROW_HEIGHT, quickRowPeek, quickRowSize, setInputKeyboard, setQuickRowSize } = await import(pathToFileURL(core('mihrabQuickRows.ts')).href);
 const css = readFileSync(core('mihrabHoverSheet.css'), 'utf8');
 
 test('السحبُ إلى أعلى يملأ الشاشة، وإلى أسفل ينزل من الكلّ إلى النصف ومن النصف يُغلق [T672]', () => {
@@ -106,6 +106,16 @@ test('حقلُ الأوامر يقول إنّه يُلمس ما دامت لوح�
 	for (const value of ['>git', '> ', '', '@', undefined]) {
 		assert.equal(commandHint(value, false), undefined, `«${value}» ليس حقلَ أوامرَ فارغًا، والنصُّ فوقه`);
 	}
+});
+
+test('حقلُ الإدخال على الهاتف لا يذكر مفتاحًا ليس في لوحته، وبلا جوابٍ نصُّ المنبع [T977]', () => {
+	const upstream = "اسم الملف (اضغط 'Enter' للتأكيد)";
+	assert.equal(inputMessage('اسم الملف', upstream), upstream, 'الحاسوبُ فقد نصَّ المنبع');
+	setInputKeyboard(() => false);
+	assert.equal(inputMessage('اسم الملف', upstream), 'اسم الملف', 'الهاتفُ يذكر Enter');
+	assert.equal(inputMessage(undefined, upstream), '', 'حقلٌ بلا شرحٍ يعرض ما قبله');
+	setInputKeyboard(() => true);
+	assert.equal(inputMessage('اسم الملف', upstream), upstream, 'جهازٌ خرج من وضع الهاتف بقي بلا نصّ المنبع');
 });
 
 test('صفُّ الاختيار السريع 48 على الأقلّ ويكبر مع خطّ النظام، وتنتهي قائمتُه في نصف صفّ، وبلا جوابٍ ارتفاعُ المنبع [T366]', () => {

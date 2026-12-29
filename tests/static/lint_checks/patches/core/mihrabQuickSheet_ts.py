@@ -44,6 +44,8 @@ def _quick_sheet_wiring():
         ("صفوفُه بارتفاع المنبع، أو لا تتبع خطَّ النظام، أو تتغيّر على غير الهاتف", "setQuickRowSize(upstream => this.phone ? phoneQuickRow(upstream, textScale(shell.fontScale)) : upstream);"),
         ("يفتح لوحةَ المفاتيح لما يُختار منه، أو يمنعها عمّا يُكتب فيه",
          "const keyboard = !this.phone || this.typing.shown(input?.type === QuickInputType.InputBox); field.inputMode = keyboard ? '' : 'none';"),
+        ("يقول «اضغط Enter» لمن لا مفتاحَ عنده بهذا الاسم [T977]", "setInputKeyboard(() => !this.phone);"),
+        ("لا يُظهر «تم» على مفتاح لوحةٍ لا جملةَ تشرحها [T977]", "field.enterKeyHint = this.phone && input?.type === QuickInputType.InputBox ? 'done' : '';"),
         ("لا يقول إنّ حقلَ الأوامر يُلمس، أو يقوله لاختيارٍ سابق [T917]",
          "const pick = input?.type === QuickInputType.QuickPick ? input as IQuickPick<IQuickPickItem> : undefined;"
          " const hint = (value: string | undefined) => this.hint(commandHint(value, field.inputMode !== 'none')); hint(pick?.value);"),

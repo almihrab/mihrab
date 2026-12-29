@@ -610,6 +610,16 @@
     "why": "[T888] بعد الحساب يعود ربطُ CSS، فتنهار الصفحةُ كما كانت."
   },
   {
+    "id": "t977-prompt-unasked",
+    "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",
+    "file": "build/patch_phone_mode.py",
+    "old": "\"= inputMessage(prompt, prompt\\n\").replace(\"noPromptMessage;\", \"noPromptMessage);\")",
+    "new": "\"= prompt\\n\")",
+    "expect": "اضغط Enter أو Escape",
+    "why": "[T977] حقلُ الاسم على الهاتف يقول «اضغط Enter»."
+  },
+  {
     "id": "t391-patcher-step",
     "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
     "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",

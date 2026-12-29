@@ -1,5 +1,5 @@
 /*---------------------------------------------------------------------------------------------
- *  رُقعة نواة محراب — ارتفاعُ صفوف الاختيار السريع على الهاتف (الطبقة 3) [PHN-01 · T366].
+ *  رُقعة نواة محراب — ارتفاعُ صفوف الاختيار السريع على الهاتف، ورسالةُ حقل الإدخال فيه (الطبقة 3) [PHN-01 · T366 · T977].
  *
  *  المنبعُ يكتب الارتفاعَ في الشيفرة (‏22، و44 لما تحت اسمه سطر، و30 للعنوان بين الصفوف)، فلا تغيّره ورقة. والقائمةُ في ‏platform لا
  *  تستورد من المنضدة، فتسأل هنا (‏build/patch_phone_mode.py)، وتضع المنضدةُ الجوابَ على الهاتف (‏mihrabQuickSheet.ts). ولا يضعه أحدٌ
@@ -39,4 +39,19 @@ export function quickRowPeek(): number {
 
 export function setQuickRowSize(answer: (upstream: number) => number): void {
 	size = answer;
+}
+
+let keyboard = () => true;
+
+/**
+ * ما تحت حقل الإدخال [T977]. المنبعُ يزيد على الشرح «اضغط Enter للتأكيد أو Escape للإلغاء»، ولا مفتاحَ بهذين الاسمين في لوحة الهاتف:
+ * فيبقى الشرحُ وحدَه. ونصٌّ فارغٌ لا ‏undefined: ذاك يُبقي رسالةَ الحقل الذي قبله.
+ */
+export function inputMessage(prompt: string | undefined, upstream: string): string {
+	return keyboard() ? upstream : prompt ?? '';
+}
+
+/** أخارجَ وضع الهاتف نحن؟ فهناك لوحةُ مفاتيح حاسوب. ولا يضعه أحدٌ في نسخة سطح المكتب، فيبقى نصُّ المنبع. */
+export function setInputKeyboard(answer: () => boolean): void {
+	keyboard = answer;
 }
