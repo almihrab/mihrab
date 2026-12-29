@@ -278,5 +278,25 @@
     "new": "undo: !!model?.canRedo()",
     "expect": "يخلط",
     "why": "[T623] «تراجع» باهتٌ وفي الملفّ ما يُتراجع عنه."
+  },
+  {
+    "id": "t968-follow-before-ready",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneHead_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneHead_ts",
+    "file": "patches/core/mihrabPhoneHead.ts",
+    "old": "\t\tgroupsService.whenReady.then(() => {\n\t\t\tif (!this._store.isDisposed) {\n\t\t\t\tthis.follow();\n\t\t\t\tthis.update();\n\t\t\t}\n\t\t});\n",
+    "new": "\t\tthis.follow();\n",
+    "expect": "قبل أن تجهز",
+    "why": "[T968] خطأٌ في سجلّ كلّ إقلاع."
+  },
+  {
+    "id": "t968-not-placed",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneHead_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneHead_ts",
+    "file": "patches/core/mihrabPhoneHead.ts",
+    "old": "\t\tplace();\n\t\t// لا مجموعةَ",
+    "new": "\t\t// لا مجموعةَ",
+    "expect": "حتّى تتغيّر المنضدة",
+    "why": "[T968] لا رأسَ حتّى يتغيّر التخطيط."
   }
 ]

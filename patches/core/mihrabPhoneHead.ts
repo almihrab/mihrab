@@ -82,8 +82,14 @@ export class MihrabPhoneHead extends Disposable implements IWorkbenchContributio
 		this._register(shell.onDidConnect(soon)); // ليعرف مجلّدَ المشاريع [T404]
 		this._register(contextService.onDidChangeWorkbenchState(soon));
 		this._register(contextService.onDidChangeWorkspaceName(soon));
-		this.follow();
 		place();
+		// لا مجموعةَ نشطةً قبل أن تجهز المجموعات، فقراءتُها هنا خطأٌ في سجلّ كلّ إقلاع [T968].
+		groupsService.whenReady.then(() => {
+			if (!this._store.isDisposed) {
+				this.follow();
+				this.update();
+			}
+		});
 	}
 
 	private get code(): ICodeEditor | undefined {
