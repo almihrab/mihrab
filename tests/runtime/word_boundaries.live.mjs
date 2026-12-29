@@ -285,7 +285,9 @@ async function measureCase(cdp, c) {
     if (!pre || pre.focused !== true) { await sleep(700); continue; }
 
     // الكلمةُ التالية يسارَ المؤشّر في السطر اليمينيّ ويمينَه في اليساريّ (رقعة 077) [T497].
-    const rtl = await cdp.evaluate(`(() => { const l = [...document.querySelectorAll('.editor-group-container.active .view-line')].find(e => (e.textContent || '').replace(/\\u00a0/g, ' ').includes(${JSON.stringify(c.text)})); return !!l && getComputedStyle(l).direction === 'rtl'; })()`);
+    const rtl = await cdp.evaluate(`(() => { const l = [...document.querySelectorAll('.editor-group-container.active .view-line')].find(e => (e.textContent || '').replace(/\\u00a0/g, ' ').includes(${JSON.stringify(c.text)})); return l ? getComputedStyle(l).direction === 'rtl' : null; })()`);
+    // سطرٌ لم يُوجَد لا يُحسب يساريًّا: لضُغط السهمُ المقابلُ وقيل إنّ المنتجَ أخطأ.
+    if (rtl !== true && rtl !== false) return { why: `لم يُوجَد سطرُ الحالة «${c.text}» في المحرّر، فلا يُعرف اتّجاهُه` };
     const arrow = rtl ? "ArrowLeft" : "ArrowRight";
     await press(cdp, arrow, arrow, rtl ? VK.LEFT : VK.RIGHT, MOD.CTRL | MOD.SHIFT);
     await sleep(700);

@@ -571,14 +571,15 @@ export class MihrabKeyRow extends Disposable implements IWorkbenchContribution {
 			go(from.lineNumber, column);
 			return true;
 		}
-		// إلى السطر الجار بأمر المنبع من طرف السطر: يعرف المطويَّ وحدودَ الملفّ.
-		go(from.lineNumber, right === rtl ? 1 : editor.getModel()!.getLineMaxColumn(from.lineNumber));
-		editor.trigger('keyboard', right ? 'cursorRight' : 'cursorLeft', undefined);
+		// إلى السطر الجار من طرف السطر بأمر السطر التالي أو السابق: يعرف المطويَّ وحدودَ الملفّ. والسهمان يتبعان الشاشةَ في السطر اللاتينيّ، فقد لا يخرجان منه.
+		const back = right === rtl, model = editor.getModel()!;
+		go(from.lineNumber, back ? 1 : model.getLineMaxColumn(from.lineNumber));
+		editor.trigger('keyboard', back ? 'cursorUp' : 'cursorDown', undefined);
 		const { lineNumber } = editor.getPosition()!, there = lineNumber === from.lineNumber ? undefined : this.caretStops(lineNumber, true);
 		if (lineNumber === from.lineNumber) {
 			go(lineNumber, from.column);
-		} else if (there) {
-			go(lineNumber, arrowEntrance(there, right, rtl));
+		} else {
+			go(lineNumber, there ? arrowEntrance(there, right, rtl) : back ? model.getLineMaxColumn(lineNumber) : 1);
 		}
 		return true;
 	}

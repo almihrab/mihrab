@@ -334,8 +334,8 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
     "file": "patches/core/mihrabKeyRow.ts",
-    "old": "right === rtl ? 1 : editor.getModel()!",
-    "new": "right ? 1 : editor.getModel()!",
+    "old": "const back = right === rtl,",
+    "new": "const back = right,",
     "expect": "من غير طرف السطر",
     "why": "[T368] في سطرٍ من اليسار يقفز إلى أوّله ولا ينزل."
   },

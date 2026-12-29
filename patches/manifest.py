@@ -224,6 +224,9 @@ APPLY_STEPS = [
     # ‏077 ⇐ المقترح م-١١٤ [T497]: ‏Ctrl مع السهم في السطر اليمينيّ يتحرّك عكس السهم وحدَه: المنبعُ يقلب السهمَ بحسب اتّجاه السطر
     # (‏cursorMoveCommands.ts) ولا يقلب أوامرَ الكلمات. تشغّلها `tests/apply/word_move_rtl.test.mjs`. بعد 010: منها اتّجاهُ السطر.
     ("diff", "patches/core/077-word-move-rtl.patch", None),
+    # ‏079 ⇐ المقترح م-١١٦ [T955]: السهمُ وحدَه في سطرٍ إنجليزيٍّ اتّجاهُه من اليمين معكوس: المنبعُ يقلبه بحسب اتّجاه السطر، والنصُّ
+    # يُرسم من اليسار. تشغّلها `tests/apply/word_move_rtl.test.mjs` مع 077.
+    ("diff", "patches/core/079-arrow-latin-rtl.patch", None),
     # ‏083 ⇐ المقترح م-١٢٠ [T905]: نافذةُ الوكلاء عربيّةُ النصّ من اليسار، وفيها تُفتح الإعدادات: صفُّ عنوان الإعداد يصير من اليمين
     # (الفئةُ ثمّ الاسمُ ثمّ الشارات)، وشاراتُه لا تلتصق ولا تميل. لا `unicode-bidi: plaintext`: عناوينُنا معزولةٌ بـFSI/PDI فلا يرى فيها حرفًا. رقعةٌ لا ورقتُنا: النافذةُ لا تحمّل mihrab-rtl.css، ومحدِّداتُها كلُّها من اليمين.
     ("diff", "patches/core/083-settings-row-arabic-ltr.patch", None),
@@ -537,6 +540,7 @@ DIFF_PROPOSED_TO = {
     "patches/core/075-settings-narrow-width.patch": PROPOSED_MICROSOFT,
     "patches/core/076-bash-redirect-sequences.patch": PROPOSED_MICROSOFT,
     "patches/core/077-word-move-rtl.patch": PROPOSED_MICROSOFT,
+    "patches/core/079-arrow-latin-rtl.patch": PROPOSED_MICROSOFT,
     "patches/core/083-settings-row-arabic-ltr.patch": PROPOSED_MICROSOFT,
     "patches/core/084-extension-identity.patch": PROPOSED_MICROSOFT,
 }
@@ -625,6 +629,11 @@ REFERENCE_FILES = [
     "src/vs/editor/common/core/selection.ts",
     "src/vs/editor/common/core/wordCharacterClassifier.ts",
     "src/vs/editor/common/cursor/cursorWordOperations.ts",
+    # ‏وما تقوم عليه حركةُ السهم وحدَه [T955].
+    "src/vs/editor/common/core/cursorColumns.ts",
+    "src/vs/editor/common/cursor/cursorAtomicMoveOperations.ts",
+    "src/vs/editor/common/cursor/cursorMoveOperations.ts",
+    "src/vs/editor/common/cursorCommon.ts",
     "src/vs/base/common/uint.ts",
     "src/vs/workbench/contrib/webview/browser/pre/index.html",
     # ‏قائمةُ التحزيم وأنواعُ Info.plist: يشتقّ منها L0 أنواعَ الملفّات التي نستبدل أيقوناتِها (BRANDING_FILETYPES_*).

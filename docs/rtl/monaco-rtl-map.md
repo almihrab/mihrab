@@ -42,7 +42,8 @@
 - `viewLineRenderer.ts:1019-1022`: `unicode-bidi:isolate` على أجزاء RTL.
 - `viewLineRenderer.ts:509-515`: لا يُقسَّم نصّ RTL (يفسد التصيير).
 - `mouseHandler.ts:576-589` و`cursorMoveCommands.ts`: يعالجان `TextDirection.RTL`. و`wordOperations.ts` (‏Ctrl مع السهم) لا يعالجه في المنبع، فيذهب
-  عكسَ السهم: رقعة ‎077‎ (المقترح م-١١٤) [T497].
+  عكسَ السهم: رقعة ‎077‎ (المقترح م-١١٤) [T497]. و`cursorMoveCommands.ts` يقلب السهمَ في سطرٍ لاتينيٍّ أيضًا، ونصُّه يُرسم من اليسار: رقعة ‎079‎
+  (المقترح م-١١٦) [T955].
 - **⚠️ حمايتنا `.monaco-editor { direction: ltr }` (mihrab-rtl.css قاعدة 1) تُلغي هذا** — إزالتها
   تُفعّل دعم Monaco المدمج للأسطر RTL.
 

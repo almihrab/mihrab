@@ -1,0 +1,94 @@
+diff --git a/src/vs/editor/common/cursor/cursorMoveCommands.ts b/src/vs/editor/common/cursor/cursorMoveCommands.ts
+index f47ede9..1661df0 100644
+--- a/src/vs/editor/common/cursor/cursorMoveCommands.ts
++++ b/src/vs/editor/common/cursor/cursorMoveCommands.ts
+@@ -482,6 +482,48 @@ export class CursorMoveCommands {
+ 		return Math.max(startLineNumber, range.endLineNumber - count + 1);
+ 	}
+ 
++	/**
++	 * Moves left or right on screen, starting in a view line that is laid out right to left.
++	 */
++	private static _moveInRtlLine(viewModel: IViewModel, cursor: SingleCursorState, inSelectionMode: boolean, noOfColumns: number, isLeft: boolean): SingleCursorState {
++		const move = (from: SingleCursorState, forward: boolean, extend: boolean) => forward
++			? MoveOperations.moveRight(viewModel.cursorConfig, viewModel, from, extend, noOfColumns)
++			: MoveOperations.moveLeft(viewModel.cursorConfig, viewModel, from, extend, noOfColumns);
++		const { lineNumber, column } = cursor.position;
++		const text = this.getLeftToRightText(viewModel, lineNumber);
++
++		if (cursor.hasSelection() && !inSelectionMode) {
++			// Collapse the selection to its side that the command names.
++			const { startLineNumber, endLineNumber } = cursor.selection;
++			return move(cursor, text && startLineNumber === endLineNumber ? !isLeft : isLeft, false);
++		}
++
++		let from = cursor;
++		if (text) {
++			if (isLeft ? column > text.first && column <= text.last : column >= text.first && column < text.last) {
++				const inText = move(cursor, !isLeft, true).position;
++				const newColumn = inText.lineNumber === lineNumber ? inText.column : isLeft ? text.first : text.last;
++				return cursor.move(inSelectionMode, lineNumber, Math.min(Math.max(newColumn, text.first), text.last), 0);
++			}
++			if (column === (isLeft ? text.first : text.last)) {
++				// Leave the text: what comes next on screen follows its other end.
++				from = cursor.move(true, lineNumber, isLeft ? text.last : text.first, 0);
++			}
++		}
++
++		const { position } = move(from, isLeft, true);
++		if (position.equals(from.position)) {
++			// There is nothing further in the file.
++			return cursor.move(inSelectionMode, lineNumber, column, 0);
++		}
++		const newText = this.getLeftToRightText(viewModel, position.lineNumber);
++		if (newText && position.column >= newText.first && position.column <= newText.last) {
++			// Enter the text on the side that is met first.
++			return cursor.move(inSelectionMode, position.lineNumber, isLeft ? newText.last : newText.first, 0);
++		}
++		return cursor.move(inSelectionMode, position.lineNumber, position.column, 0);
++	}
++
+ 	private static _moveLeft(viewModel: IViewModel, cursors: CursorState[], inSelectionMode: boolean, noOfColumns: number): PartialCursorState[] {
+ 		return cursors.map(cursor => {
+ 			const direction = viewModel.getTextDirection(cursor.viewState.position.lineNumber);
+@@ -489,7 +531,7 @@ export class CursorMoveCommands {
+ 
+ 			return CursorState.fromViewState(
+ 				isRtl
+-					? MoveOperations.moveRight(viewModel.cursorConfig, viewModel, cursor.viewState, inSelectionMode, noOfColumns)
++					? this._moveInRtlLine(viewModel, cursor.viewState, inSelectionMode, noOfColumns, true)
+ 					: MoveOperations.moveLeft(viewModel.cursorConfig, viewModel, cursor.viewState, inSelectionMode, noOfColumns)
+ 			);
+ 		});
+@@ -513,7 +555,7 @@ export class CursorMoveCommands {
+ 
+ 			return CursorState.fromViewState(
+ 				isRtl
+-					? MoveOperations.moveLeft(viewModel.cursorConfig, viewModel, cursor.viewState, inSelectionMode, noOfColumns)
++					? this._moveInRtlLine(viewModel, cursor.viewState, inSelectionMode, noOfColumns, false)
+ 					: MoveOperations.moveRight(viewModel.cursorConfig, viewModel, cursor.viewState, inSelectionMode, noOfColumns)
+ 			);
+ 		});
+diff --git a/src/vs/editor/test/browser/controller/cursor.test.ts b/src/vs/editor/test/browser/controller/cursor.test.ts
+index 7b8e170..48cee72 100644
+--- a/src/vs/editor/test/browser/controller/cursor.test.ts
++++ b/src/vs/editor/test/browser/controller/cursor.test.ts
+@@ -218,6 +218,18 @@ suite('Editor Controller - Cursor', () => {
+ 
+ 	// --------- move left
+ 
++	test('move left and right follow the screen in right to left lines', () => {
++		withTestCodeEditor(['اب', ' ab;', 'cd'], { textDirection: 'rtl' }, (editor, viewModel) => {
++			const walk = (move: typeof moveLeft, steps: number) => Array.from({ length: steps }, () => {
++				move(editor, viewModel);
++				const { lineNumber, column } = viewModel.getPosition();
++				return [lineNumber, column];
++			});
++			assert.deepStrictEqual(walk(moveLeft, 11), [[1, 2], [1, 3], [2, 1], [2, 3], [2, 2], [2, 4], [2, 5], [3, 3], [3, 2], [3, 1], [3, 1]]);
++			assert.deepStrictEqual(walk(moveRight, 11), [[3, 2], [3, 3], [2, 5], [2, 4], [2, 2], [2, 3], [2, 1], [1, 3], [1, 2], [1, 1], [1, 1]]);
++		});
++	});
++
+ 	test('move left on top left position', () => {
+ 		runTest((editor, viewModel) => {
+ 			moveLeft(editor, viewModel);
