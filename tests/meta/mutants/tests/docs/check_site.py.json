@@ -143,6 +143,17 @@
     "sec": "s41_identity_links"
   },
   {
+    "id": "t927-privacy-url-dead",
+    "guardFile": "tests/docs/check_site.py",
+    "guard": "python tests/docs/check_site.py",
+    "file": "product-overrides/product.json",
+    "old": "\"privacyStatementUrl\": \"@@site@@privacy/\"",
+    "new": "\"privacyStatementUrl\": \"@@site@@privacy-policy/\"",
+    "expect": "product.json:privacyStatementUrl يشير إلى صفحةٍ لا تُبنى",
+    "why": "[T927] «سياسة الخصوصية» في قائمة المساعدة تفتح 404.",
+    "sec": "s41_identity_links"
+  },
+  {
     "id": "and02-ime-no-return",
     "guardFile": "tests/docs/check_site.py",
     "guard": "python tests/docs/check_site.py",

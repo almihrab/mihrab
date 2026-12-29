@@ -172,9 +172,9 @@
     }
   ],
   "not_connections": [
-    {"title": "روابطُ المساعدة والتنزيل والرخصة والإبلاغ",
+    {"title": "روابطُ المساعدة والتنزيل والرخصة والخصوصيّة والإبلاغ",
      "product": ["documentationUrl", "keyboardShortcutsUrlWin", "keyboardShortcutsUrlMac", "keyboardShortcutsUrlLinux",
-                 "downloadUrl", "releaseNotesUrl", "licenseUrl", "reportIssueUrl", "requestFeatureUrl"],
+                 "downloadUrl", "releaseNotesUrl", "licenseUrl", "privacyStatementUrl", "reportIssueUrl", "requestFeatureUrl"],
      "why": "تُفتح في متصفّحك حين تختار بندَها من القائمة."},
     {"title": "صفحتا «التثبيتُ تالف» ورخصةِ الخادم من VS Code",
      "product": ["checksumFailMoreInfoUrl", "serverLicenseUrl"], "inherited": true,

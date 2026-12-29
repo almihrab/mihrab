@@ -2471,7 +2471,7 @@ def _built_update_identity():
     # روابطُ الهويّة التي نملكها. (‏keyboardShortcutsUrl*/documentation المتروكةُ عمدًا
     # توثيقُ المحرّر نفسِه لا هويّةُ منتجٍ منافس — تُستثنى صراحةً لا صمتًا.)
     owned = ("downloadUrl", "reportIssueUrl", "licenseUrl", "requestFeatureUrl",
-             "releaseNotesUrl", "serverDownloadUrlTemplate", "twitterUrl")
+             "releaseNotesUrl", "serverDownloadUrlTemplate", "twitterUrl", "privacyStatementUrl")
     for k in owned:
         v = prod.get(k)
         if not v:

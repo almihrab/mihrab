@@ -68,7 +68,7 @@ WEB_PRODUCT_KEYS = (
     "defaultLocale", "quality",
     "extensionsGallery", "linkProtectionTrustedDomains",
     "documentationUrl", "reportIssueUrl", "requestFeatureUrl", "licenseUrl",
-    "releaseNotesUrl", "downloadUrl", "twitterUrl",
+    "releaseNotesUrl", "downloadUrl", "twitterUrl", "privacyStatementUrl",
     "keyboardShortcutsUrlWin", "keyboardShortcutsUrlLinux", "keyboardShortcutsUrlMac",
     "tipsAndTricksUrl", "introductoryVideosUrl", "newsletterSignupUrl",
     "updateUrl", "serverDownloadUrlTemplate",

@@ -210,7 +210,7 @@ def s41_identity_links(c):
     prod = _urls_product()
     canon = URLS["site"]
     for key in ("documentationUrl", "downloadUrl", "keyboardShortcutsUrlWin",
-                "keyboardShortcutsUrlLinux", "keyboardShortcutsUrlMac"):
+                "keyboardShortcutsUrlLinux", "keyboardShortcutsUrlMac", "privacyStatementUrl"):
         url = prod.get(key)
         if not url:
             continue

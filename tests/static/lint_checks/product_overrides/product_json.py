@@ -60,6 +60,7 @@ def _product_identity_not_upstream():
 # القيمةُ: None ⇒ يجب تصفيرُها، "url" ⇒ يجب أن تكون سلسلةً غيرَ فارغة.
 MUST_DECLARE_URLS = {
     "documentationUrl": "url",
+    "privacyStatementUrl": "url",
     "keyboardShortcutsUrlWin": "url",
     "keyboardShortcutsUrlLinux": "url",
     "keyboardShortcutsUrlMac": "url",
@@ -125,7 +126,8 @@ def _docs_urls_resolve_to_pages():
     assert {"docs", "download"} <= _gen_slugs, (
         "قراءةُ الصفحات المولَّدة بلا ملفّ محتوى من site/build.py وsite/sitegen/ لم تجد "
         f"docs وdownload (وجدت: {sorted(_gen_slugs) or 'لا شيء'}) — تغيّرت صيغةُ `write(...)`؛ يُحدَّث الفحص")
-    slugs |= _gen_slugs
+    # وصفحةٌ لها وحدةٌ تكتب اسمَها مرّةً في `SLUG` (‏`privacy` و`code-signing-policy`).
+    slugs |= _gen_slugs | set(re.findall(r'^SLUG = "([^"]+)"', _gen_src, re.M))
     # ‏`notes/` ملفّاتُ Markdown يكتبها المولِّد (‏`sitegen/notes.py`) لا صفحة، ويحرسها [RN-01].
     NOT_PAGES = {"notes", "out"}
     seen = 0
@@ -172,7 +174,7 @@ def _shown_urls_are_trusted_domains():
 
     # المفاتيحُ التي **نعرضها نحن** زرًّا أو عنصرَ قائمة. وروابطُ GitHub مستثناةٌ
     # عمدًا: المستخدمُ يعلم أنّه يغادر إلى موقعٍ آخر، والحوارُ في محلّه هناك.
-    SHOWN = ("downloadUrl", "documentationUrl",
+    SHOWN = ("downloadUrl", "documentationUrl", "privacyStatementUrl",
              "keyboardShortcutsUrlWin", "keyboardShortcutsUrlLinux",
              "keyboardShortcutsUrlMac", "releaseNotesBaseUrl")
     missing, seen = [], 0
