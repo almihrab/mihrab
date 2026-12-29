@@ -1,0 +1,12 @@
+[
+  {
+    "id": "t908-negative-escaped",
+    "guardFile": "tests/static/lint_checks/patches/core/terminal_cwd_non_ascii.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.terminal_cwd_non_ascii",
+    "file": "patches/core/068-terminal-cwd-non-ascii.patch",
+    "old": "+\t\tif  (( val >= 0 && val < 31 )); then",
+    "new": "+\t\tif  (( val < 31 )); then",
+    "expect": "تهرّب البايتَ السالب",
+    "why": "[T908] الحروفُ العربيّةُ في باش 3.2 سالبةٌ فتصير رموزًا."
+  }
+]

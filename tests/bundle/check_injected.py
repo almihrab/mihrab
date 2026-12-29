@@ -387,6 +387,7 @@ BUNDLE_MARKERS = [
     ("CSS69: عنوانُ الجولة متوازن [T848]", CSS, ".gettingStartedSlideDetails .category-title{text-wrap:balance}", 1),
     # رقعةُ 067 [T837]: قائمةُ الأوامر التي يتبع سهماها اتّجاهَ المنضدة. أوّلُها كما يكتبه المصغِّر، ولا يكتبه المنبعُ متتابعًا.
     ("سهما الاختصارات باتّجاه المنضدة (067) [T837]", JS, '"workbench.statusBar.focusNext","workbench.statusBar.focusPrevious","workbench.banner.focusNextAction"', 1),
+    ("باش ماك لا يحسب الحروفَ محارفَ تحكّم (068) [T908]", _bundle_pair(("vs", "workbench", "contrib", "terminal", "common", "scripts", "shellIntegration-bash.sh")), "val >= 0 && val < 31", 1),
     # رقعةُ 040 [RTL-7]: عرضُ شريط التمرير المخفيّ نقطةٌ في حقول البحث، فلا فراغَ قبل ما يُكتب، والمؤشّرُ ظاهر.
     ("حقلُ البحث بلا حشوة شريط التمرير (040) [RTL-7]", JS, '{vertical:"hidden",verticalScrollbarSize:1}', 1),
     # رقعةُ 041 [RTL-10]: تلميحا الملفّ الفارغ ونافذةِ REPL فراغُهما عن المؤشّر منطقيّ (حرفيّةٌ يبقيها المصغِّر، ولا يكتبها المنبع:

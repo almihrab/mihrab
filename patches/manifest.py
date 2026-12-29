@@ -204,6 +204,9 @@ APPLY_STEPS = [
     ("diff", "patches/core/063-arrow-keys-in-direction.patch", None),
     # وسهما الاختصارات [T837]: شريطُ الحالة ومسارُ الملفّ والشجرة، في المنضدة لا في نافذة الوكلاء (وهي من اليسار).
     ("diff", "patches/core/067-shell-arrow-keybindings.patch", None),
+    # ‏068 ⇐ المقترح م-١٠٥ [T908]: باش 3.2، وهو باش ماك المشحون، يقرأ البايتَ فوق ‎0x7f‎ عددًا سالبًا، فيحسبه تكاملُ الطرفيّة محرفَ تحكّم ويكتبه رمزًا.
+    # فلا يعرف المحرّرُ مجلّدَ الطرفيّة إن كان في مساره حرفٌ عربيّ.
+    ("diff", "patches/core/068-terminal-cwd-non-ascii.patch", None),
     # ‏064 ⇐ المقترح م-٩٩ [T451]: المحرّرُ في المتصفّح يقدّم المثبَّتةَ على المدمجة بمعرّفها إن كانت أحدث، فإضافةٌ غريبةٌ بمعرّف إضافةٍ لنا تأخذ مكانَها.
     # وفيها أيضًا: حسابُ هويّة الإضافة، وما يأتي من مجلّد المشروع.
     # فما في `reservedExtensionIds` من ملفّ المنتج (‏`patch_web_host.py` يشتقّه من `extensions/`) لا يُثبَّت، ولا يُقرأ ممّا خُزّن من قبل.
@@ -543,6 +546,7 @@ DIFF_PROPOSED_TO = {
     "patches/core/065-web-host-hooks.patch": PROPOSED_MICROSOFT,
     "patches/core/066-webview-resource-host.patch": PROPOSED_MICROSOFT,
     "patches/core/067-shell-arrow-keybindings.patch": PROPOSED_MICROSOFT,
+    "patches/core/068-terminal-cwd-non-ascii.patch": PROPOSED_MICROSOFT,
     "patches/core/072-telemetry-setting-text.patch": PROPOSED_VSCODIUM,
     "patches/core/075-settings-narrow-width.patch": PROPOSED_MICROSOFT,
     "patches/core/076-bash-redirect-sequences.patch": PROPOSED_MICROSOFT,
