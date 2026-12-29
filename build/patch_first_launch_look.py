@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""رُقعة نواة محراب: أوّلُ تشغيلٍ بألوان محراب من أوّل لحظة [T187 · T756] — الطبقة 3.
+"""رُقعة نواة محراب: أوّلُ تشغيلٍ بألوان محراب وتخطيطه من أوّل لحظة [T187 · T756 · T849] — الطبقة 3.
 
 ## المشكلة
 
@@ -9,6 +9,8 @@
 
 - النافذةُ قبل الواجهة رماديّةٌ داكنة (‏`#1F1F1F`)، ولو كتب المستخدمُ السمةَ الفاتحة في إعداداته قبل التشغيل [T756].
 - ثمّ الواجهةُ بألوان «Dark 2026» حتّى تصل سمةُ محراب وزجاجُها [T187].
+- وبتخطيط المنبع: المستكشفُ يسارًا وبلا بطاقات، ثمّ ينتقل يمينًا بعد نحو ثانية [T849]. فموضعُ الشريط الجانبيّ والواجهةُ الحديثةُ
+  افتراضان يضعهما امتدادُ قشرة محراب، ويحفظهما المنبعُ في ذاكرةٍ يقرؤها التشغيلُ التالي، ولا ذاكرةَ للأوّل. (قِيس على Windows Server 2025.)
 
 ## ما يتغيّر
 
@@ -18,14 +20,16 @@
 - والواجهةُ قبل وصول السمة بألوان سمة محراب حين يكون الإعدادُ إحدى سمتَي محراب أو الافتراضَ الداكن. وما في اسمه ‏Light بفاتحة
   المنبع ما لم يُطلب مظهرُ النظام، وما سواها كالمنبع.
 
-الألوانُ تُقرأ من ملفَّي السمتين في ‏extensions/mihrab-themes، فلا نسخةَ ثانيةً تنجرف عنهما. ومن له سمةٌ محفوظةٌ يُرسم بها كما كان.
+- وحين تكون ذاكرةُ الافتراضات فارغةً (أوّلُ تشغيل، أو أوّلُ فتحٍ لملفٍّ شخصيٍّ جديد) تُملأ بافتراضات ‏`workbench.*` في امتداد القشرة، حتّى
+  تُقرأ الامتدادات فتحلّ افتراضاتُها محلَّها. ويشمل المتصفّح.
+
+الألوانُ تُقرأ من ملفَّي السمتين في ‏extensions/mihrab-themes، والافتراضاتُ من ‏extensions/mihrab-shell، فلا نسخةَ ثانيةً تنجرف عنهما. ومن له سمةٌ محفوظةٌ يُرسم بها كما كان.
 
 ## الحدود
 
 - الزجاجُ يُرسَم حين يجتمع صنفُه وصنفُ السمة، ويصلان متقاربين بأيّ ترتيب (قِيس على macOS 15 و26، التشغيلة 52251546261). فأوّلُ لحظةٍ بألوان محراب بلا زجاج.
-- وعلى ويندوز بزجاج النافذة (الافتراض) لا يظهر لونُ النافذة: تُنشأ شفّافةً بمادّة النظام (‏patch_window_backdrop.py)، فتُرى رماديّةً حتّى تُرسم
-  الواجهة (قِيس على Windows Server 2025). وألوانُ الواجهة بعدها ألوانُ محراب.
-- المتصفّحُ على حاله: سمتُه الأولى يختارها المُستضيف (‏`initialColorTheme`).
+- أيقوناتُ الملفّات والخطوطُ وما سواها من افتراضات الامتدادات تصل بعد أن تُقرأ، كما كانت.
+- المتصفّحُ في الألوان على حاله: سمتُه الأولى يختارها المُستضيف (‏`initialColorTheme`).
 
 كلُّ موضعٍ يقع مرّةً واحدةً بنصّه، وإلّا يفشل البناء. idempotent عبر الوسم mihrab-first-launch. كتابة ذرّيّة. Python 3.12-آمن.
 الاستعمال: python patch_first_launch_look.py <جذر شجرة VS Code>
@@ -42,11 +46,13 @@ for _s in (sys.stdout, sys.stderr):
         pass
 
 MARK = "mihrab-first-launch"
-THEMES = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "extensions", "mihrab-themes")
+EXTENSIONS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "extensions")
+THEMES = os.path.join(EXTENSIONS, "mihrab-themes")
 MAIN = "src/vs/platform/theme/electron-main/themeMainServiceImpl.ts"
 DEFAULTS = "src/vs/workbench/services/themes/common/workbenchThemeService.ts"
 SERVICE = "src/vs/workbench/services/themes/browser/workbenchThemeService.ts"
-FILES = (MAIN, DEFAULTS, SERVICE)
+CONFIGURATION = "src/vs/workbench/services/configuration/browser/configuration.ts"
+FILES = (MAIN, DEFAULTS, SERVICE, CONFIGURATION)
 
 
 def read_theme(kind):
@@ -63,6 +69,16 @@ def read_theme(kind):
     return label, colors
 
 
+def read_layout():
+    """افتراضاتُ ‏`workbench.*` في امتداد القشرة: ما يغيّر التخطيطَ قبل أن تُقرأ الامتدادات [T849]."""
+    with open(os.path.join(EXTENSIONS, "mihrab-shell", "package.json"), encoding="utf-8") as f:
+        defaults = json.load(f)["contributes"]["configurationDefaults"]
+    layout = {k: v for k, v in defaults.items() if k.startswith("workbench.")}
+    if "workbench.sideBar.location" not in layout:
+        raise ValueError("لا workbench.sideBar.location في افتراضات mihrab-shell")
+    return layout
+
+
 def ascii_literal(text):
     """نصٌّ عربيٌّ حرفيّةً في TypeScript بلا محارفَ خارج ASCII (فحصُ hygiene في المنبع)."""
     return "'" + "".join(c if c.isascii() else f"\\u{ord(c):04x}" for c in text) + "'"
@@ -72,6 +88,7 @@ def edits():
     """{الملفّ: ((نصُّ المنبع، بديلُه)، …)}."""
     dark_name, dark = read_theme("dark")
     light_name, light = read_theme("light")
+    seed = "".join(f"\t'{k}': {ascii_literal(v) if isinstance(v, str) else json.dumps(v)},\n" for k, v in sorted(read_layout().items()))
     table = lambda colors: "".join(f"\t'{k}': '{v}',\n" for k, v in sorted(colors.items()))
     return {
         MAIN: (
@@ -104,6 +121,17 @@ def edits():
             ("this.settings.getPreferredColorScheme() ?? (isWeb ? ColorScheme.LIGHT : ColorScheme.DARK);\n",
              "this.settings.getPreferredColorScheme() ?? (isWeb || mihrabLight || mihrabOtherLight ? ColorScheme.LIGHT : ColorScheme.DARK);\n"),
         ),
+        CONFIGURATION: (
+            ("export class DefaultConfiguration extends BaseDefaultConfiguration {\n",
+             f"// {MARK}: the layout defaults of extensions/mihrab-shell, used until extensions are read when nothing is cached yet.\n"
+             "const MIHRAB_FIRST_DEFAULTS: IStringDictionary<unknown> = {\n" + seed + "};\n\n"
+             "export class DefaultConfiguration extends BaseDefaultConfiguration {\n"),
+            ("\t\t\t\tthis.cachedConfigurationDefaultsOverrides = isObject(this.cachedConfigurationDefaultsOverrides) ? this.cachedConfigurationDefaultsOverrides : {};\n",
+             "\t\t\t\tthis.cachedConfigurationDefaultsOverrides = isObject(this.cachedConfigurationDefaultsOverrides) ? this.cachedConfigurationDefaultsOverrides : {};\n"
+             "\t\t\t\tif (isEmptyObject(this.cachedConfigurationDefaultsOverrides)) {\n"
+             "\t\t\t\t\tthis.cachedConfigurationDefaultsOverrides = { ...MIHRAB_FIRST_DEFAULTS };\n"
+             "\t\t\t\t}\n"),
+        ),
     }
 
 
@@ -114,7 +142,7 @@ def main() -> int:
     try:
         plan = edits()
     except (OSError, ValueError, KeyError, StopIteration) as e:
-        print(f"⚠️ تعذّرت قراءةُ سمتَي محراب: {e!r}", file=sys.stderr)
+        print(f"⚠️ تعذّرت قراءةُ سمتَي محراب أو قشرته: {e!r}", file=sys.stderr)
         return 1
     out = {}
     for rel, pairs in plan.items():
@@ -137,7 +165,7 @@ def main() -> int:
                 return 1
             text = text.replace(old, new, 1)
         out[path] = text
-    # لا يُكتب ملفٌّ حتّى تُطابق الثلاثةُ: نصفُ رقعةٍ لا يُبنى.
+    # لا يُكتب ملفٌّ حتّى تُطابق كلُّها: نصفُ رقعةٍ لا يُبنى.
     for path, text in out.items():
         tmp = path + ".tmp"
         try:
@@ -152,7 +180,7 @@ def main() -> int:
             print(f"⚠️ تعذّر كتابة {path}: {e}", file=sys.stderr)
             return 1
     if out:
-        print(f"✅ أوّلُ تشغيلٍ بألوان محراب ({len(out)} ملفّات).")
+        print(f"✅ أوّلُ تشغيلٍ بألوان محراب وتخطيطه ({len(out)} ملفّات).")
     return 0
 
 

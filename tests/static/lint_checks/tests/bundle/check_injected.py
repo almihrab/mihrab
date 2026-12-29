@@ -1692,17 +1692,20 @@ def _l2_first_launch_selftest():
     dark, light = (json.loads(_read(os.path.join(ROOT, "extensions", "mihrab-themes", "themes", f"mihrab-{k}-color-theme.json")))["colors"]["editor.background"]
                    for k in ("dark", "light"))
     mj, table = f'var a="{light}",b="{dark}";', lambda c: f'x={{"editor.background":"{c}","a.b":"#000000"}};'
+    first = 'y={"workbench.sideBar.location":"right","workbench.modernUI":!0};'
     tmp = tempfile.mkdtemp()
     real = L2._bundle_pair, L2.JS
     try:
         main, js = os.path.join(tmp, "mainImpl.js"), os.path.join(tmp, "wb.js")
         L2._bundle_pair, L2.JS = (lambda rel: main), js
         for label, want, m, w in (
-            ("مشحونة", True, mj, table(dark) + table(light)),
-            ("مشحونةٌ باقتباسٍ مائل", True, mj.replace('"', "`"), (table(dark) + table(light)).replace('"', "`")),
-            ("خلفيّةُ المنبع", False, mj.replace(dark, "#1F1F1F"), table(dark) + table(light)),
-            ("جدولُ الداكنة وحده", False, mj, table(dark)),
-            ("لا حزمة", False, None, table(dark) + table(light)),
+            ("مشحونة", True, mj, table(dark) + table(light) + first),
+            ("مشحونةٌ باقتباسٍ مائل", True, mj.replace('"', "`"), (table(dark) + table(light) + first).replace('"', "`")),
+            ("خلفيّةُ المنبع", False, mj.replace(dark, "#1F1F1F"), table(dark) + table(light) + first),
+            ("جدولُ الداكنة وحده", False, mj, table(dark) + first),
+            ("بلا تخطيطٍ أوّل [T849]", False, mj, table(dark) + table(light)),
+            ("التخطيطُ الأوّل يسارًا [T849]", False, mj, table(dark) + table(light) + first.replace('"right"', '"left"')),
+            ("لا حزمة", False, None, table(dark) + table(light) + first),
         ):
             for path, text in ((main, m), (js, w)):
                 if os.path.exists(path):

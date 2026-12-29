@@ -3401,6 +3401,9 @@ def _first_launch_colours_shipped():
         bg = colors["editor.background"]
         assert re.search("[\"'`]" + bg + "[\"'`]", mj), f"خلفيّةُ النافذة الأولى {bg} ({kind}) ليست في mainImpl.js — سقط build/patch_first_launch_look.py"
         assert re.search("[\"'`]editor\\.background[\"'`]:[\"'`]" + bg + "[\"'`]", wj), f"جدولُ ألوان السمة ({kind}) ليس في حزمة الواجهة — سقط build/patch_first_launch_look.py"
+    # ‏[T849] والتخطيطُ الأوّل: جدولُ افتراضات القشرة حيث لا افتراضاتٍ محفوظة.
+    n = len(re.findall(r'["\'`]workbench\.sideBar\.location["\'`]:["\'`]right["\'`]', wj))
+    assert n == 1, f"افتراضُ الشريط الجانبيّ يمينًا في {n} موضعٍ من حزمة الواجهة لا واحد — سقط build/patch_first_launch_look.py [T849]"
 
 
 def main():

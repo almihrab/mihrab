@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""فحصُ `build/patch_first_launch_look.py` [T187 · T756]: ألوانُ أوّل تشغيلٍ هي ألوانُ ملفَّي السمتين، والملفّاتُ الثلاثةُ تُرقَّع معًا أو لا
+"""فحصُ `build/patch_first_launch_look.py` [T187 · T756 · T849]: ألوانُ أوّل تشغيلٍ هي ألوانُ ملفَّي السمتين، وتخطيطُه افتراضاتُ القشرة، والملفّاتُ الأربعةُ تُرقَّع معًا أو لا
 يُرقَّع منها شيء. وسلوكُ العمليّة الرئيسيّة يقيسه ‏`tests/apply/theme_main_service.test.mjs`.
 
 يكتشفه L0 (‏`_discover`) بلا سطرِ استيراد.
@@ -19,7 +19,8 @@ from lint_checks._framework import ROOT, _read, check
 _MAIN = "src/vs/platform/theme/electron-main/themeMainServiceImpl.ts"
 _DEFAULTS = "src/vs/workbench/services/themes/common/workbenchThemeService.ts"
 _SERVICE = "src/vs/workbench/services/themes/browser/workbenchThemeService.ts"
-_FILES = (_MAIN, _DEFAULTS, _SERVICE)
+_CONFIGURATION = "src/vs/workbench/services/configuration/browser/configuration.ts"
+_FILES = (_MAIN, _DEFAULTS, _SERVICE, _CONFIGURATION)
 _SNAP = os.path.join(ROOT, "tests", "apply", "snapshot")
 
 
@@ -51,9 +52,24 @@ def _table(text, name):
     return dict(re.findall(r"^\t'([^']+)': '([^']+)',$", m.group(1), re.M)) if m else None
 
 
-@check("أوّلُ تشغيل: لونُ النافذة وألوانُ الواجهة قبل السمة هي ألوانُ ملفَّي سمتَي محراب، والمتصفّحُ على حاله [T187 · T756]",
+def _first_defaults(ts):
+    """ما تقرؤه الواجهةُ من ذاكرة الافتراضات قبل الامتدادات، لأربع أحوال: لا ذاكرة، وملفٌّ شخصيٌّ جديد، ومعطوبة، ومحفوظة."""
+    seed = re.search(r"const MIHRAB_FIRST_DEFAULTS: IStringDictionary<unknown> = (\{\n.*?\n\});\n", ts, re.S)
+    body = re.search(r"Promise = \(async \(\) => \{\n(.*?)\n\t\t\t\}\)\(\);", ts, re.S)
+    assert seed and body, "لا جدولَ افتراضاتٍ أولى أو لا دالّةَ تهيئة"
+    js = ("const isObject=x=>typeof x==='object'&&x!==null&&!Array.isArray(x),isEmptyObject=x=>isObject(x)&&!Object.keys(x).length;"
+          "const MIHRAB_FIRST_DEFAULTS=" + seed.group(1) + ";const DefaultConfiguration={DEFAULT_OVERRIDES_CACHE_EXISTS_KEY:'k'};const out={};"
+          "(async()=>{for(const [n,flag,content] of [['empty',null],['fresh','yes',undefined],['broken','yes','{'],['cached','yes','{\"a.b\":1}']]){"
+          "const localStorage={getItem:()=>flag};const o={cachedConfigurationDefaultsOverrides:{},configurationCache:{read:async()=>content}};"
+          "await (async function(){" + body.group(1) + "}).call(o);out[n]=o.cachedConfigurationDefaultsOverrides;}console.log(JSON.stringify(out));})()")
+    r = subprocess.run(["node", "-e", js], capture_output=True, text=True, encoding="utf-8", timeout=60)
+    assert r.returncode == 0, f"تعذّر تشغيلُ تهيئة الافتراضات: {r.stderr[-300:]}"
+    return json.loads(r.stdout)
+
+
+@check("أوّلُ تشغيل: لونُ النافذة وألوانُ الواجهة قبل السمة هي ألوانُ ملفَّي سمتَي محراب، والمتصفّحُ على حاله، والتخطيطُ تخطيطُ القشرة [T187 · T756 · T849]",
        subject="build/patch_first_launch_look.py",
-       reads=["tests/apply/snapshot/" + r for r in _FILES] + ["extensions/mihrab-themes/package.json"]
+       reads=["tests/apply/snapshot/" + r for r in _FILES] + ["extensions/mihrab-themes/package.json", "extensions/mihrab-shell/package.json"]
        + [f"extensions/mihrab-themes/themes/mihrab-{k}-color-theme.json" for k in ("dark", "light")])
 def _first_launch_output():
     tmp = tempfile.mkdtemp(prefix="mihrab-first-")
@@ -79,6 +95,17 @@ def _first_launch_output():
                      "MIHRAB_DARK_INITIAL_COLORS : mihrabOtherLight || colorThemeSetting === ThemeSettingDefaults.COLOR_THEME_LIGHT ?",
                      "?? (isWeb || mihrabLight || mihrabOtherLight ? ColorScheme.LIGHT : ColorScheme.DARK);"):
             assert after[_SERVICE].count(want) == 1, f"في خدمة السمات غاب: {want[:70]}"
+        # ‏[T849] الجدولُ يُشغَّل بـnode لا يُقرأ نصًّا: دالّةُ التهيئة كما رُقِّعت، بذاكرةٍ فارغةٍ وبمحفوظةٍ وبمعطوبة.
+        with open(os.path.join(ROOT, "extensions", "mihrab-shell", "package.json"), encoding="utf-8") as f:
+            shell = json.load(f)["contributes"]["configurationDefaults"]
+        want = {k: v for k, v in shell.items() if k.startswith("workbench.")}
+        assert want.get("workbench.sideBar.location") == "right", "افتراضُ الشريط الجانبيّ في القشرة ليس يمينًا"
+        # بالاسم: افتراضٌ جديدٌ في القشرة يبدأ بـworkbench يُملأ به أوّلُ تشغيلٍ أيضًا، فليُقرَّر لا ليقع.
+        assert sorted(want) == ["workbench.experimental.modernUI", "workbench.experimental.modernUIEditorTabStyle", "workbench.sideBar.location"], \
+            f"تغيّرت افتراضاتُ workbench في mihrab-shell، وأوّلُ تشغيلٍ يُملأ بها قبل الامتدادات: {sorted(want)}. إن قُصد ذلك فأضِفها هنا"
+        got = _first_defaults(after[_CONFIGURATION])
+        assert got["empty"] == got["broken"] == got["fresh"] == want, f"بلا ذاكرةٍ محفوظة ليست افتراضاتُ التخطيط افتراضاتِ القشرة: {got}"
+        assert got["cached"] == {"a.b": 1}, f"ذاكرةٌ محفوظةٌ غُيّرت: {got['cached']}"
         for rel in _FILES:
             bad = [a.strip()[:60] for a in _diff_lines(before[rel], after[rel])[1] if not a.isascii()]
             assert not bad, f"محارفُ خارج ASCII في سطورٍ تدخل {rel}: {bad[:2]}"
@@ -93,11 +120,11 @@ def _first_launch_output():
         shutil.rmtree(tmp, ignore_errors=True)
 
 
-@check("أوّلُ تشغيل: مرساةٌ مكرَّرةٌ أو غائبةٌ في أيّ الملفّات تُفشِل المُرقِّعَ والثلاثةُ كما هي [T187 · T756]",
+@check("أوّلُ تشغيل: مرساةٌ مكرَّرةٌ أو غائبةٌ في أيّ الملفّات تُفشِل المُرقِّعَ وكلُّها كما هي [T187 · T756]",
        subject="build/patch_first_launch_look.py", reads=["tests/apply/snapshot/" + r for r in _FILES])
 def _first_launch_all_or_nothing():
     plan = _patcher_module("build/patch_first_launch_look.py", "_patch_first_launch_look").edits()
-    assert tuple(plan) == _FILES, f"المُرقِّعُ يمسّ {sorted(plan)} لا الملفّات الثلاثة"
+    assert tuple(plan) == _FILES, f"المُرقِّعُ يمسّ {sorted(plan)} لا الملفّات الأربعة"
     tmp = tempfile.mkdtemp(prefix="mihrab-first-")
     try:
         for rel, pairs in plan.items():

@@ -345,6 +345,7 @@ APPLY_STEPS = [
     # واحدة وتُحفظ العائلة، و‏`themeSource` يتبع السمةَ الظاهرة، فأدواتُ النظام بلونها.
     ("patcher", "build/patch_hc_system_theme.py", "src/vs/platform/theme/electron-main/themeMainServiceImpl.ts"),
     # أوّلُ تشغيلٍ بألوان محراب من أوّل لحظة [T187 · T756]: لا سمةَ محفوظةً بعد، فلونُ النافذة وألوانُ الواجهة حتّى تصل السمةُ من ملفَّي السمتين.
+    # وبتخطيطه [T849]: افتراضاتُ القشرة حين لا افتراضاتٍ محفوظة، فلا يظهر المستكشفُ يسارًا ثمّ ينتقل.
     ("patcher", "build/patch_first_launch_look.py", "."),
     # مكانُ إشارات المرور على ماك [MAC-01]: في الجهة التي يرسمها فيها النظام، وكشفُ لغة النظام العربيّة بـ‏`getTextInfo()`.
     ("patcher", "build/patch_mac_traffic_lights.py", "src/vs/workbench/browser/parts/titlebar/titlebarPart.ts"),

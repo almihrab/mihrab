@@ -14,7 +14,8 @@ import assert from "node:assert/strict";
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = (() => { for (let d = HERE; ; d = dirname(d)) { if (statSync(join(d, 'upstream.json'), { throwIfNoEntry: false })?.isFile()) return d; if (d === dirname(d)) throw new Error(`upstream.json غير موجود فوق ${HERE}`); } })();
 const MAIN = "src/vs/platform/theme/electron-main/themeMainServiceImpl.ts";
-const FILES = [MAIN, "src/vs/workbench/services/themes/common/workbenchThemeService.ts", "src/vs/workbench/services/themes/browser/workbenchThemeService.ts"];
+const FILES = [MAIN, "src/vs/workbench/services/themes/common/workbenchThemeService.ts", "src/vs/workbench/services/themes/browser/workbenchThemeService.ts",
+  "src/vs/workbench/services/configuration/browser/configuration.ts"];
 const SRC = join(ROOT, "tests/apply/snapshot", MAIN);
 const tmp = mkdtempSync(join(tmpdir(), "mihrab-theme-main-"));
 process.on("exit", () => rmSync(tmp, { recursive: true, force: true }));

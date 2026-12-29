@@ -58,5 +58,45 @@
     "new": "const mihrabLight = colorThemeSetting",
     "expect": "في خدمة السمات غاب",
     "why": "[T187] المتصفّحُ يتجاوز ما اختاره المُستضيف."
+  },
+  {
+    "id": "t849-seed-never",
+    "guardFile": "tests/static/lint_checks/build/patch_first_launch_look.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_first_launch_look",
+    "file": "build/patch_first_launch_look.py",
+    "old": "if (isEmptyObject(this.cachedConfigurationDefaultsOverrides)) {",
+    "new": "if (false) {",
+    "expect": "بلا ذاكرةٍ محفوظة",
+    "why": "[T849] المستكشفُ يسارًا في أوّل تشغيل ثمّ ينتقل."
+  },
+  {
+    "id": "t849-seed-over-cache",
+    "guardFile": "tests/static/lint_checks/build/patch_first_launch_look.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_first_launch_look",
+    "file": "build/patch_first_launch_look.py",
+    "old": "if (isEmptyObject(this.cachedConfigurationDefaultsOverrides)) {",
+    "new": "if (true) {",
+    "expect": "ذاكرةٌ محفوظةٌ غُيّرت",
+    "why": "[T849] افتراضاتٌ محفوظةٌ من الجلسة السابقة تُستبدل."
+  },
+  {
+    "id": "t849-seed-sidebar-only",
+    "guardFile": "tests/static/lint_checks/build/patch_first_launch_look.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_first_launch_look",
+    "file": "build/patch_first_launch_look.py",
+    "old": "if k.startswith(\"workbench.\")}\n    if",
+    "new": "if k.startswith(\"workbench.sideBar.\")}\n    if",
+    "expect": "بلا ذاكرةٍ محفوظة",
+    "why": "[T849] التخطيطُ الأوّلُ بلا الواجهة الحديثة، فتظهر البطاقاتُ متأخّرة."
+  },
+  {
+    "id": "t849-new-default-undecided",
+    "guardFile": "tests/static/lint_checks/build/patch_first_launch_look.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_first_launch_look",
+    "file": "extensions/mihrab-shell/package.json",
+    "old": "\"workbench.sideBar.location\": \"right\"",
+    "new": "\"workbench.sideBar.location\": \"right\",\n      \"workbench.iconTheme\": \"none\"",
+    "expect": "إن قُصد ذلك فأضِفها هنا",
+    "why": "[T849] افتراضٌ جديدٌ في القشرة يدخل أوّلَ تشغيلٍ بلا قرار."
   }
 ]
