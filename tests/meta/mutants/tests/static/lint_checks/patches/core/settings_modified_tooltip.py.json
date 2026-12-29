@@ -1,0 +1,22 @@
+[
+  {
+    "id": "t911-full-stop-kept",
+    "guardFile": "tests/static/lint_checks/patches/core/settings_modified_tooltip.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.settings_modified_tooltip",
+    "file": "patches/core/069-settings-modified-tooltip.patch",
+    "old": ".replace(/\\.$/, '')",
+    "new": "",
+    "expect": "تُبقي نقطةَ الجملة",
+    "why": "[T911] النقطةُ تظهر قبل «معدّل» لأنّ التلميحَ فقرةٌ من اليسار."
+  },
+  {
+    "id": "t911-hard-coded",
+    "guardFile": "tests/static/lint_checks/patches/core/settings_modified_tooltip.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.settings_modified_tooltip",
+    "file": "patches/core/069-settings-modified-tooltip.patch",
+    "old": "${localize('settings.Modified', 'Modified.').replace(/\\.$/, '')}",
+    "new": "Modified",
+    "expect": "بلا المفتاح المترجَم",
+    "why": "[T911] التلميحُ يعود بالإنجليزيّة."
+  }
+]

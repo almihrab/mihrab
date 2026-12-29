@@ -1,0 +1,13 @@
+diff --git a/src/vs/workbench/contrib/preferences/browser/settingsTree.ts b/src/vs/workbench/contrib/preferences/browser/settingsTree.ts
+index 09a11f3..eec18a2 100644
+--- a/src/vs/workbench/contrib/preferences/browser/settingsTree.ts
++++ b/src/vs/workbench/contrib/preferences/browser/settingsTree.ts
+@@ -1025,7 +1025,7 @@ export abstract class AbstractSettingRenderer extends Disposable implements ITre
+ 		template.containerElement.setAttribute(AbstractSettingRenderer.SETTING_KEY_ATTR, element.setting.key);
+ 		template.containerElement.setAttribute(AbstractSettingRenderer.SETTING_ID_ATTR, element.id);
+ 
+-		const titleTooltip = setting.key + (element.isConfigured ? ' - Modified' : '');
++		const titleTooltip = setting.key + (element.isConfigured ? ` - ${localize('settings.Modified', 'Modified.').replace(/\.$/, '')}` : '');
+ 		template.categoryElement.textContent = element.displayCategory ? (element.displayCategory + ': ') : '';
+ 		template.elementDisposables.add(this._hoverService.setupDelayedHover(template.categoryElement, { content: titleTooltip }));
+ 
