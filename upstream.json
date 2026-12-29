@@ -15,6 +15,13 @@
     "commit": "e646868227c3e3a9e3f24277c8c7220be42c0be7",
     "_note": "المذكور في upstream/stable.json داخل وسم VSCodium المثبَّت — هو ما يستنسخه get_repo.sh فعلًا."
   },
+  "innoUpdater": {
+    "repo": "https://github.com/VSCodium/inno-updater",
+    "tag": "v0.26.1",
+    "commit": "b1adb553c2cae407976279691b22c7812da6cda1",
+    "releaseSha256": "7459e6276fd13a303a695ab016a70f8890636c52caec01ee03826c9d9d592991",
+    "_note": "[UPD-09] أداةُ تبديل الملفّات في تحديث ويندوز، يبنيها build/build_inno_updater.sh من هذا الإيداع برقعة patches/inno-updater (نصوصٌ عربيّة واتّجاه). وreleaseSha256 بصمةُ ملفّ VSCodium المنشور من الإيداع نفسِه: يقارن tests/updater تبديلَ أداتنا به. وسمُه نسخةُ VSCodium المثبَّت (‏INNO_VERSION في build/windows/install_inno_update.sh من مستودع VSCodium)."
+  },
   "_builtReleaseVersion": "لا قيمةَ ثابتةً له في هذا الملفّ: RELEASE_VERSION هو MS_TAG زائدَ ختمٍ زمنيّ — TIME_PATCH = يومُ السنة × 24 + الساعة (UTC). والساعةُ ساعةُ إيداع محراب الذي يُبنى لا ساعةُ البناء [VER-01] (‏build/build.sh)، فكلُّ المنصّات من إيداعٍ واحدٍ تحمل الرقمَ نفسَه، وإيداعٌ جديدٌ يعطي رقمًا جديدًا والوسمُ واحد.",
   "toolchain": {
     "_note": "سلسلة أدوات معزولة يجهّزها build/build.sh في build/.toolchain (مُتجاهَلة). node يُقرأ من هنا في build.sh، وقيمتُه = vscode/.nvmrc للمنبع المثبَّت.",
@@ -22,6 +29,8 @@
     "jq": "1.7.1",
     "nodeGyp": "13.0.0",
     "python": "3.12",
+    "rust": "1.96.0",
+    "_rustNote": "[UPD-09] لأداة التحديث وحدَها (‏build/build_inno_updater.sh)، والهدفُ i686-pc-windows-msvc كما يبنيها VSCodium: ملفٌّ واحدٌ لـx64 وarm64.",
     "_typescriptNote": "[BR-15 · T53] المصرِّفُ الذي يصرّف به tests/lexicon/check_lexicon.mjs معجمَ العناوين في CI (وظيفة patch-layer، بلا .upstream): `npm i typescript@<هذا>`. وقيمتُه = إصدارُ المصرِّف الفعليّ في vscode/package-lock.json للمنبع المثبَّت (‏node_modules/@typescript/old، لا الغلافُ @typescript/typescript6 الذي يطلبه بمدًى)؛ ويقارنهما L0 حيث المنبعُ حاضر.",
     "typescript": "6.0.3"
   },

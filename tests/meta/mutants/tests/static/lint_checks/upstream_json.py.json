@@ -8,5 +8,35 @@
     "new": "\"commit\": \"ca7f7b44b5e5\"",
     "expect": "ليس إيداعًا كاملًا (40",
     "why": "[PIN-01] تثبيتٌ مختصَرٌ في upstream.json الحقيقيّ لا يُمسَك إلّا في البناء."
+  },
+  {
+    "id": "upd09-rust-channel",
+    "guardFile": "tests/static/lint_checks/upstream_json.py",
+    "guard": "python tests/static/lint_patchers.py --module upstream_json",
+    "file": "upstream.json",
+    "old": "\"rust\": \"1.96.0\"",
+    "new": "\"rust\": \"stable\"",
+    "expect": "ليس إصدارًا كاملًا",
+    "why": "[UPD-09] المصرِّفُ قناةٌ تتغيّر وحدَها."
+  },
+  {
+    "id": "upd09-short-commit",
+    "guardFile": "tests/static/lint_checks/upstream_json.py",
+    "guard": "python tests/static/lint_patchers.py --module upstream_json",
+    "file": "upstream.json",
+    "old": "\"commit\": \"b1adb553c2cae407976279691b22c7812da6cda1\"",
+    "new": "\"commit\": \"b1adb553\"",
+    "expect": "ليس إيداعًا كاملًا",
+    "why": "[UPD-09] مصدرُ الأداة بإيداعٍ مختصر."
+  },
+  {
+    "id": "upd09-version-drift",
+    "guardFile": "tests/static/lint_checks/upstream_json.py",
+    "guard": "python tests/static/lint_patchers.py --module upstream_json",
+    "file": "upstream.json",
+    "old": "\"tag\": \"v0.26.1\"",
+    "new": "\"tag\": \"v0.26.0\"",
+    "expect": "يُرفعان معًا",
+    "why": "[UPD-09] ما نبنيه غيرُ النسخة المشحونة."
   }
 ]

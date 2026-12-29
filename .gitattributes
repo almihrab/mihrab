@@ -5,3 +5,6 @@
 *.sh text eol=lf
 # سكربتات PowerShell تعمل بـCRLF على ويندوز.
 *.ps1 text eol=crlf
+
+# رقعةٌ تمسّ ملفّين نهاياتُ أسطرهما CRLF في منبعهما: التطبيعُ يُسقطها [UPD-09].
+patches/inno-updater/*.patch -text

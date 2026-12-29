@@ -344,6 +344,61 @@ jobs:
           python tests/docs/test_check_site_nobuild.py
           python tests/docs/test_same_output.py
 
+  # ── أداةُ التحديث ──
+  # ‏[UPD-09] ‏inno_updater.exe بنصوصٍ عربيّة، من مصدر VSCodium المثبَّت ورقعتنا. ملفٌّ واحدٌ (‏x86) لـx64 وarm64، فيُبنى
+  # مرّةً ويُختبَر على العدّاءَين. **ولا يُشحَن بعد**: المثبِّتُ ما زال يأخذ أداةَ VSCodium (‏build/package_assets.sh)، فلا
+  # ينتظر `build` هذه الوظيفة. ولا تعمل الوظيفتان حين يستدعي سيرُ التوقيع هذا الملفّ (‏release-windows.yml): فشلُهما هناك
+  # يوقف توقيعَ إصدارٍ لا يحمل الأداة. وهذا الشرطُ يُحذف يوم تُشحن.
+  inno-updater:
+    name: أداةُ التحديث — بناء
+    if: github.workflow != 'توقيع ويندوز — SignPath'
+    runs-on: windows-2022
+    timeout-minutes: 20
+    defaults:
+      run: { shell: bash }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5
+        with: { python-version: '3.12' }
+      - name: بناءُ الأداة واختباراتُ مصدرها
+        run: bash build/build_inno_updater.sh "$RUNNER_TEMP/updater" updater-out
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
+        with:
+          name: inno-updater-i686
+          path: updater-out/
+          if-no-files-found: error
+
+  inno-updater-test:
+    needs: inno-updater
+    name: أداةُ التحديث — ${{ matrix.name }}
+    if: github.workflow != 'توقيع ويندوز — SignPath'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: ويندوز x64, os: windows-2022 }
+          - { name: ويندوز arm64, os: windows-11-arm }
+    defaults:
+      run: { shell: bash }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5
+        with: { python-version: '3.12' }
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4
+        with: { name: inno-updater-i686, path: updater-out }
+      - name: النوافذُ العربيّة، والتبديلُ كأداة VSCodium
+        env: { PYTHONUTF8: '1' }
+        run: python tests/updater/test_updater_exe.py updater-out/inno_updater.exe --shots shots
+      # الصورُ تُرفع دائمًا: ما تقوله النافذةُ يُقاس، وكيف تبدو يُرى.
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
+        if: always()
+        with:
+          name: inno-updater-shots-${{ matrix.os }}
+          path: shots/
+          if-no-files-found: error
+
   build:
     needs: quick
     name: ${{ matrix.name }}

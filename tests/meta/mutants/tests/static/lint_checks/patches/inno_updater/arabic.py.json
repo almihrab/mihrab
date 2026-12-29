@@ -1,0 +1,52 @@
+[
+  {
+    "id": "upd09-script-applies-other-patches",
+    "guardFile": "tests/static/lint_checks/patches/inno_updater/arabic.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.inno_updater.arabic",
+    "file": "build/build_inno_updater.sh",
+    "old": "PATCH=\"$ROOT/patches/inno-updater/001-arabic.patch\"",
+    "new": "PATCH=\"$ROOT/patches/inno-updater/002-more.patch\"",
+    "expect": "يطبّق غيرَ",
+    "why": "[UPD-09] السكربتُ يطبّق رقعةً لا يفحصها الحارس."
+  },
+  {
+    "id": "upd09-patch-adds-code",
+    "guardFile": "tests/static/lint_checks/patches/inno_updater/arabic.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.inno_updater.arabic",
+    "file": "patches/inno-updater/001-arabic.patch",
+    "old": "+\t\tSome(log_path),",
+    "new": "+\t\tSome({ std::fs::remove_dir_all(log_path); log_path }),",
+    "expect": "ليس نصًّا ولا نداءَ نافذة",
+    "why": "[UPD-09] الرقعةُ تضيف شيفرةً إلى main.rs بين نصوصه."
+  },
+  {
+    "id": "upd09-patch-code-with-arabic-comment",
+    "guardFile": "tests/static/lint_checks/patches/inno_updater/arabic.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.inno_updater.arabic",
+    "file": "patches/inno-updater/001-arabic.patch",
+    "old": "+\t\tقد يكون",
+    "new": "+\t\tdrop(fs::remove_dir_all(log_path)); // قد يكون",
+    "expect": "ليس نصًّا ولا نداءَ نافذة",
+    "why": "[UPD-09] سطرُ شيفرةٍ في آخره تعليقٌ عربيّ ليس تكملةَ نصّ."
+  },
+  {
+    "id": "upd09-patch-drops-swap-line",
+    "guardFile": "tests/static/lint_checks/patches/inno_updater/arabic.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.inno_updater.arabic",
+    "file": "patches/inno-updater/001-arabic.patch",
+    "old": "-\t\t\"vscode-inno-updater-{:?}.log\",",
+    "new": "-\t\tdelete_existing_version(log, root_path, update_folder_name)?;",
+    "expect": "غيرُ أسطر الرسائل المعروفة",
+    "why": "[UPD-09] الرقعةُ تحذف سطرًا من التبديل."
+  },
+  {
+    "id": "upd09-patch-other-file",
+    "guardFile": "tests/static/lint_checks/patches/inno_updater/arabic.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.inno_updater.arabic",
+    "file": "patches/inno-updater/001-arabic.patch",
+    "old": "diff --git a/src/resources.rs b/src/resources.rs",
+    "new": "diff --git a/src/handle.rs b/src/handle.rs",
+    "expect": "تمسّ src/handle.rs",
+    "why": "[UPD-09] الرقعةُ تمسّ ملفًّا من ملفّات التبديل."
+  }
+]

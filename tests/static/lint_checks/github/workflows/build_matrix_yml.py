@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
 """‏`.github/workflows/build-matrix.yml`، سيرُ بناء الإصدار: وظيفةُ `build` تشغّل L0 بالمنبع مطلوبًا بعد
 `bash build/build.sh`، بلا `if:` ولا `continue-on-error` [UP-01]؛ ومُصاباتُ لينكس تُقاس في وظيفةٍ لا ينتظرها البناء [T361]؛
-ومِجَسُّ الهاتف يعمل على بناء لينكس [T392]؛ وخطوةُ التغليف تمرّر `GITHUB_TOKEN` وصلاحيّةُ السير قراءةٌ لا غير [T893].
+ومِجَسُّ الهاتف يعمل على بناء لينكس [T392]؛ وخطوةُ التغليف تمرّر `GITHUB_TOKEN` وصلاحيّةُ السير قراءةٌ لا غير [T893]؛
+وأداةُ التحديث تُبنى وتُختبَر على x64 وarm64 [UPD-09].
 
 فحصُ [UP-01] منقولٌ من نقطة الدخول [TST-04]. ويكتشف L0 (‏`_discover`) الوحدةَ بلا سطرِ استيراد.
 تشغيلُه وحدَه: ‏`python tests/static/lint_patchers.py --module github.workflows.build_matrix_yml` (ثانية)،
@@ -128,3 +129,28 @@ def _packaging_has_token():
         "يصل إلى برامج البناء والتغليف، وصلاحيّةٌ أوسعُ تعطيها الكتابة. ووظيفةٌ تحتاج غيرَها موضعُها سيرٌ آخر [T893]")
     pinned = sum(rel == "build/linux/debian/install-sysroot.ts" and "[T893]" in why for rel, _n, why in M.UPSTREAM_CONTRACTS)
     assert pinned == 2, f"قراءةُ install-sysroot.ts للرمز وإرسالُه بلا عقديهما [T893] في UPSTREAM_CONTRACTS (الموجود {pinned})"
+
+
+# ── أداةُ التحديث [UPD-09]
+@check("أداةُ التحديث تُبنى في CI وتُختبَر على x64 وarm64 [UPD-09]",
+       subject=".github/workflows/build-matrix.yml", reads=[".github/workflows/release-windows.yml"])
+def _inno_updater_jobs():
+    """هاتان الوظيفتان الموضعُ الوحيدُ الذي تُقاس فيه الأداةُ على arm64 وعلى ويندوز بالإنجليزيّة."""
+    wf = re.sub(r"(?m)(^|\s+)#.*$", "", _read(os.path.join(ROOT, ".github", "workflows", "build-matrix.yml")))
+    signing = re.search(r"(?m)^name: (.+?)\s*$", _read(os.path.join(ROOT, ".github", "workflows", "release-windows.yml")))
+    build, test = _job(wf, "inno-updater"), _job(wf, "inno-updater-test")
+    assert build and test, "لا وظيفةَ `inno-updater` أو `inno-updater-test` في build-matrix.yml [UPD-09]"
+    for name, body, run in (
+            ("inno-updater", build, 'bash build/build_inno_updater.sh "$RUNNER_TEMP/updater" updater-out'),
+            ("inno-updater-test", test, "python tests/updater/test_updater_exe.py updater-out/inno_updater.exe --shots shots")):
+        assert re.findall(r"(?m)^\s+(?:- )?run: (?!\{)(.*?)\s*$", body) == [run], (
+            f"وظيفةُ `{name}` لا تشغّل المطلوبَ بلا زيادة: `run: {run}` [UPD-09]")
+        assert "continue-on-error" not in body, f"فشلُ وظيفة `{name}` لا يُفشِل السير (`continue-on-error`) [UPD-09]"
+        # الشرطُ الوحيدُ للوظيفة: ألّا يستدعيها سيرُ التوقيع. و`always()` لرفع الصور بعد الفشل.
+        want = [f"github.workflow != '{signing.group(1)}'"] + (["always()"] if body is test else [])
+        assert re.findall(r"(?m)^\s+(?:- )?if: *(.*?)\s*$", body) == want, (
+            f"شروطُ وظيفة `{name}` تغيّرت — المطلوب بلا زيادة: {want} [UPD-09]")
+    assert re.search(r"(?m)^    needs: inno-updater$", test), "`inno-updater-test` لا تنتظر `inno-updater` [UPD-09]"
+    assert re.findall(r"\bos: ([\w-]+)", test) == ["windows-2022", "windows-11-arm"], (
+        "`inno-updater-test` لا تعمل على windows-2022 وwindows-11-arm معًا [UPD-09]")
+    assert re.search(r"(?m)^    runs-on: \$\{\{ matrix\.os \}\}$", test), "`inno-updater-test` لا تعمل على عدّاء المصفوفة [UPD-09]"

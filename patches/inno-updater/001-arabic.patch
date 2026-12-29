@@ -1,0 +1,471 @@
+diff --git a/resources/main.manifest b/resources/main.manifest
+index 83ad81f..252408d 100644
+--- a/resources/main.manifest
++++ b/resources/main.manifest
+@@ -1,7 +1,7 @@
+ <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+ <assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
+-	<assemblyIdentity version="1.0.0.0" processorArchitecture="*" name="Microsoft.VSCode.InnoUpdater" type="win32" />
+-	<description>VS Code update helper</description>
++	<assemblyIdentity version="1.0.0.0" processorArchitecture="*" name="Mihrab.InnoUpdater" type="win32" />
++	<description>Mihrab update helper</description>
+ 	<dependency>
+ 		<dependentAssembly>
+ 			<assemblyIdentity
+diff --git a/resources/resources.rc.template b/resources/resources.rc.template
+index 0a043e8..456bd18 100644
+--- a/resources/resources.rc.template
++++ b/resources/resources.rc.template
+@@ -4,7 +4,7 @@
+ 
+ 101 ICON "code.ico"
+ 
+-1001 DIALOGEX 0, 0, 187, 55
++1001 DIALOGEX 0, 0, 186, 41
+ // 72 == DS_SHELLFONT
+ // 80 == DS_MODALFRAME
+ // 512 == DS_SETFOREGROUND
+@@ -13,14 +13,49 @@
+ // 12582912 == WS_CAPTION
+ STYLE 72 | 80 | 512 | 4 | 2147483648 | 12582912
+ // 8 == WS_EX_TOPMOST
+-EXSTYLE 8
+-CAPTION "Visual Studio Code"
+-FONT 8, "MS Shell Dlg", 400, 0, 0x0
++// 4194304 == WS_EX_LAYOUTRTL
++EXSTYLE 8 | 4194304
++// The Arabic texts are set at run time (gui.rs)
++CAPTION ""
++FONT 9, "Segoe UI", 400, 0, 0x0
+ BEGIN
+-    LTEXT           "Updating Visual Studio Code...",-1,11,10,165,8
++    // Taller than the line: the tanween of the label is cut at 8
++    LTEXT           "",-1,10,9,166,12
+     // 8 == PBS_MARQUEE
+     // 8388608 == WS_BORDER
+-    CONTROL         "",10001,"msctls_progress32",8 | 8388608,11,27,165,14
++    CONTROL         "",10001,"msctls_progress32",8 | 8388608,10,23,166,8
++END
++
++// Failure: text, label and path of the log, close. The button comes first to get the focus.
++// 2048 == DS_CENTER
++// 524288 == WS_SYSMENU
++1002 DIALOGEX 0, 0, 290, 116
++STYLE 72 | 80 | 512 | 4 | 2048 | 2147483648 | 12582912 | 524288
++EXSTYLE 8 | 4194304
++CAPTION ""
++FONT 9, "Segoe UI", 400, 0, 0x0
++BEGIN
++    DEFPUSHBUTTON   "",1,220,94,60,14
++    // 3 == SS_ICON
++    CONTROL         "",10002,"Static",3,10,10,20,20
++    LTEXT           "",10003,40,10,240,46
++    LTEXT           "",10005,10,60,270,10
++    // 2048 == ES_READONLY
++    // 128 == ES_AUTOHSCROLL
++    EDITTEXT        10004,10,72,270,13,2048 | 128
++END
++
++// Failure: text, retry, cancel
++1003 DIALOGEX 0, 0, 290, 84
++STYLE 72 | 80 | 512 | 4 | 2048 | 2147483648 | 12582912 | 524288
++EXSTYLE 8 | 4194304
++CAPTION ""
++FONT 9, "Segoe UI", 400, 0, 0x0
++BEGIN
++    DEFPUSHBUTTON   "",4,146,62,70,14
++    PUSHBUTTON      "",2,220,62,60,14
++    CONTROL         "",10002,"Static",3,10,10,20,20
++    LTEXT           "",10003,40,10,240,46
+ END
+ 
+ // Version Information
+@@ -37,13 +72,13 @@ BEGIN
+     BEGIN
+         BLOCK "040904E4"
+         BEGIN
+-            VALUE "CompanyName",      "Microsoft Corporation"
+-            VALUE "FileDescription",  "VSCode Inno Updater"
++            VALUE "CompanyName",      "Mihrab"
++            VALUE "FileDescription",  "Mihrab Updater"
+             VALUE "FileVersion",      "{{VERSION_STRING}}"
+             VALUE "InternalName",     "inno_updater"
+-            VALUE "LegalCopyright",   "Copyright (C) Microsoft"
++            VALUE "LegalCopyright",   "Copyright (C) Microsoft; changes (C) The Mihrab contributors"
+             VALUE "OriginalFilename", "inno_updater.exe"
+-            VALUE "ProductName",      "Visual Studio Code"
++            VALUE "ProductName",      "Mihrab"
+             VALUE "ProductVersion",   "{{COMMIT}}"
+         END
+     END
+diff --git a/src/gui.rs b/src/gui.rs
+index a901b61..f96bf37 100644
+--- a/src/gui.rs
++++ b/src/gui.rs
+@@ -9,8 +9,9 @@ use std::{mem, ptr};
+ use windows_sys::Win32::Foundation::{BOOL, HWND, LPARAM, WPARAM};
+ use windows_sys::core::PCWSTR;
+ 
+-// Custom message types for progress window communication
+-const WM_UPDATE_STATUS: u32 = 0x0400 + 1; // WM_USER + 1
++/// Title of the progress window and of both failure dialogs.
++const CAPTION: &str = "تحديث محراب";
++const LOG_LABEL: &str = "التفاصيل في ملف السجل:";
+ 
+ unsafe extern "system" {
+ 	pub fn ShutdownBlockReasonCreate(hWnd: HWND, pwszReason: PCWSTR) -> BOOL;
+@@ -23,15 +24,13 @@ struct DialogData {
+ 	label: String,
+ }
+ 
+-static mut DIALOG_HWND: HWND = 0;
+-
+ unsafe extern "system" fn dlgproc(hwnd: HWND, msg: u32, _: WPARAM, l: LPARAM) -> isize {
+ 	use crate::resources;
+ 	use windows_sys::Win32::Foundation::RECT;
+ 	use windows_sys::Win32::System::Threading::GetCurrentThreadId;
+ 	use windows_sys::Win32::UI::WindowsAndMessaging::{
+ 		EndDialog, GetDesktopWindow, GetWindowRect, HWND_TOPMOST, SendDlgItemMessageW,
+-		SetDlgItemTextW, SetWindowPos, WM_DESTROY, WM_INITDIALOG, WM_USER,
++		SetDlgItemTextW, SetWindowPos, SetWindowTextW, WM_DESTROY, WM_INITDIALOG, WM_USER,
+ 	};
+ 
+ 	unsafe {
+@@ -41,6 +40,9 @@ unsafe extern "system" fn dlgproc(hwnd: HWND, msg: u32, _: WPARAM, l: LPARAM) ->
+ 				if !data.silent {
+ 					SendDlgItemMessageW(hwnd, resources::PROGRESS_SLIDER, WM_USER + 10, 1, 0);
+ 
++					SetWindowTextW(hwnd, to_utf16(CAPTION).as_ptr());
++					set_window_icons(hwnd);
++
+ 					// change the text of the dialog label
+ 					let updating_text: Vec<u16> = to_utf16(&data.label);
+ 					SetDlgItemTextW(hwnd, -1, updating_text.as_ptr());
+@@ -71,28 +73,18 @@ unsafe extern "system" fn dlgproc(hwnd: HWND, msg: u32, _: WPARAM, l: LPARAM) ->
+ 					EndDialog(hwnd, 0);
+ 				}
+ 
+-				// Store dialog handle for status updates
+-				DIALOG_HWND = hwnd;
+-
+ 				data.tx
+ 					.send(ProgressWindow {
+ 						ui_thread_id: GetCurrentThreadId(),
+ 					})
+ 					.unwrap();
+ 
+-				let shutdown_reason = to_utf16("Visual Studio Code is updating...");
++				let shutdown_reason = to_utf16("جارٍ تحديث محراب...");
+ 				ShutdownBlockReasonCreate(hwnd, shutdown_reason.as_ptr());
+ 				0
+ 			}
+-			WM_UPDATE_STATUS => {
+-				if l != 0 {
+-					SetDlgItemTextW(hwnd, -1, l as *const u16);
+-				}
+-				0
+-			}
+ 			WM_DESTROY => {
+ 				ShutdownBlockReasonDestroy(hwnd);
+-				DIALOG_HWND = 0;
+ 				0
+ 			}
+ 			_ => 0,
+@@ -113,20 +105,8 @@ impl ProgressWindow {
+ 		}
+ 	}
+ 
+-	pub fn update_status(&self, status: &str) {
+-		use windows_sys::Win32::UI::WindowsAndMessaging::SendMessageW;
+-		let status_utf16 = to_utf16(status);
+-		unsafe {
+-			if DIALOG_HWND != 0 {
+-				SendMessageW(
+-					DIALOG_HWND,
+-					WM_UPDATE_STATUS,
+-					0,
+-					status_utf16.as_ptr() as LPARAM,
+-				);
+-			}
+-		}
+-	}
++	/// The callers' status lines are in English, so the label the installer gave stays in place.
++	pub fn update_status(&self, _status: &str) {}
+ }
+ 
+ pub fn run_progress_window(silent: bool, tx: Sender<ProgressWindow>, label: String) {
+@@ -166,27 +146,167 @@ pub enum MessageBoxResult {
+ 	Yes,
+ }
+ 
+-pub fn message_box(text: &str, caption: &str, mbtype: MessageBoxType) -> MessageBoxResult {
++/// Our icon, in the title bar and in the task switcher.
++unsafe fn set_window_icons(hwnd: HWND) {
++	use crate::resources;
++	use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
+ 	use windows_sys::Win32::UI::WindowsAndMessaging::{
+-		IDABORT, IDCANCEL, IDCONTINUE, IDIGNORE, IDNO, IDOK, IDRETRY, IDTRYAGAIN, IDYES,
+-		MB_ICONERROR, MB_RETRYCANCEL, MB_SYSTEMMODAL, MessageBoxW,
++		GetSystemMetrics, ICON_BIG, ICON_SMALL, IMAGE_ICON, LoadImageW, SM_CXICON, SM_CXSMICON,
++		SM_CYICON, SM_CYSMICON, SendMessageW, WM_SETICON,
+ 	};
+ 
+-	let result: i32;
++	unsafe {
++		for (kind, cx, cy) in [
++			(ICON_SMALL, SM_CXSMICON, SM_CYSMICON),
++			(ICON_BIG, SM_CXICON, SM_CYICON),
++		] {
++			let icon = LoadImageW(
++				GetModuleHandleW(ptr::null_mut()),
++				resources::ICON_CODE as PCWSTR,
++				IMAGE_ICON,
++				GetSystemMetrics(cx),
++				GetSystemMetrics(cy),
++				0,
++			);
++			SendMessageW(hwnd, WM_SETICON, kind as WPARAM, icon);
++		}
++	}
++}
++
++/// The error icon of this version of Windows. `LoadIconW` still gives the one from Windows 7.
++unsafe fn error_icon() -> isize {
++	use windows_sys::Win32::UI::WindowsAndMessaging::{IDI_ERROR, LoadIconW};
++
++	#[repr(C)]
++	struct StockIconInfo {
++		size: u32,
++		icon: isize,
++		system_index: i32,
++		index: i32,
++		path: [u16; 260],
++	}
++	#[link(name = "shell32")]
++	unsafe extern "system" {
++		fn SHGetStockIconInfo(id: i32, flags: u32, info: *mut StockIconInfo) -> i32;
++	}
++	const SIID_ERROR: i32 = 80;
++	const SHGSI_ICON: u32 = 0x100;
++
++	unsafe {
++		let mut info: StockIconInfo = mem::zeroed();
++		info.size = mem::size_of::<StockIconInfo>() as u32;
++		if SHGetStockIconInfo(SIID_ERROR, SHGSI_ICON, &mut info) == 0 && info.icon != 0 {
++			info.icon
++		} else {
++			LoadIconW(0, IDI_ERROR as PCWSTR)
++		}
++	}
++}
++
++struct FailureData<'a> {
++	text: &'a str,
++	log_path: Option<&'a str>,
++	buttons: &'a [(i32, &'a str)],
++}
+ 
+-	let text_wide = to_utf16(text);
+-	let caption_wide = to_utf16(caption);
++unsafe extern "system" fn failure_dlgproc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> isize {
++	use crate::resources;
++	use windows_sys::Win32::System::Diagnostics::Debug::MessageBeep;
++	use windows_sys::Win32::UI::WindowsAndMessaging::{
++		EndDialog, GWL_EXSTYLE, GetDlgItem, GetWindowLongW, MB_ICONERROR, SendDlgItemMessageW,
++		SetDlgItemTextW, SetWindowLongW, SetWindowTextW, WM_COMMAND, WM_INITDIALOG,
++		WS_EX_LAYOUTRTL, WS_EX_RIGHT, WS_EX_RTLREADING,
++	};
++	const STM_SETICON: u32 = 0x0170;
+ 
+ 	unsafe {
+-		result = MessageBoxW(
++		match msg {
++			WM_INITDIALOG => {
++				let data = &*(l as *const FailureData);
++				SetWindowTextW(hwnd, to_utf16(CAPTION).as_ptr());
++				set_window_icons(hwnd);
++				let icon = error_icon();
++				SendDlgItemMessageW(hwnd, resources::FAILURE_ICON, STM_SETICON, icon as WPARAM, 0);
++				SetDlgItemTextW(hwnd, resources::FAILURE_TEXT, to_utf16(data.text).as_ptr());
++				if let Some(path) = data.log_path {
++					let label = to_utf16(LOG_LABEL);
++					SetDlgItemTextW(hwnd, resources::FAILURE_LOG_LABEL, label.as_ptr());
++					// A path reads left to right, also when a folder in it has an Arabic name
++					let field = GetDlgItem(hwnd, resources::FAILURE_LOG_PATH);
++					let style = GetWindowLongW(field, GWL_EXSTYLE);
++					let rtl = WS_EX_LAYOUTRTL | WS_EX_RIGHT | WS_EX_RTLREADING;
++					SetWindowLongW(field, GWL_EXSTYLE, style & !(rtl as i32));
++					SetWindowTextW(field, to_utf16(path).as_ptr());
++				}
++				for (id, label) in data.buttons {
++					SetDlgItemTextW(hwnd, *id, to_utf16(label).as_ptr());
++				}
++				MessageBeep(MB_ICONERROR);
++				1
++			}
++			WM_COMMAND => {
++				// A button, or IDCANCEL for Esc and the close button. The log path field notifies with its own id.
++				let id = (w & 0xffff) as i32;
++				if id != resources::FAILURE_LOG_PATH {
++					EndDialog(hwnd, id as isize);
++				}
++				1
++			}
++			_ => 0,
++		}
++	}
++}
++
++/// Shows a failure in a dialog of our own: `MessageBoxW` labels its buttons in the language of Windows, and a task
++/// dialog breaks Arabic words at the end of a line. Falls back to `MessageBoxW` if the dialog can't be created.
++pub fn message_box(
++	text: &str,
++	log_path: Option<&str>,
++	mbtype: MessageBoxType,
++) -> MessageBoxResult {
++	use crate::resources;
++	use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
++	use windows_sys::Win32::UI::WindowsAndMessaging::{
++		DialogBoxParamW, IDABORT, IDCANCEL, IDCONTINUE, IDIGNORE, IDNO, IDOK, IDRETRY, IDTRYAGAIN,
++		IDYES, MB_ICONERROR, MB_RETRYCANCEL, MB_RIGHT, MB_RTLREADING, MB_SYSTEMMODAL, MessageBoxW,
++	};
++
++	let (template, buttons, fallback): (u16, &[(i32, &str)], u32) = match mbtype {
++		MessageBoxType::Error => (resources::FAILURE_DIALOG, &[(IDOK, "إ&غلاق")], 0),
++		MessageBoxType::RetryCancel => (
++			resources::RETRY_DIALOG,
++			&[(IDRETRY, "إ&عادة المحاولة"), (IDCANCEL, "إ&لغاء")],
++			MB_RETRYCANCEL,
++		),
++	};
++	let data = FailureData {
++		text,
++		log_path,
++		buttons,
++	};
++
++	let mut result = unsafe {
++		DialogBoxParamW(
++			GetModuleHandleW(ptr::null_mut()),
++			template as PCWSTR,
+ 			mem::zeroed(),
+-			text_wide.as_ptr(),
+-			caption_wide.as_ptr(),
+-			match mbtype {
+-				MessageBoxType::Error => MB_ICONERROR | MB_SYSTEMMODAL,
+-				MessageBoxType::RetryCancel => MB_RETRYCANCEL | MB_ICONERROR | MB_SYSTEMMODAL,
+-			},
+-		)
++			Some(failure_dlgproc),
++			(&data as *const FailureData) as LPARAM,
++		) as i32
++	};
++
++	if result <= 0 {
++		let log = log_path.map_or(String::new(), |path| format!("\n\n{LOG_LABEL}\n{path}"));
++		let text_wide = to_utf16(&format!("{text}{log}"));
++		let caption_wide = to_utf16(CAPTION);
++		result = unsafe {
++			MessageBoxW(
++				mem::zeroed(),
++				text_wide.as_ptr(),
++				caption_wide.as_ptr(),
++				fallback | MB_ICONERROR | MB_SYSTEMMODAL | MB_RTLREADING | MB_RIGHT,
++			)
++		};
+ 	}
+ 
+ 	match result {
+diff --git a/src/main.rs b/src/main.rs
+index 5ebaa2f..cc9f6e2 100644
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -675,14 +675,13 @@ fn _main(log: &slog::Logger, args: &[String]) -> Result<(), Box<dyn error::Error
+ }
+ 
+ fn handle_error(log_path: &str) {
+-	let msg = format!(
+-		"Failed to install Visual Studio Code update.\n\n\
+-		Updates may fail due to anti-virus software and/or runaway processes. Please try restarting your machine before attempting to update again.\n\n\
+-		Please read the log file for more information:\n\n\
+-		{log_path}"
++	gui::message_box(
++		"لم يكتمل تحديث محراب.\n\n\
++		قد يكون السبب برنامج الحماية، أو برنامجا ما زال يستخدم ملفات محراب. أعد تشغيل الجهاز، ثم حاول التحديث مرة أخرى.\n\
++		وإن لم يفتح محراب، فنزله من موقعه وثبته من جديد.",
++		Some(log_path),
++		gui::MessageBoxType::Error,
+ 	);
+-
+-	gui::message_box(&msg, "Visual Studio Code", gui::MessageBoxType::Error);
+ }
+ 
+ fn parse(path: &Path) -> Result<(), Box<dyn error::Error>> {
+@@ -1603,7 +1602,7 @@ fn main() {
+ 	let args: Vec<String> = env::args().collect();
+ 	let mut log_path = env::temp_dir();
+ 	log_path.push(format!(
+-		"vscode-inno-updater-{:?}.log",
++		"mihrab-updater-{:?}.log",
+ 		SystemTime::now()
+ 			.duration_since(SystemTime::UNIX_EPOCH)
+ 			.unwrap()
+diff --git a/src/resources.rs b/src/resources.rs
+index 86af04e..be78889 100644
+--- a/src/resources.rs
++++ b/src/resources.rs
+@@ -3,9 +3,20 @@
+  *  Licensed under the MIT License. See LICENSE in the project root for license information.
+  *----------------------------------------------------------------------------------------*/
+ 
+-#[allow(dead_code)]
+ pub const ICON_CODE: u16 = 101;
+ 
+ pub const PROGRESS_DIALOG: u16 = 1001;
+ 
+ pub const PROGRESS_SLIDER: i32 = 10001;
++
++pub const FAILURE_DIALOG: u16 = 1002;
++
++pub const RETRY_DIALOG: u16 = 1003;
++
++pub const FAILURE_ICON: i32 = 10002;
++
++pub const FAILURE_TEXT: i32 = 10003;
++
++pub const FAILURE_LOG_PATH: i32 = 10004;
++
++pub const FAILURE_LOG_LABEL: i32 = 10005;
+diff --git a/src/util.rs b/src/util.rs
+index 21b76d0..ba319c0 100644
+--- a/src/util.rs
++++ b/src/util.rs
+@@ -16,7 +16,7 @@ use std::{error, ptr, thread, time};
+ ///  - 23: ~3 minutes
+ ///  - 25: ~4 minutes
+ ///  - 27: ~5 minutes
+-pub fn retry<F, R, T>(task: &str, closure: F, max_attempts: T) -> Result<R, Box<dyn error::Error>>
++pub fn retry<F, R, T>(_task: &str, closure: F, max_attempts: T) -> Result<R, Box<dyn error::Error>>
+ where
+ 	F: Fn(u32) -> Result<R, Box<dyn error::Error>>,
+ 	T: Into<Option<u32>>,
+@@ -32,13 +32,13 @@ where
+ 			Ok(_) => return result,
+ 			Err(err) => {
+ 				if attempt >= max_attempts {
+-					let msg = format!(
+-						"There was an error while {}:\n\n{}\n\nPlease verify there are no Visual Studio Code processes still executing.",
+-						task, err
+-					);
++					// The task and the system's error aren't in Arabic. The log has the file and each attempt
++					// for opening and renaming, and the error once the user cancels.
+ 					let mb_result = gui::message_box(
+-						&msg,
+-						"Visual Studio Code - Updater",
++						"تعذر تبديل ملفات محراب أثناء التحديث.\n\n\
++						ربما ما زال محراب أو برنامج آخر يستخدم أحدها. أغلق محراب والبرامج التي فتحتها منه، ثم اضغط «إعادة المحاولة».\n\
++						وإن تكرر الخطأ، فاضغط «إلغاء» ثم أعد تشغيل الجهاز.",
++						None,
+ 						gui::MessageBoxType::RetryCancel,
+ 					);
+ 

@@ -200,6 +200,46 @@
     "why": "[UP-01] خطوةُ المنبع المطلوب لا تُفشِل السيرَ: تحمرّ ولا يحمرّ شيء."
   },
   {
+    "id": "upd09-ci-arm64-dropped",
+    "guardFile": "tests/static/lint_checks/github/workflows/build_matrix_yml.py",
+    "guard": "python tests/static/lint_patchers.py --module github.workflows.build_matrix_yml",
+    "file": ".github/workflows/build-matrix.yml",
+    "old": "          - { name: ويندوز arm64, os: windows-11-arm }\n    defaults:",
+    "new": "    defaults:",
+    "expect": "لا تعمل على windows-2022",
+    "why": "[UPD-09] الأداةُ لا تُختبَر على arm64."
+  },
+  {
+    "id": "upd09-ci-build-failure-ignored",
+    "guardFile": "tests/static/lint_checks/github/workflows/build_matrix_yml.py",
+    "guard": "python tests/static/lint_patchers.py --module github.workflows.build_matrix_yml",
+    "file": ".github/workflows/build-matrix.yml",
+    "old": "    name: أداةُ التحديث — بناء\n",
+    "new": "    name: أداةُ التحديث — بناء\n    continue-on-error: true\n",
+    "expect": "لا يُفشِل السير",
+    "why": "[UPD-09] فشلُ البناء لا يُحمِّر السير."
+  },
+  {
+    "id": "upd09-ci-test-disabled",
+    "guardFile": "tests/static/lint_checks/github/workflows/build_matrix_yml.py",
+    "guard": "python tests/static/lint_patchers.py --module github.workflows.build_matrix_yml",
+    "file": ".github/workflows/build-matrix.yml",
+    "old": "    name: أداةُ التحديث — ${{ matrix.name }}\n    if: github.workflow != 'توقيع ويندوز — SignPath'",
+    "new": "    name: أداةُ التحديث — ${{ matrix.name }}\n    if: github.event_name == 'push'",
+    "expect": "شروطُ وظيفة `inno-updater-test` تغيّرت",
+    "why": "[UPD-09] الاختبارُ لا يعمل في طلبات الدمج."
+  },
+  {
+    "id": "upd09-ci-test-not-run",
+    "guardFile": "tests/static/lint_checks/github/workflows/build_matrix_yml.py",
+    "guard": "python tests/static/lint_patchers.py --module github.workflows.build_matrix_yml",
+    "file": ".github/workflows/build-matrix.yml",
+    "old": "        run: python tests/updater/test_updater_exe.py updater-out/inno_updater.exe --shots shots",
+    "new": "        run: python tests/updater/test_updater_exe.py updater-out/inno_updater.exe --shots shots || true",
+    "expect": "لا تشغّل المطلوبَ بلا زيادة",
+    "why": "[UPD-09] فشلُ الاختبار يُبتلع."
+  },
+  {
     "id": "pkg-token-contract-dropped",
     "file": "patches/manifest.py",
     "old": "وترسله مع سؤال api.github.com [T893]",

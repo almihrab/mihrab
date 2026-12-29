@@ -25,6 +25,9 @@
 | سكربتاتِ VSCodium وأدواتِ البناء | [`build`](../build/) |
 | أيقوناتِ الهويّة وشعاراتِها وجداولَ نسخِها وحقنِها (‏`BRANDING_*`) | [`assets/branding`](../assets/branding/)، والجداولُ في [`assets/branding/manifest.py`](../assets/branding/manifest.py) لا في `manifest.py` هنا |
 
+وفي هذا المجلّد رقعةٌ ليست من الطبقة 3: [`inno-updater`](inno-updater/) على أداة تحديث ويندوز، ومنبعُها غيرُ VS Code.
+يطبّقها [`build/build_inno_updater.sh`](../build/build_inno_updater.sh) لا `apply.py`، فلا سطرَ لها في `APPLY_STEPS`.
+
 وما بقي من RTL يُنجَز في الطبقتين 1 و2 قدرَ الإمكان (‏`sideBar.location:right` في إضافة
 `mihrab-shell`)، ويُكمَّل بورقة الاتّجاه (النوع 3). الجرد الكامل:
 [`rtl-inventory.md`](../docs/rtl/rtl-inventory.md).

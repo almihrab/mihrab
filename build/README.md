@@ -77,6 +77,31 @@ bash build/install_local.sh "/د/محراب"   # أو وجهة صريحة
 الناتج عند النجاح: `.upstream/VSCode-win32-x64/VSCodium.exe` (هويّة VSCodium؛ هويّة محراب
 في م1). تحقّق: `.upstream/VSCode-win32-x64/bin/codium.cmd --version`.
 
+## أداةُ التحديث على ويندوز — `build_inno_updater.sh` [UPD-09]
+
+بعد أن ينزّل محرابٌ تحديثَه يشغّل المثبِّتُ `inno_updater.exe` ليضع الملفّاتِ الجديدةَ مكانَ القديمة. والأداةُ من
+VSCodium، ونصوصُها الإنجليزيّةُ واسمُ «Visual Studio Code» مكتوبةٌ في شيفرتها. فنبنيها من إيداعها المثبَّت في
+`upstream.json` (‏`innoUpdater`) برقعة [`patches/inno-updater`](../patches/inno-updater/): نصوصٌ عربيّةٌ واتّجاه،
+ولا تمسّ التبديل. ويضع السكربتُ أيقونةَ محراب مكان أيقونتها، ويصير سجلُّها `mihrab-updater-<الوقت>.log` في مجلّد `TEMP`.
+
+```bash
+bash build/build_inno_updater.sh D:/tmp/updater      # ويندوز وrustup وMSVC لـx86 والشبكة؛ والمصرِّفُ مثبَّتٌ في upstream.json
+python tests/updater/test_updater_exe.py D:/tmp/updater/out/inno_updater.exe --shots D:/tmp/shots
+```
+
+**ولا تُشحن بعد**: المثبِّتُ ما زال يأخذ ملفَّ VSCodium المنشور (‏`package_assets.sh`).
+
+وحين ترفع VSCodium نسختَها:
+
+1. ارفع معًا `innoUpdater` في `upstream.json` (‏`tag` و`commit` و`releaseSha256`) و`INNO_UPDATER_VERSION`
+   و`INNO_UPDATER_SHA256` في `package_assets.sh`: يحمرّ L0 إن اختلفا.
+2. شغّل السكربت. فإن لم تُطبَّق الرقعةُ فأصلح المصدرَ في `<مجلّد العمل>/inno-updater` بيدك، ثمّ ولّدها منه بلا الأيقونة:
+   ```bash
+   git -C D:/tmp/updater/inno-updater diff --no-color --output="$PWD/patches/inno-updater/001-arabic.patch" -- . ':!resources/code.ico'
+   ```
+   وإن غيّرت VSCodium نصَّ رسالةٍ احمرّ L0: حدّث `REMOVED` في `tests/static/lint_checks/patches/inno_updater/arabic.py`.
+3. أعِد السكربتَ والاختبارَ أعلاه.
+
 ## وصفة م0 وإصلاحاتها (يؤتمتها `build/build.sh`)
 
 بناء VSCodium على هذا الجهاز احتاج خمسة إصلاحات بيئة، كلّها مؤتمتة وidempotent. قِيست
