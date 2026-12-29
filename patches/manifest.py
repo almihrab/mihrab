@@ -272,6 +272,7 @@ APPLY_STEPS = [
     # وقراءةُ الخطأ من ناتجه [T403] في `tests/apply/phone_trace.test.mjs`.
     # وتصديرُ المشروع [T402] في ‏contrib/mihrabExport، وما يكتبه التطبيقُ في `tests/apply/phone_export.test.mjs`.
     # ونسخةُ الإعدادات وما لم يُحفظ خارج الصفحة [T781 · T805] في ‏contrib/mihrabMirror، ومنطقُها في `tests/apply/phone_mirror.test.mjs`.
+    # وصفحاتُ الإضافات (‏overlayLayoutElement.ts، في النسختين) تتبع مكانَها على الهاتف بالحساب [T888]، ومنطقُه في `tests/apply/phone_mode.test.mjs`.
     ("patcher", "build/patch_phone_mode.py", "."),
     # ‏[WEB-03 · T658] لكلّ علامة تبويبٍ في المتصفّح نصوصُها غيرُ المحفوظة: معرّفٌ يحجزه قفلُ المتصفّح (‏patches/core/mihrabTabWindow.ts، يشغّله
     # `tests/apply/tab_window.test.mjs`)، ونصوصُ العلامات المغلقة تعود عند الفتح، وما كُتب يُنسخ حين تُخفى الصفحة. في نسخة المتصفّح وحدَها.

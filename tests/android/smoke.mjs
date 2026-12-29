@@ -544,6 +544,19 @@ const PROJECTS = "files/home/projects", KEPT = `${PROJECTS}/.smoke-kept`, KEEPER
     cdp.ws.removeEventListener("message", heard);
     await cdp.cmd("Network.disable");
     ok(frames.includes("index.html 200 app") && frames.every(f => f.endsWith(" 200 app")), `وصفحتُها من ملفّات التطبيق، لا من خادم مايكروسوفت (${frames.join("، ")})`);
+    // [T888] و«الملفّات» فوقها ثمّ العودةُ إليها: كان WebView 134 يسقط باختفاء منطقة المحرّر، فتُعاد الصفحةُ من أوّلها. و`stayed` لا يبقى بعد إعادتها.
+    if (s.phone) {
+      const layer = () => cdp.evaluate(`(() => { const layer = document.querySelector('.webview-overlay-content iframe.webview.ready')?.getBoundingClientRect(), at = document.querySelector('.part.editor .editor-container')?.getBoundingClientRect();
+        return !!layer && !!at?.width && ['left', 'top', 'width', 'height'].every(k => Math.abs(layer[k] - at[k]) < 2); })()`);
+      const files = () => cdp.evaluate("window.stayed && document.querySelector('.explorer-folders-view')?.offsetWidth > 0 && !document.querySelector('.part.editor .editor-container')?.offsetWidth");
+      await cdp.evaluate("window.stayed = true");
+      const placed = await happens("المعاينةُ في مكانها", layer, 5000);
+      await touch(".mihrab-phone-nav .codicon-files");
+      const over = await happens("الملفّات", files);
+      const hidden = over && await cdp.evaluate("(all => all.length > 0 && all.every(e => e.closest('[inert]')))([...document.querySelectorAll('.webview-overlay-content')])");
+      await touch(".mihrab-phone-nav .codicon-files");
+      ok(placed && hidden && await happens("العودةُ إلى المعاينة", async () => await cdp.evaluate("window.stayed") && await layer()) && await previewed(), `ومن المعاينة إلى «الملفّات» ثمّ العودة: الصفحةُ حيّةٌ والمعاينةُ في مكانها (${[placed, over, hidden]}، ${felt}، WebView ${await cdp.evaluate("/Chrome\\/(\\d+)/.exec(navigator.userAgent)[1]")})`);
+    }
     inApp(`rm -f ${PROJECTS}/${notes}`);
 
     // [T347] بلا شبكة: يودع في Git بخطّافٍ مكتوبٍ ببايثون، ويسحب وفي الطرفين جديد، ويشغّل ما في مجلّد المشروع.

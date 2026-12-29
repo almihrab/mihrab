@@ -551,6 +551,7 @@ report('includes("Active default network: none");\n    ok(online === !cut,' in s
 report("ok(new Set(rightward).size >= 5 && rightward.every((x, i) => !i || x >= rightward[i - 1]) && String(leftward) === String(rightward.toReversed())," in smoke, "المُجرِّبُ يقيس أنّ السهمين في سطرٍ مختلطٍ إلى حيث يشيران، ذهابًا وعودة")
 report("ok(big > plain * 1.5 && opened === open && Math.abs(again - plain) < 1 && Math.abs(moved - place) < 3," in smoke, "المُجرِّبُ يقيس أنّ إصبعين يكبّران الشيفرةَ ويصغّرانها، ولا يفعلان ما تفعله اللمسة")
 report("ok(theme === \"up\"," in smoke, "المُجرِّبُ يقيس أنّ شاشةَ الانتظار تعرف سمةَ المحرّر، بنصّ التطبيق نفسِه [T884]")
+report("ok(placed && hidden && await happens(\"العودةُ إلى المعاينة\", async () => await cdp.evaluate(\"window.stayed\") && await layer()) && await previewed()," in smoke, "المُجرِّبُ يقيس أنّ المعاينةَ تبقى بعد «الملفّات» والعودة، في مكانها [T888]")
 report("?.closest('.view-line > span') === line)" in smoke, "والإصبعان على نصٍّ لا على فراغ")
 report("if (s.phone && !kept) ok(!await chat()," in smoke, "المُجرِّبُ يقيس أنّ المحادثةَ مغلقةٌ أوّلَ فتحٍ على الهاتف")
 report("""ok(await happens("حالةُ الامتداد", async () => (await cdp.evaluate(state)).includes('"mihrab.sessions"')),""" in smoke, "المُجرِّبُ يقيس أنّ إضافةَ محراب تعمل بمدخل الخادم [T651]")

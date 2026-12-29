@@ -60,6 +60,9 @@
 
 ولوحةُ الأوامر وكلُّ اختيارٍ سريعٍ لوحٌ سفليٌّ على الهاتف [T366]: ‏`mihrabQuickSheet.ts` وورقتُه، في نسخة المتصفّح وحدَها. وارتفاعُ صفوفه في النسختين: ‏`quickInputList.ts` و`tree/quickInputDelegate.ts` (ويغيّره VSCodium قبلنا: ‏FONT) و`tree/quickInputTreeController.ts` تسأل ‏`mihrabQuickRows.ts` (في ‏platform)، ولا يجيب أحدٌ على سطح المكتب فيبقى ارتفاعُ المنبع.
 
+وصفحاتُ الإضافات كالمعاينة تتبع مكانَها على الهاتف بالحساب لا بربط CSS [T888]: ‏`mihrabOverlayFollow.ts` (في ‏base) يستوردها
+‏`overlayLayoutElement.ts` في النسختين، ولا تعمل بلا صنف الهاتف. محرّكُ WebView 134 يسقط حين تختفي منطقةُ المحرّر وهي مربوطةٌ بها.
+
 وينسخ نسخةَ الإعدادات وما لم يُحفظ خارج الصفحة [T781 · T805] إلى ‏`src/vs/workbench/contrib/mihrabMirror/browser` (‏`mihrabMirror.ts` و`mihrabSettingsMirror.ts`)،
 في نسخة المتصفّح وحدَها، ولا تعمل إلّا في تطبيق أندرويد: محرّكُه يحذف تخزينَ الصفحة إن تلف، وفيه الإعدادات.
 و«إعادة تعيين بيانات المستخدم» (‏`web.main.ts`) تحذفها أوّلًا [T806]: لو بقيت لأعادت ما أراد صاحبُه محوَه.
@@ -134,6 +137,7 @@ NEW_FILES = [
     ("mihrabQuickSheet.ts", "src/vs/workbench/browser/mihrabQuickSheet.ts"),
     ("mihrabQuickSheet.css", "src/vs/workbench/browser/media/mihrabQuickSheet.css"),
     ("mihrabQuickRows.ts", "src/vs/platform/quickinput/browser/mihrabQuickRows.ts"),
+    ("mihrabOverlayFollow.ts", "src/vs/base/browser/mihrabOverlayFollow.ts"),
 ]
 
 _ANCHOR = "//#region --- workbench contributions\n"
@@ -149,6 +153,11 @@ _MENU_RESIZE = "this.delegate!.canRelayout === false && !("
 _MENU_FONT = ".monaco-menu {\n\tfont-size: 13px;"
 _SCM_IMPORT = "import { asCSSUrl } from '../../../../base/browser/cssValue.js';\n"
 _SCM_ROW = "FONT.sidebarSize28 + 8;\n\t\t} else {\n\t\t\treturn "
+_OVERLAY_IMPORT = "import { generateUuid } from '../common/uuid.js';\n"
+_OVERLAY_FIELD = "\tprivate _clippingAnchor?: { readonly element: HTMLElement; readonly name: string };\n"
+_OVERLAY_STYLES = "\t\tthis._root.style.pointerEvents = 'none';\n"
+_OVERLAY_DISPOSE = "\t\tthis.root.remove();\n"
+_OVERLAY_ANCHOR = "\t\tif (this._currentAnchor?.element !== anchorElement) {\n"
 _QUICK_IMPORT = "import { IQuickInputStyles } from './quickInput.js';\n"
 _QUICK_HEIGHTS = "\t\t\treturn 30;\n\t\t}\n\t\treturn element.saneDetail ? 44 : 22;\n"
 _QUICK_STEP = "Math.floor(maxHeight / 44) * 44"
@@ -384,6 +393,19 @@ FILES = [
             (_TREE_IMPORT, "import { quickRowPeek, quickRowSize } from '../mihrabQuickRows.js';\n" + _TREE_IMPORT, 1),
             (_QUICK_STEP, _QUICK_STEP_PHONE, 1),
             (_QUICK_PEEK, _QUICK_PEEK_PHONE, 1),
+        ],
+    ),
+    (
+        "src/vs/base/browser/overlayLayoutElement.ts",
+        "mihrabOverlayFollow.js",
+        [
+            (_OVERLAY_IMPORT, _OVERLAY_IMPORT + "import { followsOnPhone, OverlayFollow } from './mihrabOverlayFollow.js';\n", 1),
+            (_OVERLAY_FIELD, _OVERLAY_FIELD + "\tprivate _follow?: OverlayFollow;\n", 1),
+            (_OVERLAY_STYLES, _OVERLAY_STYLES + "\t\tthis._follow?.update();\n", 1),
+            (_OVERLAY_DISPOSE, "\t\tthis._follow?.dispose();\n" + _OVERLAY_DISPOSE, 1),
+            (_OVERLAY_ANCHOR, "\t\tif (this._follow || followsOnPhone(anchorElement)) {\n\t\t\tthis._follow ??= new OverlayFollow(this._root, this.content);\n"
+             "\t\t\tthis._follow.follow(anchorElement, options?.clippingContainer);\n\t\t\tsetParentFlowTo(this.content, anchorElement);\n"
+             "\t\t\tthis._updateZIndex(anchorElement);\n\t\t\treturn;\n\t\t}\n" + _OVERLAY_ANCHOR, 1),
         ],
     ),
 ]

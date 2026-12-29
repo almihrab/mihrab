@@ -941,3 +941,77 @@ test('[T366] menuPeek: قائمةٌ لا تسعها الشاشةُ تنتهي ف
 	assert.equal(menuPeek(rows(9), 200), 4 + 3 * 48 + 24, 'النصفُ الظاهرُ ليس آخرَ ما تسعه الشاشة');
 	assert.equal(menuPeek([false, true, ...rows(8)], 200), 4 + 3 * 48 + 11 + 24, 'الفاصلُ لا يُحسب بارتفاعه');
 });
+
+// ‏[T888] صفحةُ المعاينة على الهاتف: موضعُها أرقامٌ من مكانها، بلا ربط CSS يُسقط WebView 134.
+const { followsOnPhone, OverlayFollow } = await import(pathToFileURL(join(ROOT, 'patches', 'core', 'mihrabOverlayFollow.ts')).href);
+
+function overlay() {
+	const heard = new Map(), watched = new Set();
+	let resized;
+	const defaultView = {
+		innerWidth: 360, innerHeight: 700,
+		ResizeObserver: class { constructor(f) { resized = f; } observe(e) { watched.add(e); } disconnect() { watched.clear(); } },
+		addEventListener: (type, f, capture) => heard.set(`${type} ${capture}`, f),
+		removeEventListener: (type, f, capture) => heard.get(`${type} ${capture}`) === f && heard.delete(`${type} ${capture}`),
+	};
+	const element = (left, top, width, height) => ({ style: {}, box: { left, top, width, height }, getBoundingClientRect() { return this.box; }, ownerDocument: { defaultView } });
+	const root = element(), content = element();
+	return { root, content, element, heard, watched, resize: () => resized(), follow: new OverlayFollow(root, content) };
+}
+const placed = ({ style: s }) => [s.position, s.left, s.top, s.width, s.height].join(' ');
+
+test('الصفحةُ على الهاتف فوق مكانها بالأرقام، وتتبعه حين يتغيّر قياسُه أو يُمرَّر [T888]', () => {
+	const o = overlay(), editor = o.element(10, 60, 340, 500);
+	o.follow.follow(editor, undefined);
+	assert.equal(placed(o.content), 'fixed 10px 60px 340px 500px');
+	assert.equal(o.root.style.position, 'absolute', 'جذرٌ ثابتٌ بلا قصٍّ يحبس الصفحةَ خلف النافذة العائمة');
+	assert.equal(o.root.style.clipPath, '');
+	assert.deepEqual([...o.watched], [editor]);
+	editor.box = { left: 10, top: 60, width: 340, height: 220 };
+	o.resize();
+	assert.equal(placed(o.content), 'fixed 10px 60px 340px 220px', 'لوحةُ المفاتيح فُتحت والصفحةُ على طولها');
+	for (const type of ['scroll', 'transitionend']) {
+		editor.box = { ...editor.box, top: editor.box.top - 5 };
+		o.heard.get(`${type} true`)();
+		assert.equal(o.content.style.top, `${editor.box.top}px`, `لا تتبع مكانَها عند ${type}`);
+	}
+});
+
+test('مكانٌ اختفى: الصفحةُ تُخفى وتُعطَّل ولا تُصغَّر، وتعود حين يعود [T888]', () => {
+	const o = overlay(), editor = o.element(10, 60, 340, 500);
+	o.follow.follow(editor, undefined);
+	editor.box = { left: 0, top: 0, width: 0, height: 0 };
+	o.resize();
+	assert.equal(o.root.style.clipPath, 'inset(50%)');
+	assert.equal(o.root.inert, true, 'قارئُ الشاشة يبلغ صفحةً لا تُرى');
+	assert.equal(placed(o.content), 'fixed 10px 60px 340px 500px', 'صُغّرت الصفحةُ فضاع موضعُ تمريرها');
+	Object.assign(o.content.style, { left: 'anchor(left)', width: 'anchor-size(width)' });
+	o.follow.update();
+	assert.equal(placed(o.content), 'fixed 10px 60px 340px 500px', 'أُعيد ربطُ المنبع وهي مخفيّةٌ فبقي');
+	editor.box = { left: 10, top: 60, width: 340, height: 500 };
+	o.resize();
+	assert.equal(o.root.style.clipPath, '');
+	assert.equal(o.root.inert, false);
+});
+
+test('صفحةٌ في لوحةٍ تُمرَّر تُقصّ عند حدّها، وتتبع مكانًا جديدًا، ولا يبقى منها شيءٌ بعد إغلاقها [T888]', () => {
+	const o = overlay(), view = o.element(0, 40, 360, 300), pane = o.element(0, 100, 360, 200), next = o.element(0, 0, 360, 100);
+	o.follow.follow(view, pane);
+	assert.equal(placed(o.root), 'fixed 0px 100px 360px 200px');
+	assert.equal(o.root.style.clipPath, 'content-box');
+	assert.deepEqual([...o.watched], [view, pane]);
+	o.follow.follow(next, undefined);
+	assert.deepEqual([...o.watched], [next], 'يراقب مكانًا تركه');
+	assert.equal(placed(o.content), 'fixed 0px 0px 360px 100px');
+	assert.equal(placed(o.root), 'absolute 0px 0px  ', 'بقي على الجذر مقاسُ لوحةٍ تركها');
+	o.follow.dispose();
+	assert.equal(o.watched.size + o.heard.size, 0);
+});
+
+test('الحسابُ على الهاتف وحدَه: على الحاسوب ربطُ المنبع [T888]', () => {
+	const asked = [];
+	const anchor = found => ({ closest: selector => (asked.push(selector), found) });
+	assert.equal(followsOnPhone(anchor({})), true);
+	assert.equal(followsOnPhone(anchor(null)), false);
+	assert.deepEqual([...new Set(asked)], [`.${PHONE_CLASS}`]);
+});

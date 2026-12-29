@@ -10,6 +10,76 @@
     "why": "[T401] الورقةُ تخفي باسمٍ لا يقرؤه أحد فتبقى الاختصارات."
   },
   {
+    "id": "t888-everywhere",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabOverlayFollow.ts",
+    "old": "\treturn !!anchor.closest(PHONE);",
+    "new": "\treturn true;",
+    "expect": "الحسابُ على الهاتف وحدَه",
+    "why": "[T888] سطحُ المكتب يترك ربطَ المنبع."
+  },
+  {
+    "id": "t888-hidden-reachable",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabOverlayFollow.ts",
+    "old": "\t\tthis.root.inert = gone;\n",
+    "new": "",
+    "expect": "تُخفى وتُعطَّل",
+    "why": "[T888] قارئُ الشاشة يبلغ صفحةً تغطّيها «الملفّات»."
+  },
+  {
+    "id": "t888-old-anchor",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabOverlayFollow.ts",
+    "old": "\t\t\tthis.sizes.disconnect();\n\t\t\tthis.sizes.observe(anchor);\n",
+    "new": "\t\t\tthis.sizes.observe(anchor);\n",
+    "expect": "وتتبع مكانًا جديدًا",
+    "why": "[T888] يراقب مكانًا تركته الصفحة."
+  },
+  {
+    "id": "t888-rebound-hidden",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabOverlayFollow.ts",
+    "old": "\t\tif (this.last) {",
+    "new": "\t\tif (this.last && !gone) {",
+    "expect": "ولا تُصغَّر",
+    "why": "[T888] دفترُ ملاحظاتٍ مخفيٌّ يعود إليه ربطُ CSS فيصغر ويضيع موضعُ تمريره."
+  },
+  {
+    "id": "t888-root-traps",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabOverlayFollow.ts",
+    "old": "position: 'absolute', left: '0px'",
+    "new": "position: 'fixed', left: '0px'",
+    "expect": "الصفحةُ على الهاتف فوق مكانها",
+    "why": "[T888] المعاينةُ خلف النافذة العائمة لمن فعّلها."
+  },
+  {
+    "id": "t888-scroll-ignored",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabOverlayFollow.ts",
+    "old": "\t\tthis.window.addEventListener('scroll', this.moved, true);\n",
+    "new": "",
+    "expect": "أو يُمرَّر",
+    "why": "[T888] لوحةٌ تُمرَّر وصفحتُها في مكانها."
+  },
+  {
+    "id": "t888-shrinks",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabOverlayFollow.ts",
+    "old": "\t\tif (!gone) {\n\t\t\tthis.last = box;\n\t\t}\n",
+    "new": "\t\tthis.last = box;\n",
+    "expect": "ولا تُصغَّر",
+    "why": "[T888] صفحةٌ تُصغَّر إلى لا شيءٍ يضيع موضعُ تمريرها."
+  },
+  {
     "id": "t401-css-close-off-line",
     "guardFile": "tests/apply/phone_mode.test.mjs",
     "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",

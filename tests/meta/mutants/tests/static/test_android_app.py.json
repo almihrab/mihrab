@@ -2368,5 +2368,15 @@
     "new": "ok(true,",
     "expect": "تعرف سمةَ المحرّر",
     "why": "[T884] تتغيّر أسماءُ السمات فينتظر كلُّ فتحٍ عشرَ ثوانٍ، والتجربةُ خضراء."
+  },
+  {
+    "id": "t888-smoke-unread",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "tests/android/smoke.mjs",
+    "old": "ok(placed && hidden && await happens(",
+    "new": "ok(true || await happens(",
+    "expect": "المُجرِّبُ يقيس أنّ المعاينةَ تبقى",
+    "why": "[T888] التجربةُ تنجح والصفحةُ تسقط حين تُفتح «الملفّات» فوق معاينة."
   }
 ]

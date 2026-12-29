@@ -21,6 +21,7 @@ _MAIN = "src/vs/workbench/workbench.web.main.ts"
 _HTML = "src/vs/code/browser/workbench/workbench.html"
 _MENU = "src/vs/base/browser/ui/contextview/contextview.ts"
 _MENU_FONT = "src/vs/base/browser/ui/menu/menu.ts"
+_OVERLAY = "src/vs/base/browser/overlayLayoutElement.ts"
 _QUICK_LIST = "src/vs/platform/quickinput/browser/quickInputList.ts"
 _QUICK_TREE_ROW = "src/vs/platform/quickinput/browser/tree/quickInputDelegate.ts"
 _QUICK_TREE = "src/vs/platform/quickinput/browser/tree/quickInputTreeController.ts"
@@ -51,6 +52,7 @@ _NEW["mihrabMenuSheet.css"] = "src/vs/workbench/browser/media/mihrabMenuSheet.cs
 _NEW["mihrabQuickSheet.ts"] = "src/vs/workbench/browser/mihrabQuickSheet.ts"
 _NEW["mihrabQuickSheet.css"] = "src/vs/workbench/browser/media/mihrabQuickSheet.css"
 _NEW["mihrabQuickRows.ts"] = "src/vs/platform/quickinput/browser/mihrabQuickRows.ts"
+_NEW["mihrabOverlayFollow.ts"] = "src/vs/base/browser/mihrabOverlayFollow.ts"
 _NEW["mihrabRunView.css"] = "src/vs/workbench/contrib/mihrabRun/browser/media/mihrabRunView.css"
 _NEW["mihrabPhone.css"] = "src/vs/workbench/browser/media/mihrabPhone.css"
 _NEW["mihrabKeyRow.css"] = "src/vs/workbench/browser/media/mihrabKeyRow.css"
@@ -124,6 +126,15 @@ _EDITS = {
          r"\t\tconfiguration\.setAttribute\('data-settings', JSON\.stringify\(settings\)\);\n", "", "الصفحةُ لا تقول أين حزمةُ العربيّة، فتُطلب من السوق [T636]"))),
     _MENU: ("this.delegate!.canRelayout === false", (
         (r"(?<=canRelayout === false && !\()\(platform\.isIOS \|\| platform\.isMobile\)(?= && )", "platform.isIOS", "القائمةُ تُغلق حين تُغلق لوحةُ المفاتيح [T394]"),)),
+    _OVERLAY: ("if (this._currentAnchor?.element !== anchorElement) {", (
+        (r"import \{ followsOnPhone, OverlayFollow \} from '\./mihrabOverlayFollow\.js';\n", "", "طبقةُ صفحات الإضافات لا تستورد ما يضعها على الهاتف [T888]"),
+        (r"\tprivate _follow\?: OverlayFollow;\n", "", "طبقةُ صفحات الإضافات لا تحفظ ما يضعها [T888]"),
+        (r"(?<=\t\tthis\._root\.style\.pointerEvents = 'none';\n)\t\tthis\._follow\?\.update\(\);\n", "", "الدفترُ يعيد ربطَ المنبع بعد كلّ فتح، ولا يُحسب المكانُ بعده [T888]"),
+        (r"\t\tthis\._follow\?\.dispose\(\);\n(?=\t\tthis\.root\.remove\(\);\n)", "", "ما يتبع المكانَ يبقى بعد إغلاق الصفحة [T888]"),
+        (r"(?<=\t\): void \{\n)\t\tif \(this\._follow \|\| followsOnPhone\(anchorElement\)\) \{\n\t\t\tthis\._follow \?\?= new OverlayFollow\(this\._root, this\.content\);\n"
+         r"\t\t\tthis\._follow\.follow\(anchorElement, options\?\.clippingContainer\);\n\t\t\tsetParentFlowTo\(this\.content, anchorElement\);\n"
+         r"\t\t\tthis\._updateZIndex\(anchorElement\);\n\t\t\treturn;\n\t\t\}\n(?=\t\tif \(this\._currentAnchor)", "",
+         "الصفحةُ على الهاتف مربوطةٌ بـCSS، فيسقط WebView 134 حين يختفي المحرّر [T888]"))),
     _EXPLORER: ("getHeight(element: ExplorerItem): number {", (
         (r"import \{ phoneRowSize \} from '\.\./\.\./\.\./\.\./browser/mihrabPhoneRows\.js';\n", "", "المستكشفُ لا يستورد صفوفَ الهاتف [T401]"),
         (r"(?<=\tstatic getHeight\(\): number \{\n\t\treturn )phoneRowSize\(FONT\.sidebarSize22\)(?=;)", "FONT.sidebarSize22",
