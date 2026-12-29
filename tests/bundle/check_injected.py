@@ -2186,10 +2186,10 @@ def backdrop_main(mj):
     assert len(css_fn) == 1, "‏mihrabBackdropCss في الحزمة لا تُعلِم بالنوع أو تُبقي الصفحةَ مُصمَتة: " + show("--mihrab-window-backdrop")
     make = re.search(r'([\w$]+)=![\w$]+\.isSessionsWindow&&\(' + re.escape(mac_os) + r'\|\|([\w$]+)\.frame===!1\)\?' + re.escape(pick) + r'\([\w$]+\):void 0;'
                      r'\1==="blur"&&' + re.escape(mac_os) + r'\?\2\.vibrancy="fullscreen-ui":\1==="blur"\?\2\.backgroundMaterial="acrylic":'
-                     r'\1==="clear"&&\(\2\.transparent=!0\),\1&&!' + re.escape(mac_os) + r'&&\(\2\.backgroundColor="#00000000"\)', mj)
-    assert make, "إنشاءُ النافذة: ليس ‏fullscreen-ui لـblur على ماك و‏acrylic على ويندوز و‏transparent لـclear، بلونٍ شفّافٍ على ويندوز وحده، للنافذة الرئيسة بشريطٍ مخصَّص: " + show('"acrylic"')
+                     r'\1==="clear"&&\(\2\.transparent=!0\)', mj)
+    assert make, "إنشاءُ النافذة: ليس ‏fullscreen-ui لـblur على ماك و‏acrylic على ويندوز و‏transparent لـclear، للنافذة الرئيسة بشريطٍ مخصَّص: " + show('"acrylic"')
     mode = make.group(1)
-    reg = re.search(r'"code/didCreateCodeBrowserWindow"\),' + re.escape(mode) + r'\)\{let ([\w$]+)=this\._win;if\(([\w$]+)\.add\(\1\)', mj)
+    reg = re.search(r'"code/didCreateCodeBrowserWindow"\),' + re.escape(mode) + r'\)\{let ([\w$]+)=this\._win;([\w$]+)\.add\(\1\)', mj)
     assert reg, "النافذةُ الشفّافةُ لا تُضاف إلى mihrabBackdropWindows بعد إنشائها: " + show('"code/didCreateCodeBrowserWindow"')
     win, wset = reg.group(1), reg.group(2)
     tail = mj[reg.end():reg.end() + 600]
@@ -2199,21 +2199,22 @@ def backdrop_main(mj):
     assert re.match(r',' + re.escape(mode) + r'==="clear"&&' + re.escape(win_os) + r'&&\(' + st + r'!1,'
                     + g + r'\.on\("enter-full-screen",\(\)=>\{' + st + r'!0\}\),' + g + r'\.on\("leave-full-screen",\(\)=>\{' + st + r'!1\}\)\),'
                     + g + r'\.webContents\.on\("dom-ready",\(\)=>\{' + g + r'\.webContents\.insertCSS\(' + re.escape(css_fn[0]) + r'\(' + re.escape(mode)
-                    + r'\)\)\}\),' + re.escape(mac_os) + r'\)\{', tail), (
+                    + r'\)\)\}\);let ', tail), (
         "بعد تسجيل النافذة ليس: حالُ الشاشة الكاملة لـclear على ويندوز وحده، ثمّ --mihrab-window-backdrop بعد كلّ تحميلٍ لكلّ نظام: " + tail[:400])
-    # وعلى ماك: لونُ السمة مع كلّ تحميل (‏did-navigate: بدايةُ التنقّل تقع لنقرةٍ تُلغى أيضًا) وانهيار، ثمّ شفّافةٌ بعد جاهزيّة
+    # وعلى ويندوز وماك: لونُ السمة [T845] مع كلّ تحميل (‏did-navigate: بدايةُ التنقّل تقع لنقرةٍ تُلغى أيضًا) وانهيار، ثمّ شفّافةٌ بعد جاهزيّة
     # الواجهة وإطارَي رسم ما لم يقع تحميلٌ آخر (عدٌّ يزيد مع كلّ تحميل: ‏isReady تصدق لصفحةٍ مضت).
-    # ‏[T292] ومادّةُ ‏blur تعود مع الشفافيّة، وتُنزَع قبل اللون بعد الإنشاء حالًا ومع كلّ تحميلٍ وعند الانهيار ‏[MAC-03]: تغطّيه،
+    # ‏[T292] وعلى ماك وحده مادّةُ ‏blur تعود مع الشفافيّة، وتُنزَع قبل اللون بعد الإنشاء حالًا ومع كلّ تحميلٍ وعند الانهيار ‏[MAC-03]: تغطّيه،
     # فتومض النافذةُ زجاجًا فارغًا أو تظهر رسالةُ الانهيار فوقه.
     tail = mj[reg.end():reg.end() + 1400]
-    assert re.search(re.escape(mac_os) + r'\)\{let ([\w$]+)=([\w$]+)=>\{' + g + r'\.isDestroyed\(\)\|\|' + g + r'\.setBackgroundColor\(\2\)\},'
-                     r'([\w$]+)=0,([\w$]+)=\(\)=>\{\3\+\+,' + re.escape(mode) + r'==="blur"&&!' + g + r'\.isDestroyed\(\)&&' + g
+    on_mac = r'&&' + re.escape(mac_os)
+    assert re.search(r';let ([\w$]+)=([\w$]+)=>\{' + g + r'\.isDestroyed\(\)\|\|' + g + r'\.setBackgroundColor\(\2\)\},'
+                     r'([\w$]+)=0,([\w$]+)=\(\)=>\{\3\+\+,' + re.escape(mode) + r'==="blur"' + on_mac + r'&&!' + g + r'\.isDestroyed\(\)&&' + g
                      + r'\.setVibrancy\(null\),\1\(this\.themeMainService\.getBackgroundColor\(\)\)\};\4\(\),' + g + r'\.webContents\.on\("did-navigate",\4\),' + g
                      + r'\.webContents\.on\("render-process-gone",\4\),this\._register\(this\.onDidSignalReady\(\(\)=>\{let ([\w$]+)=\3;' + g
                      + r'\.webContents\.executeJavaScript\(' + re.escape('"new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(0))))"')
-                     + r'\)\.then\(\(\)=>\{\5===\3&&\(' + re.escape(mode) + r'==="blur"&&!' + g + r'\.isDestroyed\(\)&&' + g
-                     + r'\.setVibrancy\("fullscreen-ui"\),\1\("#00000000"\)\)\},\(\)=>\{\}\)\}\)\)\}\}', tail), (
-        "ماك: النافذةُ ليست بلون السمة حتّى تُرسم الواجهة ثمّ شفّافة، أو مادّةُ blur لا تُضاف مع الكشف أو لا تُنزَع قبل اللون: " + tail[:1100])
+                     + r'\)\.then\(\(\)=>\{\5===\3&&\(' + re.escape(mode) + r'==="blur"' + on_mac + r'&&!' + g + r'\.isDestroyed\(\)&&' + g
+                     + r'\.setVibrancy\("fullscreen-ui"\),\1\("#00000000"\)\)\},\(\)=>\{\}\)\}\)\)\}', tail), (
+        "النافذةُ ليست بلون السمة حتّى تُرسم الواجهة ثمّ شفّافة، أو مادّةُ blur لا تُضاف مع الكشف أو لا تُنزَع قبل اللون: " + tail[:1100])
     # ولا يُبطل ذلك سطرٌ آخر: لونُ نافذةٍ لا يُكتب إلّا هنا وفي ‏updateBackgroundColor (و‏_view متصفّحُ المنبع المدمج).
     # العدُّ بالاسم وحده أيًّا كان ما قبله: ‏`this._win?.` و`wins()[0].` يكتبان اللونَ أيضًا (مراجعةُ الاختبارات).
     colours, views = mj.count(".setBackgroundColor("), mj.count("._view.setBackgroundColor(")

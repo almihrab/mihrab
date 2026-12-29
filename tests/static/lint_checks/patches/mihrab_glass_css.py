@@ -123,14 +123,14 @@ BACKDROP_MAIN_MIN = (
     'function J(i){return`:root { --mihrab-window-backdrop: ${i}; } html, body { background: transparent !important; }`}'
     'function Q(w){return k.has(w)||F&&!p.has(w)}'
     'let K=!e.isSessionsWindow&&(V||W.frame===!1)?Y(c):void 0;K==="blur"&&V?W.vibrancy="fullscreen-ui":K==="blur"?W.backgroundMaterial="acrylic":K==="clear"&&(W.transparent=!0),'
-    'K&&!V&&(W.backgroundColor="#00000000"),K&&typeof W.titleBarOverlay=="object"&&(W.titleBarOverlay.color=O);'
-    'let y=e.isSessionsWindow&&F?N(r,"resources/win32/sessions.ico"):void 0;if(this._win=new E.BrowserWindow(W),s("code/didCreateCodeBrowserWindow"),K){let G=this._win;if(k.add(G),'
+    'K&&typeof W.titleBarOverlay=="object"&&(W.titleBarOverlay.color=O);'
+    'let y=e.isSessionsWindow&&F?N(r,"resources/win32/sessions.ico"):void 0;if(this._win=new E.BrowserWindow(W),s("code/didCreateCodeBrowserWindow"),K){let G=this._win;k.add(G),'
     'K==="clear"&&F&&(this.mihrabEmulatedFullScreen=!1,G.on("enter-full-screen",()=>{this.mihrabEmulatedFullScreen=!0}),G.on("leave-full-screen",()=>{this.mihrabEmulatedFullScreen=!1})),'
-    'G.webContents.on("dom-ready",()=>{G.webContents.insertCSS(J(K))}),'
-    'V){let H=z=>{G.isDestroyed()||G.setBackgroundColor(z)},B=0,R=()=>{B++,K==="blur"&&!G.isDestroyed()&&G.setVibrancy(null),H(this.themeMainService.getBackgroundColor())};R(),G.webContents.on("did-navigate",R),'
+    'G.webContents.on("dom-ready",()=>{G.webContents.insertCSS(J(K))});'
+    'let H=z=>{G.isDestroyed()||G.setBackgroundColor(z)},B=0,R=()=>{B++,K==="blur"&&V&&!G.isDestroyed()&&G.setVibrancy(null),H(this.themeMainService.getBackgroundColor())};R(),G.webContents.on("did-navigate",R),'
     'G.webContents.on("render-process-gone",R),'
     'this._register(this.onDidSignalReady(()=>{let z=B;G.webContents.executeJavaScript("new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(0))))")'
-    '.then(()=>{z===B&&(K==="blur"&&!G.isDestroyed()&&G.setVibrancy("fullscreen-ui"),H("#00000000"))},()=>{})}))}}e.isSessionsWindow&&p.add(this._win);'
+    '.then(()=>{z===B&&(K==="blur"&&V&&!G.isDestroyed()&&G.setVibrancy("fullscreen-ui"),H("#00000000"))},()=>{})}))}e.isSessionsWindow&&p.add(this._win);'
     't.setTitleBarOverlay({color:Q(t)?O:b});V&&e.height!==void 0&&t.setWindowButtonPosition(h(e.height));'
     'setFullScreen(e,t){typeof this.mihrabEmulatedFullScreen=="boolean"&&(this.mihrabEmulatedFullScreen=e),f()}'
     'get isFullScreen(){if(typeof this.mihrabEmulatedFullScreen=="boolean")return this.mihrabEmulatedFullScreen;}'
@@ -167,29 +167,31 @@ def _backdrop_l2_table():
         "بلا مادّةٍ عند الإنشاء فيصير الزجاجُ مُصمَتًا": ('K==="blur"&&V?W.vibrancy="fullscreen-ui":K==="blur"?W', 'K==="blur"&&!V?W'),
         "مادّةُ الإنشاء لا تُنزَع قبل العرض": ('};R(),G.webContents', '};G.webContents'),
         "الغطاءُ الأوّلُ يُرجأ إلى الجاهزيّة": ('};R(),G.webContents', '};this.onDidSignalReady(R),G.webContents'),
-        "شفّافةٌ قبل الرسم على ماك": ("K&&!V&&(W.backgroundColor", "K&&(W.backgroundColor"),
-        "تشفّ على ويندوز أيضًا بعد الرسم": ("V){let H=", "!L){let H="),
+        "شفّافةٌ قبل الرسم [T845]": ('K&&typeof W.titleBarOverlay', 'K&&(W.backgroundColor="#00000000"),K&&typeof W.titleBarOverlay'),
+        "الغطاءُ على ماك وحده [T845]": ("};R(),G.webContents", "};V&&R(),G.webContents"),
+        "مادّةُ ماك تُنزَع على ويندوز": ('B++,K==="blur"&&V&&', 'B++,K==="blur"&&'),
+        "مادّةُ ماك تُضاف على ويندوز": ('(K==="blur"&&V&&!G', '(K==="blur"&&!G'),
         "النافذةُ لا تشفّ بعد الرسم": (',H("#00000000"))', ')'),
         "تشفّ وتحميلٌ آخرُ جارٍ": ('z===B&&(', '('),
         "تشفّ بجاهزيّة صفحةٍ مضت": ('z===B&&(', 'this.isReady&&('),
-        "المادّةُ لا تُضاف مع الكشف": ('K==="blur"&&!G.isDestroyed()&&G.setVibrancy("fullscreen-ui"),', ''),
-        "المادّةُ تُضاف في «صافية» أيضًا": ('(K==="blur"&&!G.isDestroyed()', '(!G.isDestroyed()'),
-        "المادّةُ تُضاف بلا حارس الهدم": ('(K==="blur"&&!G.isDestroyed()&&', '(K==="blur"&&'),
+        "المادّةُ لا تُضاف مع الكشف": ('K==="blur"&&V&&!G.isDestroyed()&&G.setVibrancy("fullscreen-ui"),', ''),
+        "المادّةُ تُضاف في «صافية» أيضًا": ('(K==="blur"&&V&&!G.isDestroyed()', '(V&&!G.isDestroyed()'),
+        "المادّةُ تُضاف بلا حارس الهدم": ('(K==="blur"&&V&&!G.isDestroyed()&&', '(K==="blur"&&V&&'),
         "التحميلُ لا يُعدّ": ('R=()=>{B++,', 'R=()=>{'),
         "العدُّ لا يُقرأ عند الجاهزيّة": ('let z=B;G.webContents', 'let z=0;G.webContents'),
         "إعادةُ التحميل تكشف ما خلفها": ('G.webContents.on("did-navigate",R),', ''),
         "نقرةٌ تُلغى تُطفئ الزجاج": ('"did-navigate"', '"did-start-navigation"'),
         "الانهيارُ يكشف ما خلفها": ('G.webContents.on("render-process-gone",R),', ''),
         "الغطاءُ لا يلوّنها": (',H(this.themeMainService.getBackgroundColor())', ''),
-        "المادّةُ تبقى فوق لون الغطاء": ('K==="blur"&&!G.isDestroyed()&&G.setVibrancy(null),', ''),
-        "المادّةُ تُنزَع في «صافية» أيضًا": ('B++,K==="blur"&&!G.isDestroyed()', 'B++,!G.isDestroyed()'),
+        "المادّةُ تبقى فوق لون الغطاء": ('K==="blur"&&V&&!G.isDestroyed()&&G.setVibrancy(null),', ''),
+        "المادّةُ تُنزَع في «صافية» أيضًا": ('B++,K==="blur"&&V&&!G.isDestroyed()', 'B++,V&&!G.isDestroyed()'),
         "الغطاءُ يكتب مادّةً لا ينزعها": ('G.setVibrancy(null)', 'G.setVibrancy("fullscreen-ui")'),
-        "المادّةُ تُنزَع في «صافية» وحدَها": ('B++,K==="blur"&&!G', 'B++,K==="clear"&&!G'),
-        "المادّةُ تُنزَع في غير «مموَّهة»": ('B++,K==="blur"&&!G', 'B++,K!=="blur"&&!G'),
-        "شرطُ النزع على غير النوع": ('B++,K==="blur"&&!G', 'B++,y==="blur"&&!G'),
-        "النزعُ بلا حارس الهدم": ('B++,K==="blur"&&!G.isDestroyed()&&', 'B++,K==="blur"&&'),
+        "المادّةُ تُنزَع في «صافية» وحدَها": ('B++,K==="blur"&&V&&!G', 'B++,K==="clear"&&V&&!G'),
+        "المادّةُ تُنزَع في غير «مموَّهة»": ('B++,K==="blur"&&V&&!G', 'B++,K!=="blur"&&V&&!G'),
+        "شرطُ النزع على غير النوع": ('B++,K==="blur"&&V&&!G', 'B++,y==="blur"&&V&&!G'),
+        "النزعُ بلا حارس الهدم": ('B++,K==="blur"&&V&&!G.isDestroyed()&&', 'B++,K==="blur"&&V&&'),
         "الانهيارُ يستدعي غيرَ الغطاء": ('"render-process-gone",R)', '"render-process-gone",f)'),
-        "اللونُ قبل نزع المادّة": ('K==="blur"&&!G.isDestroyed()&&G.setVibrancy(null),H(this.themeMainService.getBackgroundColor())', 'H(this.themeMainService.getBackgroundColor()),K==="blur"&&!G.isDestroyed()&&G.setVibrancy(null)'),
+        "اللونُ قبل نزع المادّة": ('K==="blur"&&V&&!G.isDestroyed()&&G.setVibrancy(null),H(this.themeMainService.getBackgroundColor())', 'H(this.themeMainService.getBackgroundColor()),K==="blur"&&V&&!G.isDestroyed()&&G.setVibrancy(null)'),
         "لونٌ غيرُ لون السمة": ("this.themeMainService.getBackgroundColor()", "this.themeMainService.getColorScheme()"),
         "إطارٌ واحدٌ لا إطاران": ("requestAnimationFrame(() => requestAnimationFrame(() => r(0)))", "requestAnimationFrame(() => r(0))"),
         "شفّافةٌ فورَ إنشائها": ("p.add(this._win);", 'p.add(this._win);this._win.setBackgroundColor("#00000000");'),
@@ -871,7 +873,6 @@ def _glass_window_backdrop():
                                                r"\} else if \(mihrabBackdrop === 'blur'\) \{\s*options\.backgroundMaterial = 'acrylic';\s*"
                                                r"\} else if \(mihrabBackdrop === 'clear'\) \{\s*"
                                                r"options\.transparent = true;\s*\}",
-        "بلونٍ شفّافٍ عند الإنشاء على ويندوز وحده": r"options\.transparent = true;\s*\}\s*if \(mihrabBackdrop && !isMacintosh\) \{\s*options\.backgroundColor = '#00000000';[^\n]*\n\s*\}",
         "تُضاف النافذةُ إلى mihrabBackdropWindows": r"new electron\.BrowserWindow\(options\);[^}]*?if \(mihrabBackdrop\) \{\s*"
                                                      r"const win = this\._win;\s*mihrabBackdropWindows\.add\(win\);",
         "تُعلَم الصفحةُ بعد كلّ تحميل": r"win\.webContents\.on\('dom-ready', \(\) => \{ void win\.webContents\.insertCSS\("
@@ -885,7 +886,7 @@ def _glass_window_backdrop():
         "‏MIHRAB_CLEAR_OVERLAY ليس لونًا شفّافًا (#RRGGBB00) — أزرارُ النظام كتلةٌ فوق الزجاج")
     overlay = {
         # قبل ‏`new BrowserWindow(options)`: تلي كتلةَ النوع مباشرةً (النصوصُ موصولة، فالموضعُ لا يُعرف إلّا بما يجاوره).
-        "شفّافةً عند الإنشاء": r"options\.backgroundColor = '#00000000';[^\n]*\n\s*\}\s*"
+        "شفّافةً عند الإنشاء": r"options\.transparent = true;\s*\}\s*"
                                r"if \(mihrabBackdrop && typeof options\.titleBarOverlay === 'object'\) \{\s*"
                                r"options\.titleBarOverlay\.color = MIHRAB_CLEAR_OVERLAY;",
         "شفّافةً في كلّ تحديث (ومنه التعتيم)": r"color: mihrabClearOverlay\(win\) \? MIHRAB_CLEAR_OVERLAY : ",
@@ -899,7 +900,7 @@ def _glass_window_backdrop():
     assert not wrong, ("‏mihrabClearOverlay: الطبقةُ شفّافةٌ للزجاج، ولكلّ نافذةٍ على ويندوز غيرِ نافذة الوكلاء — خالف الجدولَ في "
                        "(ويندوز، زجاج، الوكلاء): " + "؛ ".join(f"{k} ⇐ {v}" for k, v in list(wrong.items())[:4]))
     # بعد كتلة الزجاج مباشرةً وقبل ‏setWin (أوّلِ ‏updateWindowControls) — النصوصُ موصولة، فالموضعُ بما يجاوره.
-    assert re.search(r"\}, \(\) => \{[^}\n]*\}\);\s*\}\)\);\s*\}\s*\}\s*if \(config\.isSessionsWindow\) \{\s*"
+    assert re.search(r"\}, \(\) => \{[^}\n]*\}\);\s*\}\)\);\s*\}\s*if \(config\.isSessionsWindow\) \{\s*"
                      r"mihrabOpaqueOverlayWindows\.add\(this\._win\);", wi), (
         "نافذةُ الوكلاء لا تُسجَّل في mihrabOpaqueOverlayWindows بعد إنشائها — طبقتُها تصير شفّافةً على ويندوز")
     _overlay_l2_table()
@@ -923,21 +924,21 @@ def _glass_window_backdrop():
     # ‏[MAC-02] والكتلةُ متّصلةٌ بترتيبها: الحالُ ومراقِباها داخل شرط ويندوز (ماك يعرف حالَه)، والإعلامُ خارجه لكلّ نظام —
     # وإلّا بقيت صفحةُ ماك مُصمَتةً كما كانت قبل MAC-02 (مراجعةُ الاختبارات: نجا العطبان).
     assert re.search(r"mihrabBackdropWindows\.add\(win\);\s*if \(mihrabBackdrop === 'clear' && isWindows\) \{\s*this\.mihrabEmulatedFullScreen = false;\s*(?://[^\n]*\s*)*"
-                     r"win\.on\('enter-full-screen', [^\n]*\n\s*win\.on\('leave-full-screen', [^\n]*\n\s*\}\s*win\.webContents\.on\('dom-ready', [^\n]*\n\s*if \(isMacintosh\) \{", wi), (
+                     r"win\.on\('enter-full-screen', [^\n]*\n\s*win\.on\('leave-full-screen', [^\n]*\n\s*\}\s*win\.webContents\.on\('dom-ready', [^\n]*\n\s*(?://[^\n]*\s*)*const mihrabColour", wi), (
         "بعد تسجيل النافذة ليس: حالُ الشاشة الكاملة ومراقِباها على ويندوز وحده، ثمّ إعلامُ الصفحة لكلّ نظام")
-    # وعلى ماك لونُها لونُ السمة حتّى تُرسم الواجهة (الإقلاعُ وكلُّ تحميل)، ثمّ شفّاف — وإلّا ظهرت لوحًا فارغًا فوق سطح المكتب (مراجعةُ التجربة).
-    assert re.search(r"if \(isMacintosh\) \{\s*(?://[^\n]*\s*)*const mihrabColour = \(colour: string\) => \{ if \(!win\.isDestroyed\(\)\) \{ win\.setBackgroundColor\(colour\); \} \};\s*"
+    # ولونُها على ويندوز [T845] وماك لونُ السمة حتّى تُرسم الواجهة (الإقلاعُ وكلُّ تحميل)، ثمّ شفّاف — وإلّا ظهرت لوحًا فارغًا فوق سطح المكتب (مراجعةُ التجربة).
+    assert re.search(r"const mihrabColour = \(colour: string\) => \{ if \(!win\.isDestroyed\(\)\) \{ win\.setBackgroundColor\(colour\); \} \};\s*"
                      r"let mihrabLoads = 0;[^\n]*\n\s*const mihrabCover = \(\) => \{\s*mihrabLoads\+\+;\s*(?://[^\n]*\s*)?"
-                     r"if \(mihrabBackdrop === 'blur' && !win\.isDestroyed\(\)\) \{ win\.setVibrancy\(null\); \}\s*mihrabColour\(this\.themeMainService\.getBackgroundColor\(\)\);\s*\};\s*mihrabCover\(\);[^\n]*\n\s*"
+                     r"if \(mihrabBackdrop === 'blur' && isMacintosh && !win\.isDestroyed\(\)\) \{ win\.setVibrancy\(null\); \}\s*mihrabColour\(this\.themeMainService\.getBackgroundColor\(\)\);\s*\};\s*mihrabCover\(\);[^\n]*\n\s*"
                      r"win\.webContents\.on\('did-navigate', mihrabCover\);[^\n]*\n\s*win\.webContents\.on\('render-process-gone', mihrabCover\);[^\n]*\n\s*"
                      r"this\._register\(this\.onDidSignalReady\(\(\) => \{\s*const load = mihrabLoads;[^\n]*\n\s*"
                      r"win\.webContents\.executeJavaScript\('new Promise\(r => requestAnimationFrame\(\(\) => requestAnimationFrame\(\(\) => r\(0\)\)\)\)'\)\.then\(\(\) => \{\s*"
-                     r"if \(load === mihrabLoads\) \{\s*(?://[^\n]*\s*)?if \(mihrabBackdrop === 'blur' && !win\.isDestroyed\(\)\) \{ win\.setVibrancy\('fullscreen-ui'\); \}\s*"
+                     r"if \(load === mihrabLoads\) \{\s*(?://[^\n]*\s*)?if \(mihrabBackdrop === 'blur' && isMacintosh && !win\.isDestroyed\(\)\) \{ win\.setVibrancy\('fullscreen-ui'\); \}\s*"
                      r"mihrabColour\('#00000000'\);\s*\}\s*\}, \(\) => \{[^}\n]*\}\);\s*\}\)\);\s*\}", wi), (
-        "ماك: النافذةُ ليست بلون السمة حتّى تُرسم الواجهة ثمّ شفّافة — لوحٌ فارغٌ لحظةَ الإقلاع، أو زجاجٌ لا يظهر؛ "
+        "النافذةُ ليست بلون السمة حتّى تُرسم الواجهة ثمّ شفّافة — لوحٌ فارغٌ لحظةَ الإقلاع، أو زجاجٌ لا يظهر؛ "
         "أو ‏[T292] مادّةُ blur (‏fullscreen-ui) لا تُضاف مع الكشف، أو لا تُنزَع قبل اللون بعد الإنشاء حالًا ومع كلّ تحميلٍ وعند الانهيار [MAC-03] — زجاجٌ فارغ")
     # ولا يُبطله سطرٌ آخر: لا لونَ ولا مادّةَ يُكتبان في غير مواضعهما (مراجعةُ الاختبارات: نجا لونٌ يُكتب بعد الكتلة).
-    once = {"win.setBackgroundColor(": 1, ".setBackgroundColor(": 1, "mihrabColour(": 2, "mihrabLoads": 4, "options.backgroundColor =": 1, "options.vibrancy": 1, "mihrabCover": 4,
+    once = {"win.setBackgroundColor(": 1, ".setBackgroundColor(": 1, "mihrabColour(": 2, "mihrabLoads": 4, "options.backgroundColor =": 0, "options.vibrancy": 1, "mihrabCover": 4,
             "options.backgroundMaterial": 1, ".setVibrancy(": 2, ".setBackgroundMaterial(": 0, "delete options": 0, "Object.assign(options": 0}
     extra = {k: wi.count(k) for k, n in once.items() if wi.count(k) != n}
     assert not extra, f"windowImpl.ts: خلفيّةُ النافذة تُكتب في غير موضعها، فيُبطل سطرٌ ما قبله: {extra}"

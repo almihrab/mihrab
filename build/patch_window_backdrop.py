@@ -80,9 +80,12 @@
 ويشمل حواراتِ النظام وقوائمَه في كلّ نوع (وعلى لينكس يبقى افتراضَ المنبع). وتغييرُ النوع يسأل أن يُعاد التشغيل
 (‏relauncher)، كتغيير شريط العنوان.
 
-والنافذةُ تُنشأ على ويندوز بلونٍ شفّافٍ في الأنواع كلّها (وعلى ماك بعد أن تُرسم الواجهة) ولو بسمةٍ غير
-سمتَي محراب أو زجاجٍ مُطفأ: الصفحةُ عندئذٍ مُصمَتة (القشرةُ لا تشفّ إلّا بورقة الزجاج)، فلا يُرى ما خلف النافذة
-إلّا لحظةَ الإقلاع قبل أوّل رسم (على ويندوز)، وفي الحافّة المكشوفة أثناء التحجيم.
+والنافذةُ تُنشأ بلون السمة المحفوظة، ولا تصير شفّافةً إلّا بعد أن تُرسم الواجهة [T292 · T845]: فلا يُرى سطحُ المكتب من
+خلالها في الإقلاع، ولا تبقى لوحًا رماديًّا (مادّةُ النظام بلا صفحةٍ فوقها) نحو ‎2.6‎ ثانية في أوّل تشغيل (التشغيلة 52459900997). وفي ‏blur يبقى منه ما قبل أوّل
+إطارٍ يرسمه المتصفّح (قِيس ‎90–440‎ مللي ثانية في ثلاث تشغيلات، آخرُها 52480135750). وقِيس على Windows Server 2025 بـElectron 43.7.7 أنّ لونًا
+مُصمَتًا يغطّي المادّةَ، وأنّ الشفافيّةَ تعود بعد نزعه في النوعين، وبعد التحجيم والتكبير وإعادة التحميل (التشغيلة 52454667501).
+وتصير شفّافةً ولو بسمةٍ غير سمتَي محراب أو زجاجٍ مُطفأ: الصفحةُ عندئذٍ مُصمَتة (القشرةُ لا تشفّ إلّا بورقة الزجاج)، فلا يُرى ما خلف
+النافذة إلّا في الحافّة المكشوفة أثناء التحجيم.
 
 idempotent عبر الوسم mihrab-window-backdrop. كتابة ذرّيّة. Python 3.12-آمن.
 الاستعمال: python patch_window_backdrop.py <جذر مصدر vscode>
@@ -183,9 +186,6 @@ FILES = [
                 "			} else if (mihrabBackdrop === 'clear') {\n"
                 "				options.transparent = true;\n"
                 "			}\n"
-                "			if (mihrabBackdrop && !isMacintosh) {\n"
-                "				options.backgroundColor = '#00000000'; // وعلى ماك بعد أن تُرسم الواجهة (أدناه)\n"
-                "			}\n"
                 "			if (mihrabBackdrop && typeof options.titleBarOverlay === 'object') {\n"
                 "				options.titleBarOverlay.color = MIHRAB_CLEAR_OVERLAY; // " + MARK + ": native window controls on the glass, from creation\n"
                 "			}\n",
@@ -206,30 +206,28 @@ FILES = [
                 "					win.on('leave-full-screen', () => { this.mihrabEmulatedFullScreen = false; });\n"
                 "				}\n"
                 "				win.webContents.on('dom-ready', () => { void win.webContents.insertCSS(mihrabBackdropCss(mihrabBackdrop)); });\n"
-                "				if (isMacintosh) {\n"
-                "					// MAC-02: بلون السمة حتّى تُرسم الواجهةُ ثمّ شفّافة — وإلّا ظهرت النافذةُ لحظةَ الإقلاع لوحًا فارغًا فوق سطح المكتب. وكذا إعادةُ التحميل.\n"
-                "					const mihrabColour = (colour: string) => { if (!win.isDestroyed()) { win.setBackgroundColor(colour); } };\n"
-                "					let mihrabLoads = 0; // ما وقع من تحميل: جاهزيّةُ صفحةٍ مضت لا تكشف التي بعدها (و‏isReady لا تفرّق بينهما)\n"
-                "					const mihrabCover = () => {\n"
-                "						mihrabLoads++;\n"
-                "						// MAC-03: مادّةُ «مموَّهة» تغطّي اللون، فتُنزَع قبله — عند الانهيار ومع كلّ تحميل. ونزعُها قد يعيد لونًا قديمًا، فاللونُ بعده\n"
-                "						if (mihrabBackdrop === 'blur' && !win.isDestroyed()) { win.setVibrancy(null); }\n"
-                "						mihrabColour(this.themeMainService.getBackgroundColor());\n"
-                "					};\n"
-                "					mihrabCover(); // T292: قبل أوّل عرض، وإلّا غطّت مادّةُ الإنشاء لونَ السمة فومضت زجاجًا فارغًا\n"
-                "					win.webContents.on('did-navigate', mihrabCover); // لا ‏did-start-navigation: يقع لنقرةٍ على رابطٍ تُلغى أيضًا، فتبقى النافذةُ مُصمَتة\n"
-                "					win.webContents.on('render-process-gone', mihrabCover); // ولا تعود المادّة: المنبعُ يهدم النافذةَ بعد رسالة الانهيار (destroyWindow)\n"
-                "					this._register(this.onDidSignalReady(() => {\n"
-                "						const load = mihrabLoads; // و‏executeJavaScript ينتظر أن يفرغ التحميل، فقد يتأخّر الزجاجُ ولا يسبق\n"
-                "						win.webContents.executeJavaScript('new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(0))))').then(() => {\n"
-                "							if (load === mihrabLoads) {\n"
-                "								// T292: المادّةُ تعود هنا لا قبلُ: تغطّي اللونَ فيُرى زجاجٌ فارغٌ قبل الواجهة. وfullscreen-ui [MAC-02] لأنّ ما يمرّ من under-window لا يكاد يُرى\n"
-                "								if (mihrabBackdrop === 'blur' && !win.isDestroyed()) { win.setVibrancy('fullscreen-ui'); }\n"
-                "								mihrabColour('#00000000');\n"
-                "							}\n"
-                "						}, () => { /* تعذّر تشغيلُه في الصفحة، فتبقى النافذةُ بلون السمة */ });\n"
-                "					}));\n"
-                "				}\n"
+                "				// MAC-02 · T845: بلون السمة حتّى تُرسم الواجهةُ ثمّ شفّافة — وإلّا ظهرت النافذةُ لحظةَ الإقلاع لوحًا فارغًا فوق سطح المكتب. وكذا إعادةُ التحميل.\n"
+                "				const mihrabColour = (colour: string) => { if (!win.isDestroyed()) { win.setBackgroundColor(colour); } };\n"
+                "				let mihrabLoads = 0; // ما وقع من تحميل: جاهزيّةُ صفحةٍ مضت لا تكشف التي بعدها (و‏isReady لا تفرّق بينهما)\n"
+                "				const mihrabCover = () => {\n"
+                "					mihrabLoads++;\n"
+                "					// MAC-03: مادّةُ «مموَّهة» تغطّي اللون، فتُنزَع قبله (وعلى ويندوز يغطّيها اللون) — عند الانهيار ومع كلّ تحميل. ونزعُها قد يعيد لونًا قديمًا، فاللونُ بعده\n"
+                "					if (mihrabBackdrop === 'blur' && isMacintosh && !win.isDestroyed()) { win.setVibrancy(null); }\n"
+                "					mihrabColour(this.themeMainService.getBackgroundColor());\n"
+                "				};\n"
+                "				mihrabCover(); // T292: قبل أوّل عرض، وإلّا غطّت مادّةُ الإنشاء لونَ السمة فومضت زجاجًا فارغًا\n"
+                "				win.webContents.on('did-navigate', mihrabCover); // لا ‏did-start-navigation: يقع لنقرةٍ على رابطٍ تُلغى أيضًا، فتبقى النافذةُ مُصمَتة\n"
+                "				win.webContents.on('render-process-gone', mihrabCover); // ولا تعود المادّة: المنبعُ يهدم النافذةَ بعد رسالة الانهيار (destroyWindow)\n"
+                "				this._register(this.onDidSignalReady(() => {\n"
+                "					const load = mihrabLoads; // و‏executeJavaScript ينتظر أن يفرغ التحميل، فقد يتأخّر الزجاجُ ولا يسبق\n"
+                "					win.webContents.executeJavaScript('new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(0))))').then(() => {\n"
+                "						if (load === mihrabLoads) {\n"
+                "							// T292: المادّةُ تعود هنا لا قبلُ: تغطّي اللونَ فيُرى زجاجٌ فارغٌ قبل الواجهة. وfullscreen-ui [MAC-02] لأنّ ما يمرّ من under-window لا يكاد يُرى\n"
+                "							if (mihrabBackdrop === 'blur' && isMacintosh && !win.isDestroyed()) { win.setVibrancy('fullscreen-ui'); }\n"
+                "							mihrabColour('#00000000');\n"
+                "						}\n"
+                "					}, () => { /* تعذّر تشغيلُه في الصفحة، فتبقى النافذةُ بلون السمة */ });\n"
+                "				}));\n"
                 "			}\n"
                 "			if (config.isSessionsWindow) {\n"
                 "				mihrabOpaqueOverlayWindows.add(this._win); // " + MARK + ": GP-04 — the Agents window keeps upstream's overlay\n"
