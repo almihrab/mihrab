@@ -418,11 +418,16 @@ report('if (!"\\"complete\\"".equals(state)) loading = SystemClock.uptimeMillis(
 report('.appendQueryParameter("tkn", ServerService.token)' in activity and re.search(r"if \(!r\.isForMainFrame\(\) \|\| u\.startsWith\(base\(\)\)\) return false;", activity),
        "النافذةُ تفتح الخادمَ برمزه، وما عداه يُفتح في متصفّح الهاتف")
 secrets = read("src/dev/mihrab/android/Secrets.java")
-report("shouldInterceptRequest(WebView v, WebResourceRequest r) { return Secrets.answer(r, base()); }" in activity and re.search(r"Secrets\.offer\(base\(\)\);\s*web\.loadUrl\(", activity)
+report("WebResourceResponse key = Secrets.answer(r, base());" in activity and re.search(r"Secrets\.offer\(base\(\)\);\s*Pages\.offer\(getFilesDir\(\)\);\s*web\.loadUrl\(", activity)
        and '"vscode-secret-key-path=/" + PATH + "; path=/; ' in secrets, "الدخولُ إلى GitHub يبقى بعد إعادة الفتح: الصفحةُ تعرف من أين تأخذ مفتاحَ أسرارها قبل أن تُفتح [T633]")
 report("if (!r.getUrl().toString().equals(base + PATH)) return null;" in secrets and 'if ("POST".equals(r.getMethod())) key = key(); else {' in secrets, "والمفتاحُ لطلب صفحتنا وحدَه")
 report('KeyStore.getInstance("AndroidKeyStore")' in secrets and 'KEY_ALGORITHM_HMAC_SHA256, "AndroidKeyStore")' in secrets and "if (!store.containsAlias(PATH)) {" in secrets
        and "catch (GeneralSecurityException | IOException | RuntimeException e) { code = 500;" in secrets, "ومفتاحُه في مخزن مفاتيح أندرويد يُولَّد مرّةً واحدة، وتعذُّرُه خطأٌ لا مفتاحٌ آخر: المفتاحُ الآخرُ يمحو ما حُفظ")
+# [T887] إطارُ الصفحات («مرحبًا»، ومعاينةُ ماركداون، وصفحاتُ الإضافات) عنوانُه على خادمٍ لمايكروسوفت، وملفّاتُه معنا.
+pages = read("src/dev/mihrab/android/Pages.java")
+report("return key != null ? key : Pages.answer(r, getFilesDir());" in activity and "shouldInterceptRequest(WebResourceRequest r) { return answer(r, root); }" in pages
+       and 'if (host == null || !host.toLowerCase(java.util.Locale.ROOT).endsWith(HOST)) return null;' in pages and pages.count("return null;") == 1 and 'HOST = ".vscode-cdn.net"' in pages,
+       "الصفحاتُ داخل المحرّر من ملفّات التطبيق: تُفتح بلا شبكة، ولا يُسأل خادمُ مايكروسوفت عن شيء [T887]")
 report(sorted(re.findall(r'lib \+ "/(lib\w+\.so)"\)?, new File\(root, "usr/bin/', service)) == sorted(v for k, v in B.PROGRAMS.items() if k.startswith("bin/"))
        and 'link(lib + "/libgit-remote-http.so", new File(root, "usr/libexec/git-core/" + n))' in service, "ما يربطه التطبيقُ في usr هو ما يحزمه الباني")
 # [T347] Git وبايثون وnpm. وما يفعله المُشغِّلُ في tests/android/exec.test.sh، وعملُها معًا في المُجرِّب.

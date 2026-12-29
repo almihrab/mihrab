@@ -1144,8 +1144,8 @@
     "guardFile": "tests/static/test_android_app.py",
     "guard": "python tests/static/test_android_app.py",
     "file": "android/src/dev/mihrab/android/MainActivity.java",
-    "old": "return Secrets.answer(r, base());",
-    "new": "return null;",
+    "old": "WebResourceResponse key = Secrets.answer(r, base());",
+    "new": "WebResourceResponse key = null;",
     "expect": "الدخولُ إلى GitHub يبقى",
     "why": "[T633] الصفحةُ تطلب مفتاحها فلا تجده، ولا يُحفظ سرّ."
   },
@@ -1198,6 +1198,46 @@
     "new": "?'up':'up')",
     "expect": "حين يظهر المحرّر",
     "why": "[T884] أوّلُ ما يراه المستخدمُ ألوانٌ فاتحةٌ غيرُ ألوان محراب."
+  },
+  {
+    "id": "t887-pages-unasked",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/MainActivity.java",
+    "old": "return key != null ? key : Pages.answer(r, getFilesDir());",
+    "new": "return key;",
+    "expect": "الصفحاتُ داخل المحرّر من ملفّات التطبيق",
+    "why": "[T887] الصفحاتُ تعود إلى خادم مايكروسوفت، ولا تُفتح بلا شبكة."
+  },
+  {
+    "id": "t887-pages-unoffered",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/MainActivity.java",
+    "old": "        Pages.offer(getFilesDir());\n",
+    "new": "",
+    "expect": "الدخولُ إلى GitHub يبقى",
+    "why": "[T887] عاملُ الخدمة في الإطار يسأل الخادمَ مباشرة."
+  },
+  {
+    "id": "t887-pages-only-known",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/Pages.java",
+    "old": "        byte[] body = null;\n",
+    "new": "        if (!FILES.contains(name)) return null;\n        byte[] body = null;\n",
+    "expect": "الصفحاتُ داخل المحرّر من ملفّات التطبيق",
+    "why": "[T887] ما ليس من ملفّاتنا الثلاثة يُسأل عنه خادمُ مايكروسوفت."
+  },
+  {
+    "id": "t887-pages-worker-silent",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/Pages.java",
+    "old": "shouldInterceptRequest(WebResourceRequest r) { return answer(r, root); }",
+    "new": "shouldInterceptRequest(WebResourceRequest r) { return null; }",
+    "expect": "الصفحاتُ داخل المحرّر من ملفّات التطبيق",
+    "why": "[T887] عاملُ الخدمة في الإطار يسأل الخادمَ مباشرة."
   },
   {
     "id": "t633-secret-any-address",

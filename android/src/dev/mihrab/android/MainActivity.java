@@ -181,7 +181,10 @@ public class MainActivity extends Activity {
                     try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(u))); } catch (Exception ignored) { }
                 return true;
             }
-            @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) { return Secrets.answer(r, base()); }
+            @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
+                WebResourceResponse key = Secrets.answer(r, base());
+                return key != null ? key : Pages.answer(r, getFilesDir());
+            }
             @Override public void onPageStarted(WebView v, String u, Bitmap icon) { page.pageEnded(); }
             @Override public void onPageFinished(WebView v, String u) { page.pageFinished(); keep(u); }
             // The system took the page's memory. Unhandled, it would end the app, and the server and terminals with it.
@@ -192,6 +195,7 @@ public class MainActivity extends Activity {
         });
         root.addView(web, 0, new FrameLayout.LayoutParams(-1, -1));
         Secrets.offer(base());
+        Pages.offer(getFilesDir());
         web.loadUrl(Uri.parse(address).buildUpon().appendQueryParameter("tkn", ServerService.token).toString());
         web.requestFocus(); loading = SystemClock.uptimeMillis();
     }

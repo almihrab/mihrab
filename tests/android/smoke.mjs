@@ -521,6 +521,31 @@ const PROJECTS = "files/home/projects", KEPT = `${PROJECTS}/.smoke-kept`, KEEPER
       await click('.mihrab-run-output .action[aria-label="أخفِ الناتج"]');
     }
 
+    // [T887] معاينةُ ماركداون في إطارٍ عنوانُه على خادمٍ لمايكروسوفت، ويجيب عنه التطبيقُ من ملفّاته بوسم X-Mihrab. وما يجيب عنه عاملُ الخدمة من خادم الهاتف لا يُعدّ.
+    const notes = `notes-${pid}.md`, frames = [];
+    const heard = e => {
+      const { method, params } = JSON.parse(e.data), r = params?.response;
+      if (method === "Network.responseReceived" && !r.fromServiceWorker && /^https:\/\/[^/]+\.vscode-cdn\.net\//.test(r.url)) frames.push(`${r.url.split("?")[0].split("/").pop()} ${r.status} ${r.headers["X-Mihrab"]}`);
+    };
+    put(`${PROJECTS}/${notes}`, `# ${word}\n`);
+    await openFile(notes);
+    await cdp.cmd("Network.enable");
+    cdp.ws.addEventListener("message", heard);
+    await press("rawKeyDown", { modifiers: 10, key: "V", code: "KeyV", windowsVirtualKeyCode: 86 });
+    const all = f => [f.frame, ...(f.childFrames ?? []).flatMap(all)];
+    const previewed = async () => {
+      for (const { id } of all((await cdp.cmd("Page.getFrameTree")).frameTree).filter(f => f.url.includes(".vscode-cdn.net/"))) {
+        const { executionContextId: contextId } = await cdp.cmd("Page.createIsolatedWorld", { frameId: id });
+        if ((await cdp.cmd("Runtime.evaluate", { contextId, expression: "document.body?.innerText", returnByValue: true })).result?.value?.includes(word)) return true;
+      }
+      return false;
+    };
+    ok(await happens("المعاينة", previewed, 30000), "معاينةُ ماركداون تُعرَض");
+    cdp.ws.removeEventListener("message", heard);
+    await cdp.cmd("Network.disable");
+    ok(frames.includes("index.html 200 app") && frames.every(f => f.endsWith(" 200 app")), `وصفحتُها من ملفّات التطبيق، لا من خادم مايكروسوفت (${frames.join("، ")})`);
+    inApp(`rm -f ${PROJECTS}/${notes}`);
+
     // [T347] بلا شبكة: يودع في Git بخطّافٍ مكتوبٍ ببايثون، ويسحب وفي الطرفين جديد، ويشغّل ما في مجلّد المشروع.
     const tools = `tools-${pid}`, said347 = () => inApp(`cat files/home/${tools}.txt 2>/dev/null || true`);
     inApp(`mkdir -p ${PROJECTS}/${tools}/hooks`);
