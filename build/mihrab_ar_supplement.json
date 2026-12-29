@@ -2604,5 +2604,12 @@
  "Can't install this extension because its identifier '{0}' is reserved for an extension that is built into {1}.": "لا يمكن تثبيت هذه الإضافة لأنّ معرّفها «⁨{0}⁩» محجوز لإضافة مدمجة في {1}.",
  "The folder was not opened": "لم يُفتح المجلّد",
  "The page reloaded before the folder was opened. This can happen when the device is low on memory. Close some browser tabs or apps, then choose the folder again.": "أُعيد تحميل الصفحة قبل أن يُفتح المجلّد. قد يحدث هذا حين لا تكفي ذاكرة الجهاز. أغلق بعض علامات المتصفّح أو التطبيقات، ثمّ اختر المجلّد من جديد.",
- "Choose Folder": "اختيار المجلّد"
+ "Choose Folder": "اختيار المجلّد",
+ "{0} sends no telemetry or crash reports, and tells extensions that telemetry is off, whatever the value of this setting. An extension might still read this setting itself, or ignore it. Consult the specific extension's documentation to be sure.": "لا يرسل {0} بيانات قياس ولا تقارير أعطال، ويخبر الإضافات بأن القياس متوقف، أيًّا كانت قيمة هذا الإعداد. وقد تقرأ إضافةٌ الإعداد بنفسها أو تتجاهله. راجع وثائق الإضافة للتأكد.",
+ "Read our [privacy statement]({0}).": "اقرأ [سياسة الخصوصية]({0}).",
+ "An extension that reads this setting might send usage data, errors, and crash reports.": "قد ترسل الإضافة التي تقرأ هذا الإعداد بيانات الاستخدام والأخطاء وتقارير الأعطال.",
+ "An extension that reads this setting might send errors and crash reports.": "قد ترسل الإضافة التي تقرأ هذا الإعداد الأخطاء وتقارير الأعطال.",
+ "An extension that reads this setting might send crash reports only.": "قد ترسل الإضافة التي تقرأ هذا الإعداد تقارير الأعطال وحدها.",
+ "Asks extensions that read this setting to send nothing.": "يطلب من الإضافات التي تقرأ هذا الإعداد ألا ترسل شيئًا.",
+ "{0} sends no diagnostic data, whatever the value of this setting.": "لا يرسل {0} بيانات تشخيص، أيًّا كانت قيمة هذا الإعداد."
 }

@@ -1520,6 +1520,23 @@ def _progress_text_errors(label, text):
     return errs
 
 
+@check("وصفُ إعداد القياس يقول إنّ محرابًا لا يرسل بيانات قياس، ولا رابطَ إلى صفحة القياس في Microsoft [T933]")
+def _telemetry_text_shipped():
+    out = os.path.join(APP, "out")
+    keys = json.loads(_readtext(os.path.join(out, "nls.keys.json")))
+    msgs = json.loads(_readtext(os.path.join(out, "nls.messages.json")))
+    flat = [(m, k) for m, ks in keys for k in ks]
+    assert len(flat) == len(msgs), "nls.keys.json لا يصف nls.messages.json — لا يُقاس بخريطةٍ لا تطابق"
+    got = dict(zip(flat, msgs))
+    mod = "vs/platform/telemetry/common/telemetryService"
+    for key, part in (("telemetry.noneCollected", "لا يرسل {0} بيانات قياس"),
+                      ("telemetry.privacyStatement", "[سياسة الخصوصية]({0})")):
+        text = got.get((mod, key))
+        assert text is not None, f"‏{key} غائبٌ من الحزمة — لم تُطبَّق الرقعةُ 072"
+        assert part in text, f"‏{key} في الحزمة بلا «{part}»: «{text[:80]}»"
+    assert "aka.ms/vscode-telemetry" not in _readtext(JS), "رابطُ صفحة القياس في Microsoft باقٍ في الحزمة"
+
+
 @check("مؤشّرُ «يعمل…» وإعداداتُه في الحزمة عربيّةٌ صادقة: لا إنجليزيّة، ولا «محراب mark»، والافتراضُ باسمه [NLS-02]")
 def _progress_texts_shipped():
     out = os.path.join(APP, "out")

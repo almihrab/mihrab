@@ -1,0 +1,84 @@
+diff --git a/src/vs/platform/telemetry/common/telemetryService.ts b/src/vs/platform/telemetry/common/telemetryService.ts
+index c706966..e6f9e3a 100644
+--- a/src/vs/platform/telemetry/common/telemetryService.ts
++++ b/src/vs/platform/telemetry/common/telemetryService.ts
+@@ -5,7 +5,6 @@
+ 
+ import { DisposableStore } from '../../../base/common/lifecycle.js';
+ import { mixin } from '../../../base/common/objects.js';
+-import { isWeb } from '../../../base/common/platform.js';
+ import { PolicyCategory } from '../../../base/common/policy.js';
+ import { escapeRegExpCharacters } from '../../../base/common/strings.js';
+ import { localize } from '../../../nls.js';
+@@ -290,41 +289,10 @@ export class TelemetryService implements ITelemetryService {
+ }
+ 
+ function getTelemetryLevelSettingDescription(): string {
+-	const telemetryText = localize('telemetry.telemetryLevelMd', "Controls {0} telemetry, first-party extension telemetry, and participating third-party extension telemetry. Some third party extensions might not respect this setting. Consult the specific extension's documentation to be sure. Telemetry helps us better understand how {0} is performing, where improvements need to be made, and how features are being used.", product.nameLong);
+-	const externalLinksStatement = !product.privacyStatementUrl ?
+-		localize("telemetry.docsStatement", "Read more about the [data we collect]({0}).", 'https://aka.ms/vscode-telemetry') :
+-		localize("telemetry.docsAndPrivacyStatement", "Read more about the [data we collect]({0}) and our [privacy statement]({1}).", 'https://aka.ms/vscode-telemetry', product.privacyStatementUrl);
+-	const restartString = !isWeb ? localize('telemetry.restart', 'A full restart of the application is necessary for crash reporting changes to take effect.') : '';
++	const telemetryText = localize('telemetry.noneCollected', "{0} sends no telemetry or crash reports, and tells extensions that telemetry is off, whatever the value of this setting. An extension might still read this setting itself, or ignore it. Consult the specific extension's documentation to be sure.", product.nameLong);
++	const privacyStatement = product.privacyStatementUrl ? localize('telemetry.privacyStatement', "Read our [privacy statement]({0}).", product.privacyStatementUrl) : '';
+ 
+-	const crashReportsHeader = localize('telemetry.crashReports', "Crash Reports");
+-	const errorsHeader = localize('telemetry.errors', "Error Telemetry");
+-	const usageHeader = localize('telemetry.usage', "Usage Data");
+-
+-	const telemetryTableDescription = localize('telemetry.telemetryLevel.tableDescription', "The following table outlines the data sent with each setting:");
+-	const telemetryTable = `
+-|       | ${crashReportsHeader} | ${errorsHeader} | ${usageHeader} |
+-|:------|:-------------:|:---------------:|:----------:|
+-| all   |       ✓       |        ✓        |     ✓      |
+-| error |       ✓       |        ✓        |     -      |
+-| crash |       ✓       |        -        |     -      |
+-| off   |       -       |        -        |     -      |
+-`;
+-
+-	const deprecatedSettingNote = localize('telemetry.telemetryLevel.deprecated', "****Note:*** If this setting is 'off', no telemetry will be sent regardless of other telemetry settings. If this setting is set to anything except 'off' and telemetry is disabled with deprecated settings, no telemetry will be sent.*");
+-	const telemetryDescription = `
+-${telemetryText} ${externalLinksStatement} ${restartString}
+-
+-&nbsp;
+-
+-${telemetryTableDescription}
+-${telemetryTable}
+-
+-&nbsp;
+-
+-${deprecatedSettingNote}
+-`;
+-
+-	return telemetryDescription;
++	return `${telemetryText} ${privacyStatement}`;
+ }
+ 
+ const configurationRegistry = Registry.as<IConfigurationRegistry>(Extensions.Configuration);
+@@ -338,10 +306,10 @@ configurationRegistry.registerConfiguration({
+ 			'type': 'string',
+ 			'enum': [TelemetryConfiguration.ON, TelemetryConfiguration.ERROR, TelemetryConfiguration.CRASH, TelemetryConfiguration.OFF],
+ 			'enumDescriptions': [
+-				localize('telemetry.telemetryLevel.default', "Sends usage data, errors, and crash reports."),
+-				localize('telemetry.telemetryLevel.error', "Sends general error telemetry and crash reports."),
+-				localize('telemetry.telemetryLevel.crash', "Sends OS level crash reports."),
+-				localize('telemetry.telemetryLevel.off', "Disables all product telemetry.")
++				localize('telemetry.extensionsAll', "An extension that reads this setting might send usage data, errors, and crash reports."),
++				localize('telemetry.extensionsError', "An extension that reads this setting might send errors and crash reports."),
++				localize('telemetry.extensionsCrash', "An extension that reads this setting might send crash reports only."),
++				localize('telemetry.extensionsOff', "Asks extensions that read this setting to send nothing.")
+ 			],
+ 			'markdownDescription': getTelemetryLevelSettingDescription(),
+ 			'default': TelemetryConfiguration.OFF,
+@@ -392,10 +360,7 @@ configurationRegistry.registerConfiguration({
+ 		// Deprecated telemetry setting
+ 		[TELEMETRY_OLD_SETTING_ID]: {
+ 			'type': 'boolean',
+-			'markdownDescription':
+-				!product.privacyStatementUrl ?
+-					localize('telemetry.enableTelemetry', "Enable diagnostic data to be collected. This helps us to better understand how {0} is performing and where improvements need to be made.", product.nameLong) :
+-					localize('telemetry.enableTelemetryMd', "Enable diagnostic data to be collected. This helps us to better understand how {0} is performing and where improvements need to be made. [Read more]({1}) about what we collect and our privacy statement.", product.nameLong, product.privacyStatementUrl),
++			'markdownDescription': localize('telemetry.olderSetting', "{0} sends no diagnostic data, whatever the value of this setting.", product.nameLong),
+ 			'default': false,
+ 			'restricted': true,
+ 			'markdownDeprecationMessage': localize('enableTelemetryDeprecated', "If this setting is false, no telemetry will be sent regardless of the new setting's value. Deprecated in favor of the {0} setting.", `\`#${TELEMETRY_SETTING_ID}#\``),

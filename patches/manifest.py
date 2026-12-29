@@ -212,6 +212,9 @@ APPLY_STEPS = [
     # ‏066 ⇐ المقترح م-١٠١ [T450]: بعد 065. تطبيقُ آيفون لا يستطيع أن يعترض https، ولا يعمل فيه عاملُ الخدمة، فلا تُحمَّل موارِدُ صفحات الإضافات.
     # فالخيارُ `webviewResourceProvider` يجعلها على مخطَّط التطبيق، وفي كلّ عنوانٍ معرّفُ الصفحة، ويعطي التطبيقَ جذورَها. وبلا الخيار تبقى العناوينُ كما هي.
     ("diff", "patches/core/066-webview-resource-host.patch", None),
+    # ‏072 ⇐ المقترح م-١٠٩ [T933]: وصفُ إعداد القياس في المنبع يقول إنّ المنتجَ يجمع بيانات، ويصلها بصفحة Microsoft، ومحراب لا يجمع
+    # بيانات قياس. فالوصفُ يقول ذلك، وإنّ الإضافاتِ تُخبَر بأنّ القياسَ متوقّف، ومعه رابطُ سياسة الخصوصية من الهويّة إن وُجد.
+    ("diff", "patches/core/072-telemetry-setting-text.patch", None),
     ("patcher", "build/patch_welcome_rtl.py",
      "src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.ts"),
     # ‏[SIGN-04] لوحُ الترحيب لا يطلب `announcements-extra.json` (شيفرةُ رقعة VSCodium ‏00-community-add-announcements)،
@@ -514,6 +517,7 @@ DIFF_PROPOSED_TO = {
     "patches/core/064-reserved-extension-ids.patch": PROPOSED_MICROSOFT,
     "patches/core/065-web-host-hooks.patch": PROPOSED_MICROSOFT,
     "patches/core/066-webview-resource-host.patch": PROPOSED_MICROSOFT,
+    "patches/core/072-telemetry-setting-text.patch": PROPOSED_VSCODIUM,
 }
 
 # طبقة الأنماط (تُفحَص في L0/L2 لا L1):
