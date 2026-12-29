@@ -1,4 +1,4 @@
-// [T325 · T454] البحثُ يتجاهل التشكيلَ العربيّ، والهمزةَ ونقطتَي التاء المربوطة (رقعة 051) — **تُشغَّل الدالّتان من الشجرة المرقَّعة**، لا وصفٌ لهما.
+// [T325 · T454 · T894] البحثُ يتجاهل التشكيلَ العربيّ، والهمزةَ ونقطتَي التاء المربوطة، ويعامل «ى» ياءً (رقعة 051) — **تُشغَّل الدالّتان من الشجرة المرقَّعة**، لا وصفٌ لهما.
 //
 // L1 يقول إنّ الرقعةَ تنطبق؛ ولا يقول إنّ «اتجاه» تجد «اتّجاه» و«اضافه» تجد «إضافة»، ولا إنّ الإبرازَ يقع على حروفها. فهذا الاختبار:
 //   ١. يطبّق 020 ثمّ 051 (كلتاهما على filters.ts) على ملفّاتهما من لقطة L1 في مجلّدٍ مؤقّت.
@@ -73,7 +73,7 @@ try {
 
 const broken = tests.filter(([, body]) => { try { body(); return false; } catch (e) { console.log(`     ${String(e.message).split('\n')[0]}`); return true; } }).map(([name]) => name);
 ok(tests.length > 20 && !broken.length, `اختبارُ المنبع filters.test.ts: ${tests.length} حالة` + (broken.length ? `، سقط منها: ${broken.join(' · ')}` : ''));
-const OURS = ['matchesBaseContiguousSubString, Arabic diacritics', 'matchesBaseContiguousSubString, Arabic hamza and teh marbuta'];
+const OURS = ['matchesBaseContiguousSubString, Arabic diacritics', 'matchesBaseContiguousSubString, Arabic hamza, teh marbuta and alef maksura'];
 ok(OURS.every(ours => tests.some(([name]) => name === ours)), 'ومنها حالتا الرقعة');
 
 // المرشِّحان كما في المنبع: عقدان في patches/manifest.py يقيس بهما L1 أنّ اللوحةَ والأوصافَ ما زالا يستعملانهما.
@@ -103,8 +103,11 @@ eq(marked(description, 'إضافة', 'اضافه'), 'اضافه', 'الأوصا�
 for (const [typed, text] of [['امر', 'أمر'], ['اظهار', 'إظهار'], ['الان', 'الآن'], ['موشر', 'مؤشر'], ['نتايج', 'نتائج'], ['نافذه', 'نافذة']]) {
   eq(marked(description, typed, text), text, `الأوصاف: «${typed}»`);
 }
-eq(marked(description, 'محتوي', 'محتوى'), null, 'الألفُ المقصورةُ حرفٌ غيرُ الياء');
+// ‏[T894] «ى» و«ي» حرفٌ واحد، من الجهتين: تُكتب إحداهما مكان الأخرى في آخر الكلمة.
+eq(marked(description, 'محتوي', 'عرض المحتوى'), 'محتوى', 'الأوصاف: «محتوي» تجد «محتوى»');
+eq(marked(description, 'فى', 'بحث في'), 'في', 'الأوصاف: «فى» تجد «في»');
+eq(marked(palette, 'اعلي', 'نقل إلى أعلى'), 'أعلى', 'اللوحة: «اعلي» تجد «أعلى»');
 eq(marked(description, 'بدا', 'بدء'), null, 'الهمزةُ المفردةُ حرف');
 
-console.log(failed ? `─── ${failed} سقطت ───` : '─── البحثُ بلا تشكيلٍ ولا همزة: نجحت كلُّها ───');
+console.log(failed ? `─── ${failed} سقطت ───` : '─── البحثُ يتجاهل التشكيلَ والهمزةَ ونقطتَي التاء المربوطة والياء: نجحت كلُّها ───');
 process.exit(failed ? 1 : 0);

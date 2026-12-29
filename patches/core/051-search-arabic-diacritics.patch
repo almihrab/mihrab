@@ -1,5 +1,5 @@
 diff --git a/src/vs/base/common/filters.ts b/src/vs/base/common/filters.ts
-index 5728466..f05a7be 100644
+index 5728466..016658e 100644
 --- a/src/vs/base/common/filters.ts
 +++ b/src/vs/base/common/filters.ts
 @@ -79,6 +79,10 @@ export function matchesContiguousSubString(word: string, wordToMatchAgainst: str
@@ -13,7 +13,7 @@ index 5728466..f05a7be 100644
  	if (word.length > wordToMatchAgainst.length) {
  		return null;
  	}
-@@ -93,6 +97,71 @@ export function matchesBaseContiguousSubString(word: string, wordToMatchAgainst:
+@@ -93,6 +97,73 @@ export function matchesBaseContiguousSubString(word: string, wordToMatchAgainst:
  	return [{ start: index, end: index + word.length }];
  }
  
@@ -28,14 +28,16 @@ index 5728466..f05a7be 100644
 +	['\u0625', '\u0627'], // alef with hamza below
 +	['\u0626', '\u064A'], // yeh with hamza above
 +	['\u0629', '\u0647'], // teh marbuta, typed as heh
++	['\u0649', '\u064A'], // alef maksura, typed as yeh and the other way round
 +]);
 +
-+const arabicFoldablePattern = /[\u0622-\u0626\u0629\u064B-\u0655\u0670]/;
++const arabicFoldablePattern = /[\u0622-\u0626\u0629\u0649\u064B-\u0655\u0670]/;
 +
 +/**
 + * Runs `filter` on both strings without their Arabic diacritics, and with the letters that have
 + * a hamza, a madda or the dots of teh marbuta replaced by their base letter. All of these are
-+ * often left out in writing, and even more so in a query.
++ * often left out in writing, and even more so in a query. Alef maksura is
++ * compared as yeh, since each is often typed for the other.
 + *
 + * Unlike accents in `tryNormalizeToBase`, diacritics have no precomposed form, so removing them
 + * changes the string length. The matches are therefore mapped back to the original string, where
@@ -85,7 +87,7 @@ index 5728466..f05a7be 100644
  // Substring
  
  export function matchesSubString(word: string, wordToMatchAgainst: string): IMatch[] | null {
-@@ -340,6 +409,10 @@ export function matchesWords(word: string, target: string, contiguous: boolean =
+@@ -340,6 +411,10 @@ export function matchesWords(word: string, target: string, contiguous: boolean =
  		return null;
  	}
  
@@ -97,10 +99,10 @@ index 5728466..f05a7be 100644
  	let targetIndex = 0;
  
 diff --git a/src/vs/base/test/common/filters.test.ts b/src/vs/base/test/common/filters.test.ts
-index 8c8180a..611e4f2 100644
+index 8c8180a..8d54f12 100644
 --- a/src/vs/base/test/common/filters.test.ts
 +++ b/src/vs/base/test/common/filters.test.ts
-@@ -182,6 +182,68 @@ suite('Filters', () => {
+@@ -182,6 +182,74 @@ suite('Filters', () => {
  		]);
  	});
  
@@ -133,7 +135,7 @@ index 8c8180a..611e4f2 100644
 +		]);
 +	});
 +
-+	test('matchesBaseContiguousSubString, Arabic hamza and teh marbuta', () => {
++	test('matchesBaseContiguousSubString, Arabic hamza, teh marbuta and alef maksura', () => {
 +		// typed without them
 +		filterOk(matchesBaseContiguousSubString, 'اضافه', 'تثبيت إضافة', [
 +			{ start: 6, end: 11 }
@@ -161,15 +163,21 @@ index 8c8180a..611e4f2 100644
 +		filterOk(matchesBaseContiguousSubString, 'أحمد', '\u0627\u0654حمد', [
 +			{ start: 0, end: 5 }
 +		]);
++		// a final yeh and alef maksura, either way
++		filterOk(matchesBaseContiguousSubString, 'محتوي', 'محتوى', [
++			{ start: 0, end: 5 }
++		]);
++		filterOk(matchesBaseContiguousSubString, 'فى', 'في', [
++			{ start: 0, end: 2 }
++		]);
 +		// other letters are not interchangeable
-+		filterNotOk(matchesBaseContiguousSubString, 'علي', 'على');
 +		filterNotOk(matchesBaseContiguousSubString, 'بدا', 'بدء');
 +	});
 +
  	test('matchesSubString', () => {
  		filterOk(matchesSubString, 'cmm', 'cancelAnimationFrame()', [
  			{ start: 0, end: 1 },
-@@ -231,6 +293,13 @@ suite('Filters', () => {
+@@ -231,6 +299,13 @@ suite('Filters', () => {
  		// Handles issue #123915
  		filterOk(matchesWords, 'C++', 'C/C++: command', [{ start: 2, end: 5 }]);
  

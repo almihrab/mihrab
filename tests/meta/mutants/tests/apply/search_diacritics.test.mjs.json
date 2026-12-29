@@ -124,8 +124,8 @@
     "guardFile": "tests/apply/search_diacritics.test.mjs",
     "guard": "node --no-warnings tests/apply/search_diacritics.test.mjs",
     "file": "patches/core/051-search-arabic-diacritics.patch",
-    "old": "+const arabicFoldablePattern = /[\\u0622-\\u0626\\u0629\\u064B-\\u0655\\u0670]/;",
-    "new": "+const arabicFoldablePattern = /[\\u0622\\u0624-\\u0626\\u0629\\u064B-\\u0655\\u0670]/;",
+    "old": "+const arabicFoldablePattern = /[\\u0622-\\u0626\\u0629\\u0649\\u064B-\\u0655\\u0670]/;",
+    "new": "+const arabicFoldablePattern = /[\\u0622\\u0624-\\u0626\\u0629\\u0649\\u064B-\\u0655\\u0670]/;",
     "expect": "❌ الأوصاف: «امر»",
     "why": "[T454] الحرفُ في الجدول لا في الصنف: «امر» لا تجد «أمر»."
   },
@@ -134,8 +134,8 @@
     "guardFile": "tests/apply/search_diacritics.test.mjs",
     "guard": "node --no-warnings tests/apply/search_diacritics.test.mjs",
     "file": "patches/core/051-search-arabic-diacritics.patch",
-    "old": "+const arabicFoldablePattern = /[\\u0622-\\u0626\\u0629\\u064B-\\u0655\\u0670]/;",
-    "new": "+const arabicFoldablePattern = /[\\u0622-\\u0624\\u0626\\u0629\\u064B-\\u0655\\u0670]/;",
+    "old": "+const arabicFoldablePattern = /[\\u0622-\\u0626\\u0629\\u0649\\u064B-\\u0655\\u0670]/;",
+    "new": "+const arabicFoldablePattern = /[\\u0622-\\u0624\\u0626\\u0629\\u0649\\u064B-\\u0655\\u0670]/;",
     "expect": "❌ الأوصاف: «اظهار»",
     "why": "[T454] الحرفُ في الجدول لا في الصنف: «اظهار» لا تجد «إظهار»."
   },
@@ -144,8 +144,8 @@
     "guardFile": "tests/apply/search_diacritics.test.mjs",
     "guard": "node --no-warnings tests/apply/search_diacritics.test.mjs",
     "file": "patches/core/051-search-arabic-diacritics.patch",
-    "old": "+const arabicFoldablePattern = /[\\u0622-\\u0626\\u0629\\u064B-\\u0655\\u0670]/;",
-    "new": "+const arabicFoldablePattern = /[\\u0623-\\u0626\\u0629\\u064B-\\u0655\\u0670]/;",
+    "old": "+const arabicFoldablePattern = /[\\u0622-\\u0626\\u0629\\u0649\\u064B-\\u0655\\u0670]/;",
+    "new": "+const arabicFoldablePattern = /[\\u0623-\\u0626\\u0629\\u0649\\u064B-\\u0655\\u0670]/;",
     "expect": "❌ الأوصاف: «الان»",
     "why": "[T454] الحرفُ في الجدول لا في الصنف: «الان» لا تجد «الآن»."
   },
@@ -154,8 +154,8 @@
     "guardFile": "tests/apply/search_diacritics.test.mjs",
     "guard": "node --no-warnings tests/apply/search_diacritics.test.mjs",
     "file": "patches/core/051-search-arabic-diacritics.patch",
-    "old": "+const arabicFoldablePattern = /[\\u0622-\\u0626\\u0629\\u064B-\\u0655\\u0670]/;",
-    "new": "+const arabicFoldablePattern = /[\\u0622-\\u0626\\u064B-\\u0655\\u0670]/;",
+    "old": "+const arabicFoldablePattern = /[\\u0622-\\u0626\\u0629\\u0649\\u064B-\\u0655\\u0670]/;",
+    "new": "+const arabicFoldablePattern = /[\\u0622-\\u0626\\u0649\\u064B-\\u0655\\u0670]/;",
     "expect": "❌ الأوصاف: «نافذه»",
     "why": "[T454] الحرفُ في الجدول لا في الصنف: «نافذه» لا تجد «نافذة»."
   },
@@ -164,8 +164,8 @@
     "guardFile": "tests/apply/search_diacritics.test.mjs",
     "guard": "node --no-warnings tests/apply/search_diacritics.test.mjs",
     "file": "patches/core/051-search-arabic-diacritics.patch",
-    "old": "+const arabicFoldablePattern = /[\\u0622-\\u0626\\u0629\\u064B-\\u0655\\u0670]/;",
-    "new": "+const arabicFoldablePattern = /[\\u0622\\u0623\\u0625\\u0626\\u0629\\u064B-\\u0655\\u0670]/;",
+    "old": "+const arabicFoldablePattern = /[\\u0622-\\u0626\\u0629\\u0649\\u064B-\\u0655\\u0670]/;",
+    "new": "+const arabicFoldablePattern = /[\\u0622\\u0623\\u0625\\u0626\\u0629\\u0649\\u064B-\\u0655\\u0670]/;",
     "expect": "❌ الأوصاف: «موشر»",
     "why": "[T454] الحرفُ في الجدول لا في الصنف: «موشر» لا تجد «مؤشر»."
   },
@@ -174,8 +174,8 @@
     "guardFile": "tests/apply/search_diacritics.test.mjs",
     "guard": "node --no-warnings tests/apply/search_diacritics.test.mjs",
     "file": "patches/core/051-search-arabic-diacritics.patch",
-    "old": "+const arabicFoldablePattern = /[\\u0622-\\u0626\\u0629\\u064B-\\u0655\\u0670]/;",
-    "new": "+const arabicFoldablePattern = /[\\u0622-\\u0625\\u0629\\u064B-\\u0655\\u0670]/;",
+    "old": "+const arabicFoldablePattern = /[\\u0622-\\u0626\\u0629\\u0649\\u064B-\\u0655\\u0670]/;",
+    "new": "+const arabicFoldablePattern = /[\\u0622-\\u0625\\u0629\\u0649\\u064B-\\u0655\\u0670]/;",
     "expect": "❌ الأوصاف: «نتايج»",
     "why": "[T454] الحرفُ في الجدول لا في الصنف: «نتايج» لا تجد «نتائج»."
   },
@@ -228,5 +228,25 @@
     "new": "['\\u0626', '\\u0626']",
     "expect": "❌ الأوصاف: «نتايج»",
     "why": "[T454] «نتايج» لا تجد «نتائج»."
+  },
+  {
+    "id": "t894-alef-maksura",
+    "guardFile": "tests/apply/search_diacritics.test.mjs",
+    "guard": "node --no-warnings tests/apply/search_diacritics.test.mjs",
+    "file": "patches/core/051-search-arabic-diacritics.patch",
+    "old": "['\\u0649', '\\u064A']",
+    "new": "['\\u0649', '\\u0649']",
+    "expect": "❌ الأوصاف: «محتوي»",
+    "why": "[T894] «محتوي» لا تجد «محتوى»."
+  },
+  {
+    "id": "t894-class-no-alef-maksura",
+    "guardFile": "tests/apply/search_diacritics.test.mjs",
+    "guard": "node --no-warnings tests/apply/search_diacritics.test.mjs",
+    "file": "patches/core/051-search-arabic-diacritics.patch",
+    "old": "+const arabicFoldablePattern = /[\\u0622-\\u0626\\u0629\\u0649\\u064B-\\u0655\\u0670]/;",
+    "new": "+const arabicFoldablePattern = /[\\u0622-\\u0626\\u0629\\u064B-\\u0655\\u0670]/;",
+    "expect": "❌ الأوصاف: «محتوي»",
+    "why": "[T894] الحرفُ في الجدول لا في الصنف: «محتوي» لا تجد «محتوى»."
   }
 ]
