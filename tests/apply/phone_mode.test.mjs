@@ -972,8 +972,11 @@ function overlay() {
 		removeEventListener: (type, f, capture) => heard.get(`${type} ${capture}`) === f && heard.delete(`${type} ${capture}`),
 	};
 	const element = (left, top, width, height) => ({ style: {}, box: { left, top, width, height }, getBoundingClientRect() { return this.box; }, ownerDocument: { defaultView } });
-	const root = element(), content = element();
-	return { root, content, element, heard, watched, resize: () => resized(), follow: new OverlayFollow(root, content) };
+	// موضعُ الطبقة المرسومُ من أنماطها، ومعه إزاحةُ ‏fixed حين تُكبَّر الصفحةُ على WebKit.
+	const zero = { left: 0, top: 0 }, px = v => parseFloat(v) || 0;
+	const layer = () => Object.defineProperty(element(), 'box', { get() { const s = this.style; return s.display === 'none' ? { left: 0, top: 0, width: 0, height: 0 } : { left: px(s.left) + zero.left, top: px(s.top) + zero.top, width: px(s.width), height: px(s.height) }; } });
+	const root = layer(), content = layer();
+	return { root, content, element, heard, watched, zero, resize: () => resized(), follow: new OverlayFollow(root, content) };
 }
 const placed = ({ style: s }) => [s.position, s.left, s.top, s.width, s.height].join(' ');
 
@@ -992,6 +995,29 @@ test('الصفحةُ على الهاتف فوق مكانها بالأرقام، 
 		o.heard.get(`${type} true`)();
 		assert.equal(o.content.style.top, `${editor.box.top}px`, `لا تتبع مكانَها عند ${type}`);
 	}
+});
+
+test('الصفحةُ مكبَّرةٌ بإصبعين على آيفون: صفحةُ الإضافة وحدُّ قصّها فوق مكانهما لا بعيدًا عنه [T888]', () => {
+	const o = overlay(), view = o.element(12, 74, 380, 585), pane = o.element(12, 100, 380, 200), at = e => { const { left, top } = e.getBoundingClientRect(); return [left, top]; };
+	o.follow.follow(view, pane);
+	assert.deepEqual([o.content.style.left, o.content.style.top], ['12px', '74px'], 'بلا تكبيرٍ لا يتغيّر المكتوب');
+	// ما قِيس على محاكي آيفون: المكانُ والصفرُ يتحرّكان معًا
+	Object.assign(o.zero, { left: -96, top: -184 }); view.box = { ...view.box, left: -84, top: -110 }; pane.box = { ...pane.box, left: -84, top: -84 };
+	o.heard.get('scroll true')();
+	assert.deepEqual(at(o.content), [-84, -110], 'حُسبت إزاحةُ التكبير مرّتين');
+	assert.deepEqual(at(o.root), [-84, -84], 'حدُّ القصّ بعيدٌ عن مكانه');
+	Object.assign(o.zero, { left: 0, top: 0 }); view.box = { ...view.box, left: 12, top: 74 }; pane.box = { ...pane.box, left: 12, top: 100 };
+	o.resize();
+	assert.deepEqual([at(o.content), at(o.root)], [[12, 74], [12, 100]], 'عاد الحجمُ ولم تعد الصفحة');
+	for (const [left, top] of [[-96, 0], [0, -184], [-3, 0], [0, -3]]) {
+		Object.assign(o.zero, { left, top }); view.box = { ...view.box, left: 12 + left, top: 74 + top };
+		o.follow.update();
+		assert.deepEqual(at(o.content), [12 + left, 74 + top], `إزاحةٌ في محورٍ واحد (${left}, ${top}) بلا تصحيح`);
+	}
+	// صفحةٌ لا تُرسم لا قياسَ لها: لا يُحسب لها فرق
+	o.content.style.display = 'none';
+	o.follow.update();
+	assert.equal(o.content.style.top, '71px', 'حُسب فرقٌ من صفحةٍ بلا قياس');
 });
 
 test('مكانٌ اختفى: الصفحةُ تُخفى وتُعطَّل ولا تُصغَّر، وتعود حين يعود [T888]', () => {

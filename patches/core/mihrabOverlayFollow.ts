@@ -16,12 +16,19 @@ export function followsOnPhone(anchor: HTMLElement): boolean {
 
 type Box = { readonly left: number; readonly top: number; readonly width: number; readonly height: number };
 
-function place(style: CSSStyleDeclaration, box: Box): void {
+function place(element: HTMLElement, box: Box): void {
+	const style = element.style;
 	style.position = 'fixed';
 	style.left = `${box.left}px`;
 	style.top = `${box.top}px`;
 	style.width = `${box.width}px`;
 	style.height = `${box.height}px`;
+	// ‏WebKit والصفحةُ مكبَّرةٌ بإصبعين: صفرُ ‏fixed ليس صفرَ القياس، فيُضاف الفرق.
+	const at = element.getBoundingClientRect(), left = box.left - at.left, top = box.top - at.top;
+	if (at.width && (Math.abs(left) >= 0.5 || Math.abs(top) >= 0.5)) {
+		style.left = `${box.left + left}px`;
+		style.top = `${box.top + top}px`;
+	}
 }
 
 export class OverlayFollow {
@@ -71,14 +78,14 @@ export class OverlayFollow {
 			this.last = box;
 		}
 		if (this.last) {
-			place(this.content.style, this.last); // وللمختفية أيضًا: ‏reapplyLayoutStyles في المنبع تعيد ربطَ CSS
+			place(this.content, this.last); // وللمختفية أيضًا: ‏reapplyLayoutStyles في المنبع تعيد ربطَ CSS
 		}
 		if (gone) {
 			this.root.style.clipPath = 'inset(50%)';
 			return;
 		}
 		if (this.clip) {
-			place(this.root.style, this.clip.getBoundingClientRect());
+			place(this.root, this.clip.getBoundingClientRect());
 		} else {
 			// بلا قصٍّ لا يكون الجذرُ fixed: لو كان لحبس z-index الصفحة فيه، فتختفي خلف نافذةٍ هي فوقها.
 			Object.assign(this.root.style, { position: 'absolute', left: '0px', top: '0px', width: '', height: '' });
