@@ -1594,6 +1594,16 @@ UPSTREAM_CONTRACTS += [
      "this.offsetHelper.style.width = `${450 /* notifications container width */ - (10 /* padding */ + 30 /* severity icon */ + (actions * 30) /* actions */ - (Math.max(actions - 1, 0) * 4) /* less padding for actions > 1 */)}px`;",
      "عرضُ صندوق القياس يدلّ على عدد أزرار الإشعار [T804]"),
 ]
+# ── قائمةُ الاختيار في الإعدادات على الهاتف [T959] (‏patches/core/mihrabPhone.css): عرضُها ثابتٌ في المنبع. فإن غيّره أو غيّر أسماءَ عناصرها
+# صارت قاعدتا الهاتف بلا داعٍ أو بلا أثر، والبناءُ أخضر.
+UPSTREAM_CONTRACTS += [
+    ("src/vs/workbench/contrib/preferences/browser/media/settingsEditor2.css",
+     ".setting-item.setting-item-enum .setting-item-value > .setting-item-control > select {\n\twidth: 320px;",
+     "قائمةُ الاختيار في الإعدادات عرضُها 320 ثابتة [T959]"),
+    ("src/vs/workbench/contrib/preferences/browser/media/settingsEditor2.css",
+     ".setting-list-widget .setting-list-object-list-row.select-container {\n\twidth: 320px;",
+     "وقائمةُ صفّ «إضافة عنصر» كذلك [T959]"),
+]
 # ── ما كُتب ولم يُحفظ يُنسخ خارج الصفحة [T805] (‏patches/core/mihrabSettingsMirror.ts): فإن نقل المنبعُ مكانَه لم يُنسخ منه شيء، والبناءُ أخضر.
 UPSTREAM_CONTRACTS += [
     ("src/vs/workbench/services/workingCopy/browser/workingCopyBackupService.ts",

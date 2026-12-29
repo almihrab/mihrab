@@ -49,6 +49,17 @@
 	padding-inline-end: calc(450px - min(450px, 100vw - 16px) + 90px);
 }
 
+/* قائمةُ الاختيار في الإعدادات [T959]: عرضُها في المنبع 320 ثابتة (‏settingsEditor2.css)، وبطاقةُ الإعداد على الهاتف أضيق. فتخرج
+   عنها، وتدفع في صفّ «إضافة عنصر» زرَّي «موافق» و«إلغاء» خارج الشاشة. فلا تزيد القائمةُ على عرض بطاقتها، وتضيق في الصفّ ليبقى الزرّان. */
+.monaco-workbench.mihrab-phone .settings-editor .setting-item-control,
+.monaco-workbench.mihrab-phone .settings-editor .setting-item-control select {
+	max-width: 100%;
+}
+
+.monaco-workbench.mihrab-phone .settings-editor .setting-list-object-list-row.select-container {
+	min-width: 0;
+}
+
 /* صفوفُ المستكشف ورؤوسُ اللوحات 44 لا 22 [T401]، تحت صنف الإقلاع ‏mihrab-phone-rows لا صنف الهاتف: ارتفاعُ الصفّ في القائمة
    يُقرَّر عند الإقلاع (‏phoneRowSize في mihrabPhoneRows.ts)، فتتبعه الورقةُ ولو تغيّر القياسُ بعده. والمنبعُ يضع ارتفاعَ البند
    من خطّ الشريط الجانبيّ بمحدِّدٍ فيه ‏.part.sidebar، فيُزاد عليه صنفُ الإقلاع و‏.monaco-list-row: فيغلب كذلك قاعدةَ السمتين عاليتي

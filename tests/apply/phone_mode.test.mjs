@@ -622,6 +622,14 @@ test('ورقةُ الهاتف: بنودُ القوائم 48 بلا اختصار�
 	}
 });
 
+test('قائمةُ الاختيار في الإعدادات لا تخرج عن بطاقتها، ولا تدفع «موافق» و«إلغاء» خارج الصفّ [T959]', () => {
+	const css = readFileSync(join(ROOT, 'patches', 'core', 'mihrabPhone.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+	const S = '.monaco-workbench.mihrab-phone .settings-editor';
+	// الحاويةُ والقائمةُ معًا: القائمةُ وحدَها تُحسب نسبتُها من حاويةٍ اتّسعت لها، فتبقى 320.
+	assert.ok(css.includes(`${S} .setting-item-control,\n${S} .setting-item-control select {\n\tmax-width: 100%;\n}`), 'قائمةُ الاختيار تبقى 320 فتخرج عن بطاقةٍ أضيق');
+	assert.ok(css.includes(`${S} .setting-list-object-list-row.select-container {\n\tmin-width: 0;\n}`), 'قائمةُ الصفّ لا تضيق فيخرج زرّا «موافق» و«إلغاء»');
+});
+
 test('متغيّراتُ ورقة الهاتف يقرؤها من يُنتظر: ورقةُ الزجاج وورقةُ القائمة، فلا تصير القاعدةُ بلا أثر [T401]', () => {
 	const css = readFileSync(join(ROOT, 'patches', 'core', 'mihrabPhone.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 	// ما يقرؤه الزجاجُ في قواعده (بلا تعليقاته)، وما تكتبه ورقةُ القائمة في ثوابتها (بلا توثيقها).
