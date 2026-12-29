@@ -1,0 +1,32 @@
+diff --git a/src/vs/workbench/contrib/url/browser/trustedDomainsValidator.ts b/src/vs/workbench/contrib/url/browser/trustedDomainsValidator.ts
+index fc37d04..9852ee4 100644
+--- a/src/vs/workbench/contrib/url/browser/trustedDomainsValidator.ts
++++ b/src/vs/workbench/contrib/url/browser/trustedDomainsValidator.ts
+@@ -23,6 +23,18 @@ import { isURLDomainTrusted } from '../../../../platform/url/common/trustedDomai
+ import { configureOpenerTrustedDomainsHandler, readStaticTrustedDomains } from './trustedDomains.js';
+ import { IEditorService } from '../../../services/editor/common/editorService.js';
+ 
++/**
++ * Keeps an address readable in a right-to-left dialog, where `http://example.com/` renders as `/http://example.com`
++ * and two adjacent right-to-left segments swap places. The address is isolated as left-to-right text, and a mark after
++ * every separator ends the run. Invisible characters of the address itself, such as directional marks and line breaks,
++ * are shown percent-encoded, so the address is displayed as written. Only for display: the
++ * marks are part of the returned string.
++ */
++export function toDisplayLink(link: string): string {
++	const visible = link.replace(/[\p{Cc}\p{Cf}\u2028\u2029]/gu, encodeURIComponent);
++	return `\u2066${visible.replace(/[\/:@?#&=]/g, '$&\u200e')}\u2069`;
++}
++
+ export class OpenerValidatorContributions implements IWorkbenchContribution {
+ 
+ 	constructor(
+@@ -96,7 +108,7 @@ export class OpenerValidatorContributions implements IWorkbenchContribution {
+ 					'Do you want {0} to open the external website?',
+ 					this._productService.nameShort
+ 				),
+-				detail: typeof originalResource === 'string' ? originalResource : formattedLink,
++				detail: toDisplayLink(typeof originalResource === 'string' ? originalResource : formattedLink),
+ 				buttons: [
+ 					{
+ 						label: localize({ key: 'open', comment: ['&& denotes a mnemonic'] }, '&&Open'),

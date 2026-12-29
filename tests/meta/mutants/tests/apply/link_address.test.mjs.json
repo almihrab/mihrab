@@ -1,0 +1,52 @@
+[
+  {
+    "id": "t969-hidden-character",
+    "guardFile": "tests/apply/link_address.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/link_address.test.mjs",
+    "file": "patches/core/080-external-link-address.patch",
+    "old": "link.replace(/[\\p{Cc}\\p{Cf}\\u2028\\u2029]/gu, encodeURIComponent)",
+    "new": "link",
+    "expect": "يُعرض مرمّزًا",
+    "why": "[T969] محرفٌ خفيٌّ في العنوان لا يُرى، فلا يُقرأ العنوانُ كما كُتب."
+  },
+  {
+    "id": "t969-line-break",
+    "guardFile": "tests/apply/link_address.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/link_address.test.mjs",
+    "file": "patches/core/080-external-link-address.patch",
+    "old": "\\p{Cc}",
+    "new": "",
+    "expect": "يُعرض مرمّزًا",
+    "why": "[T969] سطرٌ جديدٌ في العنوان يُعرض سطرًا لا مرمّزًا."
+  },
+  {
+    "id": "t969-not-isolated",
+    "guardFile": "tests/apply/link_address.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/link_address.test.mjs",
+    "file": "patches/core/080-external-link-address.patch",
+    "old": "return `\\u2066${",
+    "new": "return `${",
+    "expect": "معزولٌ نصًّا يساريًّا",
+    "why": "[T969] الشرطةُ الأخيرةُ تعود إلى أوّل العنوان."
+  },
+  {
+    "id": "t969-not-shown",
+    "guardFile": "tests/apply/link_address.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/link_address.test.mjs",
+    "file": "patches/core/080-external-link-address.patch",
+    "old": "+\t\t\t\tdetail: toDisplayLink(typeof originalResource === 'string' ? originalResource : formattedLink),",
+    "new": "+\t\t\t\tdetail: (typeof originalResource === 'string' ? originalResource : formattedLink),",
+    "expect": "والسؤالُ يعرضه بها",
+    "why": "[T969] الدالّةُ موجودةٌ والسؤالُ لا يستعملها."
+  },
+  {
+    "id": "t969-segments-swap",
+    "guardFile": "tests/apply/link_address.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/link_address.test.mjs",
+    "file": "patches/core/080-external-link-address.patch",
+    "old": "'$&\\u200e'",
+    "new": "'$&'",
+    "expect": "مقاطعُ عربيّةٌ متتاليةٌ بترتيبها",
+    "why": "[T969] مجلّدان عربيّان في العنوان يتبادلان موضعيهما."
+  }
+]

@@ -239,6 +239,9 @@ APPLY_STEPS = [
     # ‏079 ⇐ المقترح م-١١٦ [T955]: السهمُ وحدَه في سطرٍ إنجليزيٍّ اتّجاهُه من اليمين معكوس: المنبعُ يقلبه بحسب اتّجاه السطر، والنصُّ
     # يُرسم من اليسار. تشغّلها `tests/apply/word_move_rtl.test.mjs` مع 077.
     ("diff", "patches/core/079-arrow-latin-rtl.patch", None),
+    # ‏080 ⇐ المقترح م-١١٧ [T969]: عنوانُ الموقع في سؤال فتحه يُعرض في فقرةٍ يمينيّة، فتنتقل شرطتُه الأخيرةُ إلى أوّله. فيُعزل نصًّا يساريًّا، وتُفصل
+    # أجزاؤه بعلامة يسارٍ كما في 061، وتُعرض محارفُه الخفيّةُ مرمّزة. قبل patch_name_long_ui.py: كلاهما في trustedDomainsValidator.ts.
+    ("diff", "patches/core/080-external-link-address.patch", None),
     # ‏083 ⇐ المقترح م-١٢٠ [T905]: نافذةُ الوكلاء عربيّةُ النصّ من اليسار، وفيها تُفتح الإعدادات: صفُّ عنوان الإعداد يصير من اليمين
     # (الفئةُ ثمّ الاسمُ ثمّ الشارات)، وشاراتُه لا تلتصق ولا تميل. لا `unicode-bidi: plaintext`: عناوينُنا معزولةٌ بـFSI/PDI فلا يرى فيها حرفًا. رقعةٌ لا ورقتُنا: النافذةُ لا تحمّل mihrab-rtl.css، ومحدِّداتُها كلُّها من اليمين.
     ("diff", "patches/core/083-settings-row-arabic-ltr.patch", None),
@@ -559,6 +562,7 @@ DIFF_PROPOSED_TO = {
     "patches/core/077-word-move-rtl.patch": PROPOSED_MICROSOFT,
     "patches/core/078-notebook-touch-scroll.patch": PROPOSED_MICROSOFT,
     "patches/core/079-arrow-latin-rtl.patch": PROPOSED_MICROSOFT,
+    "patches/core/080-external-link-address.patch": PROPOSED_MICROSOFT,
     "patches/core/083-settings-row-arabic-ltr.patch": PROPOSED_MICROSOFT,
     "patches/core/084-extension-identity.patch": PROPOSED_MICROSOFT,
 }
