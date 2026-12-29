@@ -236,6 +236,8 @@ APPLY_STEPS = [
     # في السجلّ و‏`npm view` متى وُجد npm على الجهاز أيًّا كان الإعداد (قِيس على محراب 1.143.18337). وافتراضُه false في قشرة محراب،
     # ومجلّدٌ غيرُ موثوقٍ لا يعيده (‏restrictedConfigurations في extensions/npm/package.json).
     ("patcher", "build/patch_npm_online_info.py", "."),
+    # معاينةُ ماركداون التي اختفت تعود إلى موضع القراءة [T907] ⇐ المقترح م-١٠٤. مرقِّعٌ لا رقعة: ملفُّها خارج src/.
+    ("patcher", "build/patch_markdown_preview_scroll.py", "extensions/markdown-language-features/preview-src/index.ts"),
     # اتّجاهُ لوح شرح الجولة: مستندُ webview مستقلٌّ لا يرث dir القشرة (والمطهِّر ينزع dir
     # من محتوانا، فلا مَخرجَ من L1). يشتقّ dir/lang من مستند المضيف.
     ("patcher", "build/patch_walkthrough_dir.py",

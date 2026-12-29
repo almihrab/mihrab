@@ -1827,3 +1827,18 @@ def _l2_web_reserved_selftest():
     cases = [("مرقَّعة", True, good), ("منبعيّة", False, "".join(bad for _ok, bad in parts)), ("مكرَّرة", False, good + parts[1][0])]
     cases += [(f"الجزءُ {i + 1}", False, good.replace(ok, bad)) for i, (ok, bad) in enumerate(parts)]
     _judge_web_bundles(L2, L2._web_reserved_shipped, "المعرّفات المحجوزة", good, cases)
+
+
+@check("مِجَسّاتُ L2 النصّيّة: كلُّ مسارٍ في جدولها داخل التطبيق المبنيّ أو ناتج التصغير، لا نسبيٌّ إلى مجلّد التشغيل [T907]",
+       subject="tests/bundle/check_injected.py")
+def _l2_marker_paths_in_app():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        "_mihrab_check_injected_t907", os.path.join(ROOT, "tests", "bundle", "check_injected.py"))
+    L2 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(L2)
+    assert L2.BUNDLE_MARKERS, "جدولُ المِجَسّات فارغ"
+    roots = tuple(os.path.normpath(p) + os.sep for p in (L2.APP, L2.MIN_OUT))
+    stray = [f"{desc}: {path}" for desc, path, _needle, _minc in L2.BUNDLE_MARKERS
+             if not os.path.normpath(path).startswith(roots)]
+    assert not stray, "مِجَسٌّ مسارُه خارج التطبيق المبنيّ، فيقول «ملفّ الحزمة مفقود» في كلّ بناء: " + " · ".join(stray)

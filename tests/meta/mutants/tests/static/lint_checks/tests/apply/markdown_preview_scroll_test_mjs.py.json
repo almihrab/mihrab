@@ -1,0 +1,12 @@
+[
+  {
+    "id": "t907-ci-step-soft",
+    "guardFile": "tests/static/lint_checks/tests/apply/markdown_preview_scroll_test_mjs.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.apply.markdown_preview_scroll_test_mjs",
+    "file": ".github/workflows/ci.yml",
+    "old": "      - name: L1 — موضعُ القراءة في معاينة ماركداون [T907]\n",
+    "new": "      - name: L1 — موضعُ القراءة في معاينة ماركداون [T907]\n        continue-on-error: true\n",
+    "expect": "ليست أمرًا واحدًا بلا شرط",
+    "why": "[T907] الاختبارُ يفشل والسيرُ أخضر."
+  }
+]

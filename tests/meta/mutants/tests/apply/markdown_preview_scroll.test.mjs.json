@@ -1,0 +1,52 @@
+[
+  {
+    "id": "t907-any-start",
+    "guardFile": "tests/apply/markdown_preview_scroll.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/markdown_preview_scroll.test.mjs",
+    "file": "build/patch_markdown_preview_scroll.py",
+    "old": "hasStartingLine && !isSamePage &&",
+    "new": "hasStartingLine &&",
+    "expect": "❌ اختفت ثمّ عادت",
+    "why": "[T907] المعاينةُ تعود إلى حيث فُتحت."
+  },
+  {
+    "id": "t907-keep-always",
+    "guardFile": "tests/apply/markdown_preview_scroll.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/markdown_preview_scroll.test.mjs",
+    "file": "build/patch_markdown_preview_scroll.py",
+    "old": "!!page && originalState.page === page;",
+    "new": "!!page;",
+    "expect": "❌ رُسمت من جديدٍ على سطر الفتح",
+    "why": "[T907] من عدّل عند سطر الفتح والمعاينةُ مخفيّةٌ لم تذهب إلى تعديله."
+  },
+  {
+    "id": "t907-no-nonce",
+    "guardFile": "tests/apply/markdown_preview_scroll.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/markdown_preview_scroll.test.mjs",
+    "file": "build/patch_markdown_preview_scroll.py",
+    "old": "!!page && originalState.page === page;",
+    "new": "originalState.page === page;",
+    "expect": "❌ نصٌّ بلا رقم",
+    "why": "[T907] نصّان بلا رقمٍ عُدّا نصًّا واحدًا."
+  },
+  {
+    "id": "t907-not-saved",
+    "guardFile": "tests/apply/markdown_preview_scroll.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/markdown_preview_scroll.test.mjs",
+    "file": "build/patch_markdown_preview_scroll.py",
+    "old": "state.page = page;",
+    "new": "state.page = originalState.page;",
+    "expect": "❌ اختفت ثمّ عادت",
+    "why": "[T907] الرقمُ لا يُحفظ فلا أثرَ للرقعة."
+  },
+  {
+    "id": "t907-rerendered",
+    "guardFile": "tests/apply/markdown_preview_scroll.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/markdown_preview_scroll.test.mjs",
+    "file": "build/patch_markdown_preview_scroll.py",
+    "old": "!isSamePage && originalState.line !== settings.settings.line;",
+    "new": "!isSamePage;",
+    "expect": "❌ رُسمت من جديدٍ وسطرُها حيث",
+    "why": "[T907] من حرّر الملفَّ والمعاينةُ مخفيّةٌ قفز موضعُه."
+  }
+]
