@@ -21,7 +21,7 @@ import java.io.File;
 public class MainActivity extends Activity {
     private final Handler ui = new Handler(Looper.getMainLooper());
     private FrameLayout root; private LinearLayout wait; private ProgressBar spinner; private TextView text; private Button retry;
-    private WebView web; private Shell shell; private boolean asked, up, stuck; private long loading, bare, patience = 15000;
+    private WebView web, link; private Shell shell; private boolean asked, up, stuck; private long loading, bare, patience = 15000;
     private static final String STUCK = "لم يظهر المحرر. أعد المحاولة، فإن تكرر ذلك فحدّث تطبيق Android System WebView من متجر التطبيقات.";
     private static final int FILES = 3; // beside Shell.EXPORT
     private ValueCallback<Uri[]> files;
@@ -119,7 +119,31 @@ public class MainActivity extends Activity {
         return at.startsWith(base() + "?") && (folder == null || new File(folder).isDirectory()) ? at : base() + "?folder=" + Uri.encode(ServerService.projects(this).getPath(), "/");
     }
 
+    private void outside(String u) {
+        if (u.startsWith("https:") || u.startsWith("http:") || u.startsWith("mailto:"))
+            try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(u))); } catch (Exception ignored) { }
+    }
+
+    /** The window of a link: never shown and never loaded, it only learns the address. One of the editor's own, such as another folder, opens in the page. */
+    private WebView link() {
+        final WebView w = new WebView(this);
+        w.getSettings().setBlockNetworkLoads(true);
+        w.setWebViewClient(new WebViewClient() {
+            @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                String u = r.getUrl().toString();
+                ui.post(() -> { if (v == link) closeLink(); });
+                if (!u.startsWith(base())) outside(u); else if (web != null) web.loadUrl(u);
+                return true;
+            }
+            @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { if (v == link) closeLink(); return true; }
+        });
+        return w;
+    }
+
+    private void closeLink() { if (link != null) link.destroy(); link = null; }
+
     private void closePage() {
+        closeLink();
         if (web == null) return;
         keep(web.getUrl());
         chosen(null);
@@ -155,7 +179,7 @@ public class MainActivity extends Activity {
         if (address == null) address = kept();
         WebView.setWebContentsDebuggingEnabled((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0); // The published app is closed to adb.
         web = new WebView(this); web.setBackgroundColor(0xff0d1f1c);
-        WebSettings w = web.getSettings(); w.setJavaScriptEnabled(true); w.setDomStorageEnabled(true); w.setTextZoom(100);
+        WebSettings w = web.getSettings(); w.setJavaScriptEnabled(true); w.setDomStorageEnabled(true); w.setTextZoom(100); w.setSupportMultipleWindows(true);
         final Shell page = shell = new Shell(this, web, base());
         // "Upload…" in the explorer. The system's own screen gives the files that were chosen and no others, so the app needs no permission to the rest.
         web.setWebChromeClient(new WebChromeClient() {
@@ -173,13 +197,19 @@ public class MainActivity extends Activity {
                 try { startActivityForResult(ask, FILES); } catch (ActivityNotFoundException e) { chosen(null); }
                 return true;
             }
+            // A link is a window.open(). Without a window to give it, the WebView hands the page itself, and the editor ends as if it were left.
+            @Override public boolean onCreateWindow(WebView v, boolean dialog, boolean touched, Message to) {
+                closeLink();
+                ((WebView.WebViewTransport) to.obj).setWebView(link = link());
+                to.sendToTarget();
+                return true;
+            }
         });
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 String u = r.getUrl().toString();
                 if (!r.isForMainFrame() || u.startsWith(base())) return false;
-                if (u.startsWith("https:") || u.startsWith("http:") || u.startsWith("mailto:"))
-                    try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(u))); } catch (Exception ignored) { }
+                outside(u);
                 return true;
             }
             @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {

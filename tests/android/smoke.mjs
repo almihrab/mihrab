@@ -558,7 +558,7 @@ const PROJECTS = "files/home/projects", KEPT = `${PROJECTS}/.smoke-kept`, KEEPER
       const over = await happens("الملفّات", files);
       const hidden = over && await cdp.evaluate("(all => all.length > 0 && all.every(e => e.closest('[inert]')))([...document.querySelectorAll('.webview-overlay-content')])");
       await touch(".mihrab-phone-nav .codicon-files");
-      ok(placed && hidden && await happens("العودةُ إلى المعاينة", async () => await cdp.evaluate("window.stayed") && await layer()) && await previewed(), `ومن المعاينة إلى «الملفّات» ثمّ العودة: الصفحةُ حيّةٌ والمعاينةُ في مكانها (${[placed, over, hidden]}، ${felt}، WebView ${await cdp.evaluate("/Chrome\\/(\\d+)/.exec(navigator.userAgent)[1]")})`);
+      ok(placed && hidden && await happens("العودةُ إلى المعاينة", async () => await cdp.evaluate("window.stayed") && await layer()) && await happens("نصُّ المعاينة بعد العودة", previewed), `ومن المعاينة إلى «الملفّات» ثمّ العودة: الصفحةُ حيّةٌ والمعاينةُ في مكانها (${[placed, over, hidden]}، ${felt}، WebView ${await cdp.evaluate("/Chrome\\/(\\d+)/.exec(navigator.userAgent)[1]")})`);
     }
     inApp(`rm -f ${PROJECTS}/${notes}`);
 
@@ -670,6 +670,16 @@ s.listen(0, "127.0.0.1", () => spawn("git", ["ls-remote", "http://127.0.0.1:" + 
     const packed = out.length === 1 ? adb(["shell", `unzip -p '${out[0]}' 'projects/${broken}'`], { allowFail: true }) : "";
     for (const z of out) adb(["shell", `rm -f '${z}'`], { allowFail: true });
     ok(told && packed.includes("missing(a);"), `«تصدير المشروع» يكتب ZIP في ملفّات الهاتف، وفيه المشروع (${out.map(z => z.split("/").pop()).join("، ") || "لا ملفّ"})`);
+
+    // [T956] الرابطُ كما يفتحه المحرّر: نافذةٌ ثمّ عنوانُها. وكانت النافذةُ هي الصفحةَ نفسَها، فيتوقّف المحرّرُ وهو ظاهر، ولا يعمل فيه زرّ.
+    await cdp.cmd("Runtime.evaluate", { expression: "(w => { w.opener = null; w.location.href = 'http://example.invalid/'; })(window.open())", userGesture: true });
+    // وبين التطبيقين لحظةٌ لا تطبيقَ فيها، ومتصفّحٌ لم يُفتح من قبل يفتح شاشةً ثمّ أخرى: من عاد قبلهما ظهرتا فوق محراب.
+    const outside = await happens("متصفّحُ الهاتف", () => new RegExp(`topResumedActivity=(?!.*${APP}/).*/`).test(adb(["shell", "dumpsys", "activity", "activities"])), 20000);
+    await sleep(5000);
+    adb(["shell", "am", "start", "-n", ACTIVITY]);
+    await happens("العودةُ إلى المحرّر", front);
+    await sleep(1500);
+    ok(outside && await backCloses(), "رابطٌ خارجيٌّ يُفتح في متصفّح الهاتف، والمحرّرُ يعمل بعد العودة منه");
 
     const bare = (await fetch(`http://127.0.0.1:${door}/`, { redirect: "manual" })).status;
     ok(bare === 403, `الخادمُ لا يفتح بلا رمز (${bare})`);

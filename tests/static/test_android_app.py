@@ -421,6 +421,17 @@ report("if (!failed && web != null && !up) look(web);" in activity and "else if 
 report('if (!"\\"complete\\"".equals(state)) loading = SystemClock.uptimeMillis();' in activity, "وما دامت تُحمَّل فلا تُقاطَع: أوّلُ فتحٍ على هاتفٍ بطيءٍ يطول")
 report('.appendQueryParameter("tkn", ServerService.token)' in activity and re.search(r"if \(!r\.isForMainFrame\(\) \|\| u\.startsWith\(base\(\)\)\) return false;", activity),
        "النافذةُ تفتح الخادمَ برمزه، وما عداه يُفتح في متصفّح الهاتف")
+link = re.search(r"private WebView link\(\) \{.*?\n    \}\n", activity.replace("\r\n", "\n"), re.S)
+report("w.setSupportMultipleWindows(true);" in activity and re.search(r"boolean onCreateWindow\([^)]*\) \{\s*closeLink\(\);\s*\(\(WebView\.WebViewTransport\) to\.obj\)\.setWebView\(link = link\(\)\);\s*to\.sendToTarget\(\);\s*return true;", activity),
+       "رابطٌ خارجيٌّ له نافذتُه، فلا يغادر المحرّرُ صفحتَه ولا تتوقّف أزرارُه [T956]")
+report(link and "setBlockNetworkLoads(true);" in link[0] and "if (!u.startsWith(base())) outside(u); else if (web != null) web.loadUrl(u);\n                return true;" in link[0]
+       and "onRenderProcessGone" in link[0] and "return true; }\n        });" in link[0],
+       "ونافذةُ الرابط لا تُحمِّل شيئًا: عنوانُها إلى متصفّح الهاتف، وما كان من المحرّر يُفتح فيه [T956]")
+report(re.search(r'private void outside\(String u\) \{\s*if \(u\.startsWith\("https:"\) \|\| u\.startsWith\("http:"\) \|\| u\.startsWith\("mailto:"\)\)\s*try \{ startActivity\(new Intent\(Intent\.ACTION_VIEW, Uri\.parse\(u\)\)\); \}', activity)
+       and re.search(r"u\.startsWith\(base\(\)\)\) return false;\s*outside\(u\);\s*return true;", activity),
+       "وروابطُ الويب والبريد، لا غيرُها، تخرج إلى الهاتف من النافذة ومن الصفحة [T956]")
+report(re.search(r"private void closePage\(\) \{\s*closeLink\(\);", activity) and "if (link != null) link.destroy(); link = null;" in activity and "if (v == link) closeLink(); });" in activity,
+       "ولا تبقى نافذةُ رابطٍ بعد فتحه [T956]")
 secrets = read("src/dev/mihrab/android/Secrets.java")
 report("WebResourceResponse key = Secrets.answer(r, base());" in activity and re.search(r"Secrets\.offer\(base\(\)\);\s*Pages\.offer\(getFilesDir\(\)\);\s*web\.loadUrl\(", activity)
        and '"vscode-secret-key-path=/" + PATH + "; path=/; ' in secrets, "الدخولُ إلى GitHub يبقى بعد إعادة الفتح: الصفحةُ تعرف من أين تأخذ مفتاحَ أسرارها قبل أن تُفتح [T633]")
@@ -557,7 +568,7 @@ report('includes("Active default network: none");\n    ok(online === !cut,' in s
 report("ok(new Set(rightward).size >= 5 && rightward.every((x, i) => !i || x >= rightward[i - 1]) && String(leftward) === String(rightward.toReversed())," in smoke, "المُجرِّبُ يقيس أنّ السهمين في سطرٍ مختلطٍ إلى حيث يشيران، ذهابًا وعودة")
 report("ok(big > plain * 1.5 && opened === open && Math.abs(again - plain) < 1 && Math.abs(moved - place) < 3," in smoke, "المُجرِّبُ يقيس أنّ إصبعين يكبّران الشيفرةَ ويصغّرانها، ولا يفعلان ما تفعله اللمسة")
 report("ok(theme === \"up\"," in smoke, "المُجرِّبُ يقيس أنّ شاشةَ الانتظار تعرف سمةَ المحرّر، بنصّ التطبيق نفسِه [T884]")
-report("ok(placed && hidden && await happens(\"العودةُ إلى المعاينة\", async () => await cdp.evaluate(\"window.stayed\") && await layer()) && await previewed()," in smoke, "المُجرِّبُ يقيس أنّ المعاينةَ تبقى بعد «الملفّات» والعودة، في مكانها [T888]")
+report("ok(placed && hidden && await happens(\"العودةُ إلى المعاينة\", async () => await cdp.evaluate(\"window.stayed\") && await layer()) && await happens(\"نصُّ المعاينة بعد العودة\", previewed)," in smoke, "المُجرِّبُ يقيس أنّ المعاينةَ تبقى بعد «الملفّات» والعودة، في مكانها [T888]")
 report("?.closest('.view-line > span') === line)" in smoke, "والإصبعان على نصٍّ لا على فراغ")
 report("if (s.phone && !kept) ok(!await chat()," in smoke, "المُجرِّبُ يقيس أنّ المحادثةَ مغلقةٌ أوّلَ فتحٍ على الهاتف")
 report("""ok(await happens("حالةُ الامتداد", async () => (await cdp.evaluate(state)).includes('"mihrab.sessions"')),""" in smoke, "المُجرِّبُ يقيس أنّ إضافةَ محراب تعمل بمدخل الخادم [T651]")

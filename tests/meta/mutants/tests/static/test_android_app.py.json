@@ -800,6 +800,46 @@
     "guard": "python tests/static/test_android_app.py"
   },
   {
+    "id": "android-link-ends-editor",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/MainActivity.java",
+    "old": " w.setSupportMultipleWindows(true);",
+    "new": "",
+    "expect": "رابطٌ خارجيٌّ له نافذتُه",
+    "why": "[T956] النافذةُ الجديدة هي الصفحةُ نفسُها: رابطٌ واحدٌ يوقف كلَّ أزرار المحرّر وهو ظاهر."
+  },
+  {
+    "id": "android-link-mail-dead",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/MainActivity.java",
+    "old": " || u.startsWith(\"mailto:\")",
+    "new": "",
+    "expect": "روابطُ الويب والبريد",
+    "why": "[T956] رابطُ بريدٍ يُنقر ولا يحدث شيء."
+  },
+  {
+    "id": "android-link-page-loaded",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/MainActivity.java",
+    "old": "w.getSettings().setBlockNetworkLoads(true);",
+    "new": "",
+    "expect": "لا تُحمِّل شيئًا",
+    "why": "[T956] صفحةٌ خارجيّةٌ تُحمَّل في نافذةٍ لا يراها أحد."
+  },
+  {
+    "id": "android-link-window-kept",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/MainActivity.java",
+    "old": "ui.post(() -> { if (v == link) closeLink(); });",
+    "new": "",
+    "expect": "ولا تبقى نافذةُ رابطٍ",
+    "why": "[T956] نافذةٌ خفيّةٌ تبقى في الذاكرة بعد كلّ رابط."
+  },
+  {
     "id": "android-loading-interrupted",
     "guardFile": "tests/static/test_android_app.py",
     "guard": "python tests/static/test_android_app.py",
