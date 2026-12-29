@@ -202,6 +202,8 @@ APPLY_STEPS = [
     # ‏063 ⇐ المقترح م-٩٧ [T240 · T248]: السهمان الأيمنُ والأيسر في القوائم وأشرطة الأدوات والتبويبات، وبين شارات الإعداد [T582]، معكوسان في القشرة اليمينيّة. المنبعُ
     # يربط الأيمنَ بالتالي وبفتح القائمة الفرعيّة، وكلاهما يسارًا. فيُقرأ اتّجاهُ العنصر المحسوب، وما هو من اليسار يبقى على حاله.
     ("diff", "patches/core/063-arrow-keys-in-direction.patch", None),
+    # وسهما الاختصارات [T837]: شريطُ الحالة ومسارُ الملفّ والشجرة، في المنضدة لا في نافذة الوكلاء (وهي من اليسار).
+    ("diff", "patches/core/067-shell-arrow-keybindings.patch", None),
     # ‏064 ⇐ المقترح م-٩٩ [T451]: المحرّرُ في المتصفّح يقدّم المثبَّتةَ على المدمجة بمعرّفها إن كانت أحدث، فإضافةٌ غريبةٌ بمعرّف إضافةٍ لنا تأخذ مكانَها.
     # وفيها أيضًا: حسابُ هويّة الإضافة، وما يأتي من مجلّد المشروع.
     # فما في `reservedExtensionIds` من ملفّ المنتج (‏`patch_web_host.py` يشتقّه من `extensions/`) لا يُثبَّت، ولا يُقرأ ممّا خُزّن من قبل.
@@ -540,6 +542,7 @@ DIFF_PROPOSED_TO = {
     "patches/core/064-reserved-extension-ids.patch": PROPOSED_MICROSOFT,
     "patches/core/065-web-host-hooks.patch": PROPOSED_MICROSOFT,
     "patches/core/066-webview-resource-host.patch": PROPOSED_MICROSOFT,
+    "patches/core/067-shell-arrow-keybindings.patch": PROPOSED_MICROSOFT,
     "patches/core/072-telemetry-setting-text.patch": PROPOSED_VSCODIUM,
     "patches/core/075-settings-narrow-width.patch": PROPOSED_MICROSOFT,
     "patches/core/076-bash-redirect-sequences.patch": PROPOSED_MICROSOFT,
@@ -1716,6 +1719,18 @@ UPSTREAM_CONTRACTS += [
 ]
 # ‏يقرؤه L0 (‏_type_acquisition_default) من اللقطة: تعريفُ المفتاحين ونطاقُهما؛ ليس ملفَّ عقد.
 REFERENCE_FILES.append("extensions/typescript-language-features/package.json")
+# ‏أوامرُ الرقعة 067 بأسهمها كما يسجّلها المنبع [T837]: يقرؤها ‏tests/apply/arrow_keybindings.test.mjs، فأمرٌ تغيّر اسمُه أو سهمُه يُحمِّره.
+REFERENCE_FILES += [rel for rel in (
+    "src/vs/platform/actionWidget/browser/actionWidget.ts",
+    "src/vs/workbench/browser/actions/listCommands.ts",
+    "src/vs/workbench/browser/parts/banner/bannerPart.ts",
+    "src/vs/workbench/browser/parts/editor/breadcrumbsControl.ts",
+    "src/vs/workbench/browser/parts/notifications/notificationsCommands.ts",
+    "src/vs/workbench/browser/parts/statusbar/statusbarActions.ts",
+    "src/vs/workbench/contrib/files/browser/fileCommands.ts",
+    "src/vs/workbench/contrib/files/browser/fileConstants.ts",
+    "src/vs/workbench/contrib/preferences/browser/preferences.contribution.ts",
+) if rel not in REFERENCE_FILES]
 # ‏رأسُ الهاتف [T623]: شريطُ العنوان يخفيه المنبعُ حين لا يبقى فيه شيء، وأوامرُ الرأس بأسمائها في المنبع.
 UPSTREAM_CONTRACTS += [
     ("src/vs/workbench/browser/parts/editor/breadcrumbs.ts", "'breadcrumbs.enabled': {", "رأسُ الهاتف: سطرُ المسار يُخفى بافتراض [T623]"),

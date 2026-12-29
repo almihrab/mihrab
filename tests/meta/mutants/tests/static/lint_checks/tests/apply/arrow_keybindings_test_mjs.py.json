@@ -1,0 +1,12 @@
+[
+  {
+    "id": "t837-test-not-in-ci",
+    "guardFile": "tests/static/lint_checks/tests/apply/arrow_keybindings_test_mjs.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.apply.arrow_keybindings_test_mjs",
+    "file": ".github/workflows/ci.yml",
+    "old": "        run: node tests/apply/arrow_keybindings.test.mjs\n",
+    "new": "        run: echo skipped\n",
+    "expect": "في 0 خطوةٍ",
+    "why": "[T837] الاختبارُ لا يجري في CI."
+  }
+]

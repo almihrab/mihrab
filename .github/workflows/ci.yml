@@ -166,6 +166,9 @@ jobs:
       # ‏[T451] رقعة 064: إضافةٌ غريبةٌ بمعرّف إضافةٍ لنا لا تأخذ مكانَها في المتصفّح. و[SEC-2] رقعة 084: هويّةُ الإضافة على المكتب والخادم. وL0 يشترط هذه الخطوة.
       - name: L1 — المعرّفاتُ المحجوزة وهويّةُ الإضافة (رقعتا 064 و084)
         run: node tests/apply/reserved_extensions.test.mjs
+      # ‏[T837] سهما الاختصارات باتّجاه المنضدة: الرقعةُ 067 على سجلّ الاختصارات في اللقطة. وL0 يشترط هذه الخطوة.
+      - name: L1 — سهما الاختصارات باتّجاه الواجهة
+        run: node tests/apply/arrow_keybindings.test.mjs
       # ‏[PHN-01 · T398] شريطُ التحديد على الهاتف: ‏patches/core/mihrabSelection.ts كما هو.
       - name: L1 — شريطُ التحديد على الهاتف
         run: node --experimental-strip-types tests/apply/phone_selection.test.mjs

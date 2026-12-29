@@ -1,0 +1,134 @@
+diff --git a/src/vs/platform/actionWidget/browser/actionWidget.ts b/src/vs/platform/actionWidget/browser/actionWidget.ts
+index 2999e61..ec0ae8a 100644
+--- a/src/vs/platform/actionWidget/browser/actionWidget.ts
++++ b/src/vs/platform/actionWidget/browser/actionWidget.ts
+@@ -17,7 +17,7 @@ import { ContextKeyExpr, IContextKeyService, RawContextKey } from '../../context
+ import { IContextViewService } from '../../contextview/browser/contextView.js';
+ import { InstantiationType, registerSingleton } from '../../instantiation/common/extensions.js';
+ import { createDecorator, IInstantiationService, ServicesAccessor } from '../../instantiation/common/instantiation.js';
+-import { KeybindingWeight } from '../../keybinding/common/keybindingsRegistry.js';
++import { FocusInLeftToRightWidgetContext, KeybindingWeight } from '../../keybinding/common/keybindingsRegistry.js';
+ import { inputActiveOptionBackground, registerColor } from '../../theme/common/colorRegistry.js';
+ import { StandardMouseEvent } from '../../../base/browser/mouseEvent.js';
+ import { IListAccessibilityProvider } from '../../../base/browser/ui/list/listWidget.js';
+@@ -257,6 +257,10 @@ export class ActionWidgetService extends Disposable implements IActionWidgetServ
+ 		const width = this._list.value?.layout(actionBarWidth);
+ 		widget.style.width = `${width}px`;
+ 
++		const leftToRightContext = FocusInLeftToRightWidgetContext.bindTo(this._contextKeyService);
++		leftToRightContext.set(dom.getWindow(widget).getComputedStyle(widget).direction === 'ltr');
++		renderDisposables.add({ dispose: () => leftToRightContext.reset() });
++
+ 		// Track filter input focus state
+ 		const filterFocusedContext = ActionWidgetContextKeys.FilterFocused.bindTo(this._contextKeyService);
+ 		renderDisposables.add({ dispose: () => filterFocusedContext.reset() });
+diff --git a/src/vs/platform/keybinding/common/keybindingsRegistry.ts b/src/vs/platform/keybinding/common/keybindingsRegistry.ts
+index 0d95d0b..ccddd70 100644
+--- a/src/vs/platform/keybinding/common/keybindingsRegistry.ts
++++ b/src/vs/platform/keybinding/common/keybindingsRegistry.ts
+@@ -3,10 +3,11 @@
+  *  Licensed under the MIT License. See License.txt in the project root for license information.
+  *--------------------------------------------------------------------------------------------*/
+ 
++import { KeyCode } from '../../../base/common/keyCodes.js';
+ import { decodeKeybinding, Keybinding } from '../../../base/common/keybindings.js';
+ import { OperatingSystem, OS } from '../../../base/common/platform.js';
+ import { CommandsRegistry, ICommandHandler, ICommandMetadata } from '../../commands/common/commands.js';
+-import { ContextKeyExpression } from '../../contextkey/common/contextkey.js';
++import { ContextKeyExpr, ContextKeyExpression, RawContextKey } from '../../contextkey/common/contextkey.js';
+ import { Registry } from '../../registry/common/platform.js';
+ import { combinedDisposable, DisposableStore, IDisposable, toDisposable } from '../../../base/common/lifecycle.js';
+ import { LinkedList } from '../../../base/common/linkedList.js';
+@@ -81,6 +82,51 @@ export interface IKeybindingsRegistry {
+ 	getDefaultKeybindingsForOS(os: OperatingSystem): IKeybindingItem[];
+ }
+ 
++/**
++ * Commands that move along the text direction, or into and out of a tree. The workbench is laid out right-to-left,
++ * so "next" and "deeper" are to the left there, and their arrow keys are mirrored. The Agents window is left-to-right.
++ */
++const arrowKeyCommandsInDirection = new Set([
++	'workbench.statusBar.focusNext', 'workbench.statusBar.focusPrevious',
++	'workbench.banner.focusNextAction', 'workbench.banner.focusPreviousAction',
++	'breadcrumbs.focusNext', 'breadcrumbs.focusPrevious', 'breadcrumbs.focusNextWithPicker', 'breadcrumbs.focusPreviousWithPicker',
++	'list.expand', 'list.collapse', 'list.stickyScroll.collapse', 'list.collapseAll',
++	'nextCompressedFolder', 'previousCompressedFolder',
++	'notification.expand', 'notification.collapse',
++	'expandSectionCodeAction', 'collapseSectionCodeAction',
++	'settings.action.focusTOC',
++]);
++/**
++ * The ones among them that also run in trees and lists drawn inside an editor (peek views, the debug hover, code actions),
++ * where the layout stays left-to-right. They keep both arrow keys, and the focused widget says which one applies.
++ */
++const arrowKeyCommandsInWidgets = new Set([
++	'list.expand', 'list.collapse', 'list.stickyScroll.collapse', 'list.collapseAll',
++	'expandSectionCodeAction', 'collapseSectionCodeAction',
++]);
++export const FocusInLeftToRightWidgetContext = new RawContextKey<boolean>('focusInLeftToRightWidget', false, true);
++const isLeftToRightWindow = /\/sessions(-dev)?\.html$/.test((globalThis as { location?: { pathname?: string } }).location?.pathname ?? '');
++
++function rulesInDirection(rule: IKeybindingRule): IKeybindingRule[] {
++	if (isLeftToRightWindow || !arrowKeyCommandsInDirection.has(rule.id)) {
++		return [rule];
++	}
++	const mirrorKey = (key: number) => {
++		const keyCode = key & 0xFF;
++		return keyCode === KeyCode.LeftArrow ? key - keyCode + KeyCode.RightArrow : keyCode === KeyCode.RightArrow ? key - keyCode + KeyCode.LeftArrow : key;
++	};
++	const mirror = <T extends { primary?: number; secondary?: number[] }>(kb: T): T => ({ ...kb, primary: kb.primary && mirrorKey(kb.primary), secondary: kb.secondary?.map(mirrorKey) });
++	const mirrored: IKeybindingRule = { ...mirror(rule), win: rule.win && mirror(rule.win), linux: rule.linux && mirror(rule.linux), mac: rule.mac && mirror(rule.mac) };
++	if (!arrowKeyCommandsInWidgets.has(rule.id)) {
++		return [mirrored];
++	}
++	// The mirrored rule comes last: menus and tooltips show the last one.
++	return [
++		{ ...rule, when: ContextKeyExpr.and(rule.when, FocusInLeftToRightWidgetContext) },
++		{ ...mirrored, when: ContextKeyExpr.and(rule.when, FocusInLeftToRightWidgetContext.negate()) },
++	];
++}
++
+ /**
+  * Stores all built-in and extension-provided keybindings (but not ones that user defines themselves)
+  */
+@@ -123,6 +169,10 @@ class KeybindingsRegistryImpl implements IKeybindingsRegistry {
+ 	}
+ 
+ 	public registerKeybindingRule(rule: IKeybindingRule): IDisposable {
++		return combinedDisposable(...rulesInDirection(rule).map(r => this._registerKeybindingRule(r)));
++	}
++
++	private _registerKeybindingRule(rule: IKeybindingRule): IDisposable {
+ 		const actualKb = KeybindingsRegistryImpl.bindToCurrentPlatform(rule);
+ 		const result = new DisposableStore();
+ 
+diff --git a/src/vs/platform/list/browser/listService.ts b/src/vs/platform/list/browser/listService.ts
+index af2dbd9..fc7825a 100644
+--- a/src/vs/platform/list/browser/listService.ts
++++ b/src/vs/platform/list/browser/listService.ts
+@@ -3,7 +3,7 @@
+  *  Licensed under the MIT License. See License.txt in the project root for license information.
+  *--------------------------------------------------------------------------------------------*/
+ 
+-import { isActiveElement, isKeyboardEvent } from '../../../base/browser/dom.js';
++import { getWindow, isActiveElement, isKeyboardEvent } from '../../../base/browser/dom.js';
+ import { IContextViewProvider } from '../../../base/browser/ui/contextview/contextview.js';
+ import { IListMouseEvent, IListRenderer, IListTouchEvent, IListVirtualDelegate } from '../../../base/browser/ui/list/list.js';
+ import { IPagedListOptions, IPagedRenderer, PagedList } from '../../../base/browser/ui/list/listPaging.js';
+@@ -26,6 +26,7 @@ import { IContextViewService } from '../../contextview/browser/contextView.js';
+ import { IEditorOptions } from '../../editor/common/editor.js';
+ import { createDecorator, IInstantiationService, ServicesAccessor } from '../../instantiation/common/instantiation.js';
+ import { IKeybindingService } from '../../keybinding/common/keybinding.js';
++import { FocusInLeftToRightWidgetContext } from '../../keybinding/common/keybindingsRegistry.js';
+ import { ResultKind } from '../../keybinding/common/keybindingResolver.js';
+ import { Registry } from '../../registry/common/platform.js';
+ import { defaultFindWidgetStyles, defaultListStyles, getListStyles, IStyleOverride } from '../../theme/browser/defaultStyles.js';
+@@ -137,6 +138,8 @@ const WorkbenchListAutomaticKeyboardNavigationLegacyKey = 'listAutomaticKeyboard
+ function createScopedContextKeyService(contextKeyService: IContextKeyService, widget: ListWidget): IScopedContextKeyService {
+ 	const result = contextKeyService.createScoped(widget.getHTMLElement());
+ 	RawWorkbenchListFocusContextKey.bindTo(result);
++	const leftToRight = FocusInLeftToRightWidgetContext.bindTo(result);
++	widget.onDidFocus(() => leftToRight.set(getWindow(widget.getHTMLElement()).getComputedStyle(widget.getHTMLElement()).direction === 'ltr'));
+ 	return result;
+ }
+ 

@@ -1,0 +1,82 @@
+[
+  {
+    "id": "t837-agents-mirrored",
+    "guardFile": "tests/apply/arrow_keybindings.test.mjs",
+    "guard": "node tests/apply/arrow_keybindings.test.mjs",
+    "file": "patches/core/067-shell-arrow-keybindings.patch",
+    "old": "(-dev)?\\.html$/.test",
+    "new": "(-dev)?\\.htm$/.test",
+    "expect": "نافذةُ الوكلاء من اليسار وانعكس سهماها",
+    "why": "[T837] نافذةُ الوكلاء من اليسار، وينعكس فيها السهمان."
+  },
+  {
+    "id": "t837-editor-trees-mirrored",
+    "guardFile": "tests/apply/arrow_keybindings.test.mjs",
+    "guard": "node tests/apply/arrow_keybindings.test.mjs",
+    "file": "patches/core/067-shell-arrow-keybindings.patch",
+    "old": "direction === 'ltr'));\n",
+    "new": "direction === 'rtl'));\n",
+    "expect": "والسياقُ",
+    "why": "[T837] شجرةُ نظرة المراجع داخل المحرّر من اليسار، ويُفتح ما فيها بالسهم المعكوس."
+  },
+  {
+    "id": "t837-linux-forgotten",
+    "guardFile": "tests/apply/arrow_keybindings.test.mjs",
+    "guard": "node tests/apply/arrow_keybindings.test.mjs",
+    "file": "patches/core/067-shell-arrow-keybindings.patch",
+    "old": "linux: rule.linux && mirror(rule.linux)",
+    "new": "linux: rule.linux",
+    "expect": "لينكس: اختصارُ النظام الخاصّ بقي",
+    "why": "[T837] اختصارُ لينكس الخاصّ يبقى بسهم المنبع."
+  },
+  {
+    "id": "t837-mac-forgotten",
+    "guardFile": "tests/apply/arrow_keybindings.test.mjs",
+    "guard": "node tests/apply/arrow_keybindings.test.mjs",
+    "file": "patches/core/067-shell-arrow-keybindings.patch",
+    "old": "mac: rule.mac && mirror(rule.mac)",
+    "new": "mac: rule.mac",
+    "expect": "ماك: التالي في مسار الملفّ ليس بالسهم الأيسر",
+    "why": "[T837] اختصارُ ماك الخاصّ يبقى بسهم المنبع."
+  },
+  {
+    "id": "t837-original-lost",
+    "guardFile": "tests/apply/arrow_keybindings.test.mjs",
+    "guard": "node tests/apply/arrow_keybindings.test.mjs",
+    "file": "patches/core/067-shell-arrow-keybindings.patch",
+    "old": "{ ...rule, when: ContextKeyExpr.and",
+    "new": "{ ...mirrored, when: ContextKeyExpr.and",
+    "expect": "شجرةٌ من اليسار داخل محرّر",
+    "why": "[T837] لا سهمَ يفتح الشجرةَ داخل المحرّر إلّا المعكوس."
+  },
+  {
+    "id": "t837-renamed-upstream",
+    "guardFile": "tests/apply/arrow_keybindings.test.mjs",
+    "guard": "node tests/apply/arrow_keybindings.test.mjs",
+    "file": "patches/core/067-shell-arrow-keybindings.patch",
+    "old": "'list.collapseAll',\n+\t'nextCompressedFolder', 'previousCompressedFolder',",
+    "new": "'list.collapseAll',\n+\t'nextFolder', 'previousCompressedFolder',",
+    "expect": "«nextFolder» في قائمة الرقعة 067 لا يسجّله المنبعُ",
+    "why": "[T837] اسمٌ في القائمة لا يعرفه المنبع."
+  },
+  {
+    "id": "t837-secondary-forgotten",
+    "guardFile": "tests/apply/arrow_keybindings.test.mjs",
+    "guard": "node tests/apply/arrow_keybindings.test.mjs",
+    "file": "patches/core/067-shell-arrow-keybindings.patch",
+    "old": "secondary: kb.secondary?.map(mirrorKey)",
+    "new": "secondary: kb.secondary",
+    "expect": "أو ضاع حرفُ التعديل",
+    "why": "[T837] الاختصارُ الثاني للأمر نفسِه (مع Ctrl أو Alt) يبقى بسهم المنبع."
+  },
+  {
+    "id": "t837-win-forgotten",
+    "guardFile": "tests/apply/arrow_keybindings.test.mjs",
+    "guard": "node tests/apply/arrow_keybindings.test.mjs",
+    "file": "patches/core/067-shell-arrow-keybindings.patch",
+    "old": "win: rule.win && mirror(rule.win)",
+    "new": "win: rule.win",
+    "expect": "ويندوز: اختصارُ النظام الخاصّ بقي",
+    "why": "[T837] اختصارُ ويندوز الخاصّ يبقى بسهم المنبع."
+  }
+]
