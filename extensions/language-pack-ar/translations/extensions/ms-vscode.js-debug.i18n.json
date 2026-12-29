@@ -218,7 +218,7 @@
             "remove.eventListener.breakpoint.all": "إزالة جميع نقاط توقف مستمع الأحداث",
             "remove.xhr.breakpoint": "إزالة نقطة توقف XHR/جلب (fetch)",
             "remove.xhr.breakpoint.all": "إزالة جميع نقاط توقف XHR/جلب (fetch)",
-            "requestCDPProxy.label": "طلب وكيل CDP لجلسة تصحيح",
+            "requestCDPProxy.label": "طلب وسيط CDP لجلسة تصحيح",
             "skipFiles.description": "مصفوفة أنماط glob للملفات المراد تجاهلها أثناء التصحيح. النمط '<node_internals>/**' يطابق جميع وحدات Node.js الداخلية.",
             "smartStep.description": "تخطي تلقائي للكود المولد الذي لا يمكن ربطه بالمصدر الأصلي.",
             "start.with.stop.on.entry": "بدء التصحيح والتوقف عند الدخول",

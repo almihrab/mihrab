@@ -218,3 +218,67 @@ def _extension_terms():
     assert seen["ext"] >= 20 and seen["plugin"] >= 100, f"الفحصُ لم يرَ ما يحكم عليه: {seen}"
     stale = (_FILE_EXT | _PLUGIN | _PLUGIN_SILENT) - used
     assert not stale, f"مفاتيحُ في جداول هذا الفحص غابت من الحزمة، فاحذفها منها: {sorted(stale)}"
+
+
+# ── agent «الوكيل»، وproxy «الوسيط»، وmarketplace وgallery «السوق» [BR-15 · T583] ──
+_L = "\u0621-\u064a"
+_AGENT_OLD = re.compile("(?<![" + _L + "])[وفبكل]*(?:ال|لل)?مساعد(?:ين|ون|ات|و|ي|ا|ك|كم|ه|ها)?(?![" + _L + "])")
+_SIDE_BAR = re.compile("(?:ال|لل)شريط المساعد(?![" + _L + "])|شريط مساعد(?![" + _L + "])")
+_PROXY_OLD = re.compile("(?<![" + _L + "])[وفبكل]*(?:ال|لل)?(?:وكيل|وكلاء)(?![" + _L + "])")
+_MARKET_OLD = re.compile("(?<![" + _L + "])[وفبكل]*(?:ال|لل)?(?:متجر|متاجر|معرض(?! لل(?:خطر|تلف|حذف))|معارض)(?![" + _L + "])")
+# معناها proxy ومفتاحُها لا يذكره؛ ووحدةُ request كلُّها إعداداتُ الشبكة.
+_PROXY_MODULE = "vs/platform/request/common/request"
+
+
+def _word_problems(ar, agent=True, proxy=False, store=False):
+    """ما يخالف القاعدةَ في نصٍّ واحد. `agent`: «المساعد» فيه تعني agent (لا assistant ولا helper)، و`proxy`: يتكلّم عن proxy
+    وحدَه، و`store`: يسمّي متجرَ تطبيقات (Microsoft Store)."""
+    bare, bad = _MARKS.sub("", ar), []
+    if agent and _AGENT_OLD.search(_SIDE_BAR.sub("", bare)):
+        bad.append("agent «الوكيل» لا «المساعد»")
+    if proxy and _PROXY_OLD.search(bare):
+        bad.append("proxy «الوسيط» لا «الوكيل»")
+    if not store and _MARKET_OLD.search(bare):
+        bad.append("marketplace وgallery «السوق» لا «المتجر» ولا «المعرض»")
+    return bad
+
+
+@check("لفظٌ واحد لكلٍّ من agent «الوكيل» وproxy «الوسيط» وmarketplace «السوق» [BR-15 · T583]",
+       subject=_PACK, reads=_SCANNED)
+def _one_word_terms():
+    for ar, kw, n in (("جلسات المساعد", {}, 1), ("للمساعدين الفرعيّين", {}, 1), ("أنشئ مساعدك", {}, 1), ("المُساعِد", {}, 1),
+                      ("مساعدة إمكانيّة الوصول", {}, 0), ("الشريط المساعد مرئيّ", {}, 0), ("للشريط المساعد وللمساعد", {}, 1),
+                      ("مساعد لميزة الإرفاق", {"agent": False}, 0), ("إعداد الوكيل", {"proxy": True}, 1),
+                      ("إعداد الوسيط", {"proxy": True}, 0), ("جلسات الوكيل", {}, 0), ("البحث في المتجر", {}, 1),
+                      ("معرض MCP", {}, 1), ("النماذج المعرضة", {}, 0), ("معرَّضٌ للخطر", {}, 0), ("معرض للإضافات", {}, 1), ("سوق الإضافات", {}, 0),
+                      ("من متجر Microsoft", {"store": True}, 0)):
+        got = _word_problems(ar, **kw)
+        assert len(got) == n, f"الحكمُ على «{ar}» ({kw}): {got}"
+
+    bad, seen = [], {"proxy": 0, "agent": 0, "market": 0}
+
+    def judge(where, ar, **kw):
+        bare = _MARKS.sub("", ar)
+        seen["proxy"] += bool(kw.get("proxy"))
+        seen["agent"] += "وكيل" in bare or "وكلاء" in bare
+        seen["market"] += "سوق" in bare
+        bad.extend(f"{where}: {p}: «{ar[:70]}»" for p in _word_problems(ar, **kw))
+
+    for mod, keys in _json(_PACK)["contents"].items():
+        for k, v in keys.items():
+            for ar in _strings(v):
+                judge(f"{_PACK} {mod.rsplit('/', 1)[-1]}/{k}", ar, proxy=mod == _PROXY_MODULE or "proxy" in k.lower())
+    for rel in _SCANNED[1:]:
+        for en, ar in _json(rel).items():
+            if isinstance(ar, str) and not en.startswith("//"):
+                judge(rel, ar, agent=bool(re.search("agent", en, re.I)) and not re.search("assistant|helper", en, re.I),
+                      proxy=bool(re.search("proxy|proxies", en, re.I)) and not re.search("agent", en, re.I),
+                      store=bool(re.search(r"\b(?:Microsoft|App|Play) Store\b", en)))
+    root = os.path.join(ROOT, _SCANNED[0], "extensions")
+    for name in sorted(os.listdir(root)):
+        for keys in _json(f"{_SCANNED[0]}/extensions/{name}")["contents"].values():
+            for k, v in keys.items():
+                for ar in _strings(v):
+                    judge(f"{name} {k}", ar, proxy="proxy" in k.lower())
+    assert not bad, f"{len(bad)} نصًّا بغير اللفظ المعتمد:\n       " + "\n       ".join(bad[:12])
+    assert seen["proxy"] >= 15 and seen["agent"] >= 400 and seen["market"] >= 60, f"الفحصُ لم يرَ ما يحكم عليه: {seen}"

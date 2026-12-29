@@ -22,7 +22,7 @@
   {
     "id": "t245-privacy-file-word",
     "file": "network.json",
-    "old": "\"title\": \"معرضُ الإضافات\"",
+    "old": "\"title\": \"سوقُ الإضافات\"",
     "new": "\"title\": \"معرضُ الامتدادات\"",
     "expect": "network.json: …",
     "why": "[BR-15] صفحةُ الخصوصيّة تُولَّد من network.json.",

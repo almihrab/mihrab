@@ -144,9 +144,9 @@ _ACCOUNTED = {
     "extensions.showRecommendationsOnlyOnDemand": (
         "extension-gallery", "يُسكت تنبيهاتِ الاقتراحات؛ لا يتّصل بنفسه."),
     "extensions.gallery.serviceUrl": (
-        "extension-gallery", "عنوانُ معرضٍ بديلٍ مخفيّ (‏included: false) تضعه سياسةُ مؤسّسة: يغيّر وجهةَ extension-gallery."),
-    "extensions.requestTimeout": ("extension-gallery", "مهلةُ طلبات المعرض؛ لا يتّصل بنفسه."),
-    "extensions.minReleaseAge": ("extension-updates", "يؤخّر تثبيتَ تحديث الامتداد حتّى يمضي على نشره عددُ ساعاته؛ لا يتّصل بنفسه."),
+        "extension-gallery", "عنوانُ سوقٍ بديلٍ مخفيّ (‏included: false) تضعه سياسةُ مؤسّسة: يغيّر وجهةَ extension-gallery."),
+    "extensions.requestTimeout": ("extension-gallery", "مهلةُ طلبات السوق؛ لا يتّصل بنفسه."),
+    "extensions.minReleaseAge": ("extension-updates", "يؤخّر تثبيتَ تحديث الإضافة حتّى يمضي على نشره عددُ ساعاته؛ لا يتّصل بنفسه."),
     "network.meteredConnection": (None, "يوقف اتّصالاتٍ أخرى على الاتّصال المحدود؛ لا يتّصل بنفسه."),
     "git.autofetch": (None, "مطفأٌ افتراضًا؛ إن شغّله المستخدمُ جلب git من خوادم مستودعه التي يضبطها هو، لا من طرفٍ يختاره "
                             "محراب. وامتدادُ git لا يعمل في مجلّدٍ غير موثوق (‏untrustedWorkspaces: false)."),

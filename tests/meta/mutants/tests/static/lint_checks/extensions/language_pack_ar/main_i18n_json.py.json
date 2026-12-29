@@ -31,6 +31,16 @@
     "why": "[BR-15 · T245] ملفُّ الترجمة التكميليّ يكتب «الامتداد» لما يُثبَّت من السوق، كما كان قبل القرار."
   },
   {
+    "id": "t583-supplement-gallery",
+    "guardFile": "tests/static/lint_checks/extensions/language_pack_ar/main_i18n_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.language_pack_ar.main_i18n_json",
+    "file": "build/mihrab_ar_supplement.json",
+    "old": "\"MCP Gallery\": \"سوق MCP\"",
+    "new": "\"MCP Gallery\": \"معرض MCP\"",
+    "expect": "«السوق» لا «المتجر» ولا «المعرض»: «معرض",
+    "why": "[BR-15 · T583] الملحقُ يخالف الحزمة."
+  },
+  {
     "id": "br12-ms-ext-translation",
     "guardFile": "tests/static/lint_checks/extensions/language_pack_ar/main_i18n_json.py",
     "guard": "python tests/static/lint_patchers.py --module extensions.language_pack_ar.main_i18n_json",
@@ -39,6 +49,16 @@
     "new": "\"_br12\": \"من خدمة Microsoft\",\n  \"contents\": {",
     "expect": "ينسب إلى Microsoft خدمةً",
     "why": "[BR-12] ترجمةُ امتدادٍ لا تُفحص: الفحصُ يقرأ main.i18n.json وحده."
+  },
+  {
+    "id": "t583-ext-proxy-back",
+    "guardFile": "tests/static/lint_checks/extensions/language_pack_ar/main_i18n_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.language_pack_ar.main_i18n_json",
+    "file": "extensions/language-pack-ar/translations/extensions/ms-vscode.js-debug.i18n.json",
+    "old": "طلب وسيط CDP",
+    "new": "طلب وكيل CDP",
+    "expect": "proxy «الوسيط» لا «الوكيل»",
+    "why": "[BR-15 · T583] ترجماتُ الإضافات المدمجة لا يُحكم عليها في proxy."
   },
   {
     "id": "t245-builtin-dotted-name",
@@ -151,6 +171,36 @@
     "why": "[BR-15 · T245] plugin يعود «إضافة»، فيختلط بما يُثبَّت من السوق: الخلطُ الذي جاء القرارُ ليمنعه."
   },
   {
+    "id": "t583-agent-back",
+    "guardFile": "tests/static/lint_checks/extensions/language_pack_ar/main_i18n_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.language_pack_ar.main_i18n_json",
+    "file": "extensions/language-pack-ar/translations/main.i18n.json",
+    "old": "\"interactive.toggleAgent.label\": \"التبديل إلى الوكيل التالي\"",
+    "new": "\"interactive.toggleAgent.label\": \"التبديل إلى المساعد التالي\"",
+    "expect": "agent «الوكيل» لا «المساعد»: «التبديل",
+    "why": "[BR-15 · T583] تحديثُ الحزمة يعيد «المساعد» لـagent."
+  },
+  {
+    "id": "t583-market-back",
+    "guardFile": "tests/static/lint_checks/extensions/language_pack_ar/main_i18n_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.language_pack_ar.main_i18n_json",
+    "file": "extensions/language-pack-ar/translations/main.i18n.json",
+    "old": "\"searchExtensions\": \"البحث عن إضافات في السوق\"",
+    "new": "\"searchExtensions\": \"البحث عن إضافات في المتجر\"",
+    "expect": "«السوق» لا «المتجر» ولا «المعرض»: «البحث",
+    "why": "[BR-15 · T583] حقلُ البحث يقول «المتجر» والزرُّ «السوق»."
+  },
+  {
+    "id": "t583-proxy-back",
+    "guardFile": "tests/static/lint_checks/extensions/language_pack_ar/main_i18n_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.language_pack_ar.main_i18n_json",
+    "file": "extensions/language-pack-ar/translations/main.i18n.json",
+    "old": "\"proxyAuthRequired\": \"مصادقة الوسيط مطلوبة\"",
+    "new": "\"proxyAuthRequired\": \"مصادقة الوكيل مطلوبة\"",
+    "expect": "proxy «الوسيط» لا «الوكيل»: «مصادقة",
+    "why": "[BR-15 · T583] «الوكيل» لـproxy تلتبس بوكيل المحادثة."
+  },
+  {
     "id": "br12-gallery-changed",
     "guardFile": "tests/static/lint_checks/extensions/language_pack_ar/main_i18n_json.py",
     "guard": "python tests/static/lint_patchers.py --module extensions.language_pack_ar.main_i18n_json",
@@ -209,6 +259,16 @@
     "new": "if file_word and not file_ext and plugin:",
     "expect": "الحكمُ على «تثبيت الامتدادات»",
     "why": "[BR-15 · T245] قاعدةٌ لا ترى الكلمةَ تمرّ خضراء على كلّ شيء، فتُختبر نفسُها أوّلًا."
+  },
+  {
+    "id": "t583-rule-blind-side-bar",
+    "guardFile": "tests/static/lint_checks/extensions/language_pack_ar/main_i18n_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.language_pack_ar.main_i18n_json",
+    "file": "tests/static/lint_checks/extensions/language_pack_ar/main_i18n_json.py",
+    "old": "_SIDE_BAR.sub(\"\", bare)",
+    "new": "bare if not _SIDE_BAR.search(bare) else \"\"",
+    "expect": "الحكمُ على «للشريط المساعد وللمساعد»",
+    "why": "[BR-15 · T583] «الشريط المساعد» في الجملة يُعفي ما بعده."
   },
   {
     "id": "br12-urls-notes-moved",
