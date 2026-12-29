@@ -547,6 +547,11 @@ const PROJECTS = "files/home/projects", KEPT = `${PROJECTS}/.smoke-kept`, KEEPER
     cdp.ws.removeEventListener("message", heard);
     await cdp.cmd("Network.disable");
     ok(frames.includes("index.html 200 app") && frames.every(f => f.endsWith(" 200 app")), `وصفحتُها من ملفّات التطبيق، لا من خادم مايكروسوفت (${frames.join("، ")})`);
+    // [T982] «نقل المحرّر إلى نافذةٍ جديدة»: النافذةُ في التطبيق لا تظهر، فيختفي معها ما نُقل ونصُّه.
+    const refused = await cdp.evaluate("(() => { try { window.open('about:blank', undefined, 'popup=yes,width=300,height=300'); return false; } catch (e) { return e.name === 'Canceled'; } })()");
+    const refusal = refused && await happens("الرسالة", () => cdp.evaluate("document.querySelector('.monaco-dialog-box')?.innerText.includes('مستقلة')"), 5000);
+    if (refusal) back();
+    ok(refusal && await happens("إغلاقُها", () => cdp.evaluate("!document.querySelector('.monaco-dialog-box')"), 5000), "نافذةٌ مستقلّةٌ للمحرّر تُرفض برسالةٍ قبل أن يُنقل إليها شيء");
     // [T888] و«الملفّات» فوقها ثمّ العودةُ إليها: كان WebView 134 يسقط باختفاء منطقة المحرّر، فتُعاد الصفحةُ من أوّلها. و`stayed` لا يبقى بعد إعادتها.
     if (s.phone) {
       const layer = () => cdp.evaluate(`(() => { const layer = document.querySelector('.webview-overlay-content iframe.webview.ready')?.getBoundingClientRect(), at = document.querySelector('.part.editor .editor-container')?.getBoundingClientRect();

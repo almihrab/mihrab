@@ -211,6 +211,14 @@ export class BrowserBack {
  */
 export const BackRank = { Sidebar: 20, Panel: 30, Selection: 50, Output: 60, Hover: 70, QuickInput: 90, Menu: 100, Dialog: 110 } as const;
 
+/**
+ * أيُفتح هذا نافذةً مستقلّةً يملؤها المحرّر [T982]؟ يفتحها المنبعُ فارغةً ثمّ ينقل إليها المحرّرَ أو الطرفيّة. والتطبيقُ نافذةٌ واحدة:
+ * النافذةُ الثانيةُ فيه لا تظهر، فيختفي معها ما نُقل ونصُّه غيرُ المحفوظ. والرابطُ ليس منها: يأتي عنوانُه بعد نافذةٍ بلا خصائص.
+ */
+export function opensDetachedWindow(url: string | undefined, features: string | undefined): boolean {
+	return (!url || url === 'about:blank') && /\bpopup\b/.test(features ?? '');
+}
+
 /** اسمُ ما يُصدَّر: الملفُّ باسمه، والمجلّدُ ‏ZIP باسمه ويومِه، فلا تختلط نسختان. ولا يقبل النظامُ في الاسم ما يقبله لينكس. */
 export function exportName(names: readonly string[], zip: boolean, day: string): string {
 	const name = (names.length === 1 ? names[0] : 'mihrab').replace(/[\\/:*?"<>|]/g, '_');

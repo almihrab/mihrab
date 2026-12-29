@@ -7,6 +7,7 @@
 
 import { addDisposableListener, EventType, getActiveElement, isEditableElement, isHTMLElement } from '../../base/browser/dom.js';
 import { mainWindow } from '../../base/browser/window.js';
+import { CancellationError } from '../../base/common/errors.js';
 import { Emitter, Event } from '../../base/common/event.js';
 import { Disposable } from '../../base/common/lifecycle.js';
 import { isMobile } from '../../base/common/platform.js';
@@ -17,10 +18,12 @@ import { InstantiationType, registerSingleton } from '../../platform/instantiati
 import { createDecorator } from '../../platform/instantiation/common/instantiation.js';
 import { IQuickInputService } from '../../platform/quickinput/common/quickInput.js';
 import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase } from '../common/contributions.js';
+import { TerminalService } from '../contrib/terminal/browser/terminalService.js';
 import { DialogService } from '../services/dialogs/common/dialogService.js';
+import { AUX_WINDOW_GROUP } from '../services/editor/common/editorService.js';
 import { IWorkbenchLayoutService } from '../services/layout/browser/layoutService.js';
 import { phoneMenuBack } from './mihrabMenuSheet.js';
-import { BackActions, BackRank, BrowserBack, ICloseWatcher, IExported, KEYBOARD_CLASS, KEYBOARD_CONTEXT, KeyboardGuess, parseShellMessage, SHELL_HELLO, TypingIntent } from './mihrabShell.js';
+import { BackActions, BackRank, BrowserBack, ICloseWatcher, IExported, KEYBOARD_CLASS, KEYBOARD_CONTEXT, KeyboardGuess, opensDetachedWindow, parseShellMessage, SHELL_HELLO, TypingIntent } from './mihrabShell.js';
 
 export const MihrabKeyboardContext = new RawContextKey<boolean>(KEYBOARD_CONTEXT, false, true);
 
@@ -246,6 +249,23 @@ export class MihrabShellService extends Disposable implements IMihrabShellServic
 
 registerSingleton(IMihrabShellService, MihrabShellService, InstantiationType.Delayed);
 
+/** يرفض النافذةَ المستقلّة، ولا يكون إلّا في التطبيق [T982]. */
+let refuseWindow: (() => never) | undefined;
+
+// والطرفيّةُ يُخرجها المنبعُ من اللوحة، أو يُنشئها، قبل أن يطلب نافذتَها: فتُرفض في الخدمة نفسِها قبل ذلك. وفي الصنف لا في
+// نسخته: الخدمةُ تُنشأ متأخّرةً ويُحفظ ما أُخذ من دوالّها.
+const { moveIntoNewEditor, createTerminal } = TerminalService.prototype;
+TerminalService.prototype.moveIntoNewEditor = function (source) {
+	refuseWindow?.();
+	return moveIntoNewEditor.call(this, source);
+};
+TerminalService.prototype.createTerminal = async function (options) {
+	if ((options?.location as { viewColumn?: number } | undefined)?.viewColumn === AUX_WINDOW_GROUP) {
+		refuseWindow?.();
+	}
+	return createTerminal.call(this, options);
+};
+
 export class MihrabPhoneShell extends Disposable implements IWorkbenchContribution {
 
 	static readonly ID = 'workbench.contrib.mihrabPhoneShell';
@@ -272,6 +292,26 @@ export class MihrabPhoneShell extends Disposable implements IWorkbenchContributi
 		const app = MihrabAppContext.bindTo(contextKeyService);
 		app.set(shell.app);
 		this._register(shell.onDidConnect(() => app.set(true)));
+		const oneWindow = () => {
+			// وخطأُ الإلغاء لا يُعرض عطلًا.
+			refuseWindow = () => {
+				dialogService.info('لا نوافذ مستقلة في تطبيق أندرويد', 'لم يُنقل شيء من مكانه.');
+				throw new CancellationError();
+			};
+			// المنبعُ يفتح النافذةَ قبل أن ينقل إليها المحرّر، فإن رُفضت بقي ونصُّه مكانَهما [T982].
+			const open = mainWindow.open;
+			mainWindow.open = (url, target, features) => {
+				if (opensDetachedWindow(url?.toString(), features)) {
+					refuseWindow?.();
+				}
+				return open.call(mainWindow, url, target, features);
+			};
+		};
+		if (shell.app) {
+			oneWindow();
+		} else {
+			this._register(Event.once(shell.onDidConnect)(oneWindow));
+		}
 
 		const quickInput = this._register(shell.back.add(BackRank.QuickInput, () => quickInputService.cancel()));
 		this._register(quickInputService.onShow(() => quickInput.set(true)));

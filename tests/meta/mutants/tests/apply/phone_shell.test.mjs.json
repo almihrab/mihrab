@@ -268,5 +268,25 @@
     "new": "",
     "expect": "أُغلق بلمسةٍ",
     "why": "[T424] أُغلقت القائمةُ بلمسة، والرجوعُ بعدها لا يغادر."
+  },
+  {
+    "id": "t982-link-window-refused",
+    "guardFile": "tests/apply/phone_shell.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_shell.test.mjs",
+    "file": "patches/core/mihrabShell.ts",
+    "old": "/\\bpopup\\b/.test(features ?? '')",
+    "new": "true",
+    "expect": "نافذةُ الرابط رُفضت",
+    "why": "[T982] كلُّ نافذةٍ فارغةٍ مستقلّة: لا يُفتح رابطٌ من التطبيق."
+  },
+  {
+    "id": "t982-sign-in-refused",
+    "guardFile": "tests/apply/phone_shell.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_shell.test.mjs",
+    "file": "patches/core/mihrabShell.ts",
+    "old": "(!url || url === 'about:blank') && /",
+    "new": "/",
+    "expect": "صفحةُ الدخول رُفضت",
+    "why": "[T982] كلُّ نافذةٍ صغيرةٍ مستقلّة، ولو كان لها عنوان."
   }
 ]

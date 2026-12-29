@@ -518,5 +518,65 @@
     "new": "\tread(): void {\n",
     "expect": "لمن أغلق لوحَ التلميح",
     "why": "[T700] اللوحةُ تغطّي ما عاد إليه."
+  },
+  {
+    "id": "t982-app-connected-first",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneShell_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneShell_ts",
+    "file": "patches/core/mihrabPhoneShell.ts",
+    "old": "if (shell.app) {\n\t\t\toneWindow();\n\t\t} else {",
+    "new": "if (!shell.app) {",
+    "expect": "لا تفتح رابطًا",
+    "why": "[T982] يتّصل التطبيقُ قبل أن تُبنى هذه القطعة، فلا تُرفض نافذةٌ أبدًا."
+  },
+  {
+    "id": "t982-editor-to-hidden-window",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneShell_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneShell_ts",
+    "file": "patches/core/mihrabPhoneShell.ts",
+    "old": "refuseWindow?.();\n\t\t\t\t}\n\t\t\t\treturn open.call",
+    "new": "}\n\t\t\t\treturn open.call",
+    "expect": "تنقل المحرّرَ إلى نافذةٍ لا تظهر",
+    "why": "[T982] «نقل المحرّر إلى نافذةٍ جديدة» يُخفي المحرّرَ ونصَّه غيرَ المحفوظ."
+  },
+  {
+    "id": "t982-open-returns-nothing",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneShell_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneShell_ts",
+    "file": "patches/core/mihrabPhoneShell.ts",
+    "old": "return open.call(mainWindow, url, target, features);",
+    "new": "open.call(mainWindow, url, target, features); return null;",
+    "expect": "لا تفتح رابطًا",
+    "why": "[T982] يظنّ المحرّرُ أنّ المتصفّحَ منع نافذةَ الرابط."
+  },
+  {
+    "id": "t982-refusal-looks-broken",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneShell_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneShell_ts",
+    "file": "patches/core/mihrabPhoneShell.ts",
+    "old": "throw new CancellationError();",
+    "new": "throw new Error('window');",
+    "expect": "على هيئة عطل",
+    "why": "[T982] يقول العنوانُ إنّ الأمرَ «أنتج خطأ»، فيظنّ صاحبُ النصّ أنّه ضاع."
+  },
+  {
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneShell_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneShell_ts",
+    "file": "patches/core/mihrabPhoneShell.ts",
+    "id": "t982-terminal-leaves-panel",
+    "old": "\trefuseWindow?.();\n\treturn moveIntoNewEditor.call(this, source);",
+    "new": "\treturn moveIntoNewEditor.call(this, source);",
+    "expect": "تُخرج الطرفيّةَ من اللوحة",
+    "why": "[T982] تختفي الطرفيّةُ وما يعمل فيها يعمل، والرسالةُ تقول إنّ شيئًا لم يُنقل."
+  },
+  {
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneShell_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneShell_ts",
+    "file": "patches/core/mihrabPhoneShell.ts",
+    "id": "t982-terminal-made-unseen",
+    "old": "viewColumn === AUX_WINDOW_GROUP) {\n\t\trefuseWindow?.();",
+    "new": "viewColumn === AUX_WINDOW_GROUP) {",
+    "expect": "تُنشئ طرفيّةً لا تظهر",
+    "why": "[T982] «طرفيّة جديدة في نافذة جديدة» تترك طرفيّةً تعمل ولا تُرى."
   }
 ]

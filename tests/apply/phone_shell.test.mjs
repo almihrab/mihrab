@@ -10,7 +10,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = (() => { for (let d = HERE; ; d = dirname(d)) { if (statSync(join(d, 'upstream.json'), { throwIfNoEntry: false })?.isFile()) return d; if (d === dirname(d)) throw new Error(`upstream.json غير موجود فوق ${HERE}`); } })();
 const load = name => import(pathToFileURL(join(ROOT, 'patches', 'core', name)).href);
-const { BackActions, BackRank, BrowserBack, KeyboardGuess, KEYBOARD_CLASS, KEYBOARD_CONTEXT, parseShellMessage, SHELL_HELLO, TAP_MAX_MOVE, TAP_MAX_MS, TypingIntent } = await load('mihrabShell.ts');
+const { BackActions, BackRank, BrowserBack, KeyboardGuess, KEYBOARD_CLASS, KEYBOARD_CONTEXT, opensDetachedWindow, parseShellMessage, SHELL_HELLO, TAP_MAX_MOVE, TAP_MAX_MS, TypingIntent } = await load('mihrabShell.ts');
 const { PHONE_DEFAULTS, PhoneDefaults, phoneDefaults } = await load('mihrabPhone.ts');
 
 test('الرسالة: ما اكتمل يُقرأ، وما نقص أو لم يُعرف لا يُخمَّن', () => {
@@ -20,6 +20,20 @@ test('الرسالة: ما اكتمل يُقرأ، وما نقص أو لم يُ�
 	for (const bad of ['', 'null', '7', '{', '{"type":"exit"}', '{"type":"state","keyboard":true}', '{"type":"state","keyboard":1,"fontScale":1}', '{"type":"state","keyboard":true,"fontScale":0}', undefined]) {
 		assert.equal(parseShellMessage(bad), undefined, `قُبلت: ${bad}`);
 	}
+});
+
+test('النافذةُ المستقلّةُ تُعرف قبل أن يُنقل إليها المحرّر، والرابطُ والمجلّدُ ليسا منها [T982]', () => {
+	const service = readFileSync(join(HERE, 'snapshot/src/vs/workbench/services/auxiliaryWindow/browser/auxiliaryWindowService.ts'), 'utf8');
+	assert.match(service, /const features = coalesce\(\[\s*'popup=yes',/, 'غيّر المنبعُ خصائصَ النافذة المستقلّة، فلا تُعرف');
+	assert.match(service, /mainWindow\.open\([^;]*'about:blank'[^;]*, undefined, features\.join\(','\)\);/, 'غيّر المنبعُ فتحَ النافذة المستقلّة، فلا تُعرف');
+	const upstream = 'popup=yes,left=0,top=0,width=800,height=600';
+	for (const blank of ['about:blank', '', undefined]) {
+		assert.equal(opensDetachedWindow(blank, upstream), true, `تُفتح ولا تظهر: ${blank}`);
+	}
+	assert.equal(opensDetachedWindow(undefined, undefined), false, 'نافذةُ الرابط رُفضت، فلا يُفتح رابط');
+	assert.equal(opensDetachedWindow('about:blank', undefined), false);
+	assert.equal(opensDetachedWindow('https://github.com/login', upstream), false, 'صفحةُ الدخول رُفضت');
+	assert.equal(opensDetachedWindow('http://127.0.0.1:48627/?folder=/x', 'noopener'), false, 'المجلّدُ في نافذةٍ جديدةٍ رُفض');
 });
 
 test('لوحةُ المفاتيح في المتصفّح: فتحُها وإغلاقُها، وما يشبهها وليس إيّاها', () => {
