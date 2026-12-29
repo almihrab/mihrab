@@ -1,0 +1,422 @@
+[
+  {
+    "id": "macsign-call-or-true",
+    "guardFile": "tests/static/lint_checks/build/sign_mac_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.sign_mac_sh",
+    "file": "build/package_assets.sh",
+    "old": "    bash \"$HERE/build/sign_mac.sh\" \"$_APP\"\n",
+    "new": "    bash \"$HERE/build/sign_mac.sh\" \"$_APP\" || true\n",
+    "expect": "ليس «bash",
+    "why": "[MAC-SIGN] توثيقٌ مرفوضٌ بعد توقيعٍ سليم: ‏codesign --verify ينجح، فيُؤرشف ويُنشر بلا توثيق."
+  },
+  {
+    "id": "macsign-not-called",
+    "guardFile": "tests/static/lint_checks/build/sign_mac_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.sign_mac_sh",
+    "file": "build/package_assets.sh",
+    "old": "    bash \"$HERE/build/sign_mac.sh\" \"$_APP\"\n",
+    "new": "",
+    "expect": "لا ينادي build/sign_mac.sh",
+    "why": "[MAC-SIGN] حزمةُ ماك تُشحن بلا توقيع."
+  },
+  {
+    "id": "macsign-set-plus-e",
+    "guardFile": "tests/static/lint_checks/build/sign_mac_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.sign_mac_sh",
+    "file": "build/package_assets.sh",
+    "old": "    bash \"$HERE/build/sign_mac.sh\" \"$_APP\"\n",
+    "new": "    set +e\n    bash \"$HERE/build/sign_mac.sh\" \"$_APP\"\n",
+    "expect": "set +e في قسم macOS",
+    "why": "[MAC-SIGN] توثيقٌ مرفوضٌ بعد توقيعٍ سليمٍ يُؤرشف ويُنشر."
+  },
+  {
+    "id": "macsign-zip-before-sign",
+    "guardFile": "tests/static/lint_checks/build/sign_mac_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.sign_mac_sh",
+    "file": "build/package_assets.sh",
+    "old": "    bash \"$HERE/build/sign_mac.sh\" \"$_APP\"\n",
+    "new": "    ( cd \"$OUT\" && zip -qry \"$DIST/early.zip\" . )\n    bash \"$HERE/build/sign_mac.sh\" \"$_APP\"\n",
+    "expect": "يؤرشف حزمةَ ماك قبل توقيعها",
+    "why": "[MAC-SIGN] الأرشيفُ المنشور أُخذ قبل التوقيع: حزمةٌ بلا توقيعٍ لا تُقلِع على Apple Silicon."
+  },
+  {
+    "id": "macsign-adhoc-failure-swallowed",
+    "guardFile": "tests/static/lint_checks/build/sign_mac_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.sign_mac_sh",
+    "file": "build/sign_mac.sh",
+    "old": "codesign --force --deep --sign - \"$APP\"   || { echo \"❌ فشل التوقيعُ المؤقّت — البناءُ لن يُقلِع على Apple Silicon\" >&2; exit 1; }",
+    "new": "codesign --force --deep --sign - \"$APP\"   || true",
+    "expect": "فشلُ التوقيع المؤقّت لم يُسقط",
+    "why": "[MAC-SIGN] حزمةٌ لا تُقلِع على Apple Silicon تُشحن."
+  },
+  {
+    "id": "macsign-adhoc-no-exit",
+    "guardFile": "tests/static/lint_checks/build/sign_mac_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.sign_mac_sh",
+    "file": "build/sign_mac.sh",
+    "old": "  echo \"   ✅ موقَّعٌ مؤقّتًا: $(basename \"$APP\")\"\n  exit 0\n",
+    "new": "  echo \"   ✅ موقَّعٌ مؤقّتًا: $(basename \"$APP\")\"\n",
+    "expect": "تابع إلى طريق Developer ID",
+    "why": "[MAC-SIGN] كلُّ بناءٍ مؤقّتٍ يكمل إلى سلسلة المفاتيح والتوثيق."
+  },
+  {
+    "id": "macsign-adhoc-runtime",
+    "guardFile": "tests/static/lint_checks/build/sign_mac_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.sign_mac_sh",
+    "file": "build/sign_mac.sh",
+    "old": "codesign --force --deep --sign - \"$APP\"   ||",
+    "new": "codesign --force --deep --options runtime --sign - \"$APP\"   ||",
+    "expect": "--options runtime في التوقيع المؤقّت",
+    "why": "[MAC-SIGN] إعادةُ التوقيع بلا استحقاقاتٍ تمسح allow-jit، والتقسيةُ تقتل مصيِّرَ الصفحات."
+  },
+  {
+    "id": "macsign-adhoc-verify-or-true",
+    "guardFile": "tests/static/lint_checks/build/sign_mac_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.sign_mac_sh",
+    "file": "build/sign_mac.sh",
+    "old": "codesign --verify --deep --strict \"$APP\"   || { echo \"❌ التوقيعُ لا يجتاز التحقّق\" >&2; exit 1; }",
+    "new": "codesign --verify --deep --strict \"$APP\"   || true",
+    "expect": "التوقيعُ المؤقّت لا يجتاز التحقّق ولم يُسقط",
+    "why": "[MAC-SIGN] توقيعٌ مؤقّتٌ مكسورٌ يمرّ من السكربت."
+  },
+  {
+    "id": "macsign-cat-key",
+    "guardFile": "tests/static/lint_checks/build/sign_mac_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.sign_mac_sh",
+    "file": "build/sign_mac.sh",
+    "old": "( umask 077; printf '%s' \"$APPLE_API_KEY_P8\" > \"$WORK/key.p8\" )\n",
+    "new": "( umask 077; printf '%s' \"$APPLE_API_KEY_P8\" > \"$WORK/key.p8\" )\ncat \"$WORK/key.p8\"\n",
+    "expect": "طبع قيمةَ سرٍّ",
+    "why": "[MAC-SIGN] مفتاحُ آبل يُطبع في سجلّ CI العامّ، وقناعُ GitHub لا يُعوَّل عليه في القيم المتعدّدة الأسطر."
+  },
+  {
+    "id": "macsign-default-developer-id",
+    "guardFile": "tests/static/lint_checks/build/sign_mac_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.sign_mac_sh",
+    "file": "build/sign_mac.sh",
+    "old": "case \"${MIHRAB_MAC_SIGN:-adhoc}\" in",
+    "new": "case \"${MIHRAB_MAC_SIGN:-developer-id}\" in",
+    "expect": "بلا MIHRAB_MAC_SIGN",
+    "why": "[MAC-SIGN] الافتراضُ صار developer-id: كلُّ دفعةٍ بلا أسرارٍ تسقط، وكلُّ دفعةٍ بها توثَّق."
+  },
+  {
+    "id": "macsign-gatekeeper-disabled-skipped",
+    "guardFile": "tests/static/lint_checks/build/sign_mac_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.sign_mac_sh",
+    "file": "build/sign_mac.sh",
+    "old": "codesign --verify --deep --strict --test-requirement=\"=notarized\" \"$APP\" \\\n    || { echo \"❌ التوقيعُ لا يستوفي شرط notarized\" >&2; exit 1; }",
+    "new": "true",
+    "expect": "Gatekeeper المعطَّل",
+    "why": "[MAC-SIGN] على عدّاءٍ Gatekeeper فيه معطّلٌ لا يُسأل أحدٌ عن التوثيق."
+  },
+  {
+    "id": "macsign-gatekeeper-echo",
+    "guardFile": "tests/static/lint_checks/build/sign_mac_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.sign_mac_sh",
+    "file": "build/sign_mac.sh",
+    "old": "|| { echo \"$ASSESS\" >&2; echo \"❌ Gatekeeper يقبلها، لكن لا بصفة «Notarized Developer ID»\" >&2; exit 1; }",
+    "new": "|| echo \"⚠️ غير موثّقة\"",
+    "expect": "Gatekeeper يقبلها بلا صفة التوثيق",
+    "why": "[MAC-SIGN] قبولٌ بصفةٍ أخرى (موقَّعٌ غيرُ موثَّق) يمرّ."
+  },
+  {
+    "id": "macsign-identities-at-least-one",
+    "guardFile": "tests/static/lint_checks/build/sign_mac_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.sign_mac_sh",
+    "file": "build/sign_mac.sh",
+    "old": "!= 1 )); then",
+    "new": "< 1 )); then",
+    "expect": "هويّتان للفريق",
+    "why": "[MAC-SIGN] اختيارٌ أعمى بين هويّتين."
+  },
+  {
+    "id": "macsign-keychain-list-not-restored",
+    "guardFile": "tests/static/lint_checks/build/sign_mac_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.sign_mac_sh",
+    "file": "build/sign_mac.sh",
+    "old": "  security list-keychains -d user -s $OLD_KEYCHAINS >/dev/null 2>&1 || true\n",
+    "new": "",
+    "expect": "لا تُعاد إلى حالها",
+    "why": "[MAC-SIGN] سلسلةٌ محذوفةٌ تبقى في قائمة المستخدم على عدّاءٍ دائم."
+  },
+  {
+    "id": "macsign-mode-falls-back",
+    "guardFile": "tests/static/lint_checks/build/sign_mac_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.sign_mac_sh",
+    "file": "build/sign_mac.sh",
+    "old": "MODE=\"$(plan)\"",
+    "new": "MODE=\"$(plan 2>/dev/null || echo adhoc)\"",
+    "expect": "رجع إلى التوقيع المؤقّت",
+    "why": "[MAC-SIGN] الطريقُ الحقيقيّ يرجع إلى المؤقّت حين تنقص الأسرار، و--plan وحده سليم."
+  },
+  {
+    "id": "macsign-new-vscode-form-tolerated",
+    "guardFile": "tests/static/lint_checks/build/sign_mac_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.sign_mac_sh",
+    "file": "build/sign_mac.sh",
+    "old": "if \"Visual Studio Code\" in out:",
+    "new": "if False:",
+    "expect": "في صيغةٍ جديدة لم يُسقط",
+    "why": "[MAC-SIGN] صيغةٌ جديدةٌ في المنبع تُشحن باسم VS Code."
+  },
+  {
+    "id": "macsign-no-delete-keychain",
+    "guardFile": "tests/static/lint_checks/build/sign_mac_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.sign_mac_sh",
+    "file": "build/sign_mac.sh",
+    "old": "  security delete-keychain \"$KEYCHAIN\" >/dev/null 2>&1 || true\n",
+    "new": "",
+    "expect": "سلسلةُ المفاتيح المؤقّتة لا تُحذف",
+    "why": "[MAC-SIGN] سلسلةٌ فيها مفتاحُ التوقيع تبقى مسجّلةً على العدّاء."
+  },
+  {
+    "id": "macsign-no-notary-log",
+    "guardFile": "tests/static/lint_checks/build/sign_mac_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.sign_mac_sh",
+    "file": "build/sign_mac.sh",
+    "old": "    xcrun notarytool log \"$SUB_ID\" \"${NOTARY[@]}\" >&2 || true\n",
+    "new": "",
+    "expect": "لا يطبع سجلَّ آبل",
+    "why": "[MAC-SIGN] رفضٌ بلا سببٍ مقروء: لا يُعرف أيُّ ثنائيٍّ رُفض."
+  },
+  {
+    "id": "macsign-no-set-plus-x",
+    "guardFile": "tests/static/lint_checks/build/sign_mac_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.sign_mac_sh",
+    "file": "build/sign_mac.sh",
+    "old": "set +x\n\nHERE=",
+    "new": "\nHERE=",
+    "expect": "التتبّعُ موروثٌ من البيئة",
+    "why": "[MAC-SIGN] ‏SHELLOPTS=xtrace في بيئة المستدعي يطبع الأسرار في السجلّ."
+  },
+  {
+    "id": "macsign-no-team-filter",
+    "guardFile": "tests/static/lint_checks/build/sign_mac_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.sign_mac_sh",
+    "file": "build/sign_mac.sh",
+    "old": " | grep -F \"($APPLE_TEAM_ID)\" || true)\"",
+    "new": " || true)\"",
+    "expect": "هويّةُ فريقٍ آخر",
+    "why": "[MAC-SIGN] شهادةُ فريقٍ آخرَ تُقبل وتوثَّق باسمه."
+  },
+  {
+    "id": "macsign-no-trap",
+    "guardFile": "tests/static/lint_checks/build/sign_mac_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.sign_mac_sh",
+    "file": "build/sign_mac.sh",
+    "old": "trap cleanup EXIT",
+    "new": ": cleanup",
+    "expect": "سلسلةُ المفاتيح المؤقّتة لا تُحذف",
+    "why": "[MAC-SIGN] سلسلةُ المفاتيح والشهادةُ والمفتاحُ تبقى على العدّاء."
+  },
+  {
+    "id": "macsign-no-wait",
+    "guardFile": "tests/static/lint_checks/build/sign_mac_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.sign_mac_sh",
+    "file": "build/sign_mac.sh",
+    "old": "--wait --timeout 2h",
+    "new": "--timeout 2h",
+    "expect": "بلا --wait",
+    "why": "[MAC-SIGN] الإرسالُ لا ينتظر حكمَ آبل: يعود بلا حالة، فيسقط كلُّ إصدارٍ بعد رفعٍ ضائع."
+  },
+  {
+    "id": "macsign-original-sign-ts",
+    "guardFile": "tests/static/lint_checks/build/sign_mac_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.sign_mac_sh",
+    "file": "build/sign_mac.sh",
+    "old": "node build/darwin/sign-mihrab.ts \"$UP\" )",
+    "new": "node build/darwin/sign.ts \"$UP\" )",
+    "expect": "لم يُنادَ بنسخة sign-mihrab.ts",
+    "why": "[MAC-SIGN] ‏Info.plist الموقَّع يقول «Visual Studio Code» في نوافذ الأذونات."
+  },
+  {
+    "id": "macsign-partial-secret",
+    "guardFile": "tests/static/lint_checks/build/sign_mac_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.sign_mac_sh",
+    "file": "build/sign_mac.sh",
+    "old": "echo \"   ✅ وُثِّق (الطلب $SUB_ID)\"",
+    "new": "echo \"   ✅ وُثِّق (الطلب $SUB_ID) pw=${MACOS_CERT_PASSWORD:0:3}\"",
+    "expect": "طبع قيمةَ سرٍّ",
+    "why": "[MAC-SIGN] جزءٌ من كلمة مرور الشهادة في سجلّ CI العامّ."
+  },
+  {
+    "id": "macsign-path-check-removed",
+    "guardFile": "tests/static/lint_checks/build/sign_mac_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.sign_mac_sh",
+    "file": "build/sign_mac.sh",
+    "old": "[[ \"$(cd \"$APP\" && pwd -P)\" == \"$(cd \"$EXPECT\" 2>/dev/null && pwd -P)\" ]] \\\n  ||",
+    "new": "true \\\n  ||",
+    "expect": "حزمةٌ في غير مسار sign.ts",
+    "why": "[MAC-SIGN] ‏sign.ts يوقّع حزمةً غيرَ التي تُؤرشف."
+  },
+  {
+    "id": "macsign-plan-missing-secret-falls-back",
+    "guardFile": "tests/static/lint_checks/build/sign_mac_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.sign_mac_sh",
+    "file": "build/sign_mac.sh",
+    "old": "        return 1\n      fi",
+    "new": "        echo adhoc; return 0\n      fi",
+    "expect": "لم يسقط باسمه",
+    "why": "[MAC-SIGN] طلبُ developer-id بلا أسرارٍ يرجع إلى التوقيع المؤقّت صامتًا."
+  },
+  {
+    "id": "macsign-runtime-check-warns",
+    "guardFile": "tests/static/lint_checks/build/sign_mac_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.sign_mac_sh",
+    "file": "build/sign_mac.sh",
+    "old": "{ echo \"❌ بلا وقتِ تشغيلٍ مُقسًّى — آبل ترفض توثيقها\" >&2; exit 1; }",
+    "new": "echo warn",
+    "expect": "خرج بـ0 وبلا وقتِ تشغيلٍ مُقسًّى",
+    "why": "[MAC-SIGN] حزمةٌ بلا تقسيةٍ تصل إلى آبل فتُرفض بعد ساعة."
+  },
+  {
+    "id": "macsign-runtime-regex-strict",
+    "guardFile": "tests/static/lint_checks/build/sign_mac_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.sign_mac_sh",
+    "file": "build/sign_mac.sh",
+    "old": "'flags=0x[0-9a-f]+\\([^)]*runtime'",
+    "new": "'flags=0x[0-9a-f]*\\(runtime\\)'",
+    "expect": "مع علمٍ آخرَ رُفض",
+    "why": "[MAC-SIGN] تقسيةٌ مع علمٍ آخر (library-validation) تُسقط إصدارًا سليمًا."
+  },
+  {
+    "id": "macsign-secret-in-notary-args",
+    "guardFile": "tests/static/lint_checks/build/sign_mac_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.sign_mac_sh",
+    "file": "build/sign_mac.sh",
+    "old": "--issuer \"$APPLE_API_ISSUER_ID\")\n",
+    "new": "--issuer \"$APPLE_API_ISSUER_ID\" --password \"$MACOS_CERT_PASSWORD\")\n",
+    "expect": "قيمةُ سرٍّ في وسائط",
+    "why": "[MAC-SIGN] كلمةُ الشهادة في وسائط notarytool طوالَ دقائق التوثيق: يراها كلُّ ما يقرأ قائمةَ العمليّات، وليست ممّا قُبل."
+  },
+  {
+    "id": "macsign-secrets-exported",
+    "guardFile": "tests/static/lint_checks/build/sign_mac_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.sign_mac_sh",
+    "file": "build/sign_mac.sh",
+    "old": "export -n \"${SECRETS[@]}\"\n",
+    "new": "\n",
+    "expect": "الأسرارُ موروثةٌ في بيئة",
+    "why": "[MAC-SIGN] حزمةُ npm خبيثةٌ يحمّلها sign.ts تقرأ الشهادةَ وكلمتَها ومفتاحَ آبل من بيئتها وترسلها، فيوقّع غيرُنا ويوثّق باسم فريقنا."
+  },
+  {
+    "id": "macsign-secrets-imply-release",
+    "guardFile": "tests/static/lint_checks/build/sign_mac_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.sign_mac_sh",
+    "file": "build/sign_mac.sh",
+    "old": "    adhoc) echo adhoc ;;",
+    "new": "    adhoc) if [[ -n \"${APPLE_TEAM_ID:-}\" ]]; then echo developer-id; else echo adhoc; fi ;;",
+    "expect": "الأسرارُ حاضرةٌ بلا طلب",
+    "why": "[MAC-SIGN] حضورُ الأسرار يُستنتَج منه الإصدار: كلُّ دفعةٍ على main ترسل إلى آبل."
+  },
+  {
+    "id": "macsign-staple-as-echo",
+    "guardFile": "tests/static/lint_checks/build/sign_mac_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.sign_mac_sh",
+    "file": "build/sign_mac.sh",
+    "old": "xcrun stapler staple \"$APP\"\n",
+    "new": "echo \"skip: xcrun stapler staple $APP\"\n",
+    "expect": "Gatekeeper يُسأل قبل الختم أو بلا ختم",
+    "why": "[MAC-SIGN] الختمُ يُطبع ولا يُنفَّذ: حزمةٌ بلا ختمٍ تحتاج الشبكةَ في أوّل تشغيل؛ وكان الحارسُ النصّيُّ القديم يقبلها."
+  },
+  {
+    "id": "macsign-staple-or-true",
+    "guardFile": "tests/static/lint_checks/build/sign_mac_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.sign_mac_sh",
+    "file": "build/sign_mac.sh",
+    "old": "xcrun stapler staple \"$APP\"\n",
+    "new": "xcrun stapler staple \"$APP\" || true\n",
+    "expect": "خرج بـ0 وفشلُ الختم",
+    "why": "[MAC-SIGN] حزمةٌ بلا ختمٍ تحتاج الشبكةَ في أوّل تشغيل، وتُرفض بلا شبكة."
+  },
+  {
+    "id": "macsign-status-no-exit",
+    "guardFile": "tests/static/lint_checks/build/sign_mac_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.sign_mac_sh",
+    "file": "build/sign_mac.sh",
+    "old": "  fi\n  exit 1\nfi\necho \"   ✅ وُثِّق",
+    "new": "  fi\nfi\necho \"   ✅ وُثِّق",
+    "expect": "خرج بـ0 وآبل رفضت التوثيق",
+    "why": "[MAC-SIGN] توثيقٌ مرفوضٌ يمرّ إلى الختم والأرشيف."
+  },
+  {
+    "id": "macsign-team-check-warns",
+    "guardFile": "tests/static/lint_checks/build/sign_mac_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.sign_mac_sh",
+    "file": "build/sign_mac.sh",
+    "old": "{ echo \"❌ الحزمةُ ليست موقّعةً لفريق $APPLE_TEAM_ID\" >&2; exit 1; }",
+    "new": "echo warn",
+    "expect": "خرج بـ0 والتوقيعُ لفريقٍ آخر",
+    "why": "[MAC-SIGN] حزمةٌ موقّعةٌ لفريقٍ آخرَ تُشحن."
+  },
+  {
+    "id": "macsign-team-id-not-required",
+    "guardFile": "tests/static/lint_checks/build/sign_mac_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.sign_mac_sh",
+    "file": "build/sign_mac.sh",
+    "old": "APPLE_API_ISSUER_ID APPLE_TEAM_ID)",
+    "new": "APPLE_API_ISSUER_ID)",
+    "expect": "developer-id بلا APPLE_TEAM_ID",
+    "why": "[MAC-SIGN] سرُّ الفريق لا يُشترط في القرار، فلا يسقط البناءُ في أوّله باسمه بل عند فحص فريق الشهادة بعد ساعةِ بناء."
+  },
+  {
+    "id": "macsign-team-prefix",
+    "guardFile": "tests/static/lint_checks/build/sign_mac_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.sign_mac_sh",
+    "file": "build/sign_mac.sh",
+    "old": "grep -qx \"TeamIdentifier=",
+    "new": "grep -q \"TeamIdentifier=",
+    "expect": "رقمُ فريقٍ يبدأ برقمنا",
+    "why": "[MAC-SIGN] فريقٌ يبدأ رقمُه برقمنا يُقبل."
+  },
+  {
+    "id": "macsign-universal-accepted",
+    "guardFile": "tests/static/lint_checks/build/sign_mac_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.sign_mac_sh",
+    "file": "build/sign_mac.sh",
+    "old": "[[ \"$VSCODE_ARCH\" != universal ]] ||",
+    "new": "[[ \"$VSCODE_ARCH\" != universal ]] || true ||",
+    "expect": "المعماريّةُ universal",
+    "why": "[MAC-SIGN] ‏universal يفقد نصَّي AppleScript والشبكة المحلّيّة، فتفشل الأتمتةُ بصمت."
+  },
+  {
+    "id": "macsign-unknown-mode-accepted",
+    "guardFile": "tests/static/lint_checks/build/sign_mac_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.sign_mac_sh",
+    "file": "build/sign_mac.sh",
+    "old": "    *)\n      echo \"❌ MIHRAB_MAC_SIGN=",
+    "new": "    *)\n      echo adhoc; return 0\n      echo \"❌ MIHRAB_MAC_SIGN=",
+    "expect": "قيمةٌ مجهولةٌ لـMIHRAB_MAC_SIGN قُبلت",
+    "why": "[MAC-SIGN] خطأٌ مطبعيّ في سير الإصدار يصير توقيعًا مؤقّتًا صامتًا."
+  },
+  {
+    "id": "macsign-validate-or-true",
+    "guardFile": "tests/static/lint_checks/build/sign_mac_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.sign_mac_sh",
+    "file": "build/sign_mac.sh",
+    "old": "xcrun stapler validate \"$APP\"\n",
+    "new": "xcrun stapler validate \"$APP\" || true\n",
+    "expect": "خرج بـ0 والختمُ لا يجتاز التحقّق",
+    "why": "[MAC-SIGN] ختمٌ مكسورٌ يُشحن."
+  },
+  {
+    "id": "macsign-verify-or-true",
+    "guardFile": "tests/static/lint_checks/build/sign_mac_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.sign_mac_sh",
+    "file": "build/sign_mac.sh",
+    "old": "codesign --verify --deep --strict --verbose=2 \"$APP\"\n",
+    "new": "codesign --verify --deep --strict --verbose=2 \"$APP\" || true\n",
+    "expect": "لا يجتاز التحقّق",
+    "why": "[MAC-SIGN] توقيعٌ مكسورٌ بعد sign.ts يمضي إلى آبل."
+  },
+  {
+    "id": "macsign-xtrace-mid",
+    "guardFile": "tests/static/lint_checks/build/sign_mac_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.sign_mac_sh",
+    "file": "build/sign_mac.sh",
+    "old": ". \"$HERE/build/lib/pybin.sh\"",
+    "new": "set -o xtrace\n. \"$HERE/build/lib/pybin.sh\"",
+    "expect": "تتبّعُ الأوامر",
+    "why": "[MAC-SIGN] كلُّ أمرٍ يُطبع بقيمه، وكلماتُ المرور معه."
+  }
+]
