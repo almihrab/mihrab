@@ -1,0 +1,71 @@
+# حزمُ Termux لتطبيق أندرويد [T817]: كلَّ أحدٍ يُحدَّث القفلُ إلى آخر ما في Termux، وتُنسخ حزمُه إلى إصدار `termux-packages`، ويُدفع
+# إلى فرع `bot/termux-lock`. والطلبُ يفتحه إنسانٌ من الرابط في ملخّص التشغيل: ما يفتحه `GITHUB_TOKEN` لا تجري عليه الفحوص.
+# ولا يُدمج شيءٌ وحدَه: تُجرَّب النسخةُ على المحاكي أوّلًا (‏android.yml، وأمرُه في الملخّص).
+name: حزم Termux — تحديث القفل
+on:
+  schedule:
+    - cron: '20 5 * * 0'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: termux-lock
+  cancel-in-progress: false
+defaults:
+  run:
+    shell: bash
+jobs:
+  update:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write   # رفعُ الحزم إلى الإصدار، ودفعُ الفرع
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5
+        with:
+          python-version: "3.12"
+      # قفلُ main قبل التحديث: ما فيه ولم يُنسخ بعدُ. وما سبق Termux إلى حذفه لا يمنع التحديث، فهو علاجُه.
+      - name: حزمُ القفل القائم
+        id: current
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python android/termux_mirror.py upload 2> >(tee "$RUNNER_TEMP/lost.txt" >&2)
+      - name: القفلُ الجديدُ وحزمُه
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python android/build_apk.py --update-lock
+          python android/termux_mirror.py upload
+      - name: الفرع
+        env:
+          CURRENT: ${{ steps.current.outcome }}
+        run: |
+          lock=android/runtime.lock.json branch=bot/termux-lock
+          say() { printf '%s\n\n' "$*" >> "$GITHUB_STEP_SUMMARY"; }
+          if git diff --quiet -- "$lock"; then
+            say "لا جديدَ في Termux: القفلُ كما هو."
+            exit 0
+          fi
+          git show "HEAD:$lock" > "$RUNNER_TEMP/old.json"
+          python android/termux_mirror.py changes "$RUNNER_TEMP/old.json" > "$RUNNER_TEMP/changes.md"
+          if [ "$CURRENT" = failure ]; then
+            say "⚠️ **ادمج هذا التحديثَ أوّلًا:** بناءُ التطبيق من main قد يقف حتّى يُدمج."
+            say "السببُ أدناه، والتحديثُ الذي يطلبه هو ما في هذا الفرع: $(tail -n 1 "$RUNNER_TEMP/lost.txt")"
+          fi
+          # فرعٌ فيه القفلُ نفسُه لا يُدفع ثانيةً: قد يكون طلبُه في المراجعة.
+          if git fetch -q origin "$branch" && git diff --quiet FETCH_HEAD -- "$lock"; then
+            say "ما زال هذا التحديثُ ينتظر: هو في الفرع $branch من قبل."
+          else
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            { printf '%s\n\n' '[T817] أندرويد: حزمُ Termux إلى آخر إصداراتها'; cat "$RUNNER_TEMP/changes.md"; } | git commit -q -F - -- "$lock"
+            git push --force origin "HEAD:refs/heads/$branch"
+            say "وإن كان طلبُه مفتوحًا من قبلُ فقد تغيّر ما فيه: أغلقه وأعد فتحَه لتجري الفحوص، وأعد تجربتَه."
+          fi
+          say "### [افتح الطلب]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...$branch?expand=1)"
+          say "وقبل دمجه جرِّبه على المحاكي. الأوّلُ يعطي رقمَ آخر بناءٍ ناجح، والثاني يجرّب به:"
+          say "    gh run list --workflow build-matrix.yml --branch main --status success --limit 1"$'\n'"    gh workflow run android.yml --ref $branch -f run_id=<الرقم>"
+          cat "$RUNNER_TEMP/changes.md" >> "$GITHUB_STEP_SUMMARY"

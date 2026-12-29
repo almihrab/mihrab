@@ -24,6 +24,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import textwrap
 import urllib.error
 import zipfile
 from xml.etree import ElementTree
@@ -69,8 +70,8 @@ served, calls = {"https://x/a": b"good"}, []
 
 def fake_get(url):
     calls.append(url)
-    if url not in served:
-        raise urllib.error.HTTPError(url, 404, "Not Found", None, None)
+    if not isinstance(served.get(url), bytes):
+        raise urllib.error.HTTPError(url, served.get(url, 404), "", None, None)
     return served[url]
 
 
@@ -85,6 +86,120 @@ report("البصمةُ غيرُ المقفَلة" in msg and sorted(os.listdir(c
 report(B.fetch("https://x/a", sha(b"good"), cache) == b"good", "مخبأٌ عُدِّل لا يُؤخذ منه: يُنزَّل من جديد")
 report(not B.digest_ok(b"good", "md5:" + hashlib.md5(b"good").hexdigest()) and not B.digest_ok(b"good", ""), "بصمةٌ بنوعٍ آخر أو فارغةٌ لا تُقبل")
 report("--update-lock" in stops(lambda: B.fetch(B.TERMUX + "pool/x.deb", sha(b""), cache)), "‏404 من Termux يقول كيف يُحدَّث القفل")
+
+# ── نسختُنا من حزم Termux [T817] ──
+import termux_mirror as M  # noqa: E402
+e = {"file": "pool/main/libc/libc++/libc++_30-1_x86_64.deb", "digest": sha(b"deb")}
+url, theirs = B.mirror_url(e), B.TERMUX + "pool/main/libc/libc%2B%2B/libc%2B%2B_30-1_x86_64.deb"
+report(url == B.urls.get("downloads") + f"termux-packages/{sha(b'deb')[7:19]}-libc___30-1_x86_64.deb", "أصلُ الحزمة عندنا باسمٍ يبدأ ببصمتها، ولا يبدّل GitHub منه حرفًا", url)
+served[theirs] = b"deb"
+calls.clear()
+report(B.fetch_deb(e, os.path.join(tmp, "c1")) == b"deb" and calls == [url, theirs], "ما لم يُرفع إلى إصدارنا بعدُ يُؤخذ من Termux", calls)
+del served[theirs]
+served[url] = b"deb"
+report(B.fetch_deb(e, os.path.join(tmp, "c2")) == b"deb" and calls[2:] == [url], "وما حذفه Termux يُبنى من إصدارنا، ولا يُسأل Termux عنه", calls)
+served.update({url: 503, theirs: b"deb"})
+msg = stops(lambda: B.fetch_deb(e, os.path.join(tmp, "c5")))
+report(msg == "", "وتعطّلُ GitHub لا يوقف البناءَ ما دامت عند Termux", msg)
+B.get = lambda u: fake_get(u) if u == theirs else (_ for _ in ()).throw(urllib.error.URLError("انقطع"))
+try:
+    got = B.fetch_deb(e, os.path.join(tmp, "c6"))
+except urllib.error.URLError as err:
+    got = err
+B.get = fake_get
+report(got == b"deb", "ولا انقطاعُ الاتّصال به", got)
+served.update({url: b"swapped", theirs: b"deb"})
+report("البصمةُ غيرُ المقفَلة" in stops(lambda: B.fetch_deb(e, os.path.join(tmp, "c3"))), "وأصلٌ بُدّل في إصدارنا يوقف البناء")
+del served[url], served[theirs]
+report("--update-lock" in stops(lambda: B.fetch_deb(e, os.path.join(tmp, "c4"))), "وما ليس في الموضعين يقول كيف يُحدَّث القفل")
+asked, keep = [], B.fetch
+B.fetch = lambda u, *a, **k: (asked.append(u), sys.exit("وقف"))
+stops(lambda: B.add_runtime(None, None, {"termux": {"x86_64": {"libc++": e}}}, "x86_64", tmp, os.path.join(tmp, "rt")))
+B.fetch = keep
+report(asked == [url] and B.license_sources({"termux": {"x86_64": {"libc++": e}}, "npm": {}}, "x86_64")["libc++"][1] == "Binary: " + url,
+       "ومنه يأخذ البناءُ حزمَه، وإليه يشير ملفُّ الرخص", asked)
+old = {"termux": {"x86_64": {"a": {"file": "pool/a_1-1_x86_64.deb", "digest": "1"}, "b": {"file": "pool/b_2_all.deb", "digest": "1"}, "c": {"file": "pool/c_3_all.deb", "digest": "1"}}}}
+new = {"termux": {"x86_64": {"a": {"file": "pool/a_1-2_x86_64.deb", "digest": "2"}, "b": {"file": "pool/b_2_all.deb", "digest": "2"}, "c": old["termux"]["x86_64"]["c"]}}}
+new["termux"]["aarch64"] = {"d": {"file": "pool/d_4_aarch64.deb", "digest": "1"}}
+report(M.changes(old, new) == ["- a: 1-1 ← 1-2", "- b: 2، بُنيت من جديد", "- d: جديدة ← 4"], "ما تغيّر في القفل يُعرض حزمةً حزمة", M.changes(old, new))
+one, two, both = ({"file": f"pool/{n}.deb", "digest": sha(n.encode())} for n in ("one_1_x86_64", "two_1_aarch64", "both_1_all"))
+gone = {"file": "pool/gone_1_all.deb", "digest": sha(b"gone")}
+served.update({B.TERMUX + x["file"]: x["file"][5:-4].encode() for x in (one, two, both)})
+said, load, gh = [], B.load_lock, M.gh
+asset = lambda x, state="uploaded", d=None: {"name": os.path.basename(B.mirror_url(x)), "state": state, "digest": d or x["digest"]}  # noqa: E731
+have = {"tags": "docs-media\nv1", "assets": [asset(one), asset(two, "starter"), asset(both, d=sha(b"half"))]}
+
+
+def fake_gh(*args):
+    said.append(args)
+    if args[1] == "upload":
+        said[-1] = args[:3] + (os.path.basename(args[3]), pathlib.Path(args[3]).read_bytes()) + args[4:]
+    if args[1] == "view":
+        return json.dumps({"assets": have["assets"]})
+    return have["tags"] if args[1] == "list" else ""
+
+
+M.gh, B.load_lock = fake_gh, lambda: {"termux": {"x86_64": {"g": gone, "o": one, "b": both}, "aarch64": {"t": two, "b": both}}}
+msg = stops(M.upload)
+ups = [c[2:] for c in said if c[1] == "upload"]
+report(sorted(ups) == sorted(("termux-packages", os.path.basename(B.mirror_url(x)), x["file"][5:-4].encode(), "--clobber") for x in (two, both)),
+       "يُرفع ما ليس في الإصدار أو انقطع رفعُه، مرّةً لما تشترك فيه المعماريّتان، ولا يُعاد ما فيه", ups)
+report("pool/gone_1_all.deb" in msg and "pool/one" not in msg and "--update-lock" in msg, "وما حذفه Termux قبل نسخه يُسمّى بعد رفع غيره، ومعه علاجُه", msg)
+make = [c for c in said if c[1] == "create"]
+report(len(make) == 1 and {"--prerelease", "--latest=false"} <= set(make[0]), "والإصدارُ يُنشأ أوّلَ مرّة سابقَ نشر: لا يُعرض إصدارًا لمحراب", make)
+said.clear()
+have.update(tags="v1\ntermux-packages", assets=[asset(x) for x in (one, two, both, gone)])
+report(stops(M.upload) == "" and [c[1] for c in said] == ["list", "view"], "وإصدارٌ فيه كلُّ شيءٍ لا يُكتب فيه", said)
+for blank in ({"digest": None}, {"digest": ""}, {}):
+    said.clear()
+    have["assets"] = [{**{k: v for k, v in asset(one).items() if k != "digest"}, **blank}]
+    msg = stops(M.upload)
+    report(asset(one)["name"] in msg and "فلم يُرفع شيء" in msg and [c[1] for c in said] == ["list", "view"], "وأصلٌ بلا بصمةٍ من GitHub يوقف الرفع، ولا يُرفع فوقه", (msg, said))
+have["assets"] = [asset(x) for x in (one, two, both, gone)]
+served[B.TERMUX + gone["file"]] = 503
+have["assets"].pop()
+report("HTTP 503" in stops(M.upload), "وتعطّلُ Termux ساعةً لا يُقال فيه إنّه حذفها")
+M.gh, B.load_lock = gh, load
+
+# ── توقيعُ فهرس Termux ── على InRelease حقيقيٍّ محفوظٍ كما نُزّل
+real = pathlib.Path(ROOT, "tests/static/termux_inrelease.txt").read_bytes()
+DAY, INDEX = 1798516079, "main/binary-aarch64/Packages"   # ساعةُ توقيعه
+signed = B.signed_release(real, DAY + 86400)
+report(signed.get(INDEX) == "sha256:c2b175e37b4e0fb840069fa0619a6c5c9cc8e88ed4f46fdc3d5c4b50ed0e52d2", "‏InRelease بتوقيع Termux يُقبل، وتُقرأ منه بصماتُ الفهارس", signed.get(INDEX))
+evil = b" " + b"0" * 64 + b"  1 " + INDEX.encode() + b"\n"
+body = real[real.index(b"\n\n") + 2:real.index(b"-----BEGIN PGP SIGNATURE")]
+for what, data in {"بُدّل فيه حرف": real.replace(b"c2b175e3", b"c2b175e4"), "بلا توقيع": body, "فارغ": b""}.items():
+    report("توقيعُه ليس" in stops(lambda: B.signed_release(data, DAY)), f"‏InRelease {what}: لا يُحدَّث به القفل")
+for data in (evil + real, real + evil):
+    try:
+        got = B.signed_release(data, DAY)[INDEX]
+    except SystemExit:
+        got = signed[INDEX]
+    report(got == signed[INDEX], "وما أُلصق خارج التوقيع لا يُقرأ", got)
+pin, B.TERMUX_KEY = B.TERMUX_KEY, "0" * 40
+report("توقيعُه ليس" in stops(lambda: B.signed_release(real, DAY)), "ومفتاحٌ غيرُ المثبَّتة بصمتُه يُرفض وإن صحّ توقيعُه")
+B.TERMUX_KEY = pin
+report("قديم" in stops(lambda: B.signed_release(real, DAY + 15 * 86400)), "وفهرسٌ موقَّعٌ قديمٌ لا يُرجع القفلَ إلى حزمٍ سابقة")
+report("المستقبل" in stops(lambda: B.signed_release(real, DAY - 2 * 86400)), "ولا فهرسٌ يسبق الساعةَ بأكثرَ من يوم")
+repo, B.TERMUX_REPO = B.TERMUX_REPO, "x11 stable"
+report("ليس فهرسَ «x11 stable»" in stops(lambda: B.signed_release(real, DAY)), "ومستودعٌ آخرُ بالمفتاح نفسِه لا يُقبل")
+B.TERMUX_REPO = repo
+# التحديثُ كلُّه، والتوقيعُ مفروغٌ منه: ما يُكتب في القفل من فهرسٍ بصمتُه في الموقَّع.
+keep = B.signed_release, B.LOCK, B.load_lock
+pool = "\n\n".join(f"Package: {p}\nFilename: pool/{p}_9_all.deb\nSHA256: {'a' * 64}" for p in B.PACKAGES).encode()
+B.LOCK, B.load_lock = os.path.join(tmp, "new.lock.json"), lambda: {"termux": {}, "npm": {}}
+dist, paths = B.TERMUX + "dists/stable/", [f"main/binary-{a}/Packages" for a in B.ABIS.values()]
+served.update({dist + "InRelease": real, **{dist + p: pool for p in paths}})
+seen = []
+B.signed_release = lambda data: seen.append(data) or {paths[0]: sha(pool), paths[1]: sha(b"other")}
+msg = stops(B.update_lock)
+report(paths[1] in msg and "غيرُ التي في InRelease" in msg and seen == [real] and not os.path.exists(B.LOCK), "وفهرسٌ لا يطابق الموقَّعَ يوقف التحديث، ولا يُكتب القفل", msg)
+B.signed_release = lambda data: {p: sha(pool) for p in paths[:1]}
+report("غيرُ التي في InRelease" in stops(B.update_lock) and not os.path.exists(B.LOCK), "وفهرسٌ لا يذكره الموقَّعُ كذلك")
+B.signed_release = lambda data: {p: sha(pool) for p in paths}
+msg = stops(B.update_lock)
+report(msg == "" and "_9_all.deb" in pathlib.Path(B.LOCK).read_text(encoding="utf-8"), "وما طابقه يُكتب في القفل", msg)
+B.signed_release, B.LOCK, B.load_lock = keep
 
 # ── (٢) القفل ──
 lock = B.load_lock()
@@ -414,10 +529,77 @@ report("""ok(await happens("حالةُ الامتداد", async () => (await cdp
 report("now.length === 1 && now[0].id === left" in smoke and "const left = at;" in smoke, "العودةُ إلى التطبيق تُقاس بصفحةٍ واحدةٍ هي التي تُركت")
 report("|| echo --again)" in emulator and 'ARGV.includes("--again")) ok(false' in smoke, "التجربةُ الثانيةُ في CI تفشل إن لم تجد ما ثبّتته الأولى")
 report(0 < cut < emulator.find("Active default network: none") < emulator.find("/smoke.mjs\""), "التجربةُ في CI بلا شبكة: التطبيقُ يعمل من نفسه")
-wf = {n: pathlib.Path(ROOT, ".github", "workflows", n).read_text(encoding="utf-8") for n in ("android.yml", "build-matrix.yml")}
+wf = {n: pathlib.Path(ROOT, ".github", "workflows", n).read_text(encoding="utf-8") for n in ("android.yml", "build-matrix.yml", "termux-lock.yml")}
 report("name: server-web-linux-${{ matrix.arch }}" in wf["build-matrix.yml"] and "/server.tar.zst" in wf["build-matrix.yml"]
        and "          path: ${{ runner.temp }}/server.tar.zst\n" in wf["build-matrix.yml"]
        and "-n server-web-linux-x64 " in wf["android.yml"] and "server-files/server.tar.zst" in wf["android.yml"], "أثرُ الخادم في البناء هو ما ينزّله سيرُ أندرويد")
+weekly = wf["termux-lock.yml"]
+report("- cron: '20 5 * * 0'" in weekly and "if: github.ref == 'refs/heads/main'" in weekly, "قفلُ Termux يُحدَّث كلَّ أحدٍ من main")
+report(re.findall(r"(?m)^ +([a-z-]+): write", weekly) == ["contents"] and "secrets." not in weekly and "gh pr" not in weekly
+       and re.findall(r"git push .*", weekly) == ['git push --force origin "HEAD:refs/heads/$branch"'] and "branch=bot/termux-lock" in weekly,
+       "وصلاحيّتُه كتابةُ المحتوى وحدَها، ولا يدفع إلّا إلى فرعه")
+report(re.search(r'id: current\n +continue-on-error: true\n(?: +.*\n){2} +run: python android/termux_mirror.py upload 2> >\(tee "\$RUNNER_TEMP/lost.txt" >&2\)\n', weekly) and "steps.current.outcome" in weekly
+       and re.search(r"--update-lock\n +python android/termux_mirror.py upload\n", weekly), "وتُنسخ حزمُ القفل القائم ثمّ الجديد، ولا يُدفع قفلٌ لم تُنسخ حزمُه")
+
+
+def bash():
+    """‏bash الذي على العدّاء، وعلى ويندوز bash الذي مع Git لا الذي في System32 (‏WSL)."""
+    found = shutil.which("bash")
+    if os.name != "nt" or (found and "system32" not in found.lower()):
+        return found
+    # ‏git في ‎cmd/‎ أو ‎mingw64/bin/‎ من مجلّد Git، وbash في ‎bin/‎ منه.
+    return next((str(d / "bin/bash.exe") for d in pathlib.Path(shutil.which("git") or "").parents if (d / "bin/bash.exe").is_file()), None)
+
+
+# خطوةُ «الفرع» تُشغَّل بنصّها على مستودعين مؤقّتين: أصلٌ، ونسخةٌ منه فيها القفلُ الجديد.
+step = textwrap.dedent(re.search(r"- name: الفرع\n.*?run: \|\n(.*)\Z", weekly, re.S)[1])
+box = pathlib.Path(tmp, "flow")
+(box / "work/android").mkdir(parents=True)
+# بلا إعداد الجهاز: توقيعُ الإيداعات يفتح نافذةً تنتظر.
+clean = {**{k: v for k, v in os.environ.items() if not k.startswith("GIT_")}, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
+env = {**clean, "RUNNER_TEMP": box.as_posix(), "GITHUB_STEP_SUMMARY": (box / "sum.md").as_posix(), "GITHUB_SERVER_URL": "https://gh", "GITHUB_REPOSITORY": "o/r"}
+
+
+def git(*args, at="work"):
+    return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args], cwd=box / at, env=clean, capture_output=True, text=True, encoding="utf-8", check=True).stdout.strip()
+
+
+def flow(text, current="success"):
+    """يكتب القفلَ في نسخةٍ على main ويشغّل الخطوة ⇒ (ملخّصُها، رأسُ الفرع في الأصل)."""
+    git("reset", "-q", "--hard", "main0")
+    (box / "work/android/runtime.lock.json").write_text(text, encoding="utf-8", newline="\n")
+    (box / "sum.md").write_text("", encoding="utf-8")
+    r = subprocess.run([bash(), "-eo", "pipefail", "-c", step], cwd=box / "work", env={**env, "CURRENT": current}, capture_output=True, text=True, encoding="utf-8")
+    return (box / "sum.md").read_text(encoding="utf-8") if r.returncode == 0 else "خرج: " + r.stderr, git("for-each-ref", "--format=%(objectname)", "refs/heads/bot", at="origin.git")
+
+
+git("init", "-q", "--bare", "origin.git", at=".")
+git("init", "-q", "-b", "main")
+git("remote", "add", "origin", (box / "origin.git").as_posix())
+(box / "work/android/runtime.lock.json").write_text("old\n", encoding="utf-8", newline="\n")
+(box / "work/android/termux_mirror.py").write_text("print('- bash: 1 ← 2')\n", encoding="utf-8")
+(box / "lost.txt").write_text("❌ حذفها Termux: pool/x.deb\n", encoding="utf-8")
+(box / "bin").mkdir()
+(box / "bin/python").write_text(f'#!/bin/sh\nexec "{pathlib.Path(sys.executable).as_posix()}" -X utf8 "$@"\n', encoding="utf-8", newline="\n")
+os.chmod(box / "bin/python", 0o755)
+env["PATH"] = str(box / "bin") + os.pathsep + clean["PATH"]
+git("add", ".")
+git("commit", "-q", "-m", "0")
+git("tag", "main0")
+git("push", "-q", "origin", "main", "main:refs/heads/other", "main0", "main0:refs/tags/v1.143.1")
+others = lambda: "\n".join(r for r in git("for-each-ref", "--format=%(refname) %(objectname)", at="origin.git").splitlines() if "refs/heads/bot/" not in r)  # noqa: E731
+before = others()
+none, first, again, newer, urgent = flow("old\n"), flow("new\n"), flow("new\n"), flow("newer\n"), flow("newer\n", "failure")
+OPEN = "[افتح الطلب](https://gh/o/r/compare/main...bot/termux-lock?expand=1)"
+report("لا جديدَ" in none[0] and OPEN not in none[0] and not none[1], "سيرُ القفل: لا جديد ⇒ لا يدفع ولا يطلب شيئًا", none)
+report(all(x in first[0] for x in (OPEN, "- bash: 1 ← 2", "--ref bot/termux-lock", "gh run list")) and "⚠️" not in first[0] and first[1]
+       and git("diff", "--name-only", "main0", first[1]) == "android/runtime.lock.json", "وجديدٌ ⇒ يدفع القفلَ وحدَه، وفي ملخّصه الرابطُ والتجربةُ وما تغيّر", first)
+report("ما زال" in again[0] and OPEN in again[0] and again[1] == first[1], "والقفلُ نفسُه ينتظر ⇒ يُذكَّر به برابطه، ولا يُدفع ثانيةً", again)
+report("أغلقه وأعد فتحَه" in newer[0] and newer[1] not in ("", first[1]), "وأحدثُ منه ⇒ يحلّ محلَّه، ويقول إنّ طلبًا مفتوحًا تُعاد فحوصُه", newer)
+report(before.count("\n") == 3 and others() == before, "ولا يمسّ الدفعُ بالإجبار main ولا فرعًا آخر ولا وسمَ إصدار", others())
+forced = {p.name: re.findall(r"(?m)^(?!\s*#).*git push .*(?:--force|--mirror|--delete| -f\b| \"?\+).*$", p.read_text(encoding="utf-8")) for p in pathlib.Path(ROOT, ".github/workflows").glob("*.yml")}
+report({n for n, v in forced.items() if v} == {"termux-lock.yml"}, "ولا سيرَ غيرَه يدفع بالإجبار", forced)
+report("⚠️" in urgent[0] and "pool/x.deb" in urgent[0], "وحزمةٌ ضاعت من قفل main ⇒ التحديثُ عاجلٌ، ويُسمّى ما ضاع", urgent)
 report(wf["build-matrix.yml"].count("        if: runner.os == 'Linux' && matrix.native\n        continue-on-error: true\n") == 2, "أثرُ أندرويد لا يُسقط بناءَ لينكس")
 uses = {n: set(re.findall(r"uses: (\S+)", t)) for n, t in wf.items()}
 report(uses["android.yml"] <= uses["build-matrix.yml"] and all(re.search(r"@[0-9a-f]{40}$", u) for u in uses["android.yml"]), "إجراءاتُ سير أندرويد بإيداعات سير البناء نفسِها",

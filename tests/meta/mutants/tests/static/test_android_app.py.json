@@ -70,6 +70,86 @@
     "why": "[T393] عطلُ رفعٍ يخصّ أندرويد يُسقط بناءَ لينكس."
   },
   {
+    "id": "t817-flow-any-branch",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": ".github/workflows/termux-lock.yml",
+    "old": "    if: github.ref == 'refs/heads/main'\n",
+    "new": "",
+    "expect": "من main",
+    "why": "[T817] تشغيلٌ من فرعٍ آخر يرفع ويدفع بشيفرته."
+  },
+  {
+    "id": "t817-flow-force-tags",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": ".github/workflows/termux-lock.yml",
+    "old": "git push --force origin \"HEAD:refs/heads/$branch\"",
+    "new": "git push --force origin \"HEAD:refs/heads/$branch\" HEAD:refs/tags/v1.143.1",
+    "expect": "ولا وسمَ إصدار",
+    "why": "[T817] وسمُ إصدارٍ منشورٍ ينتقل إلى إيداعٍ آخر."
+  },
+  {
+    "id": "t817-flow-more-rights",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": ".github/workflows/termux-lock.yml",
+    "old": "      contents: write   #",
+    "new": "      actions: write\n      contents: write   #",
+    "expect": "وصلاحيّتُه كتابةُ المحتوى وحدَها",
+    "why": "[T817] صلاحيّةٌ أوسعُ ممّا يلزم."
+  },
+  {
+    "id": "t817-flow-not-mirrored",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": ".github/workflows/termux-lock.yml",
+    "old": "          python android/build_apk.py --update-lock\n          python android/termux_mirror.py upload\n",
+    "new": "          python android/build_apk.py --update-lock\n",
+    "expect": "ولا يُدفع قفلٌ لم تُنسخ حزمُه",
+    "why": "[T817] القفلُ الجديدُ يُدفع وحزمُه عند Termux وحدَه."
+  },
+  {
+    "id": "t817-flow-pushes-again",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": ".github/workflows/termux-lock.yml",
+    "old": "if git fetch -q origin \"$branch\" && git diff --quiet FETCH_HEAD -- \"$lock\"; then",
+    "new": "if false; then",
+    "expect": "ولا يُدفع ثانيةً",
+    "why": "[T817] طلبٌ في المراجعة يتبدّل رأسُه بلا جديد."
+  },
+  {
+    "id": "t817-flow-silent-wait",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": ".github/workflows/termux-lock.yml",
+    "old": "            say \"ما زال هذا التحديثُ ينتظر: هو في الفرع $branch من قبل.\"\n",
+    "new": "            say \"ما زال هذا التحديثُ ينتظر: هو في الفرع $branch من قبل.\"\n            exit 0\n",
+    "expect": "يُذكَّر به برابطه",
+    "why": "[T817] تحديثٌ لم يُفتح طلبُه لا يُذكَّر به."
+  },
+  {
+    "id": "t817-flow-urgent-hidden",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": ".github/workflows/termux-lock.yml",
+    "old": "if [ \"$CURRENT\" = failure ]; then",
+    "new": "if false; then",
+    "expect": "التحديثُ عاجلٌ",
+    "why": "[T817] بناءُ main واقفٌ والملخّصُ لا يقوله."
+  },
+  {
+    "id": "t817-flow-urgent-unlinked",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": ".github/workflows/termux-lock.yml",
+    "old": "        id: current\n",
+    "new": "",
+    "expect": "وتُنسخ حزمُ القفل القائم",
+    "why": "[T817] الملخّصُ لا يعرف أنّ بناءَ main واقف."
+  },
+  {
     "id": "android-extra-permission",
     "file": "android/AndroidManifest.xml",
     "old": "  <uses-permission android:name=\"android.permission.INTERNET\"/>\n",
@@ -418,6 +498,146 @@
     "new": "\"-Wl,--strip-all\", os.path.join(HERE, \"native\"",
     "expect": "صفحاتُه 16",
     "why": "[T347] هاتفٌ صفحاتُه 16 ك.ب لا يشتغل فيه شيء."
+  },
+  {
+    "id": "t817-build-from-termux",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/build_apk.py",
+    "old": "with deb_members(fetch_deb(e, cache)) as t:",
+    "new": "with deb_members(fetch(TERMUX + urllib.parse.quote(e[\"file\"]), e[\"digest\"], cache)) as t:",
+    "expect": "ومنه يأخذ البناءُ حزمَه",
+    "why": "[T817] النسخةُ تُملأ ولا يقرؤها البناء."
+  },
+  {
+    "id": "t817-github-down",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/build_apk.py",
+    "old": "skip=(404, *range(500, 600))",
+    "new": "skip=(404,)",
+    "expect": "وتعطّلُ GitHub لا يوقف البناءَ",
+    "why": "[T817] عطلٌ عابرٌ في GitHub يوقف البناءَ والحزمةُ عند Termux."
+  },
+  {
+    "id": "t817-license-link",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/build_apk.py",
+    "old": "f\"Binary: {mirror_url(e)}\"",
+    "new": "f\"Binary: {TERMUX}{e['file']}\"",
+    "expect": "وإليه يشير ملفُّ الرخص",
+    "why": "[T817] رابطُ ما نُزّل ينكسر حين يحذفه Termux."
+  },
+  {
+    "id": "t817-mirror-skipped",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/build_apk.py",
+    "old": "        return fetch(mirror_url(e), e[\"digest\"], cache, skip=(404, *range(500, 600)))\n",
+    "new": "        raise FileNotFoundError\n",
+    "expect": "ما لم يُرفع إلى إصدارنا بعدُ يُؤخذ من Termux",
+    "why": "[T817] البناءُ يعود إلى Termux وحدَه."
+  },
+  {
+    "id": "t817-name-unsafe",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/build_apk.py",
+    "old": "re.sub(r'[^A-Za-z0-9._-]', '_', os.path.basename(e['file']))",
+    "new": "os.path.basename(e['file'])",
+    "expect": "ولا يبدّل GitHub منه حرفًا",
+    "why": "[T817] ‏GitHub يبدّل ‎+‎ في الاسم، فلا يوجد الأصلُ برابطه."
+  },
+  {
+    "id": "t817-no-fallback",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/build_apk.py",
+    "old": "    except (OSError, http.client.HTTPException):   # ليست فيه، أو انقطع الاتّصال\n        return fetch(TERMUX + urllib.parse.quote(e[\"file\"]), e[\"digest\"], cache)\n",
+    "new": "    except ZeroDivisionError:\n        return b\"\"\n",
+    "expect": "ما لم يُرفع إلى إصدارنا بعدُ يُؤخذ من Termux",
+    "why": "[T817] قبل أوّل رفعٍ لا يُبنى شيء."
+  },
+  {
+    "id": "t817-offline-stops",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/build_apk.py",
+    "old": "except (OSError, http.client.HTTPException):",
+    "new": "except FileNotFoundError:",
+    "expect": "ولا انقطاعُ الاتّصال به",
+    "why": "[T817] انقطاعٌ مع GitHub يوقف البناءَ والحزمةُ عند Termux."
+  },
+  {
+    "id": "t817-sig-any-signer",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/build_apk.py",
+    "old": " or signers != [TERMUX_KEY]",
+    "new": "",
+    "expect": "غيرُ المثبَّتة بصمتُه",
+    "why": "[T817] يكفي أن يكون المفتاحُ في الملفّ، والبصمةُ المثبَّتةُ زينة."
+  },
+  {
+    "id": "t817-sig-future",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/build_apk.py",
+    "old": "    if age < -86400:\n",
+    "new": "    if False:\n",
+    "expect": "يسبق الساعةَ",
+    "why": "[T817] فهرسٌ بتاريخٍ بعيدٍ يبقى جديدًا إلى ذلك اليوم."
+  },
+  {
+    "id": "t817-sig-ignored",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/build_apk.py",
+    "old": "if r.returncode or signers != [TERMUX_KEY]:",
+    "new": "if False:",
+    "expect": "لا يُحدَّث به القفل",
+    "why": "[T817] فهرسٌ مبدَّلٌ يُكتب في القفل."
+  },
+  {
+    "id": "t817-sig-index-unmatched",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/build_apk.py",
+    "old": "if not digest_ok(data, signed.get(path, \"\")):",
+    "new": "if False:",
+    "expect": "وفهرسٌ لا يطابق الموقَّع",
+    "why": "[T817] التوقيعُ يُفحص والفهرسُ نفسُه لا يُطابَق به."
+  },
+  {
+    "id": "t817-sig-other-repo",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/build_apk.py",
+    "old": "head.get(\"Origin\") != TERMUX_REPO or ",
+    "new": "",
+    "expect": "ومستودعٌ آخرُ بالمفتاح نفسِه",
+    "why": "[T817] فهرسُ مستودعٍ آخرَ لـTermux، بتوقيعٍ صحيح، يُكتب في القفل."
+  },
+  {
+    "id": "t817-sig-outside",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/build_apk.py",
+    "old": "pathlib.Path(tmp, \"signed\").read_text(encoding=\"utf-8\")",
+    "new": "data.decode(\"utf-8\")",
+    "expect": "وما أُلصق خارج التوقيع",
+    "why": "[T817] سطرٌ لم يوقّعه أحدٌ يُقرأ بصمةً."
+  },
+  {
+    "id": "t817-sig-replay",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/build_apk.py",
+    "old": "> TERMUX_AGE",
+    "new": "> 10 * TERMUX_AGE",
+    "expect": "وفهرسٌ موقَّعٌ قديم",
+    "why": "[T817] فهرسٌ قديمٌ صحيحُ التوقيع يُرجعنا إلى حزمٍ فيها ثغرات."
   },
   {
     "id": "android-cleartext-everywhere",
@@ -1188,6 +1408,76 @@
     "new": "RETRY_MS",
     "expect": "التحيّةُ تُعاد",
     "why": "[T613] لوحيٌّ يعرف نفسَه حاسوبًا تُنشأ له أربعُ قنواتٍ كلَّ ثانية."
+  },
+  {
+    "id": "t817-blind-asset",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/termux_mirror.py",
+    "old": "    if blind:\n",
+    "new": "    if False:\n",
+    "expect": "بلا بصمةٍ من GitHub",
+    "why": "[T817] أصلٌ لا نعرف ما هو يُرفع فوقه."
+  },
+  {
+    "id": "t817-half-upload",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/termux_mirror.py",
+    "old": " if a[\"state\"] == \"uploaded\"]",
+    "new": "]",
+    "expect": "انقطع رفعُه",
+    "why": "[T817] أصلٌ ناقصٌ يُحسب نسخةً، ولا يُعرف حتّى يحذفها Termux."
+  },
+  {
+    "id": "t817-lost-silent",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/termux_mirror.py",
+    "old": "                lost.append(e[\"file\"])\n",
+    "new": "",
+    "expect": "وما حذفه Termux قبل نسخه يُسمّى",
+    "why": "[T817] حزمةٌ لم تُنسخ، والسيرُ أخضر."
+  },
+  {
+    "id": "t817-rebuilt-hidden",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/termux_mirror.py",
+    "old": "            if was != e:\n",
+    "new": "            if not was or version(was) != version(e):\n",
+    "expect": "ما تغيّر في القفل يُعرض",
+    "why": "[T817] حزمةٌ بُنيت من جديدٍ بالرقم نفسِه لا تُذكر."
+  },
+  {
+    "id": "t817-release-shown",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/termux_mirror.py",
+    "old": "\"--prerelease\", \"--latest=false\", ",
+    "new": "",
+    "expect": "لا يُعرض إصدارًا لمحراب",
+    "why": "[T817] إصدارُ الحزم يصير «الأحدث» في صفحة المستودع."
+  },
+  {
+    "id": "t817-reupload",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/termux_mirror.py",
+    "old": "            if (name, e[\"digest\"]) in have:\n                continue\n",
+    "new": "",
+    "expect": "ولا يُعاد ما فيه",
+    "why": "[T817] كلُّ الحزم يُعاد رفعُها كلَّ أسبوع، ولا جديدَ فيها."
+  },
+  {
+    "id": "t817-termux-down",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/termux_mirror.py",
+    "old": "skip=(404,)",
+    "new": "skip=(404, 503)",
+    "expect": "لا يُقال فيه إنّه حذفها",
+    "why": "[T817] عطلٌ عابرٌ يُقرأ حذفًا."
   },
   {
     "id": "t366-sheet-renamed",

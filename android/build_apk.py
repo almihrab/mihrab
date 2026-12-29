@@ -9,7 +9,7 @@
 التطبيقُ نافذةُ WebView واحدةٌ أمام خادم محراب نفسِه، يعمل داخله على 127.0.0.1. فالواجهةُ والإضافاتُ هي المبنيّةُ في
 المستودع بلا تعديل، وما يُستبدل ثلاثةٌ لا تعمل على أندرويد:
 
-- **الثنائيّات** (‏Node وbash وripgrep ومكتباتُها): من حزم Termux المقفَلة ببصماتها في runtime.lock.json. لينكس المكتبيُّ
+- **الثنائيّات** (‏Node وbash وripgrep ومكتباتُها): من حزم Termux المقفَلة ببصماتها في runtime.lock.json، ونسخةٌ منها في إصدارنا. لينكس المكتبيُّ
   يحتاج glibc وليست في أندرويد.
 - **‏node-pty و‎@parcel/watcher‎**: تُصرَّف هنا بـNDK من مصدر npm نفسِه وبالإصدار الذي في الخادم.
 - **‏‎@vscode/spdlog‎ و‎@vscode/native-watchdog‎**: ملفّا server/ مكانَهما (سجلٌّ يكتب ملفًّا، ومراقبٌ لا يفعل شيئًا).
@@ -21,8 +21,10 @@
 """
 import argparse
 import base64
+import email.utils
 import glob
 import hashlib
+import http.client
 import io
 import json
 import os
@@ -32,9 +34,14 @@ import shutil
 import subprocess
 import sys
 import tarfile
+import tempfile
+import time
 import urllib.parse
 import urllib.request
 import zipfile
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "build", "lib"))
+import urls  # noqa: E402
 
 for _s in (sys.stdout, sys.stderr):
     try:
@@ -45,6 +52,13 @@ for _s in (sys.stdout, sys.stderr):
 HERE = os.path.dirname(os.path.abspath(__file__))
 LOCK = os.path.join(HERE, "runtime.lock.json")
 TERMUX = "https://packages.termux.dev/apt/termux-main/"
+# مفتاحُ مستودعها العلنيّ (من حزمة termux-keyring، لم يتبدّل منذ 2019)، وبصمتُه. وتبديلُهما قرارُ إنسانٍ بعد التحقّق من إعلان Termux.
+TERMUX_KEYRING = os.path.join(HERE, "termux-autobuilds.gpg")
+TERMUX_KEY = "CC72CF8BA7DBFA0182877D045A897D96E57CF20C"
+TERMUX_REPO = "termux-main stable"   # ومستودعاتُ Termux الأخرى موقَّعةٌ بالمفتاح نفسِه
+TERMUX_AGE = 14 * 86400   # يصدر الفهرسُ كلَّ يوم؛ وأقدمُ من هذا فهرسٌ قديمٌ يُعاد عرضُه ليُرجعنا إلى حزمٍ فيها ثغرات
+# إصدارٌ عندنا فيه كلُّ حزمةٍ أُقفلت: ‏Termux يحذف القديم. يملؤه termux_mirror.py [T817].
+MIRROR_TAG = "termux-packages"
 TERMUX_PREFIX = "./data/data/com.termux/files/usr/"
 ABIS = {"arm64-v8a": "aarch64", "x86_64": "x86_64"}
 MIN_SDK, TARGET_SDK = 29, 36
@@ -117,8 +131,21 @@ def digest_ok(data, want):
     return False
 
 
-def fetch(url, want, cache):
-    """⇒ محتوى الملفّ مطابقًا لبصمته، من المخبأ أو من الشبكة. ولا يُكتَب في المخبأ ما لم يُطابَق."""
+def mirror_url(e):
+    """رابطُ الحزمة في إصدارنا. الاسمُ يبدأ ببصمتها، وما قد يبدّله GitHub من حروفه (كـ‎`+`‎) يصير شرطةً سفلى."""
+    return f"{urls.get('downloads')}{MIRROR_TAG}/{e['digest'][7:19]}-{re.sub(r'[^A-Za-z0-9._-]', '_', os.path.basename(e['file']))}"
+
+
+def fetch_deb(e, cache):
+    """الحزمةُ من إصدارنا، فإن لم تُرفع بعدُ أو تعطّل GitHub فمن Termux. والبصمةُ هي المقفَلةُ في الحالتين."""
+    try:
+        return fetch(mirror_url(e), e["digest"], cache, skip=(404, *range(500, 600)))
+    except (OSError, http.client.HTTPException):   # ليست فيه، أو انقطع الاتّصال
+        return fetch(TERMUX + urllib.parse.quote(e["file"]), e["digest"], cache)
+
+
+def fetch(url, want, cache, skip=()):
+    """⇒ محتوى الملفّ مطابقًا لبصمته، من المخبأ أو من الشبكة. ولا يُكتَب في المخبأ ما لم يُطابَق. و`skip` أخطاءُ HTTP لا توقف البناء: FileNotFoundError."""
     path = os.path.join(cache, hashlib.sha256((url + want).encode()).hexdigest()[:24])
     if os.path.isfile(path):
         data = pathlib.Path(path).read_bytes()
@@ -127,7 +154,9 @@ def fetch(url, want, cache):
     try:
         data = get(url)
     except urllib.error.HTTPError as e:
-        hint = " — تحذف Termux الإصدارَ القديمَ حين يصدر أحدث: شغّل ‎`python android/build_apk.py --update-lock`‎ وجرّب التطبيق" if e.code == 404 and url.startswith(TERMUX) else ""
+        if e.code in skip:
+            raise FileNotFoundError(url) from None
+        hint = " — ليست في إصدارنا، وتحذف Termux الإصدارَ القديمَ حين يصدر أحدث: شغّل ‎`python android/build_apk.py --update-lock`‎ وجرّب التطبيق" if e.code == 404 and url.startswith(TERMUX) else ""
         die(f"{url}: ‏HTTP {e.code}{hint}")
     if not digest_ok(data, want):
         die(f"{url}: البصمةُ غيرُ المقفَلة")
@@ -148,10 +177,41 @@ def parse_index(text):
     return out
 
 
+def signed_release(data, now=None):
+    """‏InRelease ⇒ ما وقّعه مفتاحُ Termux منه: {مسارُ الملفّ: sha256}. ويقف إن وقّعه غيرُه، أو بُدّل فيه حرف، أو قَدُم."""
+    if not shutil.which("gpgv"):
+        die("يلزم gpgv للتحقّق من توقيع Termux (في لينكس حزمةُ gpgv، وعلى ويندوز مع Git: شغّله من Git Bash)")
+    with tempfile.TemporaryDirectory() as tmp:
+        pathlib.Path(tmp, "InRelease").write_bytes(data)
+        shutil.copy(TERMUX_KEYRING, os.path.join(tmp, "key.gpg"))   # ‏gpgv على ويندوز يقرأ ‎`D:/…`‎ رابطًا
+        r = subprocess.run(["gpgv", "--status-fd", "1", "--keyring", "./key.gpg", "--output", "signed", "InRelease"],
+                           cwd=tmp, capture_output=True, text=True, encoding="utf-8", errors="replace")
+        signers = [line.split()[-1] for line in r.stdout.splitlines() if line.startswith("[GNUPG:] VALIDSIG ")]
+        if r.returncode or signers != [TERMUX_KEY]:
+            die(f"InRelease: توقيعُه ليس توقيعَ Termux المثبَّت، فلا يُحدَّث القفل. أعد المحاولة، فإن تكرّر فلا تبدّل المفتاحَ حتّى تجد إعلانَ Termux بتبديله (‏android/README.md)\n{r.stderr.strip()}")
+        text = pathlib.Path(tmp, "signed").read_text(encoding="utf-8")   # ما داخل التوقيع وحدَه: ما قبله وما بعده لم يوقّعه أحد
+    head = dict(re.findall(r"(?m)^(Origin|Date): (.+)$", text))
+    if head.get("Origin") != TERMUX_REPO or "Date" not in head:
+        die(f"InRelease: موقَّعٌ وليس فهرسَ «{TERMUX_REPO}»، فلا يُحدَّث القفل. راجع عنوانَه TERMUX في build_apk.py")
+    dated = email.utils.parsedate_to_datetime(head["Date"])
+    age = (now or time.time()) - dated.timestamp()
+    if age < -86400:
+        die(f"InRelease: فهرسٌ تاريخُه في المستقبل ({dated:%Y-%m-%d})، فلا يُحدَّث القفل. راجع ساعةَ الجهاز")
+    if age > TERMUX_AGE:
+        die(f"InRelease: فهرسٌ موقَّعٌ قديم، تاريخُه {dated:%Y-%m-%d} وعمرُه فوق {TERMUX_AGE // 86400} يومًا، فلا يُحدَّث القفل. راجع ساعةَ الجهاز، أو أعد المحاولةَ لاحقًا. والبناءُ بالقفل القائم لا يتأثّر")
+    return {path: "sha256:" + d for d, path in re.findall(r"(?m)^ ([0-9a-f]{64}) +\d+ (\S+)$", text)}
+
+
 def update_lock():
     lock = load_lock()
+    dist = f"{TERMUX}dists/stable/"
+    signed = signed_release(get(dist + "InRelease"))
     for arch in ABIS.values():
-        index = parse_index(get(f"{TERMUX}dists/stable/main/binary-{arch}/Packages").decode("utf-8"))
+        path = f"main/binary-{arch}/Packages"
+        data = get(dist + path)
+        if not digest_ok(data, signed.get(path, "")):
+            die(f"{path}: بصمتُه غيرُ التي في InRelease الموقَّع، فلا يُحدَّث القفل. وقد يصدر فهرسٌ أثناء التنزيل: أعد المحاولة")
+        index = parse_index(data.decode("utf-8"))
         lock["termux"][arch] = {p: index[p] for p in PACKAGES}
     with open(LOCK, "w", encoding="utf-8", newline="\n") as f:
         f.write(json.dumps(lock, ensure_ascii=False, indent=2) + "\n")
@@ -220,7 +280,7 @@ def add_runtime(payload, licenses, lock, arch, cache, work):
     jni = os.path.join(work, "jni")
     os.makedirs(jni, exist_ok=True)
     for name, e in sorted(lock["termux"][arch].items()):
-        with deb_members(fetch(TERMUX + urllib.parse.quote(e["file"]), e["digest"], cache)) as t:
+        with deb_members(fetch_deb(e, cache)) as t:
             for m in t:
                 if not m.name.startswith(TERMUX_PREFIX):
                     continue
@@ -319,7 +379,7 @@ def compile_modules(lock, server, arch, ndk, headers, cache, work):
 
 def license_sources(lock, arch):
     """⇒ {المحزوم: [اسمُه، ما نُزّل، مصدرُ شيفرته]}. وحزمةُ الرخص نفسُها ليست ممّا يُحزَم."""
-    out = {n: [n, f"Binary: {TERMUX}{e['file']}", f"Source and build recipe: {RECIPES}{n}"] for n, e in lock["termux"][arch].items() if n != "termux-licenses"}
+    out = {n: [n, f"Binary: {mirror_url(e)}", f"Source and build recipe: {RECIPES}{n}"] for n, e in lock["termux"][arch].items() if n != "termux-licenses"}
     return {**out, **{n: [n, f"Source: {e['url']}"] for n, e in lock["npm"].items()}}
 
 
