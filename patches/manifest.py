@@ -238,6 +238,8 @@ APPLY_STEPS = [
     ("patcher", "build/patch_npm_online_info.py", "."),
     # معاينةُ ماركداون التي اختفت تعود إلى موضع القراءة [T907] ⇐ المقترح م-١٠٤. مرقِّعٌ لا رقعة: ملفُّها خارج src/.
     ("patcher", "build/patch_markdown_preview_scroll.py", "extensions/markdown-language-features/preview-src/index.ts"),
+    # القوائمُ والجداولُ والاقتباسُ العربيّةُ في معاينة ماركداون من اليمين [T923] ⇐ المقترح م-١٠٧. مرقِّعٌ لا رقعة: ملفّاها خارج src/.
+    ("patcher", "build/patch_markdown_preview_direction.py", "."),
     # اتّجاهُ لوح شرح الجولة: مستندُ webview مستقلٌّ لا يرث dir القشرة (والمطهِّر ينزع dir
     # من محتوانا، فلا مَخرجَ من L1). يشتقّ dir/lang من مستند المضيف.
     ("patcher", "build/patch_walkthrough_dir.py",

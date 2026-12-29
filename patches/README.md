@@ -188,6 +188,7 @@ patches/
 │     │  patch_trusted_label.py          ← الامتداداتُ وخوادمُ MCP الموثوقةُ افتراضيًّا: «Trusted by default in Mihrab»، والثقةُ لا تُنسب إلى Microsoft [T51]
 │     │  patch_npm_online_info.py        ← إعدادُ npm.fetchOnlinePackageInfo يوقف البحثَ في سجلّ npm و‏npm view، ولا يعيده مجلّدٌ غيرُ موثوق [NPM-01]
 │     │  patch_markdown_preview_scroll.py ← معاينةُ ماركداون التي اختفت تعود إلى موضع القراءة [T907]
+│     │  patch_markdown_preview_direction.py ← القوائمُ والجداولُ والاقتباسُ العربيّةُ في المعاينة من اليمين [T923]
 │     └─ config_folder/
 │           patch_config_folder.py
 │           mihrabConfigFolder.ts

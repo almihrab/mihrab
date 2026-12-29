@@ -1,0 +1,72 @@
+[
+  {
+    "id": "t923-always-auto",
+    "guardFile": "tests/apply/markdown_preview_direction.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/markdown_preview_direction.test.mjs",
+    "file": "build/patch_markdown_preview_direction.py",
+    "old": "? directions.at(-1)! : 'auto'",
+    "new": "? 'auto' : 'auto'",
+    "expect": "❌ قائمةٌ عربيّة: من اليمين",
+    "why": "[T923] القوائمُ العربيّةُ تبدأ من اليسار."
+  },
+  {
+    "id": "t923-code-counts",
+    "guardFile": "tests/apply/markdown_preview_direction.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/markdown_preview_direction.test.mjs",
+    "file": "build/patch_markdown_preview_direction.py",
+    "old": "child.type === 'text')",
+    "new": "child.type !== 'image')",
+    "expect": "❌ والشيفرةُ لا تدلّ",
+    "why": "[T923] قائمةُ أوامرَ شُرحت بالعربيّة تبدأ من اليسار."
+  },
+  {
+    "id": "t923-first-letter",
+    "guardFile": "tests/apply/markdown_preview_direction.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/markdown_preview_direction.test.mjs",
+    "file": "build/patch_markdown_preview_direction.py",
+    "old": "rtlLetters * 2 > letters",
+    "new": "/^\\\\P{L}*\\\\p{Script=Arabic}/u.test(text)",
+    "expect": "❌ بنودٌ عربيّةٌ أوّلُها",
+    "why": "[T923] قائمةٌ عربيّةٌ أوّلُ بنودها اسمٌ لاتينيّ تبدأ من اليسار."
+  },
+  {
+    "id": "t923-items-own-dir",
+    "guardFile": "tests/apply/markdown_preview_direction.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/markdown_preview_direction.test.mjs",
+    "file": "build/patch_markdown_preview_direction.py",
+    "old": "new Set(['list_item_open', ",
+    "new": "new Set([",
+    "expect": "❌ والبنودُ ترث",
+    "why": "[T923] نقاطُ القائمة الواحدة في جهتين."
+  },
+  {
+    "id": "t923-nested-counts",
+    "guardFile": "tests/apply/markdown_preview_direction.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/markdown_preview_direction.test.mjs",
+    "file": "build/patch_markdown_preview_direction.py",
+    "old": "(depth ? nested : own)",
+    "new": "own",
+    "expect": "❌ قائمةٌ إنجليزيّةٌ داخل عربيّة",
+    "why": "[T923] قائمةٌ داخليّةٌ طويلةٌ تقلب التي هي فيها."
+  },
+  {
+    "id": "t923-pre-inherits",
+    "guardFile": "tests/apply/markdown_preview_direction.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/markdown_preview_direction.test.mjs",
+    "file": "build/patch_markdown_preview_direction.py",
+    "old": "\"pre code {\\n\"",
+    "new": "\".code-block {\\n\"",
+    "expect": "❌ والسمةُ فيها «pre, pre code {",
+    "why": "[T923] شيفرةٌ داخل قائمةٍ عربيّة تُحاذى يمينًا سطرًا سطرًا، فتضيع إزاحتُها."
+  },
+  {
+    "id": "t923-table-body",
+    "guardFile": "tests/apply/markdown_preview_direction.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/markdown_preview_direction.test.mjs",
+    "file": "build/patch_markdown_preview_direction.py",
+    "old": "tokens[i].type === 'thead_close' && ",
+    "new": "false && ",
+    "expect": "❌ جدولٌ رأسُه عربيّ",
+    "why": "[T923] جدولٌ رأسُه عربيٌّ وخلاياه أسماءٌ لاتينيّةٌ يبدأ بآخر أعمدته."
+  }
+]

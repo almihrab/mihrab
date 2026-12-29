@@ -1,0 +1,12 @@
+[
+  {
+    "id": "t923-ci-step-soft",
+    "guardFile": "tests/static/lint_checks/tests/apply/markdown_preview_direction_test_mjs.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.apply.markdown_preview_direction_test_mjs",
+    "file": ".github/workflows/ci.yml",
+    "old": "      - name: L1 — اتّجاهُ القوائم والجداول في معاينة ماركداون [T923]\n",
+    "new": "      - name: L1 — اتّجاهُ القوائم والجداول في معاينة ماركداون [T923]\n        continue-on-error: true\n",
+    "expect": "ليست أمرًا واحدًا بلا شرط",
+    "why": "[T923] الاختبارُ يفشل والسيرُ أخضر."
+  }
+]
