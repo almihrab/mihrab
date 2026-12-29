@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""فحصُ `build/patch_first_launch_look.py` [T187 · T756 · T849]: ألوانُ أوّل تشغيلٍ هي ألوانُ ملفَّي السمتين، وتخطيطُه افتراضاتُ القشرة، والملفّاتُ الأربعةُ تُرقَّع معًا أو لا
+"""فحصُ `build/patch_first_launch_look.py` [T187 · T756 · T849 · T915]: ألوانُ أوّل تشغيلٍ هي ألوانُ ملفَّي السمتين، وتخطيطُه افتراضاتُ القشرة، والملفّاتُ الأربعةُ تُرقَّع معًا أو لا
 يُرقَّع منها شيء. وسلوكُ العمليّة الرئيسيّة يقيسه ‏`tests/apply/theme_main_service.test.mjs`.
 
 يكتشفه L0 (‏`_discover`) بلا سطرِ استيراد.
@@ -67,7 +67,7 @@ def _first_defaults(ts):
     return json.loads(r.stdout)
 
 
-@check("أوّلُ تشغيل: لونُ النافذة وألوانُ الواجهة قبل السمة هي ألوانُ ملفَّي سمتَي محراب، والمتصفّحُ على حاله، والتخطيطُ تخطيطُ القشرة [T187 · T756 · T849]",
+@check("أوّلُ تشغيل: لونُ النافذة وألوانُ الواجهة قبل السمة هي ألوانُ ملفَّي سمتَي محراب، والمتصفّحُ على حاله، والتخطيطُ تخطيطُ القشرة [T187 · T756 · T849 · T915]",
        subject="build/patch_first_launch_look.py",
        reads=["tests/apply/snapshot/" + r for r in _FILES] + ["extensions/mihrab-themes/package.json", "extensions/mihrab-shell/package.json"]
        + [f"extensions/mihrab-themes/themes/mihrab-{k}-color-theme.json" for k in ("dark", "light")])
@@ -95,6 +95,12 @@ def _first_launch_output():
                      "MIHRAB_DARK_INITIAL_COLORS : mihrabOtherLight || colorThemeSetting === ThemeSettingDefaults.COLOR_THEME_LIGHT ?",
                      "?? (isWeb || mihrabLight || mihrabOtherLight ? ColorScheme.LIGHT : ColorScheme.DARK);"):
             assert after[_SERVICE].count(want) == 1, f"في خدمة السمات غاب: {want[:70]}"
+        # ‏[T915] صنفُ السمة من أوّل لحظة: الأصنافُ نفسُها التي تقيس بها رقعةُ الفجوة، وكلٌّ مع نوعه.
+        dark_cls, light_cls = _patcher_module("build/patch_floating_gap.py", "_patch_floating_gap").theme_classes()
+        want = (f"mihrabLight && colorScheme === ColorScheme.LIGHT ? '{light_cls}' : mihrabDark && colorScheme === ColorScheme.DARK ? '{dark_cls}' : undefined;")
+        assert after[_SERVICE].count(want) == 1, f"السمةُ الأولى بلا صنفِها على القشرة، فتتحرّك الألواحُ حين تصل السمة [T915]: {want}"
+        assert after[_SERVICE].count("themeData = mihrabClass ? ColorThemeData.createUnloadedTheme(`${colorScheme === ColorScheme.LIGHT ? ThemeTypeSelector.VS : ThemeTypeSelector.VS_DARK} ${mihrabClass}`, defaultColorMap)") == 1, \
+            "صنفُ السمة محسوبٌ ولا تُنشأ به السمةُ الأولى [T915]"
         # ‏[T849] الجدولُ يُشغَّل بـnode لا يُقرأ نصًّا: دالّةُ التهيئة كما رُقِّعت، بذاكرةٍ فارغةٍ وبمحفوظةٍ وبمعطوبة.
         with open(os.path.join(ROOT, "extensions", "mihrab-shell", "package.json"), encoding="utf-8") as f:
             shell = json.load(f)["contributes"]["configurationDefaults"]

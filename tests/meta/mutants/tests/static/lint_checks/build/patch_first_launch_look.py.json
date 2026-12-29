@@ -90,6 +90,26 @@
     "why": "[T849] التخطيطُ الأوّلُ بلا الواجهة الحديثة، فتظهر البطاقاتُ متأخّرة."
   },
   {
+    "id": "t915-class-swapped",
+    "guardFile": "tests/static/lint_checks/build/patch_first_launch_look.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_first_launch_look",
+    "file": "build/patch_first_launch_look.py",
+    "old": "ColorScheme.LIGHT ? '{theme_class('light')}'",
+    "new": "ColorScheme.LIGHT ? '{theme_class('dark')}'",
+    "expect": "السمةُ الأولى بلا صنفِها",
+    "why": "[T915] الفاتحةُ تلبس صنفَ الداكنة حتّى تُقرأ."
+  },
+  {
+    "id": "t915-class-unused",
+    "guardFile": "tests/static/lint_checks/build/patch_first_launch_look.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_first_launch_look",
+    "file": "build/patch_first_launch_look.py",
+    "old": "themeData = mihrabClass ? ColorThemeData",
+    "new": "themeData = false ? ColorThemeData",
+    "expect": "ولا تُنشأ به السمةُ الأولى",
+    "why": "[T915] الصنفُ محسوبٌ والفجوةُ تقفز كما كانت."
+  },
+  {
     "id": "t849-new-default-undecided",
     "guardFile": "tests/static/lint_checks/build/patch_first_launch_look.py",
     "guard": "python tests/static/lint_patchers.py --module build.patch_first_launch_look",

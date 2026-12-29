@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""رُقعة نواة محراب: أوّلُ تشغيلٍ بألوان محراب وتخطيطه من أوّل لحظة [T187 · T756 · T849] — الطبقة 3.
+"""رُقعة نواة محراب: أوّلُ تشغيلٍ بألوان محراب وتخطيطه من أوّل لحظة [T187 · T756 · T849 · T915] — الطبقة 3.
 
 ## المشكلة
 
@@ -20,6 +20,7 @@
 - والواجهةُ قبل وصول السمة بألوان سمة محراب حين يكون الإعدادُ إحدى سمتَي محراب أو الافتراضَ الداكن. وما في اسمه ‏Light بفاتحة
   المنبع ما لم يُطلب مظهرُ النظام، وما سواها كالمنبع.
 
+- ومعها صنفُ السمة على القشرة، فتُرسم الفجوةُ بين البطاقات ‎10‎ من أوّل لحظة، ولا تتحرّك الألواحُ حين تصل السمة [T915].
 - وحين تكون ذاكرةُ الافتراضات فارغةً (أوّلُ تشغيل، أو أوّلُ فتحٍ لملفٍّ شخصيٍّ جديد) تُملأ بافتراضات ‏`workbench.*` في امتداد القشرة، حتّى
   تُقرأ الامتدادات فتحلّ افتراضاتُها محلَّها. ويشمل المتصفّح.
 
@@ -67,6 +68,14 @@ def read_theme(kind):
     if bad or not re.fullmatch(r"#[0-9A-Fa-f]{6}", colors.get("editor.background", "")):
         raise ValueError(f"ألوانُ سمة محراب ({kind}) ليست كلُّها ست عشريّة، أو بلا editor.background: {bad[:3]}")
     return label, colors
+
+
+def theme_class(kind):
+    """صنفُ السمة على القشرة كما يشتقّه المنبع (‏colorThemeData.ts: toCSSSelector): به تُعرف فجوةُ البطاقات وزجاجُها [T915]."""
+    with open(os.path.join(THEMES, "package.json"), encoding="utf-8") as f:
+        pkg = json.load(f)
+    path = next(t["path"] for t in pkg["contributes"]["themes"] if t["path"].endswith("/mihrab-" + kind + "-color-theme.json"))
+    return re.sub(r"[^_a-zA-Z0-9-]", "-", pkg["publisher"] + "." + pkg["name"] + "-" + path.removeprefix("./"))
 
 
 def read_layout():
@@ -120,6 +129,10 @@ def edits():
              "\t\tconst defaultColorMap = mihrabLight ? MIHRAB_LIGHT_INITIAL_COLORS : mihrabDark ? MIHRAB_DARK_INITIAL_COLORS : mihrabOtherLight || colorThemeSetting === ThemeSettingDefaults.COLOR_THEME_LIGHT ?"),
             ("this.settings.getPreferredColorScheme() ?? (isWeb ? ColorScheme.LIGHT : ColorScheme.DARK);\n",
              "this.settings.getPreferredColorScheme() ?? (isWeb || mihrabLight || mihrabOtherLight ? ColorScheme.LIGHT : ColorScheme.DARK);\n"),
+            ("\t\t\tthemeData = ColorThemeData.createUnloadedThemeForThemeType(colorScheme, defaultColorMap);\n",
+             f"\t\t\t// {MARK}: with the class of the theme that is about to load, so that the gap between the cards does not change when it does.\n"
+             f"\t\t\tconst mihrabClass = mihrabLight && colorScheme === ColorScheme.LIGHT ? '{theme_class('light')}' : mihrabDark && colorScheme === ColorScheme.DARK ? '{theme_class('dark')}' : undefined;\n"
+             "\t\t\tthemeData = mihrabClass ? ColorThemeData.createUnloadedTheme(`${colorScheme === ColorScheme.LIGHT ? ThemeTypeSelector.VS : ThemeTypeSelector.VS_DARK} ${mihrabClass}`, defaultColorMap) : ColorThemeData.createUnloadedThemeForThemeType(colorScheme, defaultColorMap);\n"),
         ),
         CONFIGURATION: (
             ("export class DefaultConfiguration extends BaseDefaultConfiguration {\n",
