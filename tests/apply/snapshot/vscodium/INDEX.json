@@ -63,6 +63,7 @@
   "src/vs/base/browser/ui/sash/sash.ts",
   "src/vs/base/browser/ui/scrollbar/media/scrollbars.css",
   "src/vs/base/browser/ui/selectBox/selectBoxCustom.css",
+  "src/vs/base/browser/ui/selectBox/selectBoxCustom.ts",
   "src/vs/base/browser/ui/splitview/splitview.ts",
   "src/vs/base/browser/ui/toggle/toggle.css",
   "src/vs/base/common/charCode.ts",

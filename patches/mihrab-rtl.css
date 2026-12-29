@@ -1614,7 +1614,8 @@ html[dir="rtl"] .monaco-workbench[dir="rtl"].linux:not(.web):not(.fullscreen).fl
 /* ── 67. الإعدادُ المعدَّل: علامتُه وترسُه في أوّل بطاقته [T892]. المنبعُ (‏settingsEditor2.css) يثبّت الخطَّ الأزرق بـ‏`left: 5px`
    وحدٍّ أيسر، والترسَ بـ‏`left: -22px`، أي قبل العنوان في الإنجليزيّة. وفي القشرة اليمينيّة يبدأ العنوانُ يمينًا وهما يسارًا في
    الطرف الآخر (قِيس على ويندوز: العلامةُ عند ‎133‎ والعنوانُ ينتهي عند ‎683‎)، فلا يُربطان به. فالعلامةُ والترسُ يمينًا عند العنوان، بمسافاتهما.
-   وشريطُ التمرير يمينًا أيضًا (‎8‎ إلى ‎10‎ نقط)، فيقع طرفُ الترس تحته في قائمةٍ طويلة. فالحشوةُ في جهته ‎33‎، كما يفعل المنبعُ له في الوضع الضيّق. ── */
+   وشريطُ التمرير يمينًا أيضًا (‎8‎ إلى ‎10‎ نقط)، فيقع طرفُ الترس تحته في قائمةٍ طويلة. فالحشوةُ في جهته ‎33‎، كما يفعل المنبعُ له في الوضع الضيّق.
+   واليسارُ في الوضع الضيّق يعود ‎24‎: لا ترسَ فيه [T913]. ── */
 .monaco-workbench[dir="rtl"] .settings-editor > .settings-body .settings-tree-container .setting-item-contents.is-configured .setting-item-modified-indicator {
 	left: auto;
 	right: 5px;
@@ -1628,6 +1629,9 @@ html[dir="rtl"] .monaco-workbench[dir="rtl"].linux:not(.web):not(.fullscreen).fl
 }
 .monaco-workbench[dir="rtl"] .settings-editor > .settings-body .settings-tree-container .monaco-list-row .monaco-tl-contents {
 	padding-right: 33px;
+}
+.monaco-workbench[dir="rtl"] .settings-editor.narrow-width > .settings-body .settings-tree-container .monaco-list-row .monaco-tl-contents {
+	padding-left: 24px;
 }
 
 /* ── 68. اسمُ مساحة العمل الطويل في مركز الأوامر الضيّق ينتهي بثلاث نقط [T846]. المنبعُ يطلب ذلك (‏`text-overflow: ellipsis` على
@@ -1649,4 +1653,13 @@ html[dir="rtl"] .monaco-workbench[dir="rtl"].linux:not(.web):not(.fullscreen).fl
 }
 .monaco-workbench[dir="rtl"] .part.editor > .content .gettingStartedContainer .gettingStartedSlideDetails .category-title {
 	text-wrap: balance;
+}
+
+/* ── 70. المنتقي المنسدلُ باسمٍ طويل [T914 · T908]. المختارُ يُقصّ عند السهم بلا علامة (منتقي الطرفيّات باسم مجلّدٍ طويل)، فينتهي بثلاث
+   نقط. والقائمةُ المفتوحةُ بعرض أطول صفٍّ فيها مهما بلغ، فتخرج من النافذة. فحدُّها عرضُ النافذة، وصفوفُها تنتهي بنقطٍ من المنبع. ── */
+html[dir="rtl"] .monaco-workbench .select-container > .monaco-select-box {
+	text-overflow: ellipsis;
+}
+html[dir="rtl"] .monaco-workbench .monaco-select-box-dropdown-container {
+	max-width: calc(100vw - 16px);
 }

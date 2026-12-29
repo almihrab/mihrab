@@ -385,6 +385,7 @@ BUNDLE_MARKERS = [
     ("CSS67: ترسُ الإعداد في أوّل بطاقته [T892]", CSS, ".settings-tree-container .setting-toolbar-container{left:auto;right:-22px}", 1),
     ("CSS68: الاسمُ الطويل في مركز الأوامر ينتهي بنقطٍ [T846]", CSS, ".command-center .action-item.command-center-center>.monaco-toolbar{min-width:0}", 1),
     ("CSS69: عنوانُ الجولة متوازن [T848]", CSS, ".gettingStartedSlideDetails .category-title{text-wrap:balance}", 1),
+    ("CSS70: المنتقي المنسدلُ ينتهي بنقطٍ [T914]", CSS, "html[dir=rtl] .monaco-workbench .select-container>.monaco-select-box{text-overflow:ellipsis}", 1),
     # رقعةُ 067 [T837]: قائمةُ الأوامر التي يتبع سهماها اتّجاهَ المنضدة. أوّلُها كما يكتبه المصغِّر، ولا يكتبه المنبعُ متتابعًا.
     ("سهما الاختصارات باتّجاه المنضدة (067) [T837]", JS, '"workbench.statusBar.focusNext","workbench.statusBar.focusPrevious","workbench.banner.focusNextAction"', 1),
     ("باش ماك لا يحسب الحروفَ محارفَ تحكّم (068) [T908]", _bundle_pair(("vs", "workbench", "contrib", "terminal", "common", "scripts", "shellIntegration-bash.sh")), "val >= 0 && val < 31", 1),

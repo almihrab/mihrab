@@ -350,6 +350,16 @@
     "why": "[T892] عقدُ المنبع يسقط فتبقى القاعدةُ على ما تغيّر تحتها."
   },
   {
+    "id": "t914-contract-dropped",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/manifest.py",
+    "old": "صفوفُ القائمة المنسدلة تنتهي بنقط [T914]",
+    "new": "صفوفُ القائمة المنسدلة تنتهي بنقط",
+    "expect": "لا عقدَ [T914]",
+    "why": "[T914] عقدُ المنبع يسقط فتبقى القاعدةُ على ما تغيّر تحتها."
+  },
+  {
     "id": "thm01l-count-contract-gone",
     "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
     "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
@@ -1218,6 +1228,36 @@
     "new": "\tleft: 5px;\n\tright: auto;\n",
     "expect": ".setting-item-modified-indicator» = ",
     "why": "[T892] علامةُ التعديل في الطرف الآخر من البطاقة، بعيدًا عن العنوان."
+  },
+  {
+    "id": "t913-left-padding-kept",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": ".settings-tree-container .monaco-list-row .monaco-tl-contents {\n\tpadding-left: 24px;",
+    "new": ".settings-tree-container .monaco-list-row .monaco-tl-contents {\n\tpadding-left: 33px;",
+    "expect": "(القسم 67) [T892]",
+    "why": "[T913] فراغٌ لترسٍ نُقل."
+  },
+  {
+    "id": "t914-dropdown-unbounded",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": "max-width: calc(100vw - 16px);",
+    "new": "max-width: none;",
+    "expect": "(القسم 70) [T914]",
+    "why": "[T914] القائمةُ تخرج من النافذة."
+  },
+  {
+    "id": "t914-no-ellipsis",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": ".select-container > .monaco-select-box {\n\ttext-overflow: ellipsis;",
+    "new": ".select-container > .monaco-select-box {\n\ttext-overflow: clip;",
+    "expect": "(القسم 70) [T914]",
+    "why": "[T914] الاسمُ الطويل يُقصّ بلا علامة."
   },
   {
     "id": "thm01l-button-keeps-left",

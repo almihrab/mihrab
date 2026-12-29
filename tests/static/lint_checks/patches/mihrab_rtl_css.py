@@ -429,6 +429,7 @@ _LOOKS = {
             {"left": "auto", "right": "5px", "border-left-width": "0", "border-right-width": "2px", "border-right-style": "solid"},
         _CONTENTS + ".setting-toolbar-container": {"left": "auto", "right": "-22px"},
         _CONTENTS + ".monaco-list-row .monaco-tl-contents": {"padding-right": "33px"},  # وإلّا وقع الترسُ تحت شريط التمرير
+        _CONTENTS.replace(".settings-editor", ".settings-editor.narrow-width") + ".monaco-list-row .monaco-tl-contents": {"padding-left": "24px"},  # [T913]
     }, r"\.(?:setting-item-modified-indicator|setting-toolbar-container|settings-tree-container \.monaco-list-row \.monaco-tl-contents)$",
         [("media/settingsEditor2.css", "\tborder-left-width: 2px;\n\tborder-left-style: solid;\n\tleft: 5px;"),
          ("media/settingsEditor2.css", ".setting-toolbar-container {\n\tposition: absolute;\n\tleft: -22px;"),
@@ -442,6 +443,12 @@ _LOOKS = {
         _WELCOME + " .gettingStartedSlideDetails .category-title": {"text-wrap": "balance"},
     }, r"\.main-content(?: > \.category-title)?$|\.gettingStartedSlideDetails \.category-title$",
         [("gettingStarted.ts", "toggle('width-semi-constrained', size.width <= 950)")]),
+    "المنتقي المنسدلُ باسمٍ طويل ينتهي بنقط، وقائمتُه لا تخرج من النافذة (القسم 70) [T914]": ({
+        'html[dir="rtl"] .monaco-workbench .select-container > .monaco-select-box': {"text-overflow": "ellipsis"},
+        'html[dir="rtl"] .monaco-workbench .monaco-select-box-dropdown-container': {"max-width": "calc(100vw - 16px)"},
+    }, r"\.select-container > \.monaco-select-box$|\.monaco-select-box-dropdown-container$",
+        [("selectBoxCustom.ts", "this.selectDropDownContainer.style.width = selectOptimalWidth;\n"),
+         ("selectBoxCustom.css", ".monaco-list-row > .option-text {\n\ttext-overflow: ellipsis;")]),
 }
 
 
