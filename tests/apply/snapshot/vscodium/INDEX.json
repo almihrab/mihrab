@@ -17,6 +17,7 @@
   "build/gulpfile.vscode.ts",
   "build/lib/electron.ts",
   "build/lib/policies/policyData.jsonc",
+  "build/linux/debian/install-sysroot.ts",
   "build/win32/code.iss",
   "build/win32/i18n/messages.en.isl",
   "cli/build.rs",

@@ -1629,6 +1629,11 @@ UPSTREAM_CONTRACTS += [
     ("src/vs/workbench/browser/parts/notifications/notificationsStatus.ts", "'$(bell-dot)' : '$(bell)'", "نقطةُ «المزيد»: الجرسُ بنقطةٍ حين يبقى إشعارٌ لم يُقرأ [T623]"),
     ("src/vs/workbench/contrib/workspace/browser/workspace.contribution.ts", "private readonly entryId = `status.workspaceTrust`;", "درعُ الرأس: بندُ الوضع المقيّد [T623]"),
 ]
+# ‏وخطوةُ التغليف [T893] تمرّر GITHUB_TOKEN لأداةٍ في المنبع: لو كفّت عن قراءته أو إرساله عاد السقوطُ بـ403 والسطرُ حاضر.
+UPSTREAM_CONTRACTS += [
+    ("build/linux/debian/install-sysroot.ts", "ghApiHeaders.Authorization = 'Basic ' + Buffer.from(process.env.GITHUB_TOKEN).toString('base64');", "رمزُ التغليف: الأداةُ تقرؤه من البيئة [T893]"),
+    ("build/linux/debian/install-sysroot.ts", "await download(releaseUrl, { ...downloadOptions, headers: ghApiHeaders });", "رمزُ التغليف: وترسله مع سؤال api.github.com [T893]"),
+]
 REFERENCE_FILES += sorted({rel for rel, _n, _w in UPSTREAM_CONTRACTS} - set(REFERENCE_FILES))
 
 # الملفُّ الذي يفحصه حارسُ بصمةِ CSP (‏L1) — مُسمًّى مرّةً ليقرأه الحارسُ والوثائقُ معًا.

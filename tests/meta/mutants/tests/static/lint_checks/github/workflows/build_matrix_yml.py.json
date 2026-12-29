@@ -40,6 +40,56 @@
     "guard": "python tests/static/lint_patchers.py --module github.workflows.build_matrix_yml"
   },
   {
+    "id": "pkg-token-commented",
+    "file": ".github/workflows/build-matrix.yml",
+    "old": "          # ‏مهمّةُ deb في المنبع تسأل api.github.com عن أدوات البناء (‏install-sysroot.ts)، فتحتاج الرمزَ كخطوة البناء.\n          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}\n",
+    "new": "          # ‏مهمّةُ deb في المنبع تسأل api.github.com عن أدوات البناء (‏install-sysroot.ts)، فتحتاج الرمزَ كخطوة البناء.\n          # GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}\n",
+    "expect": "خطوةُ التغليف بلا `GITHUB_TOKEN",
+    "why": "[T893] السطرُ معطَّلٌ بتعليق.",
+    "guardFile": "tests/static/lint_checks/github/workflows/build_matrix_yml.py",
+    "guard": "python tests/static/lint_patchers.py --module github.workflows.build_matrix_yml"
+  },
+  {
+    "id": "pkg-token-dropped",
+    "file": ".github/workflows/build-matrix.yml",
+    "old": "          # ‏مهمّةُ deb في المنبع تسأل api.github.com عن أدوات البناء (‏install-sysroot.ts)، فتحتاج الرمزَ كخطوة البناء.\n          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}\n",
+    "new": "          # ‏مهمّةُ deb في المنبع تسأل api.github.com عن أدوات البناء (‏install-sysroot.ts)، فتحتاج الرمزَ كخطوة البناء.\n",
+    "expect": "خطوةُ التغليف بلا `GITHUB_TOKEN",
+    "why": "[T893] طلبُ التغليف إلى GitHub يعود مجهولًا.",
+    "guardFile": "tests/static/lint_checks/github/workflows/build_matrix_yml.py",
+    "guard": "python tests/static/lint_patchers.py --module github.workflows.build_matrix_yml"
+  },
+  {
+    "id": "pkg-token-may-write",
+    "file": ".github/workflows/build-matrix.yml",
+    "old": "permissions:\n  contents: read\n",
+    "new": "permissions:\n  contents: write\n",
+    "expect": "صلاحيّاتُ build-matrix.yml تغيّرت",
+    "why": "[T893] الرمزُ يستطيع الكتابةَ في المستودع.",
+    "guardFile": "tests/static/lint_checks/github/workflows/build_matrix_yml.py",
+    "guard": "python tests/static/lint_patchers.py --module github.workflows.build_matrix_yml"
+  },
+  {
+    "id": "pkg-token-write-after-blank",
+    "file": ".github/workflows/build-matrix.yml",
+    "old": "permissions:\n  contents: read\n",
+    "new": "permissions:\n  contents: read\n\n  id-token: write\n",
+    "expect": "صلاحيّاتُ build-matrix.yml تغيّرت",
+    "why": "[T893] صلاحيّةٌ بعد سطرٍ فارغ.",
+    "guardFile": "tests/static/lint_checks/github/workflows/build_matrix_yml.py",
+    "guard": "python tests/static/lint_patchers.py --module github.workflows.build_matrix_yml"
+  },
+  {
+    "id": "pkg-token-write-after-comment",
+    "file": ".github/workflows/build-matrix.yml",
+    "old": "permissions:\n  contents: read\n",
+    "new": "permissions:\n  contents: read\n  # لرفع الحزم\n  packages: write\n",
+    "expect": "صلاحيّاتُ build-matrix.yml تغيّرت",
+    "why": "[T893] صلاحيّةُ كتابةٍ بعد تعليق.",
+    "guardFile": "tests/static/lint_checks/github/workflows/build_matrix_yml.py",
+    "guard": "python tests/static/lint_patchers.py --module github.workflows.build_matrix_yml"
+  },
+  {
     "id": "t361-build-waits",
     "guardFile": "tests/static/lint_checks/github/workflows/build_matrix_yml.py",
     "guard": "python tests/static/lint_patchers.py --module github.workflows.build_matrix_yml",
@@ -148,5 +198,15 @@
     "new": "          MIHRAB_REQUIRE_UPSTREAM: '1'\n        continue-on-error: true\n",
     "expect": "مشروطةٌ أو لا تُفشِل",
     "why": "[UP-01] خطوةُ المنبع المطلوب لا تُفشِل السيرَ: تحمرّ ولا يحمرّ شيء."
+  },
+  {
+    "id": "pkg-token-contract-dropped",
+    "file": "patches/manifest.py",
+    "old": "وترسله مع سؤال api.github.com [T893]",
+    "new": "وترسله مع سؤال api.github.com",
+    "expect": "بلا عقديهما [T893]",
+    "why": "[T893] المنبعُ يكفّ عن إرسال الرمز ولا يُرى.",
+    "guardFile": "tests/static/lint_checks/github/workflows/build_matrix_yml.py",
+    "guard": "python tests/static/lint_patchers.py --module github.workflows.build_matrix_yml"
   }
 ]

@@ -656,6 +656,8 @@ jobs:
           # الوظيفةُ بعد ساعةِ بناءٍ كاملة. قِيس: `MIHRAB_ARCH=arm64 bash
           # build/build.sh --platform` ⇒ `windows/arm64 out=VSCode-win32-arm64`.
           MIHRAB_ARCH: ${{ matrix.arch }}
+          # ‏مهمّةُ deb في المنبع تسأل api.github.com عن أدوات البناء (‏install-sysroot.ts)، فتحتاج الرمزَ كخطوة البناء.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       # ‏[SIGN-02] **المثبِّتُ نفسُه** — الملفُّ الذي سيُوقَّع، وقيودُ SignPath تقرأ بياناتِه. ‏[BR-04] في L2 أعلاه
       # يقيس الثنائيّاتِ داخل الحزمة قبل أن يُبنى المثبِّت، فلم يره: شُحن 1.143.18259 بـProductName عربيٍّ

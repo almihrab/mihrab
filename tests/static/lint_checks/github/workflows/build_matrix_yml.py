@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """‏`.github/workflows/build-matrix.yml`، سيرُ بناء الإصدار: وظيفةُ `build` تشغّل L0 بالمنبع مطلوبًا بعد
 `bash build/build.sh`، بلا `if:` ولا `continue-on-error` [UP-01]؛ ومُصاباتُ لينكس تُقاس في وظيفةٍ لا ينتظرها البناء [T361]؛
-ومِجَسُّ الهاتف يعمل على بناء لينكس [T392].
+ومِجَسُّ الهاتف يعمل على بناء لينكس [T392]؛ وخطوةُ التغليف تمرّر `GITHUB_TOKEN` وصلاحيّةُ السير قراءةٌ لا غير [T893].
 
 فحصُ [UP-01] منقولٌ من نقطة الدخول [TST-04]. ويكتشف L0 (‏`_discover`) الوحدةَ بلا سطرِ استيراد.
 تشغيلُه وحدَه: ‏`python tests/static/lint_patchers.py --module github.workflows.build_matrix_yml` (ثانية)،
@@ -10,7 +10,7 @@
 import os
 import re
 
-from lint_checks._framework import ROOT, _read, check
+from lint_checks._framework import M, ROOT, _read, check
 
 
 def _job(wf, name):
@@ -105,3 +105,26 @@ def _phone_probe_in_build():
     built = [j for j, s in enumerate(steps) if re.search(r"(?m)^\s+run:\s*bash build/build\.sh\s*$", s)]
     assert "--only" not in step, "مِجَسُّ الهاتف يقيس بعضَ الحالات (`--only`) — المطلوب كلُّها [T392]"
     assert built and built[0] < mine[0], "مِجَسُّ الهاتف قبل `bash build/build.sh` — لا خادمَ بعدُ يُقاس [T392]"
+
+
+# ── رمزُ GitHub في خطوة التغليف [T893]
+@check("خطوةُ التغليف تمرّر GITHUB_TOKEN، وصلاحيّةُ السير قراءةٌ لا غير [T893]",
+       subject=".github/workflows/build-matrix.yml", reads=["patches/manifest.py"])
+def _packaging_has_token():
+    """مهمّةُ deb في المنبع تسأل api.github.com، وبلا رمزٍ يُحسب السؤالُ على عنوان العدّاء المشترك فيسقط التغليفُ بـ403
+    بعد بناءٍ كامل، حينًا دون حين. فسقوطُ السطر لا يُرى في السير الذي أسقطه. وقراءةُ المنبع للرمز عقدان في UPSTREAM_CONTRACTS."""
+    wf = _read(os.path.join(ROOT, ".github", "workflows", "build-matrix.yml"))
+    # بلا تعليقاتٍ ولا أسطرٍ فارغة: صلاحيّةٌ تُكتب بعد أحدهما من الكتلة نفسِها، ولا يراها تعبيرٌ يقف عنده.
+    wf = re.sub(r"\n(?:[ \t]*\n)+", "\n", re.sub(r"(?m)(?:^|[ \t]+)#.*$", "", wf))
+    mine = [s for s in _steps(_job(wf, "build")) if re.search(r"(?m)^\s+run: bash build/package_assets\.sh ", s)]
+    assert len(mine) == 1, (f"المطلوب في وظيفة `build` خطوةٌ واحدةٌ سطرُها `run: bash build/package_assets.sh …`، "
+                            f"والموجود {len(mine)} [T893]")
+    assert re.search(r"(?m)^        env:\n(?:          .*\n)*?          GITHUB_TOKEN: \$\{\{ secrets\.GITHUB_TOKEN \}\}\s*$", mine[0]), (
+        "خطوةُ التغليف بلا `GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}` في `env` الخطوة نفسِها — طلبُها إلى api.github.com "
+        "مجهول، فيسقط التغليفُ بـ403 حين يزدحم عنوانُ العدّاء [T893]")
+    blocks = [m.group(0) for m in re.finditer(r"(?m)^( *)permissions:.*(?:\n\1 +.*)*", wf)]
+    assert blocks == ["permissions:\n  contents: read"], (
+        f"صلاحيّاتُ build-matrix.yml تغيّرت: {blocks} — المطلوب كتلةٌ واحدةٌ في الملفّ كلِّه فيها `contents: read` وحدها: الرمزُ "
+        "يصل إلى برامج البناء والتغليف، وصلاحيّةٌ أوسعُ تعطيها الكتابة. ووظيفةٌ تحتاج غيرَها موضعُها سيرٌ آخر [T893]")
+    pinned = sum(rel == "build/linux/debian/install-sysroot.ts" and "[T893]" in why for rel, _n, why in M.UPSTREAM_CONTRACTS)
+    assert pinned == 2, f"قراءةُ install-sysroot.ts للرمز وإرسالُه بلا عقديهما [T893] في UPSTREAM_CONTRACTS (الموجود {pinned})"

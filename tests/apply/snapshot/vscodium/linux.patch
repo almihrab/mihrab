@@ -459,6 +459,50 @@ index 27151cc..2545c25 100644
  	darwinExecutable: product.nameShort,
  	darwinIcon: 'resources/darwin/code.icns',
  	darwinBundleIdentifier: product.darwinBundleIdentifier,
+diff --git a/build/linux/debian/install-sysroot.ts b/build/linux/debian/install-sysroot.ts
+index 28cd4e8..2edc1cc 100644
+--- a/build/linux/debian/install-sysroot.ts
++++ b/build/linux/debian/install-sysroot.ts
+@@ -71,7 +71,9 @@ function getVSCodeSysrootChecksum(expectedName: string) {
+  */
+ async function fetchUrl(options: IFetchOptions): Promise<void> {
+ 	const version = '20260212-405735';
+-	const releaseUrl = `https://api.github.com/repos/Microsoft/vscode-linux-build-agent/releases/tags/v${version}`;
++	const repository = process.env['VSCODE_SYSROOT_REPOSITORY'] ?? 'Microsoft/vscode-linux-build-agent';
++	const actualVersion = process.env['VSCODE_SYSROOT_VERSION'] ?? version;
++	const releaseUrl = `https://api.github.com/repos/${repository}/releases/tags/v${actualVersion}`;
+ 	const downloadOptions = {
+ 		attempts: 11,
+ 		onRetry: (error: Error) => console.log(`Fetching failed: ${error}`)
+@@ -79,7 +81,7 @@ async function fetchUrl(options: IFetchOptions): Promise<void> {
+ 	const releaseContents = await download(releaseUrl, { ...downloadOptions, headers: ghApiHeaders });
+ 	const asset = JSON.parse(Buffer.from(releaseContents).toString()).assets.find((a: { name: string }) => a.name === options.assetName);
+ 	if (!asset) {
+-		throw new Error(`Could not find asset in release of Microsoft/vscode-linux-build-agent @ ${version}`);
++		throw new Error(`Could not find asset in release of ${repository} @ ${actualVersion}`);
+ 	}
+ 
+ 	console.log(`Found asset ${options.assetName} @ ${asset.url}.`);
+@@ -122,6 +124,19 @@ export async function getVSCodeSysroot(arch: DebianArchString, isMusl: boolean =
+ 			expectedName = `arm-rpi-linux-gnueabihf${prefix}.tar.gz`;
+ 			triple = 'arm-rpi-linux-gnueabihf';
+ 			break;
++		case 'ppc64le':
++		case 'ppc64el':
++			expectedName = `powerpc64le-linux-gnu${prefix}.tar.gz`;
++			triple = `powerpc64le-linux-gnu`;
++			break;
++		case 'riscv64':
++			expectedName = `riscv64-linux-gnu${prefix}.tar.gz`;
++			triple = 'riscv64-linux-gnu';
++			break;
++		case 's390x':
++			expectedName = `s390x-linux-gnu${prefix}.tar.gz`;
++			triple = 's390x-linux-gnu';
++			break;
+ 	}
+ 	console.log(`Fetching ${expectedName} for ${triple}`);
+ 	const checksumSha256 = getVSCodeSysrootChecksum(expectedName);
 diff --git a/build/win32/i18n/messages.en.isl b/build/win32/i18n/messages.en.isl
 index e87e4dd..90100e1 100644
 --- a/build/win32/i18n/messages.en.isl
