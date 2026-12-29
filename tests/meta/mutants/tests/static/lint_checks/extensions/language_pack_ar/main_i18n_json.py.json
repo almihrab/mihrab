@@ -21,6 +21,26 @@
     "why": "[BR-12] الاسمُ بحروفٍ عربيّة، وفي ملحقٍ لا في الحزمة."
   },
   {
+    "id": "br12-voice-elsewhere",
+    "guardFile": "tests/static/lint_checks/extensions/language_pack_ar/main_i18n_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.language_pack_ar.main_i18n_json",
+    "file": "build/mihrab_ar_supplement.json",
+    "old": "\"تثبيت الأمر '{0}' والأمر 'copilot' اختياريًّا في PATH\"",
+    "new": "\"تثبيت الأمر '{0}' والأمر 'copilot' من خدمة Microsoft\"",
+    "expect": "ينسب إلى Microsoft خدمةً",
+    "why": "[BR-12] استثناءُ صوت الإملاء لا يفتح البابَ لنصٍّ آخرَ ينسب إلى Microsoft خدمة."
+  },
+  {
+    "id": "br12-voice-second-claim",
+    "guardFile": "tests/static/lint_checks/extensions/language_pack_ar/main_i18n_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.language_pack_ar.main_i18n_json",
+    "file": "build/mihrab_ar_supplement.json",
+    "old": "ويُبثّ الصوت إلى الخدمة.\"",
+    "new": "ويُبثّ الصوت إلى خادم Microsoft.\"",
+    "expect": "ينسب إلى Microsoft خدمةً",
+    "why": "[BR-12] نصُّ الإملاء نفسُه زاد نسبةً لا يذكرها أصلُه."
+  },
+  {
     "id": "t245-supplement-file-word",
     "guardFile": "tests/static/lint_checks/extensions/language_pack_ar/main_i18n_json.py",
     "guard": "python tests/static/lint_patchers.py --module extensions.language_pack_ar.main_i18n_json",
@@ -131,6 +151,16 @@
     "why": "[T900] ترجمةُ الإضافات المدمجة تُحكَم بمفتاحها."
   },
   {
+    "id": "t245-bundle-file-ext",
+    "guardFile": "tests/static/lint_checks/extensions/language_pack_ar/main_i18n_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.language_pack_ar.main_i18n_json",
+    "file": "extensions/language-pack-ar/translations/extensions/vscode.configuration-editing.i18n.json",
+    "old": "\"الملفّات حسب الامتداد\"",
+    "new": "\"الملفّات حسب الإضافة\"",
+    "expect": "امتدادُ الملفّ بغير كلمته",
+    "why": "[BR-15 · T245] رسالةُ إضافةٍ مدمجةٍ تعني امتدادَ الملفّ، فتُرجمت «الإضافة»."
+  },
+  {
     "id": "t245-builtin-dotted-name",
     "guardFile": "tests/static/lint_checks/extensions/language_pack_ar/main_i18n_json.py",
     "guard": "python tests/static/lint_patchers.py --module extensions.language_pack_ar.main_i18n_json",
@@ -139,6 +169,16 @@
     "new": "يوفر تلوين الصيغة النحوية للملفات ذات الامتداد package.json",
     "expect": "«امتداد» لغير امتداد الملفّ",
     "why": "[BR-15 · T245] اسمُ ملفٍّ فيه نقطةٌ ليس لاحقةً، فلا يُجيز «الامتداد» لإضافةٍ من السوق."
+  },
+  {
+    "id": "t245-bundle-plugin",
+    "guardFile": "tests/static/lint_checks/extensions/language_pack_ar/main_i18n_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.language_pack_ar.main_i18n_json",
+    "file": "extensions/language-pack-ar/translations/extensions/vscode.typescript-language-features.i18n.json",
+    "old": "\"انهارت خدمة لغة JS/TS.\\nقد يكون السبب ملحقًا من",
+    "new": "\"انهارت خدمة لغة JS/TS.\\nقد يكون السبب إضافةً من",
+    "expect": "plugin بغير كلمته «ملحق»",
+    "why": "[BR-15 · T245] مفتاحُ رسالة الإضافة المدمجة يذكر plugin، والترجمةُ لا."
   },
   {
     "id": "br12-experiments-one",
@@ -391,6 +431,16 @@
     "why": "[BR-12] المحدِّثُ في كلّ المنصّات والحزمةُ تقول ويندوز وحده."
   },
   {
+    "id": "br12-voice-own-url",
+    "guardFile": "tests/static/lint_checks/extensions/language_pack_ar/main_i18n_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.language_pack_ar.main_i18n_json",
+    "file": "product-overrides/product.json",
+    "old": "  \"_comment\": \"هوية محراب (م1) — تُدمَج فوق product.json الخاصّ بـVSCodium وقت البناء عبر build/build.sh (الطبقة الثانية). nameLong عربيّ (يظهر في العنوان و«حول»)؛ nameShort لاتينيّ لأنّه يشتقّ اسم الملفّ التنفيذيّ (Mihrab.exe) — اسم عربيّ يكسر التوافق؛ وهو أيضًا اسمُ ترويسة User-Agent، فلا يكون إلّا لاتينيًّا بسيطًا [UA-01]. معرّفات win32 فريدة (مولَّدة، تختلف عن VSCodium).\",",
+    "new": "  \"voiceWsUrl\": \"wss://voice.example.com/ws\",\n  \"_comment\": \"هوية محراب (م1) — تُدمَج فوق product.json الخاصّ بـVSCodium وقت البناء عبر build/build.sh (الطبقة الثانية). nameLong عربيّ (يظهر في العنوان و«حول»)؛ nameShort لاتينيّ لأنّه يشتقّ اسم الملفّ التنفيذيّ (Mihrab.exe) — اسم عربيّ يكسر التوافق؛ وهو أيضًا اسمُ ترويسة User-Agent، فلا يكون إلّا لاتينيًّا بسيطًا [UA-01]. معرّفات win32 فريدة (مولَّدة، تختلف عن VSCodium).\",",
+    "expect": "ليس عند Microsoft",
+    "why": "[BR-12] غيّرنا وجهةَ الصوت وبقي النصُّ يقول إنّه يُبثّ إلى Microsoft."
+  },
+  {
     "id": "br12-win-no-feed",
     "guardFile": "tests/static/lint_checks/extensions/language_pack_ar/main_i18n_json.py",
     "guard": "python tests/static/lint_patchers.py --module extensions.language_pack_ar.main_i18n_json",
@@ -399,6 +449,26 @@
     "new": "\"updateUrl\": null",
     "expect": "ليس تغذيةَ الموقع",
     "why": "[BR-12] لا محدِّثَ في ويندوز والحزمةُ تقول يُسأل موقعُ محراب."
+  },
+  {
+    "id": "br12-voice-widened",
+    "guardFile": "tests/static/lint_checks/extensions/language_pack_ar/main_i18n_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.language_pack_ar.main_i18n_json",
+    "file": "tests/static/lint_checks/extensions/language_pack_ar/main_i18n_json.py",
+    "old": "_MS_VOICE = \"Microsoft AI voice service\"",
+    "new": "_MS_VOICE = \"Microsoft\"",
+    "expect": "يستثني نصًّا ليس عن الإملاء",
+    "why": "[BR-12] استثناءُ صوت الإملاء وُسِّع إلى كلّ نصٍّ يذكر Microsoft."
+  },
+  {
+    "id": "t245-bundle-file-ext-stale",
+    "guardFile": "tests/static/lint_checks/extensions/language_pack_ar/main_i18n_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.language_pack_ar.main_i18n_json",
+    "file": "tests/static/lint_checks/extensions/language_pack_ar/main_i18n_json.py",
+    "old": "_BUNDLE_FILE_EXT = frozenset((",
+    "new": "_BUNDLE_FILE_EXT = frozenset((\"No such message\",",
+    "expect": "No such message",
+    "why": "[BR-15 · T245] رسالةٌ مستثناةٌ لم تعد في حزمة اللغة."
   },
   {
     "id": "t245-rule-blind-file-word",

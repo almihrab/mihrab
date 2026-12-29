@@ -1389,7 +1389,7 @@
       "editorMarkerNavigationInfoHeaderBackground": "خلفية عنوان المعلومات في عنصر التنقل في علامات المحرر.",
       "editorMarkerNavigationWarning": "لون التحذير في عنصر التنقل في علامات المحرر.",
       "editorMarkerNavigationWarningBackground": "خلفية عنوان التحذير في عنصر التنقل في علامات المحرر.",
-      "marker aria": "{0} في {1}. ",
+      "marker aria": "{0}: {1} في {2}. ",
       "problems": "{0} مشكلة من {1}"
     },
     "vs/editor/contrib/gotoSymbol/browser/goToCommands": {
@@ -3596,14 +3596,16 @@
       "sessionsChanges.versionsBranchChanges": "تغييرات الفرع",
       "sessionsChanges.versionsLastTurn": "تغييرات الجولة الأخيرة",
       "setListViewMode": "عرض كقائمة",
-      "setTreeViewMode": "عرض كشجرة"
+      "setTreeViewMode": "عرض كشجرة",
+      "changes": "التغييرات"
     },
     "vs/sessions/contrib/changes/browser/changesView.contribution": {
       "artifacts": "العناصر",
       "changesViewIcon": "أيقونة عرض التغييرات."
     },
     "vs/sessions/contrib/changes/browser/changesViewActions": {
-      "openChangesView": "التغييرات"
+      "openChangesView": "التغييرات",
+      "changes": "التغييرات"
     },
     "vs/sessions/contrib/changes/browser/ciStatusWidget": {
       "ci.checkAriaLabel": "{0}، {1}",
@@ -3656,8 +3658,8 @@
     },
     "vs/sessions/contrib/chat/browser/newChatPermissionPicker": {
       "permissionPicker.ariaLabel": "منتقي الأذونات",
-      "permissions.autoApprove": "تجاوز الموافقات",
-      "permissions.autoApprove.label": "تجاوز الموافقات",
+      "permissions.autoApprove": "السماح بالكلّ",
+      "permissions.autoApprove.label": "السماح بالكلّ",
       "permissions.autoApprove.subtext": "تتم الموافقة على جميع استدعاءات الأدوات تلقائياً",
       "permissions.autoApprove.warning.cancel": "إلغاء",
       "permissions.autoApprove.warning.confirm": "تفعيل",
@@ -3909,7 +3911,8 @@
       "today": "اليوم",
       "unknown": "غير معروف",
       "working": "جارٍ المعالجة...",
-      "yesterday": "أمس"
+      "yesterday": "أمس",
+      "pinned": "المثبّتة"
     },
     "vs/sessions/contrib/sessions/browser/views/sessionsView": {
       "filterArchived": "مؤرشف",
@@ -5144,7 +5147,7 @@
       "guessedEncoding": "مُخمّن من المحتوى",
       "indentConvert": "تحويل الملف",
       "indentView": "تعديل العرض",
-      "inputModeOvertype": "RFP",
+      "inputModeOvertype": "استبدال",
       "languageDescription": "⁨({0})⁩ - لغة مكوّنة",
       "languageDescriptionConfigured": "⁨({0})⁩",
       "languagesPicks": "اللغات (المعرّف)",
@@ -5239,7 +5242,7 @@
       "collapseUpIcon": "أيقونة إجراء الطي في الإشعارات عندما يكون مركز الإشعارات في الأعلى.",
       "configureDoNotDisturbMode": "تكوين وضع عدم الإزعاج...",
       "configureIcon": "أيقونة إجراء التكوين في الإشعارات.",
-      "configureNotification": "مزيد من الإجراءات...",
+      "configureNotification": "المزيد من الإجراءات...",
       "configureNotificationsPosition": "تكوين موضع الإشعارات...",
       "copyNotification": "نسخ النص",
       "doNotDisturbIcon": "أيقونة تعطيل جميع الإجراءات في الإشعارات.",
@@ -6970,7 +6973,8 @@
       "workbench.action.chat.nextUserPrompt": "للوصول إلى طلب المستخدم التالي في الدردشة، استخدم أمر طلب المستخدم التالي{0}.",
       "workbench.action.chat.previousUserPrompt": "للوصول إلى طلب المستخدم السابق في الدردشة، استخدم أمر طلب المستخدم السابق{0}.",
       "workbench.action.chat.restoreLastCheckpoint": "- الاستعادة إلى آخر نقطة حفظ{0}.",
-      "workbench.action.chat.undoEdits": "- التراجع عن التعديلات{0}."
+      "workbench.action.chat.undoEdits": "- التراجع عن التعديلات{0}.",
+      "chat.modelPicker.search": "اكتب والتركيز على قائمة النماذج للبحث في كلّ المزوّدين. وفي حقل البحث، استعمل السهمين الأعلى والأسفل للتنقّل بين النتائج، وEnter لاختيار نموذج، وEscape لإغلاق المنتقي. والسهمان الأيسر والأيمن يحرّكان مؤشّر النصّ."
     },
     "vs/workbench/contrib/chat/browser/actions/chatActions": {
       "actions.interactiveSession.focus": "التركيز على قائمة المحادثات",
@@ -7602,7 +7606,7 @@
       "extensionGroupDescription": "تخصيصات للقراءة فقط مقدّمة من الإضافات المثبّتة.",
       "fromExtension": "إضافة: {0}",
       "fromPlugin": "ملحق: {0}",
-      "groupAriaLabel": "{0}، عدد العناصر: {1}",
+      "groupAriaLabel": "{0}، العناصر: {1}",
       "hook": "خطاف",
       "hookUnset": "(إلغاء)",
       "hooksDescription": "طلبات تُنفّذ في نقاط محددة أثناء سير عمل الوكيل.",
@@ -7616,7 +7620,7 @@
       "learnMorePrompts": "معرفة المزيد عن ملفات الطلبات",
       "learnMoreSkills": "معرفة المزيد عن مهارات الوكيل",
       "listAriaLabel": "تخصيصات الوكيل",
-      "noAgents": "لا يوجد وكلاء حالياً",
+      "noAgents": "لا وكلاء بعد",
       "noHooks": "لا توجد خطافات حالياً",
       "noInstructions": "لا توجد تعليمات حالياً",
       "noMatchingItems": "لا توجد عناصر مطابقة لـ \"{0}\"",
@@ -7742,7 +7746,7 @@
       "installing": "جارٍ التثبيت...",
       "learnMoreMcp": "معرفة المزيد عن خوادم MCP",
       "loadingGallery": "جارٍ تحميل السوق...",
-      "mcpGroupAriaLabel": "{0}، عدد العناصر: {1}",
+      "mcpGroupAriaLabel": "{0}، العناصر: {1}",
       "mcpServersDescription": "معيار مفتوح يتيح للذكاء الاصطناعي استخدام أدوات وخدمات خارجية. توفر خوادم MCP أدوات لعمليات الملفات وقواعد البيانات وواجهات API والمزيد.",
       "mcpServersListAriaLabel": "خوادم MCP",
       "noGalleryResults": "لا توجد خوادم مطابقة لـ \"{0}\"",
@@ -7793,7 +7797,7 @@
       "noMarketplaceResults": "لا توجد ملحقات مطابقة لـ \"{0}\"",
       "noMatchingPlugins": "لا توجد ملحقات مطابقة لـ \"{0}\"",
       "noPlugins": "لا توجد ملحقات مثبّتة",
-      "pluginGroupAriaLabel": "{0}، عدد العناصر: {1}",
+      "pluginGroupAriaLabel": "{0}، العناصر: {1}",
       "pluginsDescription": "وسّع وكيل الذكاء الاصطناعي باستخدام ملحقات تضيف أوامر ومهارات ووكلاء وخطافات وخوادم MCP من حزم قابلة لإعادة الاستخدام.",
       "pluginsListAriaLabel": "الملحقات",
       "searchMarketplacePlaceholder": "البحث في سوق الملحقات...",
@@ -9713,9 +9717,9 @@
       "viewModeConfiguration": "عرض الوكيل {0}"
     },
     "vs/workbench/contrib/chat/browser/widget/input/permissionPickerActionItem": {
-      "permissions.autoApprove": "تجاوز الموافقات",
+      "permissions.autoApprove": "السماح بالكلّ",
       "permissions.autoApprove.description": "الموافقة التلقائية على جميع استدعاءات الأدوات وإعادة المحاولة عند الخطأ",
-      "permissions.autoApprove.label": "تجاوز الموافقات",
+      "permissions.autoApprove.label": "السماح بالكلّ",
       "permissions.autoApprove.policyDescription": "معطّل بواسطة سياسة المؤسسة",
       "permissions.autoApprove.policyDisabled": "معطّل بواسطة سياسة المؤسسة",
       "permissions.autoApprove.subtext": "يتم الموافقة تلقائياً على جميع استدعاءات الأدوات",
@@ -9892,6 +9896,7 @@
       "editsDescription": "عدّل أو أعد هيكلة الكود المحدد"
     },
     "vs/workbench/contrib/chat/common/chatPermissionWarnings": {
+      "permissions.autoApprove": "تجاوز الموافقات",
       "permissions.autoApprove.warning.title": "تفعيل «{0}»؟"
     },
     "vs/workbench/contrib/chat/common/chatService/chatServiceImpl": {
@@ -18235,7 +18240,7 @@
       "copilotChat.taskNotFound": "المهمة `{0}` غير موجودة",
       "createAndRunTask.displayName": "إنشاء وتشغيل مهمة",
       "createAndRunTask.userDescription": "إنشاء وتشغيل مهمة في مساحة العمل",
-      "createTask": "ستُنشأ المهمة '{0}' في '{1}' وتُشغَّل بهذا الأمر:",
+      "createTask": "ستُنشأ المهمّة '{0}' في '{1}' وتُشغَّل بهذا الأمر:",
       "createdTask": "تم إنشاء المهمة `{0}`",
       "createdTaskPast": "تم إنشاء المهمة `{0}`",
       "taskExists": "ملف المهمة `{0}` موجود بالفعل.",
@@ -21851,6 +21856,36 @@
     },
     "vs/workbench/services/accounts/browser/defaultAccount": {
       "signIn": "تسجيل الدخول"
+    },
+    "vs/sessions/contrib/changes/browser/changes.contribution": {
+      "changes": "التغييرات"
+    },
+    "vs/sessions/contrib/sessions/browser/views/automationsView": {
+      "duplicateAutomation": "إنشاء نسخة"
+    },
+    "vs/sessions/contrib/layout/browser/baseSessionLayoutController": {
+      "toggleSecondarySidebar": "تبديل اللوح الجانبيّ"
+    },
+    "vs/sessions/contrib/chat/browser/newChatInput": {
+      "chatInput.accessibilityHelp": "إدخال المحادثة. اضغط Enter لإرسال الطلب. استعمل {0} لمساعدة إمكانيّة الوصول في المحادثة.",
+      "chatInput.accessibilityHelpNoKb": "إدخال المحادثة. اضغط Enter لإرسال الطلب. لمزيد من المعلومات، استعمل أمر مساعدة إمكانيّة الوصول في المحادثة."
+    },
+    "vs/sessions/contrib/providers/agentHost/browser/baseAgentHostSessionsProvider": {
+      "noAgents": "لم يعلن مضيف الوكيل عن أيّ وكيل بعد.",
+      "notConnectedSend": "تعذّر إرسال الطلب: لا اتّصال بمضيف الوكيل."
+    },
+    "vs/sessions/contrib/providers/remoteAgentHost/browser/remoteAgentHostSessionsProvider": {
+      "noAgents": "لم يعلن مضيف الوكيل البعيد '{0}' عن أيّ وكيل بعد.",
+      "notConnectedSend": "تعذّر إرسال الطلب: لا اتّصال بمضيف الوكيل البعيد '{0}'."
+    },
+    "vs/workbench/contrib/issue/browser/screenshotAnnotation": {
+      "text": "نصّ"
+    },
+    "vs/workbench/contrib/chat/browser/aiCustomization/aiCustomizationWelcomePagePromptLaunchers": {
+      "welcomeSubtitle": "خصّص طريقة عمل الوكلاء في مشاريعك. اضبط تخصيصات مساحة العمل للفريق كلّه، أو أنشئ تخصيصات شخصيّة ترافقك في كلّ المشاريع."
+    },
+    "vs/workbench/contrib/chat/browser/widget/input/modelPicker/modelPickerTabbedWidget": {
+      "chat.modelPicker.search": "البحث عن نماذج"
     }
   }
 }
