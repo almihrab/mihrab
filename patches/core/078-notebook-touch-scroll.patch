@@ -1,0 +1,217 @@
+diff --git a/src/vs/workbench/contrib/notebook/browser/diff/notebookDiffEditor.ts b/src/vs/workbench/contrib/notebook/browser/diff/notebookDiffEditor.ts
+index 09de37b..425d462 100644
+--- a/src/vs/workbench/contrib/notebook/browser/diff/notebookDiffEditor.ts
++++ b/src/vs/workbench/contrib/notebook/browser/diff/notebookDiffEditor.ts
+@@ -727,6 +727,10 @@ export class NotebookTextDiffEditor extends EditorPane implements INotebookTextD
+ 		this._list.triggerScrollFromMouseWheelEvent(event);
+ 	}
+ 
++	scrollBy(deltaY: number): void {
++		this._list.scrollTop += deltaY;
++	}
++
+ 	firstChange(): void {
+ 		if (!this.notebookDiffViewModel) {
+ 			return;
+diff --git a/src/vs/workbench/contrib/notebook/browser/notebookEditorWidget.ts b/src/vs/workbench/contrib/notebook/browser/notebookEditorWidget.ts
+index b1ad63c..5b1a1af 100644
+--- a/src/vs/workbench/contrib/notebook/browser/notebookEditorWidget.ts
++++ b/src/vs/workbench/contrib/notebook/browser/notebookEditorWidget.ts
+@@ -1449,6 +1449,7 @@ export class NotebookEditorWidget extends Disposable implements INotebookEditorD
+ 			get creationOptions() { return that.creationOptions; },
+ 			setScrollTop(scrollTop: number) { that._list.scrollTop = scrollTop; },
+ 			triggerScroll(event: IMouseWheelEvent) { that._list.triggerScrollFromMouseWheelEvent(event); },
++			scrollBy(deltaY: number) { that._list.scrollTop += deltaY; },
+ 			getCellByInfo: that.getCellByInfo.bind(that),
+ 			getCellById: that._getCellById.bind(that),
+ 			toggleNotebookCellSelection: that._toggleNotebookCellSelection.bind(that),
+diff --git a/src/vs/workbench/contrib/notebook/browser/outputEditor/notebookOutputEditor.ts b/src/vs/workbench/contrib/notebook/browser/outputEditor/notebookOutputEditor.ts
+index 235f856..bb61a4d 100644
+--- a/src/vs/workbench/contrib/notebook/browser/outputEditor/notebookOutputEditor.ts
++++ b/src/vs/workbench/contrib/notebook/browser/outputEditor/notebookOutputEditor.ts
+@@ -286,6 +286,10 @@ export class NotebookOutputEditor extends EditorPane implements INotebookDelegat
+ 
+ 	}
+ 
++	scrollBy(deltaY: number): void {
++
++	}
++
+ 	getOutputRenderer(): any {
+ 
+ 	}
+diff --git a/src/vs/workbench/contrib/notebook/browser/view/renderers/backLayerWebView.ts b/src/vs/workbench/contrib/notebook/browser/view/renderers/backLayerWebView.ts
+index fee8fdc..945f886 100644
+--- a/src/vs/workbench/contrib/notebook/browser/view/renderers/backLayerWebView.ts
++++ b/src/vs/workbench/contrib/notebook/browser/view/renderers/backLayerWebView.ts
+@@ -98,6 +98,7 @@ export interface INotebookDelegateForWebview {
+ 	didResizeOutput(cellId: string): void;
+ 	setScrollTop(scrollTop: number): void;
+ 	triggerScroll(event: IMouseWheelEvent): void;
++	scrollBy(deltaY: number): void;
+ 	updatePerformanceMetadata(cellId: string, executionId: string, duration: number, rendererId: string): void;
+ 	didFocusOutputInputChange(inputFocused: boolean): void;
+ }
+@@ -737,6 +738,10 @@ export class BackLayerWebView<T extends ICommonCellInfo> extends Themable {
+ 					});
+ 					break;
+ 				}
++				case 'did-scroll-touch': {
++					this.notebookEditor.scrollBy(data.deltaY);
++					break;
++				}
+ 				case 'focus-editor': {
+ 					const cell = this.notebookEditor.getCellById(data.cellId);
+ 					if (cell) {
+diff --git a/src/vs/workbench/contrib/notebook/browser/view/renderers/webviewMessages.ts b/src/vs/workbench/contrib/notebook/browser/view/renderers/webviewMessages.ts
+index 143f375..7b13b15 100644
+--- a/src/vs/workbench/contrib/notebook/browser/view/renderers/webviewMessages.ts
++++ b/src/vs/workbench/contrib/notebook/browser/view/renderers/webviewMessages.ts
+@@ -63,6 +63,11 @@ export interface IWheelMessage extends BaseToWebviewMessage {
+ 	readonly payload: any;
+ }
+ 
++export interface ITouchScrollMessage extends BaseToWebviewMessage {
++	readonly type: 'did-scroll-touch';
++	readonly deltaY: number;
++}
++
+ export interface IScrollAckMessage extends BaseToWebviewMessage {
+ 	readonly type: 'scroll-ack';
+ 	readonly data: { top: number };
+@@ -499,6 +504,7 @@ export type FromWebviewMessage = WebviewInitialized |
+ 	IOutputInputFocusMessage |
+ 	IScrollToRevealMessage |
+ 	IWheelMessage |
++	ITouchScrollMessage |
+ 	IScrollAckMessage |
+ 	IFocusEditorMessage |
+ 	ICustomKernelMessage |
+diff --git a/src/vs/workbench/contrib/notebook/browser/view/renderers/webviewPreloads.ts b/src/vs/workbench/contrib/notebook/browser/view/renderers/webviewPreloads.ts
+index a33ef06..a8b7ca8 100644
+--- a/src/vs/workbench/contrib/notebook/browser/view/renderers/webviewPreloads.ts
++++ b/src/vs/workbench/contrib/notebook/browser/view/renderers/webviewPreloads.ts
+@@ -634,7 +634,7 @@ async function webviewPreloads(ctx: PreloadContext) {
+ 		return false;
+ 	}
+ 
+-	function eventTargetShouldHandleScroll(event: WheelEvent) {
++	function eventTargetShouldHandleScroll(event: Pick<WheelEvent, 'target' | 'deltaY'>) {
+ 		for (let node = event.target as Node | null; node; node = node.parentNode) {
+ 			if (!(node instanceof Element) || node.id === 'container' || node.classList.contains('cell_container') || node.classList.contains('markup') || node.classList.contains('output_container')) {
+ 				return false;
+@@ -695,6 +695,103 @@ async function webviewPreloads(ctx: PreloadContext) {
+ 		});
+ 	};
+ 
++	// This frame covers the cell list and does not scroll by itself, so a vertical drag is passed on to the list like the wheel is.
++	const touchSlop = 8;
++	const touchFriction = 0.005; // px/ms², same as `Gesture`
++	const touchHold = 500; // ms, a finger that rests this long selects text
++	let touchPan: { startX: number; startY: number; startTime: number; y: number; time: number; velocity: number; scrolling: boolean; stoppedInertia: boolean } | undefined;
++	let touchInertia: number | undefined;
++	let touchRemainder = 0;
++
++	const postTouchScroll = (deltaY: number) => {
++		// The list only takes whole pixels, so the rest waits for the next move
++		touchRemainder += deltaY;
++		const whole = Math.trunc(touchRemainder);
++		touchRemainder -= whole;
++		if (whole) {
++			postNotebookMessage<webviewMessages.ITouchScrollMessage>('did-scroll-touch', { deltaY: whole });
++		}
++	};
++
++	const stopTouchInertia = () => {
++		if (touchInertia !== undefined) {
++			window.cancelAnimationFrame(touchInertia);
++			touchInertia = undefined;
++		}
++	};
++
++	const handleTouchStart = (event: TouchEvent) => {
++		const stoppedInertia = touchInertia !== undefined;
++		stopTouchInertia();
++		touchPan = undefined;
++		touchRemainder = 0;
++		if (event.touches.length === 1) {
++			// The frame moves with the list while it scrolls, so only the screen position is stable
++			const { screenX, screenY } = event.touches[0];
++			touchPan = { startX: screenX, startY: screenY, startTime: event.timeStamp, y: screenY, time: event.timeStamp, velocity: 0, scrolling: false, stoppedInertia };
++		}
++	};
++
++	const handleTouchMove = (event: TouchEvent) => {
++		if (!touchPan) {
++			return;
++		}
++		const { screenX, screenY } = event.touches[0];
++		if (!touchPan.scrolling) {
++			const deltaX = touchPan.startX - screenX;
++			const deltaY = touchPan.startY - screenY;
++			if (!event.defaultPrevented && Math.abs(deltaX) < touchSlop && Math.abs(deltaY) < touchSlop) {
++				return;
++			}
++			if (event.defaultPrevented || event.timeStamp - touchPan.startTime > touchHold || Math.abs(deltaX) > Math.abs(deltaY) || eventTargetShouldHandleScroll({ target: event.target, deltaY })) {
++				touchPan = undefined; // the drag belongs to the output or to the text selection
++				return;
++			}
++			touchPan.scrolling = true;
++		}
++
++		const deltaY = touchPan.y - screenY;
++		const elapsed = event.timeStamp - touchPan.time;
++		if (elapsed > 0) {
++			touchPan.velocity = 0.6 * (deltaY / elapsed) + 0.4 * touchPan.velocity;
++		}
++		touchPan.y = screenY;
++		touchPan.time = event.timeStamp;
++		postTouchScroll(deltaY);
++	};
++
++	const handleTouchEnd = (event: TouchEvent) => {
++		const pan = touchPan;
++		touchPan = undefined;
++		if (pan?.stoppedInertia && !pan.scrolling) {
++			event.preventDefault(); // this tap only stops the list, it does not open the link under it
++		}
++		if (!pan?.scrolling || event.timeStamp - pan.time > 50) {
++			return; // a tap, or the finger rested before it was lifted
++		}
++
++		const direction = Math.sign(pan.velocity);
++		let speed = Math.abs(pan.velocity);
++		let last = Date.now();
++		const step = () => {
++			const now = Date.now();
++			const elapsed = now - last;
++			last = now;
++			speed -= touchFriction * elapsed;
++			if (speed <= 0) {
++				touchInertia = undefined;
++				return;
++			}
++			postTouchScroll(direction * speed * elapsed);
++			touchInertia = window.requestAnimationFrame(step);
++		};
++		touchInertia = window.requestAnimationFrame(step);
++	};
++
++	const handleTouchCancel = () => {
++		touchPan = undefined;
++	};
++
+ 	function focusFirstFocusableOrContainerInOutput(cellOrOutputId: string, alternateId?: string) {
+ 		const cellOutputContainer = window.document.getElementById(cellOrOutputId) ??
+ 			(!!alternateId ? window.document.getElementById(alternateId) : undefined);
+@@ -1121,6 +1218,10 @@ async function webviewPreloads(ctx: PreloadContext) {
+ 	});
+ 
+ 	window.addEventListener('wheel', handleWheel);
++	window.addEventListener('touchstart', handleTouchStart, { passive: true });
++	window.addEventListener('touchmove', handleTouchMove, { passive: true });
++	window.addEventListener('touchend', handleTouchEnd, { passive: false });
++	window.addEventListener('touchcancel', handleTouchCancel, { passive: true });
+ 
+ 	interface IFindMatch {
+ 		type: 'preview' | 'output';

@@ -1,0 +1,12 @@
+[
+  {
+    "id": "t957-ci-step-soft",
+    "guardFile": "tests/static/lint_checks/tests/apply/notebook_touch_test_mjs.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.apply.notebook_touch_test_mjs",
+    "file": ".github/workflows/ci.yml",
+    "old": "      - name: L1 — تمريرُ دفتر Jupyter باللمس (رقعة 078)\n",
+    "new": "      - name: L1 — تمريرُ دفتر Jupyter باللمس (رقعة 078)\n        continue-on-error: true\n",
+    "expect": "ليست أمرًا واحدًا بلا شرط",
+    "why": "[T957] الاختبارُ يفشل والسيرُ أخضر."
+  }
+]

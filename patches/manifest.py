@@ -224,6 +224,9 @@ APPLY_STEPS = [
     # ‏077 ⇐ المقترح م-١١٤ [T497]: ‏Ctrl مع السهم في السطر اليمينيّ يتحرّك عكس السهم وحدَه: المنبعُ يقلب السهمَ بحسب اتّجاه السطر
     # (‏cursorMoveCommands.ts) ولا يقلب أوامرَ الكلمات. تشغّلها `tests/apply/word_move_rtl.test.mjs`. بعد 010: منها اتّجاهُ السطر.
     ("diff", "patches/core/077-word-move-rtl.patch", None),
+    # ‏078 ⇐ المقترح م-١١٥ [T957]: دفترُ Jupyter لا يُمرَّر بالإصبع: إطارُ الخلايا المعروضة يغطّي قائمتَه، ويرسل إليها عجلةَ الفأرة وحدَها.
+    # فيرسل إليها السحبَ كذلك.
+    ("diff", "patches/core/078-notebook-touch-scroll.patch", None),
     # ‏079 ⇐ المقترح م-١١٦ [T955]: السهمُ وحدَه في سطرٍ إنجليزيٍّ اتّجاهُه من اليمين معكوس: المنبعُ يقلبه بحسب اتّجاه السطر، والنصُّ
     # يُرسم من اليسار. تشغّلها `tests/apply/word_move_rtl.test.mjs` مع 077.
     ("diff", "patches/core/079-arrow-latin-rtl.patch", None),
@@ -540,6 +543,7 @@ DIFF_PROPOSED_TO = {
     "patches/core/075-settings-narrow-width.patch": PROPOSED_MICROSOFT,
     "patches/core/076-bash-redirect-sequences.patch": PROPOSED_MICROSOFT,
     "patches/core/077-word-move-rtl.patch": PROPOSED_MICROSOFT,
+    "patches/core/078-notebook-touch-scroll.patch": PROPOSED_MICROSOFT,
     "patches/core/079-arrow-latin-rtl.patch": PROPOSED_MICROSOFT,
     "patches/core/083-settings-row-arabic-ltr.patch": PROPOSED_MICROSOFT,
     "patches/core/084-extension-identity.patch": PROPOSED_MICROSOFT,

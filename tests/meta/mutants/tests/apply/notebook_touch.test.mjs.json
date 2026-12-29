@@ -1,0 +1,92 @@
+[
+  {
+    "id": "t957-client-position",
+    "guardFile": "tests/apply/notebook_touch.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/notebook_touch.test.mjs",
+    "file": "patches/core/078-notebook-touch-scroll.patch",
+    "old": "+\t\tconst { screenX, screenY } = event.touches[0];\n+\t\tif (!touchPan.scrolling)",
+    "new": "+\t\tconst { screenX, clientY: screenY } = event.touches[0];\n+\t\tif (!touchPan.scrolling)",
+    "expect": "بقدر ما تحرّكت الإصبع",
+    "why": "[T957] الموضعُ من الإطار، والإطارُ يتحرّك مع القائمة: الدفترُ يرتجّ."
+  },
+  {
+    "id": "t957-diff-editor-throws",
+    "guardFile": "tests/apply/notebook_touch.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/notebook_touch.test.mjs",
+    "file": "patches/core/078-notebook-touch-scroll.patch",
+    "old": "+\tscrollBy(deltaY: number): void {\n+\t\tthis._list",
+    "new": "+\tscrollByTouch(deltaY: number): void {\n+\t\tthis._list",
+    "expect": "المحرّرُ يحرّك قائمتَه",
+    "why": "[T957] السحبُ في مقارنة دفترين يرمي خطأً ولا يحرّك شيئًا."
+  },
+  {
+    "id": "t957-fraction-lost",
+    "guardFile": "tests/apply/notebook_touch.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/notebook_touch.test.mjs",
+    "file": "patches/core/078-notebook-touch-scroll.patch",
+    "old": "+\t\ttouchRemainder -= whole;\n",
+    "new": "+\t\ttouchRemainder = 0;\n",
+    "expect": "سحبٌ بطيءٌ بأجزاء البكسل",
+    "why": "[T957] القائمةُ تحذف كسرَ البكسل: الدفترُ يتأخّر عن إصبعٍ بطيئة."
+  },
+  {
+    "id": "t957-hold-scrolls",
+    "guardFile": "tests/apply/notebook_touch.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/notebook_touch.test.mjs",
+    "file": "patches/core/078-notebook-touch-scroll.patch",
+    "old": " || event.timeStamp - touchPan.startTime > touchHold",
+    "new": "",
+    "expect": "سكنت طويلًا",
+    "why": "[T957] تحديدُ النصّ باللمس يحرّك الدفترَ من تحته."
+  },
+  {
+    "id": "t957-host-ignores",
+    "guardFile": "tests/apply/notebook_touch.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/notebook_touch.test.mjs",
+    "file": "patches/core/078-notebook-touch-scroll.patch",
+    "old": "+\t\t\t\t\tthis.notebookEditor.scrollBy(data.deltaY);\n",
+    "new": "+\t\t\t\t\tthis.notebookEditor.scrollBy(0);\n",
+    "expect": "المحرّرُ يحرّك قائمتَه",
+    "why": "[T957] الرسالةُ تصل ولا يتحرّك الدفتر."
+  },
+  {
+    "id": "t957-nested-ignored",
+    "guardFile": "tests/apply/notebook_touch.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/notebook_touch.test.mjs",
+    "file": "patches/core/078-notebook-touch-scroll.patch",
+    "old": " || eventTargetShouldHandleScroll({ target: event.target, deltaY })",
+    "new": "",
+    "expect": "ناتجٌ يُمرَّر في نفسه",
+    "why": "[T957] ناتجٌ طويلٌ يُمرَّر هو والدفترُ معًا."
+  },
+  {
+    "id": "t957-never-stops",
+    "guardFile": "tests/apply/notebook_touch.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/notebook_touch.test.mjs",
+    "file": "patches/core/078-notebook-touch-scroll.patch",
+    "old": "+\t\t\tspeed -= touchFriction * elapsed;\n",
+    "new": "+\t\t\tspeed -= 0 * elapsed;\n",
+    "expect": "ثمّ يقف",
+    "why": "[T957] الدفترُ ينزلق إلى آخره بسحبةٍ واحدة."
+  },
+  {
+    "id": "t957-stop-opens-link",
+    "guardFile": "tests/apply/notebook_touch.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/notebook_touch.test.mjs",
+    "file": "patches/core/078-notebook-touch-scroll.patch",
+    "old": "+\t\t\tevent.preventDefault(); //",
+    "new": "+\t\t\tvoid event; //",
+    "expect": "تفتح الرابطَ الذي تحتها",
+    "why": "[T957] لمسةٌ لإيقاف الانزلاق تفتح رابطًا."
+  },
+  {
+    "id": "t957-touch-does-not-stop",
+    "guardFile": "tests/apply/notebook_touch.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/notebook_touch.test.mjs",
+    "file": "patches/core/078-notebook-touch-scroll.patch",
+    "old": "+\t\tstopTouchInertia();\n",
+    "new": "+\t\tvoid stopTouchInertia;\n",
+    "expect": "ثمّ يقف",
+    "why": "[T957] اللمسةُ لا توقف الانزلاق."
+  }
+]

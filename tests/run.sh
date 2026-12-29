@@ -33,6 +33,7 @@ if command -v node >/dev/null 2>&1; then
   node --no-warnings "$HERE/apply/arrow_direction.test.mjs" || rc=1
   PYTHON="$PY" node "$HERE/apply/terminal_marks.test.mjs" || rc=1
   node "$HERE/apply/bash_redirect.test.mjs" || rc=1
+  node --experimental-strip-types "$HERE/apply/notebook_touch.test.mjs" || rc=1
   PYTHON="$PY" node "$HERE/apply/theme_main_service.test.mjs" || rc=1
   node "$HERE/apply/webview_overlay.test.mjs" || rc=1
   node "$HERE/apply/web_host_hooks.test.mjs" || rc=1
