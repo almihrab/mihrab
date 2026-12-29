@@ -46,6 +46,10 @@
      المقروء فيضيع. فيُكتب عنوانُ الأمر وفئتُه في `package.json` بصيغة المنبع نفسِها:
      `{"value": "%command.clone%", "original": "Clone"}`. والمعروضُ لا يتغيّر. أثرٌ جانبيّ كما في المنبع: بنودُ القائمة
      التي لا ترتيبَ لها تُفرَز بالاسم الإنجليزيّ كأوامر النواة.
+     وفئةٌ أو عنوانٌ كُتب في `package.json` نصًّا لا مفتاحًا (‏«Calls»، «Types») تُترجَم من التكميليّ بالصيغة نفسِها [T916].
+  6. **نسخةُ المتصفّح لا تقرأ هذه الملفّات [T916]**: المنبعُ يضع بياناتِ الإضافات المدمجة ونصوصَها الإنجليزيّة داخل حزمة
+     الورشة نفسِها وقتَ التحزيم (‏builtinExtensionsScannerService.ts)، فكانت أوامرُ 80 إضافةً وإعداداتُها إنجليزيّةً في
+     المتصفّح والعربيّةُ على القرص بجانبها. فتُقرأ القائمةُ من الحزمة وتُكتب فيها ترجمةُ القرص.
 
 **إبطال الكاش (كاشان منفصلان):**
   1. كاش مسح الامتدادات المدمجة (extensions.builtin.cache): مفتاحه يشمل mtime مجلّد
@@ -102,6 +106,15 @@ WITNESS = "git"
 WITNESS_WEB = "markdown-language-features"
 #: علامةُ الشجرة الثابتة: حزمةُ الورشة التي لا وجودَ لها في مخرَجٍ مكتبيّ.
 WEB_TREE_MARK = os.path.join("out", "vs", "workbench", "workbench.web.main.internal.js")
+#: حزمُ المتصفّح التي تحمل قائمةَ الإضافات المدمجة [T916]: الموقعُ الثابت (ورشتان)، ثمّ خادمُ الويب.
+WEB_BUNDLES = (
+    WEB_TREE_MARK,
+    os.path.join("out", "vs", "sessions", "sessions.web.main.internal.js"),
+    os.path.join("out", "vs", "code", "browser", "workbench", "workbench.js"),
+)
+
+
+STATIC_BUNDLES, SERVER_BUNDLES = WEB_BUNDLES[:2], WEB_BUNDLES[2:]
 
 
 def _witness_for(app):
@@ -258,13 +271,28 @@ def _nls_key(value):
     return None
 
 
-def keep_command_originals(manifest, pk, ar_map):
-    """يضع الاسمَ الإنجليزيّ في `original` لكلّ عنوان أمرٍ أو فئةٍ تُرجما [T331]. يعيد هل تغيّر البيان."""
+def _literal(value):
+    """النصُّ الإنجليزيّ الحرفيّ في حقل أمر، أو أصلُ كائنٍ كتبناه له في تشغيلةٍ سابقة. وإلّا None."""
+    value = value.get("original") if isinstance(value, dict) else value
+    return value if isinstance(value, str) and value.strip() else None
+
+
+def keep_command_originals(manifest, pk, ar_map, supp=None):
+    """يضع الاسمَ الإنجليزيّ في `original` لكلّ عنوان أمرٍ أو فئةٍ تُرجما [T331]، ويترجم من `supp` ما كُتب نصًّا بلا مفتاح
+    [T916]. يعيد هل تغيّر البيان."""
     changed = False
     for cmd in _commands(manifest):
         for field in COMMAND_FIELDS:
             key = _nls_key(cmd.get(field))
             if key is None:
+                en = _literal(cmd.get(field))
+                if en is None:
+                    continue
+                shown = (supp or {}).get(en)
+                want = {"value": brand.rebrand(shown)[0], "original": en} if shown and shown != en else en
+                if cmd[field] != want:
+                    cmd[field] = want
+                    changed = True
                 continue
             en = brand.rebrand(_en_value(pk.get(key)) or "")[0]
             shown = _en_value(ar_map.get(key))
@@ -295,6 +323,163 @@ def missing_originals(ext_dir):
                 if not isinstance(original, str) or not original.strip() or _localized(original):
                     bad.append(f"{e}: {cmd.get('command')} ({field})")
     return n, bad
+
+
+# ── قائمةُ الإضافات داخل حزمة المتصفّح [T916] ──
+#: بدايةُ القائمة كما يكتبها المصغِّر، أو كما نكتبها نحن (JSON) في تشغيلةٍ سابقة.
+_LIST_START = re.compile(r"""\[\{(?:extensionPath|"extensionPath"):["'`]""")
+_JS_WORD = re.compile(r"[A-Za-z_$][\w$]*")
+_JS_NUMBER = re.compile(r"-?(?:0[xX][0-9a-fA-F]+|(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)")
+_JS_INDEX = re.compile(r"(?:0|[1-9]\d*)(?=:)")
+_JS_PLAIN = {q: re.compile(r"[^\\" + q + "]+") for q in "\"'`"}
+_JS_ESCAPE = {"n": "\n", "t": "\t", "r": "\r", "b": "\b", "f": "\f", "v": "\v", "0": "\0"}
+_JS_CONST = {"true": True, "false": False, "null": None}
+
+
+def _js_string(s, i):
+    quote, out, i = s[i], [], i + 1
+    while s[i] != quote:
+        m = _JS_PLAIN[quote].match(s, i)
+        if m:
+            if quote == "`" and "${" in m.group():
+                raise ValueError("قالبٌ فيه تعبيرٌ لا نصّ")
+            out.append(m.group())
+            i = m.end()
+            continue
+        c = s[i + 1]
+        i += 2
+        if c == "u" and s[i] == "{":
+            end = s.index("}", i)
+            out.append(chr(int(s[i + 1:end], 16)))
+            i = end + 1
+        elif c in "ux":
+            n = 4 if c == "u" else 2
+            out.append(chr(int(s[i:i + n], 16)))
+            i += n
+        elif c != "\n":
+            out.append(_JS_ESCAPE.get(c, c))
+    # نصفا محرفٍ كُتبا ‎\\uD83D\\uDE00‎ يعودان محرفًا واحدًا، وإلّا فشلت الكتابةُ بـUTF-8.
+    return "".join(out).encode("utf-16", "surrogatepass").decode("utf-16"), i + 1
+
+
+def read_js_literal(s, i):
+    """يقرأ قيمةً حرفيّةً مصغَّرةً (كائنٌ أو قائمةٌ أو نصٌّ أو عددٌ أو ثابت) من الموضع i. يعيد (القيمة، ما بعدها).
+
+    ليس محلِّلَ JavaScript: ما لا يعرفه يُرفَع خطأً، فيقف البناءُ ولا تُكتب قائمةٌ ناقصة."""
+    c = s[i]
+    if c in "\"'`":
+        return _js_string(s, i)
+    if c == "[":
+        out, i = [], i + 1
+        while s[i] != "]":
+            value, i = read_js_literal(s, i)
+            out.append(value)
+            if s[i] == ",":
+                i += 1
+            elif s[i] != "]":
+                raise ValueError(f"قائمةٌ لا تُقرأ عند {s[i:i + 40]!r}")
+        return out, i + 1
+    if c == "{":
+        obj, i = {}, i + 1
+        while s[i] != "}":
+            # عددٌ بغير صورته القياسيّة (‏1e3) مفتاحُه في JavaScript غيرُ ما كُتب (‏"1000")، فيُرفَع خطأً كسائر ما لا نعرفه.
+            m = _JS_WORD.match(s, i) or _JS_INDEX.match(s, i)
+            key, i = (m.group(), m.end()) if m else _js_string(s, i) if s[i] in "\"'`" else (None, i)
+            if key is None or s[i] != ":":
+                raise ValueError(f"مفتاحٌ لا يُقرأ عند {s[i:i + 40]!r}")
+            obj[key], i = read_js_literal(s, i + 1)
+            if s[i] == ",":
+                i += 1
+            elif s[i] != "}":
+                raise ValueError(f"كائنٌ لا يُقرأ عند {s[i:i + 40]!r}")
+        return obj, i + 1
+    if s.startswith(("!0", "!1"), i):
+        return s[i + 1] == "0", i + 2
+    m = _JS_NUMBER.match(s, i)
+    if m:
+        text = m.group()
+        if text[:2].lower() == "0x":
+            return int(text, 16), m.end()
+        number = float(text)
+        return int(number) if number.is_integer() else number, m.end()
+    m = _JS_WORD.match(s, i)
+    if m and m.group() in _JS_CONST:
+        return _JS_CONST[m.group()], m.end()
+    raise ValueError(f"قيمةٌ لا تُقرأ عند {s[i:i + 40]!r}")
+
+
+def web_bundles(app):
+    """حزمُ المتصفّح الموجودة في هذه الشجرة. والمكتبيُّ بلا واحدةٍ منها."""
+    return [rel for rel in WEB_BUNDLES if os.path.isfile(os.path.join(app, rel))]
+
+
+def read_embedded(text):
+    """(قائمةُ الإضافات في الحزمة، بدايتُها، نهايتُها). غيابُها أو تكرارُها خطأ."""
+    starts = [m.start() for m in _LIST_START.finditer(text)]
+    if len(starts) != 1:
+        raise ValueError(f"قائمةُ الإضافات المدمجة وقعت {len(starts)} مرّةً لا مرّةً واحدة — تغيّر المنبع؟")
+    try:
+        entries, end = read_js_literal(text, starts[0])
+    except IndexError:
+        raise ValueError("قائمةُ الإضافات المدمجة لا تنتهي") from None
+    return entries, starts[0], end
+
+
+def _wanted_entry(entry, ext_dir):
+    """عنصرُ القائمة كما يجب أن يكون: نصوصُه وأوامرُه من القرص، والباقي كما حزمه المنبع."""
+    d = os.path.join(ext_dir, entry["extensionPath"])
+    want = dict(entry)
+    if "packageNLS" in entry:
+        want["packageNLS"] = _read_json(os.path.join(d, "package.nls.json"))
+    shipped = _read_json(os.path.join(d, "package.json")).get("contributes")
+    contributes = entry["packageJSON"].get("contributes")
+    if isinstance(contributes, dict) and "commands" in contributes:
+        if not isinstance(shipped, dict) or "commands" not in shipped:
+            raise ValueError(f"أوامرُ {entry['extensionPath']} في الحزمة وليست في package.json على القرص")
+        want["packageJSON"] = dict(entry["packageJSON"], contributes=dict(contributes, commands=shipped["commands"]))
+    return want
+
+
+def translate_embedded(app):
+    """يكتب ترجمةَ القرص في قائمة كلّ حزمة. يعيد [(الحزمة، عددُ ما فيها، عددُ ما تغيّر)]."""
+    done = []
+    for rel in web_bundles(app):
+        path = os.path.join(app, rel)
+        with open(path, "r", encoding="utf-8", newline="") as f:
+            text = f.read()
+        entries, start, end = read_embedded(text)
+        want = [_wanted_entry(e, os.path.join(app, "extensions")) for e in entries]
+        changed = sum(a != b for a, b in zip(entries, want))
+        if changed:
+            tmp = path + ".tmp"
+            with open(tmp, "w", encoding="utf-8", newline="") as f:
+                f.write(text[:start] + json.dumps(want, ensure_ascii=False, separators=(",", ":")) + text[end:])
+            os.replace(tmp, path)
+        done.append((rel, len(entries), changed))
+    return done
+
+
+def embedded_errors(app):
+    """يقرأ الحزمَ المشحونة: ما فيها يخالف القرصَ، فيبقى إنجليزيًّا في المتصفّح [T916]."""
+    found = web_bundles(app)
+    bad = [f"{rel.replace(os.sep, '/')}: حزمةُ الموقع غائبة — تغيّر اسمُها في المنبع؟ فتبقى إضافاتُها إنجليزيّة"
+           for rel in STATIC_BUNDLES if WEB_TREE_MARK in found and rel not in found]
+    for rel in found:
+        name = rel.replace(os.sep, "/")
+        try:
+            with open(os.path.join(app, rel), "r", encoding="utf-8", newline="") as f:
+                entries, _start, _end = read_embedded(f.read())
+            old = [e["extensionPath"] for e in entries if e != _wanted_entry(e, os.path.join(app, "extensions"))]
+            shown = [e["extensionPath"] for e in entries if "packageNLS" in e]
+        except (ValueError, OSError, KeyError) as e:
+            bad.append(f"{name}: {type(e).__name__}: {e}")
+            continue
+        if old:
+            bad.append(f"{name}: نصوصُ {len(old)} إضافةٍ فيها غيرُ ما على القرص، فتبقى إنجليزيّةً في المتصفّح: "
+                       + "، ".join(old[:3]))
+        if WITNESS_WEB not in shown:
+            bad.append(f"{name}: الامتدادُ الشاهد «{WITNESS_WEB}» ليس في القائمة بنصوصه")
+    return bad
 
 
 def _localized(s):
@@ -372,6 +557,8 @@ def verify(app, include_core=True) -> int:
     if no_original:
         bad.append(f"{len(no_original)} من {n_cmd} حقلَ أمرٍ مترجَمٍ بلا اسمٍ إنجليزيّ يُبحث به: "
                    + "، ".join(no_original[:3]))
+    # [T916] والمتصفّحُ يقرأ نسختَه داخل الحزمة لا هذه الملفّات.
+    bad += embedded_errors(app)
     # الشاهدُ يجب أن يوجد: غيابُه كان يعني تخطّيَ الحرس صمتًا. ويُختار بشكل الشجرة
     # [WEB-08]: `git` لا يدخل بناءَ المتصفّح أصلًا (يحتاج عمليّة).
     witness = _witness_for(app)
@@ -514,7 +701,7 @@ def main() -> int:
         if not ar_map:
             continue
 
-        if isinstance(pj, dict) and keep_command_originals(pj, pk, ar_map):
+        if isinstance(pj, dict) and keep_command_originals(pj, pk, ar_map, supp):
             _write_json_atomic(os.path.join(ed, "package.json"), pj)
         # (1) **المسارُ المقروء فعلًا** حين لا حزمةَ لغةٍ مسجَّلة — وهو حالُ محراب دائمًا.
         _write_json_atomic(pnls, ar_map)
@@ -536,6 +723,13 @@ def main() -> int:
         total_ext += 1
         total_supp += n_supp
         total_brand += n_brand
+
+    try:
+        for rel, n, changed in translate_embedded(app):
+            print(f"✅ حزمةُ المتصفّح {os.path.basename(rel)}: {changed} من {n} إضافةً مدمجةً أخذت ترجمةَ القرص [T916].")
+    except (ValueError, OSError, KeyError) as e:
+        print(f"❌ تعذّرت كتابةُ الترجمة في حزمة المتصفّح: {type(e).__name__}: {e}", file=sys.stderr)
+        return 1
 
     # ── العدُّ الصادق: من الملفّات **المكتوبة** بعد كتابتها، لا من نيّة الكتابة ──
     # هذا نصفُ الإصلاح لا زينتُه. العدّادُ القديم كان يعدّ مفاتيحَ الخريطة التي بناها

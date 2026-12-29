@@ -1138,6 +1138,32 @@ def _ext_nls_gate():
     assert _NLS.verify(APP) == 0, "بوّابةُ تعريب بيانات الامتدادات ردّت المخرَج (التفصيل أعلاه)"
 
 
+@check("نسختا المتصفّح تحملان الترجمةَ داخل حزمتهما: قائمةُ الإضافات المدمجة فيها كما على القرص [T916]")
+def _ext_nls_embedded():
+    trees = [t for t in (_web_dir(), _static_dir()) if t]
+    if not trees:
+        raise _Skip("لا شجرةَ ويبٍ في هذا البناء")
+    for tree in trees:
+        want = list(_NLS.STATIC_BUNDLES if tree == _static_dir() else _NLS.SERVER_BUNDLES)
+        assert _NLS.web_bundles(tree) == want, f"حزمُ المتصفّح في {os.path.basename(tree)}: {_NLS.web_bundles(tree)} لا {want} — تغيّر اسمُها في المنبع؟"
+        bad = _NLS.embedded_errors(tree)
+        assert not bad, f"{os.path.basename(tree)}: " + "؛ ".join(bad)
+
+
+# فرزُ لوحة الأوامر كما يكتبه المصغِّر: موضعاه في دالّةٍ واحدةٍ تبدأ بدرجة البحث التقريبيّ، فلا يشهد له فرزٌ عربيٌّ في مكانٍ آخر.
+_PALETTE_SORT = re.compile(
+    r"\.tfIdfScore===([\w$]+)\.tfIdfScore\?([\w$]+)\.label\.localeCompare\(\1\.label,[\"'`]ar[\"'`]\)"
+    r".{0,900}?\?-1:\2\.label\.localeCompare\(\1\.label,[\"'`]ar[\"'`]\)", re.S)
+
+
+@check("لوحةُ الأوامر: ترتيبُها بالعربيّة لا بلغة الجهاز، في سطح المكتب والمتصفّح [T916]")
+def _palette_sort_arabic():
+    bundles = [JS] + [os.path.join(t, rel) for t in (_web_dir(), _static_dir()) if t for rel in _NLS.web_bundles(t)]
+    for path in bundles:
+        n = len(_PALETTE_SORT.findall(_readtext(path)))
+        assert n == 1, f"فرزُ لوحة الأوامر بالعربيّة في {os.path.basename(path)} ×{n} لا ×1: الأسماءُ اللاتينيّة أوّلًا على جهازٍ إنجليزيّ اللغة"
+
+
 @check("الهويّة: لا اسمَ توزيعةٍ أمٍّ ولا «الدردشة» (المصطلحُ «المحادثة» [T52]) في أيّ سطحٍ مُصيَّرٍ مشحون (لا المقروءِ وحدَه)")
 def _no_upstream_brand():
     """كان هذا المِجَسُّ يقرأ `out/nls.messages.json` وحدَه — ملفًّا واحدًا من ‎279‎.

@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """فحصُ `build/patch_command_palette_rtl.py` [T170]: المُرقِّعُ يضع صنفَ `mihrab-rtl-title` على تسمية أمرٍ في عنوانه حرفٌ
-عربيّ في لوحة الأوامر، على لقطة L1؛ والقسمُ 57 في `patches/mihrab-rtl.css` يقرأ الصنفَ نفسَه فيعزل الاسمَ يمينيًّا.
+عربيّ في لوحة الأوامر، على لقطة L1، ويرتّب
+الأوامرَ بالعربيّة لا بلغة الجهاز [T916]؛ والقسمُ 57 في `patches/mihrab-rtl.css` يقرأ الصنفَ نفسَه فيعزل الاسمَ يمينيًّا.
 
 يكتشفه L0 (‏`_discover`) بلا سطرِ استيراد.
 تشغيلُه وحدَه: ‏`python tests/static/lint_patchers.py --module build.patch_command_palette_rtl` (نحو ثانية)،
@@ -43,6 +44,8 @@ _SAMPLES = [
     ("Docker: Add Docker Files to Workspace...", False),
     ("JSON: Clear Schema Cache (1)", False),
 ]
+# الترتيبُ بالاسم في موضعيه [T916]: سطرُ المنبع، وسطرُنا.
+_SORT = re.compile(r"^(\t+return commandPickA\.label\.localeCompare\(commandPickB\.label)\);")
 _RULE_SEL = '.monaco-workbench[dir="rtl"] .monaco-icon-label.' + _CLASS + " .label-name"
 
 
@@ -53,10 +56,15 @@ def _run(path):
 
 
 def _palette_errors(before, after):
-    """ما يخالف العقدَ في فرق المُرقِّع: لا يُحذف شيء، ويُضاف بين ‏ariaLabel و‏detail تعليقٌ وسطرُ الصنف موسومًا، وحرفُ
+    """ما يخالف العقدَ في فرق المُرقِّع: يتبدّل سطرا الترتيب وحدَهما [T916]، ويُضاف بين ‏ariaLabel و‏detail تعليقٌ وسطرُ الصنف موسومًا، وحرفُ
     العربيّة في شرطه يحكم على التسميات كما في _SAMPLES."""
     errs = []
     dels, adds = _diff_lines(before, after)
+    sort = [d for d in dels if _SORT.match(d)]
+    by_ar = [_SORT.sub(r"\1, 'ar');", d) for d in sort]
+    if len(sort) != 2 or [a for a in adds if "localeCompare" in a] != by_ar:
+        errs.append(f"الترتيبُ بالاسم ليس بالعربيّة في موضعيه: {[a.strip()[:80] for a in adds if 'localeCompare' in a]}")
+    dels, adds = [d for d in dels if d not in sort], [a for a in adds if "localeCompare" not in a]
     if dels:
         errs.append(f"حُذف {dels[:2]}: الرقعةُ إضافةٌ لا تبديل")
     if len(adds) != 2 or adds[0] != _COMMENT or not _ICON.match(adds[1]):
@@ -104,6 +112,7 @@ def _palette_output():
         assert crlf.count("\n") == crlf.count("\r\n") and crlf.replace("\r\n", "\n") == after, \
             "المخرَجُ على شجرة CRLF ليس الفرقَ نفسَه بنهاياتها (سطرٌ بنهاية LF وسط CRLF)"
         for label, bad in [("مكرَّرة", before + _ARIA + "\n" + _DETAIL + "\n"),
+                           ("سليمةٌ والترتيبُ في موضعٍ واحد", before.replace("commandPickA.label.localeCompare(", "commandPickA.label.compare(", 1)),
                            ("غائبة", before.replace(_ARIA + "\n" + _DETAIL, _ARIA + "\n\t\t\ttooltip,\n" + _DETAIL))]:
             with open(dst, "w", encoding="utf-8", newline="") as f:
                 f.write(bad)
@@ -120,6 +129,7 @@ def _palette_output():
         ("كلُّ حرف", after.replace(icon, icon.replace("[\\u0600-", "[\\u0000-")), "يحكم خطأً"),
         ("في موضعٍ آخر", after.replace(_ARIA + "\n" + _COMMENT + "\n" + icon + "\n", _ARIA + "\n", 1)
          .replace("\t\t\ttooltip,\n", "\t\t\ttooltip,\n" + _COMMENT + "\n" + icon + "\n", 1), "ليس بين ariaLabel وdetail"),
+        ("ترتيبٌ بلغة الجهاز", after.replace(".label, 'ar')", ".label)", 1), "ليس بالعربيّة في موضعيه"),
         ("سطرٌ حُذف", after.replace(_DETAIL + "\n", "", 1), "حُذف"),
     ]:
         assert bad != after, f"اختبارُ الحكم «{label}» لم يغيّر شيئًا"

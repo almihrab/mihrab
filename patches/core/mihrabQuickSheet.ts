@@ -4,23 +4,23 @@
  *  الحقلُ أسفلَ اللوح قربَ الإبهام، والنتائجُ فوقه. وما يُختار منه لا تنفتح له لوحةُ المفاتيح حتّى يُلمس حقلُه، وما يُكتب فيه (‏InputBox:
  *  اسمٌ أو رسالة) تنفتح له من أوّله (قرارُ المالك 2026-12-27). والمؤشّرُ في الحقل في الحالين: لوحةٌ موصولةٌ تكتب بلا لمس.
  *  الموضعُ والترتيبُ من ‏mihrabQuickSheet.css، والمنبعُ كما هو إلّا ارتفاعَ صفوفه (‏mihrabQuickRows.ts): هنا المقبضُ والستارُ
- *  ولوحةُ المفاتيح وجوابُ الارتفاع. والرجوعُ في ‏mihrabPhoneShell.ts.
+ *  ولوحةُ المفاتيح ونصُّ الحقل الخافت [T917] وجوابُ الارتفاع. والرجوعُ في ‏mihrabPhoneShell.ts.
  *  يستورده ‏workbench.web.main.ts وحدَه (‏build/patch_phone_mode.py).
  *--------------------------------------------------------------------------------------------*/
 
 import './media/mihrabQuickSheet.css';
 import { $, addDisposableListener, EventType } from '../../base/browser/dom.js';
-import { Disposable } from '../../base/common/lifecycle.js';
+import { Disposable, MutableDisposable } from '../../base/common/lifecycle.js';
 import { isMobile } from '../../base/common/platform.js';
 import { IContextKeyService } from '../../platform/contextkey/common/contextkey.js';
 import { phoneQuickRow, setQuickRowSize } from '../../platform/quickinput/browser/mihrabQuickRows.js';
-import { IQuickInputService, QuickInputType } from '../../platform/quickinput/common/quickInput.js';
+import { IQuickInputService, IQuickPick, IQuickPickItem, QuickInputType } from '../../platform/quickinput/common/quickInput.js';
 import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase } from '../common/contributions.js';
 import { IWorkbenchLayoutService } from '../services/layout/browser/layoutService.js';
 import { dragToClose } from './mihrabMenuSheet.js';
 import { PHONE_CONTEXT, textScale } from './mihrabPhone.js';
 import { IMihrabShellService } from './mihrabPhoneShell.js';
-import { QuickTyping } from './mihrabSheet.js';
+import { commandHint, QuickTyping } from './mihrabSheet.js';
 
 export class MihrabQuickSheet extends Disposable implements IWorkbenchContribution {
 
@@ -28,6 +28,7 @@ export class MihrabQuickSheet extends Disposable implements IWorkbenchContributi
 
 	private readonly scrim = $('div.mihrab-sheet-scrim.mihrab-quick-scrim', { 'aria-hidden': 'true' });
 	private readonly typing = new QuickTyping();
+	private readonly value = this._register(new MutableDisposable());
 	private field: HTMLInputElement | undefined;
 
 	constructor(
@@ -45,6 +46,7 @@ export class MihrabQuickSheet extends Disposable implements IWorkbenchContributi
 		this._register(quickInputService.onShow(() => this.show()));
 		this._register(quickInputService.onHide(() => {
 			this.typing.hidden();
+			this.value.clear();
 			this.scrim.remove();
 		}));
 		// لمسُ الستار يغلق ويعيد المؤشّرَ إلى المحرّر، ولا يغلق ما طلب صاحبُه أن يبقى. ولا يُغلقه إلّا لمسٌ بدأ عليه: نقرةُ الزرّ الذي
@@ -68,9 +70,26 @@ export class MihrabQuickSheet extends Disposable implements IWorkbenchContributi
 	private show(): void {
 		const field = this.field ??= this.attach();
 		if (field) {
-			field.inputMode = this.phone && !this.typing.shown(this.quickInputService.currentQuickInput?.type === QuickInputType.InputBox) ? 'none' : '';
+			const input = this.quickInputService.currentQuickInput;
+			const keyboard = !this.phone || this.typing.shown(input?.type === QuickInputType.InputBox);
+			field.inputMode = keyboard ? '' : 'none';
+			// من الاختيار نفسِه لا من الحقل: المنبعُ يخبر بالفتح قبل أن يكتب فيه. ويتبع قيمتَه: يكتبها صاحبُه، أو لوحةٌ موصولةٌ بلا لمس.
+			const pick = input?.type === QuickInputType.QuickPick ? input as IQuickPick<IQuickPickItem> : undefined;
+			const hint = (value: string | undefined) => this.hint(commandHint(value, field.inputMode !== 'none'));
+			hint(pick?.value);
+			this.value.value = pick?.onDidChangeValue(hint);
 		}
 		this.layoutService.mainContainer.append(this.scrim); // والورقةُ تُظهره للّوح وحدَه، فيزول إن فُتح جهازٌ يُطوى
+	}
+
+	/** ترسمه الورقةُ بعد «>»، فلا يدخل في ما يُبحث به. */
+	private hint(text: string | undefined): void {
+		const box = this.field?.parentElement;
+		if (text) {
+			box?.setAttribute('data-mihrab-hint', text);
+		} else {
+			box?.removeAttribute('data-mihrab-hint');
+		}
 	}
 
 	/** اللوحُ يُبنى عند أوّل فتحٍ ويبقى: المقبضُ والمستمعُ مرّةً واحدة. */
@@ -87,6 +106,7 @@ export class MihrabQuickSheet extends Disposable implements IWorkbenchContributi
 		this._register(addDisposableListener(field, EventType.POINTER_DOWN, () => {
 			this.typing.touched();
 			field.inputMode = '';
+			this.hint(undefined);
 		}));
 		return field;
 	}

@@ -330,6 +330,26 @@
     "why": "[T672] من لا يسحب لا يصل إلى الشاشة كلّها."
   },
   {
+    "id": "t917-hint-everywhere",
+    "guardFile": "tests/apply/phone_sheet.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_sheet.test.mjs",
+    "file": "patches/core/mihrabSheet.ts",
+    "old": "value === '>' && !keyboard",
+    "new": "!keyboard",
+    "expect": "ليس حقلَ أوامرَ فارغًا",
+    "why": "[T917] النصُّ فوق ما كُتب، وفي قوائمَ ليست للأوامر."
+  },
+  {
+    "id": "t917-hint-with-keyboard",
+    "guardFile": "tests/apply/phone_sheet.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_sheet.test.mjs",
+    "file": "patches/core/mihrabSheet.ts",
+    "old": "value === '>' && !keyboard",
+    "new": "value === '>'",
+    "expect": "ولوحةُ المفاتيح مفتوحة",
+    "why": "[T917] «المس هنا» ولوحةُ المفاتيح مفتوحة."
+  },
+  {
     "id": "t672-rank-above-quick",
     "guardFile": "tests/apply/phone_sheet.test.mjs",
     "guard": "node --experimental-strip-types tests/apply/phone_sheet.test.mjs",

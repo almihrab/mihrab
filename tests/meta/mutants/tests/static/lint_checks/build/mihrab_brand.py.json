@@ -54,8 +54,8 @@
     "guardFile": "tests/static/lint_checks/build/mihrab_brand.py",
     "guard": "python tests/static/lint_patchers.py --module build.mihrab_brand",
     "file": "build/patch_extension_nls.py",
-    "old": "def keep_command_originals(manifest, pk, ar_map):",
-    "new": "def keep_originals(manifest, pk, ar_map):",
+    "old": "def keep_command_originals(manifest, pk, ar_map, supp=None):",
+    "new": "def keep_originals(manifest, pk, ar_map, supp=None):",
     "expect": "build/patch_extension_nls.py بلا الدالّة keep_command_originals التي يُطلب فيها نداءُ التطبيع",
     "why": "[TST-04] دالّةٌ أُعيدت تسميتُها ونداءُ التطبيع باقٍ فيها: الرسالةُ تقول إنّ الاسم تغيّر، لا إنّ التطبيع حُذف."
   },

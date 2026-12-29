@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """فحصُ `build/patch_extension_nls.py`: الأمرُ المترجَمُ في امتدادٍ مدمج يبقى له اسمُه الإنجليزيّ في `original`، فتجده لوحةُ
-الأوامر لمن يكتب «git clone» [T331]؛ وبوّابةُ المشحون ترفض ما بلا اسم.
+الأوامر لمن يكتب «git clone» [T331]؛ وبوّابةُ المشحون ترفض ما بلا اسم. ونسخةُ المتصفّح تقرأ الترجمةَ من داخل حزمتها [T916].
 
 يكتشفه L0 (‏`_discover`) بلا سطرِ استيراد.
 تشغيلُه وحدَه: ‏`python tests/static/lint_patchers.py --module build.patch_extension_nls` (ثانية)،
@@ -13,7 +13,7 @@ import os
 import shutil
 import tempfile
 
-from lint_checks._framework import BUILD, check
+from lint_checks._framework import BUILD, _read, check
 
 _EN = {"clone": "Clone", "cat": "References", "same": "Emmet", "note": {"message": "Open in VS Code", "comment": ["x"]},
        "blank": " "}
@@ -102,3 +102,97 @@ def _missing_originals_gate():
     calls = mod.verify.__code__.co_names
     assert "missing_originals" in calls, "‏verify لا تستدعي missing_originals"
     assert "keep_command_originals" in mod.main.__code__.co_names, "‏main لا تستدعي keep_command_originals"
+
+
+@check("امتدادٌ مدمج: فئةُ الأمر أو عنوانُه المكتوبان نصًّا بلا مفتاح يُترجمان من التكميليّ، والإنجليزيّةُ تبقى للبحث [T916]",
+       subject="build/patch_extension_nls.py", reads=["build/mihrab_ext_nls_ar.json"])
+def _literal_fields():
+    mod = _load()
+    manifest = {"contributes": {"commands": [{"command": "a", "title": "%clone%", "category": "Calls"},
+                                             {"command": "b", "title": "Show", "category": "JSON"}]}}
+    supp = {"Calls": "الاستدعاءات", "Show": "إظهار"}
+    assert mod.keep_command_originals(manifest, _EN, _AR, supp), "لم يتغيّر بيانٌ فئتُه نصّ"
+    a, b = manifest["contributes"]["commands"]
+    assert a["category"] == {"value": "الاستدعاءات", "original": "Calls"}, f"فئةٌ حرفيّةٌ لم تُترجم: {a['category']!r}"
+    assert b == {"command": "b", "title": {"value": "إظهار", "original": "Show"}, "category": "JSON"}, f"عنوانٌ حرفيّ: {b!r}"
+    assert not mod.keep_command_originals(manifest, _EN, _AR, supp), "التشغيلُ الثاني غيّر ما تُرجم"
+    assert mod.keep_command_originals(manifest, _EN, _AR, {}) and a["category"] == "Calls", "ترجمةٌ سقطت وبقيت في البيان"
+    with open(os.path.join(BUILD, "mihrab_ext_nls_ar.json"), encoding="utf-8") as f:
+        shipped = json.load(f)
+    missing = [w for w in ("Calls", "Types", "Create", "Notebook", "Markdown Editor", "Show") if w not in shipped]
+    assert not missing, f"فئاتٌ كُتبت نصًّا في المنبع بلا ترجمة: {missing}"
+    assert "supp" in mod.main.__code__.co_varnames and "keep_command_originals(pj, pk, ar_map, supp)" in _read(
+        os.path.join(BUILD, "patch_extension_nls.py")), "‏main لا تمرّر التكميليّ إلى أوامر البيان"
+
+
+# كما يكتبه المصغِّر: مفاتيحُ بلا اقتباس، ونصٌّ بثلاثة أصناف، و!0، وأُسٌّ، وقوسٌ داخل نصّ، وسطرٌ جديد في قالب.
+_JS = (r"""a=1;if(o.isBuilt)c=[{extensionPath:"markdown-language-features",packageJSON:{name:'md',on:!0,off:!1,n:1e3,f:-.5,h:0x1F,z:null,"""
+       r""""a-b":"}]\"\u0041\x42\u{1F600}\ud83d\ude00",1:[],contributes:{commands:[{command:"x",title:"%clone%"}],menus:{}}},"""
+       r"""packageNLS:{clone:"Clone",cat:`two
+lines \`q\``}},{extensionPath:"bare",packageJSON:{name:"bare"},readmePath:"bare/README.md"}];else{let l=[{x:1}]}""")
+
+
+@check("نسخةُ المتصفّح: قائمةُ الإضافات داخل الحزمة تُقرأ كما كتبها المصغِّر، وتأخذ ترجمةَ القرص، وما حولها كما كان، والبوّابةُ ترفض ما بقي إنجليزيًّا [T916]",
+       subject="build/patch_extension_nls.py")
+def _embedded_list():
+    mod = _load()
+    entries, start, end = mod.read_embedded(_JS)
+    first = entries[0]["packageJSON"]
+    assert _JS[:start].endswith("c=") and _JS[end:].startswith(";else{"), f"حدودُ القائمة: {_JS[end:end + 20]!r}"
+    assert {k: first[k] for k in ("on", "off", "n", "f", "h", "z", "a-b", "1")} == {
+        "on": True, "off": False, "n": 1000, "f": -0.5, "h": 31, "z": None, "a-b": '}]"AB\U0001F600\U0001F600', "1": []}, f"قيمٌ لم تُقرأ كما هي: {first}"
+    assert entries[0]["packageNLS"]["cat"] == "two\nlines `q`" and entries[1]["readmePath"] == "bare/README.md", f"{entries}"
+    for label, text in (("بلا قائمة", "var a=[{x:1}]"), ("قائمتان", _JS + _JS), ("مبتورة", _JS[:end - 1]),
+                        ("بمفتاحٍ عدديٍّ غير قياسيّ", _JS.replace(",1:[]", ",1e3:[]")), ("فيها تعبير", _JS.replace("n:1e3", "n:f(1)")), ("فيها قالبٌ بتعبير", _JS.replace("two\n", "${x}\n"))):
+        try:
+            mod.read_embedded(text)
+        except ValueError:
+            continue
+        raise AssertionError(f"حزمةٌ {label} قُرئت بلا خطأ")
+    tmp = tempfile.mkdtemp(prefix="mihrab-ext-web-")
+    try:
+        assert mod.web_bundles(tmp) == [] and mod.embedded_errors(tmp) == [], "المكتبيُّ بلا حزمة متصفّح، والبوّابةُ تطلبها"
+        shipped = {"name": "md", "contributes": {"commands": [{"command": "x", "title": {"value": "%clone%", "original": "Clone"}}]}}
+        nls = {"clone": "استنساخ", "cat": "المراجع"}
+        for name, obj in (("markdown-language-features/package.json", shipped), ("markdown-language-features/package.nls.json", nls),
+                          ("bare/package.json", {"name": "bare"})):
+            path = os.path.join(tmp, "extensions", *name.split("/"))
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump(obj, f, ensure_ascii=False)
+        for rel in mod.WEB_BUNDLES:
+            os.makedirs(os.path.dirname(os.path.join(tmp, rel)), exist_ok=True)
+            with open(os.path.join(tmp, rel), "w", encoding="utf-8", newline="") as f:
+                f.write(_JS)
+        assert len(mod.WEB_BUNDLES) == 3 and len(mod.embedded_errors(tmp)) == 3, f"البوّابةُ قبلت حزمًا إنجليزيّة: {mod.embedded_errors(tmp)}"
+        assert mod.translate_embedded(tmp) == [(rel, 2, 1) for rel in mod.WEB_BUNDLES], "لم تأخذ الحزمُ الثلاث ترجمةَ القرص"
+        assert mod.embedded_errors(tmp) == [], f"حزمٌ مترجَمةٌ رُفضت: {mod.embedded_errors(tmp)}"
+        for rel in mod.WEB_BUNDLES:
+            text = _read(os.path.join(tmp, rel))
+            got, s2, e2 = mod.read_embedded(text)
+            assert text[:s2] == _JS[:start] and text[e2:] == _JS[end:], f"{rel}: تغيّر ما حول القائمة"
+            assert got[0]["packageNLS"] == nls and got[0]["packageJSON"]["contributes"]["commands"] == shipped["contributes"]["commands"], \
+                f"{rel}: نصوصُ القائمة أو أوامرُها غيرُ ما على القرص: {got[0]}"
+            assert {k: v for k, v in got[0]["packageJSON"].items() if k != "contributes"} == {k: v for k, v in first.items() if k != "contributes"} \
+                and got[0]["packageJSON"]["contributes"]["menus"] == {} and got[1] == entries[1], f"{rel}: تغيّر من القائمة غيرُ الترجمة"
+        os.remove(os.path.join(tmp, mod.STATIC_BUNDLES[1]))
+        assert ["غائبة" in e for e in mod.embedded_errors(tmp)] == [True], f"حزمةُ موقعٍ تغيّر اسمُها مرّت: {mod.embedded_errors(tmp)}"
+        with open(os.path.join(tmp, mod.STATIC_BUNDLES[1]), "w", encoding="utf-8", newline="") as f:
+            f.write(text)
+        assert mod.translate_embedded(tmp) == [(rel, 2, 0) for rel in mod.WEB_BUNDLES], "التشغيلُ الثاني كتب"
+        with open(os.path.join(tmp, "extensions", "markdown-language-features", "package.json"), "w", encoding="utf-8") as f:
+            json.dump({"name": "md", "contributes": {}}, f)
+        for judge in (mod.embedded_errors, mod.translate_embedded):
+            try:
+                said = str(judge(tmp))
+            except (ValueError, KeyError) as e:
+                said = str(e)
+            assert "ليست في package.json على القرص" in said, f"أوامرُ سقطت من القرص وبقيت في الحزمة، ولم يقله {judge.__name__}: {said}"
+        # شاهدُ القائمة: بلا إضافةٍ معروفةٍ فيها فالقائمةُ غيرُ ما نظنّ.
+        with open(os.path.join(tmp, mod.WEB_BUNDLES[2]), "w", encoding="utf-8") as f:
+            f.write('c=[{extensionPath:"bare",packageJSON:{name:"bare"}}]')
+        assert ["الشاهد" in e for e in mod.embedded_errors(tmp)] == [False, False, True], f"قائمةٌ بلا الشاهد: {mod.embedded_errors(tmp)}"
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    assert "translate_embedded" in mod.main.__code__.co_names, "‏main لا تكتب الترجمةَ في الحزمة"
+    assert "embedded_errors" in mod.verify.__code__.co_names, "‏verify لا تقرأ الحزمة"

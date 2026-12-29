@@ -90,6 +90,36 @@
     "why": "[T170] الشرطُ على الاسم الإنجليزيّ البديل: لا يحمل عربيّةً أبدًا فلا يأخذ أمرٌ الصنف."
   },
   {
+    "id": "t916-sort-count-ignored",
+    "guardFile": "tests/static/lint_checks/build/patch_command_palette_rtl.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_command_palette_rtl",
+    "file": "build/patch_command_palette_rtl.py",
+    "old": "    if n != SORT_COUNT:",
+    "new": "    if n < 1:",
+    "expect": "الترتيبُ في موضعٍ واحد",
+    "why": "[T916] المنبعُ نقل أحدَ الموضعين فيُرقَّع الآخر وحدَه صامتًا."
+  },
+  {
+    "id": "t916-sort-device-locale",
+    "guardFile": "tests/static/lint_checks/build/patch_command_palette_rtl.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_command_palette_rtl",
+    "file": "build/patch_command_palette_rtl.py",
+    "old": ".replace(SORT, SORT_AR)",
+    "new": "",
+    "expect": "ليس بالعربيّة في موضعيه",
+    "why": "[T916] على هاتفٍ إنجليزيّ اللغة تبدأ اللوحةُ بالأسماء اللاتينيّة."
+  },
+  {
+    "id": "t916-sort-one-place",
+    "guardFile": "tests/static/lint_checks/build/patch_command_palette_rtl.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_command_palette_rtl",
+    "file": "build/patch_command_palette_rtl.py",
+    "old": ".replace(SORT, SORT_AR)",
+    "new": ".replace(SORT, SORT_AR, 1)",
+    "expect": "ليس بالعربيّة في موضعيه",
+    "why": "[T916] نتائجُ البحث التقريبيّ تبقى بلغة الجهاز."
+  },
+  {
     "id": "t170-contract-dropped",
     "guardFile": "tests/static/lint_checks/build/patch_command_palette_rtl.py",
     "guard": "python tests/static/lint_patchers.py --module build.patch_command_palette_rtl",

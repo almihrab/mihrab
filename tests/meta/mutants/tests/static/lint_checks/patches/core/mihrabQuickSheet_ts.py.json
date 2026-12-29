@@ -250,6 +250,16 @@
     "why": "[T366] «المفتوحة مؤخراً» ملتصقةٌ بأعلى الصفّ."
   },
   {
+    "id": "t917-hint-takes-touch",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabQuickSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabQuickSheet_ts",
+    "file": "patches/core/mihrabQuickSheet.css",
+    "old": "\tcolor: var(--vscode-descriptionForeground);\n\tpointer-events: none;\n",
+    "new": "\tcolor: var(--vscode-descriptionForeground);\n",
+    "expect": "يأخذ اللمسةَ من الحقل",
+    "why": "[T917] لمسُ النصّ نفسِه لا يفتح لوحةَ المفاتيح."
+  },
+  {
     "id": "t366-quick-class",
     "guardFile": "tests/static/lint_checks/patches/core/mihrabQuickSheet_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabQuickSheet_ts",
@@ -410,6 +420,36 @@
     "why": "[T366] الصفوفُ على الهاتف 22."
   },
   {
+    "id": "t917-hint-after-touch",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabQuickSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabQuickSheet_ts",
+    "file": "patches/core/mihrabQuickSheet.ts",
+    "old": "\t\t\tfield.inputMode = '';\n\t\t\tthis.hint(undefined);\n",
+    "new": "\t\t\tfield.inputMode = '';\n",
+    "expect": "لا تنفتح لوحةُ المفاتيح بلمس حقله",
+    "why": "[T917] النصُّ الخافت يبقى بعد اللمس."
+  },
+  {
+    "id": "t917-hint-not-asked",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabQuickSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabQuickSheet_ts",
+    "file": "patches/core/mihrabQuickSheet.ts",
+    "old": "\t\t\thint(pick?.value);\n",
+    "new": "",
+    "expect": "لا يقول إنّ حقلَ الأوامر يُلمس",
+    "why": "[T917] الحقلُ مغلقُ لوحة المفاتيح ولا شيءَ يقول إنّه يُلمس."
+  },
+  {
+    "id": "t917-hint-while-typing",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabQuickSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabQuickSheet_ts",
+    "file": "patches/core/mihrabQuickSheet.ts",
+    "old": "pick?.onDidChangeValue(hint)",
+    "new": "undefined",
+    "expect": "فوق ما يُكتب بلوحةٍ موصولة",
+    "why": "[T917] ما يُكتب بلوحةٍ موصولة يُرسم فوقه النصّ."
+  },
+  {
     "id": "t366-quick-up-input",
     "guardFile": "tests/static/lint_checks/patches/core/mihrabQuickSheet_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabQuickSheet_ts",
@@ -418,6 +458,16 @@
     "new": "$(tagName + '.field.empty')",
     "expect": "لا يسمّي حقلَ النصّ",
     "why": "[T366] الحقلُ لا يوجد فتنفتح لوحةُ المفاتيح."
+  },
+  {
+    "id": "t917-upstream-value-late",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabQuickSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabQuickSheet_ts",
+    "file": "tests/apply/snapshot/src/vs/platform/quickinput/browser/quickAccess.ts",
+    "old": "\t\tpicker.value = value;\n\t\tthis.adjust",
+    "new": "\t\tthis.adjust",
+    "expect": "لا يضع «>» في لوحة الأوامر قبل أن يفتحها",
+    "why": "[T917] المنبعُ يضع القيمةَ بعد الفتح فلا يظهر النصُّ أبدًا."
   },
   {
     "id": "t366-quick-up-current",

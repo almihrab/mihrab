@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""رُقعة نواة محراب: أمرٌ في عنوانه عربيّةٌ يُرى في لوحة الأوامر يمينيًّا، وفئتُه اللاتينيّةُ في أوّله يمينًا [T170] — الطبقة 3.
+"""رُقعة نواة محراب: أمرٌ في عنوانه عربيّةٌ يُرى في لوحة الأوامر يمينيًّا، وفئتُه اللاتينيّةُ في أوّله يمينًا [T170]؛
+والأوامرُ العربيّةُ قبل اللاتينيّة أيًّا كانت لغةُ الجهاز [T916] — الطبقة 3.
 
 ## المشكلة (قيست، لا استُنتِجت)
 
@@ -24,6 +25,12 @@
 في أوّل الصفّ يمينًا كأخواتها العربيّة، والنقطتان على يسارها. ونصُّ التسمية لا يتغيّر: التظليلُ والفرزُ وما يقرؤه
 قارئُ الشاشة كما في المنبع. والأمرُ الإنجليزيُّ كلُّه بلا صنف، فيبقى يساريًّا. وصفوفُ الفتح السريع للملفّات لا يمسّها
 شيء: الصنفُ من قائمة الأوامر وحدها.
+
+## الترتيب [T916]
+
+ما لم يُستعمل من الأوامر يُرتَّب باسمه: ‏`label.localeCompare(...)` بلا لغة، أي بلغة الجهاز. وقِسنا على هاتفٍ لغتُه
+الإنجليزيّة: كلُّ اسمٍ لاتينيّ قبل كلّ عربيّ، فتبدأ لوحةُ محرابٍ العربيّ بـ«Calls» و«Docker». فالترتيبُ بالعربيّة
+صراحةً: العربيّةُ أوّلًا، وترتيبُ اللاتينيّة فيما بينها كما كان.
 
 idempotent عبر الوسم mihrab-palette-rtl. كتابة ذرّيّة. Python 3.12-آمن.
 الاستعمال: python patch_command_palette_rtl.py <مسار commandsQuickAccess.ts>
@@ -60,6 +67,11 @@ REPLACEMENT = (
     "\t\t\tdetail: this.options.showAlias && commandPick.commandAlias !== commandPick.label ? commandPick.commandAlias : undefined,\n"
 )
 
+# الموضعان: ترتيبُ الأسماء، وترتيبُ ما تساوت درجتُه في البحث التقريبيّ [T916].
+SORT = "commandPickA.label.localeCompare(commandPickB.label)"
+SORT_AR = "commandPickA.label.localeCompare(commandPickB.label, 'ar')"
+SORT_COUNT = 2
+
 
 def main() -> int:
     if len(sys.argv) != 2:
@@ -85,7 +97,13 @@ def main() -> int:
               " — تغيّر المنبع.", file=sys.stderr)
         return 1
 
-    text = text.replace(anchor, REPLACEMENT.replace("\n", nl), 1)
+    n = text.count(SORT)
+    if n != SORT_COUNT:
+        print(f"⚠️ ترتيبُ الأوامر باسمها وقع {n} مرّةً لا {SORT_COUNT} في commandsQuickAccess.ts — تغيّر المنبع.",
+              file=sys.stderr)
+        return 1
+
+    text = text.replace(anchor, REPLACEMENT.replace("\n", nl), 1).replace(SORT, SORT_AR)
 
     tmp = path + ".tmp"
     try:
@@ -100,7 +118,7 @@ def main() -> int:
         print(f"⚠️ تعذّر كتابة {path}: {e}", file=sys.stderr)
         return 1
 
-    print("✅ رُقِّع commandsQuickAccess.ts (أمرٌ في عنوانه عربيّةٌ يُرى يمينيًّا).")
+    print("✅ رُقِّع commandsQuickAccess.ts (أمرٌ في عنوانه عربيّةٌ يُرى يمينيًّا، والعربيّةُ أوّلًا في الترتيب).")
     return 0
 
 

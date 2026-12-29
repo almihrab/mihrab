@@ -60,6 +60,22 @@
 	height: 44px;
 }
 
+/* نصُّ الحقل الخافت بعد «>» حتّى يُلمس [T917]. «>» وحدَها على اليسار في الاتّجاهين. واللمسُ يمرّ إلى
+   الحقل تحته، وقارئُ الشاشة يقرأ اسمَ الحقل. */
+.monaco-workbench.mihrab-phone > .quick-input-widget:not(.quick-input-widget-overlay) .quick-input-filter .ibwrapper[data-mihrab-hint]::after {
+	content: attr(data-mihrab-hint) / '';
+	position: absolute;
+	inset-block: 0;
+	left: calc(12px + 1ch);
+	right: 6px;
+	overflow: hidden;
+	line-height: 44px; /* ارتفاعُ الحقل */
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	color: var(--vscode-descriptionForeground);
+	pointer-events: none;
+}
+
 /* وما بجانبه في وسطه: «تحديد الكلّ» (15) وأزرارُ السطر، و«موافق» بارتفاعه. وما حول المربّع يُلمس معه: 47. */
 .monaco-workbench.mihrab-phone > .quick-input-widget:not(.quick-input-widget-overlay) > .quick-input-header > .monaco-checkbox {
 	position: relative;

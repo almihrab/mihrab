@@ -36,18 +36,24 @@ def _quick_sheet_wiring():
     for what, needle in (
         ("يسجّل مستمعين على الحاسوب", "super(); if (!isMobile) { return; }"),
         ("لا يعلم بفتحه", "this._register(quickInputService.onShow(() => this.show()));"),
-        ("يترك الستارَ بعد الإغلاق، أو لوحةَ المفاتيح مأذونًا لها لما بعده", "onHide(() => { this.typing.hidden(); this.scrim.remove(); })"),
+        ("يترك الستارَ بعد الإغلاق، أو لوحةَ المفاتيح مأذونًا لها لما بعده", "onHide(() => { this.typing.hidden(); this.value.clear(); this.scrim.remove(); })"),
         ("يغلقه ستارُه بنقرة الزرّ الذي فتحه", "addDisposableListener(this.scrim, EventType.POINTER_DOWN, () => { down = true; })"),
         ("يأخذ ستارُه المؤشّرَ إلى لا مكان", "addDisposableListener(this.scrim, EventType.MOUSE_DOWN, e => e.preventDefault())"),
         ("لا يغلقه ستارُه، أو يغلق ما طلب صاحبُه أن يبقى", "if (down && !quickInputService.currentQuickInput?.ignoreFocusOut) { quickInputService.cancel(); } down = false;"),
         ("يعمل على غير الهاتف", "private get phone(): boolean { return !!this.contextKeyService.getContextKeyValue(PHONE_CONTEXT); }"),
         ("صفوفُه بارتفاع المنبع، أو لا تتبع خطَّ النظام، أو تتغيّر على غير الهاتف", "setQuickRowSize(upstream => this.phone ? phoneQuickRow(upstream, textScale(shell.fontScale)) : upstream);"),
         ("يفتح لوحةَ المفاتيح لما يُختار منه، أو يمنعها عمّا يُكتب فيه",
-         "field.inputMode = this.phone && !this.typing.shown(this.quickInputService.currentQuickInput?.type === QuickInputType.InputBox) ? 'none' : '';"),
-        ("بلا ستار", "'none' : ''; } this.layoutService.mainContainer.append(this.scrim); }"),
+         "const keyboard = !this.phone || this.typing.shown(input?.type === QuickInputType.InputBox); field.inputMode = keyboard ? '' : 'none';"),
+        ("لا يقول إنّ حقلَ الأوامر يُلمس، أو يقوله لاختيارٍ سابق [T917]",
+         "const pick = input?.type === QuickInputType.QuickPick ? input as IQuickPick<IQuickPickItem> : undefined;"
+         " const hint = (value: string | undefined) => this.hint(commandHint(value, field.inputMode !== 'none')); hint(pick?.value);"),
+        ("يترك النصَّ الخافت فوق ما يُكتب بلوحةٍ موصولة، أو ما يكتبه صاحبُ الاختيار [T917]", "this.value.value = pick?.onDidChangeValue(hint);"),
+        ("لا يضع النصَّ الخافت أو لا يرفعه [T917]",
+         "if (text) { box?.setAttribute('data-mihrab-hint', text); } else { box?.removeAttribute('data-mihrab-hint'); }"),
+        ("بلا ستار", "onDidChangeValue(hint); } this.layoutService.mainContainer.append(this.scrim); }"),
         ("يبني مقبضَه في كلّ فتح", "const field = this.field ??= this.attach();"),
         ("مقبضُه لا يغلقه", "widget.prepend(head); dragToClose(head, () => this.quickInputService.cancel());"),
-        ("لا تنفتح لوحةُ المفاتيح بلمس حقله", "addDisposableListener(field, EventType.POINTER_DOWN, () => { this.typing.touched(); field.inputMode = ''; })"),
+        ("لا تنفتح لوحةُ المفاتيح بلمس حقله", "addDisposableListener(field, EventType.POINTER_DOWN, () => { this.typing.touched(); field.inputMode = ''; this.hint(undefined); })"),
         ("لا يُسجَّل في الإقلاع", "registerWorkbenchContribution2(MihrabQuickSheet.ID, MihrabQuickSheet, WorkbenchPhase.BlockRestore);"),
     ):
         assert needle in flat, f"لوحُ الاختيار السريع {what} [T366]"
@@ -56,7 +62,7 @@ def _quick_sheet_wiring():
 @check("لوحُ الاختيار السريع: ورقتُه تصيب أصنافَه، وما يفترضه من المنبع ما زال فيه: الإخبارُ بالفتح قبل وضع المؤشّر، والموضعُ والإخفاءُ في سطر النمط [T366]",
        subject="patches/core/mihrabQuickSheet.css",
        reads=["patches/core/mihrabQuickSheet.ts", "patches/core/mihrabPhone.ts", *("tests/apply/snapshot/src/vs/" + f for f in (
-                  "platform/quickinput/browser/quickInputController.ts", "platform/quickinput/browser/quickInputService.ts", "platform/quickinput/browser/quickInputList.ts",
+                  "platform/quickinput/browser/quickInputController.ts", "platform/quickinput/browser/quickInputService.ts", "platform/quickinput/browser/quickAccess.ts", "platform/quickinput/browser/quickInputList.ts",
                   "platform/quickinput/browser/tree/quickInputTreeRenderer.ts", "base/browser/ui/inputbox/inputBox.ts")),
               "patches/core/mihrabHoverSheet.css", "patches/core/mihrabShell.ts"])
 def _quick_sheet_upstream():
@@ -70,6 +76,9 @@ def _quick_sheet_upstream():
         ("شرحُ حقله بعده", _SHEET + " .quick-input-message { order: -1; }"),
         ("ستارُه يبقى بلا لوح", ".monaco-workbench:not(.mihrab-phone) > .mihrab-quick-scrim, .quick-input-widget-overlay ~ .mihrab-quick-scrim { display: none; }"),
         ("حقلُه أصغرُ من هدف اللمس", _SHEET + " .quick-input-filter .monaco-inputbox .input { height: 44px; }"),
+        ("نصُّه الخافت فوق «>»، أو يأخذ اللمسةَ من الحقل، أو يُقرأ مرّتين، أو لا يُقرأ لخفوته [T917]",
+         _SHEET + " .quick-input-filter .ibwrapper[data-mihrab-hint]::after { content: attr(data-mihrab-hint) / ''; position: absolute; inset-block: 0; left: calc(12px + 1ch); right: 6px;"
+         " overflow: hidden; line-height: 44px; text-overflow: ellipsis; white-space: nowrap; color: var(--vscode-descriptionForeground); pointer-events: none; }"),
         ("عنوانُه شريطٌ بلونٍ آخر تحت المقبض", _SHEET + " > .quick-input-titlebar { background: none !important; }"),
         ("زرُّ الرجوع فيه أصغرُ من هدف اللمس", _SHEET + " > .quick-input-titlebar .action-label.codicon { display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 44px; height: 44px; }"),
         ("«تحديد الكلّ» أصغرُ من هدف اللمس", _SHEET + " > .quick-input-header > .monaco-checkbox { position: relative; overflow: visible; margin: 14px; align-self: flex-start; } " + _SHEET + " > .quick-input-header > .monaco-checkbox::after { content: ''; position: absolute; inset: -16px; }"),
@@ -110,10 +119,15 @@ def _quick_sheet_upstream():
         ("لا يسمّي شرحَ الحقل", "message.quick-input-message`));"),
     ):
         assert needle in up, f"المنبعُ {what} كما يفترض لوحُ الاختيار السريع: quickInputController.ts [T366]"
+    access = _flat(_read(os.path.join(_SNAP, "platform", "quickinput", "browser", "quickAccess.ts")))
+    opened = access.partition("const picker = disposables.add(this.quickInputService.createQuickPick(")[2].partition("picker.show();")
+    assert opened[1] and "picker.value = value;" in opened[0], (
+        "المنبعُ لا يضع «>» في لوحة الأوامر قبل أن يفتحها، فلا يظهر نصُّ الحقل الخافت: quickAccess.ts [T917]")
     for f, what, needle in (
         ("platform/quickinput/browser/quickInputService.ts", "لا يضع الحاويةَ في المنضدة نفسِها، فلا تصيبها الورقةُ ولا يوجد الحقل", "container: host.activeContainer,"),
         ("platform/quickinput/browser/quickInputList.ts", "لا يسمّي الاختصار", "$('.quick-input-list-entry-keybinding')"),
         *(("platform/quickinput/browser/" + f, f"لا يسمّي {c} في الصفّ", n) for f, names in _ROW_NAMES.items() for c, n in names.items()),
+        ("base/browser/ui/inputbox/inputBox.ts", "لا يضع الحقلَ في غلافه، فلا مكانَ للنصّ الخافت", "const wrapper = dom.append(this.element, $('.ibwrapper'));"),
         ("base/browser/ui/inputbox/inputBox.ts", "لا يسمّي حقلَ النصّ", "this.input = dom.append(wrapper, $(tagName + '.input.empty'));"),
     ):
         assert needle in _flat(_read(os.path.join(_SNAP, *f.split("/")))), f"المنبعُ {what} كما يفترض لوحُ الاختيار السريع: {f} [T366]"

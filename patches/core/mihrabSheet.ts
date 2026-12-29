@@ -59,3 +59,11 @@ export class QuickTyping {
 		this.typing = false;
 	}
 }
+
+/** ما يُقرأ خافتًا في حقل لوحة الأوامر حتّى يُلمس: لوحةُ المفاتيح مغلقة، وفي الحقل «>» فلا يظهر فيه نصُّ المنبع الخافت [T917]. */
+export const COMMAND_HINT = 'المس هنا لتبحث عن أمر';
+
+/** ما يُكتب بعد «>» في حقلٍ فيه ‏`value`، أو لا شيء: لغير الأوامر نصُّه الخافت، ومن بدأ يكتب لا يحتاجه. */
+export function commandHint(value: string | undefined, keyboard: boolean): string | undefined {
+	return value === '>' && !keyboard ? COMMAND_HINT : undefined;
+}

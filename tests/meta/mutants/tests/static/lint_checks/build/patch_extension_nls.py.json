@@ -54,7 +54,7 @@
     "guardFile": "tests/static/lint_checks/build/patch_extension_nls.py",
     "guard": "python tests/static/lint_patchers.py --module build.patch_extension_nls",
     "file": "build/patch_extension_nls.py",
-    "old": "        if isinstance(pj, dict) and keep_command_originals(pj, pk, ar_map):",
+    "old": "        if isinstance(pj, dict) and keep_command_originals(pj, pk, ar_map, supp):",
     "new": "        if False:",
     "expect": "لا تستدعي keep_command_originals",
     "why": "الاسمُ الإنجليزيّ لا يُكتب في بيان الامتداد، فالبحثُ «git clone» لا يجد «Git: استنساخ»."
@@ -68,5 +68,125 @@
     "new": "want = {\"value\": shown, \"original\": en}",
     "expect": "الأمر:",
     "why": "النصُّ المعروض يُكتب في البيان بدل مفتاحه، فتعديلُ الترجمة بعده لا يظهر."
+  },
+  {
+    "id": "t916-commands-lost",
+    "guardFile": "tests/static/lint_checks/build/patch_extension_nls.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_extension_nls",
+    "file": "build/patch_extension_nls.py",
+    "old": "        if not isinstance(shipped, dict) or \"commands\" not in shipped:",
+    "new": "        if False:",
+    "expect": "أوامرُ سقطت من القرص",
+    "why": "[T916] بيانٌ بلا أوامر على القرص يمحو أوامرَ الحزمة أو يُسقط البناءَ بلا سبب."
+  },
+  {
+    "id": "t916-commands-stay",
+    "guardFile": "tests/static/lint_checks/build/patch_extension_nls.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_extension_nls",
+    "file": "build/patch_extension_nls.py",
+    "old": "commands=shipped[\"commands\"]",
+    "new": "commands=contributes[\"commands\"]",
+    "expect": "أوامرُها غيرُ ما على القرص",
+    "why": "[T916] الأمرُ المترجَم في المتصفّح لا يُبحث عنه بالإنجليزيّة."
+  },
+  {
+    "id": "t916-embedded-not-written",
+    "guardFile": "tests/static/lint_checks/build/patch_extension_nls.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_extension_nls",
+    "file": "build/patch_extension_nls.py",
+    "old": "        for rel, n, changed in translate_embedded(app):",
+    "new": "        for rel, n, changed in ():",
+    "expect": "لا تكتب الترجمةَ في الحزمة",
+    "why": "[T916] أوامرُ الإضافات المدمجة وإعداداتُها إنجليزيّةٌ في المتصفّح."
+  },
+  {
+    "id": "t916-gate-unwired",
+    "guardFile": "tests/static/lint_checks/build/patch_extension_nls.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_extension_nls",
+    "file": "build/patch_extension_nls.py",
+    "old": "    bad += embedded_errors(app)\n",
+    "new": "",
+    "expect": "لا تقرأ الحزمة",
+    "why": "[T916] تُنشر نسخةُ متصفّحٍ إنجليزيّةُ الإضافات بلا كلمة."
+  },
+  {
+    "id": "t916-literal-category",
+    "guardFile": "tests/static/lint_checks/build/patch_extension_nls.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_extension_nls",
+    "file": "build/patch_extension_nls.py",
+    "old": "                want = {\"value\": brand.rebrand(shown)[0], \"original\": en} if shown and shown != en else en",
+    "new": "                want = en",
+    "expect": "فئةٌ حرفيّةٌ لم تُترجم",
+    "why": "[T916] «Calls: إظهار الاستدعاءات» تبقى فئتُها إنجليزيّة."
+  },
+  {
+    "id": "t916-number-key",
+    "guardFile": "tests/static/lint_checks/build/patch_extension_nls.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_extension_nls",
+    "file": "build/patch_extension_nls.py",
+    "old": "or _JS_INDEX.match(s, i)",
+    "new": "or _JS_NUMBER.match(s, i)",
+    "expect": "بمفتاحٍ عدديٍّ غير قياسيّ",
+    "why": "[T916] مفتاحٌ كـ\"1000\" يُكتب \"1e3\" صامتًا، فتفسد بياناتُ الإضافة."
+  },
+  {
+    "id": "t916-server-bundle-forgotten",
+    "guardFile": "tests/static/lint_checks/build/patch_extension_nls.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_extension_nls",
+    "file": "build/patch_extension_nls.py",
+    "old": "    os.path.join(\"out\", \"vs\", \"code\", \"browser\", \"workbench\", \"workbench.js\"),\n",
+    "new": "",
+    "expect": "البوّابةُ قبلت",
+    "why": "[T916] خادمُ الويب يبقى إنجليزيَّ الإضافات والموقعُ عربيّ."
+  },
+  {
+    "id": "t916-site-bundle-renamed",
+    "guardFile": "tests/static/lint_checks/build/patch_extension_nls.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_extension_nls",
+    "file": "build/patch_extension_nls.py",
+    "old": "if WEB_TREE_MARK in found and rel not in found]",
+    "new": "if False]",
+    "expect": "حزمةُ موقعٍ تغيّر اسمُها مرّت",
+    "why": "[T916] المنبعُ أعاد تسميةَ حزمةٍ فتبقى إضافاتُها إنجليزيّةً بلا كلمة."
+  },
+  {
+    "id": "t916-supplement-not-passed",
+    "guardFile": "tests/static/lint_checks/build/patch_extension_nls.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_extension_nls",
+    "file": "build/patch_extension_nls.py",
+    "old": "keep_command_originals(pj, pk, ar_map, supp)",
+    "new": "keep_command_originals(pj, pk, ar_map)",
+    "expect": "لا تمرّر التكميليّ",
+    "why": "[T916] الترجمةُ في الملفّ ولا تبلغ فئاتِ الأوامر."
+  },
+  {
+    "id": "t916-template-expression",
+    "guardFile": "tests/static/lint_checks/build/patch_extension_nls.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_extension_nls",
+    "file": "build/patch_extension_nls.py",
+    "old": "            if quote == \"`\" and \"${\" in m.group():",
+    "new": "            if False:",
+    "expect": "فيها قالبٌ بتعبير",
+    "why": "[T916] تعبيرٌ في قالبٍ يُكتب نصًّا حرفيًّا."
+  },
+  {
+    "id": "t916-two-lists-accepted",
+    "guardFile": "tests/static/lint_checks/build/patch_extension_nls.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_extension_nls",
+    "file": "build/patch_extension_nls.py",
+    "old": "    if len(starts) != 1:",
+    "new": "    if len(starts) < 1:",
+    "expect": "قائمتان",
+    "why": "[T916] تُترجم أولى قائمتين وتبقى الأخرى إنجليزيّة."
+  },
+  {
+    "id": "t916-witness-missing",
+    "guardFile": "tests/static/lint_checks/build/patch_extension_nls.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_extension_nls",
+    "file": "build/patch_extension_nls.py",
+    "old": "        if WITNESS_WEB not in shown:",
+    "new": "        if False:",
+    "expect": "قائمةٌ بلا الشاهد",
+    "why": "[T916] قائمةٌ فارغةٌ أو غيرُها تمرّ خضراء."
   }
 ]

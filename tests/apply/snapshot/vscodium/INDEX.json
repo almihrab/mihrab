@@ -158,6 +158,7 @@
   "src/vs/platform/native/electron-main/nativeHostMainService.ts",
   "src/vs/platform/quickinput/browser/commandsQuickAccess.ts",
   "src/vs/platform/quickinput/browser/media/quickInput.css",
+  "src/vs/platform/quickinput/browser/quickAccess.ts",
   "src/vs/platform/quickinput/browser/quickInput.ts",
   "src/vs/platform/quickinput/browser/quickInputBox.ts",
   "src/vs/platform/quickinput/browser/quickInputController.ts",

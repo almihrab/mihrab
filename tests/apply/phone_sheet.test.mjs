@@ -10,7 +10,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = (() => { for (let d = HERE; ; d = dirname(d)) { if (statSync(join(d, 'upstream.json'), { throwIfNoEntry: false })?.isFile()) return d; if (d === dirname(d)) throw new Error(`upstream.json غير موجود فوق ${HERE}`); } })();
 const core = name => join(ROOT, 'patches', 'core', name);
-const { QuickTyping, SHEET_DRAG, SHEET_HANDLE, SHEET_TAP, sheetAfterDrag, sheetAfterRelease, sheetAfterTap } = await import(pathToFileURL(core('mihrabSheet.ts')).href);
+const { commandHint, QuickTyping, SHEET_DRAG, SHEET_HANDLE, SHEET_TAP, sheetAfterDrag, sheetAfterRelease, sheetAfterTap } = await import(pathToFileURL(core('mihrabSheet.ts')).href);
 const { BackActions, BackRank } = await import(pathToFileURL(core('mihrabShell.ts')).href);
 const { phoneQuickRow, QUICK_ROW_HEIGHT, quickRowPeek, quickRowSize, setQuickRowSize } = await import(pathToFileURL(core('mihrabQuickRows.ts')).href);
 const css = readFileSync(core('mihrabHoverSheet.css'), 'utf8');
@@ -98,6 +98,14 @@ test('الاختيارُ السريع: لوحةُ المفاتيح لما يُك
 	assert.equal(typing.shown(false), true, 'أُغلقت لوحةُ المفاتيح وصاحبُها يكتب حين تبدّلت القائمة');
 	typing.hidden();
 	assert.equal(typing.shown(false), false, 'لمسةٌ في لوحٍ أُغلق فتحت لوحةَ المفاتيح للتالي');
+});
+
+test('حقلُ الأوامر يقول إنّه يُلمس ما دامت لوحةُ المفاتيح مغلقةً ولم يُكتب فيه شيء، ولا يقوله غيرُه [T917]', () => {
+	assert.equal(commandHint('>', false), 'المس هنا لتبحث عن أمر');
+	assert.equal(commandHint('>', true), undefined, 'النصُّ باقٍ ولوحةُ المفاتيح مفتوحة');
+	for (const value of ['>git', '> ', '', '@', undefined]) {
+		assert.equal(commandHint(value, false), undefined, `«${value}» ليس حقلَ أوامرَ فارغًا، والنصُّ فوقه`);
+	}
 });
 
 test('صفُّ الاختيار السريع 48 على الأقلّ ويكبر مع خطّ النظام، وتنتهي قائمتُه في نصف صفّ، وبلا جوابٍ ارتفاعُ المنبع [T366]', () => {

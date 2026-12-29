@@ -436,7 +436,7 @@ ROOT_PATCHER_FILES_ATTR = {
 BUILD_PATCHERS = [
     "patch_bundle_extensions.py",  # يرقّع build.sh المنبع (لا مصدر vscode)
     "bake_nls_arabic.py",          # خطوة بعد-بناء على الـartifacts
-    "patch_extension_nls.py",      # حقن package.nls.ar.json للامتدادات (بعد-بناء)
+    "patch_extension_nls.py",      # حقن package.nls.ar.json للامتدادات، وترجمةُ القرص في قائمة الإضافات داخل حزم المتصفّح [T916] (بعد-بناء)
     "patch_node_gyp_spectre.py",   # م0
     # ── مرقِّعاتُ ما بعد البناء: تعمل على شجرةِ مخرَجٍ لا على مصدر vscode ──
     # ‏L1 يقيس «هل تُطابِق المِرساةُ مصدرَ المنبع النظيف؟»، وهذه لا مصدرَ منبعٍ لها:
@@ -646,6 +646,8 @@ REFERENCE_FILES = [
     # وأنّ حاويته ابنُ المنضدة [T366].
     "src/vs/platform/quickinput/browser/quickInputController.ts",
     "src/vs/platform/quickinput/browser/quickInputService.ts",
+    # ‏ومنه أنّ لوحةَ الأوامر تضع «>» قبل أن تُفتح، فيُعرف حقلُها حين يُخبَر بالفتح [T917].
+    "src/vs/platform/quickinput/browser/quickAccess.ts",
     # ‏ومنه أسماءُ أصناف صفّ الشجرة التي تصيبها ورقتُه.
     "src/vs/platform/quickinput/browser/tree/quickInputTreeRenderer.ts",
 ]
