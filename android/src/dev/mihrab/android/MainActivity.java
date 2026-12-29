@@ -4,6 +4,7 @@ import android.app.*;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.Intent;
+import android.content.pm.ApplicationInfo;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.graphics.*;
@@ -147,7 +148,7 @@ public class MainActivity extends Activity {
     private void open() {
         closePage();
         if (address == null) address = kept();
-        WebView.setWebContentsDebuggingEnabled(true);
+        WebView.setWebContentsDebuggingEnabled((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0); // The published app is closed to adb.
         web = new WebView(this); web.setBackgroundColor(0xff0d1f1c);
         WebSettings w = web.getSettings(); w.setJavaScriptEnabled(true); w.setDomStorageEnabled(true); w.setTextZoom(100);
         final Shell page = shell = new Shell(this, web, base());

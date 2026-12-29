@@ -13,7 +13,7 @@ import java.lang.Process;
 /** Runs Mihrab's own server (Node) as a child process of the app and keeps it alive. */
 public class ServerService extends Service {
     static final String TAG = "Mihrab";
-    static final int PORT = 48627;
+    static final int PORT = Flavor.PORT; // written by build_apk.py: the preview and the published app run side by side
     private static final String STARTING = "يبدأ محراب…",
         STOPPED = "توقف خادم محراب. أعد المحاولة، فإن تكرر ذلك فأعد تشغيل الهاتف.";
     static volatile String status = STARTING;

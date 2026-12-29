@@ -34,8 +34,8 @@
     "guardFile": "tests/static/test_android_app.py",
     "guard": "python tests/static/test_android_app.py",
     "file": ".github/workflows/android.yml",
-    "old": "          JAVA_HOME=\"$JAVA_HOME_17_X64\" python android/build_apk.py --sign unsigned/*-unsigned.apk --out dist\n",
-    "new": "          JAVA_HOME=\"$JAVA_HOME_17_X64\" python android/build_apk.py --server server --abi ${{ matrix.abi }} --out dist\n",
+    "old": "python android/build_apk.py --sign \"$f\" --out dist; done",
+    "new": "python android/build_apk.py --server server --abi ${{ matrix.abi }} --out dist; done",
     "expect": "المفتاحُ في خطوة التوقيع وحدَها",
     "why": "[T393] كلُّ أداةٍ في البناء ترث كلمةَ المفتاح."
   },
@@ -58,6 +58,26 @@
     "why": "[T393 — تطبيقُ أندرويد] إجراءٌ بوسمٍ يتغيّر تحته ما يُبنى به التطبيق.",
     "guardFile": "tests/static/test_android_app.py",
     "guard": "python tests/static/test_android_app.py"
+  },
+  {
+    "id": "t881-flow-bundle-unsigned",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": ".github/workflows/android.yml",
+    "old": "for f in unsigned/*-unsigned.*; do ",
+    "new": "for f in unsigned/*-unsigned.apk; do ",
+    "expect": "وتُوقَّع الحزمتان وتُرفعان",
+    "why": "[T881] حزمةُ المتجر لا تُوقَّع ولا تُرفع."
+  },
+  {
+    "id": "t881-flow-smoke-on-release",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": ".github/workflows/android.yml",
+    "old": "inputs.release && !matrix.emulator &&",
+    "new": "inputs.release &&",
+    "expect": "نسخةُ النشر تُطلب بالاسم",
+    "why": "[T881] المُجرِّبُ لا يدخل نسخةَ النشر، فيفشل السيرُ دائمًا."
   },
   {
     "id": "android-artifact-breaks-linux",
@@ -640,6 +660,56 @@
     "why": "[T817] فهرسٌ قديمٌ صحيحُ التوقيع يُرجعنا إلى حزمٍ فيها ثغرات."
   },
   {
+    "id": "t881-libs-packed",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/build_apk.py",
+    "old": "{\"enabled\": False}",
+    "new": "{\"enabled\": True}",
+    "expect": "تُستخرج برامجُها",
+    "why": "[T881] حزمةُ المتجر لا تُستخرج برامجُها، فلا يعمل الخادم."
+  },
+  {
+    "id": "t881-manifest-drift",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/build_apk.py",
+    "old": "        if text.count(old) != 1:\n",
+    "new": "        if False:\n",
+    "expect": "وبيانٌ تغيّر يوقف البناء",
+    "why": "[T881] بيانٌ تغيّر فتخرج نسخةُ النشر تجريبيّةً بصمت."
+  },
+  {
+    "id": "t881-release-debuggable",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/build_apk.py",
+    "old": ", (' android:debuggable=\"true\"', \"\")]",
+    "new": "]",
+    "expect": "ولا تُفتح للتنقيح",
+    "why": "[T881] نسخةُ المتجر مفتوحةٌ للتنقيح: من وصل الهاتفَ قرأ المشاريع، ويرفضها المتجر."
+  },
+  {
+    "id": "t881-release-local-key",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/build_apk.py",
+    "old": "    if release:\n        die(\"نسخةُ النشر لا",
+    "new": "    if False:\n        die(\"نسخةُ النشر لا",
+    "expect": "بلا مفتاحنا لا تُوقَّع",
+    "why": "[T881] نسخةُ نشرٍ بمفتاح جهازٍ: لا يصل تحديثٌ إلى من ثبّتها."
+  },
+  {
+    "id": "t881-same-port",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/build_apk.py",
+    "old": "True: 48628}",
+    "new": "True: 48627}",
+    "expect": "لكلٍّ منفذُها",
+    "why": "[T881] من عنده نسخةُ التجربة مفتوحةً لا تُفتح له نسخةُ المتجر."
+  },
+  {
     "id": "android-cleartext-everywhere",
     "file": "android/res/xml/net.xml",
     "old": "<network-security-config>",
@@ -1088,6 +1158,16 @@
     "new": "",
     "expect": "الدخولُ إلى GitHub يبقى",
     "why": "[T633] بلا كعكةٍ تبقى الأسرارُ في الذاكرة، ويضيع الدخولُ مع كلّ فتح."
+  },
+  {
+    "id": "t881-page-open-to-adb",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/MainActivity.java",
+    "old": "(getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0",
+    "new": "true",
+    "expect": "لا يقرؤها من وصل الهاتفَ",
+    "why": "[T881] صفحةُ نسخة النشر تُقرأ بـadb."
   },
   {
     "id": "t633-secret-any-address",

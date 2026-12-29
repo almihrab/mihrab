@@ -62,7 +62,14 @@ MIRROR_TAG = "termux-packages"
 TERMUX_PREFIX = "./data/data/com.termux/files/usr/"
 ABIS = {"arm64-v8a": "aarch64", "x86_64": "x86_64"}
 MIN_SDK, TARGET_SDK = 29, 36
-UNSIGNED = "-unsigned.apk"
+UNSIGNED = re.compile(r"-unsigned(?=\.(?:apk|aab)$)")
+# نسخةُ النشر (‏--release): اسمُ حزمتها لا يتغيّر بعد أوّل نشر، فهو في موضعٍ واحد. وتعيش بجانب النسخة التجريبيّة على الهاتف نفسِه.
+PREVIEW = [('package="dev.mihrab.android.preview"', 'package="dev.mihrab.ide"'), ('android:label="محراب التجريبي"', 'android:label="محراب"'), (' android:debuggable="true"', "")]
+# منفذُ خادم كلٍّ منهما: بمنفذٍ واحدٍ لا تُفتح إحداهما والأخرى تعمل. وتغييرُ منفذ نسخةٍ يُفقد أصحابَها ما حفظته صفحتُها: تخزينُها بعنوانها.
+PORTS = {False: 48627, True: 48628}
+# أداةُ غوغل التي تجعل الحزمةَ بصيغة المتجر (‏AAB). وبلا هذا الإعداد لا يستخرج الهاتفُ lib/ من حزمة المتجر، ومنها تُشغَّل Node وGit وbash.
+BUNDLETOOL = ("https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar", "sha256:a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29")
+BUNDLE_CONFIG = {"optimizations": {"uncompressNativeLibraries": {"enabled": False}}}
 # مفتاحُ البناء المحلّيّ: يُولَّد أوّلَ مرّة، ويبقى فيُثبَّت البناءُ التالي فوق السابق.
 LOCAL_KEY = os.path.join(os.path.expanduser("~"), ".android", "mihrab-debug.jks")
 # برامجُ الحزمة ⇐ اسمُها مكتبةً. ولا يستخرج أندرويدُ من lib/ إلّا ما كان lib*.so.
@@ -436,7 +443,7 @@ def newest(pattern, what):
     return found[-1] if found else die(f"لا {what} في {pattern}")
 
 
-def signing_key(keytool):
+def signing_key(keytool, release=False):
     """⇒ ملفُّ مفتاح التوقيع والبيئةُ التي فيها كلمتُه. من يملك المفتاحَ يوقّع به تطبيقًا يقبله الهاتفُ تحديثًا لتطبيقنا ويبلغ به
     المشاريع: فلا يُودَع. يأتي من MIHRAB_ANDROID_KEY وMIHRAB_ANDROID_KEY_PASS (‏android.yml)، وإلّا فمفتاحٌ محلّيٌّ لهذا الجهاز."""
     key, password = os.environ.get("MIHRAB_ANDROID_KEY"), os.environ.get("MIHRAB_ANDROID_KEY_PASS")
@@ -444,6 +451,8 @@ def signing_key(keytool):
         if not (key and password and os.path.isfile(key)):
             die("مفتاحُ التوقيع ناقص: يلزم MIHRAB_ANDROID_KEY (ملفٌّ موجود) وMIHRAB_ANDROID_KEY_PASS معًا، أو اترك الاثنين")
         return key, dict(os.environ)
+    if release:
+        die("نسخةُ النشر لا تُوقَّع بمفتاح هذا الجهاز: لا يقبل الهاتفُ بعدها تحديثًا بمفتاحنا. اضبط MIHRAB_ANDROID_KEY وMIHRAB_ANDROID_KEY_PASS، أو ابنِ بـ‎--unsigned‎")
     env = {**os.environ, "MIHRAB_ANDROID_KEY_PASS": "android"}
     if not os.path.isfile(LOCAL_KEY):
         os.makedirs(os.path.dirname(LOCAL_KEY), exist_ok=True)
@@ -458,18 +467,46 @@ def java_tools():
     return [os.path.join(home, "bin", x + exe) if home else x for x in ("java", "javac", "keytool")]
 
 
+def release_manifest(text):
+    """بيانُ النسخة التجريبيّة ⇒ بيانُ نسخة النشر: باسمها، وغيرُ مفتوحةٍ للتنقيح."""
+    for old, new in PREVIEW:
+        if text.count(old) != 1:
+            die(f"تغيّر AndroidManifest.xml، فلا تُعرف منه نسخةُ النشر: {old} — حدِّث PREVIEW في build_apk.py")
+        text = text.replace(old, new)
+    return text
+
+
 def sign(sdk, unsigned, out):
     """يوقّع حزمةً بُنيت من قبل. وفي CI خطوةٌ وحدَها: فلا ترى أدواتُ البناء ولا ما نُزّل المفتاحَ وكلمتَه."""
     java, _, keytool = java_tools()
-    key, env = signing_key(keytool)
+    key, env = signing_key(keytool, "-release-" in os.path.basename(unsigned))
     os.makedirs(out, exist_ok=True)
-    apk = os.path.join(out, os.path.basename(unsigned).replace(UNSIGNED, ".apk"))
+    apk = os.path.join(out, UNSIGNED.sub("", os.path.basename(unsigned)))
+    if apk.endswith(".aab"):
+        run([os.path.join(os.path.dirname(keytool), "jarsigner" + os.path.splitext(keytool)[1]), "-keystore", key, "-storepass:env", "MIHRAB_ANDROID_KEY_PASS", "-signedjar", apk, unsigned, "mihrab"], env=env)
+        return apk
     run([java, "-jar", os.path.join(newest(os.path.join(sdk, "build-tools", "*"), "build-tools"), "lib", "apksigner.jar"), "sign",
          "--ks", key, "--ks-pass", "env:MIHRAB_ANDROID_KEY_PASS", "--v4-signing-enabled", "false", "--out", apk, unsigned], env=env)
     return apk
 
 
-def package(work, sdk, abi, version):
+def bundle(work, java, abi, aab, cache):
+    """حزمةُ المتجر من الأجزاء نفسِها: يصنع منها المتجرُ ملفَّ APK لكلّ هاتف."""
+    p = lambda *x: os.path.join(work, *x)  # noqa: E731
+    with zipfile.ZipFile(p("proto.apk")) as linked, zipfile.ZipFile(p("base.zip"), "w", zipfile.ZIP_DEFLATED, compresslevel=6) as z:
+        for name in linked.namelist():
+            z.writestr("manifest/" + name if name == "AndroidManifest.xml" else name, linked.read(name))
+        z.write(p("dex", "classes.dex"), "dex/classes.dex")
+        z.write(p("payload.tar"), "assets/payload.tar")
+        for f in sorted(os.listdir(p("jni"))):
+            z.write(p("jni", f), f"lib/{abi}/{f}")
+    pathlib.Path(p("bundletool.jar")).write_bytes(fetch(*BUNDLETOOL, cache))
+    pathlib.Path(p("bundle.json")).write_text(json.dumps(BUNDLE_CONFIG), encoding="utf-8")
+    run([java, "-jar", p("bundletool.jar"), "build-bundle", "--overwrite", f"--modules={p('base.zip')}", f"--config={p('bundle.json')}", f"--output={aab}"])
+
+
+def package(work, sdk, abi, version, cache, release=False):
+    """⇒ ما بُني بلا توقيع: ملفُّ APK، ومعه في نسخة النشر حزمةُ المتجر."""
     tools, platform = newest(os.path.join(sdk, "build-tools", "*"), "build-tools"), os.path.join(sdk, "platforms", f"android-{TARGET_SDK}", "android.jar")
     if not os.path.isfile(platform):
         die(f"لا منصّةَ android-{TARGET_SDK} في {sdk}")
@@ -480,9 +517,16 @@ def package(work, sdk, abi, version):
         shutil.rmtree(p(d), ignore_errors=True)
         os.makedirs(p(d))
     run([os.path.join(tools, "aapt2" + exe), "compile", "--dir", os.path.join(HERE, "res"), "-o", p("res.zip")])
-    run([os.path.join(tools, "aapt2" + exe), "link", "-I", platform, "--manifest", os.path.join(HERE, "AndroidManifest.xml"),
+    manifest, stem = os.path.join(HERE, "AndroidManifest.xml"), f"Mihrab-{version}-android-{'release-' if release else ''}{abi}-unsigned"
+    if release:
+        text = release_manifest(pathlib.Path(manifest).read_text(encoding="utf-8"))
+        manifest = p("AndroidManifest.xml")
+        pathlib.Path(manifest).write_text(text, encoding="utf-8")
+    link = [os.path.join(tools, "aapt2" + exe), "link", "-I", platform, "--manifest", manifest,
          "--min-sdk-version", MIN_SDK, "--target-sdk-version", TARGET_SDK, "--version-code", version_code(version), "--version-name", version,
-         "--custom-package", "dev.mihrab.android", "--java", p("gen"), "-o", p("app.apk"), p("res.zip")])
+         "--custom-package", "dev.mihrab.android"]
+    run([*link, "--java", p("gen"), "-o", p("app.apk"), p("res.zip")])
+    pathlib.Path(p("gen", "Flavor.java")).write_text(f"package dev.mihrab.android;\nfinal class Flavor {{ static final int PORT = {PORTS[release]}; }}\n", encoding="utf-8")
     run([javac, "-encoding", "UTF-8", "--release", "11", "-nowarn", "-cp", platform, "-d", p("classes"),
          *glob.glob(os.path.join(HERE, "src", "**", "*.java"), recursive=True), *glob.glob(p("gen", "**", "*.java"), recursive=True)])
     run([java, "-cp", os.path.join(tools, "lib", "d8.jar"), "com.android.tools.r8.D8", "--min-api", MIN_SDK, "--lib", platform, "--output", p("dex"),
@@ -492,8 +536,12 @@ def package(work, sdk, abi, version):
         z.write(p("payload.tar"), "assets/payload.tar")
         for f in sorted(os.listdir(p("jni"))):
             z.write(p("jni", f), f"lib/{abi}/{f}")
-    run([os.path.join(tools, "zipalign" + exe), "-f", "-P", "16", "4", p("app.apk"), p(f"Mihrab-{version}-android-{abi}{UNSIGNED}")])
-    return p(f"Mihrab-{version}-android-{abi}{UNSIGNED}")
+    run([os.path.join(tools, "zipalign" + exe), "-f", "-P", "16", "4", p("app.apk"), p(stem + ".apk")])
+    if not release:
+        return [p(stem + ".apk")]
+    run([*link, "--proto-format", "-o", p("proto.apk"), p("res.zip")])
+    bundle(work, java, abi, p(stem + ".aab"), cache)
+    return [p(stem + ".apk"), p(stem + ".aab")]
 
 
 def main(argv):
@@ -504,8 +552,9 @@ def main(argv):
     a.add_argument("--ndk", default=os.environ.get("ANDROID_NDK_HOME"))
     a.add_argument("--work", default=os.path.join(HERE, ".build"))
     a.add_argument("--out", default="dist")
+    a.add_argument("--release", action="store_true", help="نسخةُ النشر: باسم محراب، ومعها حزمةُ المتجر (‏.aab)")
     a.add_argument("--unsigned", action="store_true", help="يبني ولا يوقّع")
-    a.add_argument("--sign", metavar="APK", help="يوقّع حزمةً بُنيت بـ‎--unsigned‎")
+    a.add_argument("--sign", metavar="FILE", help="يوقّع حزمةً بُنيت بـ‎--unsigned‎ (‏.apk أو ‎.aab‎)")
     a.add_argument("--update-lock", action="store_true")
     o = a.parse_args(argv)
     if o.update_lock:
@@ -513,11 +562,13 @@ def main(argv):
     if not o.sdk or not os.path.isdir(o.sdk):
         die("لا SDK لأندرويد — مرِّر ‎--sdk‎ أو اضبط ANDROID_HOME")
     if o.sign:
-        if not o.sign.endswith(UNSIGNED) or not os.path.isfile(o.sign):
-            die(f"مرِّر ‎--sign‎ إلى حزمةٍ بُنيت بـ‎--unsigned‎ (‏…{UNSIGNED})")
+        if not UNSIGNED.search(o.sign) or not os.path.isfile(o.sign):
+            die(f"مرِّر ‎--sign‎ إلى حزمةٍ بُنيت بـ‎--unsigned‎ (‏…-unsigned.apk أو ‎.aab‎)")
         return print(f"✅ {sign(o.sdk, o.sign, o.out)}")
     if not o.server or not os.path.isfile(os.path.join(o.server, "out", "server-main.js")):
         die("مرِّر ‎--server‎ إلى خادم ويبٍ مبنيّ (فيه out/server-main.js)")
+    if o.release and not o.unsigned:
+        signing_key(java_tools()[2], True)  # يقف الآن لا بعد البناء
     ndk = o.ndk or newest(os.path.join(o.sdk, "ndk", "*"), "NDK")
     with open(os.path.join(o.server, "product.json"), encoding="utf-8") as f:
         version = json.load(f)["version"]
@@ -534,13 +585,13 @@ def main(argv):
     licenses.write(payload, license_sources(lock, arch))
     dropped = add_server(payload, o.server, built)
     payload.close()
-    apk = package(work, o.sdk, o.abi, version)
-    if o.unsigned:
-        os.makedirs(o.out, exist_ok=True)
-        apk = shutil.copy(apk, o.out)
-    else:
-        apk = sign(o.sdk, apk, o.out)
-    print(f"✅ {apk} · {os.path.getsize(apk) >> 20} م.ب · الثنائيّاتُ المتروكة: {len(dropped)}")
+    for made in package(work, o.sdk, o.abi, version, cache, o.release):
+        if o.unsigned:
+            os.makedirs(o.out, exist_ok=True)
+            made = shutil.copy(made, o.out)
+        else:
+            made = sign(o.sdk, made, o.out)
+        print(f"✅ {made} · {os.path.getsize(made) >> 20} م.ب · الثنائيّاتُ المتروكة: {len(dropped)}")
 
 
 if __name__ == "__main__":

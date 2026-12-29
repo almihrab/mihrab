@@ -10,6 +10,11 @@ on:
         description: رقم تشغيلة «بناء — المنصّات الثلاث» التي يُؤخذ منها الخادم
         required: true
         type: string
+      # ‏[T881] ‏arm64 وحده: لا يدخل المُجرِّبُ نسخةَ النشر، فيبقى x86_64 تجريبيًّا ويُجرَّب به الإيداعُ نفسُه.
+      release:
+        description: نسخةُ النشر لمتجر Google Play وللموقع (arm64)
+        type: boolean
+        default: false
 permissions:
   contents: read
   actions: read
@@ -49,7 +54,7 @@ jobs:
           gh run download "$RUN_ID" -R "$GITHUB_REPOSITORY" -n server-web-linux-x64 -D server-files
           mkdir server && tar -xf server-files/server.tar.zst -C server --strip-components=1
       - name: بناءُ التطبيق
-        run: JAVA_HOME="$JAVA_HOME_17_X64" python android/build_apk.py --server server --abi ${{ matrix.abi }} --unsigned --out unsigned
+        run: JAVA_HOME="$JAVA_HOME_17_X64" python android/build_apk.py --server server --abi ${{ matrix.abi }} --unsigned --out unsigned ${{ inputs.release && !matrix.emulator && '--release' || '' }}
       # مفتاحُ التوقيع في أسرار المستودع، ويُكتب ملفًّا في هذه الخطوة وحدَها. وكيف يُنشأ: android/README.md.
       - name: توقيعُ التطبيق
         env:
@@ -61,11 +66,11 @@ jobs:
           trap 'rm -f "$MIHRAB_ANDROID_KEY"' EXIT
           (umask 077 && base64 -d <<< "$KEY" > "$MIHRAB_ANDROID_KEY")
           unset KEY
-          JAVA_HOME="$JAVA_HOME_17_X64" python android/build_apk.py --sign unsigned/*-unsigned.apk --out dist
+          for f in unsigned/*-unsigned.*; do JAVA_HOME="$JAVA_HOME_17_X64" python android/build_apk.py --sign "$f" --out dist; done
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
         with:
           name: mihrab-android-${{ matrix.abi }}
-          path: dist/*.apk
+          path: dist/*
           retention-days: 14
           compression-level: 0
           if-no-files-found: error

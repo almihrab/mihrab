@@ -336,13 +336,20 @@ report("مفتاحُ التوقيع ناقص" in stops(lambda: B.signing_key("ke
 os.environ["MIHRAB_ANDROID_KEY"] = B.LOCAL_KEY
 key, env = B.signing_key("keytool")
 report(key == B.LOCAL_KEY and env["MIHRAB_ANDROID_KEY_PASS"] == "s3cret" and len(ran_tools) == 1, "المفتاحُ المُعطى يُستعمل بكلمته")
+for name in ("MIHRAB_ANDROID_KEY", "MIHRAB_ANDROID_KEY_PASS"):
+    os.environ.pop(name, None)
+report("لا تُوقَّع بمفتاح هذا الجهاز" in stops(lambda: B.signing_key("keytool", True)) and len(ran_tools) == 1, "نسخةُ النشر بلا مفتاحنا لا تُوقَّع")
+report([bool(B.UNSIGNED.search(n)) for n in ("a-unsigned.apk", "a-unsigned.aab", "a.apk", "a-unsigned.zip")] == [True, True, False, False], "يُوقَّع ما بُني بلا توقيعٍ وحدَه")
 builder = read("build_apk.py")
+report('sign(o.sdk, made, o.out)' in builder and 'signing_key(keytool, "-release-" in os.path.basename(unsigned))' in builder and "{'release-' if release else ''}" in builder, "ونسخةُ النشر تُعرف من اسم ملفّها حين تُوقَّع وحدَها")
 report('"--ks-pass", "env:MIHRAB_ANDROID_KEY_PASS"' in builder and "pass:" not in builder.replace("-storepass:env", ""), "كلمةُ المفتاح لا تُكتب في أمرٍ يراه غيرُه")
 flow = pathlib.Path(ROOT, ".github", "workflows", "android.yml").read_text(encoding="utf-8")
 steps = [s for s in flow.split("\n      - ") if "secrets." in s]
 report(len(steps) == 1 and "android/build_apk.py --sign" in steps[0] and re.search(r'\[\[ -n "\$KEY" && -n "\$MIHRAB_ANDROID_KEY_PASS" \]\] \|\| \{ echo "[^"]+"; exit 1; \}', steps[0])
        and "trap 'rm -f \"$MIHRAB_ANDROID_KEY\"' EXIT" in steps[0], "المفتاحُ في خطوة التوقيع وحدَها، وغيابُه يوقفها، ويُحذف بعدها", steps)
 report(flow.count("build_apk.py") == 2 and "build_apk.py --server server --abi ${{ matrix.abi }} --unsigned" in flow, "أدواتُ البناء تعمل قبل أن يحضر المفتاح")
+report("--out unsigned ${{ inputs.release && !matrix.emulator && '--release' || '' }}\n" in flow and "        default: false\n" in flow and 'for f in unsigned/*-unsigned.*; do ' in steps[0] and "          path: dist/*\n" in flow,
+       "نسخةُ النشر تُطلب بالاسم، ولـarm64 وحده: وx86_64 يبقى نسخةً يدخلها المُجرِّب، وتُوقَّع الحزمتان وتُرفعان")
 refuse = re.search(r'from="\$\(gh api "repos/\$GITHUB_REPOSITORY/actions/runs/\$RUN_ID" --jq \.head_repository\.full_name\)"\s+'
                    r'\[\[ "\$from" == "\$GITHUB_REPOSITORY" \]\] \|\| \{ echo "[^"]+"; exit 1; \}', flow)
 report(refuse and refuse.end() < flow.index("gh run download"), "لا يُوقَّع بمفتاحنا خادمٌ بُني في نسخةٍ متفرّعة")
@@ -352,6 +359,19 @@ manifest, service, activity = read("AndroidManifest.xml"), read("src/dev/mihrab/
 report('.redirectOutput(ProcessBuilder.Redirect.appendTo(new File(root, "server.log")))' in service, "ما قاله tar حين يفشل الفكُّ في سجلّ الخادم")
 package = re.search(r'<manifest [^>]*package="([^"]+)"', manifest)[1]
 report(package.endswith(".preview"), "اسمُ الحزمة تجريبيّ: لم يُنشر التطبيقُ بعد", package)
+# [T881] نسخةُ النشر
+public = B.release_manifest(manifest)
+app = ElementTree.fromstring(public)
+name = "{http://schemas.android.com/apk/res/android}"
+report(app.get("package") == "dev.mihrab.ide" and app.find("application").get(name + "label") == "محراب" and app.find("application").get(name + "debuggable") is None,
+       "نسخةُ النشر باسم محراب، ولا تُفتح للتنقيح", public[:200])
+report(all(new in public for _, new in B.PREVIEW) and "لا تُعرف منه نسخةُ النشر" in stops(lambda: B.release_manifest(public)), "وبيانٌ تغيّر يوقف البناءَ، ولا تخرج نسخةٌ تجريبيّةٌ باسم النشر")
+report("WebView.setWebContentsDebuggingEnabled((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0);" in activity and activity.count("setWebContentsDebuggingEnabled(") == 1,
+       "وصفحتُها لا يقرؤها من وصل الهاتفَ بـadb")
+report(B.PORTS == {False: 48627, True: 48628} and "static final int PORT = Flavor.PORT;" in service and "static final int PORT = {PORTS[release]};" in builder,
+       "النسختان على الهاتف نفسِه تعملان معًا: لكلٍّ منفذُها، ولا يتغيّر فيبقى ما حفظته الصفحة")
+report(B.BUNDLE_CONFIG["optimizations"]["uncompressNativeLibraries"]["enabled"] is False and 'android:extractNativeLibs="true"' in public and "f\"--config={p('bundle.json')}\"" in builder,
+       "وحزمةُ المتجر تُستخرج برامجُها على الهاتف: بغير ذلك لا يعمل Node ولا Git")
 asked = sorted(e.get("{http://schemas.android.com/apk/res/android}name", "").removeprefix("android.permission.") for e in ElementTree.fromstring(manifest) if e.tag.startswith("uses-permission"))
 report(asked == ["ACCESS_NETWORK_STATE", "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_SPECIAL_USE", "INTERNET", "POST_NOTIFICATIONS"], "الأذوناتُ هذه لا غيرُها: زيادتُها قرارٌ يراه المستخدم")
 report(re.search(r'<service android:name="dev\.mihrab\.android\.ServerService" android:exported="false"', manifest) and 'android:allowBackup="false"' in manifest,
@@ -458,7 +478,7 @@ if shutil.which("node"):
 else:
     print("⏭️  لم تُقَس صياغةُ المُجرِّب: لا node")
 report("await w.subscribe(dir, f, o); await w.unsubscribe(dir, f, o);" in smoke and re.search(r"ok\([^\n]*watched 400", smoke), "والمُجرِّبُ يشغّل مراقبَ الملفّات 400 مرّة: به يُعرف اختلاطُ مكتبتي C++")
-port = re.search(r"int PORT = (\d+);", service)[1]
+port = str(B.PORTS[False])
 report(f'const APP = "{package}"' in smoke and f"PORT = {port};" in smoke, "المُجرِّبُ يقصد التطبيقَ نفسَه ومنفذَه", (package, port))
 emulator = pathlib.Path(ROOT, "tests", "android", "emulator.sh").read_text(encoding="utf-8")
 cut = emulator.find("airplane-mode enable")
