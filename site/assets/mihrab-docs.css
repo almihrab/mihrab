@@ -309,8 +309,7 @@ li > figure { margin: var(--s3) 0; }
 .walk p::before { content: counter(list-item) ". "; color: var(--gold); font-weight: 600; }
 @media (max-width: 700px) { .walk li { grid-template-columns: minmax(0, 1fr); } }
 /* الفيديو: الوصفُ تحته ظاهرًا (لا خفيًّا كوصف الصورة) ومعه المدّة، فيعرف القارئُ ما يشغّل وكم يطول. */
-figure.video { scroll-margin-top: calc(var(--header-h) + var(--s3)); }
-.video .screen { position: relative; }
+.video .screen { position: relative; margin-inline: auto; }
 .video video { border-radius: 14px; background: #000; }
 /* زرُّ التشغيل على الغلاف بشكل المحراب، يضعه `media.js` ويرفعه من أوّل تشغيل [DSN-08]. */
 .video .start { position: absolute; inset: 0; display: grid; place-items: center; width: 100%; padding: 0; border: 0; border-radius: 14px; background: #06141666; cursor: pointer; }

@@ -28,7 +28,7 @@ TAGS = {
     "MEDIA-01": "فيديو بلا `controls` أو يبدأ وحدَه أو يُجلَب مع الصفحة، أو بلا غلافه أو بغلافٍ فوق ‎400‎ كيلوبايت أو بلا ترجمةٍ نصّيّةٍ عربيّةٍ مفعَّلة، أو مصدرًا ليس من `media.lock.json`، أو ملفًّا في المخرَج غيرَ ما بُصم في القفل أو فوق ‎20‎ ميغابايت أو بترميزٍ غيرِ H.264 أو بأبعادٍ أو مدّةٍ أو صوتٍ غيرِ ما في القفل أو بلا faststart، أو فيديو في القفل لا تعرضه صفحة، أو ملفًّا غريبًا في `assets/video/`",
     "IMG-01": "صورةً بلا وصفٍ أو بلا عرضٍ وارتفاع، أو صورةَ متنٍ أبعادُها غيرُ أبعاد ملفّها أو تُحمَّل قبل أن يقترب منها القارئ، أو ملفًّا في `assets/media/` ليس PNG أو في `assets/shots/` ليس WebP، أو أكبرَ من ‎400‎ كيلوبايت أو لا تعرضه صفحة",
     "DSN-07": "لقطةً في التوثيق بلا نظيرتها في السمة الأخرى أو تظهر بغير سمة الصفحة، أو صفحةً فيها صورٌ بلا `media.js` أو تحمّله بلا صورة، أو زرَّ تكبيرٍ يظهر والصورةُ بحجمها أو بلا جافاسكربت، أو يفتح غيرَ صورته أو من غير أوّلها أو لا تعود البؤرةُ إليه، أو رقمًا على صورةٍ لا يضيء ناحيتَه أو يغيب حين تُكبَّر، أو صفحةً تنتقل تحت الفأرة أو مؤشّرًا ساكنًا فتضيء ناحيةٌ أخرى، أو صورةً تبقى خلف الترويسة حين تضيء ناحيتُها، أو نمطًا للصور يصيب غيرَها، أو زرَّ التكبير في فهرس البحث، أو خطوةً بلا رقمها أو لا تجاور صورتَها حيث يتّسع العرض",
-    "DSN-08": "فيديو في التوثيق لا يُشغَّل من زرّ غلافه أو يحجبه الزرُّ بعد التشغيل، أو بلا أزرار المتصفّح لمن لا جافاسكربت عنده، أو جملةً في نصّه لا تنتقل إلى وقتها أو لا تُعلَّم حين تُقال، أو قائمةً لا تلحق ما يُقال أو تُشدّ من يد من يتصفّحها، أو ترجمةً فوق الفيديو تغطّي زرَّ المفتاح أو لا تُطفأ، أو صفحةً تنتقل وحدَها والفيديو يعمل أو لا ترجع إليه باللمس ولوحة المفاتيح، أو نصًّا يُقصّ على الورق، أو وقتَ جملةٍ في فهرس البحث",
+    "DSN-08": "فيديو في التوثيق لا يُشغَّل من زرّ غلافه أو يحجبه الزرُّ بعد التشغيل، أو بلا أزرار المتصفّح لمن لا جافاسكربت عنده، أو جملةً في نصّه لا تنتقل إلى وقتها أو لا تُعلَّم حين تُقال، أو قائمةً لا تلحق ما يُقال أو تُشدّ من يد من يتصفّحها، أو ترجمةً فوق الفيديو تغطّي زرَّ المفتاح أو لا تُطفأ، أو شريطَ ترجمةٍ لا يكتب ما يُقال أو يُرى فارغًا، أو تشغيلًا أو تدويرَ هاتفٍ لا يُري الفيديو وشريطَه معًا، أو صفحةً تنتقل بلا حاجةٍ والفيديو يعمل، أو نصًّا يُقصّ على الورق، أو وقتَ جملةٍ في فهرس البحث",
 }
 
 _BODY = re.compile(r"<body\b([^>]*)>")
@@ -847,14 +847,15 @@ def s62_dsn07_images(c):
 
 
 def _check_films(where, tree, films, texts, node):
-    for text, v in zip(texts, _media_box("DSN-08", where, tree, node)["video"]):
+    for film, text, v in zip(films, texts, _media_box("DSN-08", where, tree, node)["video"]):
+        size = _all(film, "video")[0][1]
         lines = _all(text, "li")
         spans = [(float(x[1]["data-a"]), float(x[1]["data-b"])) for x in lines]
         at, end = spans[-1][0], 40 * (len(spans) - 1) - 30
         check(v["start"] == ["button", "شغّل الفيديو", "screen"] and v["before"] == [True, False, 0],
               lambda: "[DSN-08] الغلافُ %s بلا زرّ تشغيلٍ باسمه، أو معه أزرارُ المتصفّح: %s" % (where, [v["start"], v["before"]]))
-        check(v["after"] == [False, True, 1] and v["focus"],
-              lambda: "[DSN-08] زرُّ الغلاف %s لا يشغّل، أو يبقى فوق الفيديو، أو تضيع البؤرة (ظاهر، أزرارُ المتصفّح، تشغيل): %s" % (where, [v["after"], v["focus"]]))
+        check(v["after"] == [False, True, 1] and v["focus"] and v["calm"],
+              lambda: "[DSN-08] زرُّ الغلاف %s لا يشغّل، أو يبقى فوق الفيديو، أو تضيع البؤرة، أو يمرّر المتصفّحُ بها الصفحةَ من عنده (ظاهر، أزرارُ المتصفّح، تشغيل): %s" % (where, [v["after"], v["focus"], v["calm"]]))
         check(v["rows"] == [["button", _text(x), "LI"] for x in lines], lambda: "[DSN-08] جملُ النصّ %s ليست أزرارًا بنصّها: %s" % (where, v["rows"]))
         check(all(v["says"]), lambda: "[DSN-08] لا شيء %s يقول إنّ الجملةَ تُضغط، للعين أو لقارئ الشاشة: %s" % (where, v["says"]))
         want = ["" if spans[0][0] else "0"] + [str(k) for k in range(len(spans))] + [""]
@@ -862,16 +863,23 @@ def _check_films(where, tree, films, texts, node):
         under, full, off = [True, "showing", True], [False, "showing", False], [False, "disabled", True]
         check(v["cc"] == [[False, "showing", True], under, full, full, under, full, under, off, [False, "disabled", False], off, under] and v["cue"] == [True, -5] and v["quiet"] == "true",
               lambda: "[DSN-08] ترجمةُ الفيديو %s تغطّي زرَّ المفتاح المرسومَ أسفلَه، أو لا تُرى، أو لا تُطفأ: %s" % (where, [v["cc"], v["cue"], v["quiet"]]))
-        said = [[re.sub(r"^\d+:\d\d ", "", r[1])] for r in v["rows"]] + [[]]
-        check(v["said"] == said, lambda: "[DSN-08] الشريطُ تحت الفيديو %s لا يكتب الجملةَ التي تُقال وحدَها: %s" % (where, v["said"]))
+        said = [[re.sub(r"^\d+:\d\d ", "", r[1])] for r in v["rows"]]
+        said += [said[-1], said[0]]
+        check(v["said"] == said and v["first"] == said[0],
+              lambda: "[DSN-08] الشريطُ تحت الفيديو %s لا يكتب الجملةَ التي تُقال وحدَها، أو يفرغ قبل الأولى أو بعد الأخيرة: %s" % (where, [v["first"], v["said"]]))
+        room = ["max(200px, calc((100svh - var(--header-h) - %dpx) * %s))" % (h + 24, "%g" % (int(size["width"]) / int(size["height"]))) for h in (51, 81, 51)]
+        check(v["fit"] == [[room[0], True], [room[1], True], [room[2], False]] and v["order"][:2] == ["screen", "said"],
+              lambda: "[DSN-08] الفيديو %s لا يترك في النافذة مكانًا لشريط ترجمته، أو يضيق الشريطُ معه: %s" % (where, [v["fit"], v["order"]]))
+        check(v["moves"] == [[m] * 4 for m in ("", "0,68", "0,-176", "0,-2", "0,98", "0,9")] and not v["idle"],
+              lambda: "[DSN-08] التشغيلُ %s لا يُري الفيديو وشريطَ ترجمته معًا، أو يحرّك الصفحةَ بلا حاجة: %s" % (where, [v["moves"], v["idle"]]))
+        check(v["turn"] == ["0,68", "", "", "", "0,68", "0,68", "", "", ""],
+              lambda: "[DSN-08] من أدار هاتفَه وهو يشاهد فيديو %s يضيع منه، أو تُشدّ الصفحةُ من يد من لا يشاهد: %s" % (where, v["turn"]))
         check(v["box"] == [end, 7, end] and v["held"] == [[7, end]] * 3 and v["focused"] == [[7, 7, end]] * 2,
               lambda: "[DSN-08] قائمةُ النصّ %s لا تتبع الجملةَ التي تُقال، أو تُشدّ من يد من يتصفّحها: %s" % (where, [v["box"], v["held"], v["focused"]]))
         check(v["mine"] == [[7, end], [7], [7, end], [7, end], [7, end]],
               lambda: "[DSN-08] قائمةُ النصّ %s توقفها جملةٌ ضغطها القارئُ بعد أن يرجع إلى النافذة أو يُفلت خارجها، أو لا توقفها جملةٌ وصل إليها بلوحة المفاتيح: %s" % (where, v["mine"]))
-        check(at < v["jump"][0] < at + 0.1 and v["jump"][1] == [False, True, 1] and not v["others"],
-              lambda: "[DSN-08] نقرُ جملةٍ %s لا يشغّل من وقتها ‎%s‎، أو يشغّل غيرَ فيديوها: %s" % (where, at, [v["jump"], v["others"]]))
-        check([v["jump"][2], v["keys"], v["touch"], v["still"]] == [0, 1, 1, 1],
-              lambda: "[DSN-08] الصفحةُ تنتقل تحت الفأرة أو بلا حاجة، أو لا تُري الفيديو باللمس ولوحة المفاتيح: %s" % [v["jump"][2], v["keys"], v["touch"], v["still"]])
+        check(at < v["jump"][0] < at + 0.1 and v["jump"][1] == [False, True, 1] and v["jump"][2:] == [said[-2], [len(spans) - 1]] and not v["others"],
+              lambda: "[DSN-08] نقرُ جملةٍ %s لا يشغّل من وقتها ‎%s‎، أو لا تُكتب فورًا، أو يشغّل غيرَ فيديوها: %s" % (where, at, [v["jump"], v["others"]]))
 
 
 def s63_dsn08_video(c):
@@ -906,7 +914,7 @@ def s63_dsn08_video(c):
     for path, prop, want, why in (
             (start[:2], "position", "relative", "زرُّ الغلاف خارج الفيديو"), (start, "position", "absolute", "زرُّ الغلاف تحت الفيديو لا عليه"),
             (start, "inset", "0", "زرُّ الغلاف لا يملؤه"), (start, "width", "100%", "زرُّ الغلاف لا يملؤه"),
-            (start, "background", "#06141666", "زرُّ الغلاف يحجبه"), ([fig], "scroll-margin-top", "calc(var(--header-h) + var(--s3))", "الفيديو يرجع خلف الترويسة"),
+            (start, "background", "#06141666", "زرُّ الغلاف يحجبه"), (start[:2], "margin-inline", "auto", "الفيديو حين يضيق ليس في الوسط"),
             (lines, "position", "relative", "موضعُ الجملة يُحسب من الصفحة لا من قائمتها"), (lines, "overflow", "auto", "النصُّ الطويلُ لا يُمرَّر"),
             (lines, "overscroll-behavior", None, "العجلةُ والسحبُ فوق نصٍّ قصيرٍ لا يحرّكان الصفحة"),
             (lines, "overscroll-behavior-y", None, "العجلةُ والسحبُ فوق نصٍّ قصيرٍ لا يحرّكان الصفحة"),
@@ -929,7 +937,7 @@ def s63_dsn08_video(c):
     check('.video .said[hidden] { display: none; } .video .said span { grid-area: 1 / 1; align-self: center; visibility: hidden; } .video .said .on { visibility: visible; }' in css,
           "[DSN-08] جملُ الترجمة تحت الفيديو تُرى معًا، أو يقفز ما تحتها من جملةٍ إلى أخرى، أو يبقى شريطُها وهي مطفأة")
     check('.video .under::cue { visibility: hidden; opacity: 0; color: transparent; background: transparent; }' in css, "[DSN-08] المتصفّحُ يرسم الترجمةَ فوق زرّ المفتاح والشريطُ تحته")
-    gone = get([fig, start[1], ("p", {"said"}, False, False)], "display", 794, prn=True)
+    gone = get([fig, ("p", {"said"}, False, False)], "display", 794, prn=True)
     check(gone and "none" in gone, "[DSN-08] شريطُ الترجمة يُطبَع")
     off = get([fig, ("button", {"start"}, False, False)], "display", 794, prn=True)
     check(off and "none" in off, "[DSN-08] زرُّ التشغيل يُطبَع")

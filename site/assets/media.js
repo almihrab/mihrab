@@ -118,7 +118,7 @@
 	});
 
 	each(document.querySelectorAll('.video'), function (fig, k) {
-		var film = fig.querySelector('video'), start = add(fig.querySelector('.screen'), 'button', 'start');
+		var film = fig.querySelector('video'), screen = fig.querySelector('.screen'), start = add(screen, 'button', 'start');
 		var box = document.querySelectorAll('.transcript')[k].querySelector('.lines'), rows = box.querySelectorAll('li'), now = null, held = 0, down = null, mine = null;
 		/* زرٌّ واحدٌ كبيرٌ على الغلاف، ثمّ أزرارُ المتصفّح من أوّل تشغيل. */
 		start.setAttribute('type', 'button');
@@ -127,21 +127,65 @@
 		/* الترجمةُ في شريطٍ تحت الفيديو: فوقه تغطّي زرَّ المفتاح المرسومَ أسفلَه. وصنفُ `under` يُخفي ما
 		   يرسمه المتصفّح، والمسارُ يبقى `showing`: لو صار `hidden` لعدّته قائمةُ المشغّل مطفأً، فلا يُطفأ منها.
 		   وفي ملء الشاشة لا شريط، فيرسمها المتصفّحُ في السطر الخامس من أسفل، فوق الزرّ. وبالنسبة المئويّة (`snapToLines`) تُقصّ الجملةُ الطويلةُ على هاتفٍ قائم. */
-		var said = add(start.parentNode, 'p', 'said'), track = film.textTracks[0];
+		var said = document.createElement('p'), track = film.textTracks[0];
+		said.className = 'said';
+		/* بعد `.screen` لا داخله: يبقى بعرض الصفحة حين يضيق الفيديو. */
+		fig.insertBefore(said, fig.querySelector('figcaption'));
 		said.setAttribute('aria-hidden', 'true');
 		var words = Array.prototype.map.call(rows, function (li) {
 			var all = li.querySelectorAll('span'), w = add(said, 'span', '');
 			w.textContent = all[all.length - 1].textContent;
 			return w;
 		});
+		/* قبل أوّل جملةٍ تُكتب هي، لا شريطٌ فارغ. */
+		words[0].classList.add('on');
 		function settle() {
 			var full = document.fullscreenElement === film || !!film.webkitDisplayingFullscreen, on = track.mode === 'showing';
 			film.classList.toggle('under', !full);
 			each(track.cues || [], function (c) { c.line = -5; });
 			said.hidden = !on || full || !start.hidden;
 		}
+		/* الفيديو وشريطُه معًا في النافذة: يضيق حتّى يسعه ما يبقى بعد الترويسة والشريط، قبل التشغيل وبعده.
+		   و‎24‎ ثلاثُ فسحٍ من ‎8‎: فوق الفيديو وبينهما وتحت الشريط. ولا ينزل عن ‎200px‎. */
+		function fit() {
+			var was = said.hidden;
+			said.hidden = false;
+			screen.style.maxWidth = 'max(200px, calc((100svh - var(--header-h) - ' + (said.offsetHeight + 24) + 'px) * ' + film.getAttribute('width') / film.getAttribute('height') + '))';
+			said.hidden = was;
+		}
+		/* والمتصفّحُ يُري ما بُئّر وحدَه، فيبقى الشريطُ تحت حافّة النافذة. فتُمرَّر الصفحةُ أقلَّ ما يُريهما، ولا
+		   تُمرَّر إلّا لمن ضغط التشغيل أو جملة، أو أدار هاتفَه وهو يشاهد. وإن لم يتّسعا فالشريطُ أولى. */
+		var root = document.documentElement, wide = root.clientWidth, seen = false;
+		function off() {
+			var low = (said.hidden ? film : said).getBoundingClientRect().bottom + 8 - window.innerHeight;
+			var top = film.getBoundingClientRect().top - 8 - document.querySelector('.site-header').getBoundingClientRect().bottom;
+			return Math.max(low, Math.min(top, 0));
+		}
+		function show() {
+			var by = off();
+			if (by) { window.scrollBy(0, by); }
+			/* ولو لم يصل الفيديو بعد. */
+			seen = true;
+		}
+		/* أكان في موضعه من النافذة (بفارقٍ دون ‎8‎) قبل أن يُدار الهاتف؟ حين يصل `resize` يكون المكانُ قد تغيّر.
+		   ويُسأل مع التمرير أيضًا: فيديو لم يصل بعد لا جملةَ فيه تُقال. */
+		function look() {
+			if (wide === root.clientWidth) { seen = Math.abs(off()) < 8; }
+		}
+		window.addEventListener('scroll', look, { passive: true });
+		/* العرضُ وحدَه: شريطُ عنوان الهاتف يغيّر الارتفاعَ أثناء التمرير، ولا يُشدّ به القارئ. وما فوق الفيديو يستقرّ بعد الخبر
+		   بلحظة، فيُنتظر. */
+		function turn() {
+			fit();
+			if (wide !== root.clientWidth && seen && !film.paused) { setTimeout(show, 100); }
+			wide = root.clientWidth;
+		}
 		track.mode = 'showing';
 		settle();
+		fit();
+		window.addEventListener('resize', turn);
+		/* والخطُّ حين يصل قد يزيد الشريطَ سطرًا. */
+		if (document.fonts) { document.fonts.ready.then(fit); }
 		/* والجملُ قد تصل بعد أن يملأ الشاشة. */
 		film.querySelector('track').addEventListener('load', settle);
 		film.textTracks.addEventListener('change', settle);
@@ -178,26 +222,34 @@
 			var going = film.play();
 			if (going) { going.catch(function () {}); }
 		}
-		start.addEventListener('click', function () { play(); film.focus(); });
+		start.addEventListener('click', function () { play(); film.focus({ preventScroll: true }); show(); });
 		each(rows, function (li) {
 			var b = document.createElement('button');
 			b.setAttribute('type', 'button');
 			while (li.firstChild) { b.appendChild(li.firstChild); }
 			li.appendChild(b);
-			b.addEventListener('click', function (e) {
+			b.addEventListener('click', function () {
 				/* بعد البداية بشعرة: المتصفّحُ يقرّب الوقتَ فيقع في آخر الجملة السابقة. */
 				film.currentTime = +li.getAttribute('data-a') + 0.01;
 				held = 0;
 				mine = b;
 				play();
-				reveal(fig, e);
+				/* لا تنتظر الجملةُ وصولَ الفيديو. */
+				tick();
+				show();
 			});
 		});
-		film.addEventListener('timeupdate', function () {
-			var t = film.currentTime, li = null;
-			each(rows, function (x) { if (t >= +x.getAttribute('data-a') && t < +x.getAttribute('data-b')) { li = x; } });
+		function tick() {
+			var t = film.currentTime, li = null, line = 0;
+			each(rows, function (x, i) {
+				if (t < +x.getAttribute('data-a')) { return; }
+				line = i;
+				if (t < +x.getAttribute('data-b')) { li = x; }
+			});
+			/* وفي السكتة تبقى آخرُ جملة. */
+			words.forEach(function (w, i) { w.classList.toggle('on', i === line); });
+			look();
 			if (li === now) { return; }
-			words.forEach(function (w, i) { w.classList.toggle('on', rows[i] === li); });
 			if (now) { now.querySelector('button').removeAttribute('aria-current'); }
 			now = li;
 			if (!li) { return; }
@@ -205,6 +257,7 @@
 			/* القائمةُ وحدَها تُمرَّر، لا الصفحة. */
 			if (Date.now() < held) { return; }
 			box.scrollTop = li.offsetTop - (box.clientHeight - li.offsetHeight) / 2;
-		});
+		}
+		film.addEventListener('timeupdate', tick);
 	});
 })();
