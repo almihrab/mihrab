@@ -8,6 +8,15 @@
     ],
     "version": "1.0.0",
     "contents": {
+        "bundle": {
+            "Continue": "متابعة",
+            "Don't show again": "عدم الإظهار مجدّدًا",
+            "Port Forwarding": "إعادة توجيه المنافذ",
+            "Private": "خاصّ",
+            "Public": "عامّ",
+            "Starting port forwarding system ([Show Log]({0}))/do not change link format [Show Log](command), only change the text \"Show Log\"": "جارٍ بدء نظام إعادة توجيه المنافذ ([إظهار السجلّ]({0}))",
+            "You're about to create a publicly forwarded port. Anyone on the internet will be able to connect to the service listening on port {0}. You should only proceed if this service is secure and non-sensitive.": "أنت على وشك إنشاء منفذ يُعاد توجيهه للعموم. سيستطيع أيّ شخص على الإنترنت الاتّصال بالخدمة التي تستمع على المنفذ {0}. لا تتابع إلّا إن كانت هذه الخدمة آمنة وغير حسّاسة."
+        },
         "package": {
             "configuration.tunnelForwarding.connectViaLink.description": "الاتصال من خلال رابط يمكن مشاركته مع أي شخص.",
             "configuration.tunnelForwarding.connectViaLink.label": "الاتصال عبر رابط",

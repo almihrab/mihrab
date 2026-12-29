@@ -1,5 +1,16 @@
 {
   "contents": {
+    "bundle": {
+      "Back": "رجوع",
+      "Enter url to visit": "أدخل عنوان URL لزيارته",
+      "Focus Lock": "قفل التركيز",
+      "Forward": "تقدّم",
+      "Open in browser": "فتح في المتصفّح",
+      "Open in simple browser": "فتح في المتصفّح البسيط",
+      "Reload": "إعادة التحميل",
+      "Simple Browser": "المتصفّح البسيط",
+      "https://example.com": "https://example.com"
+    },
     "dist/browser/extension": {
       "simpleBrowser.title": "متصفح بسيط",
       "simpleBrowser.show": "إظهار المتصفح البسيط",

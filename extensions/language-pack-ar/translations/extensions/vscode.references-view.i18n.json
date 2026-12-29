@@ -1,5 +1,23 @@
 {
   "contents": {
+    "bundle": {
+      "Callers Of": "المستدعون لـ",
+      "Calls From": "الاستدعاءات من",
+      "No results.": "لا نتائج.",
+      "No results. Try running a previous search again:": "لا نتائج. جرّب إعادة تشغيل بحث سابق:",
+      "Open Call": "فتح الاستدعاء",
+      "Open Reference": "فتح المرجع",
+      "Open Type": "فتح النوع",
+      "References": "المراجع",
+      "Rerun": "إعادة التشغيل",
+      "Select previous reference search": "اختر بحثًا سابقًا عن المراجع",
+      "Subtypes Of": "الأنواع الفرعيّة من",
+      "Supertypes Of": "الأنواع الأصليّة لـ",
+      "{0} result in {1} file": "{0} نتيجة في {1} ملفّ",
+      "{0} result in {1} files": "النتائج: {0}، في عدد من الملفّات: {1}",
+      "{0} results in {1} file": "النتائج: {0}، في عدد من الملفّات: {1}",
+      "{0} results in {1} files": "النتائج: {0}، في عدد من الملفّات: {1}"
+    },
     "dist/extension": {
       "references.title": "المراجع",
       "references.findReferences": "البحث عن جميع المراجع",

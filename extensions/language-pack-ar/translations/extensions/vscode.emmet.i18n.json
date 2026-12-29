@@ -1,5 +1,8 @@
 {
   "contents": {
+    "bundle": {
+      "Enter Abbreviation": "أدخل الاختصار"
+    },
     "dist/emmetNodeMain": {
       "emmet.expandAbbreviation": "Emmet: توسيع الاختصار",
       "emmet.wrapWithAbbreviation": "Emmet: التفاف بالاختصار",

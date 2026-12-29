@@ -1,5 +1,22 @@
 {
   "contents": {
+    "bundle": {
+      "API proposal versions are no longer supported. Remove the '@<version>' suffix.": "لم تعد إصدارات مقترَحات API مدعومة. أزِل اللاحقة '@<version>'.",
+      "Data URLs are not a valid image source.": "عناوين URL من نوع data ليست مصدر صور صالحًا.",
+      "Embedded SVGs are not a valid image source.": "ملفّات SVG المضمَّنة ليست مصدر صور صالحًا.",
+      "Error parsing the when-clause:": "خطأ في تحليل عبارة when:",
+      "Images must use the HTTPS protocol.": "يجب أن تستعمل الصور بروتوكول HTTPS.",
+      "Language specific editor settings": "إعدادات المحرّر الخاصّة باللغة",
+      "Override editor settings for language": "تجاوز إعدادات المحرّر للغة",
+      "Relative badge URLs require a repository with HTTPS protocol to be specified in this package.json.": "تتطلّب عناوين URL النسبيّة للشارات تحديد مستودع ببروتوكول HTTPS في ملفّ package.json هذا.",
+      "Relative image URLs require a repository with HTTPS protocol to be specified in the package.json.": "تتطلّب عناوين URL النسبيّة للصور تحديد مستودع ببروتوكول HTTPS في ملفّ package.json.",
+      "Remove activation event": "إزالة حدث التنشيط",
+      "SVGs are not a valid image source.": "ملفّات SVG ليست مصدر صور صالحًا.",
+      "This activation event can be removed as VSCodium generates these automatically from your package.json contribution declarations.": "يمكن إزالة حدث التنشيط هذا، فمحراب يولّد هذه الأحداث تلقائيًّا من تصريحات المساهمة في package.json.",
+      "This activation event cannot be explicitly listed by your extension.": "لا يمكن لإضافتك ذكر حدث التنشيط هذا صراحةً.",
+      "This proposal cannot be used because for this extension the product defines a fixed set of API proposals. You can test your extension but before publishing you MUST reach out to the VSCodium team.": "لا يمكن استعمال هذا المقترَح، فالمنتج يحدّد لهذه الإضافة مجموعة ثابتة من مقترَحات API. يمكنك اختبار إضافتك، لكن يجب أن تتواصل مع فريق محراب قبل نشرها.",
+      "Using '*' activation is usually a bad idea as it impacts performance.": "استعمال '*' للتنشيط فكرة سيّئة عادةً لأنّه يؤثّر في الأداء."
+    },
     "dist/extensionEditingMain": {
       "extension.command.missing": "الأمر '{0}' لم يُعثر عليه",
       "extension.activate.error": "فشل تفعيل الإضافة '{0}'",

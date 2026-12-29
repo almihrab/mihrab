@@ -1,5 +1,25 @@
 {
   "contents": {
+    "bundle": {
+      "An error occurred while loading the audio file.": "حدث خطأ أثناء تحميل ملفّ الصوت.",
+      "An error occurred while loading the image.": "حدث خطأ أثناء تحميل الصورة.",
+      "An error occurred while loading the video file.": "حدث خطأ أثناء تحميل ملفّ الفيديو.",
+      "Image Binary Size": "الحجم الثنائيّ للصورة",
+      "Image Size": "حجم الصورة",
+      "Image Zoom": "تكبير الصورة",
+      "Open file using VS Code's standard text/binary editor?": "فتح الملفّ بمحرّر النصوص/الملفّات الثنائيّة القياسيّ في محراب؟",
+      "Open file using VSCodium's standard text/binary editor?": "فتح الملفّ بمحرّر النصوص/الملفّات الثنائيّة القياسيّ في محراب؟",
+      "Select zoom level": "اختر مستوى التكبير",
+      "The audio file is stored with Git LFS and is not available for preview.": "ملفّ الصوت مخزَّن بـGit LFS ولا تتاح معاينته.",
+      "The image is stored with Git LFS and is not available for preview.": "الصورة مخزَّنة بـGit LFS ولا تتاح معاينتها.",
+      "The video file is stored with Git LFS and is not available for preview.": "ملفّ الفيديو مخزَّن بـGit LFS ولا تتاح معاينته.",
+      "Whole Image": "الصورة كاملة",
+      "{0}B": "{0} بايت",
+      "{0}GB": "{0} غ.ب",
+      "{0}KB": "{0} ك.ب",
+      "{0}MB": "{0} م.ب",
+      "{0}TB": "{0} ت.ب"
+    },
     "dist/extension": {
       "mediaPreview.title": "معاينة الوسائط",
       "mediaPreview.video.autoplay": "تشغيل تلقائي للفيديو",

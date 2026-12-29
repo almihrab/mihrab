@@ -1,5 +1,8 @@
 {
   "contents": {
+    "bundle": {
+      "Insert Image as Attachment": "إدراج الصورة مرفقًا"
+    },
     "dist/ipynbMain": {
       "ipynb.newUntitledIpynb": "دفتر Jupyter جديد",
       "ipynb.openIpynbInNotebookEditor": "فتح في محرر الدفتر",

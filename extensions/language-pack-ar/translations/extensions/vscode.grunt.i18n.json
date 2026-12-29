@@ -1,5 +1,10 @@
 {
   "contents": {
+    "bundle": {
+      "Auto detecting Grunt for folder {0} failed with error: {1}', this.workspaceFolder.name, err.error ? err.error.toString() : 'unknown": "فشل الاكتشاف التلقائيّ لمهامّ Grunt في المجلّد.",
+      "Go to output": "الانتقال إلى الخرج",
+      "Problem finding grunt tasks. See the output for more information.": "تعذّر العثور على مهامّ grunt. راجع الخرج لمزيد من المعلومات."
+    },
     "dist/extension": {
       "grunt.autoDetect": "الكشف التلقائي عن مهام Grunt",
       "grunt.taskDefinition.file": "ملف Grunt",

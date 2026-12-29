@@ -1,5 +1,13 @@
 {
   "contents": {
+    "bundle": {
+      "Cannot validate since a PHP installation could not be found. Use the setting 'php.validate.executablePath' to configure the PHP executable.": "تعذّر التحقّق لعدم العثور على تثبيت PHP. استعمل الإعداد 'php.validate.executablePath' لضبط ملفّ PHP التنفيذيّ.",
+      "Cannot validate since no PHP executable is set. Use the setting 'php.validate.executablePath' to configure the PHP executable.": "تعذّر التحقّق لعدم تعيين ملفّ PHP تنفيذيّ. استعمل الإعداد 'php.validate.executablePath' لضبط ملفّ PHP التنفيذيّ.",
+      "Cannot validate since {0} is not a valid php executable. Use the setting 'php.validate.executablePath' to configure the PHP executable.": "تعذّر التحقّق لأنّ {0} ليس ملفّ php تنفيذيًّا صالحًا. استعمل الإعداد 'php.validate.executablePath' لضبط ملفّ PHP التنفيذيّ.",
+      "Failed to run php using path: {0}. Reason is unknown.": "فشل تشغيل php بالمسار: {0}. السبب غير معروف.",
+      "Open Settings": "فتح الإعدادات",
+      "PHP validation could not be started. Use the setting 'php.validate.executablePath' to configure the PHP executable.": "تعذّر بدء التحقّق من PHP. استعمل الإعداد 'php.validate.executablePath' لضبط ملفّ PHP التنفيذيّ."
+    },
     "dist/browser/phpClient": {
       "php.validate.enable": "تفعيل التحقق من PHP",
       "php.validate.executablePath": "مسار تنفيذ PHP",

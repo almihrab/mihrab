@@ -1,5 +1,26 @@
 {
   "contents": {
+    "bundle": {
+      "Copy & Continue to Microsoft": "النسخ والمتابعة إلى Microsoft",
+      "Error validating custom environment setting. Check the Microsoft Authentication output for details.": "خطأ في التحقّق من إعداد البيئة المخصَّصة. راجع خرج مصادقة Microsoft لمعرفة التفاصيل.",
+      "Error validating custom environment setting: {0}": "خطأ في التحقّق من إعداد البيئة المخصَّصة: {0}",
+      "Having trouble logging in? Would you like to try a different way? ({0})": "أتواجه مشكلة في تسجيل الدخول؟ أتريد تجربة طريقة أخرى؟ ({0})",
+      "Microsoft Account configuration has been changed.": "تغيّر ضبط حساب Microsoft.",
+      "Microsoft Authentication": "مصادقة Microsoft",
+      "Microsoft Sovereign Cloud Authentication": "مصادقة سحابة Microsoft السياديّة",
+      "No": "لا",
+      "Open [{0}]({0}) in a new tab and paste your one-time code: {1}/The [{0}]({0}) will be a url and the {1} will be a code, e.g. 123456{Locked=\"[{0}]({0})\"}": "افتح [{0}]({0}) في تبويب جديد وألصق الرمز المستعمَل مرّة واحدة: {1}",
+      "Open settings": "فتح الإعدادات",
+      "Reload": "إعادة التحميل",
+      "Signing in to Microsoft...": "جارٍ تسجيل الدخول إلى Microsoft...",
+      "The configured environment is not a valid environment.": "البيئة المضبوطة ليست بيئة صالحة.",
+      "The environment `{0}` is not a valid environment.": "البيئة `{0}` ليست بيئة صالحة.",
+      "To finish authenticating, navigate to Microsoft and paste in the above one-time code.": "لإنهاء المصادقة، انتقل إلى Microsoft وألصق الرمز أعلاه المستعمَل مرّة واحدة.",
+      "Yes": "نعم",
+      "You have not yet finished authorizing this extension to use your Microsoft Account. Would you like to try a different way? ({0})": "لم تُكمل بعد تفويض هذه الإضافة لاستعمال حسابك في Microsoft. أتريد تجربة طريقة أخرى؟ ({0})",
+      "You must also specify a custom environment in order to use the custom environment auth provider.": "يجب أيضًا تحديد بيئة مخصَّصة لاستعمال مزوّد المصادقة للبيئة المخصَّصة.",
+      "Your Code: {0}/The {0} will be a code, e.g. 123-456": "رمزك: {0}"
+    },
     "dist/extension": {
       "microsoft.authentication.signin": "تسجيل الدخول بحساب Microsoft",
       "microsoft.authentication.signout": "تسجيل الخروج من حساب Microsoft",

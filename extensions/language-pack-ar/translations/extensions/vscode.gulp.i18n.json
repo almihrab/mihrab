@@ -1,5 +1,10 @@
 {
   "contents": {
+    "bundle": {
+      "Auto detecting gulp for folder {0} failed with error: {1}', this.workspaceFolder.name, err.error ? err.error.toString() : 'unknown": "فشل الاكتشاف التلقائيّ لمهامّ gulp في المجلّد.",
+      "Go to output": "الانتقال إلى الخرج",
+      "Problem finding gulp tasks. See the output for more information.": "تعذّر العثور على مهامّ gulp. راجع الخرج لمزيد من المعلومات."
+    },
     "dist/extension": {
       "gulp.autoDetect": "الكشف التلقائي عن مهام Gulp",
       "gulp.taskDefinition.file": "ملف Gulp",

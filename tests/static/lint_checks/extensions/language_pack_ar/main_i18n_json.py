@@ -38,6 +38,10 @@ _SCANNED = ("extensions/language-pack-ar/translations", "build/mihrab_ar_supplem
 _MS_SERVICE = re.compile(r"(?:خدمة|خدمات|سوق|متجر|خادم|خوادم)\s*(?:عبر الإنترنت\s*)?(?:من|لـ|تابعة لـ|تابع لـ)?\s*"
                          r"(?:Microsoft|مايكروسوفت|ميكروسوفت)")
 
+# خدمةٌ لـMicrosoft يصلها محراب ويسمّيها النصُّ بحقّ: صوتُ الإملاء السحابيّ، ليعرف المستخدمُ إلى أين يذهب صوتُه. فيُستثنى
+# كلُّ نصٍّ يذكرها أصلُه الإنجليزيّ، بعدد ما يذكرها، ما دام عنوانُها في الهويّة عند Microsoft.
+_MS_VOICE = "Microsoft AI voice service"
+
 # (الوحدة، المفتاح، ما يجب أن يقوله الوصف) — المصدرُ الذي يصله محرابٌ فعلًا.
 _UPD = "vs/platform/update/common/update.config.contribution"
 _EXT = "vs/workbench/contrib/extensions/browser/extensions.contribution"
@@ -75,7 +79,13 @@ def _langpack_names_real_sources():
     files = [_SCANNED[1], _SCANNED[2]]
     for d, _dirs, names in os.walk(os.path.join(ROOT, *_SCANNED[0].split("/"))):
         files += [os.path.relpath(os.path.join(d, n), ROOT).replace("\\", "/") for n in names if n.endswith(".json")]
-    bad = sorted(f"{f}: «{v[:80]}»" for f in files for v in _strings(_json(f)) if _MS_SERVICE.search(v))
+    supplement = _json(_SCANNED[1])
+    voice = [en for en in supplement if _MS_VOICE in en]
+    assert all("dictation" in en.lower() or "transcription" in en.lower() for en in voice), (
+        f"‏_MS_VOICE يستثني نصًّا ليس عن الإملاء، فالاستثناءُ أوسعُ ممّا له [BR-12]: {voice}")
+    bad = sorted([f"{f}: «{v[:80]}»" for f in files if f != _SCANNED[1] for v in _strings(_json(f)) if _MS_SERVICE.search(v)]
+                 + [f"{_SCANNED[1]}: «{ar[:80]}»" for en, ar in supplement.items()
+                    if len(_MS_SERVICE.findall(ar)) > en.count(_MS_VOICE)])
     assert not bad, "نصٌّ ينسب إلى Microsoft خدمةً، ومحرابٌ لا يصلها [BR-12]:\n    " + "\n    ".join(bad)
     contents = _json(_PACK)["contents"]
     for mod, key, wants in _SOURCES + _OPTIONAL:
@@ -101,6 +111,14 @@ def _langpack_names_real_sources():
         f"‏{_PRODUCT}: ‏updateUrl غيرُ فارغٍ في المشترك — والحزمةُ تقول «لا أثرَ في ماك ولينكس» [BR-12]")
     assert _json(_PRODUCT_WIN).get("updateUrl") == _tok("update_feed"), (
         f"‏{_PRODUCT_WIN}: ‏updateUrl ليس تغذيةَ الموقع — والحزمةُ تقول «يُسأل موقعُ محراب» [BR-12]")
+    # وعنوانُ الصوت: ما نكتبه نحن يفوز على المنبع، ويُقاس بلا حاجةٍ إليه.
+    ws = product.get("voiceWsUrl")
+    if voice and "voiceWsUrl" not in product:
+        p = _upstream("vscode/product.json", "عنوانُ خدمة الصوت في هويّة المنبع [BR-12]")
+        ws = (json.loads(_read(p)).get("voiceWsUrl") or "") if p else None
+    if voice and (ws is not None or "voiceWsUrl" in product):
+        assert re.match(r"wss://[\w.-]+\.microsoft\.com/", ws or ""), (
+            f"‏voiceWsUrl «{ws}» ليس عند Microsoft — ونصُّ الإملاء يقول إنّ الصوت يُبثّ إليها [BR-12]")
     # ولا خدمةَ تجارب: لا نضيفها نحن، ولا يحملها ما يُدمج تحتنا (‏product.json من VSCodium ومن المنبع).
     assert "tasConfig" not in product, f"‏{_PRODUCT} يعرّف tasConfig — والحزمةُ تقول لا خدمةَ تجارب [BR-12]"
     for rel in ("product.json", "vscode/product.json"):
@@ -151,6 +169,15 @@ _PLUGIN_SILENT = frozenset((
     "pluginListWidget/pluginGroupAriaLabel", "pluginListWidget/searchPluginsPlaceholder",
     "pluginSources/confirmPluginInstallDetail", "pluginSources/packagePluginNotFound",
 ))
+# ترجماتُ الإضافات المدمجة مفاتيحُها الإنجليزيّةُ نفسُها، و«extension» فيها تحتمل المعنيين: هذه معناها امتدادُ الملفّ.
+_BUNDLE_FILE_EXT = frozenset((
+    "Files by Extension", "Files with Extension", "Files with Multiple Extensions",
+    "Match all files of a specific file extension.", "Match all files with any of the file extensions.",
+    "Match files that have siblings with the same name but a different extension.",
+    "The current opened file's basename with no file extension", "The current opened file's extension",
+    "The file extension of the editor (e.g. txt)",
+    "The file name of the editor without its directory or extension (e.g. myFile)",
+))
 # الإنجليزيّةُ تعني امتدادَ ملفّ: تسمّيه، أو تذكر لاحقةً (‎`.js`‎ و‎.ipynb‎).
 _EN_FILE_EXT = re.compile(r"file extension|ExtName\}|`\.\w+`|\.ipynb")
 # plugin كلمةً في الجملة، لا جزءًا من معرّف إعدادٍ بين شولتين (‏`#js/ts.tsserver.pluginPaths#`).
@@ -190,7 +217,7 @@ def _extension_terms():
                        ("فعّله عبر `git.enabled`", False), ("من github.com", False)):
         assert bool(_AR_SUFFIX.search(text)) == want, f"لاحقةُ الملفّ في «{text}»: المنتظَر {want}"
 
-    bad, used, seen = [], set(), {"ext": 0, "plugin": 0}
+    bad, used, used_en, seen = [], set(), set(), {"ext": 0, "plugin": 0}
 
     def judge(where, ar, file_ext, plugin, silent=False):
         seen["ext"] += file_ext
@@ -208,15 +235,20 @@ def _extension_terms():
         for en, ar in _json(rel).items():
             if isinstance(ar, str) and not en.startswith("//"):
                 judge(rel, ar, bool(_EN_FILE_EXT.search(en)) and "امتداد" in _MARKS.sub("", ar), bool(_EN_PLUGIN.search(en)))
-    # ترجماتُ الإضافات المدمجة: مفاتيحُها لا تقول شيئًا، فـ«امتداد» فيها لا يُقبل إلّا ومعه لاحقةُ ملفٍّ مكتوبة (‎.log).
+    # ترجماتُ الإضافات المدمجة: رسائلُ التشغيل (bundle) مفتاحُها النصُّ الإنجليزيّ فيُحكم به، وما سواها مفاتيحُه لا تقول
+    # شيئًا، فـ«امتداد» لا يُقبل فيه إلّا ومعه لاحقةُ ملفٍّ مكتوبة (‎.log).
     root = os.path.join(ROOT, _SCANNED[0], "extensions")
     for name in sorted(os.listdir(root)):
-        for ar in _strings(_json(f"{_SCANNED[0]}/extensions/{name}")):
+        doc = _json(f"{_SCANNED[0]}/extensions/{name}")
+        for en, ar in doc.get("contents", {}).pop("bundle", {}).items():
+            used_en.add(en)
+            judge(name, ar, en in _BUNDLE_FILE_EXT or "file extension" in en.lower(), bool(_EN_PLUGIN.search(en)))
+        for ar in _strings(doc):
             judge(name, ar, "امتداد" in _MARKS.sub("", ar) and bool(_AR_SUFFIX.search(ar)), False)
 
     assert not bad, f"{len(bad)} نصًّا يخلط بين الإضافة والامتداد والملحق:\n       " + "\n       ".join(bad[:12])
     assert seen["ext"] >= 20 and seen["plugin"] >= 100, f"الفحصُ لم يرَ ما يحكم عليه: {seen}"
-    stale = (_FILE_EXT | _PLUGIN | _PLUGIN_SILENT) - used
+    stale = ((_FILE_EXT | _PLUGIN | _PLUGIN_SILENT) - used) | (_BUNDLE_FILE_EXT - used_en)
     assert not stale, f"مفاتيحُ في جداول هذا الفحص غابت من الحزمة، فاحذفها منها: {sorted(stale)}"
 
 

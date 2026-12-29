@@ -324,6 +324,8 @@
             "JavaScript debug adapter": "محول تصحيح JavaScript",
             "Launch Chrome against localhost": "تشغيل Chrome مع localhost",
             "Launch Edge against localhost": "تشغيل Edge مع localhost",
+            "Launch Integrated Browser against localhost": "تشغيل المتصفّح المدمج مع localhost",
+            "Open new…": "فتح جديد…",
             "Launch Program": "تشغيل البرنامج",
             "Launch configuration created based on 'package.json'.": "تم إنشاء تكوين التشغيل بناءً على 'package.json'.",
             "Launch configuration for '{0}' project created.": "تم إنشاء تكوين التشغيل لمشروع '{0}'.",

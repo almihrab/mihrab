@@ -1,5 +1,26 @@
 {
   "contents": {
+    "bundle": {
+      "Always": "دائمًا",
+      "Auto Attach: Always": "الإرفاق التلقائيّ: دائمًا",
+      "Auto Attach: Disabled": "الإرفاق التلقائيّ: معطّل",
+      "Auto Attach: Smart": "الإرفاق التلقائيّ: ذكيّ",
+      "Auto Attach: With Flag": "الإرفاق التلقائيّ: مع الراية",
+      "Auto attach is disabled and not shown in status bar": "الإرفاق التلقائيّ معطّل ولا يظهر في شريط الحالة",
+      "Auto attach to every Node.js process launched in the terminal": "الإرفاق تلقائيًّا بكلّ عمليّة Node.js تُطلَق في الطرفيّة",
+      "Auto attach when running scripts that aren't in a node_modules folder": "الإرفاق تلقائيًّا عند تشغيل نصوص برمجيّة ليست في مجلّد node_modules",
+      "Automatically attach to node.js processes in debug mode": "الإرفاق تلقائيًّا بعمليّات node.js في وضع التنقيح",
+      "Debug Auto Attach": "الإرفاق التلقائيّ للتنقيح",
+      "Disabled": "معطّل",
+      "Only With Flag": "مع الراية فقط",
+      "Only auto attach when the `--inspect` flag is given": "الإرفاق تلقائيًّا عند إعطاء الراية `--inspect` فقط",
+      "Re-enable auto attach": "إعادة تفعيل الإرفاق التلقائيّ",
+      "Smart": "ذكيّ",
+      "Temporarily disable auto attach in this session": "تعطيل الإرفاق التلقائيّ مؤقّتًا في هذه الجلسة",
+      "Toggle Auto Attach": "تبديل الإرفاق التلقائيّ",
+      "Toggle auto attach in this workspace": "تبديل الإرفاق التلقائيّ في مساحة العمل هذه",
+      "Toggle auto attach on this machine": "تبديل الإرفاق التلقائيّ على هذا الجهاز"
+    },
     "dist/extension": {
       "debug.debugAutoAttach.label": "التصحيح: التتبع التلقائي",
       "debug.debugAutoAttach.on": "مفعّل",

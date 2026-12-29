@@ -1,0 +1,13 @@
+{
+  "version": "1.0.0",
+  "contents": {
+    "bundle": {
+      "Mermaid Diagram": "مخطّط Mermaid",
+      "Open Diagram in Editor": "فتح المخطّط في المحرّر",
+      "Reset Pan and Zoom": "إعادة تعيين التحريك والتكبير",
+      "Toggle Pan Mode": "تبديل وضع التحريك",
+      "Zoom In": "تكبير",
+      "Zoom Out": "تصغير"
+    }
+  }
+}

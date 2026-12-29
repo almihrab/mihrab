@@ -160,6 +160,16 @@
     "why": "[T635] قارئُ الشيفرة يُسقط تعليقَ المنبع، وهو جزءٌ من المفتاح."
   },
   {
+    "id": "t635-extractor-comment-first",
+    "guardFile": "tests/static/lint_checks/rules/langpack_bundles.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.langpack_bundles",
+    "file": "tests/static/lint_checks/rules/langpack_bundles.py",
+    "old": "m[\"comment\"] or m[\"before\"] or \"\"",
+    "new": "m[\"comment\"] or \"\"",
+    "expect": "قارئُ l10n.t أخطأ العيّنة",
+    "why": "[T635] التعليقُ قبل الرسالة (‏tunnel-forwarding): بلا قراءته يُطلب مفتاحٌ لا يطلبه التطبيق."
+  },
+  {
     "id": "t635-extractor-escape",
     "guardFile": "tests/static/lint_checks/rules/langpack_bundles.py",
     "guard": "python tests/static/lint_patchers.py --module rules.langpack_bundles",
@@ -168,6 +178,16 @@
     "new": "(m[1] or m[2])",
     "expect": "قارئُ l10n.t أخطأ العيّنة",
     "why": "[T635] قارئُ الشيفرة لا يفكّ \\u2194: مفتاحُ السهم يظهر ناقصًا وزائدًا."
+  },
+  {
+    "id": "t635-library-js-unread",
+    "guardFile": "tests/static/lint_checks/rules/langpack_bundles.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.langpack_bundles",
+    "file": "tests/static/lint_checks/rules/langpack_bundles.py",
+    "old": "if f.endswith(ends) and",
+    "new": "if f.endswith((\".ts\", \".tsx\")) and",
+    "expect": "قارئُ المكتبة أخطأ العيّنة",
+    "why": "[T635] شيفرةُ مكتبات خدمات اللغة js، وبلا قراءتها لا يُرى نقصُ رسائلها."
   },
   {
     "id": "t635-pattern-blind",
@@ -188,5 +208,25 @@
     "new": "    (\"vscode.git-base\", \"URI\"):",
     "expect": "استثناءٌ في SAME أو RESHAPED لا مفتاحَ له",
     "why": "[T635] استثناءٌ لا يقابله مفتاح: يبقى بعد رحيل صاحبه."
+  },
+  {
+    "id": "t635-tree-reads-node-modules",
+    "guardFile": "tests/static/lint_checks/rules/langpack_bundles.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.langpack_bundles",
+    "file": "tests/static/lint_checks/rules/langpack_bundles.py",
+    "old": "skip=(\"test\", \"node_modules\", \"out\", \"dist\")",
+    "new": "skip=(\"test\", \"out\", \"dist\")",
+    "expect": "قارئُ مجلّد الإضافة أخطأ العيّنة",
+    "why": "[T635] رسائلُ المكتبات تُطلب من إضافةٍ لا تقرؤها."
+  },
+  {
+    "id": "t635-uncovered-blind",
+    "guardFile": "tests/static/lint_checks/rules/langpack_bundles.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.langpack_bundles",
+    "file": "tests/static/lint_checks/rules/langpack_bundles.py",
+    "old": "if f\"vscode.{e}\" not in COVERED and",
+    "new": "if f\"vscode.{e}\" in COVERED and",
+    "expect": "إضافةٌ خارج COVERED لا تُرى",
+    "why": "[T635] إضافةٌ مدمجةٌ جديدةٌ تبقى رسائلُها إنجليزيّة ولا يحمرّ شيء."
   }
 ]
