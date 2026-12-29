@@ -64,7 +64,7 @@ try {
 
 // ───────────────────────── الحالاتُ المقيسة ─────────────────────────
 // كلُّ حالةٍ سطرٌ مستقلّ. المؤشّرُ يوضَع بـ«اذهب إلى سطر» (‏سطر:عمود) — لا نقرةَ بالبكسل —
-// ثمّ `Ctrl+Shift+→` يمدّ التحديدَ إلى **نهاية الكلمة التالية** (‏`cursorWordEndRightSelect`،
+// ثمّ `Ctrl+Shift` مع السهم الذي في جهة القراءة يمدّ التحديدَ إلى **نهاية الكلمة التالية** (‏`cursorWordLeftSelect` في السطر اليمينيّ و`cursorWordEndRightSelect` في اليساريّ،
 // وهو أحدُ المسارَين اللذين يبنيان مِسطرتَهما من `wordSeparators`، والآخرُ النقرُ المزدوج).
 const CASES = [
   { line: 1, col: 1, text: "السلام، عليكم", want: "السلام", role: "شاهدُ التفعيل",
@@ -219,7 +219,7 @@ async function focusEditor(cdp) {
   return await cdp.evaluate(`!!document.querySelector('.editor-group-container.active .monaco-editor.focused')`) === true;
 }
 
-const VK = { ESC: 27, RIGHT: 39, DOWN: 40, HOME: 36, KEY_F: 70 };
+const VK = { ESC: 27, LEFT: 37, RIGHT: 39, DOWN: 40, HOME: 36, KEY_F: 70 };
 
 /**
  * ضغطةُ مفتاحٍ **غير مطبوع** (‏Enter · Escape · الأسهم) — بحقل `key` صراحةً.
@@ -243,7 +243,7 @@ async function press(cdp, keyName, code, vk, mods = 0) {
 /**
  * يقيس حالةً واحدة ويعيد النصَّ المُحدَّد كما يراه **النموذج**.
  * (١) `Ctrl+G` ثمّ «سطر:عمود» ⇒ موضعٌ دقيقٌ بلا بكسل ولا نقرة.
- * (٢) `Ctrl+Shift+→` ⇒ يمدّ التحديدَ إلى نهاية الكلمة التالية.
+ * (٢) `Ctrl+Shift` مع سهم جهة القراءة ⇒ يمدّ التحديدَ إلى نهاية الكلمة التالية.
  * (٣) `Ctrl+F` ⇒ يُبذَر حقلُ البحث من التحديد، فتُقرأ قيمتُه نصًّا.
  * (٤) `Esc` ⇒ يُغلَق اللوحُ كي لا تبذر الحالةُ التاليةُ فوق بقيّةٍ من سابقتها.
  */
@@ -284,7 +284,10 @@ async function measureCase(cdp, c) {
     })()`);
     if (!pre || pre.focused !== true) { await sleep(700); continue; }
 
-    await press(cdp, "ArrowRight", "ArrowRight", VK.RIGHT, MOD.CTRL | MOD.SHIFT);
+    // الكلمةُ التالية يسارَ المؤشّر في السطر اليمينيّ ويمينَه في اليساريّ (رقعة 077) [T497].
+    const rtl = await cdp.evaluate(`(() => { const l = [...document.querySelectorAll('.editor-group-container.active .view-line')].find(e => (e.textContent || '').replace(/\\u00a0/g, ' ').includes(${JSON.stringify(c.text)})); return !!l && getComputedStyle(l).direction === 'rtl'; })()`);
+    const arrow = rtl ? "ArrowLeft" : "ArrowRight";
+    await press(cdp, arrow, arrow, rtl ? VK.LEFT : VK.RIGHT, MOD.CTRL | MOD.SHIFT);
     await sleep(700);
 
     // «وقع تحديدٌ» شرطٌ يسبق قراءةَ الحقل: لو لم يُحدَّد شيء لبقي حقلُ البحث على آخر بذرةٍ
@@ -298,7 +301,7 @@ async function measureCase(cdp, c) {
     if (sel && sel.has === true) break;
   }
   if (!sel || sel.has !== true) {
-    return { why: `لم يقع تحديدٌ بعد Ctrl+Shift+→ ${JSON.stringify(sel)} · التركيزُ قبلَها ${JSON.stringify(pre)}` };
+    return { why: `لم يقع تحديدٌ بعد Ctrl+Shift مع السهم ${JSON.stringify(sel)} · التركيزُ قبلَها ${JSON.stringify(pre)}` };
   }
 
   // ‏`Ctrl+F` يُبذَر حقلُه من التحديد — وهو قارئُنا.

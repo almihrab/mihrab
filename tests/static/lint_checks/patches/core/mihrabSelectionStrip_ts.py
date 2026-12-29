@@ -41,7 +41,7 @@ def _selection_strip_wiring():
         ("يغطّي ما يُحدَّد", "editor.setScrollTop(editor.getScrollTop() + Math.min(hidden, STRIP_HEIGHT + handle));"),
         ("يقف حيث كان بعد أن يتغيّر المحرّر", "store.add(editor.onDidChangeCursorSelection(this.later)); store.add(editor.onDidLayoutChange(this.later));"),
         ("يغطّي صفَّ المفاتيح", "stripTop(at.top, at.bottom, container.bottom - phoneBarHeight())"),
-        ("لا يزيد «كلمة» كلمةً", "editor.trigger('mihrabSelectionStrip', 'cursorWordEndRightSelect', undefined);"),
+        ("لا يزيد «كلمة» كلمةً، أو ينقصها في السطر العربيّ [T497]", "editor.setSelections(editor.getSelections()!.map(s => Selection.fromPositions(s.getSelectionStart(), WordOperations.moveWordRight(separators, model, s.getPosition(), WordNavigationType.WordEnd))));"),
         ("يحدّد بعد «كلمة» غيرَ الأقرب", "near ? nearestWord(column, model.getLineMaxColumn(lineNumber), wordAt) : wordAt(column);"),
         ("بلا «تحديد الكلّ» في المزيد، أو هو على الحاسوب كذلك", "when: MihrabPhoneContext, command: { id: 'editor.action.selectAll', title: 'تحديد الكلّ' } });"),
         ("بلا «تعليق» في المزيد، أو هو على الحاسوب كذلك", "when: ContextKeyExpr.and(MihrabPhoneContext, EditorContextKeys.writable), command: { id: 'editor.action.commentLine', title: 'تعليق السطر أو إلغاؤه' } });"),

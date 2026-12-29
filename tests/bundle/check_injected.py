@@ -419,6 +419,8 @@ BUNDLE_MARKERS = [
     # مرقِّعُ markdown_preview_direction [T923]: اسمُ الصنف نصٌّ لا يغيّره المصغِّر، ولا يكتبه المنبعُ في الملفّين.
     ("قوائمُ المعاينة وجداولُها في اتّجاه نصّها [T923]", os.path.join(APP, "extensions", "markdown-language-features", "dist", "extension.js"), "other-direction", 1),
     ("وسمتُها معها [T923]", os.path.join(APP, "extensions", "markdown-language-features", "media", "markdown.css"), "li.other-direction", 1),
+    # رقعةُ 077 [T497]: ‏Ctrl مع السهم يتبع اتّجاهَ السطر. أسماءُ التوابع لا يغيّرها المصغِّر، والمنبعُ بلا هذا الاسم (عُدَّ 0 في حزمةٍ بلا الرقعة).
+    ("‏Ctrl مع السهم في جهته من الشاشة (077) [T497]", JS, "this._moveOpposite(", 1),
     # رقعةُ 054 [T359]: وصولُ الخطّ يعيد القياس، والعرضُ المحفوظُ يُنسى. والمنبعُ لا يسأل عن خطّ المحرّر أوَصَل (عُدَّ 0 في حزمة 1.143.18646)،
     # ولا يمحو مواضعَ أعمدة السطر الطويل.
     ("وصولُ الخطّ يعيد قياسَه (054) [T359]", JS, '.getMassagedFontFamily()}`;try{if(', 1),

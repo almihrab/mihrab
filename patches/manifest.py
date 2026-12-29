@@ -221,6 +221,9 @@ APPLY_STEPS = [
     # ‏076 ⇐ المقترح م-١١٣ [T935]: تكاملُ bash يكتب رموزَه في ملفّ المستخدم حين يُحوَّل إليه ناتجُ حلقةٍ أو كتلة، ومعها رمزُ الجلسة.
     # فتُكتب إلى الطرفيّة نفسِها.
     ("diff", "patches/core/076-bash-redirect-sequences.patch", None),
+    # ‏077 ⇐ المقترح م-١١٤ [T497]: ‏Ctrl مع السهم في السطر اليمينيّ يتحرّك عكس السهم وحدَه: المنبعُ يقلب السهمَ بحسب اتّجاه السطر
+    # (‏cursorMoveCommands.ts) ولا يقلب أوامرَ الكلمات. تشغّلها `tests/apply/word_move_rtl.test.mjs`. بعد 010: منها اتّجاهُ السطر.
+    ("diff", "patches/core/077-word-move-rtl.patch", None),
     # ‏083 ⇐ المقترح م-١٢٠ [T905]: نافذةُ الوكلاء عربيّةُ النصّ من اليسار، وفيها تُفتح الإعدادات: صفُّ عنوان الإعداد يصير من اليمين
     # (الفئةُ ثمّ الاسمُ ثمّ الشارات)، وشاراتُه لا تلتصق ولا تميل. لا `unicode-bidi: plaintext`: عناوينُنا معزولةٌ بـFSI/PDI فلا يرى فيها حرفًا. رقعةٌ لا ورقتُنا: النافذةُ لا تحمّل mihrab-rtl.css، ومحدِّداتُها كلُّها من اليمين.
     ("diff", "patches/core/083-settings-row-arabic-ltr.patch", None),
@@ -533,6 +536,7 @@ DIFF_PROPOSED_TO = {
     "patches/core/072-telemetry-setting-text.patch": PROPOSED_VSCODIUM,
     "patches/core/075-settings-narrow-width.patch": PROPOSED_MICROSOFT,
     "patches/core/076-bash-redirect-sequences.patch": PROPOSED_MICROSOFT,
+    "patches/core/077-word-move-rtl.patch": PROPOSED_MICROSOFT,
     "patches/core/083-settings-row-arabic-ltr.patch": PROPOSED_MICROSOFT,
     "patches/core/084-extension-identity.patch": PROPOSED_MICROSOFT,
 }
@@ -594,9 +598,8 @@ IDENTITY_UPSTREAM_TARGETS = (
 #     `editor.wordSeparators` سُلَّميّةٌ من نوع string: تجاوزُها **يستبدل** الافتراضَ ولا
 #     يضيف إليه، فنحن مضطرّون إلى نسخ ثابتٍ منبعيٍّ إلى ملفّنا. ولولا هذا المرجعُ لانحرفت
 #     النسخةُ صامتةً لو زاد المنبعُ محرفًا — وهو الصنفُ نفسُه الذي يحرسه strings.ts.
-#     ولم يُضَف `cursorWordOperations.ts` ولا `wordCharacterClassifier.ts`: لا فحصَ يشتقّ
-#     منهما توقُّعًا، وانجرافُ **الخوارزميّة** يمسكه القياسُ الحيّ (`word_boundaries.live.mjs`)
-#     لا مقارنةُ نصّ. ملفُّ مرجعٍ بلا مشتقٍّ منه وزنٌ يُحمَل بلا حراسةٍ تُكتسَب.
+#     وانجرافُ **الخوارزميّة** (`cursorWordOperations.ts`) يمسكه القياسُ الحيّ
+#     (`word_boundaries.live.mjs`) لا مقارنةُ نصّ. وهو في القائمة لأنّ اختبارَ [T497] يشغّله.
 #   • webview/pre/index.html: مستضيفُ **كلِّ** لوحات الـwebview، وترويسةُ CSP فيه تحمل
 #     `script-src 'sha256-…'` لبرنامجها المضمَّن الوحيد. البصمةُ **مصونةٌ يدويًّا** — ظهرت
 #     مرّةً واحدةً في الشجرة كلِّها، ولا خطوةَ بناءٍ تعيد حسابها. فتعديلُ بايتٍ واحدٍ في جسم
@@ -615,6 +618,14 @@ REFERENCE_FILES = [
     # تحت صنفٍ لا قاعدةَ له في القسم 35 من ورقة الهويّة [BR-07].
     "src/vs/base/common/codicons.ts",
     "src/vs/editor/common/core/wordHelper.ts",
+    # ‏ما تقوم عليه أوامرُ الكلمات: يشغّله اختبارُ ‏Ctrl مع السهم في السطر اليمينيّ كما هو، لا ببديل [T497].
+    "src/vs/editor/common/core/characterClassifier.ts",
+    "src/vs/editor/common/core/position.ts",
+    "src/vs/editor/common/core/range.ts",
+    "src/vs/editor/common/core/selection.ts",
+    "src/vs/editor/common/core/wordCharacterClassifier.ts",
+    "src/vs/editor/common/cursor/cursorWordOperations.ts",
+    "src/vs/base/common/uint.ts",
     "src/vs/workbench/contrib/webview/browser/pre/index.html",
     # ‏قائمةُ التحزيم وأنواعُ Info.plist: يشتقّ منها L0 أنواعَ الملفّات التي نستبدل أيقوناتِها (BRANDING_FILETYPES_*).
     "build/gulpfile.vscode.ts",

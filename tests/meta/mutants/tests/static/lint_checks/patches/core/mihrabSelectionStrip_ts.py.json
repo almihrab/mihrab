@@ -374,8 +374,8 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabSelectionStrip_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSelectionStrip_ts",
     "file": "patches/core/mihrabSelectionStrip.ts",
-    "old": "'cursorWordEndRightSelect'",
-    "new": "'cursorWordEndRight'",
+    "old": "Selection.fromPositions(s.getSelectionStart(), WordOperations.moveWordRight(",
+    "new": "Selection.fromPositions(s.getPosition(), WordOperations.moveWordRight(",
     "expect": "لا يزيد «كلمة»",
     "why": "[T398] اللمسةُ الثانيةُ تزيل التحديد."
   },

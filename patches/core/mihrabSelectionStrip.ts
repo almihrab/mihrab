@@ -18,6 +18,9 @@ import { ICodeEditor } from '../../editor/browser/editorBrowser.js';
 import { ICodeEditorService } from '../../editor/browser/services/codeEditorService.js';
 import { EditorOption } from '../../editor/common/config/editorOptions.js';
 import { IPosition } from '../../editor/common/core/position.js';
+import { Selection } from '../../editor/common/core/selection.js';
+import { getMapForWordSeparators } from '../../editor/common/core/wordCharacterClassifier.js';
+import { WordNavigationType, WordOperations } from '../../editor/common/cursor/cursorWordOperations.js';
 import { EditorContextKeys } from '../../editor/common/editorContextKeys.js';
 import { MenuId, MenuRegistry } from '../../platform/actions/common/actions.js';
 import { IClipboardService } from '../../platform/clipboard/common/clipboardService.js';
@@ -262,11 +265,15 @@ export class MihrabSelectionStrip extends Disposable implements IWorkbenchContri
 
 	/** الكلمةُ عند المؤشّر، أو أقربُ كلمةٍ في سطره إن أُذن. ومن حدّد من قبل زِيد كلمةً. */
 	private selectWord(editor: ICodeEditor, { lineNumber, column }: IPosition, near: boolean): void {
+		const model = editor.getModel()!;
 		if (!editor.getSelection()?.isEmpty()) {
-			editor.trigger('mihrabSelectionStrip', 'cursorWordEndRightSelect', undefined);
+			// التاليةُ في القراءة لا في الشاشة: أمرُ السهم يتبع اتّجاهَ السطر (رقعة 077)، والزرُّ يزيد دائمًا.
+			const separators = getMapForWordSeparators(editor.getOption(EditorOption.wordSeparators), editor.getOption(EditorOption.wordSegmenterLocales));
+			editor.setSelections(editor.getSelections()!.map(s => Selection.fromPositions(s.getSelectionStart(), WordOperations.moveWordRight(separators, model, s.getPosition(), WordNavigationType.WordEnd))));
+			editor.revealPosition(editor.getPosition()!);
 			return;
 		}
-		const model = editor.getModel()!, wordAt = (at: number) => model.getWordAtPosition({ lineNumber, column: at });
+		const wordAt = (at: number) => model.getWordAtPosition({ lineNumber, column: at });
 		const word = near ? nearestWord(column, model.getLineMaxColumn(lineNumber), wordAt) : wordAt(column);
 		if (word) {
 			editor.setSelection({ startLineNumber: lineNumber, startColumn: word.startColumn, endLineNumber: lineNumber, endColumn: word.endColumn });

@@ -1,0 +1,112 @@
+[
+  {
+    "id": "t497-arabic-latin",
+    "guardFile": "tests/apply/word_move_rtl.test.mjs",
+    "guard": "node --no-warnings tests/apply/word_move_rtl.test.mjs",
+    "file": "patches/core/077-word-move-rtl.patch",
+    "old": "return /\\p{L}/u.test(text) && !containsRTL(text);",
+    "new": "return /\\p{L}/u.test(text);",
+    "expect": "❌ سطرٌ عربيّ: الأيسرُ يتقدّم",
+    "why": "[T497] العربيُّ حرفٌ كذلك، فيعود العطبُ كما كان."
+  },
+  {
+    "id": "t497-digits-latin",
+    "guardFile": "tests/apply/word_move_rtl.test.mjs",
+    "guard": "node --no-warnings tests/apply/word_move_rtl.test.mjs",
+    "file": "patches/core/077-word-move-rtl.patch",
+    "old": "return /\\p{L}/u.test(text) && !containsRTL(text);",
+    "new": "return !containsRTL(text);",
+    "expect": "❌ أرقامٌ وحدَها",
+    "why": "[T497] أعدادٌ تُرسم من اليمين تُعامل معاملةَ الإنجليزيّة."
+  },
+  {
+    "id": "t497-enters-far-end",
+    "guardFile": "tests/apply/word_move_rtl.test.mjs",
+    "guard": "node --no-warnings tests/apply/word_move_rtl.test.mjs",
+    "file": "patches/core/077-word-move-rtl.patch",
+    "old": "return result.lineNumber !== lineNumber && isLeftToRightText(result.lineNumber) ? nearEnd(result.lineNumber) : result;",
+    "new": "return result;",
+    "expect": "❌ لاتينيٌّ بين عربيّين",
+    "why": "[T497] يدخل السطرَ الإنجليزيَّ من وسطه فيفوت كلماتِه."
+  },
+  {
+    "id": "t497-jumps-in-last-line",
+    "guardFile": "tests/apply/word_move_rtl.test.mjs",
+    "guard": "node --no-warnings tests/apply/word_move_rtl.test.mjs",
+    "file": "patches/core/077-word-move-rtl.patch",
+    "old": "if (result.lineNumber === lineNumber) {",
+    "new": "if (false) {",
+    "expect": "❌ لاتينيٌّ وحدَه: يقف عند طرفه الأيسر",
+    "why": "[T497] في آخر الملفّ يقفز المؤشّرُ إلى الطرف الآخر من السطر."
+  },
+  {
+    "id": "t497-latin-mirrored",
+    "guardFile": "tests/apply/word_move_rtl.test.mjs",
+    "guard": "node --no-warnings tests/apply/word_move_rtl.test.mjs",
+    "file": "patches/core/077-word-move-rtl.patch",
+    "old": "return /\\p{L}/u.test(text) && !containsRTL(text);",
+    "new": "return false;",
+    "expect": "❌ لاتينيٌّ في ملفٍّ يمينيّ: الأيسرُ",
+    "why": "[T497] السطرُ الإنجليزيُّ في ملفٍّ عربيٍّ ينعكس، وكان صحيحًا."
+  },
+  {
+    "id": "t497-margin-side",
+    "guardFile": "tests/apply/word_move_rtl.test.mjs",
+    "guard": "node --no-warnings tests/apply/word_move_rtl.test.mjs",
+    "file": "patches/core/077-word-move-rtl.patch",
+    "old": "if (this._isLeft ? column < first : column > last) {",
+    "new": "if (this._isLeft ? column > last : column < first) {",
+    "expect": "❌ من المسافة",
+    "why": "[T497] المسافةُ البادئةُ يمينَ النصّ لا يسارَه."
+  },
+  {
+    "id": "t497-model-line",
+    "guardFile": "tests/apply/word_move_rtl.test.mjs",
+    "guard": "node --no-warnings tests/apply/word_move_rtl.test.mjs",
+    "file": "patches/core/077-word-move-rtl.patch",
+    "old": "const viewLineNumber = viewModel.coordinatesConverter.convertModelPositionToViewPosition(position).lineNumber;",
+    "new": "const viewLineNumber = position.lineNumber;",
+    "expect": "❌ اتّجاهُ السطر يُسأل عنه بسطر العرض",
+    "why": "[T497] بعد سطرٍ ملتفٍّ يُقرأ اتّجاهُ سطرٍ آخر."
+  },
+  {
+    "id": "t497-other-command-stop",
+    "guardFile": "tests/apply/word_move_rtl.test.mjs",
+    "guard": "node --no-warnings tests/apply/word_move_rtl.test.mjs",
+    "file": "patches/core/077-word-move-rtl.patch",
+    "old": "wordNavigationType === WordNavigationType.WordStartFast ? WordNavigationType.WordEnd : wordNavigationType",
+    "new": "wordNavigationType",
+    "expect": "❌ سطرٌ عربيّ: الأيسرُ يتقدّم",
+    "why": "[T497] يقف عند أوّل الكلمة لا آخرها، خلافَ ما يفعله في الإنجليزيّة."
+  },
+  {
+    "id": "t497-reader-separators",
+    "guardFile": "tests/apply/word_move_rtl.test.mjs",
+    "guard": "node --no-warnings tests/apply/word_move_rtl.test.mjs",
+    "file": "patches/core/077-word-move-rtl.patch",
+    "old": "if (this._wordNavigationType === WordNavigationType.WordAccessibility) {",
+    "new": "if (false) {",
+    "expect": "❌ أمرُ قارئ الشاشة يحتفظ",
+    "why": "[T497] قارئُ الشاشة يقف حيث لا يتوقّع."
+  },
+  {
+    "id": "t497-trapped",
+    "guardFile": "tests/apply/word_move_rtl.test.mjs",
+    "guard": "node --no-warnings tests/apply/word_move_rtl.test.mjs",
+    "file": "patches/core/077-word-move-rtl.patch",
+    "old": "result = moveOpposite(new Position(lineNumber, this._isLeft ? model.getLineMaxColumn(lineNumber) : 1));",
+    "new": "result = moveOpposite(position);",
+    "expect": "❌ لاتينيٌّ بين عربيّين",
+    "why": "[T497] يعلق المؤشّرُ في السطر الإنجليزيّ."
+  },
+  {
+    "id": "t497-upstream-again",
+    "guardFile": "tests/apply/word_move_rtl.test.mjs",
+    "guard": "node --no-warnings tests/apply/word_move_rtl.test.mjs",
+    "file": "patches/core/077-word-move-rtl.patch",
+    "old": "if (viewModel.getTextDirection(viewLineNumber) !== TextDirection.RTL) {",
+    "new": "if (true) {",
+    "expect": "❌ سطرٌ عربيّ: الأيسرُ يتقدّم",
+    "why": "[T497] يعود Ctrl مع السهم عكسَ السهم."
+  }
+]

@@ -1,0 +1,190 @@
+diff --git a/src/vs/editor/contrib/wordOperations/browser/wordOperations.ts b/src/vs/editor/contrib/wordOperations/browser/wordOperations.ts
+index 8e944c2..75337eb 100644
+--- a/src/vs/editor/contrib/wordOperations/browser/wordOperations.ts
++++ b/src/vs/editor/contrib/wordOperations/browser/wordOperations.ts
+@@ -4,12 +4,13 @@
+  *--------------------------------------------------------------------------------------------*/
+ 
+ import { KeyCode, KeyMod } from '../../../../base/common/keyCodes.js';
++import { containsRTL } from '../../../../base/common/strings.js';
+ import * as nls from '../../../../nls.js';
+ import { CONTEXT_ACCESSIBILITY_MODE_ENABLED } from '../../../../platform/accessibility/common/accessibility.js';
+ import { ContextKeyExpr } from '../../../../platform/contextkey/common/contextkey.js';
+ import { IsWindowsContext } from '../../../../platform/contextkey/common/contextkeys.js';
+ import { KeybindingWeight } from '../../../../platform/keybinding/common/keybindingsRegistry.js';
+-import { ICodeEditor } from '../../../browser/editorBrowser.js';
++import { IActiveCodeEditor, ICodeEditor } from '../../../browser/editorBrowser.js';
+ import { EditorAction, EditorCommand, ICommandOptions, registerEditorAction, registerEditorCommand, ServicesAccessor } from '../../../browser/editorExtensions.js';
+ import { ReplaceCommand } from '../../../common/commands/replaceCommand.js';
+ import { EditorOption, EditorOptions } from '../../../common/config/editorOptions.js';
+@@ -23,7 +24,7 @@ import { CursorChangeReason } from '../../../common/cursorEvents.js';
+ import { ScrollType } from '../../../common/editorCommon.js';
+ import { EditorContextKeys } from '../../../common/editorContextKeys.js';
+ import { ILanguageConfigurationService } from '../../../common/languages/languageConfigurationRegistry.js';
+-import { ITextModel } from '../../../common/model.js';
++import { ITextModel, TextDirection } from '../../../common/model.js';
+ 
+ export interface MoveWordOptions extends ICommandOptions {
+ 	inSelectionMode: boolean;
+@@ -51,7 +52,7 @@ export abstract class MoveWordCommand extends EditorCommand {
+ 		const hasMulticursor = selections.length > 1;
+ 		const result = selections.map((sel) => {
+ 			const inPosition = new Position(sel.positionLineNumber, sel.positionColumn);
+-			const outPosition = this._move(wordSeparators, model, inPosition, this._wordNavigationType, hasMulticursor);
++			const outPosition = this._moveOnScreen(wordSeparators, editor, model, inPosition, hasMulticursor);
+ 			return this._moveTo(sel, outPosition, this._inSelectionMode);
+ 		});
+ 
+@@ -63,6 +64,53 @@ export abstract class MoveWordCommand extends EditorCommand {
+ 		}
+ 	}
+ 
++	/**
++	 * Moves towards the side of the screen that the command names, as the arrow keys do (see `CursorMoveCommands`).
++	 */
++	private _moveOnScreen(wordSeparators: WordCharacterClassifier, editor: IActiveCodeEditor, model: ITextModel, position: Position, hasMulticursor: boolean): Position {
++		const viewModel = editor._getViewModel();
++		const viewLineNumber = viewModel.coordinatesConverter.convertModelPositionToViewPosition(position).lineNumber;
++		if (viewModel.getTextDirection(viewLineNumber) !== TextDirection.RTL) {
++			return this._move(wordSeparators, model, position, this._wordNavigationType, hasMulticursor);
++		}
++
++		if (this._wordNavigationType === WordNavigationType.WordAccessibility) {
++			wordSeparators = getMapForWordSeparators(EditorOptions.wordSeparators.defaultValue, wordSeparators.intlSegmenterLocales);
++		}
++		const moveOpposite = (from: Position) => this._moveOpposite(wordSeparators, model, from, this._wordNavigationType, hasMulticursor);
++
++		// A line without any RTL character still reads left to right on screen, even though it is laid out right to left.
++		const isLeftToRightText = (lineNumber: number) => {
++			const text = model.getLineContent(lineNumber);
++			return /\p{L}/u.test(text) && !containsRTL(text);
++		};
++		// The end of such a text that is met first when moving in the direction of the command.
++		const nearEnd = (lineNumber: number) => new Position(lineNumber, this._isLeft ? model.getLineLastNonWhitespaceColumn(lineNumber) : model.getLineFirstNonWhitespaceColumn(lineNumber));
++
++		const { lineNumber, column } = position;
++		let result: Position;
++		if (isLeftToRightText(lineNumber)) {
++			const first = model.getLineFirstNonWhitespaceColumn(lineNumber);
++			const last = model.getLineLastNonWhitespaceColumn(lineNumber);
++			// Leading whitespace is on the right of the text and trailing whitespace is on its left.
++			if (this._isLeft ? column < first : column > last) {
++				return nearEnd(lineNumber);
++			}
++			if (this._isLeft ? column > first && column <= last : column >= first && column < last) {
++				const inText = this._move(wordSeparators, model, position, this._wordNavigationType, hasMulticursor);
++				return new Position(lineNumber, Math.min(Math.max(inText.column, first), last));
++			}
++			// Leave the line on the side that a right to left line is left.
++			result = moveOpposite(new Position(lineNumber, this._isLeft ? model.getLineMaxColumn(lineNumber) : 1));
++			if (result.lineNumber === lineNumber) {
++				return position;
++			}
++		} else {
++			result = moveOpposite(position);
++		}
++		return result.lineNumber !== lineNumber && isLeftToRightText(result.lineNumber) ? nearEnd(result.lineNumber) : result;
++	}
++
+ 	private _moveTo(from: Selection, to: Position, inSelectionMode: boolean): Selection {
+ 		if (inSelectionMode) {
+ 			// move just position
+@@ -83,19 +131,38 @@ export abstract class MoveWordCommand extends EditorCommand {
+ 		}
+ 	}
+ 
++	/** Whether the command names the left side of the screen. */
++	protected abstract readonly _isLeft: boolean;
++
+ 	protected abstract _move(wordSeparators: WordCharacterClassifier, model: ITextModel, position: Position, wordNavigationType: WordNavigationType, hasMulticursor: boolean): Position;
++
++	/** The move that the command for the other side does. */
++	protected abstract _moveOpposite(wordSeparators: WordCharacterClassifier, model: ITextModel, position: Position, wordNavigationType: WordNavigationType, hasMulticursor: boolean): Position;
+ }
+ 
+ export class WordLeftCommand extends MoveWordCommand {
++	protected readonly _isLeft = true;
++
+ 	protected _move(wordSeparators: WordCharacterClassifier, model: ITextModel, position: Position, wordNavigationType: WordNavigationType, hasMulticursor: boolean): Position {
+ 		return WordOperations.moveWordLeft(wordSeparators, model, position, wordNavigationType, hasMulticursor);
+ 	}
++
++	protected _moveOpposite(wordSeparators: WordCharacterClassifier, model: ITextModel, position: Position, wordNavigationType: WordNavigationType, hasMulticursor: boolean): Position {
++		// `cursorWordLeft` stops at word starts and its counterpart `cursorWordRight` at word ends.
++		return WordOperations.moveWordRight(wordSeparators, model, position, wordNavigationType === WordNavigationType.WordStartFast ? WordNavigationType.WordEnd : wordNavigationType);
++	}
+ }
+ 
+ export class WordRightCommand extends MoveWordCommand {
++	protected readonly _isLeft = false;
++
+ 	protected _move(wordSeparators: WordCharacterClassifier, model: ITextModel, position: Position, wordNavigationType: WordNavigationType, hasMulticursor: boolean): Position {
+ 		return WordOperations.moveWordRight(wordSeparators, model, position, wordNavigationType);
+ 	}
++
++	protected _moveOpposite(wordSeparators: WordCharacterClassifier, model: ITextModel, position: Position, wordNavigationType: WordNavigationType, hasMulticursor: boolean): Position {
++		return WordOperations.moveWordLeft(wordSeparators, model, position, wordNavigationType === WordNavigationType.WordEnd ? WordNavigationType.WordStartFast : wordNavigationType, hasMulticursor);
++	}
+ }
+ 
+ export class CursorWordStartLeft extends WordLeftCommand {
+diff --git a/src/vs/editor/contrib/wordOperations/test/browser/wordOperations.test.ts b/src/vs/editor/contrib/wordOperations/test/browser/wordOperations.test.ts
+index f545a46..09ca67a 100644
+--- a/src/vs/editor/contrib/wordOperations/test/browser/wordOperations.test.ts
++++ b/src/vs/editor/contrib/wordOperations/test/browser/wordOperations.test.ts
+@@ -136,6 +136,19 @@ suite('WordOperations', () => {
+ 		assert.deepStrictEqual(actual, EXPECTED);
+ 	});
+ 
++	test('cursorWordLeft and cursorWordRight follow the screen in right to left lines', () => {
++		withTestCodeEditor(['واحد اثنان', '  one two ', 'ثلاثة'], { textDirection: 'rtl' }, editor => {
++			const walk = (move: (editor: ICodeEditor) => void, steps: number) => Array.from({ length: steps }, () => {
++				move(editor);
++				const { lineNumber, column } = editor.getPosition()!;
++				return [lineNumber, column];
++			});
++			editor.setPosition(new Position(1, 1));
++			assert.deepStrictEqual(walk(cursorWordLeft, 7), [[1, 5], [1, 11], [2, 10], [2, 7], [2, 3], [3, 6], [3, 6]]);
++			assert.deepStrictEqual(walk(cursorWordRight, 7), [[3, 1], [2, 3], [2, 6], [2, 10], [1, 6], [1, 1], [1, 1]]);
++		});
++	});
++
+ 	test('cursorWordLeft - with selection', () => {
+ 		withTestCodeEditor([
+ 			'    \tMy First Line\t ',
+diff --git a/src/vs/editor/contrib/wordPartOperations/browser/wordPartOperations.ts b/src/vs/editor/contrib/wordPartOperations/browser/wordPartOperations.ts
+index 9bee3f0..ab4e7ca 100644
+--- a/src/vs/editor/contrib/wordPartOperations/browser/wordPartOperations.ts
++++ b/src/vs/editor/contrib/wordPartOperations/browser/wordPartOperations.ts
+@@ -68,9 +68,15 @@ export class DeleteWordPartRight extends DeleteWordCommand {
+ }
+ 
+ export class WordPartLeftCommand extends MoveWordCommand {
++	protected readonly _isLeft = true;
++
+ 	protected _move(wordSeparators: WordCharacterClassifier, model: ITextModel, position: Position, wordNavigationType: WordNavigationType, hasMulticursor: boolean): Position {
+ 		return WordPartOperations.moveWordPartLeft(wordSeparators, model, position, hasMulticursor);
+ 	}
++
++	protected _moveOpposite(wordSeparators: WordCharacterClassifier, model: ITextModel, position: Position, wordNavigationType: WordNavigationType, hasMulticursor: boolean): Position {
++		return WordPartOperations.moveWordPartRight(wordSeparators, model, position);
++	}
+ }
+ export class CursorWordPartLeft extends WordPartLeftCommand {
+ 	constructor() {
+@@ -111,9 +117,15 @@ export class CursorWordPartLeftSelect extends WordPartLeftCommand {
+ CommandsRegistry.registerCommandAlias('cursorWordPartStartLeftSelect', 'cursorWordPartLeftSelect');
+ 
+ export class WordPartRightCommand extends MoveWordCommand {
++	protected readonly _isLeft = false;
++
+ 	protected _move(wordSeparators: WordCharacterClassifier, model: ITextModel, position: Position, wordNavigationType: WordNavigationType, hasMulticursor: boolean): Position {
+ 		return WordPartOperations.moveWordPartRight(wordSeparators, model, position);
+ 	}
++
++	protected _moveOpposite(wordSeparators: WordCharacterClassifier, model: ITextModel, position: Position, wordNavigationType: WordNavigationType, hasMulticursor: boolean): Position {
++		return WordPartOperations.moveWordPartLeft(wordSeparators, model, position, hasMulticursor);
++	}
+ }
+ export class CursorWordPartRight extends WordPartRightCommand {
+ 	constructor() {

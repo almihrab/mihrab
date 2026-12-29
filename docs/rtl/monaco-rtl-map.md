@@ -41,7 +41,8 @@
   div السطر + `padding-right` بعرض شريط التمرير (تعويض) — فالنصّ يبدأ من اليمين.
 - `viewLineRenderer.ts:1019-1022`: `unicode-bidi:isolate` على أجزاء RTL.
 - `viewLineRenderer.ts:509-515`: لا يُقسَّم نصّ RTL (يفسد التصيير).
-- `mouseHandler.ts:576-589` و`cursorMoveCommands.ts`: يعالجان `TextDirection.RTL`.
+- `mouseHandler.ts:576-589` و`cursorMoveCommands.ts`: يعالجان `TextDirection.RTL`. و`wordOperations.ts` (‏Ctrl مع السهم) لا يعالجه في المنبع، فيذهب
+  عكسَ السهم: رقعة ‎077‎ (المقترح م-١١٤) [T497].
 - **⚠️ حمايتنا `.monaco-editor { direction: ltr }` (mihrab-rtl.css قاعدة 1) تُلغي هذا** — إزالتها
   تُفعّل دعم Monaco المدمج للأسطر RTL.
 

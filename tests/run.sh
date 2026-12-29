@@ -51,6 +51,7 @@ if command -v node >/dev/null 2>&1; then
   node --experimental-strip-types "$HERE/apply/display_path.test.mjs" || rc=1
   node --experimental-strip-types "$HERE/apply/markdown_preview_scroll.test.mjs" || rc=1
   node --experimental-strip-types "$HERE/apply/markdown_preview_direction.test.mjs" || rc=1
+  node --no-warnings "$HERE/apply/word_move_rtl.test.mjs" || rc=1
   if [[ -n "${JAVA_HOME:-}" ]] || command -v javac >/dev/null 2>&1; then
     node --experimental-strip-types "$HERE/apply/phone_export.test.mjs" || rc=1
   else
