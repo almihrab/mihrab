@@ -18,4 +18,13 @@ async function openTour(vscode, walkthroughId) {
   await vscode.commands.executeCommand(OPEN_WALKTHROUGH_CMD, walkthroughId, false);
 }
 
-module.exports = { openTour, OPEN_WALKTHROUGH_CMD, WELCOME_PAGE };
+/**
+ * أللنسخة شاشةُ بدايةٍ تغني عن الجولة؟ هي الهاتف [T404]: افتراضُه «لا صفحة» (‏PHONE_DEFAULTS في patches/core/mihrabPhone.ts).
+ * والافتراضُ وحدَه لا ما كتبه المستخدم: من أطفأ صفحةَ الترحيب على الحاسوب تُعرض له الجولةُ مرّتَها.
+ * @param {*} vscode
+ */
+function hasOwnStart(vscode) {
+  return vscode.workspace.getConfiguration("workbench").inspect("startupEditor")?.defaultValue === "none";
+}
+
+module.exports = { openTour, hasOwnStart, OPEN_WALKTHROUGH_CMD, WELCOME_PAGE };

@@ -1,0 +1,22 @@
+[
+  {
+    "id": "t404-test-not-in-ci",
+    "guardFile": "tests/static/lint_checks/tests/apply/phone_start_test_mjs.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.apply.phone_start_test_mjs",
+    "file": ".github/workflows/ci.yml",
+    "old": "        run: node --experimental-strip-types tests/apply/phone_start.test.mjs\n",
+    "new": "        run: true\n",
+    "expect": "لا واحدة",
+    "why": "[T404] الاختبارُ في المستودع ولا يجري في CI."
+  },
+  {
+    "id": "t404-run-sh-missing",
+    "guardFile": "tests/static/lint_checks/tests/apply/phone_start_test_mjs.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.apply.phone_start_test_mjs",
+    "file": "tests/run.sh",
+    "old": "  node --experimental-strip-types \"$HERE/apply/phone_start.test.mjs\" || rc=1\n",
+    "new": "",
+    "expect": "tests/run.sh لا يشغّل",
+    "why": "[T404] من يشغّل الاختبارات محلّيًّا لا يرى فشلَه."
+  }
+]

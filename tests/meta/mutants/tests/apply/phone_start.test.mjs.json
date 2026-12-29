@@ -1,0 +1,132 @@
+[
+  {
+    "id": "t404-clone-without-git",
+    "guardFile": "tests/apply/phone_start.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_start.test.mjs",
+    "file": "patches/core/mihrabStart.ts",
+    "old": "...(git ? [CLONE] : [])",
+    "new": "CLONE",
+    "expect": "استنساخٌ بلا Git",
+    "why": "[T404] زرٌّ لا يعمل قبل أن يحضر Git."
+  },
+  {
+    "id": "t404-deleted-project-listed",
+    "guardFile": "tests/apply/phone_start.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_start.test.mjs",
+    "file": "patches/core/mihrabStart.ts",
+    "old": "[...new Set(recent)].filter(name => existing.includes(name))",
+    "new": "[...new Set(recent)]",
+    "expect": "ما حُذف لا يُعرض",
+    "why": "[T404] مشروعٌ محذوفٌ في «مشاريعك»."
+  },
+  {
+    "id": "t404-folder-everywhere",
+    "guardFile": "tests/apply/phone_start.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_start.test.mjs",
+    "file": "patches/core/mihrabStart.ts",
+    "old": "...(folders ? [WEB_FOLDER] : [])",
+    "new": "WEB_FOLDER",
+    "expect": "سفاري",
+    "why": "[T404] زرٌّ لا يعمل في سفاري وفايرفوكس."
+  },
+  {
+    "id": "t404-hidden-in-projects",
+    "guardFile": "tests/apply/phone_start.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_start.test.mjs",
+    "file": "patches/core/mihrabStart.ts",
+    "old": "folder !== 'other'",
+    "new": "folder === 'none'",
+    "expect": "أوّلُ فتحٍ للتطبيق",
+    "why": "[T404] التطبيقُ يفتح مجلّدَ المشاريع، فلا يرى المستخدمُ الشاشةَ أبدًا."
+  },
+  {
+    "id": "t404-name-characters",
+    "guardFile": "tests/apply/phone_start.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_start.test.mjs",
+    "file": "patches/core/mihrabStart.ts",
+    "old": "encode(name).length > NAME_BYTES",
+    "new": "encode(name).length > 2 * NAME_BYTES",
+    "expect": "اسمُ المشروع",
+    "why": "[T404] اسمٌ عربيٌّ طويلٌ يرفضه نظامُ الملفّات بعد أن قُبل."
+  },
+  {
+    "guardFile": "tests/apply/phone_start.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_start.test.mjs",
+    "id": "t404-name-limit",
+    "file": "patches/core/mihrabStart.ts",
+    "old": "length > NAME_BYTES",
+    "new": "length >= NAME_BYTES",
+    "expect": "اسمُ المشروع",
+    "why": "[T404] اسمٌ صالحٌ يُرفض."
+  },
+  {
+    "id": "t404-name-not-trimmed",
+    "guardFile": "tests/apply/phone_start.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_start.test.mjs",
+    "file": "patches/core/mihrabStart.ts",
+    "old": "const name = value.trim();",
+    "new": "const name = value;",
+    "expect": "اسمُ المشروع",
+    "why": "[T404] اسمٌ من مسافاتٍ، أو تكرارٌ لا يُرى."
+  },
+  {
+    "id": "t404-root-in-browser",
+    "guardFile": "tests/apply/phone_start.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_start.test.mjs",
+    "file": "patches/core/mihrabStart.ts",
+    "old": "return app && path",
+    "new": "return path",
+    "expect": "جذرُ المشاريع",
+    "why": "[T404] مجلّدُ projects في غير التطبيق يُعدّ جذرًا."
+  },
+  {
+    "id": "t404-shown-in-project",
+    "guardFile": "tests/apply/phone_start.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_start.test.mjs",
+    "file": "patches/core/mihrabStart.ts",
+    "old": " && folder !== 'other'",
+    "new": "",
+    "expect": "فوق مشروعٍ مفتوح",
+    "why": "[T404] الشاشةُ تغطّي المحرّرَ في مشروعٍ مفتوحٍ بلا ملفّ."
+  },
+  {
+    "id": "t404-shown-on-server",
+    "guardFile": "tests/apply/phone_start.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_start.test.mjs",
+    "file": "patches/core/mihrabStart.ts",
+    "old": " && !server",
+    "new": "",
+    "expect": "وعدُ المتصفّح",
+    "why": "[T404] «لا ترفع إلى خادم» لمن ملفّاتُه على خادم."
+  },
+  {
+    "id": "t404-shown-under-files",
+    "guardFile": "tests/apply/phone_start.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_start.test.mjs",
+    "file": "patches/core/mihrabStart.ts",
+    "old": " && !sidebar",
+    "new": "",
+    "expect": "قارئُ الشاشة",
+    "why": "[T404] يقرأ قارئُ الشاشة أزرارًا لا تُرى."
+  },
+  {
+    "guardFile": "tests/apply/phone_start.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_start.test.mjs",
+    "id": "t975-name-escapes",
+    "file": "patches/core/mihrabStart.ts",
+    "old": "dotted ? /^\\.{1,2}$/.test(name) : name.startsWith('.')",
+    "new": "!dotted && name.startsWith('.')",
+    "expect": "عن الملفّ",
+    "why": "[T975] ملفٌّ اسمُه نقطتان هو المجلّدُ الأب."
+  },
+  {
+    "id": "t975-says-project",
+    "guardFile": "tests/apply/phone_start.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_start.test.mjs",
+    "file": "patches/core/mihrabStart.ts",
+    "old": "'اكتب اسمًا للملف.', FILE_TAKEN",
+    "new": "undefined, FILE_TAKEN",
+    "expect": "عن الملفّ",
+    "why": "[T975] «اكتب اسمًا للمشروع» فوق حقل الملفّ."
+  }
+]

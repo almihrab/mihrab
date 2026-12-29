@@ -71,6 +71,7 @@
 ورأسُ الهاتف [T623]: ‏`mihrabPhoneHead.ts` صفٌّ 48 مكانَ شريط العنوان ورأس المحرّر، تخفيهما افتراضاتٌ في ‏`PHONE_DEFAULTS`. وعنوانُ الشريط الجانبيّ واللوحة
 بارتفاعه: ‏`Part` في ‏part.ts يسأل ‏`phoneTitleSize`، وهو على الحاسوب ما يعطيه المنبع.
 وشريطُ الحالة مخفيٌّ بافتراضٍ مثلِها: ‏`mihrabPhoneStatus.ts` يقرأ بنودَه من عناصرها، فتصير صفحةَ «الحالة» في لوح النقاط، والإشعاراتُ في «المزيد».
+وشاشةُ البداية [T404]: ‏`mihrabPhoneStart.ts` في مكان المحرّر حين لا ملفَّ ولا مشروعَ مفتوحًا، وصفحةُ الترحيب يمنعها افتراضٌ مثلُها.
 
 idempotent عبر الوسم mihrab-phone-mode، وعبر النصّ المضاف نفسِه فيما عداه. كتابة ذرّيّة، وسلامةُ CRLF.
 الاستعمال: python patch_phone_mode.py <جذر مصدر vscode>
@@ -108,6 +109,9 @@ NEW_FILES = [
     ("mihrabNav.ts", "src/vs/workbench/browser/mihrabNav.ts"),
     ("mihrabPhoneNav.ts", "src/vs/workbench/browser/mihrabPhoneNav.ts"),
     ("mihrabPhoneNav.css", "src/vs/workbench/browser/media/mihrabPhoneNav.css"),
+    ("mihrabStart.ts", "src/vs/workbench/browser/mihrabStart.ts"),
+    ("mihrabPhoneStart.ts", "src/vs/workbench/browser/mihrabPhoneStart.ts"),
+    ("mihrabPhoneStart.css", "src/vs/workbench/browser/media/mihrabPhoneStart.css"),
     ("mihrabHead.ts", "src/vs/workbench/browser/mihrabHead.ts"),
     ("mihrabPhoneHead.ts", "src/vs/workbench/browser/mihrabPhoneHead.ts"),
     ("mihrabStatus.ts", "src/vs/workbench/browser/mihrabStatus.ts"),
@@ -239,7 +243,7 @@ FILES = [
         [
             (
                 _ANCHOR,
-                _ANCHOR + "\n// " + MARK + ": وضعُ الهاتف — في المتصفّح وحدَه\nimport './browser/mihrabPhoneMode.js';\nimport './browser/mihrabKeyRow.js';\nimport './browser/mihrabPhoneNav.js';\nimport './browser/mihrabPhoneHead.js';\nimport './browser/mihrabHoverSheet.js';\nimport './browser/mihrabQuickSheet.js';\nimport './browser/mihrabSelectionStrip.js';\nimport './contrib/mihrabRun/browser/mihrabRunView.js';\nimport './contrib/mihrabPhoneFiles/browser/mihrabPhoneFiles.js';\nimport './contrib/mihrabExport/browser/mihrabExport.js';\nimport './contrib/mihrabMirror/browser/mihrabSettingsMirror.js';\nimport './contrib/mihrabCommit/browser/mihrabCommitBar.js';\nimport './browser/mihrabPinchZoom.js';\nimport './browser/mihrabSuggestStrip.js';\n",
+                _ANCHOR + "\n// " + MARK + ": وضعُ الهاتف — في المتصفّح وحدَه\nimport './browser/mihrabPhoneMode.js';\nimport './browser/mihrabKeyRow.js';\nimport './browser/mihrabPhoneNav.js';\nimport './browser/mihrabPhoneHead.js';\nimport './browser/mihrabPhoneStart.js';\nimport './browser/mihrabHoverSheet.js';\nimport './browser/mihrabQuickSheet.js';\nimport './browser/mihrabSelectionStrip.js';\nimport './contrib/mihrabRun/browser/mihrabRunView.js';\nimport './contrib/mihrabPhoneFiles/browser/mihrabPhoneFiles.js';\nimport './contrib/mihrabExport/browser/mihrabExport.js';\nimport './contrib/mihrabMirror/browser/mihrabSettingsMirror.js';\nimport './contrib/mihrabCommit/browser/mihrabCommitBar.js';\nimport './browser/mihrabPinchZoom.js';\nimport './browser/mihrabSuggestStrip.js';\n",
                 1,
             ),
             (_MENU_IMPORT, "import { MihrabContextMenuService } from './browser/mihrabMenuSheet.js';\n", 1),

@@ -15,7 +15,7 @@ const { HelpPanel, OPEN_CMD: OPEN_HELP_CMD } = require("./help-panel.js");
 // [WEB-06] قارئُ القرص خارجَ `help-panel.js` كي تبقى تلك الوحدةُ صالحةً لحزمة المتصفّح.
 const { nodeReader } = require("./help-data-node.js");
 const releaseNotice = require("./release-notice.js");
-const { openTour } = require("./open-tour.js");
+const { hasOwnStart, openTour } = require("./open-tour.js");
 const terminalNotice = require("./terminal-notice.js");
 const { activateTerminalNotice } = terminalNotice;
 const diffNotice = require("./diff-notice.js");
@@ -69,7 +69,7 @@ const DEFAULT_EXTENSION_ID = "mihrab.mihrab-welcome";
 
 /** يفتح جولة الترحيب مرّة واحدة على هذا الملفّ الشخصيّ (أوّل إقلاع بعد التثبيت). */
 async function maybeShowWelcome(context) {
-  if (context.globalState.get(WELCOME_SHOWN_KEY)) return;
+  if (context.globalState.get(WELCOME_SHOWN_KEY) || hasOwnStart(vscode)) return;
   // المعرّف الكامل يُشتَقّ من هوية الامتداد وقت التشغيل (لا يُثبَّت publisher حرفيًّا). [M4]
   const ext = context.extension;
   const fullId = (ext && ext.id ? ext.id : DEFAULT_EXTENSION_ID) +

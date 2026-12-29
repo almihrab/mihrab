@@ -137,6 +137,9 @@ patches/
 │  │        mihrabPhoneNav.css
 │  │        mihrabHead.ts                ← رأسُ الهاتف: الاسمُ وعددُ الأخطاء والتراجعُ والإعادةُ ولوحُ النقاط، مكانَ شريط العنوان ورأس المحرّر [T623]
 │  │        mihrabPhoneHead.ts
+│  │        mihrabStart.ts               ← شاشةُ البداية مكانَ صفحة الترحيب وجولتها: متى تظهر وبأيّ شيءٍ يُبدأ، واسمُ المشروع الجديد [T404]
+│  │        mihrabPhoneStart.ts
+│  │        mihrabPhoneStart.css
 │  │        mihrabStatus.ts              ← ما كان في شريط الحالة: صفحةُ «الحالة» في لوح النقاط، والإشعاراتُ في «المزيد» [T623]
 │  │        mihrabPhoneStatus.ts
 │  │        mihrabPhoneHead.css          ← ومعه عنوانُ الشريط الجانبيّ واللوحة 48

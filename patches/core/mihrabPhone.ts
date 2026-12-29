@@ -79,6 +79,10 @@ export const PHONE_DEFAULTS: Readonly<Record<string, unknown>> = {
 	'workbench.bottomPane.experimental.fontSize': 13,
 	'workbench.tabs.experimental.fontSize': 13,
 	'workbench.statusBar.experimental.fontSize': 12,
+	// وشاشةُ البداية (‏mihrabPhoneStart.ts) مكانَ صفحة الترحيب وجولتها [T404].
+	'workbench.startupEditor': 'none',
+	// والمحرّرُ الفارغ يعرض تحت شعاره اختصاراتِ لوحة مفاتيح الحاسوب، ولا لوحةَ مفاتيح للهاتف [T404].
+	'workbench.tips.enabled': false,
 	// التنقّلُ السفليّ (‏mihrabPhoneNav.ts) يحلّ محلّ شريط النشاط [T399]، وما لا وجهةَ له فيه في لوحة الأوامر.
 	'workbench.activityBar.location': 'hidden',
 };

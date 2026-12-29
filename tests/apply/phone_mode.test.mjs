@@ -123,6 +123,7 @@ test('الافتراضاتُ المعتمدة وحدَها: خطُّ المحر�
 		'workbench.activityBar.location': 'hidden',
 		'editor.padding.bottom': 80, 'editor.cursorSurroundingLines': 3,
 		'workbench.view.alwaysShowHeaderActions': true, 'explorer.enableDragAndDrop': false, // إدارةُ الملفّات [T401]
+		'workbench.startupEditor': 'none', 'workbench.tips.enabled': false, // شاشةُ البداية [T404]
 		'workbench.sideBar.experimental.fontSize': 13, 'workbench.bottomPane.experimental.fontSize': 13, 'workbench.tabs.experimental.fontSize': 13, 'workbench.statusBar.experimental.fontSize': 12,
 	}));
 

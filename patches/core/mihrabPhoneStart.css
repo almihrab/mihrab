@@ -1,0 +1,184 @@
+/* شاشةُ البداية على الهاتف [T404]. يستورده mihrabPhoneStart.ts، فلا يبلغ نسخةَ سطح المكتب.
+   المقاساتُ من النموذج المرئيّ: الأزرارُ 68 في أسفل الشاشة حيث الإبهام، والقوسُ يملأ ما بقي فوقها ويصغر حين يضيق. */
+
+.part.editor > .mihrab-phone-start {
+	position: absolute;
+	inset: 0;
+	z-index: 10; /* فوق شعار المحرّر الفارغ، ودون القوائم */
+	display: flex;
+	flex-direction: column;
+	overflow-y: auto;
+	padding: 16px;
+	box-sizing: border-box;
+	direction: rtl;
+	color: var(--vscode-foreground);
+	background: var(--vscode-editor-background);
+	font-size: calc(14px * var(--mihrab-text-scale, 1));
+	line-height: 1.5;
+	-webkit-user-select: none;
+	user-select: none;
+}
+
+.mihrab-phone-start > * {
+	flex: none;
+}
+
+.mihrab-phone-start > .mark {
+	display: flex;
+	flex: 1 1 169px;
+	align-items: center;
+	justify-content: center;
+	min-height: 0;
+	max-height: 340px;
+	margin-top: auto;
+	overflow: hidden;
+	color: var(--vscode-focusBorder);
+}
+
+.mihrab-phone-start > .mark svg {
+	width: 132px;
+	height: min(169px, 100%);
+}
+
+.mihrab-phone-start .lamp {
+	fill: var(--vscode-editorCursor-foreground, currentColor);
+	stroke: none;
+}
+
+.mihrab-phone-start > h2 {
+	margin: 8px 4px 2px;
+	font-size: calc(26px * var(--mihrab-text-scale, 1));
+	font-weight: 600;
+	line-height: 1.4;
+}
+
+.mihrab-phone-start > p {
+	margin: 0 4px 7px; /* وتحته 9 فوق الزرّ */
+	color: var(--vscode-descriptionForeground);
+}
+
+.mihrab-phone-start > h3 {
+	margin: 16px 4px 0;
+	font-size: inherit;
+	font-weight: 600;
+	color: var(--vscode-descriptionForeground);
+}
+
+.mihrab-phone-start > button {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	border: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+	text-align: start;
+	-webkit-tap-highlight-color: transparent;
+}
+
+.mihrab-phone-start > button:focus-visible {
+	outline: 2px solid var(--vscode-focusBorder);
+	outline-offset: 2px;
+}
+
+.mihrab-phone-start > .start {
+	min-height: 68px;
+	margin-top: 9px;
+	padding: 8px 16px;
+	border: 1px solid var(--vscode-widget-border, var(--vscode-contrastBorder, transparent));
+	border-radius: 16px;
+	background: var(--vscode-sideBar-background, transparent);
+}
+
+.mihrab-phone-start > .primary {
+	border-color: var(--vscode-contrastBorder, transparent);
+	background: var(--vscode-button-background);
+	color: var(--vscode-button-foreground);
+}
+
+.mihrab-phone-start > .project {
+	min-height: 48px;
+	padding: 4px 16px;
+}
+
+.mihrab-phone-start > button:active {
+	opacity: .8;
+}
+
+.mihrab-phone-start .codicon {
+	flex: none;
+	font-size: 22px;
+	color: inherit;
+}
+
+.mihrab-phone-start .codicon-chevron-left {
+	font-size: 18px;
+	color: var(--vscode-descriptionForeground);
+}
+
+.mihrab-phone-start > :is(.start, .project):not(.primary) .codicon:first-child {
+	color: var(--vscode-focusBorder);
+}
+
+.mihrab-phone-start .text {
+	flex: 1;
+	min-width: 0;
+}
+
+.mihrab-phone-start bdi,
+.mihrab-phone-start small {
+	display: block;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.mihrab-phone-start .start bdi {
+	font-size: calc(15px * var(--mihrab-text-scale, 1));
+	font-weight: 600;
+}
+
+.mihrab-phone-start .project bdi {
+	white-space: nowrap;
+}
+
+.mihrab-phone-start small {
+	font-size: calc(13px * var(--mihrab-text-scale, 1));
+	color: var(--vscode-descriptionForeground);
+}
+
+.mihrab-phone-start .primary :is(small, .codicon) {
+	color: inherit;
+}
+
+.mihrab-phone-start > .note {
+	display: flex;
+	gap: 8px;
+	font-size: calc(13px * var(--mihrab-text-scale, 1));
+	color: var(--vscode-foreground);
+}
+
+.mihrab-phone-start > .note .codicon {
+	font-size: 16px;
+	line-height: inherit;
+	color: var(--vscode-editorWarning-foreground, currentColor);
+}
+
+.mihrab-phone-start > .limits {
+	align-self: center;
+	min-height: 48px;
+	margin-top: 4px;
+	padding: 0 16px;
+	color: var(--vscode-textLink-foreground);
+}
+
+/* صفٌّ واحد [T975]: القوسُ على رأس الكلام، لا معلَّقًا في فراغٍ فوقه. */
+.mihrab-phone-start.empty > .mark {
+	flex: 0 1 169px;
+}
+
+/* بالعرض [T409] لا مكانَ للقوس. */
+@media (orientation: landscape) {
+	.mihrab-phone-start > .mark {
+		display: none;
+	}
+}

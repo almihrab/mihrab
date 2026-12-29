@@ -33,6 +33,7 @@ import { isSideBySide, PHONE_CLASS } from './mihrabPhone.js';
 import { reservePhoneBar } from './mihrabPhoneBar.js';
 import { IMihrabShellService } from './mihrabPhoneShell.js';
 import { IMihrabStatusService } from './mihrabPhoneStatus.js';
+import { isProjectsRoot } from './mihrabStart.js';
 import { mainWindow } from '../../base/browser/window.js';
 
 const OWNER = 'mihrabPhoneHead';
@@ -78,6 +79,7 @@ export class MihrabPhoneHead extends Disposable implements IWorkbenchContributio
 		this._register(groupsService.onDidChangeActiveGroup(() => { this.follow(); this.update(); }));
 		this._register(markerService.onMarkerChanged(soon));
 		this._register(status.onDidChange(soon));
+		this._register(shell.onDidConnect(soon)); // ليعرف مجلّدَ المشاريع [T404]
 		this._register(contextService.onDidChangeWorkbenchState(soon));
 		this._register(contextService.onDidChangeWorkspaceName(soon));
 		this.follow();
@@ -125,7 +127,8 @@ export class MihrabPhoneHead extends Disposable implements IWorkbenchContributio
 		}
 		const editor = this.editorService.activeEditor, code = this.code, model = code?.getModel();
 		const resource = EditorResourceAccessor.getOriginalUri(editor, { supportSideBySide: SideBySideEditor.PRIMARY });
-		const folder = this.contextService.getWorkbenchState() !== WorkbenchState.EMPTY;
+		const { folders } = this.contextService.getWorkspace();
+		const folder = this.contextService.getWorkbenchState() !== WorkbenchState.EMPTY && !(folders.length === 1 && isProjectsRoot(this.shell.app, folders[0].uri.path));
 		const name = editor?.getName() ?? (folder ? this.labelService.getWorkspaceLabel(this.contextService.getWorkspace()) : 'محراب');
 		const dirty = !!editor?.isDirty() && !editor.isSaving();
 		const errors = model ? this.markerService.read({ resource: model.uri, severities: MarkerSeverity.Error }).length : 0;

@@ -2990,6 +2990,8 @@ _KEYS_ID = '"workbench.contrib.mihrabKeyRow"'
 _NAV_ID = '"workbench.contrib.mihrabPhoneNav"'
 # ورأسُ الهاتف [T623]: معه حيث كان.
 _HEAD_ID = '"workbench.contrib.mihrabPhoneHead"'
+# وشاشةُ البداية [T404]: معه حيث كان.
+_START_ID = '"workbench.contrib.mihrabPhoneStart"'
 # وصفحةُ الحالة [T623]: معه حيث كان.
 _STATUS_ID = '"mihrabStatusService"'
 # وشريطُ التحديد [T398]: معه حيث كان.
@@ -3033,6 +3035,8 @@ def _phone_mode_web_only():
         assert got == want, f"التنقّلُ السفليّ في {os.path.basename(path)} ×{got} لا ×{want} [T399]"
         got = text.count(_HEAD_ID)
         assert got == want, f"رأسُ الهاتف في {os.path.basename(path)} ×{got} لا ×{want} [T623]"
+        got = text.count(_START_ID)
+        assert got == want, f"شاشةُ البداية في {os.path.basename(path)} ×{got} لا ×{want} [T404]"
         got = text.count(_STATUS_ID)
         assert got == want, f"صفحةُ الحالة في {os.path.basename(path)} ×{got} لا ×{want} [T623]"
         got = text.count(_STRIP_ID)

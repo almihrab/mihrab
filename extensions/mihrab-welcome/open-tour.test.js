@@ -2,7 +2,7 @@
 "use strict";
 const { test } = require("node:test");
 const assert = require("node:assert");
-const { openTour, OPEN_WALKTHROUGH_CMD, WELCOME_PAGE } = require("./open-tour.js");
+const { hasOwnStart, openTour, OPEN_WALKTHROUGH_CMD, WELCOME_PAGE } = require("./open-tour.js");
 
 /** ‏`vscode` مزيّف يسجّل متى بدأ كلُّ أمرٍ ومتى انتهى. */
 function fakeVs({ failAt = 0 } = {}) {
@@ -35,10 +35,20 @@ test("نقطتا الدخول تفتحان الجولةَ من هنا، لا ب�
   const fs = require("node:fs"), path = require("node:path");
   for (const f of ["extension.js", "extension.web.js"]) {
     const js = fs.readFileSync(path.join(__dirname, f), "utf8");
-    assert.match(js, /^const \{ openTour \} = require\("\.\/open-tour\.js"\);$/m, `${f} لا يستورد openTour، فلا تُفتح الجولةُ وبصمت`);
+    assert.match(js, /^const \{ hasOwnStart, openTour \} = require\("\.\/open-tour\.js"\);$/m, `${f} لا يستورد openTour، فلا تُفتح الجولةُ وبصمت`);
     assert.match(js, /await openTour\(vscode, fullId\);/, `${f} لا يفتح الجولةَ بـopenTour`);
     assert.doesNotMatch(js, /workbench\.action\.openWalkthrough/, `${f} يفتح الجولةَ بلا صفحة الترحيب`);
   }
+});
+
+test("[T404] لا جولةَ حيث للنسخة شاشةُ بدايتها، وما كتبه المستخدمُ لا يمنعها", () => {
+  const vs = (values) => ({ workspace: { getConfiguration: (section) => ({ inspect: (key) => (assert.strictEqual(`${section}.${key}`, "workbench.startupEditor"), values) }) } });
+  assert.strictEqual(hasOwnStart(vs({ defaultValue: "none" })), true);
+  assert.strictEqual(hasOwnStart(vs({ defaultValue: "welcomePage", globalValue: "none" })), false);
+  assert.strictEqual(hasOwnStart(vs(undefined)), false);
+  const fs = require("node:fs"), path = require("node:path");
+  for (const f of ["extension.js", "extension.web.js"])
+    assert.match(fs.readFileSync(path.join(__dirname, f), "utf8"), /if \(context\.globalState\.get\(WELCOME_SHOWN_KEY\) \|\| hasOwnStart\(vscode\)\) return;/, `${f} يفتح الجولةَ فوق شاشة البداية`);
 });
 
 test("[T346] ما يقول «محرابٌ في متصفّحك» لا يظهر وخلف الصفحة خادم", () => {

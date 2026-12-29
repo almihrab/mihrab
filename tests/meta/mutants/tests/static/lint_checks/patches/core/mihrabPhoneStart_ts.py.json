@@ -1,0 +1,312 @@
+[
+  {
+    "id": "t404-projects-moved",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneStart_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneStart_ts",
+    "file": "android/src/dev/mihrab/android/ServerService.java",
+    "old": "\"home/projects\"",
+    "new": "\"home/work\"",
+    "expect": "غيرُ الذي ينشئه",
+    "why": "[T404] التطبيقُ ينقل المشاريعَ فتغيب الشاشة."
+  },
+  {
+    "id": "t404-desktop-tips",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneStart_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneStart_ts",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "\t'workbench.tips.enabled': false,\n",
+    "new": "",
+    "expect": "لوحة مفاتيح الحاسوب",
+    "why": "[T404] مشروعٌ بلا ملفٍّ يعرض ‏Ctrl+Shift+P على هاتف."
+  },
+  {
+    "id": "t404-welcome-still-opens",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneStart_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneStart_ts",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "\t'workbench.startupEditor': 'none',\n",
+    "new": "",
+    "expect": "صفحةُ الترحيب تفتح",
+    "why": "[T404] صفحةُ الترحيب تغلب الشاشة."
+  },
+  {
+    "id": "t404-head-late",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneStart_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneStart_ts",
+    "file": "patches/core/mihrabPhoneHead.ts",
+    "old": "\t\tthis._register(shell.onDidConnect(soon)); // ليعرف مجلّدَ المشاريع [T404]\n",
+    "new": "",
+    "expect": "حين يتّصل التطبيق",
+    "why": "[T404] «projects» في الرأس حتّى يتغيّر شيء."
+  },
+  {
+    "id": "t404-head-says-projects",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneStart_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneStart_ts",
+    "file": "patches/core/mihrabPhoneHead.ts",
+    "old": " && !(folders.length === 1 && isProjectsRoot(this.shell.app, folders[0].uri.path))",
+    "new": "",
+    "expect": "«projects»",
+    "why": "[T404] اسمٌ داخليٌّ في الرأس."
+  },
+  {
+    "id": "t404-asks-trust",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneStart_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneStart_ts",
+    "file": "patches/core/mihrabPhoneStart.ts",
+    "old": "await this.trustService.setUrisTrust([folder], true);",
+    "new": "",
+    "expect": "أيثق به",
+    "why": "[T404] يُسأل صاحبُ المجلّد الفارغ أيثق بمن كتبه."
+  },
+  {
+    "id": "t404-before-ready",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneStart_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneStart_ts",
+    "file": "patches/core/mihrabPhoneStart.ts",
+    "old": "groupsService.whenReady.then(() => {",
+    "new": "Promise.resolve().then(() => {",
+    "expect": "لحظةً قبل",
+    "why": "[T404] تلمع الشاشةُ قبل أن تعود الملفّات."
+  },
+  {
+    "id": "t404-clone-silent",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneStart_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneStart_ts",
+    "file": "patches/core/mihrabPhoneStart.ts",
+    "old": "this.notificationService.error('تعذّرت قراءة مشاريعك، فلم يبدأ الاستنساخ. أعد المحاولة.');",
+    "new": "",
+    "expect": "أو تسكت حين لا تقدر",
+    "why": "[T404] يلمس «استنساخ مستودع» ولا يحدث شيء."
+  },
+  {
+    "id": "t404-first-open-hidden",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneStart_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneStart_ts",
+    "file": "patches/core/mihrabPhoneStart.ts",
+    "old": "? 'projects' : this.empty",
+    "new": "? 'other' : this.empty",
+    "expect": "أوّل فتحٍ للتطبيق",
+    "why": "[T404] أوّلُ ما يراه مستخدمُ التطبيق محرّرٌ فارغ."
+  },
+  {
+    "id": "t404-not-following-editors",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneStart_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneStart_ts",
+    "file": "patches/core/mihrabPhoneStart.ts",
+    "old": "this.groups.add(group.onDidModelChange(() => { this.soon.schedule();",
+    "new": "this.groups.add(group.onDidModelChange(() => {",
+    "expect": "فوق ملفٍّ فُتح",
+    "why": "[T404] تغطّي الملفَّ الذي فُتح."
+  },
+  {
+    "id": "t404-on-tablet",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneStart_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneStart_ts",
+    "file": "patches/core/mihrabPhoneStart.ts",
+    "old": "phone: this.layoutService.mainContainer.classList.contains(PHONE_CLASS)",
+    "new": "phone: true",
+    "expect": "جهازٍ لوحيّ",
+    "why": "[T404] فوق صفحة الترحيب على جهازٍ لوحيّ."
+  },
+  {
+    "id": "t404-pick-dead",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneStart_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneStart_ts",
+    "file": "patches/core/mihrabPhoneStart.ts",
+    "old": "\t\t\tawait this.open(joinPath(this.root!, picked.name));\n",
+    "new": "",
+    "expect": "ما اختير",
+    "why": "[T404] اللوحُ يُغلق ولا شيءَ يُفتح."
+  },
+  {
+    "id": "t404-projects-cut",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneStart_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneStart_ts",
+    "file": "patches/core/mihrabPhoneStart.ts",
+    "old": "if (this.projects.length > PROJECTS_SHOWN) {",
+    "new": "if (false) {",
+    "expect": "ما زاد على ثلاثة",
+    "why": "[T404] من له خمسةُ مشاريع لا يجد اثنين منها."
+  },
+  {
+    "id": "t404-projects-stale",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneStart_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneStart_ts",
+    "file": "patches/core/mihrabPhoneStart.ts",
+    "old": "JSON.stringify([app, rows, this.projects])",
+    "new": "JSON.stringify([app, rows])",
+    "expect": "حين تتغيّر المشاريع",
+    "why": "[T404] مشروعٌ محذوفٌ يفتح مجلّدًا لا وجودَ له."
+  },
+  {
+    "id": "t404-projects-unwatched",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneStart_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneStart_ts",
+    "file": "patches/core/mihrabPhoneStart.ts",
+    "old": "this.watchProjects(root); ",
+    "new": "",
+    "expect": "لا تبدأ مراقبةَ",
+    "why": "[T404] مشروعٌ يُحذف من «الملفّات» ويُستنسخ مكانَه من ورقة Git يُفتح موثوقًا."
+  },
+  {
+    "id": "t404-sidebar-unasked",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneStart_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneStart_ts",
+    "file": "patches/core/mihrabPhoneStart.ts",
+    "old": "sidebar: this.layoutService.isVisible(Parts.SIDEBAR_PART)",
+    "new": "sidebar: false",
+    "expect": "تحت «الملفّات»",
+    "why": "[T404] يُقرأ ما لا يُرى."
+  },
+  {
+    "id": "t404-silent-failure",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneStart_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneStart_ts",
+    "file": "patches/core/mihrabPhoneStart.ts",
+    "old": "this.notificationService.error('تعذّر إنشاء المشروع. تحقق من المساحة الخالية في الهاتف.');",
+    "new": "",
+    "expect": "تسكت",
+    "why": "[T404] لا يُنشأ المشروع ولا يقال شيء."
+  },
+  {
+    "id": "t404-trust-outlives",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneStart_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneStart_ts",
+    "file": "patches/core/mihrabPhoneStart.ts",
+    "old": "await this.trustService.setUrisTrust(deleted, false);",
+    "new": "",
+    "expect": "يرثها",
+    "why": "[T404] مستودعٌ يُستنسخ باسم مشروعٍ حُذف يُفتح موثوقًا بلا سؤال."
+  },
+  {
+    "id": "t404-trust-raced",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneStart_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneStart_ts",
+    "file": "patches/core/mihrabPhoneStart.ts",
+    "old": "children?.length !== 0",
+    "new": "children?.length === -1",
+    "expect": "سبقها إليه",
+    "why": "[T404] مستودعٌ يُستنسخ الآن يُفتح موثوقًا."
+  },
+  {
+    "id": "t404-trust-replaced",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneStart_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneStart_ts",
+    "file": "patches/core/mihrabPhoneStart.ts",
+    "old": "FileChangeType.DELETED, FileChangeType.UPDATED",
+    "new": "FileChangeType.DELETED",
+    "expect": "أو استُبدل",
+    "why": "[T404] مشروعٌ يُحذف ويُستنسخ مكانَه بأمرٍ واحدٍ في الطرفيّة يُفتح موثوقًا."
+  },
+  {
+    "id": "t404-trusts-existing",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneStart_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneStart_ts",
+    "file": "patches/core/mihrabPhoneStart.ts",
+    "old": "if (await this.fileService.exists(folder)) {",
+    "new": "if (false) {",
+    "expect": "كان قائمًا",
+    "why": "[T404] مستودعٌ مستنسخٌ يُفتح موثوقًا ولم يُسأل صاحبُه."
+  },
+  {
+    "id": "t404-wrong-tour-step",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneStart_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneStart_ts",
+    "file": "patches/core/mihrabPhoneStart.ts",
+    "old": "step: 'mihrab.step.webLimits'",
+    "new": "step: 'mihrab.step.limits'",
+    "expect": "لا خطوةَ",
+    "why": "[T404] الرابطُ يفتح جولةً بلا خطوتها."
+  },
+  {
+    "id": "t975-explorer-covers",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneStart_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneStart_ts",
+    "file": "patches/core/mihrabPhoneStart.ts",
+    "old": "\t\t\tthis.opened = false;\n\t\t\tthis.uncover();\n",
+    "new": "\t\t\tthis.opened = false;\n",
+    "expect": "«الملفّات» الفارغة",
+    "why": "[T975] من أنشأ مشروعًا يرى أيقوناتٍ بلا كلمة."
+  },
+  {
+    "id": "t975-explorer-covers-web",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneStart_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneStart_ts",
+    "file": "patches/core/mihrabPhoneStart.ts",
+    "old": "this.opened = true; this.checkEmpty()",
+    "new": "this.checkEmpty()",
+    "expect": "فوق مجلّدٍ فُتح",
+    "why": "[T975] المتصفّحُ يفتح المجلّدَ بلا أن تُعاد الصفحة."
+  },
+  {
+    "id": "t975-hides-files",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneStart_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneStart_ts",
+    "file": "patches/core/mihrabPhoneStart.ts",
+    "old": "this.folder() === 'empty' && !this._store",
+    "new": "!this._store",
+    "expect": "فيه ملفّات",
+    "why": "[T975] «الملفّات» تُغلق عند كلّ فتح."
+  },
+  {
+    "id": "t975-late-read",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneStart_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneStart_ts",
+    "file": "patches/core/mihrabPhoneStart.ts",
+    "old": "if (asked !== this.asked) {",
+    "new": "if (false) {",
+    "expect": "سُئل بعدها",
+    "why": "[T975] قراءةٌ بطيئةٌ تنتهي بعد إنشاء الملفّ فتُخفي «الملفّات»."
+  },
+  {
+    "id": "t975-not-opened",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneStart_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneStart_ts",
+    "file": "patches/core/mihrabPhoneStart.ts",
+    "old": "\t\tawait this.editorService.openEditor({ resource, options: { pinned: true } });\n",
+    "new": "",
+    "expect": "لا تفتح الملفَّ",
+    "why": "[T975] يُنشأ الملفُّ ولا يُرى."
+  },
+  {
+    "id": "t975-row-dead",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneStart_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneStart_ts",
+    "file": "patches/core/mihrabPhoneStart.ts",
+    "old": "case 'firstFile': return this.firstFile();",
+    "new": "case 'firstFile': return undefined;",
+    "expect": "لا يفعل شيئًا",
+    "why": "[T975] الزرُّ الوحيد في الشاشة لا يعمل."
+  },
+  {
+    "id": "t975-silent-failure",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneStart_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneStart_ts",
+    "file": "patches/core/mihrabPhoneStart.ts",
+    "old": "this.notificationService.error(this.shell.app ? 'تعذّر إنشاء الملف. تحقق من المساحة الخالية في الهاتف.' : 'تعذّر إنشاء الملف. افتح المجلد من جديد.');",
+    "new": "",
+    "expect": "لا يُنشأ الملفّ",
+    "why": "[T975] يلمس «ملف جديد» ولا يحدث شيء."
+  },
+  {
+    "id": "t975-start-rows",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneStart_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneStart_ts",
+    "file": "patches/core/mihrabPhoneStart.ts",
+    "old": "empty ? [FIRST_FILE] : startRows(",
+    "new": "startRows(",
+    "expect": "لا مشروعَ له",
+    "why": "[T975] «مشروع جديد» داخل مشروعٍ جديد."
+  },
+  {
+    "id": "t975-unread-is-empty",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneStart_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneStart_ts",
+    "file": "patches/core/mihrabPhoneStart.ts",
+    "old": "files?.length === 0",
+    "new": "!files?.length",
+    "expect": "لم تُقرأ",
+    "why": "[T975] مشروعٌ تعذّرت قراءتُه يُعرض فارغًا."
+  }
+]

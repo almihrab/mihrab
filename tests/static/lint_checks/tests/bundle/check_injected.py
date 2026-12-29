@@ -1354,6 +1354,7 @@ def _l2_phone_mode_selftest():
     keys = 'ue(kr,"ID","workbench.contrib.mihrabKeyRow");'
     status = 'var St=ye("mihrabStatusService");'
     head = status + 'ue(hd,"ID","workbench.contrib.mihrabPhoneHead");'
+    start = 'ue(sr,"ID","workbench.contrib.mihrabPhoneStart");'
     strip = 'ue(st,"ID","workbench.contrib.mihrabSelectionStrip");'
     suggest = 'ue(sg,"ID","workbench.contrib.mihrabSuggestStrip");'
     pinch = 'ue(pz,"ID","workbench.contrib.mihrabPinchZoom");'
@@ -1361,7 +1362,7 @@ def _l2_phone_mode_selftest():
     export = 'ue(xp,"ID","workbench.contrib.mihrabExport");'
     commit = 'ue(cb,"ID","workbench.contrib.mihrabCommitBar");'
     mirror = 'ue(mr,"ID","workbench.contrib.mihrabSettingsMirror");'
-    mode = 'ue(gt,"ID","workbench.contrib.mihrabPhoneMode");ue(ht,"ID","workbench.contrib.mihrabPhoneShell");' + keys + nav + head + strip + suggest + pinch + run + export + mirror + commit
+    mode = 'ue(gt,"ID","workbench.contrib.mihrabPhoneMode");ue(ht,"ID","workbench.contrib.mihrabPhoneShell");' + keys + nav + head + start + strip + suggest + pinch + run + export + mirror + commit
     lone = 'ue(gt,"ID","workbench.contrib.mihrabPhoneMode");'
     page = ('<meta name="viewport" content="user-scalable=no, interactive-widget=resizes-content">'
             "globalThis._VSCODE_NLS_LANGUAGE = 'ar';settings.productConfiguration.builtInExtensionsLanguagePackUrlTemplate = baseUrl + '/extensions/language-pack-{language}';")
@@ -1408,8 +1409,8 @@ def _l2_phone_mode_selftest():
             ("غائبٌ عن الشجرة الثابتة", "فشل", {"static": copy}),
             ("مكرَّر", "فشل", {"static": lone + good}),
             ("ويبٌ بلا الرقعة 049", "فشل", {"static": good.replace("this._configurationModel=this._configurationModel.merge()", "")}),
-            ("بلا قناة التطبيق", "فشل", {"reh": lone + keys + nav + head + strip + suggest + pinch + run + export + mirror + commit + copy}),
-            ("قناةُ التطبيق في سطح المكتب", "فشل", {"desktop": mode.replace(lone, "").replace(keys, "").replace(nav + head + strip + suggest + pinch + run + export + mirror + commit, "") + copy}),
+            ("بلا قناة التطبيق", "فشل", {"reh": lone + keys + nav + head + start + strip + suggest + pinch + run + export + mirror + commit + copy}),
+            ("قناةُ التطبيق في سطح المكتب", "فشل", {"desktop": mode.replace(lone, "").replace(keys, "").replace(nav + head + start + strip + suggest + pinch + run + export + mirror + commit, "") + copy}),
             ("بلا صفّ المفاتيح", "فشل", {"static": good.replace(keys, "")}),
             ("صفُّ المفاتيح في سطح المكتب", "فشل", {"desktop": keys + copy}),
             ("بلا التنقّل السفليّ", "فشل", {"static": good.replace(nav, "")}),
@@ -1420,6 +1421,8 @@ def _l2_phone_mode_selftest():
             ("بلا التكبير بإصبعين", "فشل", {"reh": good.replace(pinch, "")}),
             ("التكبيرُ بإصبعين في سطح المكتب", "فشل", {"desktop": pinch + copy}),
             ("بلا رأس الهاتف", "فشل", {"static": good.replace(head, status)}),
+            ("بلا شاشة البداية", "فشل", {"static": good.replace(start, "")}),
+            ("شاشةُ البداية في سطح المكتب", "فشل", {"desktop": start + copy}),
             ("بلا صفحة الحالة", "فشل", {"static": good.replace(status, "")}),
             ("رأسُ الهاتف مكرَّر", "فشل", {"reh": head.replace(status, "") + good}),
             ("رأسُ الهاتف في سطح المكتب", "فشل", {"desktop": head.replace(status, "") + copy}),

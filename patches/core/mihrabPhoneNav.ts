@@ -37,8 +37,8 @@ const ABOVE_NAV_CLASS = 'mihrab-menu-above-nav';
 
 const SVG = 'http://www.w3.org/2000/svg';
 
-/** قوسُ محراب، كما في النموذج المرئيّ (‏tracker/maps/android-phone-ui.html). بعناصرَ لا بنصّ: المنضدةُ تمنع ‏innerHTML. */
-function arch(): SVGElement {
+/** قوسُ محراب، كما في النموذج المرئيّ (‏tracker/maps/android-phone-ui.html). بعناصرَ لا بنصّ: المنضدةُ تمنع ‏innerHTML. وهو في شاشة البداية كذلك [T404]. */
+export function arch(): SVGElement {
 	const make = (tag: string, attrs: Record<string, string>) => {
 		const e = mainWindow.document.createElementNS(SVG, tag);
 		for (const [k, v] of Object.entries(attrs)) {

@@ -2,7 +2,8 @@
 """فحصُ `build/patch_phone_mode.py` [PHN-01 · T391]: المُرقِّعُ على لقطة L1.
 والوصلُ بالمنضدة في `patches/core/mihrabPhoneMode_ts.py` و`mihrabPhoneShell_ts.py` و`mihrabKeyRow_ts.py` و`mihrabSelectionStrip_ts.py` و`mihrabHandles_ts.py` و`mihrabSuggestStrip_ts.py` و`mihrabPinchZoom_ts.py`
 و`mihrabRunView_ts.py` و`mihrabRunner_ts.py` و`mihrabPhoneFiles_ts.py` و`mihrabCommitBar_ts.py` و`mihrabMenuSheet_ts.py` و`mihrabQuickSheet_ts.py`، والمنطقُ نفسُه يقيسه `tests/apply/phone_mode.test.mjs` و`phone_shell.test.mjs` و`phone_keys.test.mjs`
-و`phone_selection.test.mjs` و`phone_suggest.test.mjs` و`phone_run.test.mjs` و`phone_trace.test.mjs` و`phone_export.test.mjs` و`phone_commit.test.mjs` و`phone_mirror.test.mjs`.
+و`phone_selection.test.mjs` و`phone_suggest.test.mjs` و`phone_run.test.mjs` و`phone_trace.test.mjs` و`phone_export.test.mjs` و`phone_commit.test.mjs` و`phone_mirror.test.mjs`
+و`phone_start.test.mjs`.
 
 يكتشفه L0 (‏`_discover`) بلا سطرِ استيراد.
 تشغيلُه وحدَه: ‏`python tests/static/lint_patchers.py --module build.patch_phone_mode` (نحو ثانية).
@@ -41,7 +42,7 @@ _FILE_ACTIONS = "src/vs/workbench/contrib/files/browser/fileActions.ts"
 _VSCODIUM = (_EXPLORER, _EXPLORER_VIEW, _MODERN_UI, _SCM, _QUICK_TREE_ROW)
 _NEW = {n: "src/vs/workbench/browser/" + n for n in (
     "mihrabPhone.ts", "mihrabPhoneMode.ts", "mihrabShell.ts", "mihrabPhoneShell.ts", "mihrabPhoneBar.ts", "mihrabKeys.ts", "mihrabKeyRow.ts",
-    "mihrabNav.ts", "mihrabPhoneNav.ts", "mihrabHead.ts", "mihrabPhoneHead.ts", "mihrabStatus.ts", "mihrabPhoneStatus.ts", "mihrabSheet.ts", "mihrabHoverSheet.ts", "mihrabSelection.ts", "mihrabSelectionStrip.ts", "mihrabHandles.ts", "mihrabSuggest.ts", "mihrabSuggestStrip.ts", "mihrabPinch.ts", "mihrabPinchZoom.ts")}
+    "mihrabNav.ts", "mihrabPhoneNav.ts", "mihrabHead.ts", "mihrabPhoneHead.ts", "mihrabStart.ts", "mihrabPhoneStart.ts", "mihrabStatus.ts", "mihrabPhoneStatus.ts", "mihrabSheet.ts", "mihrabHoverSheet.ts", "mihrabSelection.ts", "mihrabSelectionStrip.ts", "mihrabHandles.ts", "mihrabSuggest.ts", "mihrabSuggestStrip.ts", "mihrabPinch.ts", "mihrabPinchZoom.ts")}
 _NEW.update({n: "src/vs/workbench/contrib/mihrabRun/browser/" + n for n in ("mihrabRun.ts", "mihrabTrace.ts", "mihrabRunner.ts", "mihrabRunView.ts")})
 _NEW["mihrabPhoneFiles.ts"] = "src/vs/workbench/contrib/mihrabPhoneFiles/browser/mihrabPhoneFiles.ts"
 _NEW["mihrabPhoneRows.ts"] = "src/vs/workbench/browser/mihrabPhoneRows.ts"
@@ -60,6 +61,7 @@ _NEW["mihrabPhone.css"] = "src/vs/workbench/browser/media/mihrabPhone.css"
 _NEW["mihrabKeyRow.css"] = "src/vs/workbench/browser/media/mihrabKeyRow.css"
 _NEW["mihrabPhoneNav.css"] = "src/vs/workbench/browser/media/mihrabPhoneNav.css"
 _NEW["mihrabPhoneHead.css"] = "src/vs/workbench/browser/media/mihrabPhoneHead.css"
+_NEW["mihrabPhoneStart.css"] = "src/vs/workbench/browser/media/mihrabPhoneStart.css"
 _NEW["mihrabHoverSheet.css"] = "src/vs/workbench/browser/media/mihrabHoverSheet.css"
 _NEW["mihrabSelectionStrip.css"] = "src/vs/workbench/browser/media/mihrabSelectionStrip.css"
 _NEW["mihrabSuggestStrip.css"] = "src/vs/workbench/browser/media/mihrabSuggestStrip.css"
@@ -78,6 +80,7 @@ _EDITS = {
         (r"import '\./browser/mihrabSelectionStrip\.js';\n", "", "مدخلُ المتصفّح لا يستورد شريطَ التحديد [T398]"),
         (r"import '\./browser/mihrabPhoneNav\.js';\n", "", "مدخلُ المتصفّح لا يستورد التنقّلَ السفليّ [T399]"),
         (r"import '\./browser/mihrabPhoneHead\.js';\n", "", "مدخلُ المتصفّح لا يستورد رأسَ الهاتف [T623]"),
+        (r"import '\./browser/mihrabPhoneStart\.js';\n", "", "مدخلُ المتصفّح لا يستورد شاشةَ البداية [T404]"),
         (r"import '\./browser/mihrabHoverSheet\.js';\n", "", "مدخلُ المتصفّح لا يستورد لوحَ التلميح [T672]"),
         (r"import '\./browser/mihrabQuickSheet\.js';\n", "", "مدخلُ المتصفّح لا يستورد لوحَ الاختيار السريع [T366]"),
         (r"import '\./browser/mihrabKeyRow\.js';\n", "", "مدخلُ المتصفّح لا يستورد صفَّ المفاتيح [T363]"),

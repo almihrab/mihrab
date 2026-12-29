@@ -370,6 +370,16 @@
     "why": "[T402] ملفٌّ منسوخٌ لا يستورده أحد."
   },
   {
+    "id": "t404-imp-start",
+    "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",
+    "file": "build/patch_phone_mode.py",
+    "old": "import './browser/mihrabPhoneStart.js';\\n",
+    "new": "",
+    "expect": "شاشةَ البداية",
+    "why": "[T404] الشاشةُ في الشجرة ولا تعمل، وصفحةُ الترحيب ممنوعة."
+  },
+  {
     "id": "t407-not-imported",
     "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
     "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",

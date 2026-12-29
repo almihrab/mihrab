@@ -34,7 +34,7 @@ const bidiDecorate = require("./bidi-decorate.js");
 const clipboard = require("./clipboard-safety.js");
 const { activateNameGuard } = require("./name-guard.js");
 const diffNotice = require("./diff-notice.js");
-const { openTour } = require("./open-tour.js");
+const { hasOwnStart, openTour } = require("./open-tour.js");
 // [AC-01] لونُ التطبيق: إعداداتٌ وحسابٌ نقيّ — يعمل في المتصفّح كما على المكتب.
 const { activateAccent } = require("./accent-color.js");
 const { activateDiffNotice } = diffNotice;
@@ -244,7 +244,7 @@ function webHelp(context, helpPanel) {
 
 /** يفتح جولةَ المتصفّح مرّةً واحدةً في العمر (وتُعاد المحاولةُ إن فشل الفتحُ عابرًا). */
 async function maybeShowWelcome(context) {
-  if (context.globalState.get(WELCOME_SHOWN_KEY)) return;
+  if (context.globalState.get(WELCOME_SHOWN_KEY) || hasOwnStart(vscode)) return;
   const ext = context.extension;
   const fullId = (ext && ext.id ? ext.id : DEFAULT_EXTENSION_ID) +
     WALKTHROUGH_ID_SEP + WEB_WALKTHROUGH_LOCAL_ID;

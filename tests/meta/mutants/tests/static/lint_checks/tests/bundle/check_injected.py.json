@@ -1030,6 +1030,16 @@
     "why": "[T402] ‏L2 يمرّ والتصديرُ في سطح المكتب."
   },
   {
+    "id": "t404-l2-no-start-count",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "        got = text.count(_START_ID)\n        assert got == want, f\"شاشةُ البداية في {os.path.basename(path)} ×{got} لا ×{want} [T404]\"\n",
+    "new": "",
+    "expect": "«بلا شاشة البداية»",
+    "why": "[T404] حزمةٌ بلا الشاشة أو بشاشتين تمرّ في L2."
+  },
+  {
     "id": "t407-l2-anywhere",
     "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
     "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",

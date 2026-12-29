@@ -4,10 +4,20 @@
     "guardFile": "extensions/mihrab-welcome/open-tour.test.js",
     "guard": "node --test extensions/mihrab-welcome/open-tour.test.js",
     "file": "extensions/mihrab-welcome/extension.js",
-    "old": "const { openTour } = require(\"./open-tour.js\");\n",
+    "old": "const { hasOwnStart, openTour } = require(\"./open-tour.js\");\n",
     "new": "",
     "expect": "لا يستورد openTour",
     "why": "الخطأُ يُبتلع عند الإقلاع، فلا تُفتح الجولةُ أبدًا وبصمت. [ON-07]"
+  },
+  {
+    "id": "t404-tour-over-start",
+    "guardFile": "extensions/mihrab-welcome/open-tour.test.js",
+    "guard": "node --test extensions/mihrab-welcome/open-tour.test.js",
+    "file": "extensions/mihrab-welcome/extension.web.js",
+    "old": " || hasOwnStart(vscode)",
+    "new": "",
+    "expect": "لا جولةَ حيث",
+    "why": "[T404] الجولةُ تفتح فوق شاشة البداية على الهاتف."
   },
   {
     "id": "on07-agents-page",
@@ -38,6 +48,16 @@
     "new": "  void vscode.commands.executeCommand(OPEN_WALKTHROUGH_CMD, WELCOME_PAGE, false);\n",
     "expect": "صفحةُ الترحيب أوّلًا",
     "why": "الأمران معًا: يعود السباق. [ON-07]"
+  },
+  {
+    "id": "t404-tour-user-value",
+    "guardFile": "extensions/mihrab-welcome/open-tour.test.js",
+    "guard": "node --test extensions/mihrab-welcome/open-tour.test.js",
+    "file": "extensions/mihrab-welcome/open-tour.js",
+    "old": "?.defaultValue === \"none\"",
+    "new": "?.globalValue === \"none\"",
+    "expect": "لا جولةَ حيث",
+    "why": "[T404] من أطفأ صفحةَ الترحيب على الحاسوب لا تُعرض له الجولة، وتُعرض على الهاتف."
   },
   {
     "id": "t346-explorer-text-with-server",
