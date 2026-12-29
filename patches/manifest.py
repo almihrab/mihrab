@@ -215,6 +215,9 @@ APPLY_STEPS = [
     # ‏072 ⇐ المقترح م-١٠٩ [T933]: وصفُ إعداد القياس في المنبع يقول إنّ المنتجَ يجمع بيانات، ويصلها بصفحة Microsoft، ومحراب لا يجمع
     # بيانات قياس. فالوصفُ يقول ذلك، وإنّ الإضافاتِ تُخبَر بأنّ القياسَ متوقّف، ومعه رابطُ سياسة الخصوصية من الهويّة إن وُجد.
     ("diff", "patches/core/072-telemetry-setting-text.patch", None),
+    # ‏075 ⇐ المقترح م-١١٢ [T936]: قائمةُ الإعدادات لا تنزل عن ‎500‎ وإن كانت الصفحةُ أضيق، كشاشة الهاتف، فيُقصّ آخرُ كلّ سطر.
+    # فأقلُّ عرضها عرضُ الصفحة إن كان دون ذلك.
+    ("diff", "patches/core/075-settings-narrow-width.patch", None),
     ("patcher", "build/patch_welcome_rtl.py",
      "src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.ts"),
     # ‏[SIGN-04] لوحُ الترحيب لا يطلب `announcements-extra.json` (شيفرةُ رقعة VSCodium ‏00-community-add-announcements)،
@@ -518,6 +521,7 @@ DIFF_PROPOSED_TO = {
     "patches/core/065-web-host-hooks.patch": PROPOSED_MICROSOFT,
     "patches/core/066-webview-resource-host.patch": PROPOSED_MICROSOFT,
     "patches/core/072-telemetry-setting-text.patch": PROPOSED_VSCODIUM,
+    "patches/core/075-settings-narrow-width.patch": PROPOSED_MICROSOFT,
 }
 
 # طبقة الأنماط (تُفحَص في L0/L2 لا L1):
