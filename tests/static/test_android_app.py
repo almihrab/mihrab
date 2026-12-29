@@ -377,8 +377,12 @@ report(asked == ["ACCESS_NETWORK_STATE", "FOREGROUND_SERVICE", "FOREGROUND_SERVI
 report(re.search(r'<service android:name="dev\.mihrab\.android\.ServerService" android:exported="false"', manifest) and 'android:allowBackup="false"' in manifest,
        "الخدمةُ لا يناديها تطبيقٌ آخر، ولا يُنسخ رمزُ الخادم احتياطيًّا")
 net = read("res/xml/net.xml")
-report(net.count('cleartextTrafficPermitted="true"') == 1 and re.findall(r"<domain [^>]*>([^<]+)<", net) == ["127.0.0.1"] and "base-config" not in net
+report(net.count('cleartextTrafficPermitted="true"') == 1 and re.findall(r'"true"><domain [^>]*>([^<]+)</domain></domain-config>', net) == ["127.0.0.1"] and "base-config" not in net
        and 'android:networkSecurityConfig="@xml/net"' in manifest, "بلا تشفيرٍ إلى 127.0.0.1 وحدَه")
+rules = [([d.text for d in c.findall("domain")], [len(a) for a in c.findall("trust-anchors")]) for c in ElementTree.fromstring(net).findall("domain-config")]
+report(rules == [(["127.0.0.1"], []), (["content-autofill.googleapis.com"], [0])], "ولا شهادةَ تُقبل لعنوان ملء الحقول عند Google، وما عداه على حاله", rules)
+report(any(m.get(name + "name") == "android.webkit.WebView.MetricsOptOut" and m.get(name + "value") == "true" for m in app.find("application").findall("meta-data")),
+       "وقياساتُ WebView لا تُرسل إلى Google")
 report('"--host", "127.0.0.1"' in service and '"--connection-token", secret,' in service and 'secret = UUID.randomUUID().toString()' in service and "--without-connection-token" not in service,
        "الخادمُ على 127.0.0.1 برمزٍ عشوائيّ: لا يدخله تطبيقٌ آخر على الهاتف")
 listening = re.search(r'if \(l\.equals\("Extension host agent listening on " \+ PORT\)\) \{[^}]*token = secret; setReady\(true\);', service)

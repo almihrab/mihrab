@@ -210,6 +210,16 @@
     "guard": "python tests/static/test_android_app.py"
   },
   {
+    "id": "android-webview-metrics",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/AndroidManifest.xml",
+    "old": "MetricsOptOut\" android:value=\"true\"",
+    "new": "MetricsOptOut\" android:value=\"false\"",
+    "expect": "وقياساتُ WebView لا تُرسل",
+    "why": "[T921] قياساتُ استعمال محراب تصل إلى Google."
+  },
+  {
     "id": "t367-offline-unknown",
     "guardFile": "tests/static/test_android_app.py",
     "guard": "python tests/static/test_android_app.py",
@@ -708,6 +718,16 @@
     "new": "True: 48627}",
     "expect": "لكلٍّ منفذُها",
     "why": "[T881] من عنده نسخةُ التجربة مفتوحةً لا تُفتح له نسخةُ المتجر."
+  },
+  {
+    "id": "android-autofill-asks-google",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/res/xml/net.xml",
+    "old": "</domain><trust-anchors/></domain-config>",
+    "new": "</domain></domain-config>",
+    "expect": "لعنوان ملء الحقول عند Google",
+    "why": "[T921] كلُّ حقلِ كتابةٍ في المحرّر يُسأل عنه خادمُ Google."
   },
   {
     "id": "android-cleartext-everywhere",
