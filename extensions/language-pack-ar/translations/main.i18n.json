@@ -14263,6 +14263,10 @@
       "stop": "إيقاف الخادم",
       "uninstall": "إلغاء التثبيت"
     },
+    "vs/workbench/contrib/mcp/browser/mcpServerConfigurationForm": {
+      "mcpForm.command": "الأمر",
+      "mcpForm.command.aria": "الأمر"
+    },
     "vs/workbench/contrib/mcp/browser/mcpServerEditor": {
       "Install Info": "التثبيت",
       "Marketplace Info": "السوق",
