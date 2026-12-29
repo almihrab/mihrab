@@ -396,9 +396,11 @@ report("keep(web.getUrl());" in activity and "if (address == null) address = kep
 report('return at.startsWith(base() + "?") && (folder == null || new File(folder).isDirectory()) ? at :' in activity, "ومجلّدٌ حُذف لا يُفتح، بل مجلّدُ المشاريع")
 report(re.search(r"onJsBeforeUnload\([^)]*\) \{\s*new AlertDialog\.Builder.*?r\.cancel\(\)\).*?r\.confirm\(\)\)\.setOnCancelListener\(d -> r\.cancel\(\)\)\.show\(\);\s*return true;", activity, re.S), "سؤالُ مغادرة الصفحة بالعربيّة، ومن ألغاه بقي")
 report("if (!failed) ui.postDelayed(this::watch, up ? 1000 : 200);" in activity, "النافذةُ تتابع الخادمَ والمحرّرُ ظاهر: من سقط خادمُه عاد وحدَه")
-report("onPageFinished(WebView v, String u) { page.pageFinished(); keep(u); }" in activity and '''"document.querySelector('.monaco-workbench')?'up':document.readyState", state''' in activity and activity.count("wait.setVisibility(View.GONE)") == 1 and "if (failed || !up) wait.setVisibility(View.VISIBLE);" in activity
-       and "web = null; up = stuck = false;" in activity and re.search(r'\.monaco-workbench.*?if \(page != web \|\| up \|\| ServerService\.failed\) return;[^\n]*\s*if \(!"\\"up\\""\.equals\(state\)\) \{.*?return;\s*\}[^\n]*\n[^\n]*\n\s*page\.postVisualStateCallback\(', activity, re.S),
+report("onPageFinished(WebView v, String u) { page.pageFinished(); keep(u); }" in activity and '''"(w=>!w?document.readyState:/-(json|tmTheme)( |$)/.test(w.className)?'up':'bare')(document.querySelector('.monaco-workbench'))", state''' in activity and activity.count("wait.setVisibility(View.GONE)") == 1 and "if (failed || !up) wait.setVisibility(View.VISIBLE);" in activity
+       and "web = null; up = stuck = false;" in activity and re.search(r'\.monaco-workbench.*?if \(page != web \|\| up \|\| ServerService\.failed\) return;.*?\} else if \(!"\\"up\\""\.equals\(state\)\) \{.*?return;\s*\}[^\n]*\n[^\n]*\n\s*page\.postVisualStateCallback\(', activity, re.S),
        "شاشةُ الانتظار تذهب حين يظهر المحرّر، لا حين تنتهي صفحتُه: قد تنتهي ولا يبدأ")
+report(re.search(r'if \("\\"bare\\""\.equals\(state\)\) \{\s*if \(bare == 0\) bare = SystemClock\.uptimeMillis\(\);\s*if \(SystemClock\.uptimeMillis\(\) - bare < 10000\) return;\s*\} else', activity)
+       and "up = stuck = false; bare = 0;" in activity, "ومحرّرٌ لم تصل سمتُه لا يُرى بألوان غيرِ محراب، وسمةٌ لا تصل لا تحبسه أكثرَ من عشر ثوانٍ [T884]")
 report(re.search(r"new WebView\.VisualStateCallback\(\) \{ @Override public void onComplete\(long id\) \{ drawn\(page\); \} \}\);", activity)
        and re.search(r"void drawn\(WebView page\) \{\s*if \(page != web \|\| up \|\| ServerService\.failed\) return;\s*up = true; stuck = false; patience = 15000; wait\.setVisibility\(View\.GONE\);", activity),
        "وتذهب حين يُرسم المحرّرُ لا حين يوجد في الصفحة: بينهما لحظةٌ داكنةٌ لا انتظارَ فيها ولا محرّر")
@@ -410,7 +412,7 @@ report("if (web != null) web.setImportantForAccessibility(failed || !up ? View.I
 report(re.search(r"if \(!failed && web != null && !up\) look\(web\);", activity) and activity.count("|| up || ServerService.failed) return;") == 2,
        "خادمٌ وقف نهائيًّا يبقى سببُه وزرُّ «أعد المحاولة»، ولو ظهر المحرّرُ بعده")
 report("if (!failed && web != null && !up) look(web);" in activity and "else if (!stuck && SystemClock.uptimeMillis() - loading > patience) { if (patience > 15000) stuck = true; else shown = null; patience *= 2; }" in activity
-       and "web.requestFocus(); loading = SystemClock.uptimeMillis();" in activity and "private boolean asked, up, stuck; private long loading, patience = 15000;" in activity
+       and "web.requestFocus(); loading = SystemClock.uptimeMillis();" in activity and "private boolean asked, up, stuck; private long loading, bare, patience = 15000;" in activity
        and re.search(r"super\.onStart\(\); loading = SystemClock\.uptimeMillis\(\);[^\n]* watch\(\); \}", activity), "صفحةٌ لم يبدأ محرّرُها تُفتح من جديد، وتطول المهلةُ كلَّ مرّة")
 report('if (!"\\"complete\\"".equals(state)) loading = SystemClock.uptimeMillis();' in activity, "وما دامت تُحمَّل فلا تُقاطَع: أوّلُ فتحٍ على هاتفٍ بطيءٍ يطول")
 report('.appendQueryParameter("tkn", ServerService.token)' in activity and re.search(r"if \(!r\.isForMainFrame\(\) \|\| u\.startsWith\(base\(\)\)\) return false;", activity),
@@ -543,6 +545,7 @@ report("() => tip(hub) !== before && tip(hub) === tip(git), 30000);" in smoke an
 report('includes("Active default network: none");\n    ok(online === !cut,' in smoke and 'includes("والدفع ينتظر الشبكة"), 5000) && !tip(hub),' in smoke, "المُجرِّبُ يقيس أنّ الصفحةَ تعرف حالَ شبكة الهاتف، وأنّ الدفعَ ينتظرها")
 report("ok(new Set(rightward).size >= 5 && rightward.every((x, i) => !i || x >= rightward[i - 1]) && String(leftward) === String(rightward.toReversed())," in smoke, "المُجرِّبُ يقيس أنّ السهمين في سطرٍ مختلطٍ إلى حيث يشيران، ذهابًا وعودة")
 report("ok(big > plain * 1.5 && opened === open && Math.abs(again - plain) < 1 && Math.abs(moved - place) < 3," in smoke, "المُجرِّبُ يقيس أنّ إصبعين يكبّران الشيفرةَ ويصغّرانها، ولا يفعلان ما تفعله اللمسة")
+report("ok(theme === \"up\"," in smoke, "المُجرِّبُ يقيس أنّ شاشةَ الانتظار تعرف سمةَ المحرّر، بنصّ التطبيق نفسِه [T884]")
 report("?.closest('.view-line > span') === line)" in smoke, "والإصبعان على نصٍّ لا على فراغ")
 report("if (s.phone && !kept) ok(!await chat()," in smoke, "المُجرِّبُ يقيس أنّ المحادثةَ مغلقةٌ أوّلَ فتحٍ على الهاتف")
 report("""ok(await happens("حالةُ الامتداد", async () => (await cdp.evaluate(state)).includes('"mihrab.sessions"')),""" in smoke, "المُجرِّبُ يقيس أنّ إضافةَ محراب تعمل بمدخل الخادم [T651]")

@@ -21,7 +21,7 @@ import java.io.File;
 public class MainActivity extends Activity {
     private final Handler ui = new Handler(Looper.getMainLooper());
     private FrameLayout root; private LinearLayout wait; private ProgressBar spinner; private TextView text; private Button retry;
-    private WebView web; private Shell shell; private boolean asked, up, stuck; private long loading, patience = 15000;
+    private WebView web; private Shell shell; private boolean asked, up, stuck; private long loading, bare, patience = 15000;
     private static final String STUCK = "لم يظهر المحرر. أعد المحاولة، فإن تكرر ذلك فحدّث تطبيق Android System WebView من متجر التطبيقات.";
     private static final int FILES = 3; // beside Shell.EXPORT
     private ValueCallback<Uri[]> files;
@@ -79,9 +79,13 @@ public class MainActivity extends Activity {
 
     /** The wait ends when the editor is there, not when its page is: a page may finish and its editor never start. Then the page is opened again, once; after that the user is told, and a page that is only slow may still end the wait. A page that is still loading is left alone: the first time takes long on a slow phone. */
     private void look(WebView page) {
-        page.evaluateJavascript("document.querySelector('.monaco-workbench')?'up':document.readyState", state -> {
+        page.evaluateJavascript("(w=>!w?document.readyState:/-(json|tmTheme)( |$)/.test(w.className)?'up':'bare')(document.querySelector('.monaco-workbench'))", state -> {
             if (page != web || up || ServerService.failed) return; // The reason and the retry button stay.
-            if (!"\"up\"".equals(state)) {
+            // Before its theme arrives (seconds, the first time on a slow phone) the editor is in the light colours of another product. A theme that never comes does not hold it.
+            if ("\"bare\"".equals(state)) {
+                if (bare == 0) bare = SystemClock.uptimeMillis();
+                if (SystemClock.uptimeMillis() - bare < 10000) return;
+            } else if (!"\"up\"".equals(state)) {
                 if (!"\"complete\"".equals(state)) loading = SystemClock.uptimeMillis();
                 else if (!stuck && SystemClock.uptimeMillis() - loading > patience) { if (patience > 15000) stuck = true; else shown = null; patience *= 2; }
                 return;
@@ -118,7 +122,7 @@ public class MainActivity extends Activity {
         if (web == null) return;
         keep(web.getUrl());
         chosen(null);
-        shell.pageEnded(); root.removeView(web); web.destroy(); shell = null; web = null; up = stuck = false;
+        shell.pageEnded(); root.removeView(web); web.destroy(); shell = null; web = null; up = stuck = false; bare = 0;
     }
 
     // Out of sight nothing is opened again: the system may have taken the page to give its memory to another app.

@@ -804,8 +804,8 @@
     "guardFile": "tests/static/test_android_app.py",
     "guard": "python tests/static/test_android_app.py",
     "file": "android/src/dev/mihrab/android/MainActivity.java",
-    "old": "?'up':document.readyState",
-    "new": "?'up':document.readyState=='complete'?'up':''",
+    "old": "(w=>!w?document.readyState:",
+    "new": "(w=>!w?(document.readyState=='complete'?'up':''):",
     "expect": "شاشةُ الانتظار تذهب حين يظهر المحرّر",
     "why": "[T393] اكتمالُ الصفحة يُحسب ظهورًا للمحرّر، وهو العيبُ نفسُه."
   },
@@ -1168,6 +1168,36 @@
     "new": "true",
     "expect": "لا يقرؤها من وصل الهاتفَ",
     "why": "[T881] صفحةُ نسخة النشر تُقرأ بـadb."
+  },
+  {
+    "id": "t884-theme-awaited-forever",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/MainActivity.java",
+    "old": " - bare < 10000) return;",
+    "new": " - bare >= 0) return;",
+    "expect": "لا تحبسه أكثرَ",
+    "why": "[T884] سمةٌ لا تصل تحبس المحرّرَ خلف شاشة الانتظار."
+  },
+  {
+    "id": "t884-theme-clock-kept",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/MainActivity.java",
+    "old": "up = stuck = false; bare = 0;",
+    "new": "up = stuck = false;",
+    "expect": "لا تحبسه أكثرَ",
+    "why": "[T884] صفحةٌ فُتحت من جديدٍ لا تنتظر سمتَها."
+  },
+  {
+    "id": "t884-theme-not-awaited",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/MainActivity.java",
+    "old": "?'up':'bare')",
+    "new": "?'up':'up')",
+    "expect": "حين يظهر المحرّر",
+    "why": "[T884] أوّلُ ما يراه المستخدمُ ألوانٌ فاتحةٌ غيرُ ألوان محراب."
   },
   {
     "id": "t633-secret-any-address",
@@ -2288,5 +2318,15 @@
     "new": "!await sheet()",
     "expect": "ورجوعين بعد التلميح",
     "why": "[T700] زال التحديدُ مع اللوح ولا يُرى."
+  },
+  {
+    "id": "t884-smoke-unread",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "tests/android/smoke.mjs",
+    "old": "ok(theme === \"up\",",
+    "new": "ok(true,",
+    "expect": "تعرف سمةَ المحرّر",
+    "why": "[T884] تتغيّر أسماءُ السمات فينتظر كلُّ فتحٍ عشرَ ثوانٍ، والتجربةُ خضراء."
   }
 ]

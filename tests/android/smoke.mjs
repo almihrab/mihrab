@@ -8,7 +8,7 @@
 // والبحثَ فيه، ولوحةَ المفاتيح وزرَّ الرجوع وخطَّ النظام [T394]، وإيقافَ أمرٍ من صفّ الطرفيّة [T396]، وزرَّ التشغيل والإيقاف [T365]،
 // والتكبيرَ بإصبعين [T407]، وبطاقةَ الخطأ [T403]، والهاتفَ بالعرض [T409]، والإيداعَ من شاشة التغييرات [T367]، وأنّ الخادمَ لا يفتح بلا رمز، وأنّ عمليّةً من عمليّاته لم تنهر، وأنّ المحرّرَ يعود حين يُقتل الخادم. خرج 0 = نجح · 1 = تأكيدٌ فشل · 2 = خطأٌ تشغيليّ.
 import { spawnSync } from "node:child_process";
-import { existsSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -137,6 +137,10 @@ const PROJECTS = "files/home/projects", KEPT = `${PROJECTS}/.smoke-kept`, KEEPER
     ok(/^42\r?$/m.test(text), `‏Node يعمل في الطرفيّة (${text.trim().split("\n")[1]?.trim() ?? text})`);
     ok(/ripgrep \d/.test(text), "‏ripgrep يعمل في الطرفيّة");
     ok(/^watched 400\r?$/m.test(text), "مراقبُ الملفّات يحتمل 400 اشتراكٍ وإلغاءٍ ولا ينهار");
+    // [T884] ما يسأله التطبيقُ عن السمة، بنصّه من مصدره: لو تغيّرت أسماءُ السمات في المنبع لانتظر كلُّ فتحٍ عشرَ ثوانٍ، والمحرّرُ يظهر بعدها فلا يُلحظ.
+    const [, dressed] = /evaluateJavascript\("(\(w=>.+?)", state/.exec(readFileSync(join(ROOT, "android", "src", "dev", "mihrab", "android", "MainActivity.java"), "utf8"));
+    const theme = await cdp.evaluate(dressed);
+    ok(theme === "up", `شاشةُ الانتظار تعرف سمةَ المحرّر حين تصل (${theme})`);
     // ملفٌّ يُكتب من خارج المحرّر لا يظهر إلّا بمراقب الملفّات (‏watcher.node)، والبحثُ في المشروع يشغّل ripgrep من مسارٍ غير مسار الطرفيّة.
     const shows = (what, sel, timeout) => until(what, () => cdp.evaluate(`[...document.querySelectorAll('${sel}')].some(e => e.innerText.includes('${word}'))`), timeout).then(() => true, () => false);
     const chord = letter => press("rawKeyDown", { modifiers: 10, key: letter, code: `Key${letter}`, windowsVirtualKeyCode: letter.charCodeAt(0) });
