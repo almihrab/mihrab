@@ -37,6 +37,29 @@ async function run(port) {
     // إضافة تطلب البريد مرتين: التطبيق يسأل مرة. والانتظار حتى تُغلق رسالة الملف الكبير
     await sleep(40000); await vscode.env.openExternal(vscode.Uri.parse("mailto:name@example.com?subject=x")); await sleep(1000); await vscode.env.openExternal(vscode.Uri.parse("mailto:other@example.com"));
   }
+  // رسائل الروابط: رابط mihrab، ثم البريد والرسالة الأولى ظاهرة، ثم رابط ويب لا يفتحه النظام
+  if (stage === "notices") {
+    await check("a mihrab link is taken by the app", async () => need(await vscode.env.openExternal(vscode.Uri.parse("mihrab://publisher.name/path")), "not taken"));
+    await sleep(3000); for (const who of ["name", "other"]) { await vscode.env.openExternal(vscode.Uri.parse(`mailto:${who}@example.com`)); await sleep(1000); }
+    await sleep(25000); await check("a web link that fails is answered by the app", async () => need(await vscode.env.openExternal(vscode.Uri.parse("https://example.com/page")), "not taken"), 60000);
+  }
+  if (stage === "zoom") { const d = await vscode.workspace.openTextDocument({ content: Array.from({ length: 200 }, (_, i) => `سطر ${i + 1} للتكبير`).join("\n") }); const e = await vscode.window.showTextDocument(d);
+    const s = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 1e6); s.text = "TYPE-NOW"; s.show(); let word = "";
+    // نقرتان تحددان كلمة، ثم حرف من اللوحة يحل محلها، والصفحة مكبرة
+    await check("a word picked and replaced while zoomed", async () => { const was = d.getText(); for (let i = 0; i < 160 && d.getText() === was; i++) { await sleep(250); if (!e.selection.isEmpty) word = d.getText(e.selection); } need(word && !/\s/.test(word) && d.getText() !== was, "word " + word); return word; }, 60000); s.dispose(); }
+  // نص عربي طويل، ثم مفاتيح لوحة خارجية. كل خطوة تنتظر ما يجب أن يصل إلى المستند حرفًا حرفًا، والاختبار ينتظر اسمها في شريط الحالة
+  if (stage === "long" || stage === "keys") {
+    await vscode.commands.executeCommand("workbench.action.closeSidebar");
+    const d = await vscode.workspace.openTextDocument({ content: "" }), e = await vscode.window.showTextDocument(d), s = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 1e6);
+    const until = async (name, ok, seconds = 60) => { s.text = "STEP-" + name; s.show(); await check(name, async () => { for (let i = 0; i < seconds * 4 && !ok(); i++) await sleep(250); await sleep(1500); need(ok(), "text " + JSON.stringify(d.getText().slice(0, 300)) + " at " + JSON.stringify(e.selection)); }, seconds * 1000 + 20000); };
+    const long = "السلام عليكم ورحمة الله وبركاته، هذا نص طويل يكتبه المستخدم على الهاتف: لا يضيع منه حرف، ولا يتكرر. والهمزة أ إ آ ؤ ئ، والأرقام 123، وكلمة code بينها."
+    if (stage === "long") { await until("long text", () => d.getText() === long, 90); }
+    else {
+      await until("typed", () => d.getText() === "سطر أول\nسطر ثان");
+      await until("arrow", () => d.getText() === "سطرX أول\nسطر ثان" || d.getText() === "سطر أولX\nسطر ثان");
+    }
+    s.dispose();
+  }
   // المجلد المختار يتأخر عن مهلته، ثم يختاره المستخدم من جديد
   if (stage === "late") { await sleep(15000); await open(); await sleep(15000); await open(); return; }
   // الفحوص تكتب وتحذف، فلا تعمل إلا في مجلد الاختبار

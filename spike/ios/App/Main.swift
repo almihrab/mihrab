@@ -114,6 +114,7 @@ final class TestWindow: UIWindow {
 final class EditorController: UIViewController, WKNavigationDelegate, WKScriptMessageHandler {
     private var web: WKWebView!
     private let files = FileBridge()
+    private var zoom: PinchZoom?
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -124,6 +125,8 @@ final class EditorController: UIViewController, WKNavigationDelegate, WKScriptMe
         let c = WKWebViewConfiguration()
         // الورشة تعرف سفاري من هذا الاسم، وتشغل به معالجات خاصة به
         c.applicationNameForUserAgent = "Version/\(ProcessInfo.processInfo.operatingSystemVersion.majorVersion).0 Mobile/15E148 Safari/604.1"
+        // يسمح لـPinchZoom أن يكبر. والصفحة نفسها تمنع التكبير، فلا يكبرها النظام وحده عند لمس حقل صغير
+        c.ignoresViewportScaleLimits = true
         c.setURLSchemeHandler(BundleSchemeHandler(files: files), forURLScheme: appScheme)
         files.presenter = self; files.reload = { [weak self] in self?.web.reload() }
         c.userContentController.addScriptMessageHandler(files, contentWorld: .page, name: "mihrabNative")
@@ -149,6 +152,7 @@ final class EditorController: UIViewController, WKNavigationDelegate, WKScriptMe
                 // في الوضع العرضي: لا شيء تحت الكاميرا
                 web.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor), web.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
                 web.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor)])
+            zoom = PinchZoom(web, on: view)
             web.load(URLRequest(url: URL(string: "\(appScheme)://app/index.html")!))
         }
         // بلا مرحلة: المستخدم فتح التطبيق بيده، فالشبكة متاحة
@@ -213,13 +217,76 @@ final class EditorController: UIViewController, WKNavigationDelegate, WKScriptMe
         // قد يكون الطلب من إضافة لا من المستخدم، والورشة لا تسأل إلا عن روابط الويب. فنسأل نحن
         if ["mailto", "tel"].contains(s), a.sourceFrame.isMainFrame {
             let to = String((u.absoluteString.dropFirst(s.count + 1).split(separator: "?").first.map(String.init) ?? "").removingPercentEncoding?.prefix(100) ?? "")
-            files.ask(s == "tel" ? "الاتصال بهذا الرقم؟" : "كتابة رسالة إلى هذا العنوان؟", to, s == "tel" ? "اتصال" : "فتح البريد") { UIApplication.shared.open(u) }
+            files.askAboutLink(s == "tel" ? "الاتصال بهذا الرقم؟" : "كتابة رسالة إلى هذا العنوان؟", to, s == "tel" ? "اتصال" : "فتح البريد") { UIApplication.shared.open(u) }
         }
         Log.line("navigation refused \(s) \(u.host() ?? "")"); return .cancel
     }
     func webView(_ w: WKWebView, didFail n: WKNavigation!, withError e: Error) { Log.line("nav fail \(e)") }
     func webView(_ w: WKWebView, didFailProvisionalNavigation n: WKNavigation!, withError e: Error) { Log.line("nav fail \(e)") }
     func webViewWebContentProcessDidTerminate(_ w: WKWebView) { Log.line("web process died"); w.reload() }
+}
+
+/// التكبير بإصبعين لضعيف البصر، والتحريك بإصبعين. الورشة تلغي كل لمسة عند النظام، فلا يكبر WebKit بنفسه،
+/// ولو تركناها له لوصلت النقرة إلى المحرر مرتين. فنلتقط الحركة هنا، فوق كل ما في النافذة، والمعاينات منه.
+final class PinchZoom: NSObject, UIGestureRecognizerDelegate {
+    private let scroll: UIScrollView
+    private weak var web: WKWebView?
+    /// ما اختاره المستخدم. WebKit يعيد الصفحة إلى حجمها كلما تغير حجم النافذة، كظهور لوحة المفاتيح، فنعيد اختياره.
+    private var wanted = 1.0, mine = false, restored: [Date] = [], watch: NSKeyValueObservation?
+    init(_ w: WKWebView, on v: UIView) {
+        web = w; scroll = w.scrollView; super.init()
+        watch = scroll.observe(\.zoomScale) { [weak self] s, _ in
+            guard let self, !mine, wanted > 1, abs(s.zoomScale - wanted) > 0.01 else { return }
+            DispatchQueue.main.async { self.restore() }
+        }
+        let pan = UIPanGestureRecognizer(target: self, action: #selector(move)); pan.minimumNumberOfTouches = 2; pan.maximumNumberOfTouches = 2
+        for g in [UIPinchGestureRecognizer(target: self, action: #selector(pinch)), pan] { g.delegate = self; g.cancelsTouchesInView = false; v.addGestureRecognizer(g) }
+    }
+    func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith o: UIGestureRecognizer) -> Bool { true }
+    @objc private func pinch(_ g: UIPinchGestureRecognizer) {
+        // رفع إصبع قبل الآخر ينقل الوسط فجأة، فلا نتبعه
+        if g.state == .began || g.state == .changed, g.numberOfTouches == 2 { pinching = true; set(scroll.zoomScale * g.scale, around: g.location(in: scroll.superview)); g.scale = 1 }
+        if [.ended, .cancelled, .failed].contains(g.state) { pinching = false; if scroll.zoomScale < 1.08 { set(1, around: .zero) }; settle(); Log.line("pinch ended zoom=\(String(format: "%.2f", scroll.zoomScale)) at=\(Int(scroll.contentOffset.x)),\(Int(scroll.contentOffset.y))") }
+    }
+    @objc private func move(_ g: UIPanGestureRecognizer) {
+        let t = g.translation(in: scroll.superview); g.setTranslation(.zero, in: scroll.superview)
+        if g.numberOfTouches == 2, scroll.zoomScale > 1 { place(CGPoint(x: scroll.contentOffset.x - t.x, y: scroll.contentOffset.y - t.y)) }
+    }
+    /// النقطة التي بين الإصبعين تبقى بينهما.
+    private func set(_ s: CGFloat, around p: CGPoint) {
+        let at = CGPoint(x: p.x - scroll.frame.minX, y: p.y - scroll.frame.minY), old = scroll.zoomScale, was = scroll.contentOffset, new = min(max(s, 1), 4)
+        wanted = new; mine = true; scroll.zoomScale = new; mine = false
+        place(CGPoint(x: (was.x + at.x) / old * new - at.x, y: (was.y + at.y) / old * new - at.y))
+    }
+    private var pinching = false
+    /// بعد إعادة الحجم نبقي موضع الكتابة ظاهرًا: قد يقع تحت لوحة المفاتيح. وثلاث مرات في الثانية على الأكثر، فلا نتنازع مع WebKit بلا نهاية.
+    private func restore() {
+        guard !pinching, wanted > 1, abs(scroll.zoomScale - wanted) > 0.01 else { return }
+        restored = restored.filter { $0.timeIntervalSinceNow > -1 }; guard restored.count < 3 else { Log.line("zoom given up"); wanted = 1; return }
+        restored.append(Date()); set(wanted, around: .zero); Log.line("zoom restored \(String(format: "%.2f", wanted))")
+        web?.evaluateJavaScript("(() => { const e = document.activeElement, r = e?.getBoundingClientRect(); return e && e !== document.body && r ? [r.x, r.y, r.width, r.height] : [] })()") { [self] r, _ in
+            if let q = r as? [Double], q.count == 4 {
+                let z = scroll.zoomScale, x = q[0] * z, y = q[1] * z, b = scroll.bounds
+                if x < b.minX + 24 || x > b.maxX - 24 || y < b.minY + 24 || y + q[3] * z > b.maxY - 24 { place(CGPoint(x: x - b.width / 2, y: y - b.height / 2)) }
+            }
+            settle()
+        }
+    }
+    /// WebKit يؤجل إخبار الصفحة بآخر تكبير حتى حركة تالية. فنحرك نقطة ونعيدها حتى تعرف الصفحة الحجم، وإلا بقيت تظن أنها مكبرة.
+    private func settle(_ left: Int = 6) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [self] in
+            guard !pinching else { return }; let at = scroll.contentOffset; scroll.contentOffset.y += 1
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [self] in
+                if !pinching, abs(scroll.contentOffset.y - at.y - 1) < 0.5 { scroll.contentOffset = at }
+                web?.evaluateJavaScript("Math.round(document.documentElement.clientWidth / innerWidth * 100) / 100") { [self] r, _ in
+                    if let page = r as? Double, abs(page - scroll.zoomScale) > 0.02 { left > 0 ? settle(left - 1) : Log.line("FAIL page thinks zoom=\(page), it is \(scroll.zoomScale)") }
+                }
+            }
+        }
+    }
+    private func place(_ o: CGPoint) {
+        scroll.contentOffset = CGPoint(x: min(max(o.x, 0), max(0, scroll.contentSize.width - scroll.bounds.width)), y: min(max(o.y, 0), max(0, scroll.contentSize.height - scroll.bounds.height)))
+    }
 }
 
 /// يخدم الورشة، وإطارات webview، ومواردها من الحزمة. وموارد المجلد المفتوح للقراءة فقط.

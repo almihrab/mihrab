@@ -31,6 +31,23 @@ final class TypingTests: XCTestCase {
         key(["delete", "Delete", "حذف"]); shot("typed")
         XCTAssertTrue(find("label CONTAINS %@", "T376-DONE").waitForExistence(timeout: 60), "typing check did not finish"); shot("end")
     }
+    private func editor(_ stage: String, _ first: String) {
+        app.launchArguments = ["-stage", stage]; app.launch(); XCTAssertTrue(find("label CONTAINS %@", first).waitForExistence(timeout: 120), "editor not ready"); sleep(2)
+        press { app.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 0.45)).tap() }; XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10), "no keyboard")
+    }
+    /// نص عربي طويل فيه همزات وأرقام وكلمة إنجليزية: يصل كله، بلا حرف ناقص أو مكرر.
+    func testLongText() {
+        editor("long", "STEP-long text")
+        app.typeText("السلام عليكم ورحمة الله وبركاته، هذا نص طويل يكتبه المستخدم على الهاتف: لا يضيع منه حرف، ولا يتكرر. والهمزة أ إ آ ؤ ئ، والأرقام 123، وكلمة code بينها.")
+        XCTAssertTrue(find("label CONTAINS %@", "T376-DONE").waitForExistence(timeout: 110)); shot("long text"); app.terminate()
+    }
+    /// لوحة مفاتيح خارجية: سطر جديد وسهم. واختصارات Command لا تُثبت هنا: الأداة ترسل الحرف بلا Command، وتضيع أولها حتى في حقل أصلي.
+    func testHardwareKeys() {
+        editor("keys", "STEP-typed"); let step = { (n: String) in XCTAssertTrue(self.find("label CONTAINS %@", "STEP-" + n).waitForExistence(timeout: 60), "stopped before " + n) }
+        app.typeText("سطر أول\nسطر ثان") // ‏.return و.escape لا ترسلهما الأداة على iOS
+        step("arrow"); app.typeKey(.upArrow, modifierFlags: []); app.typeText("X"); shot("arrow")
+        XCTAssertTrue(find("label CONTAINS %@", "T376-DONE").waitForExistence(timeout: 90)); app.terminate()
+    }
     /// الهاتف يُدار قبل أول لمسة: لمسة واحدة تظهر اللوحة، والثانية لا تخفيها.
     func testLandscapeKeyboard() {
         guard reopenUntilOpened(app) else { return XCTFail("the folder stayed refused after three launches") }

@@ -207,8 +207,14 @@ final class FileBridge: NSObject, WKScriptMessageHandlerWithReply, UIDocumentPic
         case "pick": pick(reply)
         case "external":
             // بعد سؤال الورشة عن النطاق. وغير هذه العناوين قد يشغل تطبيقًا آخر بطلب من إضافة
-            guard let u = (a["url"] as? String).flatMap({ URL(string: $0) }), ["https", "http"].contains(u.scheme?.lowercased()) else { Log.line("external refused"); reply(false, nil); return }
-            UIApplication.shared.open(u) { Log.line("external opened=\($0) \(u.scheme ?? "") \(u.host() ?? "")"); reply($0, nil) }
+            guard let u = (a["url"] as? String).flatMap({ URL(string: $0) }), let s = u.scheme?.lowercased(), ["https", "http", "mihrab"].contains(s) else { Log.line("external refused"); reply(false, nil); return }
+            // الجواب «نعم» في كل حال: التطبيق يخبر المستخدم بنفسه، وإلا قالت الورشة إن المتصفح منع النافذة، أو إن محراب فُتح على الحاسوب
+            if s == "mihrab" { reply(true, nil); askAboutLink("رابط لمحراب على الحاسوب", "لا يفتح محراب على آيفون الروابط التي تبدأ بكلمة mihrab.", nil) {}; return }
+            let answer = { [weak self] (ok: Bool) in
+                Log.line("external opened=\(ok) \(s) \(u.host() ?? "")"); reply(true, nil)
+                if !ok { self?.askAboutLink("تعذر فتح الرابط", "لم يفتح النظام هذا الرابط: \(u.host() ?? "")", nil) {} }
+            }
+            if Self.fake("noopen") { answer(false) } else { UIApplication.shared.open(u, completionHandler: answer) }
         case "export":
             let name = a["name"] as? String ?? ""; reply(true, nil)
             // بلا محتوى: الورشة لا تقرأ ما زاد على 32 ميغابايت، بل تعطي عنوانه
@@ -302,6 +308,18 @@ final class FileBridge: NSObject, WKScriptMessageHandlerWithReply, UIDocumentPic
         if let yes { a.addAction(UIAlertAction(title: yes, style: .default) { _ in then() }) }
         a.addAction(UIAlertAction(title: yes == nil ? "حسنًا" : "إلغاء", style: .cancel) { _ in no() })
         top.present(a, animated: true) { Log.line("question shown: \(a.title ?? title)") }; return a
+    }
+
+    private weak var linkAlert: UIAlertController?
+    private var linkWaits = false
+    /// ما يخص رابطًا: ينتظر إغلاق النافذة التي أمامه، فلا يضيع. وينتظر واحد فقط، والسؤال الظاهر لا يتكرر، فلا تغرق إضافة المستخدم بالأسئلة.
+    func askAboutLink(_ title: String, _ text: String, _ yes: String?, _ then: @escaping () -> Void) {
+        if linkWaits || (linkAlert?.title == title && linkAlert?.presentingViewController != nil) { Log.line("question dropped: \(title)"); return }
+        linkWaits = true; showLink(title, text, yes, then)
+    }
+    private func showLink(_ title: String, _ text: String, _ yes: String?, _ then: @escaping () -> Void) {
+        guard let presenter, presenter.presentedViewController == nil else { DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in self?.showLink(title, text, yes, then) }; return }
+        linkWaits = false; linkAlert = ask(title, text, yes, then)
     }
 
     private var top: UIViewController? { var t = presenter; while let next = t?.presentedViewController, !next.isBeingDismissed { t = next }; return t }

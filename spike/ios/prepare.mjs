@@ -52,7 +52,7 @@ const native = m => globalThis.webkit.messageHandlers.mihrabNative.postMessage(m
 const info = await native({ op: 'info' });
 const say = t => native({ op: 'log', text: String(t).slice(0, 600) });
 globalThis.__mihrabSay = say;
-const externalURLOpener = { openExternal: url => /^https?:/i.test(url) ? native({ op: 'external', url }).catch(() => false) : false };
+const externalURLOpener = { openExternal: url => /^(https?|mihrab):/i.test(url) ? native({ op: 'external', url }).catch(() => false) : false };
 // التنزيل نقرة على رابط download، والنافذة لا تنزل. عنوان blob يُلغى قبل أن تُقرأ محتوياته، فنمسك الملف من لحظة إنشاء العنوان إلى إلغائه.
 // وما ليس blob ملف أكبر مما تقرؤه الورشة: التطبيق يخبر المستخدم
 { const blobs = new Map(), make = URL.createObjectURL, drop = URL.revokeObjectURL;
@@ -70,6 +70,7 @@ if (info.stage) { let own = 1; addEventListener('securitypolicyviolation', e => 
   const s = document.createElement('script'); s.textContent = 'globalThis.__cspRan = true'; document.head.append(s); s.remove(); say((globalThis.__cspRan ? 'FAIL' : 'PASS') + ' inline script refused');
   fetch('/out/vs/workbench/contrib/webview/browser/pre/index.html').then(r => say((r.ok ? 'FAIL' : 'PASS') + ' other pages not served ' + r.status));
   fetch('/out/vs/workbench/contrib/webview/browser/pre/index.html/').then(r => { say((r.ok ? 'FAIL' : 'PASS') + ' no page with a slash at its end ' + r.status); }); }
+if (info.stage) { let t; for (const k of ['resize', 'scroll']) visualViewport.addEventListener(k, () => { clearTimeout(t); t = setTimeout(() => say('zoom ' + (document.documentElement.clientWidth / innerWidth).toFixed(2) + ' window=' + document.querySelector('.monaco-workbench')?.offsetWidth + ' of ' + document.documentElement.clientWidth), 400); }); }
 if (info.stage) addEventListener('focusin', e => { if (e.target.closest?.('.quick-input-box')) setTimeout(() => { const z = visualViewport.scale; say((z < 1.01 ? 'PASS' : 'FAIL') + ' page not zoomed by a small field | ' + z.toFixed(2) + ' keyboard=' + globalThis.__mihrabKeyboard); }, 1500); });
 // الجسر من إطار في أصل الورشة نفسه: يجب أن يرفضه شرط الإطار الرئيسي وحده
 if (info.stage === 'files' || info.stage === 'picker') setTimeout(() => { const f = document.createElement('iframe'); f.hidden = true; f.src = '/manifest.json'; f.onload = async () => { try { await f.contentWindow.webkit.messageHandlers.mihrabNative.postMessage({ op: 'info' }); say('FAIL framed bridge answered'); } catch (e) { say('PASS framed bridge | ' + (e?.message || e)); } f.remove(); }; document.body.append(f); }, 6000);
@@ -88,6 +89,12 @@ setTimeout(async () => { try { say('workbench databases ' + (await indexedDB.dat
     if (editor && tap && !shown && focus !== document.body && editor.contains(focus)) { focus.blur(); say('editor tap: focus renewed for the keyboard'); }
     else if (info.stage && e.target.closest?.('.monaco-workbench')) say('touch left alone: editor=' + !!editor + ' tap=' + tap + ' ' + (b ? Math.round(b[2] - at[2]) + 'ms' : 'no start') + ' keyboard=' + shown + ' focus=' + (focus?.className || focus?.tagName) + ' on=' + String(e.target.className).slice(0, 80));
   }, { capture: true, passive: true }); }
+// إصبعان: التطبيق يكبر النافذة (PinchZoom). والورشة لا ترى الحركة ولا رفع الأصابع، حتى تبدأ لمسة بإصبع واحد، وإلا عدتها تمريرًا أو ضغطة مطولة وفتحت قائمة
+{ let two = false; for (const k of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) addEventListener(k, e => { two = e.touches.length > 1 || two && !(k === 'touchstart' && e.touches.length === 1); if (two) { e.stopImmediatePropagation(); if (e.cancelable) e.preventDefault(); } }, { capture: true, passive: false }); }
+// الورشة على iOS تأخذ حجمها من الجزء الظاهر، فتنكمش كلما كبر المستخدم الصفحة. نعطيها حجم النافذة كله، ولا نخبرها بتغير لم يغيره
+{ const v = visualViewport, root = document.documentElement, size = () => root.clientWidth + 'x' + root.clientHeight;
+  for (const [k, from] of [['width', 'clientWidth'], ['height', 'clientHeight']]) Object.defineProperty(v, k, { configurable: true, get: () => root[from] });
+  let last = size(); v.addEventListener('resize', e => { const now = size(); if (now === last) e.stopImmediatePropagation(); last = now; }); }
 globalThis.__mihrabSave = () => { const t = Date.now(); say('saving state, focus=' + document.hasFocus()); Promise.resolve(globalThis.__mihrabCommands?.executeCommand('_workbench.flushStorage')).then(() => say('state saved in ' + (Date.now() - t) + ' ms'), e => say('FAIL state save ' + e?.message)); };
 if (info.stage === 'store') { const t = setInterval(() => { const b = document.querySelector('.monaco-dialog-box .monaco-button'); if (b && /الوثوق/.test(b.textContent)) { clearInterval(t); say('trust dialog: ' + b.textContent); b.click(); } }, 500); }
 const filesPort = new MessageChannel(), testPort = new MessageChannel();

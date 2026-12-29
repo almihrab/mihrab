@@ -28,6 +28,10 @@ start warm; wait_for "\[warm\].*WORKBENCH" 120 || { shot warm; crashes | while r
 for i in 1 2 3 4 5; do start cold$i; wait_for "\[cold$i\].*WORKBENCH" 60; sleep 2; [ $i = 1 ] && shot cold; done
 for s in set get; do start $s; wait_for "\[$s\] .*DONE" 60; done
 start idle; wait_for "\[idle\] .*DONE" 90; shot idle
+# رسائل الروابط، والتكبير بإصبعين، والنص الطويل، ومفاتيح اللوحة الخارجية: لا يلزمها مجلد
+xcodebuild test-without-building -project MihrabSpike.xcodeproj -scheme MihrabSpike -destination "id=$D" -derivedDataPath build/dd -only-testing:UITests/TouchTests -only-testing:UITests/TypingTests/testLongText -only-testing:UITests/TypingTests/testHardwareKeys -resultBundlePath "$OUT/touch.xcresult" > "$OUT/touch.log" 2>&1 &&
+  echo "PASS touch: ui test" >> "$OUT/host.txt" || { echo "FAIL touch: ui test" | tee -a "$OUT/host.txt"; grep "error:" "$OUT/touch.log" | head -5; }
+xcrun xcresulttool export attachments --path "$OUT/touch.xcresult" --output-path "$OUT/touch" >/dev/null 2>&1
 P="$(box)/Documents/مشروع"; prepare "$P" | tee -a "$OUT/host.txt"; start files; wait_for "\[files\] .*DONE" 150; sleep 6; shot files
 { outside "$P" files; disk "$P" files; } | tee -a "$OUT/host.txt"
 # مجلد خارج حاوية التطبيق، في تخزين تطبيق الملفات
@@ -43,9 +47,9 @@ xcrun xcresulttool export attachments --path "$OUT/ui.xcresult" --output-path "$
 start again; wait_for "\[again\] .*DONE" 90; shot again
 # كتابة عربية بلوحة آبل نفسها، لا بنص يُدخل من البرنامج
 touch "$OUT/before"
-xcodebuild test-without-building -project MihrabSpike.xcodeproj -scheme MihrabSpike -destination "id=$D" -derivedDataPath build/dd -only-testing:UITests/FolderTests -only-testing:UITests/TypingTests -resultBundlePath "$OUT/typing.xcresult" > "$OUT/typing.log" 2>&1 &&
+xcodebuild test-without-building -project MihrabSpike.xcodeproj -scheme MihrabSpike -destination "id=$D" -derivedDataPath build/dd -only-testing:UITests/FolderTests -only-testing:UITests/TypingTests/testArabicKeyboard -only-testing:UITests/TypingTests/testLandscapeKeyboard -resultBundlePath "$OUT/typing.xcresult" > "$OUT/typing.log" 2>&1 &&
   echo "PASS typing: ui test" >> "$OUT/host.txt" || { echo "FAIL typing: ui test" | tee -a "$OUT/host.txt"; grep "error:" "$OUT/typing.log" | head -5; }
-echo "pressed again: $(grep -c 'pressing again' "$OUT/typing.log")" >> "$OUT/host.txt"
+echo "pressed again: $(cat "$OUT/touch.log" "$OUT/typing.log" | grep -c 'pressing again')" >> "$OUT/host.txt"
 xcrun xcresulttool export attachments --path "$OUT/typing.xcresult" --output-path "$OUT/typing" >/dev/null 2>&1
 # ما نُزّل: الأسماء الثلاثة على القرص بايتًا ببايت، ومحتوى كل ملف. ولا نسوي الاسم: علامة اتجاه خفية أو همزة مفصولة تفشل هنا
 python3 - "$HOME/Library/Developer/CoreSimulator/Devices/$D/data/Containers" "$OUT/before" >> "$OUT/host.txt" <<'P'
@@ -65,7 +69,8 @@ start refused -refuse YES; wait_for "\[refused\] .*DONE" 90; sleep 2; shot refus
 # حفظ أطول مما يسمح به النظام في الخلفية: التطبيق ينهي مهمته بنفسه، ولا يُغلق، ويكمل الحفظ حين يعود
 # سجل النظام نفسه: من يبقي التطبيق مستيقظًا في الخلفية، ومتى يترك
 xcrun simctl spawn "$D" log stream --style compact --level debug --predicate 'process == "runningboardd" AND eventMessage BEGINSWITH "Sending state update for app<dev.mihrab.spike"' > "$OUT/holds.txt" 2>/dev/null & HOLDS=$!
-start stall -stall YES; wait_for "\[stall\] .*stall: saving" 90; sleep 2; xcrun simctl launch "$D" com.apple.Preferences >/dev/null; wait_for "\[stall\] .*background time over: write" 90; sleep 20
+start stall -stall YES; wait_for "\[stall\] .*stall: saving" 90; sleep 2; xcrun simctl launch "$D" com.apple.Preferences >/dev/null; wait_for "\[stall\] .*background time over: write" 90; sleep 12
+# نعود قبل الثانية 30: عندها يغلق النظام تطبيقًا بقي حفظه مفتوحًا عند خدمة تنسيق الملفات (0x2182BAAD، وقع على ماك Intel). وإغلاقه وسط حفظ تفحصه مرحلة cut
 # عاد المستخدم ثم خرج مرة ثانية قبل أن ينتهي الحفظ: المهمة المجددة تحميه وتنتهي في وقتها
 xcrun simctl launch "$D" $ID >/dev/null; wait_for "\[stall\] .*background time renewed: write" 30; sleep 2; xcrun simctl launch "$D" com.apple.Preferences >/dev/null
 for _ in $(seq 40); do [ "$(grep -c "^\[stall\] .*background time over: write" "$(box)/Documents/log.txt")" -ge 2 ] && break; sleep 1; done; sleep 3
