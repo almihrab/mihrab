@@ -78,5 +78,15 @@
     "new": "win: rule.win",
     "expect": "ويندوز: اختصارُ النظام الخاصّ بقي",
     "why": "[T837] اختصارُ ويندوز الخاصّ يبقى بسهم المنبع."
+  },
+  {
+    "id": "t910-editors-forgotten",
+    "guardFile": "tests/apply/arrow_keybindings.test.mjs",
+    "guard": "node tests/apply/arrow_keybindings.test.mjs",
+    "file": "patches/core/067-shell-arrow-keybindings.patch",
+    "old": "+\t'workbench.action.nextEditor', 'workbench.action.previousEditor',",
+    "new": "+\t// editors",
+    "expect": "المحرّرُ التالي ليس بالسهم الأيسر على ماك",
+    "why": "[T910] سهما التبويبات على ماك يعودان معكوسين."
   }
 ]

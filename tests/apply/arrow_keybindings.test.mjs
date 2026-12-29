@@ -62,6 +62,9 @@ for (const os of Object.values(Os)) {
   assert.equal(fresh().items({ id: "breadcrumbs.focusNext", primary: R }).length, 1, `${NAMES[os]}: أمرٌ لا يعمل داخل محرّرٍ سُجّل مرّتين`);
   assert.deepEqual(fresh().keys({ id: "list.collapse", primary: U, win: { primary: L }, linux: { primary: L }, mac: { primary: L } }), [R], `${NAMES[os]}: اختصارُ النظام الخاصّ بقي بسهم المنبع`);
   assert.deepEqual(sorted(editor.keys({ id: "workbench.statusBar.focusPrevious", primary: L, secondary: [U] })), sorted([R, U]), `${NAMES[os]}: السابقُ في شريط الحالة ليس بالأيمن، أو تغيّر السهمُ الأعلى`);
+  // ‏[T910] التنقّلُ بين المحرّرات: سهمُه على ماك وحدَه، ومفتاحُه الثاني بلا سهم.
+  assert.deepEqual(sorted(editor.keys({ id: "workbench.action.nextEditor", primary: Mod.CtrlCmd | 12, mac: { primary: Mod.CtrlCmd | Mod.Alt | R, secondary: [Mod.CtrlCmd | 94] } })),
+    sorted(os === Os.Macintosh ? [Mod.CtrlCmd | Mod.Alt | L, Mod.CtrlCmd | 94] : [Mod.CtrlCmd | 12]), `${NAMES[os]}: المحرّرُ التالي ليس بالسهم الأيسر على ماك، أو تغيّر مفتاحٌ بلا سهم`);
   assert.deepEqual(editor.keys({ id: "workbench.action.other", primary: L }), [L], `${NAMES[os]}: أمرٌ خارج القائمة تغيّر سهمُه`);
   assert.deepEqual(fresh().keys({ id: "list.collapse" }), [], `${NAMES[os]}: أمرٌ بلا اختصارٍ صار له اختصار`);
   assert.deepEqual(registry(patched, os, "/").keys({ id: "list.expand", primary: R }), [L], `${NAMES[os]}: صفحةُ الويب ليست كنافذة المحرّر`);
@@ -92,12 +95,12 @@ console.log("✅ الأشجارُ والقوائمُ داخل المحرّر ت�
 // كلُّ أمرٍ في قائمة الرقعة يسجّله المنبعُ بسهمٍ أفقيّ. فأمرٌ أُعيدت تسميتُه يبقى معكوسًا بلا خبر.
 const ids = [...readFileSync(patched, "utf8").match(/arrowKeyCommandsInDirection = new Set\(\[([\s\S]*?)\]\)/)[1].matchAll(/'([^']+)'/g)].map(m => m[1]);
 const SOURCES = ["browser/actions/listCommands.ts", "browser/parts/statusbar/statusbarActions.ts", "browser/parts/banner/bannerPart.ts", "browser/parts/editor/breadcrumbsControl.ts",
-  "browser/parts/notifications/notificationsCommands.ts", "contrib/files/browser/fileCommands.ts", "contrib/files/browser/fileConstants.ts", "contrib/preferences/browser/preferences.contribution.ts"]
+  "browser/parts/editor/editorActions.ts", "browser/parts/notifications/notificationsCommands.ts", "contrib/files/browser/fileCommands.ts", "contrib/files/browser/fileConstants.ts", "contrib/preferences/browser/preferences.contribution.ts"]
   .map(f => "src/vs/workbench/" + f).concat("src/vs/platform/actionWidget/browser/actionWidget.ts");
 const text = SOURCES.map(f => readFileSync(join(ROOT, "tests/apply/snapshot", f), "utf8")).join("\n");
 const names = new Map([...text.matchAll(/^(?:export )?const (\w+) = '([^']+)';/gm)].map(m => [m[1], m[2]]));
 const found = new Map();
-for (const block of text.split(/registerCommandAndKeybindingRule\(\{|registerAction2\(class/).slice(1)) {
+for (const block of text.split(/registerCommandAndKeybindingRule\(\{|registerAction2\(class|\n\t\tsuper\(\{(?=\n\t\t\tid:)/).slice(1)) {
   const id = block.match(/\bid: (?:'([^']+)'|(\w+)),/), arrow = block.match(/\bprimary: (?:KeyMod\.\w+ \| )*KeyCode\.(Left|Right)Arrow/);
   if (id) { found.set(id[1] ?? names.get(id[2]), arrow?.[1]); }
 }
@@ -105,5 +108,5 @@ for (const id of ids) {
   const want = /(next|expand)/i.test(id) ? "Right" : "Left";
   assert.equal(found.get(id), want, `«${id}» في قائمة الرقعة 067 لا يسجّله المنبعُ بسهم ${want}: تغيّر اسمُه أو سهمُه`);
 }
-assert.equal(ids.length, 19, "تغيّر عددُ الأوامر في قائمة الرقعة 067");
+assert.equal(ids.length, 21, "تغيّر عددُ الأوامر في قائمة الرقعة 067");
 console.log(`✅ أوامرُ القائمة ${ids.length} كلُّها في المنبع بسهمها`);

@@ -39,7 +39,7 @@ index 0d95d0b..ccddd70 100644
  import { Registry } from '../../registry/common/platform.js';
  import { combinedDisposable, DisposableStore, IDisposable, toDisposable } from '../../../base/common/lifecycle.js';
  import { LinkedList } from '../../../base/common/linkedList.js';
-@@ -81,6 +82,51 @@ export interface IKeybindingsRegistry {
+@@ -81,6 +82,52 @@ export interface IKeybindingsRegistry {
  	getDefaultKeybindingsForOS(os: OperatingSystem): IKeybindingItem[];
  }
  
@@ -56,6 +56,7 @@ index 0d95d0b..ccddd70 100644
 +	'notification.expand', 'notification.collapse',
 +	'expandSectionCodeAction', 'collapseSectionCodeAction',
 +	'settings.action.focusTOC',
++	'workbench.action.nextEditor', 'workbench.action.previousEditor',
 +]);
 +/**
 + * The ones among them that also run in trees and lists drawn inside an editor (peek views, the debug hover, code actions),
@@ -91,7 +92,7 @@ index 0d95d0b..ccddd70 100644
  /**
   * Stores all built-in and extension-provided keybindings (but not ones that user defines themselves)
   */
-@@ -123,6 +169,10 @@ class KeybindingsRegistryImpl implements IKeybindingsRegistry {
+@@ -123,6 +170,10 @@ class KeybindingsRegistryImpl implements IKeybindingsRegistry {
  	}
  
  	public registerKeybindingRule(rule: IKeybindingRule): IDisposable {
