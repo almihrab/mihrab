@@ -2174,6 +2174,9 @@
       "selectPrevCodeAction.title": "تحديد الإجراء السابق",
       "toggleSectionCodeAction.title": "تبديل القسم"
     },
+    "vs/platform/agentHost/common/agentHostSchema": {
+      "agentHost.config.mcpServers.command.title": "الأمر"
+    },
     "vs/platform/agentHost/node/agentHostMain": {
       "agentHost": "مضيف الوكيل"
     },
@@ -2247,6 +2250,10 @@
       "browser.contextMenu.openLinkInExternalBrowser": "فتح الرابط في متصفح خارجي",
       "browser.contextMenu.openLinkInNewTab": "فتح الرابط في علامة تبويب جديدة",
       "browser.contextMenu.reload": "إعادة تحميل"
+    },
+    "vs/platform/chat/common/sessionArchiveActions": {
+      "chatSession.section.archived": "المؤرشفة",
+      "chatSession.section.done": "المنجَزة"
     },
     "vs/platform/configuration/common/configurationRegistry": {
       "config.policy.duplicate": "تعذر تسجيل '{0}'. السياسة المرتبطة {1} مسجلة بالفعل مع {2}.",

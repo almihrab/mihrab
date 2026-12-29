@@ -116,9 +116,9 @@
     "guardFile": "tests/static/lint_checks/build/mihrab_ar_supplement_json.py",
     "guard": "python tests/static/lint_patchers.py --module build.mihrab_ar_supplement_json",
     "file": "build/mihrab_ar_supplement.json",
-    "old": "تسرد «Created In» التطبيقات",
-    "new": "تسرد «أُنشئت في» التطبيقات",
-    "expect": "لا يذكر «Created In»",
+    "old": "تسرد «أُنشئت في» التطبيقات",
+    "new": "تسرد «Created In» التطبيقات",
+    "expect": "لا يذكر «أُنشئت في»",
     "why": "[BR-09] الشرحُ يسمّي قائمةً باسمٍ لا يُعرض على الشاشة."
   },
   {
