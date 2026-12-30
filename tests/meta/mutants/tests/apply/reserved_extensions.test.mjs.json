@@ -46,7 +46,7 @@
     "file": "patches/core/064-reserved-extension-ids.patch",
     "old": "+\t\t...extension.manifest,\n \t\tid,\n",
     "new": " \t\tid,\n+\t\t...extension.manifest,\n",
-    "expect": "حقولٌ في بيان الإضافة",
+    "expect": "المتصفّح: هويّةُ الإضافة من ناشرها واسمها",
     "why": "[T451] حسابُ هويّة الإضافة يعود كما كان."
   },
   {
@@ -168,5 +168,35 @@
     "new": "",
     "expect": "من ملفّ الترجمة",
     "why": "[T451] معرّفٌ غيرُ نهائيٍّ يمرّ."
+  },
+  {
+    "id": "sec2-native-identity",
+    "guardFile": "tests/apply/reserved_extensions.test.mjs",
+    "guard": "node tests/apply/reserved_extensions.test.mjs",
+    "file": "patches/core/084-extension-identity.patch",
+    "old": "+\t\t// Keep the manifest first\n+\t\t...extension.manifest,\n \t\tid,\n \t\tidentifier: new ExtensionIdentifier(id),\n",
+    "new": "+\t\t// Keep the manifest first\n \t\tid,\n \t\tidentifier: new ExtensionIdentifier(id),\n+\t\t...extension.manifest,\n",
+    "expect": "المكتب والخادم: هويّةُ الإضافة من ناشرها واسمها",
+    "why": "[SEC-2] هويّةُ الإضافة على المكتب والخادم لا تُحسب كما في المتصفّح."
+  },
+  {
+    "id": "sec2-native-last-field",
+    "guardFile": "tests/apply/reserved_extensions.test.mjs",
+    "guard": "node tests/apply/reserved_extensions.test.mjs",
+    "file": "patches/core/084-extension-identity.patch",
+    "old": " \t\tpreRelease: extension.preRelease,\n",
+    "new": "-\t\tpreRelease: extension.preRelease,\n+\t\tpreRelease: extension.manifest.preRelease ?? extension.preRelease,\n",
+    "expect": "المكتب والخادم: هويّةُ الإضافة من ناشرها واسمها",
+    "why": "[SEC-2] جزءٌ من وصف الإضافة على المكتب والخادم لا يُحسب كما في المتصفّح."
+  },
+  {
+    "id": "sec2-native-manifest",
+    "guardFile": "tests/apply/reserved_extensions.test.mjs",
+    "guard": "node tests/apply/reserved_extensions.test.mjs",
+    "file": "patches/core/084-extension-identity.patch",
+    "old": "+\t\t...extension.manifest,\n",
+    "new": "+\t\t...{},\n",
+    "expect": "المكتب والخادم: إضافةٌ سليمةُ البيان",
+    "why": "[SEC-2] وصفُ الإضافة على المكتب والخادم يفقد ما في بيانها."
   }
 ]

@@ -151,6 +151,7 @@
   "src/vs/platform/contextview/browser/contextMenuService.ts",
   "src/vs/platform/diagnostics/node/diagnosticsService.ts",
   "src/vs/platform/extensionManagement/common/extensionManagement.ts",
+  "src/vs/platform/extensionManagement/common/extensionsScannerService.ts",
   "src/vs/platform/extensionResourceLoader/browser/extensionResourceLoaderService.ts",
   "src/vs/platform/languagePacks/browser/languagePacks.ts",
   "src/vs/platform/meteredConnection/common/meteredConnection.config.contribution.ts",

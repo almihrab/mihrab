@@ -1,0 +1,21 @@
+diff --git a/src/vs/platform/extensionManagement/common/extensionsScannerService.ts b/src/vs/platform/extensionManagement/common/extensionsScannerService.ts
+index df80d99..6ccc872 100644
+--- a/src/vs/platform/extensionManagement/common/extensionsScannerService.ts
++++ b/src/vs/platform/extensionManagement/common/extensionsScannerService.ts
+@@ -1055,6 +1055,8 @@ class CachedExtensionsScanner extends ExtensionsScanner {
+ export function toExtensionDescription(extension: IScannedExtension, isUnderDevelopment: boolean): IExtensionDescription {
+ 	const id = getExtensionId(extension.manifest.publisher, extension.manifest.name);
+ 	return {
++		// Keep the manifest first
++		...extension.manifest,
+ 		id,
+ 		identifier: new ExtensionIdentifier(id),
+ 		isBuiltin: extension.type === ExtensionType.System,
+@@ -1065,7 +1067,6 @@ export function toExtensionDescription(extension: IScannedExtension, isUnderDeve
+ 		targetPlatform: extension.targetPlatform,
+ 		publisherDisplayName: extension.publisherDisplayName,
+ 		preRelease: extension.preRelease,
+-		...extension.manifest,
+ 	};
+ }
+ 

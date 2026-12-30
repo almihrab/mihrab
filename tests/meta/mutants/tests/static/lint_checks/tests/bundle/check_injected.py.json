@@ -650,6 +650,26 @@
     "why": "[RTL-5] L2 لا يرى خاصّيّةً فيزيائيّةً بجوار المنطقيّة: هامشٌ مزدوجٌ يُشحن."
   },
   {
+    "id": "sec2-l2-no-server",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": " + ([(os.path.join(web, \"out\", \"server-main.js\"), 1)] if web else [])",
+    "new": "",
+    "expect": "يقبل حزمةً منبعيّة: server-main.js",
+    "why": "[SEC-2] الخادمُ لا يُقاس."
+  },
+  {
+    "id": "sec2-l2-not-judged",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "        assert got == want, f\"هويّةُ الإضافة في",
+    "new": "        assert got >= 0, f\"هويّةُ الإضافة في",
+    "expect": "يقبل حزمةً منبعيّة",
+    "why": "[SEC-2] حزمةٌ بلا الرقعة تمرّ."
+  },
+  {
     "id": "sessions-identity-l2-root-split",
     "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
     "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""‏`tests/apply/reserved_extensions.test.mjs`: الاختبارُ السلوكيّ للمعرّفات المحجوزة في المتصفّح يجري في CI [T451].
+"""‏`tests/apply/reserved_extensions.test.mjs`: الاختبارُ السلوكيّ للمعرّفات المحجوزة في المتصفّح ولهويّة الإضافة يجري في CI [T451 · SEC-2].
 تشغيلُه وحدَه: ‏`python tests/static/lint_patchers.py --module tests.apply.reserved_extensions_test_mjs`.
 """
 import os
@@ -10,7 +10,7 @@ from lint_checks._framework import ROOT, _read, check
 _TEST = "node tests/apply/reserved_extensions.test.mjs"
 
 
-@check("المعرّفاتُ المحجوزة في المتصفّح: اختبارُها السلوكيّ خطوةٌ في CI تُفشِل السير [T451]",
+@check("المعرّفاتُ المحجوزة وهويّةُ الإضافة: اختبارُهما السلوكيّ خطوةٌ في CI تُفشِل السير [T451 · SEC-2]",
        subject="tests/apply/reserved_extensions.test.mjs", reads=[".github/workflows/ci.yml"])
 def _reserved_extensions_test_in_ci():
     yml = _read(os.path.join(ROOT, ".github", "workflows", "ci.yml"))

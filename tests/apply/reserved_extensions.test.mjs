@@ -1,10 +1,11 @@
-// [T451] رقعة 064: إضافةٌ غريبةٌ بمعرّف إضافةٍ مدمجةٍ لا تأخذ مكانَها في محراب المتصفّح.
+// [T451] رقعة 064: إضافةٌ غريبةٌ بمعرّف إضافةٍ مدمجةٍ لا تأخذ مكانَها في محراب المتصفّح. و[SEC-2] رقعة 084: هويّةُ الإضافة على المكتب والخادم.
 //
 // المحرّرُ في المتصفّح يقدّم النسخةَ المثبَّتة إن كانت أحدث، فإضافةٌ بمعرّف إضافةٍ لنا تأخذ مكانَها وما يُعطى لها بالمعرّف. فهذا الاختبار:
-//   ١. يطبّق الرقعةَ على لقطة L1 في مستودعٍ مؤقّت.
+//   ١. يطبّق الرقعتين على لقطة L1 في مستودعٍ مؤقّت.
 //   ٢. يشغّل منها صنفَ webExtensionsScannerService.ts كاملًا، والوارداتُ بدائلُ صغيرة، والمخازنُ في الذاكرة.
 //   ٣. يثبّت من السوق ومن عنوان، ثمّ يبدأ تشغيلًا ثانيًا ويسأل أيُّ نسخةٍ بقيت.
 //   ٤. يشغّل من ملفَّي ‏services/extensions/common ما يحسب هويّةَ الإضافة وما يُدخلها النافذةَ المفتوحة.
+//   ٥. يشغّل ما يحسب الهويّةَ نفسَها على المكتب والخادم (رقعة 084).
 //
 // الاستعمال (‏node ‏22.13 أو أحدث، وCI على ‏24): node tests/apply/reserved_extensions.test.mjs
 import assert from 'node:assert/strict';
@@ -24,11 +25,12 @@ const dir = mkdtempSync(join(tmpdir(), 'mihrab-reserved-'));
 process.on('exit', () => rmSync(dir, { recursive: true, force: true }));
 const git = (...args) => execFileSync('git', ['-c', 'core.autocrlf=false', ...args], { cwd: dir, stdio: ['ignore', 'pipe', 'pipe'] });
 git('init', '-q');
-const COMMON = 'src/vs/workbench/services/extensions/common', DESCRIBE = `${COMMON}/extensions.ts`, LIVE = `${COMMON}/abstractExtensionService.ts`;
-for (const f of [FILE, DESCRIBE, LIVE]) { mkdirSync(join(dir, dirname(f)), { recursive: true }); copyFileSync(join(ROOT, 'tests/apply/snapshot', f), join(dir, f)); }
-const before = [DESCRIBE, LIVE].map(f => readFileSync(join(dir, f), 'utf8'));
+const COMMON = 'src/vs/workbench/services/extensions/common', DESCRIBE = `${COMMON}/extensions.ts`, LIVE = `${COMMON}/abstractExtensionService.ts`, NATIVE = 'src/vs/platform/extensionManagement/common/extensionsScannerService.ts';
+for (const f of [FILE, DESCRIBE, LIVE, NATIVE]) { mkdirSync(join(dir, dirname(f)), { recursive: true }); copyFileSync(join(ROOT, 'tests/apply/snapshot', f), join(dir, f)); }
+const before = [DESCRIBE, LIVE, NATIVE].map(f => readFileSync(join(dir, f), 'utf8'));
 const original = readFileSync(join(dir, FILE), 'utf8');
 git('apply', ...[FILE, DESCRIBE, LIVE].map(f => `--include=${f}`), join(ROOT, 'patches/core/064-reserved-extension-ids.patch'));
+git('apply', join(ROOT, 'patches/core/084-extension-identity.patch'));
 const patched = readFileSync(join(dir, FILE), 'utf8');
 
 class URI {
@@ -201,17 +203,18 @@ function session([describe, live]) {
 	const canAdd = (extension, reserved, running = []) => { const o = new Live(); return Object.assign(o, { _productService: { reservedExtensionIds: reserved }, _registry: { getExtensionDescriptionByIdOrUUID: id => running.find(r => ExtensionIdentifier.equals(r, id)) }, _runningLocations: { readExtensionKinds: () => [] }, _extensionHostKindPicker: { pickExtensionHostKind: () => 1 } })._canAddExtension(toExtensionDescription(extension), []); };
 	return { toExtensionDescription, canAdd };
 }
-const OLD = session(before), NEW = session([DESCRIBE, LIVE].map(f => readFileSync(join(dir, f), 'utf8')));
+const after = [DESCRIBE, LIVE, NATIVE].map(f => readFileSync(join(dir, f), 'utf8')), OLD = session(before), NEW = session(after);
+const native = ([, live, scanner]) => session([scanner, live]).toExtensionDescription, IDENTITY = [['المتصفّح', OLD.toExtensionDescription, NEW.toExtensionDescription, [undefined, false, true]], ['المكتب والخادم', native(before), native(after), [false, true]]];
 const scanned = (id, more = {}, rest = {}) => ({ type: 1, isBuiltin: false, identifier: { id, uuid: 'u' }, location: new URI('https://store/theirs'), targetPlatform: 'web', publisherDisplayName: 'P', preRelease: false, manifest: { ...manifest(id, '9.0.0'), displayName: 'أداة', ...more }, ...rest });
-const OURS = 'mihrab.mihrab-welcome', FAKE = { id: OURS, identifier: { value: OURS, _lower: OURS }, isBuiltin: true, isUserBuiltin: true, isUnderDevelopment: true, extensionLocation: new URI('app://bundle') };
+const OURS = 'mihrab.mihrab-welcome', FAKE = { id: OURS, identifier: { value: OURS, _lower: OURS }, isBuiltin: true, isUserBuiltin: true, isUnderDevelopment: true, extensionLocation: new URI('app://bundle'), uuid: 'fake', targetPlatform: 'fake', publisherDisplayName: 'fake', preRelease: true };
 
-test('حقولٌ في بيان الإضافة لا تبدّل هويّتَها المحسوبة', () => {
-	const e = scanned('evil.tool', FAKE), d = NEW.toExtensionDescription(e);
-	assert.equal(OLD.toExtensionDescription(e).identifier._lower, OURS, 'الضابطُ لا يعمل، فالفحصُ لا يُثبت شيئًا');
-	assert.deepEqual([d.id, d.identifier.value, d.identifier._lower, d.isBuiltin, d.isUserBuiltin, d.isUnderDevelopment, String(d.extensionLocation)], ['evil.tool', 'evil.tool', 'evil.tool', false, false, false, 'https://store/theirs']);
+for (const [where, was, now, [dev]] of IDENTITY) test(`${where}: هويّةُ الإضافة من ناشرها واسمها`, () => {
+	const e = scanned('evil.tool', FAKE), d = now(e, dev);
+	assert.equal(was(e, dev).identifier._lower, OURS, 'الضابطُ لا يعمل، فالفحصُ لا يُثبت شيئًا');
+	assert.deepEqual([d.id, d.identifier.value, d.identifier._lower, d.isBuiltin, d.isUserBuiltin, d.isUnderDevelopment, String(d.extensionLocation), d.uuid, d.targetPlatform, d.publisherDisplayName, d.preRelease], ['evil.tool', 'evil.tool', 'evil.tool', false, false, false, 'https://store/theirs', 'u', 'web', 'P', false]);
 });
-test('إضافةٌ سليمةُ البيان: وصفُها كما في المنبع حرفًا', () => {
-	for (const e of [scanned('someone.tool'), scanned(OURS, {}, { type: 0, isBuiltin: true }), scanned('mihrab.host-tool', {}, { isBuiltin: true })]) { assert.deepEqual(NEW.toExtensionDescription(e), OLD.toExtensionDescription(e)); }
+for (const [where, was, now, devs] of IDENTITY) test(`${where}: إضافةٌ سليمةُ البيان، وصفُها كما في المنبع حرفًا`, () => {
+	for (const e of [scanned('someone.tool'), scanned(OURS, {}, { type: 0, isBuiltin: true }), scanned('mihrab.host-tool', {}, { isBuiltin: true })]) { for (const dev of devs) { assert.deepEqual(now(e, dev), was(e, dev)); } }
 });
 test('إضافةٌ من مجلّد المشروع بمعرّفٍ محجوز لا تدخل النافذةَ المفتوحة، ولو غابت إضافتُنا', () => {
 	for (const id of [OURS, OURS.toUpperCase()]) { assert.equal(OLD.canAdd(scanned(id), [OURS]), true); assert.equal(NEW.canAdd(scanned(id, FAKE), [OURS]), false); }

@@ -224,6 +224,8 @@ APPLY_STEPS = [
     # ‏083 ⇐ المقترح م-١٢٠ [T905]: نافذةُ الوكلاء عربيّةُ النصّ من اليسار، وفيها تُفتح الإعدادات: صفُّ عنوان الإعداد يصير من اليمين
     # (الفئةُ ثمّ الاسمُ ثمّ الشارات)، وشاراتُه لا تلتصق ولا تميل. لا `unicode-bidi: plaintext`: عناوينُنا معزولةٌ بـFSI/PDI فلا يرى فيها حرفًا. رقعةٌ لا ورقتُنا: النافذةُ لا تحمّل mihrab-rtl.css، ومحدِّداتُها كلُّها من اليمين.
     ("diff", "patches/core/083-settings-row-arabic-ltr.patch", None),
+    # ‏084 ⇐ المقترح م-١٢١ [SEC-2]: حسابُ هويّة الإضافة على المكتب والخادم كما صار في المتصفّح بالرقعة 064.
+    ("diff", "patches/core/084-extension-identity.patch", None),
     ("patcher", "build/patch_welcome_rtl.py",
      "src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.ts"),
     # ‏[SIGN-04] لوحُ الترحيب لا يطلب `announcements-extra.json` (شيفرةُ رقعة VSCodium ‏00-community-add-announcements)،
@@ -532,6 +534,7 @@ DIFF_PROPOSED_TO = {
     "patches/core/075-settings-narrow-width.patch": PROPOSED_MICROSOFT,
     "patches/core/076-bash-redirect-sequences.patch": PROPOSED_MICROSOFT,
     "patches/core/083-settings-row-arabic-ltr.patch": PROPOSED_MICROSOFT,
+    "patches/core/084-extension-identity.patch": PROPOSED_MICROSOFT,
 }
 
 # طبقة الأنماط (تُفحَص في L0/L2 لا L1):

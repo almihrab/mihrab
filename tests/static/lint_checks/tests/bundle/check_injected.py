@@ -1842,3 +1842,51 @@ def _l2_marker_paths_in_app():
     stray = [f"{desc}: {path}" for desc, path, _needle, _minc in L2.BUNDLE_MARKERS
              if not os.path.normpath(path).startswith(roots)]
     assert not stray, "مِجَسٌّ مسارُه خارج التطبيق المبنيّ، فيقول «ملفّ الحزمة مفقود» في كلّ بناء: " + " · ".join(stray)
+
+
+@check("مِجَسُّ L2 لهويّة الإضافة (084) يعضّ على حزمٍ وهميّة (مرقَّعة · منبعيّة · ناقصة · غائبة) [SEC-2]",
+       subject="tests/bundle/check_injected.py")
+def _l2_extension_identity_selftest():
+    import importlib.util
+    import shutil
+    import tempfile
+    spec = importlib.util.spec_from_file_location(
+        "_mihrab_check_injected_sec2", os.path.join(ROOT, "tests", "bundle", "check_injected.py"))
+    L2 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(L2)
+    # المقطعان من ملفّ الرقعة 084 مصغَّرًا بـesbuild، ومن حزمة المنبع.
+    ours = "return{...u.manifest,id:e,identifier:new oe(e),isBuiltin:u.type===0,preRelease:u.preRelease}"
+    theirs = "return{id:e,identifier:new oe(e),isBuiltin:u.type===0,preRelease:u.preRelease,...u.manifest}"
+    tmp = tempfile.mkdtemp()
+    try:
+        web = os.path.join(tmp, "web")
+        L2.JS, L2._AUX_SESSIONS_JS = os.path.join(tmp, "desktop.js"), os.path.join(tmp, "sessions.js")
+        wants = {L2.JS: 2, L2._AUX_SESSIONS_JS: 2, os.path.join(web, "out", "server-main.js"): 1}
+        os.makedirs(os.path.join(web, "out"))
+
+        def put(path, parts):
+            with open(path, "w", encoding="utf-8", newline="") as f:
+                f.write("x();" + ";".join(parts) + ";y();")
+
+        def accepts():
+            try:
+                L2._extension_identity_shipped()
+                return True
+            except AssertionError:
+                return False
+        L2._web_dir = lambda: web
+        for path, n in wants.items():
+            put(path, [ours] * n)
+        assert accepts(), "مِجَسُّ L2 (هويّة الإضافة) يرفض حزمًا مرقَّعة"
+        for path, n in wants.items():
+            name = os.path.basename(path)
+            for label, parts in (("منبعيّة", [theirs] * n), ("ناقصة", [ours] * (n - 1) + [theirs]), ("زائدة", [ours] * (n + 1))):
+                put(path, parts)
+                assert not accepts(), f"مِجَسُّ L2 (هويّة الإضافة) يقبل حزمةً {label}: {name}"
+            os.remove(path)
+            assert not accepts(), f"مِجَسُّ L2 (هويّة الإضافة) يقبل حزمةً غائبة: {name}"
+            put(path, [ours] * n)
+        L2._web_dir = lambda: None
+        assert accepts(), "مِجَسُّ L2 (هويّة الإضافة) يرفض بناءً بلا خادم"
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)

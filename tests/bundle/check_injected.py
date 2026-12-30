@@ -3258,6 +3258,19 @@ def _web_reserved_shipped():
             assert got == want, f"{what} في {os.path.basename(path)}: {got} لا {want} — سقطت 064، أو تغيّر شكلُ التصغير [T451]"
 
 
+# ‏[SEC-2] الرقعةُ 084، ومعها ما في 064 من extensions.ts: قِيس على حزمٍ مبنيّةٍ أنّ الدالّتين في حزمتَي المكتب، والثانيةَ وحدَها في الخادم.
+_EXTENSION_IDENTITY = _WEB_RESERVED[4][1]
+
+
+@check("هويّةُ الإضافة (084): في حزمتَي المكتب وفي الخادم [SEC-2]")
+def _extension_identity_shipped():
+    web = _web_dir()
+    for path, want in [(JS, 2), (_AUX_SESSIONS_JS, 2)] + ([(os.path.join(web, "out", "server-main.js"), 1)] if web else []):
+        assert os.path.isfile(path), f"لا شيفرةَ مجمَّعة: {path}"
+        got = len(re.findall(_EXTENSION_IDENTITY, _readtext(path)))
+        assert got == want, f"هويّةُ الإضافة في {os.path.basename(path)}: {got} لا {want} — سقطت 084 أو 064، أو تغيّر شكلُ التصغير [SEC-2]"
+
+
 # ‏[T622] الرقعةُ 053: المقبسُ يُسلّم رسائلَ الخادم بايتات. وسطرُها يلي في المُنشئ سطرَ التشخيص، ونصُّه لا يغيّره المصغِّر.
 _SOCKET_BYTES = re.compile(r'\{type:"BrowserWebSocket",url:[\w$]+\}\)[,;]\s*this\._socket\.binaryType="arraybuffer"')
 _SOCKET_DELIVERS = re.compile(r'this\._socketMessageListener=\(?([\w$]+)\)?=>\{\s*this\.traceSocketEvent\("read",\1\.data\)[,;]\s*this\._onData\.fire\(\1\.data\)')
