@@ -720,6 +720,16 @@
     "why": "[L0-8ب] سمةٌ عالية التباين بلا contrastBorder: لا تُرسَم الحدود حول العناصر."
   },
   {
+    "id": "t586-reversed-theme",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "extensions/mihrab-themes/themes/mihrab-hc-light-color-theme.json",
+    "old": "\"name\": \"سطرٌ مضاف\",\n      \"scope\": [\n        \"markup.inserted\"\n      ],\n      \"settings\": {\n        \"foreground\": \"#00457A\"",
+    "new": "\"name\": \"سطرٌ مضاف\",\n      \"scope\": [\n        \"markup.inserted\"\n      ],\n      \"settings\": {\n        \"foreground\": \"#99270A\"",
+    "expect": "وإلّا قُرئ الحذفُ إضافة",
+    "why": "[T586] المضافُ برتقاليّ في سمةٍ عالية التباين: الجردُ يشمل الأربع."
+  },
+  {
     "id": "thm01o-hc-light-bad-like-level",
     "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
     "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
@@ -1728,6 +1738,86 @@
     "new": "    return (b + 0.05) / (a + 0.05)\n",
     "expect": "< 4.5:1",
     "why": "[TST-04 · _contrast] نسبةُ التباين مقلوبة (الأغمق على الأفتح): كلُّ لونٍ يسقط تحت AA — يُثبت أنّ فحوص التباين تقرأ المساعدَ المنقول. (النصُّ المنتظَر في رسائلَ عدّة: الطفرةُ في المساعد نفسِه، فأيُّ مستهلكٍ يحمرّ يكفي.)"
+  },
+  {
+    "id": "t586-green-deleted",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "old": "PATCH_BLUE_MIN, PATCH_ORANGE_MAX = 60, -90",
+    "new": "PATCH_BLUE_MIN, PATCH_ORANGE_MAX = 60, -30",
+    "expect": "يخطئ في سمةٍ آخرُ قواعدها محذوفٌ أخضر",
+    "why": "[T586] محذوفٌ أخضرُ يُقبل: نصفُ العيب الأصليّ."
+  },
+  {
+    "id": "t586-green-inserted",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "old": "PATCH_BLUE_MIN, PATCH_ORANGE_MAX = 60, -90",
+    "new": "PATCH_BLUE_MIN, PATCH_ORANGE_MAX = -60, -90",
+    "expect": "يخطئ في سمةٍ آخرُ قواعدها مضافٌ أخضر",
+    "why": "[T586] مضافٌ أخضرُ يُقبل."
+  },
+  {
+    "id": "t586-last-rule",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "old": "                    found[scope] = fg\n",
+    "new": "                    found.setdefault(scope, fg)\n",
+    "expect": "يخطئ في سمةٍ آخرُ قواعدها مضافٌ أخضر",
+    "why": "[T586] أوّلُ قاعدةٍ تُحسب، وVS Code يأخذ آخرَها."
+  },
+  {
+    "id": "t586-missing",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "old": "    errs += [f\"‏{s} بلا لون\" for s in PATCH_SCOPES if not found.get(s)]\n",
+    "new": "",
+    "expect": "يخطئ في سمةٍ بلا لونٍ للمحذوف",
+    "why": "[T586] سمةٌ بلا قاعدةٍ للمحذوف تُقبل."
+  },
+  {
+    "id": "t586-no-color",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "old": "                if not fg or not (last",
+    "new": "                if not (last",
+    "expect": "يخطئ في سمةٍ آخرُ قواعدها خطٌّ بلا لون",
+    "why": "[T586] قاعدةُ خطٍّ بلا لونٍ تُحسب لونًا فارغًا."
+  },
+  {
+    "id": "t586-parent",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "old": "                if parents or last != scope:\n",
+    "new": "                if last != scope:\n",
+    "expect": "يخطئ في سمةٍ بنطاقٍ له أب",
+    "why": "[T586] نطاقٌ له أبٌ يغلب اللونَ والفحصُ أخضر."
+  },
+  {
+    "id": "t586-specific",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "old": "                if parents or last != scope:\n",
+    "new": "                if parents:\n",
+    "expect": "يخطئ في سمةٍ بنطاقٍ أخصّ",
+    "why": "[T586] نطاقٌ أخصُّ يُحسب كأنّه النطاقُ نفسُه."
+  },
+  {
+    "id": "t586-two-themes",
+    "guardFile": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.mihrab_themes.gen_themes",
+    "file": "tests/static/lint_checks/extensions/mihrab_themes/gen_themes.py",
+    "old": "f.endswith(\"-color-theme.json\")",
+    "new": "f.endswith(\"-light-color-theme.json\")",
+    "expect": "سمةً فُحصت لا أربعًا",
+    "why": "[T586] سمتان من أربعٍ تُفحصان والفحصُ أخضر."
   },
   {
     "id": "thm01c-band-alone-any",

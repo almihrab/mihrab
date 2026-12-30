@@ -829,6 +829,63 @@ def _diff_editor():
     assert not errs, " · ".join(errs[:20])
 
 
+# ── المضافُ والمحذوفُ في ملفّات diff وpatch [T586]
+# الزرقةُ (الأزرقُ ناقصًا الأحمر) لكلّ لونٍ وحدَه، لا الفارقُ بينهما: محذوفٌ أخضرُ أقلُّ زرقةً من المضاف أيضًا.
+# المقيس: المضافُ 98 إلى 122، والمحذوفُ ‎-120‎ إلى ‎-143‎، وأخضرُ النصوص ‎-35‎ إلى ‎-50‎.
+PATCH_SCOPES = ("markup.inserted", "markup.deleted")
+PATCH_BLUE_MIN, PATCH_ORANGE_MAX = 60, -90
+
+
+def _patch_file_errors(rules):
+    """أخطاءُ لونَي السطر المضاف والمحذوف: يغلب آخرُ قاعدةٍ لنطاقٍ بعينه، ويغلبها ما هو أخصّ (‏markup.inserted.diff، أو نطاقٌ له أب)."""
+    errs, found = [], {}
+    for r in rules:
+        s, fg = r.get("scope") or [], (r.get("settings") or {}).get("foreground")
+        for sel in (s.split(",") if isinstance(s, str) else s):
+            *parents, last = sel.split() or [""]
+            for scope in PATCH_SCOPES:
+                if not fg or not (last + ".").startswith(scope + "."):
+                    continue
+                if parents or last != scope:
+                    errs.append(f"‏{sel.strip()} أخصُّ من {scope} فيغلبه")
+                else:
+                    found[scope] = fg
+    errs += [f"‏{s} بلا لون" for s in PATCH_SCOPES if not found.get(s)]
+    blue, orange = (found.get(s) for s in PATCH_SCOPES)
+    if blue and _blueness(blue) < PATCH_BLUE_MIN:
+        errs.append(f"المضافُ {blue} ليس أزرق (الزرقة {_blueness(blue)} < {PATCH_BLUE_MIN})")
+    if orange and _blueness(orange) > PATCH_ORANGE_MAX:
+        errs.append(f"المحذوفُ {orange} ليس برتقاليًّا (الزرقة {_blueness(orange)} > {PATCH_ORANGE_MAX})")
+    return errs
+
+
+@check("السماتُ الأربع: المضافُ أزرقُ والمحذوفُ برتقاليّ في ملفّات diff وpatch [T586]",
+       subject="extensions/mihrab-themes/gen_themes.py", reads=["extensions/mihrab-themes/themes"])
+def _patch_files():
+    def rule(scope, fg):
+        return {"scope": scope, "settings": {"foreground": fg}}
+    blue, orange, green = "#6FB2D8", "#E2926A", "#A8CC85"
+    ins, dele = rule("markup.inserted", blue), rule("markup.deleted", orange)
+    for label, rules, want in (
+            ("سليمة", [ins, dele], None),
+            ("آخرُ قواعدها خطٌّ بلا لون", [ins, dele, {"scope": "markup.inserted", "settings": {"fontStyle": "bold"}}], None),
+            ("بلا لونٍ للمحذوف", [ins], "بلا لون"),
+            ("آخرُ قواعدها مضافٌ أخضر", [ins, dele, rule("markup.inserted", green)], "ليس أزرق"),
+            ("آخرُ قواعدها محذوفٌ أخضر", [ins, dele, rule("markup.deleted", green)], "ليس برتقاليًّا"),
+            ("بنطاقٍ أخصّ", [rule("a, markup.deleted.diff", green), ins, dele], "أخصُّ من"),
+            ("بنطاقٍ له أب", [rule(["source.diff markup.deleted"], green), ins, dele], "أخصُّ من")):
+        got = " · ".join(_patch_file_errors(rules))
+        assert (want in got) if want else not got, f"‏`_patch_file_errors` يخطئ في سمةٍ {label}: «{got}» [T586]"
+    themes = os.path.join(ROOT, *EXT.split("/"), "themes")
+    files = sorted(f for f in os.listdir(themes) if f.endswith("-color-theme.json"))
+    assert len(files) == 4, f"‏{len(files)} سمةً فُحصت لا أربعًا [T586]"
+    errs = []
+    for f in files:
+        errs += [f"[{f}] {e}" for e in _patch_file_errors(json.load(open(os.path.join(themes, f), encoding="utf-8"))["tokenColors"])]
+    assert not errs, " · ".join(errs) + (" — المضافُ أزرقُ والمحذوفُ برتقاليّ، وإلّا قُرئ الحذفُ إضافة؛ أصلِح mihrab_token_colors في "
+                                         "extensions/mihrab-themes/gen_themes.py [T586]")
+
+
 # ── الخيارُ المفعَّل ومقبضُ التمرير [THM-01k]
 OPTION_BORDER = "inputOption.activeBorder"
 OPTION_ON = {"editorWidget.background": {"dark": 5.20, "light": 4.10}, "input.background": {"dark": 5.20, "light": 4.65}}

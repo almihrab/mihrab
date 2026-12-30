@@ -709,6 +709,24 @@
       "settings": {
         "foreground": "#99270A"
       }
+    },
+    {
+      "name": "سطرٌ مضاف",
+      "scope": [
+        "markup.inserted"
+      ],
+      "settings": {
+        "foreground": "#00457A"
+      }
+    },
+    {
+      "name": "سطرٌ محذوف",
+      "scope": [
+        "markup.deleted"
+      ],
+      "settings": {
+        "foreground": "#99270A"
+      }
     }
   ],
   "semanticTokenColors": {
