@@ -57,7 +57,7 @@
     "file": "build/mihrab_ar_supplement.json",
     "old": "\"فتح محرّر تخصيصات الوكيل\"",
     "new": "\"فتح محرّر تخصيصات المحادثة\"",
-    "expect": "«تخصيصات الوكيل» لا «تخصيصات المحادثة»",
+    "expect": "«تخصيصات الوكيل» لا «تخصيص المحادثة»",
     "why": "[BR-15 · T906] الأمرُ يسمّي المحرّرَ بغير عنوانه."
   },
   {
@@ -259,6 +259,16 @@
     "new": "باستخدام المعامل '--trace'",
     "expect": "argument «الوسيطة»",
     "why": "[T900] مفتاحٌ لا يذكر argument، يحكمه الجدول."
+  },
+  {
+    "id": "t906-customization-singular-back",
+    "guardFile": "tests/static/lint_checks/extensions/language_pack_ar/main_i18n_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.language_pack_ar.main_i18n_json",
+    "file": "extensions/language-pack-ar/translations/main.i18n.json",
+    "old": "عناصر تخصيصات الوكيل",
+    "new": "عناصر تخصيص المحادثة",
+    "expect": "«تخصيصات الوكيل»",
+    "why": "[T906] المفردُ يعود فيصير للمحرّر اسمان."
   },
   {
     "id": "t906-picker-back",

@@ -3535,7 +3535,7 @@
       "editorOverviewRuler.agentFeedbackForeground": "لون زخرفة مسطرة النظرة العامة لملاحظات الوكيل. يجب أن يكون هذا اللون معتماً."
     },
     "vs/sessions/contrib/aiCustomizationTreeView/browser/aiCustomizationTreeView": {
-      "aiCustomization": "تخصيص المحادثة"
+      "aiCustomization": "تخصيصات الوكيل"
     },
     "vs/sessions/contrib/aiCustomizationTreeView/browser/aiCustomizationTreeView.contribution": {
       "confirmDelete": "هل أنت متأكد أنك تريد حذف '{0}'؟",
@@ -3547,7 +3547,7 @@
       "runPrompt": "تشغيل الطلب"
     },
     "vs/sessions/contrib/aiCustomizationTreeView/browser/aiCustomizationTreeViewViews": {
-      "aiCustomizationTree": "عناصر تخصيص المحادثة الفورية",
+      "aiCustomizationTree": "عناصر تخصيصات الوكيل",
       "builtinWithCount": "مدمجة ⁨({0})⁩",
       "customAgents": "وكلاء مخصصون",
       "extensionsWithCount": "إضافات ⁨({0})⁩",
@@ -8041,7 +8041,7 @@
       "chat.useClaudeMd.title": "استخدام ملف CLAUDE.md",
       "chat.useCustomAgentHooks.description": "يتحكم في تحليل وتنفيذ الخطافات المعرّفة في واجهة الوكيل المخصص.",
       "chat.useCustomAgentHooks.title": "استخدام خطافات الوكيل المخصص",
-      "chat.useCustomizationsInParentRepos.description": "يتحكم في استخدام ملفات تخصيص الدردشة في المستودعات الأصلية.",
+      "chat.useCustomizationsInParentRepos.description": "يتحكم في استخدام ملفات تخصيصات الوكيل في المستودعات الأصلية.",
       "chat.useCustomizationsInParentRepos.title": "استخدام التخصيصات في المستودعات الأصلية",
       "chat.useHooks.description": "يتحكم في تنفيذ خطافات الدردشة في نقاط استراتيجية أثناء سير عمل الوكيل.",
       "chat.useHooks.title": "استخدام خطافات الدردشة",
@@ -8129,7 +8129,7 @@
     },
     "vs/workbench/contrib/chat/browser/chatDebug/chatDebugFilters": {
       "chatDebug.filter.modelTurn": "أدوار النموذج",
-      "chatDebug.filter.promptDiscovery": "تخصيص الدردشة",
+      "chatDebug.filter.promptDiscovery": "تخصيصات الوكيل",
       "chatDebug.filter.subagent": "استدعاءات الوكيل الفرعي",
       "chatDebug.filter.toolCall": "استدعاءات الأدوات"
     },
@@ -9479,7 +9479,7 @@
     "vs/workbench/contrib/chat/browser/widget/chatContentParts/toolInvocationParts/chatTerminalToolConfirmationSubPart": {
       "autoApprove.button.enable": "تفعيل",
       "autoApprove.enable": "تفعيل الموافقة التلقائية...",
-      "autoApprove.markdown": "سيسمح هذا لمجموعة فرعية قابلة للتكوين من الأوامر بالتنفيذ تلقائياً في الطرفية. يوفر *حماية مثلى* ويفترض أن الوكيل لا يتصرف بشكل خبيث.",
+      "autoApprove.markdown": "سيسمح هذا لمجموعة فرعية قابلة للتكوين من الأوامر بالتنفيذ تلقائياً في الطرفية. يوفر *حماية قدر الإمكان، بلا ضمان*، ويفترض أن الوكيل لا يتصرف بشكل خبيث.",
       "autoApprove.markdown2": "اعرف المزيد عن المخاطر المحتملة وكيفية تجنبها.",
       "autoApprove.title": "هل تريد تفعيل الموافقة التلقائية للطرفية؟",
       "chat.terminal.unsandboxedExecution.defaultReason": "لم يقدم النموذج سبباً لطلب تنفيذ خارج بيئة الحماية.",
