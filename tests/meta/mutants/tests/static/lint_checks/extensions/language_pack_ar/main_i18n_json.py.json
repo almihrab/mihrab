@@ -41,6 +41,16 @@
     "why": "[BR-15 · T583] الملحقُ يخالف الحزمة."
   },
   {
+    "id": "t900-sup-argument-back",
+    "guardFile": "tests/static/lint_checks/extensions/language_pack_ar/main_i18n_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.language_pack_ar.main_i18n_json",
+    "file": "build/mihrab_ar_supplement.json",
+    "old": "عرض الوسائط",
+    "new": "عرض المعطيات",
+    "expect": "argument «الوسيطة»",
+    "why": "[T900] في الملفّ التكميليّ يحكم النصُّ الإنجليزيّ."
+  },
+  {
     "id": "t906-customizations-back",
     "guardFile": "tests/static/lint_checks/extensions/language_pack_ar/main_i18n_json.py",
     "guard": "python tests/static/lint_patchers.py --module extensions.language_pack_ar.main_i18n_json",
@@ -79,6 +89,16 @@
     "new": "طلب وكيل CDP",
     "expect": "proxy «الوسيط» لا «الوكيل»",
     "why": "[BR-15 · T583] ترجماتُ الإضافات المدمجة لا يُحكم عليها في proxy."
+  },
+  {
+    "id": "t900-debugger-argument-back",
+    "guardFile": "tests/static/lint_checks/extensions/language_pack_ar/main_i18n_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.language_pack_ar.main_i18n_json",
+    "file": "extensions/language-pack-ar/translations/extensions/ms-vscode.js-debug.i18n.json",
+    "old": "وسائط سطر الأوامر الممررة للبرنامج.",
+    "new": "معاملات سطر الأوامر الممررة للبرنامج.",
+    "expect": "argument «الوسيطة»",
+    "why": "[T900] ترجمةُ الإضافات المدمجة تُحكَم بمفتاحها."
   },
   {
     "id": "t245-builtin-dotted-name",
@@ -219,6 +239,26 @@
     "new": "\"proxyAuthRequired\": \"مصادقة الوكيل مطلوبة\"",
     "expect": "proxy «الوسيط» لا «الوكيل»: «مصادقة",
     "why": "[BR-15 · T583] «الوكيل» لـproxy تلتبس بوكيل المحادثة."
+  },
+  {
+    "id": "t900-argument-back",
+    "guardFile": "tests/static/lint_checks/extensions/language_pack_ar/main_i18n_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.language_pack_ar.main_i18n_json",
+    "file": "extensions/language-pack-ar/translations/main.i18n.json",
+    "old": "هذه الوسيطة مطلوبة",
+    "new": "هذا الوسيط مطلوب",
+    "expect": "argument «الوسيطة»",
+    "why": "[T900] argument باسم proxy، ومفتاحُه يقول arg."
+  },
+  {
+    "id": "t900-silent-key-back",
+    "guardFile": "tests/static/lint_checks/extensions/language_pack_ar/main_i18n_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.language_pack_ar.main_i18n_json",
+    "file": "extensions/language-pack-ar/translations/main.i18n.json",
+    "old": "باستخدام الوسيطة '--trace'",
+    "new": "باستخدام المعامل '--trace'",
+    "expect": "argument «الوسيطة»",
+    "why": "[T900] مفتاحٌ لا يذكر argument، يحكمه الجدول."
   },
   {
     "id": "t906-picker-back",

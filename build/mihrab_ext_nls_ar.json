@@ -143,7 +143,7 @@
  "Comma separated CSS properties that get the `ms` vendor prefix when used in Emmet abbreviation that starts with `-`. Set to empty string to always avoid the `ms` prefix.": "خصائص CSS مفصولة بفواصل تحصل على بادئة المورّد `ms` عند استخدامها في اختصار Emmet يبدأ بـ`-`. اضبطها على سلسلة فارغة لتجنّب بادئة `ms` دائمًا.",
  "Comma separated CSS properties that get the `o` vendor prefix when used in Emmet abbreviation that starts with `-`. Set to empty string to always avoid the `o` prefix.": "خصائص CSS مفصولة بفواصل تحصل على بادئة المورّد `o` عند استخدامها في اختصار Emmet يبدأ بـ`-`. اضبطها على سلسلة فارغة لتجنّب بادئة `o` دائمًا.",
  "Comma separated CSS properties that get the `webkit` vendor prefix when used in Emmet abbreviation that starts with `-`. Set to empty string to always avoid the `webkit` prefix.": "خصائص CSS مفصولة بفواصل تحصل على بادئة المورّد `webkit` عند استخدامها في اختصار Emmet يبدأ بـ`-`. اضبطها على سلسلة فارغة لتجنّب بادئة `webkit` دائمًا.",
- "Command line arguments to pass to the grunt task": "معطيات سطر الأوامر لتمريرها إلى مهمّة grunt",
+ "Command line arguments to pass to the grunt task": "وسائط سطر الأوامر لتمريرها إلى مهمّة grunt",
  "Commit": "إيداع",
  "Commit (Amend)": "إيداع (تعديل)",
  "Commit (Amend, No Verify)": "إيداع (تعديل، بلا تحقّق)",

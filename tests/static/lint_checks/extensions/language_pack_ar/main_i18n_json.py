@@ -230,14 +230,31 @@ _MARKET_OLD = re.compile("(?<![" + _L + "])[وفبكل]*(?:ال|لل)?(?:متج�
 _PICKER_OLD = re.compile("(?<![" + _L + "])[وفبكل]*محدد (?:نموذج|نماذج|وضع|الأذونات|البيئة|الإفلات|اللصق|النموذج|الوكيل|الوكلاء|عنصر)(?![" + _L + "])")
 _PICKER_ANY = re.compile("(?<![" + _L + "])[وفبكل]*(?:ال|لل)?محدد(?:ات)?(?![" + _L + "])")
 _CUSTOM_OLD = re.compile("تخصيصات (?:المحادثة|الدردشة)")
+# argument «الوسيطة» وجمعُها «الوسائط» [T900]. و«المعامل» لـparameter، و«الوسيط» لـproxy، فلا يُحكم إلّا على ما معناه argument:
+# مفتاحُه يذكره، أو هو في الجدول، أو يذكره النصُّ الإنجليزيّ في الملفّ التكميليّ.
+_ARG_OLD = re.compile("(?<![" + _L + "])[وفبكل]*(?:ال|لل)?(?:معامل(?:ات)?|وسيط(?:ات)?|معطى|معطيات)(?![" + _L + "])")
+_ARG_KEY = re.compile(r"(?<![a-z])args?(?![a-z])|Args?(?![a-z])|[aA]rguments?")
+_ARG_SILENT = frozenset((
+    "main/statusWarning", "argv/installExtension", "argvHelper/gotoValidation",
+    "terminalPlatformConfiguration/terminal.integrated.profile", "developerActions/stopTracing.message",
+    "desktop.contribution/argv.passwordStore", "window/showArgvParseWarning",
+    "languageModelToolsConfirmationService/allowCombinationGloballyTooltip",
+    "languageModelToolsConfirmationService/allowCombinationSessionTooltip",
+    "languageModelToolsConfirmationService/allowCombinationWorkspaceTooltip",
+    "commands.contribution/runCommands.noCommandsToRun", "mcpCommandsAddConfiguration/mcp.command.placeholder",
+    "mcpServerEditor/runtimeargs", "jsonSchema_v2/JsonSchema.tasks.quoting.strong",
+    "jsonSchema_v2/JsonSchema.tasks.quoting.weak", "jsonSchema_v2/JsonSchema.tasks.suppressTaskName.deprecated",
+    "jsonSchema_v2/JsonSchema.tasks.taskSelector.deprecated", "jsonSchemaCommon/JsonSchema.suppressTaskName",
+    "jsonSchemaCommon/JsonSchema.taskSelector", "jsonSchemaCommon/JsonSchema.tasks.suppressTaskName",
+))
 # معناها proxy ومفتاحُها لا يذكره؛ ووحدةُ request كلُّها إعداداتُ الشبكة.
 _PROXY_MODULE = "vs/platform/request/common/request"
 
 
-def _word_problems(ar, agent=True, proxy=False, store=False, picker=False):
+def _word_problems(ar, agent=True, proxy=False, store=False, picker=False, arg=False):
     """ما يخالف القاعدةَ في نصٍّ واحد. `agent`: «المساعد» فيه تعني agent (لا assistant ولا helper)، و`proxy`: يتكلّم عن proxy
     وحدَه، و`store`: يسمّي متجرَ تطبيقات (Microsoft Store)،
-    و`picker`: نصُّه الإنجليزيّ فيه picker، فلا «محدد» فيه أصلًا."""
+    و`picker`: نصُّه الإنجليزيّ فيه picker، فلا «محدد» فيه أصلًا، و`arg`: يتكلّم عن argument."""
     bare, bad = _MARKS.sub("", ar), []
     if agent and _AGENT_OLD.search(_SIDE_BAR.sub("", bare)):
         bad.append("agent «الوكيل» لا «المساعد»")
@@ -247,12 +264,14 @@ def _word_problems(ar, agent=True, proxy=False, store=False, picker=False):
         bad.append("marketplace وgallery «السوق» لا «المتجر» ولا «المعرض»")
     if (_PICKER_ANY if picker else _PICKER_OLD).search(bare):
         bad.append("picker «المنتقي» لا «المحدّد»")
+    if arg and _ARG_OLD.search(bare):
+        bad.append("argument «الوسيطة» وجمعُها «الوسائط»، لا «المعامل» ولا «الوسيط» ولا «المعطى»")
     if _CUSTOM_OLD.search(bare):
         bad.append("«تخصيصات الوكيل» لا «تخصيصات المحادثة»")
     return bad
 
 
-@check("لفظٌ واحد لكلٍّ من agent «الوكيل» وproxy «الوسيط» وmarketplace «السوق» [BR-15 · T583]",
+@check("لفظٌ واحد لكلٍّ من agent «الوكيل» وproxy «الوسيط» وmarketplace «السوق» وargument «الوسيطة» [BR-15 · T583 · T900]",
        subject=_PACK, reads=_SCANNED)
 def _one_word_terms():
     for ar, kw, n in (("جلسات المساعد", {}, 1), ("للمساعدين الفرعيّين", {}, 1), ("أنشئ مساعدك", {}, 1), ("المُساعِد", {}, 1),
@@ -262,35 +281,44 @@ def _one_word_terms():
                       ("معرض MCP", {}, 1), ("النماذج المعرضة", {}, 0), ("معرَّضٌ للخطر", {}, 0), ("معرض للإضافات", {}, 1), ("سوق الإضافات", {}, 0),
                       ("من متجر Microsoft", {"store": True}, 0), ("في محدِّد نموذج المحادثة", {}, 1),
                       ("النموذج المحدّد", {}, 0), ("محدد المستودع", {"picker": True}, 1), ("محدد الوكيل", {}, 1),
-                      ("فتح محرّر تخصيصات المحادثة", {}, 1), ("تخصيص المحادثة", {}, 0)):
+                      ("فتح محرّر تخصيصات المحادثة", {}, 1), ("تخصيص المحادثة", {}, 0),
+                      ("هذا الوسيط مطلوب", {"arg": True}, 1), ("المُعاملات", {"arg": True}, 1), ("وسيطات اختياريّة", {"arg": True}, 1),
+                      ("عرض المعطيات", {"arg": True}, 1), ("كوسيط للأمر", {"arg": True}, 1), ("هذه الوسيطة مطلوبة", {"arg": True}, 0),
+                      ("ومعه وسائطه", {"arg": True}, 0), ("تلميحات المعاملات", {}, 0), ("إعداد الوسيط", {}, 0)):
         got = _word_problems(ar, **kw)
         assert len(got) == n, f"الحكمُ على «{ar}» ({kw}): {got}"
 
-    bad, seen = [], {"proxy": 0, "agent": 0, "market": 0}
+    bad, seen, used = [], {"proxy": 0, "agent": 0, "market": 0, "arg": 0}, set()
 
     def judge(where, ar, **kw):
         bare = _MARKS.sub("", ar)
         seen["proxy"] += bool(kw.get("proxy"))
+        seen["arg"] += bool(kw.get("arg"))
         seen["agent"] += "وكيل" in bare or "وكلاء" in bare
         seen["market"] += "سوق" in bare
         bad.extend(f"{where}: {p}: «{ar[:70]}»" for p in _word_problems(ar, **kw))
 
     for mod, keys in _json(_PACK)["contents"].items():
         for k, v in keys.items():
+            mk = f"{mod.rsplit('/', 1)[-1]}/{k}"
+            used.add(mk)
             for ar in _strings(v):
-                judge(f"{_PACK} {mod.rsplit('/', 1)[-1]}/{k}", ar, proxy=mod == _PROXY_MODULE or "proxy" in k.lower())
+                judge(f"{_PACK} {mk}", ar, proxy=mod == _PROXY_MODULE or "proxy" in k.lower(),
+                      arg=bool(_ARG_KEY.search(k)) or mk in _ARG_SILENT)
     for rel in _SCANNED[1:]:
         for en, ar in _json(rel).items():
             if isinstance(ar, str) and not en.startswith("//"):
                 judge(rel, ar, agent=bool(re.search("agent", en, re.I)) and not re.search("assistant|helper", en, re.I),
                       proxy=bool(re.search("proxy|proxies", en, re.I)) and not re.search("agent", en, re.I),
                       store=bool(re.search(r"\b(?:Microsoft|App|Play) Store\b", en)),
-                      picker=bool(re.search(r"\bpickers?\b", en, re.I)))
+                      picker=bool(re.search(r"\bpickers?\b", en, re.I)),
+                      arg=bool(re.search(r"\barguments?\b", en, re.I)) and not re.search(r"\bparameters?\b|\bproxy\b", en, re.I))
     root = os.path.join(ROOT, _SCANNED[0], "extensions")
     for name in sorted(os.listdir(root)):
         for keys in _json(f"{_SCANNED[0]}/extensions/{name}")["contents"].values():
             for k, v in keys.items():
                 for ar in _strings(v):
-                    judge(f"{name} {k}", ar, proxy="proxy" in k.lower())
+                    judge(f"{name} {k}", ar, proxy="proxy" in k.lower(), arg=bool(_ARG_KEY.search(k)))
     assert not bad, f"{len(bad)} نصًّا بغير اللفظ المعتمد:\n       " + "\n       ".join(bad[:12])
-    assert seen["proxy"] >= 15 and seen["agent"] >= 400 and seen["market"] >= 60, f"الفحصُ لم يرَ ما يحكم عليه: {seen}"
+    assert seen["proxy"] >= 15 and seen["agent"] >= 400 and seen["market"] >= 60 and seen["arg"] >= 60, f"الفحصُ لم يرَ ما يحكم عليه: {seen}"
+    assert not _ARG_SILENT - used, f"مفاتيحُ في جدول argument غابت من الحزمة، فاحذفها منه: {sorted(_ARG_SILENT - used)}"
