@@ -31,9 +31,10 @@ bin/mihrab يفتحه نصًّا في «الملفّات».
 
   ./mihrab-sandbox-fix
 
-ثمّ شغّله كما في أوّل هذا الملفّ. تكتب الأداةُ لمحراب في هذا المسار ملفَّ AppArmor يسمح له بوسيلة
-الحماية التي يعتمد عليها. والإذنُ لهذا المسار لا لمحراب نفسِه: ما وُضع مكانَه بعدُ ناله، وما يشغّله
-محرابٌ (كطرفيّته وإضافاته) يناله كذلك، كما كان لكلّ برنامجٍ على أوبنتو 22.04.
+ثمّ افتحه من قائمة التطبيقات، فالأداةُ تضعه فيها، أو كما في أوّل هذا الملفّ. وتكتب الأداةُ
+لمحراب في هذا المسار ملفَّ AppArmor يسمح له بوسيلة الحماية التي يعتمد عليها. والإذنُ لهذا المسار لا
+لمحراب نفسِه: ما وُضع مكانَه بعدُ ناله، وما يشغّله محرابٌ (كطرفيّته وإضافاته) يناله كذلك، كما كان
+لكلّ برنامجٍ على أوبنتو 22.04.
 
 وبلا طرفيّة: انقر الأداةَ بالزرّ الأيمن ثمّ «Run as a Program» (أو ما يقابله بلغة نظامك)، فتُطلب كلمةُ
 المرور في طرفيّةٍ تُفتح أو في نافذة، بحسب نظامك. وحيث لا طرفيّةَ تأتيك النتيجةُ إشعارًا إن كان نظامُك
@@ -46,7 +47,7 @@ NEW-ARCHIVE.tar.gz. فيحلّ الجديدُ محلَّ القديم هنا و�
 
 أمّا فكُّه بالفأرة فيضعه في مجلّدٍ جديدٍ باسم الإصدار: أزِل إذنَ هذا المجلّد، ثمّ شغّل الأداةَ في الجديد.
 
-وقبل حذف المجلّد أو نقله أزِل إذنَه بهذا، ثمّ شغّل الأداةَ من مكانه الجديد إن نقلتَه:
+وقبل حذف المجلّد أو نقله أزِل إذنَه ومدخلَه في القائمة بهذا، ثمّ شغّل الأداةَ من مكانه الجديد إن نقلتَه:
 
   ./mihrab-sandbox-fix --remove
 
@@ -81,10 +82,10 @@ Or keep it in this folder: run this in a terminal here and type your account pas
 
   ./mihrab-sandbox-fix
 
-Then run Mihrab as at the top of this file. The tool writes an AppArmor profile that lets Mihrab at this
-path use the sandbox it relies on. The permission is for the path, not for Mihrab: anything later put in
-its place gets it, and programs Mihrab starts (such as its terminal and extensions) get it too, as every
-program did on Ubuntu 22.04.
+Then open Mihrab from your applications menu, where the tool adds it, or as at the top of this file. The
+tool writes an AppArmor profile that lets Mihrab at this path use the sandbox it relies on. The
+permission is for the path, not for Mihrab: anything later put in its place gets it, and programs Mihrab
+starts (such as its terminal and extensions) get it too, as every program did on Ubuntu 22.04.
 
 Without a terminal: right-click the tool, then "Run as a Program". You are asked for the password in a
 terminal that opens or in a window, depending on your system. Where there is no terminal, the result
@@ -99,8 +100,8 @@ permission stays:
 Extracting it with the mouse puts it in a new folder named after the release instead: remove this
 folder's permission, then run the tool in the new one.
 
-Before deleting or moving the folder, remove its permission with this, then run the tool again from the
-new place if you moved it:
+Before deleting or moving the folder, remove its permission and menu entry with this, then run the
+tool again from the new place if you moved it:
 
   ./mihrab-sandbox-fix --remove
 

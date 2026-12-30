@@ -67,6 +67,7 @@ export function loadSpec(root) {
       const unknown = Object.keys(m).filter(k => !KEYS.has(k)).sort();
       if (unknown.length) bad.push(`${rel}: \`${m.id}\` فيه مفتاحٌ مجهول ${unknown.join(", ")} — يُتجاهَل بصمت`);
       if ("platform" in m && !PLATFORMS.has(m.platform)) bad.push(`${rel}: \`${m.id}\` \`platform\` = ${JSON.stringify(m.platform)} — لا يُقبَل إلّا ${[...PLATFORMS].join(", ")}`);
+      if ("old" in m && m.old === m.new) bad.push(`${rel}: \`${m.id}\` \`old\` و\`new\` فيه سواء — لا يزرع شيئًا`);
       if (owner.has(m.id)) bad.push(`معرّفٌ مكرَّر \`${m.id}\`: في ${owner.get(m.id)} و${rel}`);
       else owner.set(m.id, rel);
     }

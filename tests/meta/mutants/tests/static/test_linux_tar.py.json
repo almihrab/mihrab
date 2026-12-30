@@ -4,8 +4,8 @@
     "guardFile": "tests/static/test_linux_tar.py",
     "guard": "python tests/static/test_linux_tar.py",
     "file": "build/lib/tar_readme.txt",
-    "old": "  ./mihrab-sandbox-fix\n\nثمّ شغّله كما",
-    "new": "ثمّ شغّله كما",
+    "old": "  ./mihrab-sandbox-fix\n\nثمّ افتحه من قائمة",
+    "new": "ثمّ افتحه من قائمة",
     "expect": "أمرُ ‎./mihrab-sandbox-fix‎ سطرًا",
     "why": "[T150] «اقرأني.txt» بلا أمر الأداة."
   },
@@ -25,8 +25,8 @@
     "guard": "python tests/static/test_linux_tar.py",
     "file": "build/package_assets.sh",
     "platform": "linux",
-    "old": "  chmod 755 \"$out\"\n}\n\nif [[ \"$OS_NAME\"",
-    "new": "  chmod 644 \"$out\"\n}\n\nif [[ \"$OS_NAME\"",
+    "old": "  chmod 755 \"$out\"\n  [[ \"$(head -c 4",
+    "new": "  chmod 644 \"$out\"\n  [[ \"$(head -c 4",
     "expect": "«mihrab-sandbox-fix» ‏755",
     "why": "[T150] الأداةُ لا تُشغَّل بـ‎./‎."
   },
@@ -55,7 +55,7 @@
     "guardFile": "tests/static/test_linux_tar.py",
     "guard": "python tests/static/test_linux_tar.py",
     "file": "build/package_assets.sh",
-    "old": "    fix_linux_tar \"$HERE/build/lib/tar_sandbox_fix.sh\" \"$TAR_STAGE\"\n",
+    "old": "    fix_linux_tar \"$HERE/build/lib/tar_sandbox_fix.sh\" \"$TAR_STAGE\" \"$HERE/assets/branding/logo/mihrab-mark-color-1024.png\"\n",
     "new": "",
     "expect": "الفرعُ: يصيّر الفحصَ",
     "why": "[T150] الأرشيفُ بلا الأداة التي تذكرها رسالتُه."
@@ -144,6 +144,47 @@
     "new": "'0'",
     "expect": "ويرفض عضوًا خارجَ المجلّد",
     "why": "[T153] ملفٌّ خارجَ مجلّد الأعلى يُنشر: يقع في مجلّد التنزيلات."
+  },
+  {
+    "id": "t926-tar-any-icon",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "build/package_assets.sh",
+    "old": "== PNG ]] ||",
+    "new": "!= x ]] ||",
+    "expect": "ليست PNG",
+    "why": "[T926] ملفٌّ ليس صورةً يُشحن أيقونة."
+  },
+  {
+    "id": "t926-tar-icon-mode",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "build/package_assets.sh",
+    "old": "chmod 644 \"$2/mihrab.png\"",
+    "new": "chmod 600 \"$2/mihrab.png\"",
+    "expect": "وصلاحيّةُ الأيقونة",
+    "why": "[T926] أيقونةٌ لا يقرؤها غيرُ المالك (‏/opt للمدير).",
+    "platform": "linux"
+  },
+  {
+    "id": "t926-tar-no-icon",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "build/package_assets.sh",
+    "old": "  cp \"$3\" \"$2/mihrab.png\" && chmod 644 \"$2/mihrab.png\"\n",
+    "new": "",
+    "expect": "و«mihrab.png» بجانبها",
+    "why": "[T926] مدخلُ القائمة بلا أيقونة."
+  },
+  {
+    "id": "t926-tar-svg-icon",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "build/package_assets.sh",
+    "old": "logo/mihrab-mark-color-1024.png\"",
+    "new": "linux/mihrab.svg\"",
+    "expect": "و«mihrab.png» بجانبها",
+    "why": "[T926] ‏SVG يبدأ بتعليقٍ لا تعرفه GNOME."
   },
   {
     "id": "tar01-branch-raw-tar",

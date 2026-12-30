@@ -64,6 +64,32 @@ _mihrab_stop() {
 	[ -t 2 ] && printf '\033[?2501l' >&2
 	exit 1
 }
+# ‏[T926] وفي الطرفيّة تُكسر الأسطرُ الطويلة عند المسافات بعرضها: الطرفيّةُ تكسرها في وسط الكلمة. والمسارُ والأمرُ (بإزاحة سطرين)
+# كما هما ليُنسخا. والعرضُ بالحروف لا البايتات وبلا التشكيل، ولا يبدأ سطرٌ عربيٌّ بكلمةٍ لاتينيّة: ‏VTE يأخذ اتّجاهَه من أوّله.
+_mihrab_say() {
+	if [ -t 2 ] && command -v awk >/dev/null 2>&1; then
+		_mihrab_w="$(stty size <&2 2>/dev/null)" _mihrab_w="${_mihrab_w#* }"
+		case "$_mihrab_w" in '' | *[!0-9]* | [0-9] | 1[0-9]) _mihrab_w=80 ;; esac
+		printf '%s\n' "$1" | LC_ALL=C awk -v w="$_mihrab_w" 'function lat(x, p) { p = match(x, /\330[\240-\277]|\331[\200-\212]/); return !p || substr(x, 1, p - 1) ~ /[A-Za-z]/ }
+		/^(  .*)?$/ { print; next }
+		{
+			n = split($0, t, " "); s = 1; c = 0; ar = $0 ~ /\330[\240-\277]/
+			for (i = 1; i <= n; i++) {
+				x = t[i]; gsub(/\331[\213-\222]|\342\200[\216\217]/, "", x); gsub(/[\200-\277]/, "", x)
+				if (i > s && c + 1 + length(x) > w) {
+					b = i
+					if (ar) { while (b > s + 1 && lat(t[b])) b--; if (lat(t[b])) b = i }
+					for (l = t[s++]; s < b; s++) l = l " " t[s]
+					print l; i = b - 1; c = 0
+				} else c += length(x) + (i > s)
+			}
+			for (l = t[s++]; s <= n; s++) l = l " " t[s]
+			print l
+		}' >&2
+	else
+		printf '%s\n' "$1" >&2
+	fi
+}
 _mihrab_check=
 [ -z "${MIHRAB_SKIP_SANDBOX_CHECK-}" ] && _mihrab_check=1
 case "${1-}" in tunnel | serve-web | agent) _mihrab_check= ;; esac
@@ -161,11 +187,11 @@ if [ -n "$_mihrab_why" ]; then
 		# والمساعدُ الصالحُ على قرصٍ بـnosuid عيبُه غيرُ عيب الأرشيف المفكوك بحسابك، فله سببُه، ولا يُقال فيه إنّ
 		# نقلَ المجلّد لا يكفي: علاجُه قرصٌ بلا nosuid.
 		if [ -n "$_mihrab_nosuid" ]; then
-			echo "لا يُفتح محرابٌ من هذا المجلّد، والأرشيفُ سليم: chrome-sandbox فيه ملكٌ للمدير (root) كما يلزم، لكنّ القرصَ الذي هو عليه مركَّبٌ بخيار nosuid فيتجاهل النظامُ بتَّ setuid فيه." >&2
-			echo "فُكَّ الأرشيفَ في /opt (أو على قرصٍ آخر بلا nosuid) بصلاحيّة المدير بالأمر في صفحة التنزيل، أو ثبّت حزمةَ deb أو rpm. والرابطُ في آخر الرسالة." >&2
-			echo "Mihrab cannot start from this folder (the archive is fine): its chrome-sandbox is owned by root with the setuid bit as required, but the filesystem it is on is mounted nosuid, so the bit is ignored." >&2
-			echo "Extract the archive into /opt (or onto another disk without nosuid) as root with the command on the download page, or install the deb or rpm:" >&2
-			echo "@@download_page@@#first-run-linux" >&2
+			_mihrab_say "لا يُفتح محرابٌ من هذا المجلّد، والأرشيفُ سليم: chrome-sandbox فيه ملكٌ للمدير (root) كما يلزم، لكنّ القرصَ الذي هو عليه مركَّبٌ بخيار nosuid فيتجاهل النظامُ بتَّ setuid فيه."
+			_mihrab_say "فُكَّ الأرشيفَ في /opt (أو على قرصٍ آخر بلا nosuid) بصلاحيّة المدير بالأمر في صفحة التنزيل، أو ثبّت حزمةَ deb أو rpm. والرابطُ في آخر الرسالة."
+			_mihrab_say "Mihrab cannot start from this folder (the archive is fine): its chrome-sandbox is owned by root with the setuid bit as required, but the filesystem it is on is mounted nosuid, so the bit is ignored."
+			_mihrab_say "Extract the archive into /opt (or onto another disk without nosuid) as root with the command on the download page, or install the deb or rpm:"
+			_mihrab_say "@@download_page@@#first-run-linux"
 			_mihrab_stop
 		fi
 		# ‏[T150، T152] وعلاجٌ ثالثٌ في المجلّد نفسِه: ‏mihrab-sandbox-fix يكتب لمحراب هنا ملفَّ AppArmor، أو نسخةَ المساعد
@@ -182,50 +208,50 @@ if [ -n "$_mihrab_why" ]; then
 				_mihrab_fix= ;;
 		esac
 		if [ -n "$_mihrab_space" ]; then
-			echo "لا يُفتح محرابٌ من هذا المجلّد، والأرشيفُ سليم: في مساره مسافة، ولا يعمل chrome-sandbox من مسارٍ فيه مسافة." >&2
+			_mihrab_say "لا يُفتح محرابٌ من هذا المجلّد، والأرشيفُ سليم: في مساره مسافة، ولا يعمل chrome-sandbox من مسارٍ فيه مسافة."
 			_mihrab_en="Mihrab cannot start from this folder (the archive is fine): its path has a space, and chrome-sandbox does not work from such a path."
 			if [ -L "$_mihrab_helper" ] && [ "$_mihrab_why" = kernel ]; then
 				# وضعته الأداةُ ثمّ نُقل المجلّد: النسخةُ لمساره القديم.
-				echo "أعِد المجلّدَ إلى مسارٍ بلا مسافات، ثمّ شغّل فيه أداةَ الإصلاح mihrab-sandbox-fix. والرابطُ في آخر الرسالة." >&2
-				echo "$_mihrab_en" >&2
-				echo "Move the folder back to a path without spaces, then run the fix tool, mihrab-sandbox-fix, there. Details:" >&2
+				_mihrab_say "أعِد المجلّدَ إلى مسارٍ بلا مسافات، ثمّ شغّل فيه أداةَ الإصلاح mihrab-sandbox-fix. والرابطُ في آخر الرسالة."
+				_mihrab_say "$_mihrab_en"
+				_mihrab_say "Move the folder back to a path without spaces, then run the fix tool, mihrab-sandbox-fix, there. Details:"
 			elif [ -n "$_mihrab_fix" ]; then
-				echo "أبقِه مكانَه بأداة الإصلاح بالأمر أدناه، أو فُكَّ الأرشيفَ في /opt بالأمر في صفحة التنزيل، أو ثبّت حزمةَ deb أو rpm. والرابطُ في آخر الرسالة." >&2
-				echo "$_mihrab_en" >&2
-				echo "Extract the archive into /opt with the command on the download page, or install the deb or rpm, or keep it where it is by running the fix tool below:" >&2
-				echo "  \"$_mihrab_fix\"" >&2
+				_mihrab_say "أبقِه مكانَه بأداة الإصلاح بالأمر أدناه، أو فُكَّ الأرشيفَ في /opt بالأمر في صفحة التنزيل، أو ثبّت حزمةَ deb أو rpm. والرابطُ في آخر الرسالة."
+				_mihrab_say "$_mihrab_en"
+				_mihrab_say "Extract the archive into /opt with the command on the download page, or install the deb or rpm, or keep it where it is by running the fix tool below:"
+				_mihrab_say "  \"$_mihrab_fix\""
 			else
-				echo "انقله بصلاحيّة المدير إلى مسارٍ بلا مسافات، أو فُكَّ الأرشيفَ في /opt بالأمر في صفحة التنزيل، أو ثبّت حزمةَ deb أو rpm. والرابطُ في آخر الرسالة." >&2
-				echo "$_mihrab_en" >&2
-				echo "Move it as root to a path without spaces, or extract the archive into /opt with the command on the download page, or install the deb or rpm:" >&2
+				_mihrab_say "انقله بصلاحيّة المدير إلى مسارٍ بلا مسافات، أو فُكَّ الأرشيفَ في /opt بالأمر في صفحة التنزيل، أو ثبّت حزمةَ deb أو rpm. والرابطُ في آخر الرسالة."
+				_mihrab_say "$_mihrab_en"
+				_mihrab_say "Move it as root to a path without spaces, or extract the archive into /opt with the command on the download page, or install the deb or rpm:"
 			fi
-			echo "@@download_page@@#first-run-linux" >&2
+			_mihrab_say "@@download_page@@#first-run-linux"
 			_mihrab_stop
 		fi
 		if [ "$_mihrab_why" = apparmor ]; then
-			echo "لا يُفتح محرابٌ من مجلّدٍ فككتَه بحسابك، والأرشيفُ سليم: أوبنتو 24.04 يمنع وسيلةَ الحماية التي يعتمد عليها، وبديلُها chrome-sandbox لا يعمل إلّا إذا ملكه المدير (root)." >&2
+			_mihrab_say "لا يُفتح محرابٌ من مجلّدٍ فككتَه بحسابك، والأرشيفُ سليم: أوبنتو 24.04 يمنع وسيلةَ الحماية التي يعتمد عليها، وبديلُها chrome-sandbox لا يعمل إلّا إذا ملكه المدير (root)."
 		else
-			echo "لا يُفتح محرابٌ من مجلّدٍ فككتَه بحسابك، والأرشيفُ سليم: نظامُك يمنع وسيلةَ الحماية التي يعتمد عليها، وبديلُها chrome-sandbox لا يعمل إلّا إذا ملكه المدير (root)." >&2
+			_mihrab_say "لا يُفتح محرابٌ من مجلّدٍ فككتَه بحسابك، والأرشيفُ سليم: نظامُك يمنع وسيلةَ الحماية التي يعتمد عليها، وبديلُها chrome-sandbox لا يعمل إلّا إذا ملكه المدير (root)."
 		fi
 		if [ "$_mihrab_why" = apparmor ]; then
 			_mihrab_en="Ubuntu 24.04 blocks"
 		else
 			_mihrab_en="this system blocks"
 		fi
-		_mihrab_say_en() { echo "Mihrab cannot start from a folder you extracted yourself (the archive is fine): $_mihrab_en the sandbox it relies on, and its fallback, chrome-sandbox, works only when owned by root with the setuid bit." >&2; }
+		_mihrab_say_en() { _mihrab_say "Mihrab cannot start from a folder you extracted yourself (the archive is fine): $_mihrab_en the sandbox it relies on, and its fallback, chrome-sandbox, works only when owned by root with the setuid bit."; }
 		if [ -n "$_mihrab_fix" ]; then
 			# والأمرُ سطرًا وحدَه بمساره كاملًا بين علامتَي تنصيص: في سطرٍ عربيٍّ يقلبه اتّجاهُ الطرفيّة (‎x/.‎)، ومن شغّل
 			# bin/mihrab من مجلّدٍ آخر لا يعرف أين «هنا».
-			echo "فُكَّ الأرشيفَ في /opt بصلاحيّة المدير بالأمر في صفحة التنزيل (نقلُ هذا المجلّد لا يكفي)، أو ثبّت حزمةَ deb أو rpm، أو أبقِه مكانَه بأداة الإصلاح بالأمر أدناه. والرابطُ في آخر الرسالة." >&2
+			_mihrab_say "فُكَّ الأرشيفَ في /opt بصلاحيّة المدير بالأمر في صفحة التنزيل (نقلُ هذا المجلّد لا يكفي)، أو ثبّت حزمةَ deb أو rpm، أو أبقِه مكانَه بأداة الإصلاح بالأمر أدناه. والرابطُ في آخر الرسالة."
 			_mihrab_say_en
-			echo "Extract the archive into /opt as root with the command on the download page (moving this folder is not enough), or install the deb or rpm, or keep it where it is by running the fix tool below:" >&2
-			echo "  \"$_mihrab_fix\"" >&2
+			_mihrab_say "Extract the archive into /opt as root with the command on the download page (moving this folder is not enough), or install the deb or rpm, or keep it where it is by running the fix tool below:"
+			_mihrab_say "  \"$_mihrab_fix\""
 		else
-			echo "فُكَّ الأرشيفَ في /opt بصلاحيّة المدير بالأمر في صفحة التنزيل (نقلُ هذا المجلّد لا يكفي)، أو ثبّت حزمةَ deb أو rpm.$_mihrab_no_ar والرابطُ في آخر الرسالة." >&2
+			_mihrab_say "فُكَّ الأرشيفَ في /opt بصلاحيّة المدير بالأمر في صفحة التنزيل (نقلُ هذا المجلّد لا يكفي)، أو ثبّت حزمةَ deb أو rpm.$_mihrab_no_ar والرابطُ في آخر الرسالة."
 			_mihrab_say_en
-			echo "Extract the archive into /opt as root with the command on the download page (moving this folder is not enough), or install the deb or rpm$_mihrab_no_en" >&2
+			_mihrab_say "Extract the archive into /opt as root with the command on the download page (moving this folder is not enough), or install the deb or rpm$_mihrab_no_en"
 		fi
-		echo "@@download_page@@#first-run-linux" >&2
+		_mihrab_say "@@download_page@@#first-run-linux"
 		_mihrab_stop
 	fi
 fi

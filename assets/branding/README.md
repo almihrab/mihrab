@@ -30,7 +30,7 @@ assets/branding/
 | `windows/mihrab_150x150.png` · `mihrab_70x70.png` | `resources/win32/code_*.png` | بلاطات قائمة ابدأ |
 | `windows/VisualElementsManifest.xml` | `resources/win32/` ← ‏`Mihrab.VisualElementsManifest.xml` في الحزمة | بلاطةُ قائمة ابدأ في ويندوز 10: «محراب» تحتها على ‎`#0D1F1C`‎ ⁴ |
 | `windows/installer/inno-{big,small}-*.bmp` (14) | `resources/win32/inno-*.bmp` | لوحة الترحيب وترويسة صفحات المُثبِّت |
-| `logo/mihrab-mark-color-1024.png` | `resources/linux/code.png` | شريط مهامّ لينكس وشبكةُ التطبيقات |
+| `logo/mihrab-mark-color-1024.png` | `resources/linux/code.png` · `mihrab.png` في أرشيف tar | شريط مهامّ لينكس وشبكةُ التطبيقات |
 | `logo/mihrab.icns` | `resources/darwin/code.icns` ² | Dock وFinder وLaunchpad |
 | `filetypes/<نوع>.ico` (52، منها default) | `resources/win32/<نوع>.ico` | أيقونةُ الملفّ المقترن في مستكشف ويندوز ⁷ |
 | `filetypes/<نوع>.icns` (55: الـ52 و`bat` و`ipynb` و`swift` ¹) | `resources/darwin/<نوع>.icns` | أيقونةُ الملفّ المقترن في Finder ⁷ |

@@ -77,7 +77,7 @@ SEQ = ['TAR_STAGE="$UP/.mihrab-tar-stage"',
        'TAR_README="$UP/.mihrab-tar-readme.txt"',
        '"$PY_BIN" "$HERE/build/lib/urls.py" render "$HERE/build/lib/tar_readme.txt" "$TAR_README"',
        'readme_linux_tar "$TAR_README" "$TAR_STAGE" "$STEM-linux-$VSCODE_ARCH-tar.tar.gz"',
-       'fix_linux_tar "$HERE/build/lib/tar_sandbox_fix.sh" "$TAR_STAGE"',
+       'fix_linux_tar "$HERE/build/lib/tar_sandbox_fix.sh" "$TAR_STAGE" "$HERE/assets/branding/logo/mihrab-mark-color-1024.png"',
        'pack_linux_tar "$TAR_STAGE" ' + TAR + ' "mihrab-linux-$VSCODE_ARCH"',
        "verify_linux_tar " + TAR + ' "mihrab-linux-$VSCODE_ARCH"',
        'rm -rf "$TAR_STAGE" "$TAR_CHECK" "$TAR_README"']
@@ -376,23 +376,34 @@ if len(fns) == 5 and BASH:
         with open(os.path.join(tmp, "fx-stage", "chrome-sandbox"), "wb") as h:
             h.write(b"helper")
         fixed = open(FIX, encoding="utf-8").read().replace("{{helper_sha}}", hashlib.sha256(b"helper").hexdigest())
-        r = sh("fix_linux_tar", pathlib.Path(FIX).as_posix(), "fx-stage")
+        # ‏[T926] وأيقونةُ محراب بجانبها، ورابطٌ صلبٌ باسمها كذلك.
+        ICON = pathlib.Path(ROOT, "assets", "branding", "logo", "mihrab-mark-color-1024.png")
+        os.link(os.path.join(tmp, "fx-out"), os.path.join(tmp, "fx-stage", "mihrab.png"))
+        r = sh("fix_linux_tar", pathlib.Path(FIX).as_posix(), "fx-stage", ICON.as_posix())
         report(r.returncode == 0 and read("fx-stage/mihrab-sandbox-fix") == fixed and "{{" not in fixed
                and read("fx-out") == "OUT\n",
                "‏fix_linux_tar ينسخ الأداةَ إلى «mihrab-sandbox-fix» في أعلى النسخة وفيها بصمةُ chrome-sandbox، ورابطٌ صلبٌ هناك لا يُكتب فيه",
                (r.stderr.strip()[-200:], read("fx-out")))
+        icon_ = pathlib.Path(tmp, "fx-stage", "mihrab.png")
+        report(icon_.is_file() and icon_.read_bytes() == ICON.read_bytes() and "Icon=${1%/*}/mihrab.png" in fixed
+               and re.search(r'^ +fix_linux_tar .* "\$HERE/assets/branding/logo/mihrab-mark-color-1024\.png"$', open(PKG, encoding="utf-8").read(), re.M),
+               "و«mihrab.png» بجانبها أيقونةَ محراب، وهي التي يذكرها مدخلُ القائمة [T926]")
+        if os.name != "nt":
+            report(stat.S_IMODE(os.stat(icon_).st_mode) == 0o644 if icon_.is_file() else False, "وصلاحيّةُ الأيقونة ‏644")
+        r = sh("fix_linux_tar", pathlib.Path(FIX).as_posix(), "fx-stage", pathlib.Path(ROOT, "assets", "branding", "linux", "mihrab.svg").as_posix())
+        report(r.returncode != 0 and "ليست PNG" in r.stderr, "وأيقونةٌ ليست PNG ⇐ خروجٌ بخطأ", (r.returncode, r.stderr.strip()[-200:]))
         if os.name != "nt":
             report(stat.S_IMODE(os.stat(os.path.join(tmp, "fx-stage", "mihrab-sandbox-fix")).st_mode) == 0o755,
                    "و«mihrab-sandbox-fix» ‏755")
         with open(os.path.join(tmp, "fx-bad.sh"), "w", encoding="utf-8", newline="\n") as h:
             h.write("if then\n")
         os.makedirs(os.path.join(tmp, "fx2-stage"))
-        r = sh("fix_linux_tar", "fx-bad.sh", "fx2-stage")
+        r = sh("fix_linux_tar", "fx-bad.sh", "fx2-stage", ICON.as_posix())
         report(r.returncode != 0 and "لا يُقرأ بـsh" in r.stderr and not os.path.exists(os.path.join(tmp, "fx2-stage", "mihrab-sandbox-fix")),
                "وأداةٌ لا تُقرأ بـ`sh -n` ⇐ خروجٌ بخطأ قبل النسخ", (r.returncode, r.stderr.strip()[-200:]))
         with open(os.path.join(tmp, "fx-nosha.sh"), "w", encoding="utf-8", newline="\n") as h:
             h.write("true\n")
-        r = sh("fix_linux_tar", "fx-nosha.sh", "fx-stage")
+        r = sh("fix_linux_tar", "fx-nosha.sh", "fx-stage", ICON.as_posix())
         report(r.returncode != 0 and "بصمةُ chrome-sandbox لم تُكتب" in r.stderr, "‏[T152] وأداةٌ بلا موضعِ البصمة ⇐ خروجٌ بخطأ",
                (r.returncode, r.stderr.strip()[-200:]))
     finally:

@@ -430,6 +430,7 @@ def main():
         ("خطّةَ `--fix` لم تتمّ", {"g.py.json": js(m("a"))}, "{}", plan, "انقطع وهو ينقل", True),
         ("مفتاحًا مجهولًا (‏platfrom)", {"g.py.json": js(m("a") | {"platfrom": "linux"})}, "{}", None,
          "مفتاحٌ مجهول platfrom", True),
+        ("مُصابًا لا يغيّر شيئًا [T926]", {"g.py.json": js(m("a") | {"old": "x", "new": "x"})}, "{}", None, "لا يزرع شيئًا", True),
         ("منصّةً غيرَ linux", {"g.py.json": js(m("a") | {"platform": "win32"})}, "{}", None,
          "لا يُقبَل إلّا linux", True),
         ("منصّةً قائمةً لا نصًّا", {"g.py.json": js(m("a") | {"platform": ["linux"]})}, "{}", None,

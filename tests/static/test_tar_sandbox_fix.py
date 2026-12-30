@@ -9,7 +9,7 @@
 و‎/proc/sys‎ تحت مجلّدٍ مؤقّتٍ في البيت (‏MIHRAB_FIX_TEST_ROOT؛ والبيتُ لأنّ الأداةَ ترفض ما تحت ‎/tmp‎):
 
   ‏(١) ما يحتاجه النظام: لا منع، أو لا ‎abi/4.0‎: لا تحتاج وتخرج بـ0 بلا sudo.
-  ‏(٢) الكتابة: ‏sudo بالمسار الحقيقيّ للأداة (ومن رابطٍ إليها) و‎--apply‎ ومسارِ محراب، والملفُّ برأسه واسمِه من بصمة
+  ‏(٢) الكتابة: ‏sudo بالمسار الحقيقيّ للأداة (ومن رابطٍ إليها) و‎--apply‎ وحدَه [T926]، والملفُّ برأسه واسمِه من بصمة
       المسار، ويُفحص بـ‎-Q -K‎ قبل النسخ ثمّ يُحمَّل بـ‎-r‎، وما رفضه الفاحصُ لا يُكتب، وما لم يُحمَّل يُفرَّغ ويُحذف، وملفُّها
       القديمُ يُجدَّد، وsudo فاشلٌ أو ملغًى لا يكتب ولا يقول «تمّ». والثمنُ وكلمةُ المرور قبل sudo، والأمرُ بعده بمساره.
   ‏(٣) ما ترفضه، بسببه: كلُّ حرفٍ لا يُكتب في AppArmor، وحروفُ التحكّم والسطرُ الجديد، وما ليس UTF-8 (ومعه سطرٌ جديد)،
@@ -28,6 +28,8 @@
       إليها، ولا يُعطى البتَّ إلّا ما بصمتُه بصمةُ الأرشيف، ولا مسارٌ فيه مسافة، ولا قرصٌ بـnosuid، ولا مجلّدٌ لغيرها، ولا ما ترفضه (٣)؛
       و‎--remove‎ يعيد الملفَّ ويحذف النسخة، والمديرُ لا يمسّ مجلّدًا يبدّله غيرُه، ومن قُطع لا يترك بقايا. وأنّ كروميوم يعمل بحاجزه هكذا قيس في استطلاعٍ على 24.04، وتقيسه الرحلة.
   ‏(٩) بلا طرفيّة [T151]: ‏pkexec بدل sudo، والثمنُ إشعارًا قبله، والنتيجةُ بعده، وفي الطرفيّة أو بلا شاشةٍ ‏sudo. وطرفيّةٌ فُتحت لها وحدَها تنتظر Enter.
+  ‏(١٠) قائمةُ التطبيقات [T926]: ملفٌّ واحدٌ لآخر مجلّد، بأمره المهرَّب وأيقونته واسم نافذته، ولا يُكتب فوق غيره، و‎--remove‎ يزيله.
+  ‏(١١) في الطرفيّة تُكسر الأسطرُ بعرضها عند المسافات [T926]، ولا يبدأ سطرٌ عربيٌّ بكلمةٍ لاتينيّة، والمسارُ والأمرُ كما هما.
 
     python tests/static/test_tar_sandbox_fix.py
 """
@@ -35,12 +37,16 @@ import contextlib
 import hashlib
 import os
 import pathlib
+import re
 import select
 import shutil
+import stat
+import struct
 import subprocess
 import sys
 import tempfile
 import time
+import unicodedata
 
 for _s in (sys.stdout, sys.stderr):
     _s.reconfigure(encoding="utf-8")
@@ -68,7 +74,9 @@ def report(ok, label, detail=""):
 if os.name == "nt":
     print("  ·  لينكس وحدَه: شغّله في docker أو يقيسه CI (وظيفةُ quick)")
     sys.exit(0)
-import pty  # noqa: E402  (لا وجودَ لها على ويندوز)
+import fcntl  # noqa: E402  (لا وجودَ لها على ويندوز، وما بعدها)
+import pty  # noqa: E402
+import termios  # noqa: E402
 
 SH = shutil.which("dash") or shutil.which("sh")
 if not SH:
@@ -168,6 +176,7 @@ def make_app(name, elf=True, product=True, base=APPS):
     if product:
         put(os.path.join(d, "resources", "app", "product.json"), '{\n  "applicationName": "mihrab"\n}\n', 0o644)
     put(os.path.join(d, "mihrab-sandbox-fix"), SRC)
+    put(os.path.join(d, "bin", "mihrab"), "#!/bin/sh\n")
     helper_file(d)
     return d
 
@@ -193,7 +202,7 @@ def reset_etc(abi=True, restrict="1", clone=None, maxns=None):
             put(os.path.join(SYS, rel), v + "\n", 0o644)
 
 
-def run(app, *args, uid="1000", aa_fail="", tool=None, sudo_fail="", cwd=None, grp=None, gui=False, tty=False, path=None, notes=1, umask=-1):
+def run(app, *args, uid=str(UID_), aa_fail="", tool=None, sudo_fail="", cwd=None, grp=None, gui=False, tty=False, path=None, notes=1, umask=-1):
     if os.path.exists(LOG):
         os.remove(LOG)
     env = {"PATH": path or FAKE + ":/usr/bin:/bin", "MIHRAB_FIX_TEST_ROOT": T + "/root", "FAKE_UID": uid,
@@ -258,8 +267,8 @@ r = run(APP)
 f = os.path.join(ETC, name_of(TGT))
 text = open(f, encoding="utf-8").read() if os.path.exists(f) else ""
 self_path = APP + "/mihrab-sandbox-fix"
-report(r.returncode == 0 and ("sudo -- %s --apply %s\n" % (self_path, TGT)) in r.calls,
-       "‏sudo بالمسار الحقيقيّ للأداة و‎--apply‎ ومسارِ محراب (عربيٌّ بمسافة)", r.out + r.calls)
+report(r.returncode == 0 and ("sudo -- %s --apply\n" % self_path) in r.calls,
+       "‏sudo بالمسار الحقيقيّ للأداة و‎--apply‎ وحدَه (عربيٌّ بمسافة)", r.out + r.calls)
 report(profiles() == [name_of(TGT)], "ملفٌّ واحدٌ اسمُه من بصمة المسار (‏sha256، ستّةَ عشرَ حرفًا)", profiles())
 report(text.startswith(HEAD + TGT + "\n"), "سطرُه الأوّلُ رأسُ الأداة بالمسار", text[:200])
 report(text.endswith(body(TGT)) and "\nabi <abi/4.0>,\ninclude <tunables/global>\n" in text,
@@ -283,7 +292,7 @@ LINK = os.path.join(tmp, "link-to-fix")
 os.symlink(os.path.join(APP, "mihrab-sandbox-fix"), LINK)
 reset_etc()
 r = run(APP, tool=LINK)
-report(r.returncode == 0 and ("sudo -- %s --apply %s\n" % (self_path, TGT)) in r.calls and profiles() == [name_of(TGT)],
+report(r.returncode == 0 and ("sudo -- %s --apply\n" % self_path) in r.calls and profiles() == [name_of(TGT)],
        "ومن رابطٍ رمزيٍّ إليها: ‏sudo بمسارها الحقيقيّ ومحرابُ مجلّدها", r.out + r.calls)
 # وملفُّها القديم (أداةٌ أقدم) يُجدَّد ويُحمَّل، لا يُترك.
 put(f, HEAD + TGT + "\nprofile old {}\n", 0o644)
@@ -308,8 +317,12 @@ report(r.returncode == 0 and "sudo" not in r.calls and profiles() == [name_of(TG
        and r.out.splitlines()[-1] == RUN_CMD, "بالمدير مباشرةً: يكتب بلا sudo، ويقول شغّله بحسابك بالأمر", r.out + r.calls)
 r = run(APP, "--apply", TGT)
 report(r.returncode != 0 and "للمدير وحدَه" in r.out, "‏‎--apply‎ بلا مدير يُرفض", r.out)
+reset_etc()
 r = run(APP, "--apply", uid="0")
-report(r.returncode != 0 and "مسارًا واحدًا" in r.out, "‏‎--apply‎ بلا مسار يُرفض", r.out)
+report(r.returncode == 0 and profiles() == [name_of(TGT)], "‏‎--apply‎ بلا مسار: محرابُ مجلّد الأداة", r.out)
+for o in ("--apply", "--apply-helper", "--remove-root"):
+    r = run(APP, o, TGT, TGT, uid="0")
+    report(r.returncode != 0 and "مسارًا واحدًا" in r.out, "و‎%s‎ بمسارين يُرفض" % o, r.out)
 r = run(APP, "--bogus")
 report(r.returncode != 0 and "لا يُعرف" in r.out, "خيارٌ لا يُعرف يُرفض", r.out)
 r = run(APP, "--help")
@@ -454,7 +467,7 @@ run(APP)
 r = run(APP, "--list")
 report(r.returncode == 0 and r.out.strip() == TGT, "‏‎--list‎: المسارُ وحدَه", r.out)
 r = run(APP, "--remove")
-report(r.returncode == 0 and not profiles() and ("sudo -- %s --remove-root %s\n" % (self_path, TGT)) in r.calls
+report(r.returncode == 0 and not profiles() and ("sudo -- %s --remove-root\n" % self_path) in r.calls
        and ("apparmor_parser -R " + ETC + "/" + name_of(TGT)) in r.calls and ("  " + APP) in r.out.splitlines(),
        "‏‎--remove‎ بلا مسار: ملفُّ هذا المجلّد، يُفرَّغ من النواة ثمّ يُحذف، ويسمّي المجلّدَ الذي يُحذف الآن", r.out + r.calls)
 r = run(APP, "--remove")
@@ -464,7 +477,7 @@ for args, cwd, label in (((APP,), None, "بمسار المجلّد"), (("mihrab"
                          ((), None, "من رابطٍ إليها")):
     run(APP)
     r = run(APP, "--remove", *args, cwd=cwd, tool=LINK if label == "من رابطٍ إليها" else None)
-    report(r.returncode == 0 and not profiles() and ("--remove-root %s\n" % TGT) in r.calls, "‏‎--remove‎ %s" % label, r.out + r.calls)
+    report(r.returncode == 0 and not profiles() and "--remove-root\n" in r.calls, "‏‎--remove‎ %s" % label, r.out + r.calls)
 run(APP)
 r = run(APP, "--remove", sudo_fail="1")
 report(r.returncode != 0 and profiles() == [name_of(TGT)], "‏‎--remove‎ وsudo فاشل: يبقى الإذن", r.out)
@@ -549,7 +562,7 @@ for kw, label in (({"clone": "0"}, "unprivileged_userns_clone=0"), ({"maxns": "0
     reset_etc(**kw)
     helper_file(K)
     r = run(K)
-    report(r.returncode == 0 and ("sudo -- %s/mihrab-sandbox-fix --apply-helper %s\n" % (K, KT)) in r.calls and not profiles()
+    report(r.returncode == 0 and ("sudo -- %s/mihrab-sandbox-fix --apply-helper\n" % K) in r.calls and not profiles()
            and os.path.isfile(KC) and mode(KC) == "0o4755" and open(KC, "rb").read() == HELPER
            and link_of(KL) == KC and r.out.splitlines()[-1] == '  "%s/bin/mihrab"' % K,
            "‏%s: نسخةٌ ‏4755، والذي في المجلّد رابطٌ إليها، ولا ملفَّ AppArmor" % label, r.out + r.calls)
@@ -755,8 +768,8 @@ GUI = make_app("a & <b>")
 reset_etc()
 r = run(GUI, gui=True, notes=2)
 notes = [l for l in r.calls.splitlines() if l.startswith("notify ")]
-report(r.returncode == 0 and ("pkexec %s/mihrab-sandbox-fix --apply %s\n" % (GUI, target(GUI))) in r.calls and "sudo" not in r.calls
-       and profiles() == [name_of(target(GUI))], "شاشةٌ بلا طرفيّة: ‏pkexec بالمسار الحقيقيّ، والملفُّ يُكتب", r.out + r.calls)
+report(r.returncode == 0 and ("pkexec %s/mihrab-sandbox-fix --apply\n" % GUI) in r.calls and "sudo" not in r.calls
+       and profiles() == [name_of(target(GUI))], "شاشةٌ بلا طرفيّة: ‏pkexec بالمسار الحقيقيّ، وآخرُ الأمر اسمُ الأداة لا محراب [T926]، والملفُّ يُكتب", r.out + r.calls)
 order = [l.split("|")[0] for l in r.calls.splitlines() if l.startswith(("notify", "pkexec"))]
 report(len(notes) == 2 and "price-first" in r.calls and any("محراب يطلب كلمةَ المرور|" in n and "كلَّ ما يوضع مكانَه وما يشغّله" in n and "and anything put in its place" in n for n in notes)
        and any("محرابٌ جاهز|تمّ." in n and "Run as a Program" in n and GUI not in n and "/a &" not in n for n in notes), "والثمنُ إشعارٌ قصيرٌ قبلها، والنتيجةُ بعدها بما يُشغَّل، بلا المسار الذي ينقلب في GNOME", (order, notes))
@@ -791,7 +804,14 @@ r = run(GUI, "--remove", gui=True, grp=stuck)  # لا إذنَ يُزال: يُ�
 r = run(GUI, gui=True, notes=2, grp={**stuck, "FAKE_SLOW": "0.1"})
 report(note_ids(r) == ["note-id 41 new", "note-id 41 -r"], "ورقمٌ يرفضه notify-send لا يبقى في الملفّ", r.calls)
 # ‏‎/tmp‎ يُكتب فيه وليس لحسابنا. ومرّتين: طقمٌ آخر على الجهاز قد يحذف الملفَّ بين الإشعارين.
-for n in (1, 2):
+# وملفٌّ باقٍ فيه لحسابٍ آخر لا نقرؤه: الفحصُ لا يقيس شيئًا، فيُقال ولا يخضرّ.
+try:
+    theirs = os.stat("/tmp/mihrab-notify-id").st_uid != os.getuid()
+except FileNotFoundError:
+    theirs = False
+if theirs:
+    print("  ⏭  مجلّدُ جلسةٍ لحسابٍ آخر: ‏/tmp/mihrab-notify-id لحسابٍ آخر على هذا الجهاز، فاحذفه ليُقاس")
+for n in () if theirs else (1, 2):
     reset_etc()
     r = run(GUI, gui=True, notes=2, grp={**session("theirs%d" % n), "XDG_RUNTIME_DIR": "/tmp"})
     report(note_ids(r) == ["note-id 41 new", "note-id 42 new"], "ومجلّدُ جلسةٍ لحسابٍ آخر: لا يُقرأ فيه ولا يُكتب (%d)" % n, r.calls)
@@ -840,10 +860,12 @@ r = run(K, "--remove", gui=True, sudo_fail="1")
 report(r.returncode != 0 and "أُلغي، ولم يُزَل شيء" in r.out and os.path.islink(KL), "وإلغاءُ الإزالة: يبقى كلُّ شيء، ويُقال", r.out + r.calls)
 
 
-def own_terminal(app=None, **fake):
+def own_terminal(app=None, cols=0, **fake):
     """طرفيّةٌ فُتحت للأداة وحدَها، كما تفعل «الملفّات» في أوبنتو: (المخرَج، أتنتظر، رمزُ الخروج بعد Enter، ما بعد Enter)."""
     pid, fd = pty.fork()
     if not pid:
+        if cols:
+            fcntl.ioctl(0, termios.TIOCSWINSZ, struct.pack("HHHH", 24, cols, 0, 0))
         tool = (app or GUI) + "/mihrab-sandbox-fix"
         os.execve(SH, [SH, tool], {"PATH": FAKE + ":/usr/bin:/bin", "MIHRAB_FIX_TEST_ROOT": T + "/root", "LANG": "C.UTF-8", "DISPLAY": ":0", **fake})
     out, end = b"", time.time() + 20
@@ -904,6 +926,146 @@ for d in ("/usr/bin", "/bin", FAKE):
 reset_etc()
 r = run(GUI, path=BARE)
 report(r.returncode == 0 and "pkexec " in r.calls and "sudo -- " not in r.calls and len(profiles()) == 1, "وبلا sudo: ‏pkexec", r.out + r.calls)
+
+# ── (١٠) محرابٌ في قائمة التطبيقات [T926] ──
+print("(١٠) قائمةُ التطبيقات")
+HOME = os.path.join(tmp, "home")
+MENUS = os.path.join(HOME, ".local", "share", "applications")
+MENU = os.path.join(MENUS, "mihrab-archive.desktop")
+IN_HOME = {"HOME": HOME}
+
+
+def entry(path=MENU):
+    return open(path, encoding="utf-8").read() if os.path.isfile(path) else ""
+
+
+def argv0(text, end=" %F"):
+    """أوّلُ كلمةٍ في Exec كما تقرؤها GNOME: نصُّ الملفّ، فعلامتا التنصيص."""
+    v = re.search('^Exec="(.*)"' + end + "$", text, re.M)
+    if not v or "%" in v.group(1):
+        return None
+    v = v.group(1).replace("\\\\", "\\")
+    return None if re.search(r'(?<!\\)[$`"]', v) else re.sub(r'\\(.)', r"\1", v)
+
+
+ODD = make_app("ثمن $HOME `id` ")
+reset_etc()
+r = run(ODD, grp=IN_HOME)
+e = entry()
+report(r.returncode == 0 and e.startswith(HEAD + target(ODD) + "\n[Desktop Entry]\n") and argv0(e) == argv0(e, " --new-window %F") == ODD + "/bin/mihrab"
+       and "\nTryExec=%s/bin/mihrab\n" % ODD in e and "\nIcon=%s/mihrab.png\n" % ODD in e,
+       "مدخلٌ يشغّل bin/mihrab بمساره (‎$ `‎ فيه حروفٌ لا أوامر، وفي «نافذة فارغة جديدة» كذلك)، ويختفي إن حُذف، وبأيقونته", e)
+report("\nStartupWMClass=mihrab\n" in e and "\nName=محراب\n" in e and stat.S_IMODE(os.stat(MENU).st_mode) == 0o644 if e else False,
+       "وباسم نافذته، فتعرفها GNOME، ويقرؤه النظام", e)
+report("Mihrab is now in your applications menu." in r.out and r.out.splitlines()[-1] == '  "%s/bin/mihrab"' % ODD, "ويُقال، وأمرُ التشغيل يبقى آخرًا", r.out)
+report(os.listdir(MENUS) == ["mihrab-archive.desktop"], "ولا ملفَّ مؤقّتًا يبقى", os.listdir(MENUS) if e else "")
+reset_etc()
+r = run(GUI, gui=True, notes=2, grp=IN_HOME)
+report(entry().startswith(HEAD + target(GUI) + "\n") and "notify محرابٌ جاهز|تمّ. افتح محرابًا من قائمة التطبيقات." in r.calls and "Run as a Program" not in r.calls,
+       "ومن مجلّدٍ أحدث: يحلّ محلَّ الأوّل لا بجانبه، والإشعارُ يدلّ على القائمة", r.calls + entry())
+r = run(ODD, "--remove", grp=IN_HOME)
+report(entry().startswith(HEAD + target(GUI) + "\n"), "و‎--remove‎ لمجلّدٍ آخر لا يمسّه", r.out)
+r = run(GUI, "--remove", grp=IN_HOME, sudo_fail="1")
+report(r.returncode != 0 and entry(), "وإزالةٌ أُلغيت: يبقى", r.out)
+r = run(GUI, "--remove", grp=IN_HOME)
+report(r.returncode == 0 and not entry() and not profiles() and "Also removed Mihrab from your applications menu." in r.out, "و‎--remove‎ يزيله مع الإذن، ويقولها", r.out)
+r = run(GUI, grp=IN_HOME)
+r = run(GUI, "--remove", gui=True, grp=IN_HOME)
+report("notify أُزيل إذنُ محراب، وأُزيل من القائمة|" in r.calls and not entry(), "وفي الإشعار كذلك", r.calls)
+r = run(GUI, grp=IN_HOME)
+r = run(GUI, "--remove", uid="0", grp=IN_HOME)
+report(r.returncode == 0 and entry() and "without sudo, to remove it there" in r.out, "وبالمدير يبقى المدخل، ويُقال كيف يُزال", r.out)
+r = run(GUI, "--remove", uid="0", grp=IN_HOME)
+report(r.returncode != 0 and entry() and "There is no permission" in r.out and "without sudo, to remove it there" in r.out, "وبالمدير ثانيةً، ولا إذن: يُقال كذلك", r.out)
+r = run(GUI, "--remove", grp=IN_HOME)
+report(r.returncode == 0 and not entry(), "وبحسابه بعده يزول", r.out)
+reset_etc(restrict="0")
+r = run(GUI, gui=True, grp=IN_HOME)
+report(entry() and "notify أداةُ محراب|لا يحتاج هذا النظامُ إلى هذه الأداة. افتح" in r.calls, "ونظامٌ لا يحتاج إلى الإذن: يُوضع كذلك", r.calls)
+r = run(GUI, "--remove", grp=IN_HOME)
+report(r.returncode == 0 and not entry() and "sudo" not in r.calls and "قائمة التطبيقات" in r.out, "ويُزال بلا كلمة مرور", r.out + r.calls)
+GONE = make_app("محذوف")
+r = run(GONE, grp=IN_HOME)
+shutil.rmtree(GONE)
+r = run(GUI, "--remove", GONE, grp=IN_HOME)
+report(r.returncode == 0 and not entry(), "ومدخلُ مجلّدٍ حُذف يُزال بمسار المجلّد", r.out)
+# والمدخلُ يبقى بعد المجلّد: ما يستطيع غيرُك أن يضع مكانَه ما شاء لا يدخل القائمة، ولو لم يحتج النظامُ إلى الإذن.
+NO_BIN = make_app("بلا-bin")
+os.chmod(NO_BIN + "/bin/mihrab", 0o644)
+OPEN = tempfile.mkdtemp(prefix="t926-menu-", dir="/tmp")
+os.chmod(OPEN, 0o755)
+LOOSE = make_app("يكتب-فيه-غيرك")
+os.chmod(LOOSE, 0o757)
+LOOSE_BIN = make_app("bin-يكتب-فيه-غيرك")
+os.chmod(LOOSE_BIN + "/bin", 0o757)
+for a, why in ((make_app("مشترك", base=OPEN), "تحت ‎/tmp‎"), (LOOSE, "يكتب فيه الآخرون"), (LOOSE_BIN, "يكتب الآخرون في bin فيه"), (make_app("خصم 100%F"), "في اسمه ‎%‎ (لا تعرضه GNOME)"), (make_app('فيه"علامة'), "في اسمه علامةُ تنصيص"), (make_app("فيه\nسطر"), "في اسمه سطرٌ جديد"),
+               (NO_BIN, "بلا ‎bin/mihrab‎ يُشغَّل")):
+    r = run(a, gui=True, grp=IN_HOME)
+    because = "." if a == NO_BIN else " because its path has a %." if "%" in a else " because others can write"
+    report(r.returncode == 0 and not entry() and "Run as a Program" in r.calls and "was not added to your applications menu" + because in r.out, "ومجلّدٌ %s: لا مدخل، ويُقال لِمَ، وكيف يُفتح بلا قائمة" % why, r.out + entry())
+    if entry():
+        os.remove(MENU)
+shutil.rmtree(OPEN)
+r = run(GUI, uid="4242", grp=IN_HOME)
+report(r.returncode == 0 and not entry() and "was not added" in r.out, "ومجلّدٌ يملكه حسابٌ آخر: لا مدخل", r.out + entry())
+if entry():
+    os.remove(MENU)
+for d in (tmp, APPS, GUI, GUI + "/bin", GUI + "/mihrab", GUI + "/bin/mihrab"):  # ‏umask ‏002: كتابةُ المجموعة لمجلّد المدير تُرفض
+    os.chmod(d, stat.S_IMODE(os.stat(d).st_mode) & ~0o022)
+r = run(GUI, uid="4242", grp={**IN_HOME, **ALL})
+report(r.returncode == 0 and entry(), "ومجلّدٌ كلُّه للمدير (‏‎/opt‎): مدخلٌ", r.out)
+if entry():
+    os.remove(MENU)
+put(MENU, "[Desktop Entry]\nName=لغيرها\n", 0o644)
+r = run(GUI, gui=True, grp=IN_HOME)
+report(entry() == "[Desktop Entry]\nName=لغيرها\n" and "Run as a Program" in r.calls, "وملفٌّ لم تكتبه الأداةُ بالاسم نفسِه: لا يُمسّ، ويُقال كيف يُفتح بلا قائمة", entry())
+os.remove(MENU)
+os.symlink("/nowhere/x", MENU)
+r = run(GUI, grp=IN_HOME)
+report(os.path.islink(MENU), "ورابطٌ معلَّقٌ بالاسم نفسِه: لا يُمسّ", os.listdir(MENUS))
+os.remove(MENU)
+NO_MV = os.path.join(tmp, "no-mv")
+os.makedirs(NO_MV)
+put(os.path.join(NO_MV, "mv"), "#!/bin/sh\nexit 1\n")
+r = run(GUI, grp=IN_HOME, path=NO_MV + ":" + FAKE + ":/usr/bin:/bin")
+report(r.returncode == 0 and os.listdir(MENUS) == [] and "Mihrab is now in" not in r.out, "وكتابةٌ لم تتمّ: لا بقايا، ولا يُقال إنّه في القائمة", (os.listdir(MENUS), r.out))
+# ونسخةُ chrome-sandbox للمدير: المدخلُ لا يُزال وحدَه ويُقال «لا إذن» وهي باقية.
+reset_etc(maxns="0")
+helper_file(K)
+r = run(K, grp=IN_HOME)
+was = entry() and os.path.isfile(KC)
+r = run(K, "--remove", grp=IN_HOME)
+report(was and r.returncode == 0 and not entry() and not os.path.exists(KC), "ومع نسخة chrome-sandbox: يُزالان معًا", r.out)
+reset_etc()
+r = run(GUI, uid="0", grp=IN_HOME)
+ok_ = r.returncode == 0 and profiles() and not entry()
+reset_etc(restrict="0")
+r = run(GUI, uid="0", grp={**IN_HOME, **ALL})  # ونظامٌ لا يحتاج: هناك يصل المديرُ إلى سطر القائمة
+report(ok_ and r.returncode == 0 and not entry() and "applications menu" not in r.out, "وبالمدير مباشرةً: لا مدخل", r.out)
+reset_etc()
+r = run(GUI, grp={**IN_HOME, "XDG_DATA_HOME": HOME + "/data"})
+report(entry(HOME + "/data/applications/mihrab-archive.desktop") and not entry(), "و‎XDG_DATA_HOME‎ يُتبع", r.out)
+r = run(GUI, grp={"HOME": "/proc/nowhere"})
+report(r.returncode == 0 and "Mihrab is now in" not in r.out and "تمّ." in r.out, "ومجلّدٌ لا يُكتب فيه: يمضي بلا مدخل", r.out)
+
+# ── (١١) الطرفيّة تُكسر أسطرُها عند المسافات [T926] ──
+print("(١١) عرضُ الطرفيّة")
+
+
+def cells(line):
+    return sum(not unicodedata.combining(c) and unicodedata.category(c) != "Cf" for c in line)
+
+
+reset_etc()
+out = own_terminal(cols=60)[0].replace("\033[?2501h", "").replace("\r", "")
+body_ = [l for l in out.split("\n") if not l.startswith("  ")]
+report("والإذنُ لهذا المسار" in out and max(map(cells, body_)) <= 60 and any(cells(l) > 50 for l in body_), "لا سطرَ أعرضُ من الطرفيّة (‏60)", max(body_, key=cells))
+report(not [l for l in body_ if re.search("[\u0620-\u064a]", l) and re.match("[^\u0620-\u064a]*[A-Za-z]", l)], "ولا سطرَ عربيًّا يبدأ بكلمةٍ لاتينيّة: ‏VTE يقلبه", out)
+report('\n  "%s/bin/mihrab"\n' % GUI in out and "\n  %s\n" % target(GUI) in out, "والمسارُ والأمرُ سطرًا واحدًا كما هما", out)
+words = " ".join(out.split())
+reset_etc()
+long_ = [l for l in run(GUI).out.split("\n") if len(l) > 60 and not l.startswith("  ") and "Run it now" not in l]
+report(len(long_) >= 4 and all(" ".join(l.split()) in words for l in long_), "ولا كلمةَ تضيع من سطرٍ طويل", [l for l in long_ if " ".join(l.split()) not in words])
 
 shutil.rmtree(tmp, ignore_errors=True)
 print(f"\n{ran - bad}/{ran}")

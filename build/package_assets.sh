@@ -280,6 +280,8 @@ readme_linux_tar() {
 # يكتب به لمحراب في ذلك المسار ملفَّ AppArmor فيُفتح هناك، بلا نقلٍ إلى ‎/opt‎. ‏‎$1‎ الأداة، و‎$2‎ النسخة. ‏[T152] وبصمةُ
 # `chrome-sandbox` في النسخة تُكتب فيها: ما سواه لا تعطيه بتَّ setuid. و‎rm‎ قبل
 # النسخ كـ`readme_linux_tar`: المرحلةُ روابطُ صلبة إلى ‎$OUT‎. ويقف إن لم تُقرأ بـ`sh -n`.
+# ‏[T926] و‎$3‎ أيقونةُ محراب، تصير ‎mihrab.png‎ بجانبها للمدخل الذي تضعه في قائمة التطبيقات: هي أيقونةُ حزمة deb، و‎code-icon.svg‎ في
+# الحزمة يبدأ بتعليقٍ طويلٍ فلا تعرفه GNOME صورةً (قيس: مدخلٌ بلا أيقونة).
 fix_linux_tar() {
   local out="$2/mihrab-sandbox-fix" sha
   sh -n "$1" || { echo "❌ $1 لا يُقرأ بـsh [T150]" >&2; return 1; }
@@ -288,6 +290,9 @@ fix_linux_tar() {
   sed "s|{{helper_sha}}|${sha%% *}|" "$1" > "$out" || return 1
   grep -qx "_fix_helper='[0-9a-f]\{64\}'" "$out" || { echo "❌ بصمةُ chrome-sandbox لم تُكتب في $out [T152]" >&2; return 1; }
   chmod 755 "$out"
+  [[ "$(head -c 4 "$3" | tail -c 3)" == PNG ]] || { echo "❌ الأيقونةُ $3 ليست PNG [T926]" >&2; return 1; }
+  rm -f "$2/mihrab.png"
+  cp "$3" "$2/mihrab.png" && chmod 644 "$2/mihrab.png"
 }
 
 if [[ "$OS_NAME" == "linux" ]]; then
@@ -303,7 +308,7 @@ if [[ "$OS_NAME" == "linux" ]]; then
     TAR_README="$UP/.mihrab-tar-readme.txt"
     "$PY_BIN" "$HERE/build/lib/urls.py" render "$HERE/build/lib/tar_readme.txt" "$TAR_README"
     readme_linux_tar "$TAR_README" "$TAR_STAGE" "$STEM-linux-$VSCODE_ARCH-tar.tar.gz"
-    fix_linux_tar "$HERE/build/lib/tar_sandbox_fix.sh" "$TAR_STAGE"
+    fix_linux_tar "$HERE/build/lib/tar_sandbox_fix.sh" "$TAR_STAGE" "$HERE/assets/branding/logo/mihrab-mark-color-1024.png"
     pack_linux_tar "$TAR_STAGE" "$DIST/$STEM-linux-$VSCODE_ARCH-tar.tar.gz" "mihrab-linux-$VSCODE_ARCH"
     verify_linux_tar "$DIST/$STEM-linux-$VSCODE_ARCH-tar.tar.gz" "mihrab-linux-$VSCODE_ARCH"
     rm -rf "$TAR_STAGE" "$TAR_CHECK" "$TAR_README"

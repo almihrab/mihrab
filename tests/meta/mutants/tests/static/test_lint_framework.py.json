@@ -130,6 +130,16 @@
     "why": "[T196] محمِّلُ node يقبل مفتاحًا خطأً."
   },
   {
+    "id": "t926-spec-mjs-noop",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/meta/mutants_spec.mjs",
+    "old": "if (\"old\" in m && m.old === m.new)",
+    "new": "if (false)",
+    "expect": "محمِّلُ node يرفض مُصابًا لا يغيّر شيئًا",
+    "why": "[T926] محمِّلُ node يقبل ما يرفضه محمِّلُ بايثون."
+  },
+  {
     "id": "tst05-mjs-dup",
     "guardFile": "tests/static/test_lint_framework.py",
     "guard": "python tests/static/test_lint_framework.py",
@@ -238,6 +248,16 @@
     "new": "            if False:\n",
     "expect": "platfrom",
     "why": "[T196] مفتاحٌ مكتوبٌ خطأً يُتجاهَل فيُزرع المُصابُ حيث لا يُقاس."
+  },
+  {
+    "id": "t926-spec-py-noop",
+    "guardFile": "tests/static/test_lint_framework.py",
+    "guard": "python tests/static/test_lint_framework.py",
+    "file": "tests/meta/mutants_spec.py",
+    "old": "if \"old\" in m and m[\"old\"] == m.get(\"new\"):",
+    "new": "if False:",
+    "expect": "محمِّلُ بايثون يرفض مُصابًا لا يغيّر شيئًا",
+    "why": "[T926] مُصابٌ صار نصّاه سواءً بعد استبدالٍ جماعيّ: لا يزرع شيئًا."
   },
   {
     "id": "tst05-dup-unchecked",

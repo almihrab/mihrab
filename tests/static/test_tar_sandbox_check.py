@@ -475,7 +475,13 @@ for was, left, args, name in (("--help", "42\n", ["  -p"], "ورقمٌ فاسد�
 if sys.platform.startswith("linux") and os.stat("/tmp").st_uid != os.getuid():
     # ‏‎/tmp‎ يُكتب فيه وليس لحسابنا. وثلاثًا: طقمٌ آخر على الجهاز قد يحذف الملفَّ قبل أن يُقرأ.
     theirs = "/tmp/mihrab-notify-id"
-    for n in (1, 2, 3):
+    try:
+        foreign = os.stat(theirs).st_uid != os.getuid()
+    except FileNotFoundError:  # حذفه طقمٌ آخر
+        foreign = False
+    if foreign:  # لا نكتبه ولا نحذفه: الفحصُ لا يقيس شيئًا، فيُقال ولا يخضرّ
+        print("  ⏭  مجلّدُ جلسةٍ لحسابٍ آخر: ‏%s لحسابٍ آخر على هذا الجهاز، فاحذفه ليُقاس" % theirs)
+    for n in () if foreign else (1, 2, 3):
         with contextlib.suppress(FileNotFoundError, PermissionError):  # حذفه طقمٌ آخر قبل chmod، أو هو لغيرنا
             put(theirs, "7\n", 0o600)
         r, log = run(AA, stat_out="1000 755", notify=True, session="/tmp")
@@ -539,8 +545,40 @@ if sys.platform.startswith("linux"):
     said = out.decode("utf-8", "replace")
     report("2501l" not in said, "ولا يعود الاتّجاهُ قبل Enter", said[-120:])
     report(waits and code == 1 and LINK in said and "اضغط Enter" in said, "وطرفيّةٌ فُتحت له وحدَه: الرسالةُ تبقى حتى Enter، ثمّ 1", (waits, code, said[-300:]))
+
+    # ‏[T926] وأسطرُها تُكسر بعرض الطرفيّة عند المسافات، بـawk وstty من النظام.
+    import fcntl
+    import struct
+    import termios
+    import unicodedata
+    TOOLS = os.path.join(tmp, "tools")
+    os.makedirs(TOOLS)
+    for t in ("awk", "stty"):
+        os.symlink(shutil.which(t), os.path.join(TOOLS, t))
+    WIDE = {"PATH": FAKE + ":" + TOOLS, "FAKE_STAT": "1000 755", "FAKE_MNT": "rw", "FAKE_AA": "unconfined", "FAKE_AA_ERR": "", "HOME": HOME}
+    plain = subprocess.run([SH, SCRIPT_FILE], env=WIDE, capture_output=True, start_new_session=True, timeout=60).stderr.decode("utf-8")
+    report(LINK in plain and max(map(len, plain.split("\n"))) > 150, "وفي أنبوبٍ ومعه awk: الأسطرُ كما هي بلا كسر", plain)
+    pid, fd = pty.fork()
+    if not pid:
+        fcntl.ioctl(0, termios.TIOCSWINSZ, struct.pack("HHHH", 24, 60, 0, 0))
+        os.execve(SH, [SH, SCRIPT_FILE], WIDE)
+    out, end = b"", time.monotonic() + 20
+    while b"Press Enter to close" not in out and time.monotonic() < end:
+        try:
+            out += os.read(fd, 4096) if select.select([fd], [], [], 0.2)[0] else b""
+        except OSError:
+            break
+    os.write(fd, b"\n")
+    reap(pid)
+    os.close(fd)
+    said = [l for l in out.decode("utf-8", "replace").replace("\r", "").replace("\033[?2501h", "").split("\n") if not l.startswith("  ")]
+    wide = [sum(not unicodedata.combining(c) and unicodedata.category(c) != "Cf" for c in l) for l in said]
+    report(LINK in said and 50 < max(wide) <= 60, "وفي الطرفيّة لا سطرَ أعرضُ منها (‏60)، والرابطُ سطرٌ", said)
+    report(not [l for l in said if re.search("[\u0620-\u064a]", l) and re.match("[^\u0620-\u064a]*[A-Za-z]", l)], "ولا سطرَ عربيًّا يبدأ بكلمةٍ لاتينيّة: ‏VTE يقلبه", said)
 else:
     print("  ⏭  ‏stderr طرفيّةً (‏pty) يُقاس على لينكس (CI)")
+wraps = [re.search(r"LC_ALL=C awk -v w=\S+ '(.*?)' >&2", open(os.path.join(ROOT, "build", "lib", f), encoding="utf-8").read(), re.S) for f in ("tar_sandbox_check.sh", "tar_sandbox_fix.sh")]
+report(all(wraps) and wraps[0].group(1) == wraps[1].group(1), "وكسرُ الأسطر في الفحص والأداة نصٌّ واحد [T926]")
 
 print("── (٢) ما يُسأل")
 helper = T + "/app/bin/../chrome-sandbox"

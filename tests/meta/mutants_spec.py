@@ -132,6 +132,8 @@ def load(root=ROOT, *, check_order=True):
                 bad.append(f"{rel}: ‏`{mid}` فيه مفتاحٌ مجهول {', '.join(unknown)} — يُتجاهَل بصمت")
             if "platform" in m and (not isinstance(m["platform"], str) or m["platform"] not in PLATFORMS):
                 bad.append(f"{rel}: ‏`{mid}` ‏`platform` = {m['platform']!r} — لا يُقبَل إلّا {', '.join(sorted(PLATFORMS))}")
+            if "old" in m and m["old"] == m.get("new"):
+                bad.append(f"{rel}: ‏`{mid}` ‏`old` و`new` فيه سواء — لا يزرع شيئًا")
             if mid in owner:
                 bad.append(f"معرّفٌ مكرَّر `{mid}`: في {owner[mid]} و{rel}")
             owner.setdefault(mid, rel)

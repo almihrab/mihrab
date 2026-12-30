@@ -14,8 +14,8 @@
     "guardFile": "tests/static/test_tar_sandbox_check.py",
     "guard": "python tests/static/test_tar_sandbox_check.py",
     "file": "build/lib/tar_sandbox_check.sh",
-    "old": "fix tool below:\" >&2\n\t\t\techo \"  \\\"$_mihrab_fix\\\"\" >&2\n\t\telse",
-    "new": "fix tool below:\" >&2\n\t\telse",
+    "old": "fix tool below:\"\n\t\t\t_mihrab_say \"  \\\"$_mihrab_fix\\\"\"\n\t\telse",
+    "new": "fix tool below:\"\n\t\telse",
     "expect": "apparmor_restrict=1 ومساعدٌ بحسابك 755",
     "why": "[T150] العلاجُ «أدناه» ولا أمرَ أدناه."
   },
@@ -131,8 +131,8 @@
     "guard": "python tests/static/test_tar_sandbox_check.py",
     "file": "build/lib/tar_sandbox_check.sh",
     "platform": "linux",
-    "old": "without spaces, or extract the archive into /opt with the command on the download page, or install the deb or rpm:\" >&2\n\t\t\tfi\n\t\t\techo \"@@download_page@@#first-run-linux\" >&2\n\t\t\t_mihrab_stop\n",
-    "new": "without spaces, or extract the archive into /opt with the command on the download page, or install the deb or rpm:\" >&2\n\t\t\tfi\n\t\t\techo \"@@download_page@@#first-run-linux\" >&2\n\t\t\texit 1\n",
+    "old": "without spaces, or extract the archive into /opt with the command on the download page, or install the deb or rpm:\"\n\t\t\tfi\n\t\t\t_mihrab_say \"@@download_page@@#first-run-linux\"\n\t\t\t_mihrab_stop\n",
+    "new": "without spaces, or extract the archive into /opt with the command on the download page, or install the deb or rpm:\"\n\t\t\tfi\n\t\t\t_mihrab_say \"@@download_page@@#first-run-linux\"\n\t\t\texit 1\n",
     "expect": "وفي رسالة المسافة كذلك",
     "why": "[T152] من شغّله بلا طرفيّة لا يرى شيئًا."
   },
@@ -256,6 +256,39 @@
     "new": "",
     "expect": "باسم محراب",
     "why": "[T925] نظامٌ فيه notify-send قديم: لا إشعارَ البتّة."
+  },
+  {
+    "id": "t926-check-latin-start",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "platform": "linux",
+    "old": "while (b > s + 1 && lat(t[b])) b--;",
+    "new": "",
+    "expect": "نصٌّ واحد",
+    "why": "[T926] نسختان من الكسر تفترقان."
+  },
+  {
+    "id": "t926-check-no-width",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "platform": "linux",
+    "old": "_mihrab_w=\"$(stty size <&2 2>/dev/null)\" _mihrab_w=\"${_mihrab_w#* }\"",
+    "new": "_mihrab_w=",
+    "expect": "لا سطرَ أعرضُ منها",
+    "why": "[T926] طرفيّةٌ أضيقُ من 80 تكسر الكلمة."
+  },
+  {
+    "id": "t926-check-pipe-wrap",
+    "guardFile": "tests/static/test_tar_sandbox_check.py",
+    "guard": "python tests/static/test_tar_sandbox_check.py",
+    "file": "build/lib/tar_sandbox_check.sh",
+    "platform": "linux",
+    "old": "if [ -t 2 ] && command -v awk",
+    "new": "if command -v awk",
+    "expect": "وفي أنبوبٍ ومعه awk",
+    "why": "[T926] سجلٌّ أو أنبوبٌ تُكسر أسطرُه."
   },
   {
     "id": "tar01-check-aa-for-kernel",
@@ -503,8 +536,8 @@
     "guardFile": "tests/static/test_tar_sandbox_check.py",
     "guard": "python tests/static/test_tar_sandbox_check.py",
     "file": "build/lib/tar_sandbox_check.sh",
-    "old": "\n\t\techo \"@@download_page@@#first-run-linux\"",
-    "new": "\n\t\techo \"@@download_page@@\"",
+    "old": "\n\t\t_mihrab_say \"@@download_page@@#first-run-linux\"",
+    "new": "\n\t\t_mihrab_say \"@@download_page@@\"",
     "expect": "⇐ apparmor",
     "why": "[TAR-01] الرابطُ إلى أعلى الصفحة لا إلى صفّ لينكس."
   },
@@ -513,7 +546,7 @@
     "guardFile": "tests/static/test_tar_sandbox_check.py",
     "guard": "python tests/static/test_tar_sandbox_check.py",
     "file": "build/lib/tar_sandbox_check.sh",
-    "old": "\n\t\techo \"@@download_page@@#first-run-linux\" >&2",
+    "old": "\n\t\t_mihrab_say \"@@download_page@@#first-run-linux\"",
     "new": "\n\t\techo \"@@download_page@@#first-run-linux\"",
     "expect": "⇐ apparmor",
     "why": "[TAR-01] الرابطُ إلى stdout: ‏`mihrab --version` في سكربتٍ يقرؤه."
@@ -523,8 +556,8 @@
     "guardFile": "tests/static/test_tar_sandbox_check.py",
     "guard": "python tests/static/test_tar_sandbox_check.py",
     "file": "build/lib/tar_sandbox_check.sh",
-    "old": "\t\tif [ \"$_mihrab_why\" = apparmor ]; then\n\t\t\techo \"لا",
-    "new": "\t\tif [ \"$_mihrab_why\" = kernel ]; then\n\t\t\techo \"لا",
+    "old": "\t\tif [ \"$_mihrab_why\" = apparmor ]; then\n\t\t\t_mihrab_say \"لا",
+    "new": "\t\tif [ \"$_mihrab_why\" = kernel ]; then\n\t\t\t_mihrab_say \"لا",
     "expect": "⇐ kernel",
     "why": "[TAR-01] رسالةُ AppArmor لمنع النواة وبالعكس."
   },
@@ -613,8 +646,8 @@
     "guardFile": "tests/static/test_tar_sandbox_check.py",
     "guard": "python tests/static/test_tar_sandbox_check.py",
     "file": "build/lib/tar_sandbox_check.sh",
-    "old": "or onto another disk without nosuid) as root with the command on the download page, or install the deb or rpm:\" >&2\n\t\t\techo \"@@download_page@@#first-run-linux\" >&2\n\t\t\t_mihrab_stop\n",
-    "new": "or onto another disk without nosuid) as root with the command on the download page, or install the deb or rpm:\" >&2\n\t\t\techo \"@@download_page@@#first-run-linux\" >&2\n\t\t\t_mihrab_notify\n\t\t\texit 0\n",
+    "old": "or onto another disk without nosuid) as root with the command on the download page, or install the deb or rpm:\"\n\t\t\t_mihrab_say \"@@download_page@@#first-run-linux\"\n\t\t\t_mihrab_stop\n",
+    "new": "or onto another disk without nosuid) as root with the command on the download page, or install the deb or rpm:\"\n\t\t\t_mihrab_say \"@@download_page@@#first-run-linux\"\n\t\t\t_mihrab_notify\n\t\t\texit 0\n",
     "expect": "رسالتُه",
     "why": "[TAR-01] T239: رسالةُ nosuid ثمّ يمضي إلى كروميوم."
   },
@@ -633,8 +666,8 @@
     "guardFile": "tests/static/test_tar_sandbox_check.py",
     "guard": "python tests/static/test_tar_sandbox_check.py",
     "file": "build/lib/tar_sandbox_check.sh",
-    "old": "or onto another disk without nosuid) as root with the command on the download page, or install the deb or rpm:\" >&2\n\t\t\techo \"@@download_page@@#first-run-linux\" >&2\n\t\t\t_mihrab_stop\n",
-    "new": "or onto another disk without nosuid) as root with the command on the download page, or install the deb or rpm:\" >&2\n\t\t\techo \"@@download_page@@\" >&2\n\t\t\t_mihrab_stop\n",
+    "old": "or onto another disk without nosuid) as root with the command on the download page, or install the deb or rpm:\"\n\t\t\t_mihrab_say \"@@download_page@@#first-run-linux\"\n\t\t\t_mihrab_stop\n",
+    "new": "or onto another disk without nosuid) as root with the command on the download page, or install the deb or rpm:\"\n\t\t\t_mihrab_say \"@@download_page@@\"\n\t\t\t_mihrab_stop\n",
     "expect": "رسالتُه",
     "why": "[TAR-01] T239: رابطُ nosuid إلى أعلى الصفحة لا صفِّ لينكس."
   },
@@ -894,8 +927,8 @@
     "guardFile": "tests/static/test_tar_sandbox_check.py",
     "guard": "python tests/static/test_tar_sandbox_check.py",
     "file": "build/lib/tar_sandbox_check.sh",
-    "old": "or onto another disk without nosuid) as root with the command on the download page, or install the deb or rpm:\" >&2\n\t\t\techo \"@@download_page@@#first-run-linux\" >&2\n\t\t\t_mihrab_stop\n",
-    "new": "or onto another disk without nosuid) as root with the command on the download page, or install the deb or rpm:\" >&2\n\t\t\techo \"@@download_page@@#first-run-linux\" >&2\n\t\t\texit 1\n",
+    "old": "or onto another disk without nosuid) as root with the command on the download page, or install the deb or rpm:\"\n\t\t\t_mihrab_say \"@@download_page@@#first-run-linux\"\n\t\t\t_mihrab_stop\n",
+    "new": "or onto another disk without nosuid) as root with the command on the download page, or install the deb or rpm:\"\n\t\t\t_mihrab_say \"@@download_page@@#first-run-linux\"\n\t\t\texit 1\n",
     "expect": "وفي رسالة nosuid كذلك",
     "why": "[T238] رسالةُ nosuid بلا إشعار."
   },
