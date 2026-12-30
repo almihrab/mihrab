@@ -274,7 +274,7 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabQuickSheet_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabQuickSheet_ts",
     "file": "patches/core/mihrabQuickSheet.ts",
-    "old": "\t\tdragToClose(head, () => this.quickInputService.cancel());\n",
+    "old": "\t\tdragToClose(head, widget, () => this.quickInputService.cancel());\n",
     "new": "",
     "expect": "مقبضُه لا يغلقه",
     "why": "[T366] سحبُ المقبض لا يغلق."

@@ -1,5 +1,5 @@
 /*---------------------------------------------------------------------------------------------
- *  رُقعة نواة محراب — منطقُ الألواح السفليّة على الهاتف (الطبقة 3) [PHN-01 · T672، T366].
+ *  رُقعة نواة محراب — منطقُ الألواح السفليّة على الهاتف (الطبقة 3) [PHN-01 · T672، T366، T687].
  *
  *  بلا استيرادٍ من المنبع، فيختبره ‏tests/apply/phone_sheet.test.mjs بـnode وحدَه. السحبُ للوح التلميح (‏mihrabHoverSheet.ts) ولوح
  *  القوائم (‏mihrabMenuSheet.ts) والاختيار السريع (‏mihrabQuickSheet.ts)، و‏QuickTyping لهذا وحدَه.
@@ -43,6 +43,70 @@ export function sheetAfterTap(state: SheetState): SheetState {
 export function sheetAfterRelease(state: SheetState, dy: number, grows = true): SheetState | 'closed' {
 	const next = Math.abs(dy) < SHEET_TAP ? sheetAfterTap(state) : sheetAfterDrag(state, dy);
 	return next === 'full' && !grows ? state : next;
+}
+
+/** كم يستغرق اللوحُ ليعود إلى مكانه أو ينزل كلُّه بعد رفع الإصبع. */
+export const SHEET_SETTLES = 150;
+
+/**
+ * رأسُ لوحٍ سفليٍّ يُسحب فيتبعه اللوحُ إلى أسفل [T687]. وعند الرفع يقول ‏`release` ما صار إليه: ‏`closed` فينزل ويُغلق، و‏`same` فيعود إلى
+ * مكانه، و‏`changed` فتغيّر طولُه وهو في مكانه. وإلى أعلى لا يتبعه: لا شيءَ تحته يملأ مكانه. والمستمعاتُ على الرأس نفسه فتزول بزواله.
+ */
+export function dragSheet(head: HTMLElement, sheet: HTMLElement, release: (dy: number) => 'closed' | 'same' | 'changed', close: () => void): void {
+	let start: number | undefined, moving: Animation | undefined;
+	// ‏translate وحدَها لا ‏transform: للوحة الأوامر حركةُ المنبع حين تُفتح.
+	const settle = (to: string, done?: () => void) => {
+		const from = sheet.style.translate;
+		sheet.style.translate = to;
+		const end = () => {
+			moving = undefined;
+			done?.();
+			sheet.style.translate = '';
+		};
+		if (!from || sheet.closest('.monaco-reduce-motion')) {
+			end();
+			return;
+		}
+		moving = sheet.animate([{ translate: from }, { translate: to }], { duration: SHEET_SETTLES, easing: 'ease-out' });
+		moving.onfinish = moving.oncancel = end; // و‏oncancel إن أُخفي اللوحُ أثناء حركته: وإلّا بقي نازلًا حين يُفتح ثانية
+	};
+	head.addEventListener('pointerdown', e => {
+		if (e.isPrimary && !moving) { // إصبعٌ ثانيةٌ لا تنقل بدايةَ السحب
+			start = e.clientY;
+			head.setPointerCapture(e.pointerId);
+		}
+	});
+	head.addEventListener('pointermove', e => {
+		if (e.isPrimary && start !== undefined) {
+			sheet.style.translate = e.clientY > start ? `0 ${e.clientY - start}px` : '';
+		}
+	});
+	head.addEventListener('pointercancel', e => {
+		if (e.isPrimary && start !== undefined) {
+			start = undefined;
+			settle('0 0');
+		}
+	});
+	head.addEventListener('pointerup', e => {
+		if (!e.isPrimary || start === undefined) {
+			return;
+		}
+		const next = release(e.clientY - start);
+		start = undefined;
+		if (next === 'closed') {
+			settle('0 100%', close);
+		} else if (next === 'same') {
+			settle('0 0');
+		} else {
+			sheet.style.translate = '';
+		}
+	});
+}
+
+/** لوحٌ لا يكبر (القوائمُ: ‏mihrabMenuSheet.ts، ولوحةُ الأوامر: ‏mihrabQuickSheet.ts): سحبُ رأسه يُغلقه. ولمسُه لا يأخذ التركيزَ ممّا فيه، وإلّا أغلقه المنبع. */
+export function dragToClose(head: HTMLElement, sheet: HTMLElement, close: () => void): void {
+	head.addEventListener('mousedown', e => e.preventDefault());
+	dragSheet(head, sheet, dy => sheetAfterDrag('half', dy) === 'closed' ? 'closed' : 'same', close);
 }
 
 /** أقلُّ ما بين السطر وأعلى اللوح. */

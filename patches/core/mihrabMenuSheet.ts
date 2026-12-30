@@ -12,7 +12,7 @@
 
 import './media/mihrabMenuSheet.css';
 import { IContextMenuDelegate } from '../../base/browser/contextmenu.js';
-import { $, addDisposableListener, append, EventType } from '../../base/browser/dom.js';
+import { $, append } from '../../base/browser/dom.js';
 import { mainWindow } from '../../base/browser/window.js';
 import { ActionRunner, IAction, Separator, SubmenuAction, toAction } from '../../base/common/actions.js';
 import { DisposableStore } from '../../base/common/lifecycle.js';
@@ -26,7 +26,7 @@ import { IKeybindingService } from '../../platform/keybinding/common/keybinding.
 import { INotificationService } from '../../platform/notification/common/notification.js';
 import { ITelemetryService } from '../../platform/telemetry/common/telemetry.js';
 import { menuPeek, PHONE_CONTEXT, PHONE_EXPLORER_MENU, phoneExplorerMenu, PhoneMenuPages } from './mihrabPhone.js';
-import { sheetAfterDrag } from './mihrabSheet.js';
+import { dragToClose } from './mihrabSheet.js';
 
 /** صنفُ القائمة حين تكون لوحًا، وصنفا بندَي الانتقال: إلى الفرعيّة ومنها. */
 const SHEET_CLASS = 'mihrab-menu-sheet';
@@ -53,24 +53,6 @@ export interface IPhoneMenuDelegate extends IContextMenuDelegate {
 /** زرُّ الرجوع في الجهاز وقائمةٌ مفتوحة (‏mihrabPhoneShell.ts): ⇒ هل عاد اللوحُ إلى الصفحة السابقة. وإلّا فالقائمةُ تُغلق. */
 export function phoneMenuBack(): boolean {
 	return !!open?.back();
-}
-
-/**
- * رأسُ لوحٍ يُسحب إلى أسفل فيُغلق (وللوحة الأوامر: ‏mihrabQuickSheet.ts). المستمعاتُ على الرأس نفسه فتزول بزواله. ولمسُه لا يأخذ
- * التركيزَ ممّا في اللوح، وإلّا أغلقه المنبع.
- */
-export function dragToClose(head: HTMLElement, close: () => void): void {
-	let start: number | undefined;
-	addDisposableListener(head, EventType.MOUSE_DOWN, e => e.preventDefault());
-	addDisposableListener(head, EventType.POINTER_DOWN, e => { start = e.clientY; head.setPointerCapture(e.pointerId); });
-	addDisposableListener(head, 'pointercancel', () => { start = undefined; });
-	addDisposableListener(head, EventType.POINTER_UP, e => {
-		const from = start;
-		start = undefined;
-		if (from !== undefined && sheetAfterDrag('half', e.clientY - from) === 'closed') {
-			close();
-		}
-	});
 }
 
 export class MihrabContextMenuService extends ContextMenuService {
@@ -170,7 +152,7 @@ export class MihrabContextMenuService extends ContextMenuService {
 	/** رأسُ اللوح: مقبضٌ يُسحب إلى أسفل فيُغلق، والاسمُ إن كان. ويُحذف مع الصفحة كما يحذفها المنبع. */
 	private head(title: string | undefined): void {
 		const view = this.views.getContextViewElement();
-		const panel = view.querySelector('.monaco-scrollable-element');
+		const panel = view.querySelector<HTMLElement>('.monaco-scrollable-element');
 		if (!panel) {
 			return;
 		}
@@ -181,6 +163,6 @@ export class MihrabContextMenuService extends ContextMenuService {
 			view.querySelector('[role="menu"]')?.setAttribute('aria-label', title);
 		}
 		panel.prepend(head);
-		dragToClose(head, () => this.views.hideContextView(true));
+		dragToClose(head, panel, () => this.views.hideContextView(true));
 	}
 }

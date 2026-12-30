@@ -17,10 +17,9 @@ import { phoneQuickRow, setInputKeyboard, setQuickRowSize } from '../../platform
 import { IQuickInputService, IQuickPick, IQuickPickItem, QuickInputType } from '../../platform/quickinput/common/quickInput.js';
 import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase } from '../common/contributions.js';
 import { IWorkbenchLayoutService } from '../services/layout/browser/layoutService.js';
-import { dragToClose } from './mihrabMenuSheet.js';
 import { PHONE_CONTEXT, textScale } from './mihrabPhone.js';
 import { IMihrabShellService } from './mihrabPhoneShell.js';
-import { commandHint, QuickTyping } from './mihrabSheet.js';
+import { commandHint, dragToClose, QuickTyping } from './mihrabSheet.js';
 
 export class MihrabQuickSheet extends Disposable implements IWorkbenchContribution {
 
@@ -103,7 +102,7 @@ export class MihrabQuickSheet extends Disposable implements IWorkbenchContributi
 		}
 		const head = $('.mihrab-menu-head.mihrab-quick-head', { 'aria-hidden': 'true' }, $('.grip'));
 		widget.prepend(head);
-		dragToClose(head, () => this.quickInputService.cancel());
+		dragToClose(head, widget, () => this.quickInputService.cancel());
 		// قبل أن يرى المتصفّحُ اللمسة، فتنفتح لوحةُ المفاتيح بها.
 		this._register(addDisposableListener(field, EventType.POINTER_DOWN, () => {
 			this.typing.touched();

@@ -174,30 +174,10 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabMenuSheet_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabMenuSheet_ts",
     "file": "patches/core/mihrabMenuSheet.ts",
-    "old": "\t\tdragToClose(head, () => this.views.hideContextView(true));\n",
+    "old": "\t\tdragToClose(head, panel, () => this.views.hideContextView(true));\n",
     "new": "",
     "expect": "سحبُ مقبضه لا يغلق القائمة",
     "why": "[T366] سحبُ المقبض لا يغلق القائمة."
-  },
-  {
-    "id": "t366-head-drag",
-    "guardFile": "tests/static/lint_checks/patches/core/mihrabMenuSheet_ts.py",
-    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabMenuSheet_ts",
-    "file": "patches/core/mihrabMenuSheet.ts",
-    "old": "sheetAfterDrag('half', e.clientY - from) === 'closed'",
-    "new": "false",
-    "expect": "مقبضُه لا يُسحب",
-    "why": "[T366] مقبضٌ يَعِد بما لا يفعل."
-  },
-  {
-    "id": "t366-head-focus",
-    "guardFile": "tests/static/lint_checks/patches/core/mihrabMenuSheet_ts.py",
-    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabMenuSheet_ts",
-    "file": "patches/core/mihrabMenuSheet.ts",
-    "old": "\taddDisposableListener(head, EventType.MOUSE_DOWN, e => e.preventDefault());\n",
-    "new": "",
-    "expect": "يُغلق حين يُلمس رأسُه",
-    "why": "[T366] لمسُ الاسم يغلق القائمة."
   },
   {
     "id": "t366-head-pages",

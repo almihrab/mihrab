@@ -130,6 +130,16 @@
     "why": "[T687] اللوحُ يُفتح سطرًا ثمّ يقفز إلى طوله."
   },
   {
+    "id": "t687-title-clipped",
+    "guardFile": "tests/apply/phone_sheet.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_sheet.test.mjs",
+    "file": "patches/core/mihrabHoverSheet.css",
+    "old": "\tline-height: 1.6; /* وإلّا قُصّ أسفلُ الحروف بالخطّ الكبير */\n",
+    "new": "",
+    "expect": "يُقصّ أسفلُ حروفها",
+    "why": "[T687] «g» في رأس اللوح مقصوصةٌ بالخطّ الكبير."
+  },
+  {
     "id": "t700-actions-uneven",
     "guardFile": "tests/apply/phone_sheet.test.mjs",
     "guard": "node --experimental-strip-types tests/apply/phone_sheet.test.mjs",
@@ -260,6 +270,26 @@
     "why": "[T977] حقلٌ بلا شرحٍ يعرض شرحَ الحقل الذي قبله."
   },
   {
+    "id": "t366-head-drag",
+    "guardFile": "tests/apply/phone_sheet.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_sheet.test.mjs",
+    "file": "patches/core/mihrabSheet.ts",
+    "old": "sheetAfterDrag('half', dy) === 'closed' ? 'closed' : 'same'",
+    "new": "'same'",
+    "expect": "بخلاف العتبة",
+    "why": "[T366] مقبضٌ يَعِد بما لا يفعل."
+  },
+  {
+    "id": "t366-head-focus",
+    "guardFile": "tests/apply/phone_sheet.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_sheet.test.mjs",
+    "file": "patches/core/mihrabSheet.ts",
+    "old": "\thead.addEventListener('mousedown', e => e.preventDefault());\n",
+    "new": "",
+    "expect": "لمسُ الرأس يأخذ التركيز",
+    "why": "[T366] القائمةُ تُغلق بلمس مقبضها."
+  },
+  {
     "id": "t366-typing-hidden",
     "guardFile": "tests/apply/phone_sheet.test.mjs",
     "guard": "node --experimental-strip-types tests/apply/phone_sheet.test.mjs",
@@ -360,6 +390,36 @@
     "why": "[T672] من لا يسحب لا يصل إلى الشاشة كلّها."
   },
   {
+    "id": "t687-cancel-stays",
+    "guardFile": "tests/apply/phone_sheet.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_sheet.test.mjs",
+    "file": "patches/core/mihrabSheet.ts",
+    "old": "\t\t\tstart = undefined;\n\t\t\tsettle('0 0');",
+    "new": "\t\t\tstart = undefined;",
+    "expect": "يترك اللوحَ نازلًا",
+    "why": "[T687] سحبٌ قطعه النظامُ يترك اللوحَ حيث كان."
+  },
+  {
+    "id": "t687-cancelled-animation",
+    "guardFile": "tests/apply/phone_sheet.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_sheet.test.mjs",
+    "file": "patches/core/mihrabSheet.ts",
+    "old": "moving.onfinish = moving.oncancel = end;",
+    "new": "moving.onfinish = end;",
+    "expect": "أُخفي أثناء حركته",
+    "why": "[T687] لوحٌ أُخفي أثناء حركته لا يُسحب بعدها."
+  },
+  {
+    "id": "t687-changed-stays-down",
+    "guardFile": "tests/apply/phone_sheet.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_sheet.test.mjs",
+    "file": "patches/core/mihrabSheet.ts",
+    "old": "\t\t} else {\n\t\t\tsheet.style.translate = '';",
+    "new": "\t\t} else {",
+    "expect": "بقي نازلًا",
+    "why": "[T687] لوحٌ صغُر بالسحب يبقى نصفُه تحت الشاشة."
+  },
+  {
     "id": "t687-empty-full",
     "guardFile": "tests/apply/phone_sheet.test.mjs",
     "guard": "node --experimental-strip-types tests/apply/phone_sheet.test.mjs",
@@ -368,6 +428,26 @@
     "new": "next",
     "expect": "لا يزيد فيه إلّا الفراغ",
     "why": "[T687] لمسةُ المقبض تملأ الشاشةَ بفراغ."
+  },
+  {
+    "id": "t687-follows-up",
+    "guardFile": "tests/apply/phone_sheet.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_sheet.test.mjs",
+    "file": "patches/core/mihrabSheet.ts",
+    "old": "e.clientY > start ? `0 ${e.clientY - start}px` : ''",
+    "new": "`0 ${e.clientY - start}px`",
+    "expect": "وتحته فراغ",
+    "why": "[T687] اللوحُ يرتفع عن أسفل الشاشة."
+  },
+  {
+    "id": "t687-grab-while-moving",
+    "guardFile": "tests/apply/phone_sheet.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_sheet.test.mjs",
+    "file": "patches/core/mihrabSheet.ts",
+    "old": "if (e.isPrimary && !moving) {",
+    "new": "if (e.isPrimary) {",
+    "expect": "لمسةٌ أثناء حركته",
+    "why": "[T687] لوحٌ يُغلق يُمسك فلا يُدرى أُغلق أم بقي."
   },
   {
     "id": "t687-line-touches",
@@ -380,6 +460,36 @@
     "why": "[T687] نصفُ السطر تحت اللوح ويُحسب ظاهرًا."
   },
   {
+    "id": "t687-moves-reduced",
+    "guardFile": "tests/apply/phone_sheet.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_sheet.test.mjs",
+    "file": "patches/core/mihrabSheet.ts",
+    "old": "if (!from || sheet.closest('.monaco-reduce-motion')) {",
+    "new": "if (!from) {",
+    "expect": "لمن خفّف الحركة",
+    "why": "[T687] من خفّف الحركةَ يراها."
+  },
+  {
+    "id": "t687-no-capture",
+    "guardFile": "tests/apply/phone_sheet.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_sheet.test.mjs",
+    "file": "patches/core/mihrabSheet.ts",
+    "old": "\t\t\thead.setPointerCapture(e.pointerId);\n",
+    "new": "",
+    "expect": "ينقطع السحب",
+    "why": "[T687] إصبعٌ خرجت من الرأس تترك اللوحَ نازلًا."
+  },
+  {
+    "id": "t687-no-follow",
+    "guardFile": "tests/apply/phone_sheet.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_sheet.test.mjs",
+    "file": "patches/core/mihrabSheet.ts",
+    "old": "e.clientY > start ? `0 ${e.clientY - start}px` : ''",
+    "new": "''",
+    "expect": "لا يتبع الإصبع",
+    "why": "[T687] اللوحُ ساكنٌ تحت الإصبع."
+  },
+  {
     "id": "t687-no-room",
     "guardFile": "tests/apply/phone_sheet.test.mjs",
     "guard": "node --experimental-strip-types tests/apply/phone_sheet.test.mjs",
@@ -388,6 +498,56 @@
     "new": "hidden",
     "expect": "لم يبق منه ما يتّسع",
     "why": "[T687] محرّرٌ يغطّيه اللوحُ كلَّه يُمرَّر بلا نفع."
+  },
+  {
+    "id": "t687-second-finger",
+    "guardFile": "tests/apply/phone_sheet.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_sheet.test.mjs",
+    "file": "patches/core/mihrabSheet.ts",
+    "old": "if (e.isPrimary && start !== undefined) {\n\t\t\tsheet.style",
+    "new": "if (start !== undefined) {\n\t\t\tsheet.style",
+    "expect": "الإصبعُ الثانيةُ تنقل",
+    "why": "[T687] إصبعٌ ثانيةٌ تجعل اللوحَ يقفز."
+  },
+  {
+    "id": "t687-second-finger-up",
+    "guardFile": "tests/apply/phone_sheet.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_sheet.test.mjs",
+    "file": "patches/core/mihrabSheet.ts",
+    "old": "if (!e.isPrimary || start === undefined) {",
+    "new": "if (start === undefined) {",
+    "expect": "رفعُ الإصبع الثانية",
+    "why": "[T687] إصبعٌ ثانيةٌ تُغلق اللوح."
+  },
+  {
+    "id": "t687-slow-return",
+    "guardFile": "tests/apply/phone_sheet.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_sheet.test.mjs",
+    "file": "patches/core/mihrabSheet.ts",
+    "old": "SHEET_SETTLES = 150;",
+    "new": "SHEET_SETTLES = 1500;",
+    "expect": "العودةُ أبطأ",
+    "why": "[T687] المقبضُ لا يُمسك ثانيةً ونصفًا بعد كلّ سحب."
+  },
+  {
+    "id": "t687-stays-down",
+    "guardFile": "tests/apply/phone_sheet.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_sheet.test.mjs",
+    "file": "patches/core/mihrabSheet.ts",
+    "old": "\t\t\tsheet.style.translate = '';\n\t\t};",
+    "new": "\t\t};",
+    "expect": "يُفتح ثانيةً نازلًا",
+    "why": "[T687] لوحُ التلميح نفسُه يُفتح ثانية."
+  },
+  {
+    "id": "t687-tap-moves",
+    "guardFile": "tests/apply/phone_sheet.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_sheet.test.mjs",
+    "file": "patches/core/mihrabSheet.ts",
+    "old": "if (!from || sheet",
+    "new": "if (sheet",
+    "expect": "لمسةٌ بلا سحبٍ",
+    "why": "[T687] لمسةُ المقبض تبدأ حركةً من لا مكان، فلا يُلمس حتّى تنتهي."
   },
   {
     "id": "t687-visible-jumps",

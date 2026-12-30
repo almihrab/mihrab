@@ -54,8 +54,8 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabHoverSheet_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHoverSheet_ts",
     "file": "patches/core/mihrabHoverSheet.ts",
-    "old": "\t\t\t\tthis.sheet.focus();\n\t\t\t}\n",
-    "new": "\t\t\t}\n",
+    "old": "\t\t\tthis.sheet.focus();\n\t\t\treturn next === before",
+    "new": "\t\t\treturn next === before",
     "expect": "يُضيع التركيزَ بعد لمس المقبض",
     "why": "[T672] بعد لمس المقبض يذهب التركيزُ إلى الصفحة والحوارُ مفتوح، فيفقد قارئُ الشاشة موضعَه."
   },
@@ -98,16 +98,6 @@
     "new": "",
     "expect": "بلا أزرار الإصلاح السريع",
     "why": "[T672] تشخيصٌ بلا «إصلاح سريع» ولا «عرض المشكلة»."
-  },
-  {
-    "id": "t672-wire-no-cancel-handler",
-    "guardFile": "tests/static/lint_checks/patches/core/mihrabHoverSheet_ts.py",
-    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHoverSheet_ts",
-    "file": "patches/core/mihrabHoverSheet.ts",
-    "old": "\t\tthis._register(addDisposableListener(this.handle, 'pointercancel', () => { start = undefined; }));\n",
-    "new": "",
-    "expect": "يُبقي بدايةَ سحبٍ قطعه النظام",
-    "why": "[T672] سحبٌ يقطعه النظامُ تبقى بدايتُه فيُحسب بها اللمسُ التالي خطأً."
   },
   {
     "id": "t672-wire-no-expanded",
@@ -204,8 +194,8 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabHoverSheet_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHoverSheet_ts",
     "file": "patches/core/mihrabHoverSheet.ts",
-    "old": "const next = sheetAfterRelease(this.state, e.clientY - start, this.grows);",
-    "new": "const next = sheetAfterDrag(this.state, e.clientY - start);",
+    "old": "next = sheetAfterRelease(before, dy, this.grows);",
+    "new": "next = sheetAfterDrag(before, dy);",
     "expect": "يقرّر اللمسةَ والسحبَ بغير sheetAfterRelease",
     "why": "[T672] لمسةُ المقبض لا تبدّل اللوح."
   },
@@ -244,8 +234,8 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabHoverSheet_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHoverSheet_ts",
     "file": "patches/core/mihrabHoverSheet.ts",
-    "old": "start = e.clientY; scrimDown = false;",
-    "new": "start = e.clientY;",
+    "old": "this._register(addDisposableListener(this.handle, EventType.POINTER_DOWN, () => { scrimDown = false; }));",
+    "new": "",
     "expect": "يُبقي لمسَ الستار السابق",
     "why": "[T672] لمسٌ سابقٌ على الستار لم يكتمل يجعل نقرةَ المقبض التالية تُغلق اللوح."
   },
@@ -310,6 +300,16 @@
     "why": "[T687] من فتح تلميحًا في أسفل الشاشة لا يرى الكلمة."
   },
   {
+    "id": "t687-embedded-editor",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHoverSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHoverSheet_ts",
+    "file": "patches/core/mihrabHoverSheet.ts",
+    "old": "Math.min(bottom, this.sheet.getBoundingClientRect().top)",
+    "new": "this.sheet.getBoundingClientRect().top",
+    "expect": "يغطّي السطرَ",
+    "why": "[T687] في محرّرٍ قصيرٍ داخل محرّر يُمرَّر السطرُ إلى ما تحت حافته."
+  },
+  {
     "id": "t687-full-scrolls",
     "guardFile": "tests/static/lint_checks/patches/core/mihrabHoverSheet_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHoverSheet_ts",
@@ -330,6 +330,16 @@
     "why": "[T687] التلميحُ الطويلُ يغطّي السطرَ بعد التحميل، ولا يكبر بلمسة."
   },
   {
+    "id": "t687-opens-low",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHoverSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHoverSheet_ts",
+    "file": "patches/core/mihrabHoverSheet.ts",
+    "old": "\t\tthis.sheet.style.translate = ''; // أُغلق والإصبعُ تسحبه، فلم يصله رفعُها\n",
+    "new": "",
+    "expect": "يُفتح نازلًا إن أُغلق",
+    "why": "[T687] رجوعٌ بإصبعٍ أخرى أثناء السحب يترك موضعَ اللوح لما بعده."
+  },
+  {
     "id": "t687-reader-lies",
     "guardFile": "tests/static/lint_checks/patches/core/mihrabHoverSheet_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHoverSheet_ts",
@@ -338,6 +348,36 @@
     "new": "",
     "expect": "يعرض على قارئ الشاشة",
     "why": "[T687] قارئُ الشاشة يقف على مقبضٍ بلا اسم."
+  },
+  {
+    "id": "t687-same-as-changed",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHoverSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHoverSheet_ts",
+    "file": "patches/core/mihrabHoverSheet.ts",
+    "old": "return next === before ? 'same' : 'changed';",
+    "new": "return 'changed';",
+    "expect": "يقفز إلى مكانه",
+    "why": "[T687] سحبٌ قصيرٌ يرتدّ بلا انتقال."
+  },
+  {
+    "id": "t687-title-cut-start",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHoverSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHoverSheet_ts",
+    "file": "patches/core/mihrabHoverSheet.ts",
+    "old": "$('span.title', { dir: 'auto' })",
+    "new": "$('span.title')",
+    "expect": "يُقصّ أوّلُها",
+    "why": "[T687] من الاسم الطويل يظهر آخرُه وحدَه."
+  },
+  {
+    "id": "t687-title-stale",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHoverSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHoverSheet_ts",
+    "file": "patches/core/mihrabHoverSheet.ts",
+    "old": "this.title.textContent = word ?? 'التلميح';",
+    "new": "this.title.textContent ||= word ?? 'التلميح';",
+    "expect": "بلا الكلمة التي يُعرض",
+    "why": "[T687] العنوانُ يبقى للكلمة الأولى."
   },
   {
     "id": "t700-detail-first",

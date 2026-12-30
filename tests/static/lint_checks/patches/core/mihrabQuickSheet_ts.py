@@ -54,7 +54,7 @@ def _quick_sheet_wiring():
          "if (text) { box?.setAttribute('data-mihrab-hint', text); } else { box?.removeAttribute('data-mihrab-hint'); }"),
         ("بلا ستار", "onDidChangeValue(hint); } this.layoutService.mainContainer.append(this.scrim); }"),
         ("يبني مقبضَه في كلّ فتح", "const field = this.field ??= this.attach();"),
-        ("مقبضُه لا يغلقه", "widget.prepend(head); dragToClose(head, () => this.quickInputService.cancel());"),
+        ("مقبضُه لا يغلقه", "widget.prepend(head); dragToClose(head, widget, () => this.quickInputService.cancel());"),
         ("لا تنفتح لوحةُ المفاتيح بلمس حقله", "addDisposableListener(field, EventType.POINTER_DOWN, () => { this.typing.touched(); field.inputMode = ''; this.hint(undefined); })"),
         ("لا يُسجَّل في الإقلاع", "registerWorkbenchContribution2(MihrabQuickSheet.ID, MihrabQuickSheet, WorkbenchPhase.BlockRestore);"),
     ):

@@ -33,6 +33,7 @@
 }
 
 .mihrab-hover-sheet > .head {
+	position: relative;
 	display: flex;
 	align-items: center;
 	flex: none;
@@ -42,17 +43,32 @@
 .mihrab-hover-sheet > .head > .handle {
 	display: flex;
 	align-items: center;
-	justify-content: center;
 	flex: 1;
+	min-width: 0;
 	align-self: stretch;
+	padding-inline-end: 16px;
 	touch-action: none;
 }
 
 .mihrab-hover-sheet > .head > .handle > .grip {
+	position: absolute;
+	top: 6px;
+	inset-inline: 0;
+	margin-inline: auto;
 	width: 32px;
 	height: 4px;
 	border-radius: 2px;
 	background: var(--vscode-editorHoverWidget-border);
+}
+
+/* الكلمةُ التي يُعرض تلميحُها، بعد زرّ الإغلاق [T687]. واتّجاهُها منها (dir=auto)، فالطويلةُ يُقصّ آخرُها لا أوّلُها، ولا تملأ الصفَّ فتبقى عند الزرّ. */
+.mihrab-hover-sheet > .head > .handle > .title {
+	overflow: hidden;
+	font-size: calc(13px * var(--mihrab-text-scale, 1));
+	font-weight: 600;
+	line-height: 1.6; /* وإلّا قُصّ أسفلُ الحروف بالخطّ الكبير */
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 
 /* زرُّ الإغلاق في بداية السطر: يمينًا في العربيّة، والمقبضُ بعده يملأ ما بقي. */
