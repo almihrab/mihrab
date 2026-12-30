@@ -414,7 +414,7 @@
      • ‏`iconlabel.css:36` — `.monaco-icon-label-iconpath { margin-right: 6px }`: فجوة
        الأيقونة عن التسمية. في RTL تقع الأيقونة يمين التسمية فيجب أن تكون الفجوة يسارها،
        وإلّا التصقت الأيقونة بالنصّ وانفتحت فجوةٌ خارجيّة بلا معنى. (وأيقونة `::before`
-       في الشريط الجانبيّ لها `padding-right` بالعلّة نفسها.)
+       لها `padding-right` بالعلّة نفسها، وصورتُها خلفيّةٌ موضعُها فيزيائيٌّ كذلك.)
      • ‏`iconlabel.css:67` — `.label-description { margin-left: 0.5em }`: المسار الخافت
        التالي للاسم. في RTL يتلوه يسارًا فتصير فجوته على الجهة الخطأ.
 
@@ -435,10 +435,32 @@
 	margin-inline-end: 6px;
 }
 
+/* وأيقونةُ `::before` [T745]: صورتُها خلفيّةٌ يضعها المنبعُ `left center` من صندوقٍ يشمل الحشوة، فتقع في RTL عند الاسم
+   والفجوةُ خارجها: ‎0‎ بينهما مقيسةً في المستكشف والتبويبات وسطر المسار والفتح السريع. فتوضع الصورةُ في صندوق المحتوى بلا
+   الحشوة، والحشوةُ المنطقيّة وحدَها تقرّر جهةَ الفجوة، ومعها أيقوناتُ الخطّ (كسمة Seti). ولا تُنقل الصورةُ إلى اليمين
+   (‏`right center`): ودجاتُ المحرّر (الاقتراحاتُ والنظرةُ الخاطفة) يساريّةٌ داخل القشرة، فتلاصق فيها الاسمَ. وأيقونةُ
+   ‏`predefined-file-icon` رمزٌ حشوتُه 3 من الجهتين في المنبع (‏`style.css`)، فتُترك له. ولكلّ محدِّدٍ في المنبع يضع حشوتَه نظيرٌ هنا
+   بقيمته، وإلّا غلبت ‏`padding-right` قاعدتَنا العامّة وبقيت الحشوتان. */
+.monaco-workbench[dir="rtl"] .monaco-icon-label:where(:not(.predefined-file-icon))::before {
+	background-origin: content-box;
+	padding-right: 0;
+	padding-inline-end: 6px;
+}
+
 .monaco-workbench[dir="rtl"] .part.sidebar .monaco-icon-label::before,
 .monaco-workbench[dir="rtl"] .part.auxiliarybar .monaco-icon-label::before {
 	padding-right: 0;
 	padding-inline-end: calc(var(--vscode-workbench-sidebar-font-size) * 0.461538);
+}
+
+.monaco-workbench[dir="rtl"] .part.editor > .content .editor-group-container > .title.tabs .monaco-icon-label::before {
+	padding-right: 0;
+	padding-inline-end: calc(var(--vscode-workbench-tabs-font-size) * 0.4615384615);
+}
+
+.monaco-workbench[dir="rtl"] .part.editor > .content .editor-group-container > .title.breadcrumbs .breadcrumbs-control .monaco-icon-label::before {
+	padding-right: 0;
+	padding-inline-end: 2px;
 }
 
 .monaco-workbench[dir="rtl"] .monaco-icon-label > .monaco-icon-label-container > .monaco-icon-description-container > .label-description {

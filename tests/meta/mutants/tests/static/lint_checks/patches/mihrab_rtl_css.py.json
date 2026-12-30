@@ -1110,6 +1110,56 @@
     "why": "[T735] الواجهةُ تنزاح 205 على هاتفٍ بالعرض: وقع على المحاكي 2026-12-27."
   },
   {
+    "id": "t745-crumb-dropped",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": ".title.breadcrumbs .breadcrumbs-control .monaco-icon-label::before {",
+    "new": ".title.breadcrumbs .breadcrumbs-control .monaco-icon-labelXX::before {",
+    "expect": "حشوةُ الأيقونة في سطر المسار",
+    "why": "[T745] سطرُ المسار بلا نظير: حشوتُه في المنبع بمحدِّدٍ أخصّ."
+  },
+  {
+    "id": "t745-gap-zero",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": "\tpadding-right: 0;\n\tpadding-inline-end: 6px;\n",
+    "new": "\tpadding-right: 0;\n\tpadding-inline-end: 0;\n",
+    "expect": "حشوةُ الأيقونة في العامّ",
+    "why": "[T745] حشوةٌ معكوسةٌ بلا قيمة: الأيقونةُ تلاصق الاسمَ كما كانت."
+  },
+  {
+    "id": "t745-image-left",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": "\tbackground-origin: content-box;\n\tpadding-right: 0;\n\tpadding-inline-end: 6px;\n",
+    "new": "\tpadding-right: 0;\n\tpadding-inline-end: 6px;\n",
+    "expect": "صورةُ الأيقونة تلاصق الاسم",
+    "why": "[T745] الصورةُ في صندوق الحشوة كالمنبع: تلاصق الاسمَ في كلّ مواضعها."
+  },
+  {
+    "id": "t745-image-right",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": "\tbackground-origin: content-box;\n",
+    "new": "\tbackground-position: right center;\n",
+    "expect": "صورةُ الأيقونة تلاصق الاسم",
+    "why": "[T745] الصورةُ إلى اليمين: تلاصق الاسمَ في الاقتراحات والنظرة الخاطفة، وهي يساريّةٌ داخل القشرة."
+  },
+  {
+    "id": "t745-tabs-padding",
+    "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",
+    "file": "patches/mihrab-rtl.css",
+    "old": ".title.tabs .monaco-icon-label::before {\n\tpadding-right: 0;\n",
+    "new": ".title.tabs .monaco-icon-label::before {\n",
+    "expect": "حشوةُ الأيقونة في التبويبات",
+    "why": "[T745] حشوةُ المنبع في التبويبات تغلب القاعدةَ العامّة، فتبقى الحشوتان."
+  },
+  {
     "id": "t839-badge-on-border",
     "guardFile": "tests/static/lint_checks/patches/mihrab_rtl_css.py",
     "guard": "python tests/static/lint_patchers.py --module patches.mihrab_rtl_css",

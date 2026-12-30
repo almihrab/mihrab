@@ -941,6 +941,24 @@ def _icon_label_margins():
     assert f"{RTL} .part.editor > .content .editor-group-container > .title.tabs .monaco-icon-label::after" in css, (
         "لا استثناء للتبويبات — تصفيرُ المنبع لـ`margin-right` بأولويّة أعلى يُلغي فجوة "
         "الشارة عن الاسم في RTL (مقيس) [القاعدة 23]")
+    # أيقونةُ `::before` [T745]: صورتُها في صندوق المحتوى (لا في اليمين: ودجاتُ المحرّر يساريّة)، وحشوةُ كلّ محدِّدٍ يضعها المنبع معكوسة.
+    rules = {re.sub(r"\s+", " ", sel).strip(): body for sels, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css)
+             for sel in sels.split(",")}
+    group = f"{RTL} .part.editor > .content .editor-group-container > "
+    general = f"{RTL} .monaco-icon-label:where(:not(.predefined-file-icon))::before"
+    base = rules.get(general, "")
+    assert "background-origin: content-box" in base and "background-position" not in base, (
+        "صورةُ الأيقونة تلاصق الاسم: ليست في صندوق المحتوى فلا تتبع جهةَ الحشوة، في الواجهة أو في ودجات المحرّر اليساريّة [T745]")
+    sidebar = "calc(var(--vscode-workbench-sidebar-font-size) * 0.461538)"
+    tabs = "calc(var(--vscode-workbench-tabs-font-size) * 0.4615384615)"
+    for where, sel, gap in (("العامّ", general, "6px"),
+                       ("الشريط الجانبيّ", f"{RTL} .part.sidebar .monaco-icon-label::before", sidebar),
+                       ("الشريط الثانويّ", f"{RTL} .part.auxiliarybar .monaco-icon-label::before", sidebar),
+                       ("التبويبات", group + ".title.tabs .monaco-icon-label::before", tabs),
+                       ("سطر المسار", group + ".title.breadcrumbs .breadcrumbs-control .monaco-icon-label::before", "2px")):
+        body = rules.get(sel, "")
+        assert "padding-right: 0" in body and f"padding-inline-end: {gap};" in body, (
+            f"حشوةُ الأيقونة في {where} بلا عكس، أو ليست قيمةَ المنبع ({gap}): الأيقونةُ تلتصق بالاسم في RTL [T745]")
 
 
 @check("الرموز الاتّجاهيّة [القاعدة 22]: مثلّث الشجرة + أدلّتها + الأسهم المعكوسة — بلا قلبٍ جملة",
