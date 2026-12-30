@@ -251,6 +251,11 @@ _ARG_SILENT = frozenset((
 _PROXY_MODULE = "vs/platform/request/common/request"
 
 
+def _about_agent(en):
+    """هل «المساعد» في ترجمة هذا النصّ تعني agent؟ فقد تعني assistant أو helper، أو النموذجَ المساعد (utility model)."""
+    return bool(re.search("agent", en, re.I)) and not re.search("assistant|helper|utility", en, re.I)
+
+
 def _word_problems(ar, agent=True, proxy=False, store=False, picker=False, arg=False):
     """ما يخالف القاعدةَ في نصٍّ واحد. `agent`: «المساعد» فيه تعني agent (لا assistant ولا helper)، و`proxy`: يتكلّم عن proxy
     وحدَه، و`store`: يسمّي متجرَ تطبيقات (Microsoft Store)،
@@ -287,6 +292,9 @@ def _one_word_terms():
                       ("ومعه وسائطه", {"arg": True}, 0), ("تلميحات المعاملات", {}, 0), ("إعداد الوسيط", {}, 0)):
         got = _word_problems(ar, **kw)
         assert len(got) == n, f"الحكمُ على «{ar}» ({kw}): {got}"
+    for en, want in (("The active agent names sessions", True), ("Agent helper", False), ("a utility model, not the agent", False),
+                     ("A utility model", False)):
+        assert _about_agent(en) == want, f"هل يتكلّم عن agent: «{en}»"
 
     bad, seen, used = [], {"proxy": 0, "agent": 0, "market": 0, "arg": 0}, set()
 
@@ -308,7 +316,7 @@ def _one_word_terms():
     for rel in _SCANNED[1:]:
         for en, ar in _json(rel).items():
             if isinstance(ar, str) and not en.startswith("//"):
-                judge(rel, ar, agent=bool(re.search("agent", en, re.I)) and not re.search("assistant|helper", en, re.I),
+                judge(rel, ar, agent=_about_agent(en),
                       proxy=bool(re.search("proxy|proxies", en, re.I)) and not re.search("agent", en, re.I),
                       store=bool(re.search(r"\b(?:Microsoft|App|Play) Store\b", en)),
                       picker=bool(re.search(r"\bpickers?\b", en, re.I)),

@@ -5,7 +5,7 @@
     "guard": "python tests/static/lint_patchers.py --module site.data.glossary_json",
     "file": "extensions/language-pack-ar/translations/main.i18n.json",
     "old": "\"miInstallingUpdate\": \"جارٍ تثبيت التحديث...\",\n      \"miNewWindow\": \"نافذة جديدة\",",
-    "new": "\"miInstallingUpdate\": \"جارٍ تثبيت التحديث...\",\n      \"miNewWindow\": \"نافذة الملحق الجديدة\",",
+    "new": "\"miInstallingUpdate\": \"جارٍ تثبيت التحديث...\",\n      \"miNewWindow\": \"نافذة بيئة العمل الجديدة\",",
     "expect": "الفجوةُ بين المسرد وحزمة اللغة اتّسعت",
     "why": "[GLS-02] حزمةُ اللغة تزيد لفظًا يمنعه المسرد، فتتّسع الفجوةُ بين ما يقوله التوثيقُ وما تعرضه الشاشة بلا قرار."
   },
