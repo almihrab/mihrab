@@ -19,10 +19,19 @@ const ACTIONS = {
   // الافتراضُ كما يراه السجلُّ بعد كلّ من سجّل فيه.
   defaultOf: async ({ key }) => vscode.workspace.getConfiguration().inspect(key)?.defaultValue ?? null,
   keys: async () => keys,
+  // التلميحُ عند حرفٍ من السطر الثاني في الملفّ المفتوح، بالأمر الذي في قائمة المحرّر [T686].
+  hover: async ({ character }) => {
+    const at = new vscode.Position(1, character);
+    vscode.window.activeTextEditor.selection = new vscode.Selection(at, at);
+    await vscode.commands.executeCommand("mihrab.phone.showHover");
+    return true;
+  },
 };
 
 exports.activate = context => {
   context.subscriptions.push(vscode.commands.registerCommand("phoneProbe.key", () => { keys++; }));
+  // أطولُ من نصف الشاشة: القصيرُ لا يكبّره المقبض.
+  context.subscriptions.push(vscode.languages.registerHoverProvider("javascript", { provideHover: () => new vscode.Hover(Array.from({ length: 40 }, (_, i) => `سطر ${i + 1}`).join("\n\n")) }));
   const folder = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
   if (!folder) return;
   const server = http.createServer((req, res) => {

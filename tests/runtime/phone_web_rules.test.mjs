@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { CASES, DESKTOP_FONT, LATE_FONT, PHONE_FONT, PHONE_TERM, mismatch, settle } from "./phone_web_rules.mjs";
+import { CASES, consoleError, DESKTOP_FONT, LATE_FONT, mismatch, MORE_ITEMS, PHONE_FONT, PHONE_TERM, settle } from "./phone_web_rules.mjs";
 
 const sleep = async () => {};
 /** قارئٌ يعطي القيمَ بترتيبها، ثمّ آخرَها. */
@@ -38,6 +38,31 @@ test("الحالات: تقيس الهاتفَ وما ليس هاتفًا، وك�
   // الحاسوبُ واللوحيّ لا يُنتظر منهما شيءٌ من الهاتف، وإلّا نجح التسرّب.
   for (const s of all.filter(s => ["desktop", "tablet"].includes(s.c.id)))
     for (const [k, v] of Object.entries(s.see)) assert.ok(![true, 1, PHONE_FONT, PHONE_TERM].includes(v), `${s.c.id}: ينتظر ${k}=${v}`);
+});
+
+test("الألواحُ السفليّة: التلميحُ يُفتح ويكبر ويصغر ويُغلق، و«المزيد» يُعدّ ويُغلق [T683][T686]", () => {
+  const steps = CASES.find(c => c.id === "sheets").steps, seen = k => steps.map(s => s.see[k]).filter(v => v !== undefined);
+  assert.deepEqual(seen("sheet"), ["half", "full", "half", null], "حالٌ من أحوال لوح التلميح لا تُقاس، أو في غير ترتيبها");
+  assert.ok(steps.every(s => !s.see.sheet || s.see.body), "لوحُ تلميحٍ برأسه وحدَه ينجح");
+  assert.equal(steps[1].do.tap, ".mihrab-hover-sheet .handle[role=button]", "لمسةٌ قبل أن يصل التلميح لا تكبّره، فيفشل الفحصُ على عدّاءٍ بطيء");
+  assert.deepEqual(seen("menu"), [MORE_ITEMS, null], "«المزيد» لا يُعدّ أو لا يُغلق");
+});
+
+test("وحدةُ التحكّم: الخطأُ والاستثناءُ وما لم يُحمَّل أخطاء، والتحذيرُ لا [T701]", () => {
+  const log = (type, ...args) => ({ method: "Runtime.consoleAPICalled", params: { type, args } });
+  assert.equal(consoleError(log("error", { value: "تعذّر" }, { description: "Error: x" })), "تعذّر Error: x");
+  assert.equal(consoleError(log("error", { value: "%c  ERR" }, { value: "color: #f33" }, { value: "x" })), "x", "تلوينُ سجلّ المنضدة يملأ الرسالة");
+  assert.equal(consoleError(log("error", { value: "Error: Timed out waiting for authentication provider 'github' to register." })), "", "عدّاءٌ مزدحمٌ يُفشل الفحص");
+  assert.notEqual(consoleError(log("error")), "", "خطأٌ بلا نصٍّ لم يُعدّ");
+  assert.equal(consoleError({ method: "Runtime.exceptionThrown", params: { exceptionDetails: { text: "Uncaught", exception: { description: "TypeError: y" } } } }), "TypeError: y");
+  assert.equal(consoleError({ method: "Runtime.exceptionThrown", params: { exceptionDetails: { text: "Uncaught" } } }), "Uncaught");
+  assert.equal(consoleError({ method: "Log.entryAdded", params: { entry: { level: "error", text: "404", url: "http://x/a.js" } } }), "404 http://x/a.js");
+  for (const m of [log("warning", { value: "z" }), log("log", { value: "z" }), { method: "Log.entryAdded", params: { entry: { level: "warning", text: "z" } } }, { method: "Page.loadEventFired", params: {} }])
+    assert.equal(consoleError(m), "", "ما ليس خطأً عُدّ خطأ");
+  assert.equal(CASES.find(c => c.id === "phone").steps[0].see.errors, "", "الهاتفُ يُفتح ولا يُنظر في وحدة التحكّم");
+  for (const id of ["phone", "sheets"]) assert.equal(CASES.find(c => c.id === id).steps.at(-1).see.errors, "", `${id}: خطأٌ بعد الفتح لا يُنظر فيه`);
+  assert.ok(!mismatch({ errors: "" }, { errors: "e\r\n::error::x" }).includes("\n"), "نصُّ الصفحة يبدأ سطرًا في سجلّ CI");
+  assert.equal(mismatch({ errors: "" }, { errors: "e" }), "أخطاءُ وحدة التحكّم: قُرئ e والمنتظَر لا شيء");
 });
 
 test("الإضافةُ المتأخّرة: افتراضُها ما تنتظره الحالة، ولا يساوي ما عداه", () => {

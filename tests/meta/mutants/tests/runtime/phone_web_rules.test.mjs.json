@@ -10,6 +10,16 @@
     "guard": "node --test tests/runtime/phone_web_rules.test.mjs"
   },
   {
+    "id": "phone-probe-console-unread",
+    "guardFile": "tests/runtime/phone_web_rules.test.mjs",
+    "guard": "node --test tests/runtime/phone_web_rules.test.mjs",
+    "file": "tests/runtime/phone_web_rules.mjs",
+    "old": "{ ...PHONE, errors: \"\" }",
+    "new": "PHONE",
+    "expect": "ولا يُنظر في وحدة التحكّم",
+    "why": "[T701] خطأٌ عند كلّ فتحٍ لا يراه المِجَسّ."
+  },
+  {
     "id": "phone-probe-desktop-expects-phone",
     "file": "tests/runtime/phone_web_rules.mjs",
     "old": "{ name: \"لا أثرَ للهاتف\", do: { terminal: true }, see: { ...NOT_PHONE, term: DESKTOP_FONT } }",
@@ -30,6 +40,36 @@
     "guard": "node --test tests/runtime/phone_web_rules.test.mjs"
   },
   {
+    "id": "phone-probe-head-only-passes",
+    "guardFile": "tests/runtime/phone_web_rules.test.mjs",
+    "guard": "node --test tests/runtime/phone_web_rules.test.mjs",
+    "file": "tests/runtime/phone_web_rules.mjs",
+    "old": "see: { sheet: \"full\", body: true }",
+    "new": "see: { sheet: \"full\" }",
+    "expect": "برأسه وحدَه ينجح",
+    "why": "[T686] لوحٌ خرج جسمُه منه ينجح: عيبٌ وقع في بناء #349."
+  },
+  {
+    "id": "phone-probe-late-error-unread",
+    "guardFile": "tests/runtime/phone_web_rules.test.mjs",
+    "guard": "node --test tests/runtime/phone_web_rules.test.mjs",
+    "file": "tests/runtime/phone_web_rules.mjs",
+    "old": "see: { menu: null } },\n    { name: \"ولا خطأَ في وحدة التحكّم إلى الآخر\", see: { errors: \"\" } },",
+    "new": "see: { menu: null } },",
+    "expect": "sheets: خطأٌ بعد الفتح",
+    "why": "[T701] خطأٌ عند لمس لوحٍ أو سحبه لا يراه المِجَسّ."
+  },
+  {
+    "id": "phone-probe-more-uncounted",
+    "guardFile": "tests/runtime/phone_web_rules.test.mjs",
+    "guard": "node --test tests/runtime/phone_web_rules.test.mjs",
+    "file": "tests/runtime/phone_web_rules.mjs",
+    "old": "see: { menu: MORE_ITEMS }",
+    "new": "see: {}",
+    "expect": "لا يُعدّ",
+    "why": "[T683] بندٌ سقط من «المزيد» في البناء لا يُرى."
+  },
+  {
     "id": "phone-probe-one-read",
     "file": "tests/runtime/phone_web_rules.mjs",
     "old": "if (good === 2) return \"\";",
@@ -38,6 +78,16 @@
     "why": "[T392 — مِجَسّ الهاتف] قراءةٌ واحدةٌ تكفي: خطُّ الهاتف يمرّ لحظةً ثمّ يغلبه غيرُه، والحكمُ نجاح.",
     "guardFile": "tests/runtime/phone_web_rules.test.mjs",
     "guard": "node --test tests/runtime/phone_web_rules.test.mjs"
+  },
+  {
+    "id": "phone-probe-page-text-new-line",
+    "guardFile": "tests/runtime/phone_web_rules.test.mjs",
+    "guard": "node --test tests/runtime/phone_web_rules.test.mjs",
+    "file": "tests/runtime/phone_web_rules.mjs",
+    "old": "String(v).replace(/[\\r\\n]+/g, \" \")",
+    "new": "String(v)",
+    "expect": "يبدأ سطرًا",
+    "why": "[T701] نصٌّ من الصفحة يُقرأ أمرًا في سجلّ CI."
   },
   {
     "id": "phone-probe-reads-not-consecutive",
@@ -50,6 +100,26 @@
     "guard": "node --test tests/runtime/phone_web_rules.test.mjs"
   },
   {
+    "id": "phone-probe-silent-error-passes",
+    "guardFile": "tests/runtime/phone_web_rules.test.mjs",
+    "guard": "node --test tests/runtime/phone_web_rules.test.mjs",
+    "file": "tests/runtime/phone_web_rules.mjs",
+    "old": " || \"خطأٌ بلا نصّ\"",
+    "new": "",
+    "expect": "خطأٌ بلا نصٍّ لم يُعدّ",
+    "why": "[T701] خطأٌ بلا نصٍّ في وحدة التحكّم يمرّ."
+  },
+  {
+    "id": "phone-probe-slow-machine-fails",
+    "guardFile": "tests/runtime/phone_web_rules.test.mjs",
+    "guard": "node --test tests/runtime/phone_web_rules.test.mjs",
+    "file": "tests/runtime/phone_web_rules.mjs",
+    "old": "return SLOW_MACHINE.test(text) ? \"\" : text;",
+    "new": "return text;",
+    "expect": "عدّاءٌ مزدحمٌ يُفشل الفحص",
+    "why": "[T701] يفشل المِجَسُّ على عدّاءٍ بطيءٍ لا لعيبٍ في الشيفرة."
+  },
+  {
     "id": "phone-probe-tablet-key-unmeasured",
     "file": "tests/runtime/phone_web_rules.mjs",
     "old": "{ name: \"طولًا\", do: { terminal: true }, see: { ...NOT_PHONE, term: DESKTOP_FONT } },\n    { name: \"ولا يعمل اختصارُه\", do: { key: true }, see: { keys: 0 } },",
@@ -58,6 +128,16 @@
     "why": "[T392 — مِجَسّ الهاتف] مفتاحُ السياق لا يُقاس على جهازٍ لوحيّ: ما شرطُه المفتاحُ يظهر فيه والمِجَسُّ أخضر.",
     "guardFile": "tests/runtime/phone_web_rules.test.mjs",
     "guard": "node --test tests/runtime/phone_web_rules.test.mjs"
+  },
+  {
+    "id": "phone-probe-tap-before-hover",
+    "guardFile": "tests/runtime/phone_web_rules.test.mjs",
+    "guard": "node --test tests/runtime/phone_web_rules.test.mjs",
+    "file": "tests/runtime/phone_web_rules.mjs",
+    "old": ".handle[role=button]",
+    "new": ".handle",
+    "expect": "لا تكبّره",
+    "why": "[T686] لمسةٌ والتلميحُ لم يصل: يفشل المِجَسُّ على عدّاءٍ بطيء."
   },
   {
     "id": "phone-probe-unfolded-key-unmeasured",
@@ -78,6 +158,16 @@
     "why": "[T392 — مِجَسّ الهاتف] مفتاحٌ لم يُقَس يُعدّ مطابقًا: مُنتقٍ تغيّر في المنبع يجعل المِجَسَّ أخضرَ وهو لا يقرأ شيئًا.",
     "guardFile": "tests/runtime/phone_web_rules.test.mjs",
     "guard": "node --test tests/runtime/phone_web_rules.test.mjs"
+  },
+  {
+    "id": "phone-probe-warning-is-error",
+    "guardFile": "tests/runtime/phone_web_rules.test.mjs",
+    "guard": "node --test tests/runtime/phone_web_rules.test.mjs",
+    "file": "tests/runtime/phone_web_rules.mjs",
+    "old": "&& p.type === \"error\"",
+    "new": "&& p.type !== \"log\"",
+    "expect": "ما ليس خطأً عُدّ خطأ",
+    "why": "[T701] تحذيرٌ من المنبع يُفشل البناء."
   },
   {
     "id": "t1188-own-terminal-unmeasured",

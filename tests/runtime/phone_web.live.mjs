@@ -14,7 +14,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { CDP, sleep, portArgOrExit, assertPortFree, flagOrExit } from "./harness.mjs";
-import { CASES, mismatch, settle } from "./phone_web_rules.mjs";
+import { CASES, consoleError, mismatch, settle } from "./phone_web_rules.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = (() => { for (let d = HERE; ; d = dirname(d)) { if (statSync(join(d, "upstream.json"), { throwIfNoEntry: false })?.isFile()) return d; if (d === dirname(d)) throw new Error(`upstream.json غير موجود فوق ${HERE}`); } })(); // جذر المستودع: أوّلُ أبٍ فيه upstream.json، لا عدُّ مستويات
@@ -95,8 +95,12 @@ async function startServer(tmp, name, helper) {
 const STATE = `(() => {
   const px = s => { const e = document.querySelector(s); return e ? getComputedStyle(e).fontSize : null; };
   const line = document.querySelector('.part.editor .monaco-editor .view-line > span');
+  const box = e => e?.getBoundingClientRect(), sheet = document.querySelector('.mihrab-hover-sheet'), body = sheet?.querySelector('.body');
+  const s = box(sheet), b = box(body), menu = document.querySelector('.mihrab-menu-sheet .mihrab-menu-head') && document.querySelectorAll('.mihrab-menu-sheet .action-menu-item');
   return { phone: !!document.querySelector('.monaco-workbench.mihrab-phone'), font: px('.part.editor .monaco-editor .view-line'),
-    term: px('.terminal-wrapper .xterm-rows'), dir: line && getComputedStyle(line).direction };
+    term: px('.terminal-wrapper .xterm-rows'), dir: line && getComputedStyle(line).direction,
+    sheet: sheet && (sheet.classList.contains('full') ? 'full' : 'half'), title: sheet?.querySelector('.title')?.textContent,
+    body: !!b && b.height > 0 && b.top >= s.top && b.bottom <= s.bottom + 1 && !!body.innerText.trim() && !body.querySelector('.hover-row.empty'), menu: menu && menu.length };
 })()`;
 
 // ما بين بدء إعادة التحميل وذهاب الصفحة: تُسجَّل كلُّ لحظةٍ فيه والمنضدةُ ظاهرة، وكم منها غاب فيها الصنف. وتبقى في sessionStorage بعد الذهاب.
@@ -132,7 +136,22 @@ async function runCase(c, origin, tmp, late, results) {
     if (r.error) throw new Error(`${action}: ${r.error}`);
     return r.value;
   };
-  const read = async () => ({ ...await cdp.evaluate(STATE), keys: await ask("keys") });
+  const errors = [];
+  let onRequest;
+  cdp.onEvent = m => {
+    const text = consoleError(m);
+    if (text) errors.push(text.slice(0, 300));
+    if (m.method === "Fetch.requestPaused") onRequest(m.params);
+  };
+  const read = async () => ({ ...await cdp.evaluate(STATE), keys: await ask("keys"), errors: errors.slice(0, 3).join(" | ") });
+  /** لمسةٌ في وسط عنصرٍ تنزل ‏dy بكسلًا. */
+  const touch = async (selector, dy = 0) => {
+    const at = await until(`ظهورُ ${selector}`, () => cdp.evaluate(`(() => { const r = document.querySelector(${JSON.stringify(selector)})?.getBoundingClientRect(); return r?.height ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null; })()`), 20000);
+    const send = (type, y) => cdp.cmd("Input.dispatchTouchEvent", { type, touchPoints: y === undefined ? [] : [{ x: at.x, y }] });
+    await send("touchStart", at.y);
+    for (let i = 1; dy && i <= 5; i++) await send("touchMove", at.y + dy * i / 5);
+    await send("touchEnd");
+  };
   const act = async (d = {}) => {
     if (d.size) await setSize(d.size);
     if (d.open) await ask("open", { file: d.open });
@@ -142,6 +161,9 @@ async function runCase(c, origin, tmp, late, results) {
       await ask("install", { vsix: late });
       await until("تسجيلُ افتراض الإضافة", () => ask("defaultOf", { key: "phoneProbeLate.registered" }));
     }
+    if (d.hover) await ask("hover", { character: d.hover });
+    if (d.tap) await touch(d.tap);
+    if (d.drag) await touch(d.drag, 120);
     if (d.key) {
       // من المحرّر: الطرفيّةُ على لينكس ترسل Ctrl+Alt إلى الصدفة ولا تبلّغه محراب، فيُقرأ 0 دائمًا.
       await ask("open", { file: "a.js" });
@@ -151,7 +173,8 @@ async function runCase(c, origin, tmp, late, results) {
     }
   };
   try {
-    await cdp.cmd("Runtime.enable"); await cdp.cmd("Page.enable");
+    await cdp.cmd("Runtime.enable"); await cdp.cmd("Page.enable"); await cdp.cmd("Log.enable");
+    if (c.mobile) await cdp.cmd("Emulation.setTouchEmulationEnabled", { enabled: true });
     await cdp.cmd("Emulation.setUserAgentOverride", c.mobile ? { userAgent: MOBILE_UA, platform: "Linux armv8l" } : { userAgent: DESKTOP_UA, platform: "Win32" });
     await setSize(c.at);
     const path = folder.replaceAll("\\", "/").replace(/^(?=[A-Za-z]:)/, "/");
@@ -161,7 +184,7 @@ async function runCase(c, origin, tmp, late, results) {
     for (const s of c.steps) {
       at = s.name;
       if (s.do?.reload) {
-        cdp.onEvent = m => { if (m.method === "Fetch.requestPaused") setTimeout(() => cdp.cmd("Fetch.continueRequest", { requestId: m.params.requestId }).catch(() => {}), RELOAD_DELAY); };
+        onRequest = p => setTimeout(() => cdp.cmd("Fetch.continueRequest", { requestId: p.requestId }).catch(() => {}), RELOAD_DELAY);
         await cdp.cmd("Fetch.enable", { patterns: [{ urlPattern: "*", resourceType: "Document" }] });
         rmSync(portFile); // المُعينُ يعود بمنفذٍ جديد
         await cdp.evaluate(WATCH_AND_RELOAD);
