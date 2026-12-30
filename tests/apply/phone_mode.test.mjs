@@ -9,7 +9,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = (() => { for (let d = HERE; ; d = dirname(d)) { if (statSync(join(d, 'upstream.json'), { throwIfNoEntry: false })?.isFile()) return d; if (d === dirname(d)) throw new Error(`upstream.json غير موجود فوق ${HERE}`); } })();
-const { isLargeText, isPhone, isSideBySide, LARGE_TEXT_CLASS, phoneDefaults, PHONE_CLASS, PHONE_CONTEXT, PHONE_DEFAULTS, PHONE_SOURCE, PhoneDefaults, PhonePanels, TEXT_SCALE_VARIABLE, textScale, wirePhoneBack, wirePhonePanels, wirePhoneDeleteUndo, deletedMessage, messageName, DELETE_UNDO_MAX_SIZE, PHONE_NOTIFICATION_ROW_HEIGHT, PhoneNotificationRow, PHONE_ROW_HEIGHT, PHONE_ROWS_CLASS, once, rowSize, wirePhoneRowMenu, ROW_MENU_SWALLOWED, PHONE_FILE_MENU, MOVE_FOLDERS_MAX, listFolders, phoneMoveTo, phonePreviousVersions, restorableBySize, PhoneMenuPages, PHONE_EXPLORER_MENU, phoneExplorerMenu, menuPeek } = await import(pathToFileURL(join(ROOT, 'patches', 'core', 'mihrabPhone.ts')).href);
+const { isLargeText, isPhone, isSideBySide, LARGE_TEXT_CLASS, phoneDefaults, PHONE_CLASS, PHONE_CONTEXT, PHONE_DEFAULTS, PHONE_SOURCE, PhoneDefaults, PhonePanels, TEXT_SCALE_VARIABLE, textScale, wirePhoneBack, wirePhonePanels, wirePhoneDeleteUndo, deletedMessage, messageName, DELETE_UNDO_MAX_SIZE, PHONE_NOTIFICATION_ROW_HEIGHT, PhoneNotificationRow, PHONE_ROW_HEIGHT, PHONE_ROWS_CLASS, once, rowSize, wirePhoneRowMenu, ROW_MENU_SWALLOWED, PHONE_FILE_MENU, PHONE_EXPLORER_TITLE_MENU, MOVE_FOLDERS_MAX, listFolders, phoneMoveTo, phonePreviousVersions, restorableBySize, PhoneMenuPages, PHONE_EXPLORER_MENU, phoneExplorerMenu, menuPeek } = await import(pathToFileURL(join(ROOT, 'patches', 'core', 'mihrabPhone.ts')).href);
 const { BackActions, BackRank } = await import(pathToFileURL(join(ROOT, 'patches', 'core', 'mihrabShell.ts')).href);
 const { Pinch, PINCH_SLOP, storedZoom, ZOOM_MAX, ZOOM_MIN, zoomScale } = await import(pathToFileURL(join(ROOT, 'patches', 'core', 'mihrabPinch.ts')).href);
 
@@ -765,6 +765,7 @@ function moveWiring(source, parent, { pick = folders => folders.at(-1), exists =
 
 test('[T401] قائمةُ الملفّ على الهاتف: أسماءُ البنود', () => {
 	assert.deepEqual(PHONE_FILE_MENU, { moveTo: 'نقل إلى...', versions: 'النسخ السابقة...', deleteFile: 'حذف', open: 'فتح', openChanges: 'عرض التغييرات' }, 'اسمُ بندٍ في قائمة الهاتف غيرُ ما اعتمده المالك');
+	assert.deepEqual(PHONE_EXPLORER_TITLE_MENU, { refresh: 'تحديث قائمة الملفات', collapse: 'طي المجلدات' }, 'اسما البندين في قائمة نقاط المستكشف [T1094]');
 });
 
 test('[T401] listFolders: الأقربُ إلى الجذر أوّلًا، طبقةً طبقة، ولا يتجاوز الحدّ', async () => {

@@ -10,6 +10,56 @@
     "why": "[T366] «النسخ السابقة...» تقع في «المزيد...»."
   },
   {
+    "id": "t1094-desktop",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneFiles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneFiles_ts",
+    "file": "patches/core/mihrabPhoneFiles.ts",
+    "old": "ContextKeyExpr.and(onPhone, ContextKeyExpr.equals('viewContainer'",
+    "new": "ContextKeyExpr.and(ContextKeyExpr.equals('viewContainer'",
+    "expect": "على الحاسوب",
+    "why": "[T1094] البندان في قائمة الحاسوب، وأزرارُه في رأسه."
+  },
+  {
+    "id": "t1094-everywhere",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneFiles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneFiles_ts",
+    "file": "patches/core/mihrabPhoneFiles.ts",
+    "old": "ContextKeyExpr.and(onPhone, ContextKeyExpr.equals('viewContainer', VIEWLET_ID), ",
+    "new": "ContextKeyExpr.and(onPhone, ",
+    "expect": "في غير المستكشف",
+    "why": "[T1094] البندان في قائمة البحث والإضافات."
+  },
+  {
+    "id": "t1094-no-folder",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneFiles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneFiles_ts",
+    "file": "patches/core/mihrabPhoneFiles.ts",
+    "old": ", WorkbenchStateContext.notEqualsTo('empty'));",
+    "new": ");",
+    "expect": "بلا مجلّدٍ مفتوح",
+    "why": "[T1094] البندان في القائمة ولا مجلّدَ مفتوحًا."
+  },
+  {
+    "id": "t1094-no-refresh",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneFiles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneFiles_ts",
+    "file": "patches/core/mihrabPhoneFiles.ts",
+    "old": "command: { id: REFRESH_ID, title: PHONE_EXPLORER_TITLE_MENU.refresh }",
+    "new": "command: { id: REFRESH_ID, title: PHONE_EXPLORER_TITLE_MENU.collapse }",
+    "expect": "بلا «تحديث قائمة الملفات»",
+    "why": "[T1094] بندان باسمٍ واحد، والتحديثُ لا يُعرف."
+  },
+  {
+    "id": "t1094-swapped",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneFiles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneFiles_ts",
+    "file": "patches/core/mihrabPhoneFiles.ts",
+    "old": "const COLLAPSE_ID = 'workbench.files.action.collapseExplorerFolders';",
+    "new": "const COLLAPSE_ID = 'workbench.files.action.collapseFolders';",
+    "expect": "البندُ لا يفعل شيئًا",
+    "why": "[T1094] البندُ يشغّل أمرًا لا يعرفه المنبع، فلا يفعل شيئًا."
+  },
+  {
     "id": "t1098-move-plain",
     "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneFiles_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneFiles_ts",

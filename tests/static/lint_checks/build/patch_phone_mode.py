@@ -34,9 +34,10 @@ _TITLE = "src/vs/workbench/browser/part.ts"
 _EXPLORER = "src/vs/workbench/contrib/files/browser/views/explorerViewer.ts"
 _MODERN_UI = "src/vs/workbench/contrib/modernUI/browser/modernUI.contribution.ts"
 _FILE_MENU = "src/vs/workbench/contrib/files/browser/fileActions.contribution.ts"
+_EXPLORER_VIEW = "src/vs/workbench/contrib/files/browser/views/explorerView.ts"
 _FILE_ACTIONS = "src/vs/workbench/contrib/files/browser/fileActions.ts"
 # ملفّاتٌ يغيّرها VSCodium قبلنا (‏FONT من رقعة الخطّ)، فتُرقَّع كما يبنيها البناءُ لا كما في اللقطة النقيّة [T401].
-_VSCODIUM = (_EXPLORER, _MODERN_UI, _SCM, _QUICK_TREE_ROW)
+_VSCODIUM = (_EXPLORER, _EXPLORER_VIEW, _MODERN_UI, _SCM, _QUICK_TREE_ROW)
 _NEW = {n: "src/vs/workbench/browser/" + n for n in (
     "mihrabPhone.ts", "mihrabPhoneMode.ts", "mihrabShell.ts", "mihrabPhoneShell.ts", "mihrabPhoneBar.ts", "mihrabKeys.ts", "mihrabKeyRow.ts",
     "mihrabNav.ts", "mihrabPhoneNav.ts", "mihrabHead.ts", "mihrabPhoneHead.ts", "mihrabStatus.ts", "mihrabPhoneStatus.ts", "mihrabSheet.ts", "mihrabHoverSheet.ts", "mihrabSelection.ts", "mihrabSelectionStrip.ts", "mihrabHandles.ts", "mihrabSuggest.ts", "mihrabSuggestStrip.ts", "mihrabPinch.ts", "mihrabPinchZoom.ts")}
@@ -155,6 +156,12 @@ _EDITS = {
          "ExplorerFolderContext", "«لصق» في قائمة المجلّد على الهاتف، وهو يفشل بلا إذن الحافظة [T401]"),
         (r"(?<=ExplorerResourceMoveableToTrash\.toNegated\(\)), ContextKeyExpr\.or\(ExplorerFolderContext, ContextKeyExpr\.not\(PHONE_CONTEXT\)\)", "",
          "«حذف نهائياً» و«حذف» معًا في قائمة الملفّ على الهاتف [T401]"))),
+    _EXPLORER_VIEW: ("when: ContextKeyExpr.equals('view', VIEW_ID),\n\t\t\t\torder: 40", (
+        (r"import \{ PHONE_CONTEXT \} from '\.\./\.\./\.\./\.\./browser/mihrabPhone\.js';\n", "", "رأسُ المجلّد لا يستورد سياقَ الهاتف [T1094]"),
+        (r"ContextKeyExpr\.and\(ContextKeyExpr\.equals\('view', VIEW_ID\), ContextKeyExpr\.not\(PHONE_CONTEXT\)\)(?=,\n\t\t\t\torder: 30)",
+         "ContextKeyExpr.equals('view', VIEW_ID)", "«تحديث» زرٌّ في رأس المجلّد على الهاتف، فيُقصّ اسمُه [T1094]"),
+        (r"ContextKeyExpr\.and\(ContextKeyExpr\.equals\('view', VIEW_ID\), ContextKeyExpr\.not\(PHONE_CONTEXT\)\)(?=,\n\t\t\t\torder: 40)",
+         "ContextKeyExpr.equals('view', VIEW_ID)", "«طي المجلدات» زرٌّ في رأس المجلّد على الهاتف، فيُقصّ اسمُه [T1094]"))),
     _FILE_ACTIONS: ("const deleteDetail = distinctElements.some(", (
         (r"import \{ restorableBySize \} from '\.\./\.\./\.\./browser/mihrabPhone\.js';\n", "", "أوامرُ الملفّ لا تستورد حدَّ الاستعادة [T733]"),
         (r", fileService\?: IFileService(?=\): Promise<void> \{)", "", "الحذفُ لا يعرف أحجامَ الملفّات [T733]"),
@@ -218,7 +225,7 @@ def _raw(path):
         return f.read()
 
 
-@check("وضعُ الهاتف: المُرقِّعُ يضيف ما قُصد وحدَه مرّةً في كلّ ملفٍّ يمسّه، ويُعيد التشغيلَ بلا أثر، وعلى CRLF، ويفشل إن غابت مرساةٌ أيًّا كانت [T391، T345، T394، T363، T399، T672، T401، T733، T636، T366، T623]؛ "
+@check("وضعُ الهاتف: المُرقِّعُ يضيف ما قُصد وحدَه مرّةً في كلّ ملفٍّ يمسّه، ويُعيد التشغيلَ بلا أثر، وعلى CRLF، ويفشل إن غابت مرساةٌ أيًّا كانت [T391، T345، T394، T363، T399، T672، T401، T733، T636، T366، T623، T1094]؛ "
        "وأقلُّ عرض المحرّر الرئيس صفرٌ بصنف الهاتف وحدَه [T364]",
        subject="build/patch_phone_mode.py", reads=["build/mihrab_ar_supplement.json", *(_SNAP + f for f in _EDITS), "tests/apply/snapshot/vscodium/linux.patch", "tests/apply/vscodium_tree.py", "patches/manifest.py", *("patches/core/" + n for n in _NEW)])
 def _phone_mode_patcher():

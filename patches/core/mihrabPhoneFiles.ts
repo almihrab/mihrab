@@ -9,6 +9,7 @@
  *  فالتراجعُ بمصدر المستكشف (‏UNDO_REDO_SOURCE)، ولا تستورد طبقةُ browser من contrib. ويستورده ‏workbench.web.main.ts
  *  وحدَه (‏build/patch_phone_mode.py)، وعلى متصفّح الحاسوب لا يسجّل مشاركًا ولا مستمعًا. وأوامرُ البنود وبنودُها مسجّلةٌ في كلّ
  *  متصفّح، وشرطُها سياقُ الهاتف فلا تظهر على الحاسوب.
+ *  و«تحديث قائمة الملفات» و«طي المجلدات» في قائمة نقاط المستكشف [T1094].
  *--------------------------------------------------------------------------------------------*/
 
 import { $, append, getWindow } from '../../../../base/browser/dom.js';
@@ -35,16 +36,16 @@ import { ServicesAccessor } from '../../../../platform/instantiation/common/inst
 import { FileOperation, IFileService } from '../../../../platform/files/common/files.js';
 import { INotificationService } from '../../../../platform/notification/common/notification.js';
 import { IUndoRedoService } from '../../../../platform/undoRedo/common/undoRedo.js';
-import { listFolders, messageName, PHONE_CONTEXT, PHONE_FILE_MENU, phoneMoveTo, phonePreviousVersions, wirePhoneDeleteUndo, wirePhoneRowMenu } from '../../../browser/mihrabPhone.js';
+import { listFolders, messageName, PHONE_CONTEXT, PHONE_EXPLORER_TITLE_MENU, PHONE_FILE_MENU, phoneMoveTo, phonePreviousVersions, wirePhoneDeleteUndo, wirePhoneRowMenu } from '../../../browser/mihrabPhone.js';
 import { API_OPEN_DIFF_EDITOR_COMMAND_ID } from '../../../browser/parts/editor/editorCommands.js';
 import { phoneAtStartup } from '../../../browser/mihrabPhoneRows.js';
 import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase } from '../../../common/contributions.js';
-import { ResourceContextKey } from '../../../common/contextkeys.js';
+import { ResourceContextKey, WorkbenchStateContext } from '../../../common/contextkeys.js';
 import { SaveSourceRegistry } from '../../../common/editor.js';
 import { IWorkingCopyFileService } from '../../../services/workingCopy/common/workingCopyFileService.js';
 import { IWorkingCopyHistoryEntry, IWorkingCopyHistoryService } from '../../../services/workingCopy/common/workingCopyHistory.js';
 import { IExplorerService } from '../../files/browser/files.js';
-import { ExplorerFolderContext, ExplorerResourceMoveableToTrash, ExplorerResourceWritableContext, ExplorerRootContext, IFilesConfiguration, UndoConfirmLevel } from '../../files/common/files.js';
+import { ExplorerFolderContext, ExplorerResourceMoveableToTrash, ExplorerResourceWritableContext, ExplorerRootContext, IFilesConfiguration, UndoConfirmLevel, VIEWLET_ID } from '../../files/common/files.js';
 import { ExplorerItem } from '../../files/common/explorerModel.js';
 import { getFileOverwriteConfirm } from '../../files/browser/fileImportExport.js';
 import { getLocalHistoryDateFormatter } from '../../localHistory/browser/localHistory.js';
@@ -164,6 +165,9 @@ const OPEN_CHANGES_ID = 'mihrab.phone.openChanges';
 const OPEN_ID = 'vscode.open';
 /** أمرُ الحذف في المنبع (‏DELETE_FILE_ID في fileActions.contribution.ts): «حذف» على الهاتف هو هو باسمٍ آخر. */
 const DELETE_FILE_ID = 'deleteFile';
+/** أمرا رأس المجلّد في المنبع (‏explorerView.ts)، ويخفيهما المرقِّعُ منه على الهاتف [T1094]؛ ويطابقهما ‏L0 باللقطة. */
+const REFRESH_ID = 'workbench.files.action.refreshFilesExplorer';
+const COLLAPSE_ID = 'workbench.files.action.collapseExplorerFolders';
 /** أمرُ «استعادة» في المنبع (‏localHistoryCommands.ts): يجد النسخةَ بمعرّفها (‏handle)؛ ويطابقه ‏L0 باللقطة. */
 const RESTORE_ID = 'workbench.action.localHistory.restore';
 
@@ -314,4 +318,20 @@ MenuRegistry.appendMenuItem(MenuId.ExplorerContext, {
 	order: 20,
 	command: { id: DELETE_FILE_ID, title: PHONE_FILE_MENU.deleteFile },
 	when: ContextKeyExpr.and(onPhone, ExplorerRootContext.toNegated(), ExplorerFolderContext.toNegated(), ExplorerResourceMoveableToTrash.toNegated()),
+});
+
+// قائمةُ نقاط المستكشف [T1094]: ولا مجلّدَ مفتوحًا فلا يظهران، كما لا يظهر رأسُه في المنبع. والمنبعُ يعطّل التحديثَ والبحثُ في الشجرة مفتوح
+// (‏ExplorerFindProviderActive)، ومفتاحُه في سياق اللوحة لا يبلغ قائمةَ عنوانها، فلا يُكتب هنا شرطٌ لا يعمل.
+const explorerWithFolder = ContextKeyExpr.and(onPhone, ContextKeyExpr.equals('viewContainer', VIEWLET_ID), WorkbenchStateContext.notEqualsTo('empty'));
+MenuRegistry.appendMenuItem(MenuId.ViewContainerTitle, {
+	group: '0_mihrab',
+	order: 10,
+	command: { id: REFRESH_ID, title: PHONE_EXPLORER_TITLE_MENU.refresh },
+	when: explorerWithFolder,
+});
+MenuRegistry.appendMenuItem(MenuId.ViewContainerTitle, {
+	group: '0_mihrab',
+	order: 20,
+	command: { id: COLLAPSE_ID, title: PHONE_EXPLORER_TITLE_MENU.collapse },
+	when: explorerWithFolder,
 });

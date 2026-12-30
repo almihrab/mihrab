@@ -1784,6 +1784,15 @@ UPSTREAM_CONTRACTS += [
     ("build/linux/debian/install-sysroot.ts", "ghApiHeaders.Authorization = 'Basic ' + Buffer.from(process.env.GITHUB_TOKEN).toString('base64');", "رمزُ التغليف: الأداةُ تقرؤه من البيئة [T893]"),
     ("build/linux/debian/install-sysroot.ts", "await download(releaseUrl, { ...downloadOptions, headers: ghApiHeaders });", "رمزُ التغليف: وترسله مع سؤال api.github.com [T893]"),
 ]
+# ── قائمةُ نقاط المستكشف على الهاتف [T1094] (‏patches/core/mihrabPhoneFiles.ts): بندان في عنوان الشريط الجانبيّ بشرط حاويته.
+UPSTREAM_CONTRACTS += [
+    ("src/vs/workbench/browser/parts/views/viewMenuActions.ts",
+     "scopedContextKeyService.createKey('viewContainer', viewContainer.id);",
+     "مفتاحُ الحاوية الذي يُظهر البندين في المستكشف وحدَه [T1094]"),
+    ("src/vs/workbench/browser/parts/views/viewMenuActions.ts",
+     "super(MenuId.ViewContainerTitle, MenuId.ViewContainerTitleContext,",
+     "قائمةُ العنوان التي يوضع فيها البندان [T1094]"),
+]
 REFERENCE_FILES += sorted({rel for rel, _n, _w in UPSTREAM_CONTRACTS} - set(REFERENCE_FILES))
 
 # الملفُّ الذي يفحصه حارسُ بصمةِ CSP (‏L1) — مُسمًّى مرّةً ليقرأه الحارسُ والوثائقُ معًا.

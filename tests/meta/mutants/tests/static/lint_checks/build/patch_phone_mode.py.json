@@ -10,6 +10,26 @@
     "why": "[T823] زرُّ المحو بالإنجليزيّة."
   },
   {
+    "id": "t1094-patch-collapse",
+    "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",
+    "file": "build/patch_phone_mode.py",
+    "old": "            (_COLLAPSE_WHEN, _COLLAPSE_WHEN.replace(\"ContextKeyExpr.equals('view', VIEW_ID)\", \"ContextKeyExpr.and(ContextKeyExpr.equals('view', VIEW_ID), \" + _NOT_PHONE + \")\"), 1),\n",
+    "new": "",
+    "expect": "«طي المجلدات» زرٌّ في رأس المجلّد",
+    "why": "[T1094] «طي المجلدات» في الرأس وفي القائمة، واسمُ المجلّد مقصوص."
+  },
+  {
+    "id": "t1094-patch-refresh",
+    "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",
+    "file": "build/patch_phone_mode.py",
+    "old": "            (_REFRESH_WHEN, _REFRESH_WHEN.replace(\"ContextKeyExpr.equals('view', VIEW_ID)\", \"ContextKeyExpr.and(ContextKeyExpr.equals('view', VIEW_ID), \" + _NOT_PHONE + \")\"), 1),\n",
+    "new": "",
+    "expect": "«تحديث» زرٌّ في رأس المجلّد",
+    "why": "[T1094] «تحديث» في الرأس وفي القائمة، واسمُ المجلّد مقصوص."
+  },
+  {
     "id": "t345-keyboard-covers",
     "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
     "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",

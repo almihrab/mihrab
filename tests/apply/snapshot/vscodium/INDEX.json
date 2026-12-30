@@ -259,6 +259,7 @@
   "src/vs/workbench/browser/parts/titlebar/media/titlebarpart.css",
   "src/vs/workbench/browser/parts/titlebar/menubarControl.ts",
   "src/vs/workbench/browser/parts/titlebar/titlebarPart.ts",
+  "src/vs/workbench/browser/parts/views/viewMenuActions.ts",
   "src/vs/workbench/browser/web.api.ts",
   "src/vs/workbench/browser/web.main.ts",
   "src/vs/workbench/browser/window.ts",

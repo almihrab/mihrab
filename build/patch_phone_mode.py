@@ -45,7 +45,8 @@
 وينسخ ملفّاتِ الهاتف [T401] (‏`mihrabPhoneFiles.ts`: «تراجع» بعد الحذف، وفي قائمة الملفّ «نقل إلى...» و«النسخ السابقة...»
 و«حذف») إلى ‏`src/vs/workbench/contrib/mihrabPhoneFiles/browser`، ويستوردها مدخلُ المتصفّح وحدَه. وفي ‏`fileActions.contribution.ts`
 يخفي القصَّ والنسخَ واللصقَ على الهاتف، ويُبقي «حذف نهائياً» للمجلّد وحدَه: للملفّ «حذف» من ‏`mihrabPhoneFiles.ts`. والسياقُ لا يوضع
-على سطح المكتب، فتبقى قائمتُه كالمنبع.
+على سطح المكتب، فتبقى قائمتُه كالمنبع. وفي ‏`explorerView.ts` يخفي «تحديث» و«طي المجلدات» من رأس المجلّد على الهاتف [T1094]، وهما
+في قائمة نقاط المستكشف من ‏`mihrabPhoneFiles.ts`.
 
 و**على كلّ المنصّات** [T733]: في ‏`fileActions.ts` يقرأ حوارُ الحذف حجمَ الملفّ قبل أن يَعِد بالتراجع: المنبعُ لا يحفظ للتراجع ما فوق
 ‏`MAX_UNDO_FILE_SIZE`، وكان حوارُه يَعِد باستعادته. فيقول «هذا الإجراء لا يمكن التراجع عنه!» كما يقول للمجلّد، على الحاسوب
@@ -175,6 +176,9 @@ _MODERN_UI_IMPORT = "import { LayoutDensityMenu } from '../../../browser/actions
 _PANE_HEADER = "\t\tsetGlobalPaneHeaderSize(paneHeaderSize);\n"
 _FILE_MENU_IMPORT = "import { Categories } from '../../../../platform/action/common/actionCommonCategories.js';\n"
 _NOT_PHONE = "ContextKeyExpr.not(PHONE_CONTEXT)"
+_EXPLORER_VIEW_IMPORT = "import { IViewPaneOptions, ViewPane } from '../../../../browser/parts/views/viewPane.js';\n"
+_REFRESH_WHEN = "when: ContextKeyExpr.equals('view', VIEW_ID),\n\t\t\t\torder: 30"
+_COLLAPSE_WHEN = "when: ContextKeyExpr.equals('view', VIEW_ID),\n\t\t\t\torder: 40"
 _CUT_WHEN = "\t\ttitle: nls.localize('cut', \"Cut\"),\n\t},\n\twhen: ContextKeyExpr.and(ExplorerRootContext.toNegated(), ExplorerResourceWritableContext)"
 _COPY_WHEN = "\t\ttitle: COPY_FILE_LABEL,\n\t},\n\twhen: ExplorerRootContext.toNegated()"
 _PASTE_WHEN = "\t\tprecondition: ContextKeyExpr.and(ExplorerResourceWritableContext, FileCopiedContext)\n\t},\n\twhen: ExplorerFolderContext"
@@ -318,6 +322,17 @@ FILES = [
             (_COPY_WHEN, _COPY_WHEN.replace("ExplorerRootContext.toNegated()", "ContextKeyExpr.and(ExplorerRootContext.toNegated(), " + _NOT_PHONE + ")"), 1),
             (_PASTE_WHEN, _PASTE_WHEN.replace("when: ExplorerFolderContext", "when: ContextKeyExpr.and(ExplorerFolderContext, " + _NOT_PHONE + ")"), 1),
             (_DELETE_WHEN, _DELETE_WHEN.replace(".toNegated())", ".toNegated(), ContextKeyExpr.or(ExplorerFolderContext, " + _NOT_PHONE + "))"), 1),
+        ],
+    ),
+    (
+        # [T1094] «تحديث» و«طي المجلدات» على الهاتف في قائمة نقاط المستكشف (‏mihrabPhoneFiles.ts) لا في رأس المجلّد: أربعةُ أزرارٍ
+        # بعرض 48 لا تُبقي لاسمه مكانًا. و«ملف جديد» و«مجلد جديد» يبقيان.
+        "src/vs/workbench/contrib/files/browser/views/explorerView.ts",
+        "PHONE_CONTEXT",
+        [
+            (_EXPLORER_VIEW_IMPORT, "import { PHONE_CONTEXT } from '../../../../browser/mihrabPhone.js';\n" + _EXPLORER_VIEW_IMPORT, 1),
+            (_REFRESH_WHEN, _REFRESH_WHEN.replace("ContextKeyExpr.equals('view', VIEW_ID)", "ContextKeyExpr.and(ContextKeyExpr.equals('view', VIEW_ID), " + _NOT_PHONE + ")"), 1),
+            (_COLLAPSE_WHEN, _COLLAPSE_WHEN.replace("ContextKeyExpr.equals('view', VIEW_ID)", "ContextKeyExpr.and(ContextKeyExpr.equals('view', VIEW_ID), " + _NOT_PHONE + ")"), 1),
         ],
     ),
     (

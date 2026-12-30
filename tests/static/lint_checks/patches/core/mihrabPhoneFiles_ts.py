@@ -189,3 +189,25 @@ def _phone_explorer_items():
         assert name in ordered and needle in _flat(_read(os.path.join(snap, *f.split("/")))), f"«{name}» لا يسجّله المنبعُ في {f}: بندُه لا يعمل أو يقع في «المزيد...» [T366]"
     known = {"vscode.open", "renameFile", "moveFileToTrash", "explorer.newFile", "explorer.newFolder", "explorer.openToSide", "copyFilePath", "filesExplorer.findInFolder"}
     assert ordered <= ours | known, f"أمرٌ في ترتيب القائمة لا يُعرف: {sorted(ordered - ours - known)} [T366]"
+
+
+@check("ملفّاتُ الهاتف: «تحديث قائمة الملفات» و«طي المجلدات» في قائمة نقاط المستكشف على الهاتف وحدَه وفيه مجلّد، وبأمرَي المنبع [T1094]",
+       subject="patches/core/mihrabPhoneFiles.ts",
+       reads=["tests/apply/snapshot/src/vs/workbench/contrib/files/browser/views/explorerView.ts"])
+def _phone_explorer_title_menu():
+    src = _read(os.path.join(ROOT, "patches", "core", "mihrabPhoneFiles.ts"))
+    flat = _flat(src)
+    for what, needle in (
+        ("على الحاسوب، أو في غير المستكشف، أو بلا مجلّدٍ مفتوح",
+         "const explorerWithFolder = ContextKeyExpr.and(onPhone, ContextKeyExpr.equals('viewContainer', VIEWLET_ID), WorkbenchStateContext.notEqualsTo('empty'));"),
+        ("بلا «تحديث قائمة الملفات»",
+         "MenuRegistry.appendMenuItem(MenuId.ViewContainerTitle, { group: '0_mihrab', order: 10, command: { id: REFRESH_ID, title: PHONE_EXPLORER_TITLE_MENU.refresh }, when: explorerWithFolder, });"),
+        ("بلا «طي المجلدات»",
+         "MenuRegistry.appendMenuItem(MenuId.ViewContainerTitle, { group: '0_mihrab', order: 20, command: { id: COLLAPSE_ID, title: PHONE_EXPLORER_TITLE_MENU.collapse }, when: explorerWithFolder, });"),
+    ):
+        assert needle in flat, f"قائمةُ نقاط المستكشف على الهاتف {what} [T1094]"
+    view = re.sub(r"\s+", " ", _read(os.path.join(_SNAP, "views", "explorerView.ts")))
+    for const, order in (("REFRESH_ID", 30), ("COLLAPSE_ID", 40)):
+        ours = re.search(rf"^const {const} = '([^']+)';$", src, re.M)
+        assert ours and re.search(rf"id: '{re.escape(ours.group(1))}', title: (?:(?!registerAction2).)*? id: MenuId.ViewTitle, (?:(?!registerAction2|id: ).)*? order: {order}\b", view), (
+            f"أمرُ {const} ({ours and ours.group(1)}) ليس زرَّ رأس المجلّد في المنبع بترتيب {order}: البندُ لا يفعل شيئًا، أو يُخفى غيرُه [T1094]")
