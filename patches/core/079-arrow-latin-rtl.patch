@@ -1,20 +1,20 @@
 diff --git a/src/vs/editor/common/cursor/cursorMoveCommands.ts b/src/vs/editor/common/cursor/cursorMoveCommands.ts
-index f47ede9..1661df0 100644
+index 997a423..2b556b5 100644
 --- a/src/vs/editor/common/cursor/cursorMoveCommands.ts
 +++ b/src/vs/editor/common/cursor/cursorMoveCommands.ts
-@@ -482,6 +482,48 @@ export class CursorMoveCommands {
+@@ -497,14 +497,57 @@ export class CursorMoveCommands {
  		return Math.max(startLineNumber, range.endLineNumber - count + 1);
  	}
  
 +	/**
 +	 * Moves left or right on screen, starting in a view line that is laid out right to left.
 +	 */
-+	private static _moveInRtlLine(viewModel: IViewModel, cursor: SingleCursorState, inSelectionMode: boolean, noOfColumns: number, isLeft: boolean): SingleCursorState {
++	private static _moveInRtlLine(viewModel: IViewModel, cursor: SingleCursorState, inSelectionMode: boolean, noOfColumns: number, isLeft: boolean, getText: LeftToRightTextReader): SingleCursorState {
 +		const move = (from: SingleCursorState, forward: boolean, extend: boolean) => forward
 +			? MoveOperations.moveRight(viewModel.cursorConfig, viewModel, from, extend, noOfColumns)
 +			: MoveOperations.moveLeft(viewModel.cursorConfig, viewModel, from, extend, noOfColumns);
 +		const { lineNumber, column } = cursor.position;
-+		const text = this.getLeftToRightText(viewModel, lineNumber);
++		const text = getText(lineNumber);
 +
 +		if (cursor.hasSelection() && !inSelectionMode) {
 +			// Collapse the selection to its side that the command names.
@@ -40,7 +40,7 @@ index f47ede9..1661df0 100644
 +			// There is nothing further in the file.
 +			return cursor.move(inSelectionMode, lineNumber, column, 0);
 +		}
-+		const newText = this.getLeftToRightText(viewModel, position.lineNumber);
++		const newText = getText(position.lineNumber);
 +		if (newText && position.column >= newText.first && position.column <= newText.last) {
 +			// Enter the text on the side that is met first.
 +			return cursor.move(inSelectionMode, position.lineNumber, isLeft ? newText.last : newText.first, 0);
@@ -49,23 +49,31 @@ index f47ede9..1661df0 100644
 +	}
 +
  	private static _moveLeft(viewModel: IViewModel, cursors: CursorState[], inSelectionMode: boolean, noOfColumns: number): PartialCursorState[] {
++		const getText = this.createLeftToRightTextReader(viewModel);
  		return cursors.map(cursor => {
  			const direction = viewModel.getTextDirection(cursor.viewState.position.lineNumber);
-@@ -489,7 +531,7 @@ export class CursorMoveCommands {
+ 			const isRtl = direction === TextDirection.RTL;
  
  			return CursorState.fromViewState(
  				isRtl
 -					? MoveOperations.moveRight(viewModel.cursorConfig, viewModel, cursor.viewState, inSelectionMode, noOfColumns)
-+					? this._moveInRtlLine(viewModel, cursor.viewState, inSelectionMode, noOfColumns, true)
++					? this._moveInRtlLine(viewModel, cursor.viewState, inSelectionMode, noOfColumns, true, getText)
  					: MoveOperations.moveLeft(viewModel.cursorConfig, viewModel, cursor.viewState, inSelectionMode, noOfColumns)
  			);
  		});
-@@ -513,7 +555,7 @@ export class CursorMoveCommands {
+@@ -522,13 +565,14 @@ export class CursorMoveCommands {
+ 	}
+ 
+ 	private static _moveRight(viewModel: IViewModel, cursors: CursorState[], inSelectionMode: boolean, noOfColumns: number): PartialCursorState[] {
++		const getText = this.createLeftToRightTextReader(viewModel);
+ 		return cursors.map(cursor => {
+ 			const direction = viewModel.getTextDirection(cursor.viewState.position.lineNumber);
+ 			const isRtl = direction === TextDirection.RTL;
  
  			return CursorState.fromViewState(
  				isRtl
 -					? MoveOperations.moveLeft(viewModel.cursorConfig, viewModel, cursor.viewState, inSelectionMode, noOfColumns)
-+					? this._moveInRtlLine(viewModel, cursor.viewState, inSelectionMode, noOfColumns, false)
++					? this._moveInRtlLine(viewModel, cursor.viewState, inSelectionMode, noOfColumns, false, getText)
  					: MoveOperations.moveRight(viewModel.cursorConfig, viewModel, cursor.viewState, inSelectionMode, noOfColumns)
  			);
  		});

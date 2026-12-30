@@ -222,6 +222,24 @@ eq(arrow(['اب', 'a) b)'], 'Left', 2, [1, 3]), '2:4 2:3', 'قوسٌ مغلقٌ 
   const took = performance.now() - start;
   ok(got === '1:2' && took < 1500, `سطرٌ طويلٌ من أقواسٍ لا تتطابق لا يُجمّد المحرّر: ${got}، ${took < 1500 ? 'في أقلَّ من ثانيةٍ ونصف' : `في ${Math.round(took)} مث`}`);
 }
+{
+  // حدودُ السطر تُحسب مرّةً في الأمر الواحد لا مرّةً لكلّ مؤشّر [T1057]: كان هذا يأخذ نحوَ سبع ثوانٍ لكلّ أمر.
+  const line = 'ab(c) '.repeat(2000), columns = Array.from({ length: 4000 }, (_, i) => i + 2);
+  const quick = (what, run) => {
+    const start = performance.now(), got = run(), took = performance.now() - start;
+    ok(got === '1:1' && took < 1500, `${what} بأربعة آلاف مؤشّرٍ في سطرٍ طويلٍ لا يُجمّد المحرّر: ${got}، ${took < 1500 ? 'في أقلَّ من ثانيةٍ ونصف' : `في ${Math.round(took)} مث`}`);
+  };
+  quick('السهمُ وحدَه', () => {
+    const viewModel = { ...view([line]), cursorConfig: { stickyTabStops: false }, getTextDirection: () => RTL };
+    const cursors = columns.map(c => ({ viewState: new C.SingleCursorState(new Selection(1, c, 1, c), 0, 0, new Position(1, c), 0) }));
+    const { position } = A.CursorMoveCommands.simpleMove(viewModel, cursors, A.CursorMove.Direction.Left, false, 1, A.CursorMove.Unit.Character)[0].viewState;
+    return `${position.lineNumber}:${position.column}`;
+  });
+  quick('‏Ctrl مع السهم', () => {
+    const editor = new Editor([line]); editor.selections = columns.map(c => new Selection(1, c, 1, c));
+    return editor.press(LEFT, 1).split('+')[0];
+  });
+}
 eq(arrow(['اب', 'w: 5%;'], 'Left', 2, [1, 3]), '2:5 2:4', 'علامةُ النسبة بعد الرقم من النصّ');
 eq(arrow(['اب', ' ab;', 'cd'], 'Left', 11), '1:2 1:3 2:1 2:3 2:2 2:4 2:5 3:3 3:2 3:1 3:1', 'جدولُ اختبار المنبع (cursor.test.ts) يسارًا');
 eq(arrow(['اب', ' ab;', 'cd'], 'Right', 11, [3, 1]), '3:2 3:3 2:5 2:4 2:2 2:3 2:1 1:3 1:2 1:1 1:1', 'جدولُ اختبار المنبع (cursor.test.ts) يمينًا');

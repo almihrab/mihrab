@@ -1,5 +1,25 @@
 [
   {
+    "id": "t1057-first-line-for-all",
+    "guardFile": "tests/apply/word_move_rtl.test.mjs",
+    "guard": "node --no-warnings tests/apply/word_move_rtl.test.mjs",
+    "file": "patches/core/077-word-move-rtl.patch",
+    "old": "if (!texts.has(viewLineNumber)) {",
+    "new": "if (!texts.size) {",
+    "expect": "مؤشّران في عربيٍّ ولاتينيّ",
+    "why": "[T1057] حدودُ أوّل سطرٍ لا تصلح لسطرٍ غيره."
+  },
+  {
+    "id": "t1057-read-per-cursor",
+    "guardFile": "tests/apply/word_move_rtl.test.mjs",
+    "guard": "node --no-warnings tests/apply/word_move_rtl.test.mjs",
+    "file": "patches/core/077-word-move-rtl.patch",
+    "old": "if (!texts.has(viewLineNumber)) {",
+    "new": "if (true) {",
+    "expect": "لا يُجمّد المحرّر",
+    "why": "[T1057] ألفُ مؤشّرٍ في سطرٍ من اثني عشر ألف حرفٍ يجمّد المحرّر نحوَ ثانيتين."
+  },
+  {
     "id": "t497-arabic-latin",
     "guardFile": "tests/apply/word_move_rtl.test.mjs",
     "guard": "node --no-warnings tests/apply/word_move_rtl.test.mjs",
@@ -244,7 +264,7 @@
     "guard": "node --no-warnings tests/apply/word_move_rtl.test.mjs",
     "file": "patches/core/079-arrow-latin-rtl.patch",
     "id": "t955-upstream-again",
-    "old": "const text = this.getLeftToRightText(viewModel, lineNumber);",
+    "old": "const text = getText(lineNumber);",
     "new": "const text = undefined as { first: number; last: number } | undefined;",
     "expect": "❌ السهمُ وحدَه في سطرٍ لاتينيٍّ يمينيّ: الأيسرُ",
     "why": "[T955] السهمُ معكوسٌ في السطر الإنجليزيّ كما في المنبع."

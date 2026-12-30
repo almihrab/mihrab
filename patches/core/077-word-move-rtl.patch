@@ -1,5 +1,5 @@
 diff --git a/src/vs/editor/common/cursor/cursorMoveCommands.ts b/src/vs/editor/common/cursor/cursorMoveCommands.ts
-index d3183d4..f47ede9 100644
+index d3183d4..997a423 100644
 --- a/src/vs/editor/common/cursor/cursorMoveCommands.ts
 +++ b/src/vs/editor/common/cursor/cursorMoveCommands.ts
 @@ -3,6 +3,7 @@
@@ -10,8 +10,12 @@ index d3183d4..f47ede9 100644
  import * as types from '../../../base/common/types.js';
  import { CursorState, ICursorSimpleModel, PartialCursorState, SelectionStartKind, SingleCursorState } from '../cursorCommon.js';
  import { MoveOperations } from './cursorMoveOperations.js';
-@@ -15,6 +16,50 @@ import { TextDirection } from '../model.js';
+@@ -13,8 +14,67 @@ import { ICommandMetadata } from '../../../platform/commands/common/commands.js'
+ import { IViewModel } from '../viewModel.js';
+ import { TextDirection } from '../model.js';
  
++export type LeftToRightTextReader = (viewLineNumber: number) => { first: number; last: number; end: number } | undefined;
++
  export class CursorMoveCommands {
  
 +	/**
@@ -22,7 +26,7 @@ index d3183d4..f47ede9 100644
 +	 * `first` is the column on its left side and `last` the one on its right side. When something follows the text, the cursor at
 +	 * `end` is drawn on the left side, next to what follows, so `last` is then one character before `end`.
 +	 */
-+	public static getLeftToRightText(viewModel: IViewModel, viewLineNumber: number): { first: number; last: number; end: number } | undefined {
++	private static getLeftToRightText(viewModel: IViewModel, viewLineNumber: number): ReturnType<LeftToRightTextReader> {
 +		const content = viewModel.getLineContent(viewLineNumber);
 +		if (containsRTL(content)) {
 +			return undefined;
@@ -58,11 +62,24 @@ index d3183d4..f47ede9 100644
 +		return { first, last: end <= content.length ? MoveOperations.leftPosition(viewModel, new Position(viewLineNumber, end)).column : end, end };
 +	}
 +
++	/**
++	 * `getLeftToRightText` for one command: each view line is read once and all the cursors of the command share the result.
++	 */
++	public static createLeftToRightTextReader(viewModel: IViewModel): LeftToRightTextReader {
++		const texts = new Map<number, ReturnType<LeftToRightTextReader>>();
++		return viewLineNumber => {
++			if (!texts.has(viewLineNumber)) {
++				texts.set(viewLineNumber, this.getLeftToRightText(viewModel, viewLineNumber));
++			}
++			return texts.get(viewLineNumber);
++		};
++	}
++
  	public static addCursorDown(viewModel: IViewModel, cursors: CursorState[], useLogicalLine: boolean): PartialCursorState[] {
  		const result: PartialCursorState[] = [];
  		let resultLen = 0;
 diff --git a/src/vs/editor/contrib/wordOperations/browser/wordOperations.ts b/src/vs/editor/contrib/wordOperations/browser/wordOperations.ts
-index 8e944c2..88fbc3a 100644
+index 8e944c2..3cca1f8 100644
 --- a/src/vs/editor/contrib/wordOperations/browser/wordOperations.ts
 +++ b/src/vs/editor/contrib/wordOperations/browser/wordOperations.ts
 @@ -9,7 +9,7 @@ import { CONTEXT_ACCESSIBILITY_MODE_ENABLED } from '../../../../platform/accessi
@@ -78,7 +95,7 @@ index 8e944c2..88fbc3a 100644
  import { Range } from '../../../common/core/range.js';
  import { Selection } from '../../../common/core/selection.js';
  import { getMapForWordSeparators, WordCharacterClassifier } from '../../../common/core/wordCharacterClassifier.js';
-+import { CursorMoveCommands } from '../../../common/cursor/cursorMoveCommands.js';
++import { CursorMoveCommands, LeftToRightTextReader } from '../../../common/cursor/cursorMoveCommands.js';
  import { DeleteWordContext, WordNavigationType, WordOperations } from '../../../common/cursor/cursorWordOperations.js';
  import { CursorState } from '../../../common/cursorCommon.js';
  import { CursorChangeReason } from '../../../common/cursorEvents.js';
@@ -90,23 +107,26 @@ index 8e944c2..88fbc3a 100644
  
  export interface MoveWordOptions extends ICommandOptions {
  	inSelectionMode: boolean;
-@@ -51,7 +52,7 @@ export abstract class MoveWordCommand extends EditorCommand {
+@@ -49,9 +50,10 @@ export abstract class MoveWordCommand extends EditorCommand {
+ 		const model = editor.getModel();
+ 		const selections = editor.getSelections();
  		const hasMulticursor = selections.length > 1;
++		const getText = CursorMoveCommands.createLeftToRightTextReader(editor._getViewModel());
  		const result = selections.map((sel) => {
  			const inPosition = new Position(sel.positionLineNumber, sel.positionColumn);
 -			const outPosition = this._move(wordSeparators, model, inPosition, this._wordNavigationType, hasMulticursor);
-+			const outPosition = this._moveOnScreen(wordSeparators, editor, model, inPosition, hasMulticursor);
++			const outPosition = this._moveOnScreen(wordSeparators, editor, model, inPosition, hasMulticursor, getText);
  			return this._moveTo(sel, outPosition, this._inSelectionMode);
  		});
  
-@@ -63,6 +64,51 @@ export abstract class MoveWordCommand extends EditorCommand {
+@@ -63,6 +65,51 @@ export abstract class MoveWordCommand extends EditorCommand {
  		}
  	}
  
 +	/**
 +	 * Moves towards the side of the screen that the command names, as the arrow keys do (see `CursorMoveCommands`).
 +	 */
-+	private _moveOnScreen(wordSeparators: WordCharacterClassifier, editor: IActiveCodeEditor, model: ITextModel, position: Position, hasMulticursor: boolean): Position {
++	private _moveOnScreen(wordSeparators: WordCharacterClassifier, editor: IActiveCodeEditor, model: ITextModel, position: Position, hasMulticursor: boolean, getText: LeftToRightTextReader): Position {
 +		const viewModel = editor._getViewModel();
 +		const converter = viewModel.coordinatesConverter;
 +		const { lineNumber: viewLineNumber, column: viewColumn } = converter.convertModelPositionToViewPosition(position);
@@ -116,7 +136,7 @@ index 8e944c2..88fbc3a 100644
 +
 +		const toModel = (lineNumber: number, column: number) => converter.convertViewPositionToModelPosition(new Position(lineNumber, column));
 +		let from = position;
-+		const text = CursorMoveCommands.getLeftToRightText(viewModel, viewLineNumber);
++		const text = getText(viewLineNumber);
 +		if (text) {
 +			if (this._isLeft ? viewColumn > text.first && viewColumn <= text.last : viewColumn >= text.first && viewColumn < text.last) {
 +				const inText = converter.convertModelPositionToViewPosition(this._move(wordSeparators, model, position, this._wordNavigationType, hasMulticursor));
@@ -140,7 +160,7 @@ index 8e944c2..88fbc3a 100644
 +			return position;
 +		}
 +		const target = converter.convertModelPositionToViewPosition(result);
-+		const newText = CursorMoveCommands.getLeftToRightText(viewModel, target.lineNumber);
++		const newText = getText(target.lineNumber);
 +		if (newText && target.column >= newText.first && target.column <= newText.end) {
 +			// Enter the text on the side that is met first.
 +			return toModel(target.lineNumber, this._isLeft ? newText.last : newText.first);
@@ -151,7 +171,7 @@ index 8e944c2..88fbc3a 100644
  	private _moveTo(from: Selection, to: Position, inSelectionMode: boolean): Selection {
  		if (inSelectionMode) {
  			// move just position
-@@ -83,19 +129,38 @@ export abstract class MoveWordCommand extends EditorCommand {
+@@ -83,19 +130,38 @@ export abstract class MoveWordCommand extends EditorCommand {
  		}
  	}
  
