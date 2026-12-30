@@ -50,7 +50,7 @@ jobs:
           [[ "$build" == *'"workflowName":"بناء — المنصّات الثلاث"'* ]] || { echo "❌ ليست تشغيلةَ بناء: $build"; exit 1; }
           echo "البناء: $build"
           from="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" --jq .head_repository.full_name)"
-          [[ "$from" == "$GITHUB_REPOSITORY" ]] || { echo "❌ التشغيلةُ من «$from»: لا يُوقَّع بمفتاحنا ما بُني خارج المستودع"; exit 1; }
+          [[ "$from" == "$GITHUB_REPOSITORY" ]] || { echo "❌ التشغيلةُ من «${from}»: لا يُوقَّع بمفتاحنا ما بُني خارج المستودع"; exit 1; }
           gh run download "$RUN_ID" -R "$GITHUB_REPOSITORY" -n server-web-linux-x64 -D server-files
           mkdir server && tar -xf server-files/server.tar.zst -C server --strip-components=1
       - name: بناءُ التطبيق

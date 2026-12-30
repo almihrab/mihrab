@@ -152,7 +152,7 @@ jobs:
           fi
           branch=$(jq -r '.result.production_branch' "$RUNNER_TEMP/project.json")
           if [ "$branch" != main ]; then
-            echo "::error::فرعُ الإنتاج في مشروع $PROJECT هو «$branch» لا main: النشرُ يصير معاينة"
+            echo "::error::فرعُ الإنتاج في مشروع $PROJECT هو «${branch}» لا main: النشرُ يصير معاينة"
             exit 1
           fi
           sub=$(jq -r '.result.subdomain' "$RUNNER_TEMP/project.json")

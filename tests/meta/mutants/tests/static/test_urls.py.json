@@ -152,8 +152,8 @@
   {
     "id": "rel-commits",
     "file": "build/publish_release.sh",
-    "old": "echo \"✅ $TAG منشورٌ على $GH_R، وكُتب $OUT\"",
-    "new": "git -C \"$HERE\" add \"$OUT\"; echo \"✅ $TAG منشورٌ على $GH_R، وكُتب $OUT\"",
+    "old": "echo \"✅ $TAG منشورٌ على ${GH_R}، وكُتب $OUT\"",
+    "new": "git -C \"$HERE\" add \"$OUT\"; echo \"✅ $TAG منشورٌ على ${GH_R}، وكُتب $OUT\"",
     "expect": "لا خادمَ ولا git",
     "why": "[REL-01] السكربتُ يودع المانيفست بنفسه: يصل الإصدارُ إلى صفحة التنزيل بلا مراجعة.",
     "guardFile": "tests/static/test_urls.py",

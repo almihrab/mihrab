@@ -49,7 +49,7 @@ rustup toolchain install "$RUST" --profile minimal --no-self-update --target "$T
 export RUSTUP_TOOLCHAIN="$RUST"
 cd "$SRC"                       # ‏build.rs يشغّل ‎.\tools\rc.exe‎ من جذر المصدر
 unset CARGO_TARGET_DIR          # الناتجُ يُنسخ أدناه من target
-echo "▶ الاختبارات (‏$RUST، ‏$TARGET) …"
+echo "▶ الاختبارات (‏${RUST}، ‏$TARGET) …"
 cargo test --locked --target "$TARGET"
 echo "▶ البناء …"
 cargo build --release --locked --target "$TARGET"

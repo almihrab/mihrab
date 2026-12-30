@@ -1,11 +1,13 @@
 # -*- coding: utf-8 -*-
 """سكربتاتُ الصدفة في `build/` و`tests/`: لا نداءَ `python` مجرَّدًا، فالمفسِّرُ يُحلّ بـ`resolve_py_bin` من `build/lib/pybin.sh` [PY-01]؛
 وفهرسُ أرشيفٍ لا يُمرَّر في أنبوبٍ إلى قارئٍ يخرج مبكِّرًا (‏`grep -q` و`head`)، فيُقتَل الكاتبُ ويُقرأ الحكمُ معكوسًا [PIPE-01].
+ولا متغيّرَ بلا أقواسٍ يليه حرفٌ غيرُ ASCII (‏`"$X»"`): ‏bash 3.2 على ماك يضمّ أوّلَ بايتاته إلى الاسم [SH-02].
+وكلُّ فخّ EXIT في سكربتٍ يعمل على ماك يعدّ النجاحَ ولا يثق بـ`$?` وحده: هناك يخرج الخطأُ القاتلُ بحالة 0 [SH-03].
 
 فحصُ [PY-01] يمشي `tests/**/*.sh` أيضًا، فيعلن النمطين ويمشيهما (‏`PY01_PATTERNS`).
 
-منقولان من نقطة الدخول [TST-04]، يكتشفهما L0 (‏`_discover`) بلا سطرِ استيراد.
-تشغيلُهما وحدَهما: ‏`python tests/static/lint_patchers.py --module rules.shell_scripts` (ثانية).
+فحصا [PY-01] و[PIPE-01] منقولان من نقطة الدخول [TST-04]، و[SH-02] و[SH-03] جديدان؛ يكتشفها L0 (‏`_discover`) بلا سطرِ استيراد.
+تشغيلُها وحدَها: ‏`python tests/static/lint_patchers.py --module rules.shell_scripts` (ثانية).
 """
 import glob
 import os
@@ -15,6 +17,8 @@ from lint_checks._framework import BUILD, ROOT, _read, check
 
 PATTERN = "build/**/*.sh"
 PY01_PATTERNS = (PATTERN, "tests/**/*.sh")
+# ‏[SH-02] يقرأ سيرَ العمل أيضًا: خطوةُ `run:` على عدّاء ماك تعمل بـ/bin/bash 3.2 نفسِه.
+SH02_PATTERNS = PY01_PATTERNS + (".github/workflows/*.yml",)
 
 
 # ── مفسِّرُ بايثون وأنابيبُ الأرشيف [PY-01 · PIPE-01] (من نقطة الدخول)
@@ -117,3 +121,106 @@ def _archive_listing_is_not_piped_to_early_reader():
                 "     _l=\"$(mktemp)\"; tar tzf \"$X\" > \"$_l\" || …\n"
                 "     grep -q … \"$_l\" || …\n"
                 "   وهذا أرخصُ كذلك: الفهرسُ يُقرأ مرّةً لا مرّتَين.")
+
+
+# ── متغيّرٌ ملتصقٌ بحرفٍ غيرِ لاتينيّ [SH-02]
+_BARE = re.compile(r"(?<!\\)\$[A-Za-z_][A-Za-z0-9_]*(?=[^\x00-\x7f])")
+
+
+@check("لا متغيّرَ بلا أقواسٍ يليه حرفٌ غيرُ ASCII في أيّ سكربت: ‏bash 3.2 على ماك يضمّه إلى الاسم [SH-02]",
+       pattern=SH02_PATTERNS)
+def _no_bare_var_before_non_ascii():
+    """‏`"$SUB_STATUS»"` يقرؤه bash على ماك اسمًا هو `SUB_STATUS` مضمومًا إليه أوّلُ بايتٍ من «»»، فلا يُعرَّف.
+
+    مكتبةُ C عند آبل تعدّ البايتَ المفردَ 0xC0–0xFF حرفًا من Latin-1 في لغةٍ UTF-8
+    (‏0xC2 هو «Â»، و0xD8 هو «Ø»)، وbash 3.2 الذي يشحنه ماك يسأل عن كلّ بايتٍ وحدَه،
+    فيضمّ أوّلَ بايتات الحرف العربيّ أو «» أو العلامة الخفيّة ‎U+200E‎ إلى اسم المتغيّر.
+    فيصير الاسمُ غيرَ معرّف: مع `set -u` يسقط السكربت هناك، وبدونه تفرغ القيمةُ بصمت.
+    سقط هكذا sign_mac.sh على عدّاء ماك عند `$SUB_STATUS»` قبل أن يطبع سجلَّ رفض آبل [MAC-SIGN].
+    ولا يظهر على لينكس ولا ويندوز، ولا في bash 3.2 على musl: فالحارسُ هنا لا في التشغيل.
+
+    والإصلاحُ واحد: ‏`${name}`. وتُستثنى أسطرُ التعليق وحدها. والنمطُ ‏`[A-Za-z0-9_]` لا `\\w`:
+    ‏`\\w` في بايثون يطابق الحرفَ العربيَّ نفسَه، فلا يرى الحارسُ شيئًا.
+    """
+    scripts = sorted(f for p in SH02_PATTERNS for f in glob.glob(os.path.join(ROOT, *p.split("/")), recursive=True)
+                     if "node_modules" not in f.replace(os.sep, "/").split("/"))
+    assert scripts, "‏[SH-02] لا سكربتاتٍ تُقاس — الحارسُ يقيس الهواء"
+    offenders = []
+    for f in scripts:
+        rel = os.path.relpath(f, ROOT).replace(os.sep, "/")
+        for i, line in enumerate(_read(f).splitlines(), 1):
+            if line.lstrip().startswith("#"):
+                continue
+            for m in _BARE.finditer(line):
+                offenders.append(f"{rel}:{i}: {m.group(0)} ← ${{{m.group(0)[1:]}}}")
+    assert not offenders, (
+        "‏[SH-02] متغيّرٌ بلا أقواسٍ يليه حرفٌ غيرُ ASCII: على ماك (bash 3.2) يُضمّ أوّلُ بايتاته إلى الاسم، "
+        "فيسقط السكربت مع set -u أو تفرغ القيمة. أحِطه بأقواس:\n   " + "\n   ".join(offenders))
+
+
+# ── فخُّ EXIT على ماك [SH-03]
+_MAC_ROOTS = ("build/build.sh", "build/package_assets.sh")   # ما تشغّله وظائفُ ماك في build-matrix.yml
+# ما يُشغَّل أو يُستورد وحدَه (‏`bash …` و`. …` و`source …`)، لا ما يُذكر نصًّا أو يُنسخ إلى أرشيف لينكس.
+_SH_REF = re.compile(r"(?:^|[\s;&|({])(?:bash|\.|source)\s+\"?\$[A-Za-z_]+/(build/[A-Za-z0-9_/]+\.sh)")
+_TRAP = re.compile(r"""^\s*trap\s+(?P<h>'[^']*'|"[^"]*"|[A-Za-z_][A-Za-z0-9_]*)\s+(?:[A-Z0-9 ]*\s)?EXIT\b""")
+_GUARD = re.compile(r"\(\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)\)\s*\|\|\s*exit\b")
+_LINUX_ONLY = "# [SH-03] لينكس وحده"
+
+
+def _mac_scripts():
+    """سكربتاتُنا التي تبلغها وظائفُ ماك: الجذران، وما يشغّلانه أو يستوردانه من build/*.sh، وما تشغّله هي."""
+    seen, todo = set(), list(_MAC_ROOTS)
+    while todo:
+        rel = todo.pop()
+        path = os.path.join(ROOT, *rel.split("/"))
+        if rel in seen or not os.path.isfile(path):
+            continue
+        seen.add(rel)
+        for line in _read(path).splitlines():
+            if not line.lstrip().startswith("#"):
+                todo += _SH_REF.findall(line)
+    return sorted(seen)
+
+
+@check("كلُّ فخّ EXIT في سكربتٍ يعمل على ماك يعدّ النجاحَ ولا يثق بـ`$?` وحده: ‏bash 3.2 يُخرج الخطأَ القاتلَ بحالة 0 [SH-03]",
+       pattern=PY01_PATTERNS, reads=list(_MAC_ROOTS))
+def _mac_exit_trap_counts_success():
+    """على ماك (‏bash 3.2.57) يبلغ خطأُ توسيعٍ قاتل فخَّ EXIT و`$?` صفر، ومثالُه متغيّرٌ غيرُ معرّفٍ مع `set -u`.
+
+    فيخرج السكربتُ بحالة آخر أمرٍ في الفخّ، وهي 0 غالبًا (‏`rm -rf`)، فيمرّ سقوطُه نجاحًا ويكمل ما بعده.
+    قِيس على ماك: ‏sign_mac.sh القديمُ وقف على `$APPLE_TEAM_ID` ملتصقًا بحرفٍ عربيّ [SH-02] قبل فحص الهويّة،
+    وخرج بـ0. وحفظُ `$?` أوّلَ الفخّ لا يكفي، فهو صفرٌ هناك (قِيس في bash 3.2.57).
+
+    فالقاعدة: الفخُّ دالّةٌ فيها `(( <علم> )) || exit …` (اسمُها مجرَّدًا أو بين علامتَي اقتباس)، والعلمُ
+    يُضبط 1 مرّةً واحدةً في **آخر سطرٍ منفَّذ** من السكربت: لو ضُبط قبله لعاد كلُّ ما بعده يُخرج الخطأَ القاتلَ بـ0. والفخُّ في قسمٍ لا يعمل إلّا على لينكس يُعلَّم في سطره بـ«# [SH-03] لينكس وحده».
+    """
+    scripts = _mac_scripts()
+    assert "build/sign_mac.sh" in scripts, (
+        "‏[SH-03] sign_mac.sh ليس بين سكربتات ماك المستخرَجة: تغيّر نداؤه في package_assets.sh، "
+        "فالحارسُ يقيس غيرَ ما يظنّ")
+    offenders = []
+    for rel in scripts:
+        text = _read(os.path.join(ROOT, *rel.split("/")))
+        for i, line in enumerate(text.splitlines(), 1):
+            m = _TRAP.match(line)
+            if not m or _LINUX_ONLY in line:
+                continue
+            h = m.group("h")
+            body = None
+            if h[0] in "'\"" and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", h[1:-1]):
+                h = h[1:-1]  # ‏`trap 'cleanup' EXIT` هو `trap cleanup EXIT`
+            if h[0] not in "'\"":
+                body = re.search(r"^\s*" + re.escape(h) + r"\s*\(\)\s*\{(.*?)^\s*\}", text, re.M | re.S)
+            guard = body and _GUARD.search(body.group(1))
+            if not guard:
+                offenders.append(f"{rel}:{i}: {line.strip()[:80]}  (لا دالّةَ فيها «(( علم )) || exit»)")
+            else:
+                code = [ln.strip() for ln in text.splitlines() if ln.strip() and not ln.lstrip().startswith("#")]
+                sets = [ln for ln in code if ln == guard.group(1) + "=1"]
+                if not code or code[-1] != guard.group(1) + "=1" or len(sets) != 1:
+                    offenders.append(f"{rel}:{i}: العلمُ {guard.group(1)}=1 ليس آخرَ سطرٍ منفَّذ ولا وحيدًا: "
+                                     "ما بعد أوّلِ ضبطٍ له يخرج خطؤه القاتلُ بـ0 على ماك")
+    assert not offenders, (
+        "‏[SH-03] فخُّ EXIT في سكربتٍ يعمل على ماك يثق بـ`$?`، وهناك يخرج الخطأُ القاتلُ بـ0. "
+        "اجعله دالّةً فيها «(( DONE )) || exit $(( rc ? rc : 1 ))»، واضبط DONE=1 في آخر السكربت:\n   "
+        + "\n   ".join(offenders))

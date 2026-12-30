@@ -77,7 +77,7 @@ take_one() {
   local glob="$1" dest="$2" n
   # shellcheck disable=SC2086
   n=$(ls -1 $glob 2>/dev/null | wc -l)
-  (( n == 1 )) || { echo "❌ تُوقِّع ناتجٌ واحدٌ من «$glob» فوُجد $n" >&2
+  (( n == 1 )) || { echo "❌ تُوقِّع ناتجٌ واحدٌ من «${glob}» فوُجد $n" >&2
                     # shellcheck disable=SC2086
                     ls -la $glob 2>/dev/null || true; exit 1; }
   # shellcheck disable=SC2086
@@ -325,7 +325,7 @@ if [[ "$OS_NAME" == "linux" ]]; then
     MIHRAB_REAL_CURL="$(command -v curl)" || { echo "❌ curl غيرُ موجود — تغليفُ دبيان وردهات يحتاجه" >&2; exit 1; }
     export MIHRAB_REAL_CURL
     CURL_SHIM="$(mktemp -d)"
-    trap 'rm -rf "$CURL_SHIM"' EXIT
+    trap 'rm -rf "$CURL_SHIM"' EXIT   # [SH-03] لينكس وحده
     cp "$HERE/build/lib/curl_shim.sh" "$CURL_SHIM/curl"
     chmod +x "$CURL_SHIM/curl"
     "$CURL_SHIM/curl" --version >/dev/null || { echo "❌ غلافُ curl لا يعمل (curl ≥ 7.52 لـ--retry-connrefused)" >&2; exit 1; }

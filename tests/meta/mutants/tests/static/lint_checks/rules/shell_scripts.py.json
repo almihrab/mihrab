@@ -30,6 +30,46 @@
     "why": "الصنفُ الذي كسر بناءَ لينكس مرّتين في ساعة. `python` غائبٌ عن أوبونتو 24.04، وعلى توزيعاتٍ أقدمَ هو بايثون 2 فيفشل بخطأِ صياغةٍ في ملفٍّ سليم."
   },
   {
+    "id": "sh02-bare-status",
+    "guardFile": "tests/static/lint_checks/rules/shell_scripts.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.shell_scripts",
+    "file": "build/sign_mac.sh",
+    "old": "الحالة «${SUB_STATUS}» (الطلب",
+    "new": "الحالة «$SUB_STATUS» (الطلب",
+    "expect": "[SH-02] متغيّرٌ بلا أقواسٍ",
+    "why": "[SH-02] على ماك يصير الاسمُ SUB_STATUS وبايتًا بعده، فيسقط sign_mac.sh مع set -u قبل أن يطبع سجلَّ رفض آبل: لا يُعرف لماذا رُفض التوثيق."
+  },
+  {
+    "id": "sh03-flag-early",
+    "guardFile": "tests/static/lint_checks/rules/shell_scripts.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.shell_scripts",
+    "file": "build/sign_mac.sh",
+    "old": "trap cleanup EXIT\nchmod 700 \"$WORK\"\n",
+    "new": "trap cleanup EXIT\nSIGN_DONE=1\nchmod 700 \"$WORK\"\n",
+    "expect": "ليس آخرَ سطرٍ منفَّذ",
+    "why": "[SH-03] العلمُ يُضبط بعد الفخّ لا في آخر السكربت: كلُّ ما بعده (التوقيع والتوثيق والختم) يُخرج خطأَه القاتلَ على ماك بـ0."
+  },
+  {
+    "id": "sh03-inline-trap",
+    "guardFile": "tests/static/lint_checks/rules/shell_scripts.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.shell_scripts",
+    "file": "build/sign_mac.sh",
+    "old": "trap cleanup EXIT\n",
+    "new": "trap 'rm -rf \"$WORK\"; security delete-keychain \"$KEYCHAIN\"' EXIT\n",
+    "expect": "[SH-03] فخُّ EXIT",
+    "why": "[SH-03] فخٌّ نصّيٌّ ينظّف ولا يعدّ النجاح: على ماك يخرج الخطأُ القاتلُ بحالة security delete-keychain، 0، فيكمل التغليفُ بحزمةٍ لم تُوثَّق."
+  },
+  {
+    "id": "sh03-trap-no-guard",
+    "guardFile": "tests/static/lint_checks/rules/shell_scripts.py",
+    "guard": "python tests/static/lint_patchers.py --module rules.shell_scripts",
+    "file": "build/sign_mac.sh",
+    "old": "  (( SIGN_DONE )) || exit $(( rc ? rc : 1 ))\n",
+    "new": "",
+    "expect": "[SH-03] فخُّ EXIT",
+    "why": "[SH-03] على ماك يخرج sign_mac.sh بحالة rm -rf بعد متغيّرٍ غيرِ معرّف: 0، فيكمل التغليفُ ويُؤرشف حزمةً لم تُوقَّع ولم تُوثَّق."
+  },
+  {
     "id": "tst04-bare-python-in-tests",
     "guardFile": "tests/static/lint_checks/rules/shell_scripts.py",
     "guard": "python tests/static/lint_patchers.py --module rules.shell_scripts",

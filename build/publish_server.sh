@@ -115,7 +115,7 @@ for path in "$@"; do
   # ‏`path.resolve` لازمة: `require` بمسارٍ لا يبدأ بـ`./` يُعامَل **اسمَ حزمةٍ**
   # فيموت بـMODULE_NOT_FOUND — والقيمةُ تصير فارغةً فيمرّ الفحصُ على كلّ شيء.
   want_app="$(node -p "require(require('path').resolve(process.argv[1])).applicationName" "$HERE/product-overrides/product.json")"
-  [[ "$app" == "$want_app" ]] || die "اسمُ التطبيق في الأثر «$app» وهويّتُنا «$want_app».
+  [[ "$app" == "$want_app" ]] || die "اسمُ التطبيق في الأثر «${app}» وهويّتُنا «${want_app}».
    المعنى: هذا ليس خادمَنا — أو أنّ البناءَ خرج باسم المنبع. وفي الحالتَين
            يُقدَّم من نطاقنا خادمٌ بلا عربيّةٍ ولا اتّجاه [BR-05]."
 

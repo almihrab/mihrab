@@ -173,7 +173,7 @@ jobs:
               hdr=$(curl -sSI "$base/$p") || { why="$base/$p لا يُتَّصل به"; return 1; }
               # ‏`sed -n 1p` لا `head` ولا `grep -q` في أنبوب: يخرجان مبكّرًا فيأخذ الكاتبُ SIGPIPE ومع pipefail يفشل.
               have=$(grep -i '^content-security-policy:' <<<"$hdr" | sed -n 1p | cut -d: -f2- | tr -d '\r' | sed 's/^ *//') || true
-              [ "$have" = "$csp" ] || { why="$base/$p يرسل سياسةً غيرَ المكتوبة: «$have»"; return 1; }
+              [ "$have" = "$csp" ] || { why="$base/$p يرسل سياسةً غيرَ المكتوبة: «${have}»"; return 1; }
             done
             # بلا `-L` إلّا لملفّ node_modules: المضيفُ يحوّل `@` إلى `%40` بـ307 ويتبعه المتصفّح. وتحويلٌ
             # لغيره عطب: ‏`x.html` ⇒ `x` يعني أنّ `html_handling` عاد إلى الافتراضيّ.

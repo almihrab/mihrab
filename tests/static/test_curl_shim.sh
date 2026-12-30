@@ -50,8 +50,8 @@ check() { # الاسم · الرمزُ المتوقَّع · ملفٌّ؟(yes|no
   "$T/curl" "$u" -o "$T/out.pl" 2> "$T/err"; local rc=$?
   local got=no; [[ -f "$T/out.pl" ]] && got=yes
   local why=""
-  [[ $rc == "$wrc" ]] || why+=" خرج $rc لا $wrc؛"
-  [[ $got == "$wfile" ]] || why+=" الملفّ: $got لا $wfile؛"
+  [[ $rc == "$wrc" ]] || why+=" خرج $rc لا ${wrc}؛"
+  [[ $got == "$wfile" ]] || why+=" الملفّ: $got لا ${wfile}؛"
   [[ -e "$T/out.pl.part" || -e "$T/out.pl.b64" ]] && why+=" بقي .part/.b64؛"
   [[ $got == yes && "$(head -c2 "$T/out.pl")" != "#!" ]] && why+=" الملفُّ لا يبدأ بـ#!؛"
   if [[ -z $why ]]; then ok "$name"; else bad "$name —$why"; fi

@@ -89,7 +89,7 @@ jobs:
           # المحدِّثُ في from هو الذي يُجري التبديل، وأوّلُ إصدارٍ فيه المحدِّث 1.143.18359: ما قبله يفشل متأخّرًا في المجسّ بعد انتظارٍ طويل.
           first=1.143.18359
           [[ "$(printf '%s\n' "$first" "$from" | sort -V | head -n1)" == "$first" ]] \
-            || { echo "::error::from=$from أقدمُ من $first، أوّلِ إصدارٍ فيه المحدِّث"; exit 1; }
+            || { echo "::error::from=$from أقدمُ من ${first}، أوّلِ إصدارٍ فيه المحدِّث"; exit 1; }
           [[ "$from" != "$to" ]] || { echo "::error::from وto إصدارٌ واحد: $from"; exit 1; }
           setup() { echo "Mihrab-$1-win-$ARCH-setup.exe"; }
           digest() {
