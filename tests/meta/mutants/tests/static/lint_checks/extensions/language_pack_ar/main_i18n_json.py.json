@@ -181,6 +181,26 @@
     "why": "[BR-12] نصفُ الحقيقة: التغذيةُ من الموقع والمثبِّتُ من GitHub."
   },
   {
+    "id": "close-left-right-same-name",
+    "guardFile": "tests/static/lint_checks/extensions/language_pack_ar/main_i18n_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.language_pack_ar.main_i18n_json",
+    "file": "extensions/language-pack-ar/translations/main.i18n.json",
+    "old": "\"closeEditorsToTheLeft\": \"إغلاق المحررات على اليمين في المجموعة\"",
+    "new": "\"closeEditorsToTheLeft\": \"إغلاق المحررات على اليسار في المجموعة\"",
+    "expect": "closeEditorsToTheLeft: «",
+    "why": "[UXJ-02] أمران متعاكسان باسمٍ واحد في لوحة الأوامر."
+  },
+  {
+    "id": "close-right-screen-side",
+    "guardFile": "tests/static/lint_checks/extensions/language_pack_ar/main_i18n_json.py",
+    "guard": "python tests/static/lint_patchers.py --module extensions.language_pack_ar.main_i18n_json",
+    "file": "extensions/language-pack-ar/translations/main.i18n.json",
+    "old": "\"closeRight\": \"إغلاق ما على اليسار\"",
+    "new": "\"closeRight\": \"إغلاق على اليمين\"",
+    "expect": "closeRight: «",
+    "why": "[UXJ-02] البندُ يغلق غيرَ الجهة التي يقولها."
+  },
+  {
     "id": "t245-pack-file-ext-as-extension",
     "guardFile": "tests/static/lint_checks/extensions/language_pack_ar/main_i18n_json.py",
     "guard": "python tests/static/lint_patchers.py --module extensions.language_pack_ar.main_i18n_json",

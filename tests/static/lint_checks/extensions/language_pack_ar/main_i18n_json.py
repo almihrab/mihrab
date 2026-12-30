@@ -322,3 +322,21 @@ def _one_word_terms():
     assert not bad, f"{len(bad)} نصًّا بغير اللفظ المعتمد:\n       " + "\n       ".join(bad[:12])
     assert seen["proxy"] >= 15 and seen["agent"] >= 400 and seen["market"] >= 60 and seen["arg"] >= 60, f"الفحصُ لم يرَ ما يحكم عليه: {seen}"
     assert not _ARG_SILENT - used, f"مفاتيحُ في جدول argument غابت من الحزمة، فاحذفها منه: {sorted(_ARG_SILENT - used)}"
+
+
+# (الوحدة، المفتاح، الجهةُ التي تُغلق على الشاشة): التبويباتُ من اليمين، فما بعد التبويب على يساره وما قبله على يمينه.
+_CLOSE_SIDE = (
+    ("vs/workbench/browser/parts/editor/editor.contribution", "closeRight", "اليسار"),
+    ("vs/workbench/browser/parts/editor/editor.contribution", "closeRightEditors", "اليسار"),
+    ("vs/workbench/browser/parts/editor/editorActions", "closeEditorsToTheLeft", "اليمين"),
+)
+
+
+@check("أوامرُ إغلاق ما بجانب التبويب تسمّي الجهةَ التي تُغلق على الشاشة، ولا يتطابق اسمان [UXJ-02]", subject=_PACK)
+def _close_names_side():
+    contents = json.loads(_read(os.path.join(ROOT, _PACK)))["contents"]
+    names = [contents.get(module, {}).get(key, "") for module, key, _side in _CLOSE_SIDE]
+    wrong = [f"{key}: «{name}» لا تقول «على {side}» وحدَها" for (_m, key, side), name in zip(_CLOSE_SIDE, names)
+             if [s for s in ("اليمين", "اليسار") if f"على {s}" in name] != [side]]
+    assert not wrong, " · ".join(wrong)
+    assert len(set(names)) == len(names), f"اسمان متطابقان في لوحة الأوامر: {names}"
