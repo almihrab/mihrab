@@ -682,6 +682,8 @@ REFERENCE_FILES = [
     "src/vs/workbench/contrib/terminal/common/terminalConfiguration.ts",
     # ‏ويقيس منه أنّ افتراضَ المستكشف في وضع الهاتف (‏explorer.enableDragAndDrop) إعدادٌ يسجّله المنبع [T401].
     "src/vs/workbench/contrib/files/browser/files.contribution.ts",
+    # ‏ويقيس منه أنّ إزاحةَ مستوى الشجرة في وضع الهاتف (‏workbench.tree.indent) إعدادٌ يسجّله المنبع [T752].
+    "src/vs/platform/list/browser/listService.ts",
     # ‏ويقيس منه أنّ إشعارَ «تراجع» على الهاتف يتراجع بمصدرٍ يضعه المستكشفُ في كلّ عمليّة (‏UNDO_REDO_SOURCE) [T401].
     "src/vs/workbench/contrib/files/browser/explorerService.ts",
     # ‏ويقيس منه أنّ «استعادة» بعد «النسخ السابقة…» على الهاتف أمرٌ في المنبع يجد النسخةَ بمعرّفها [T401].

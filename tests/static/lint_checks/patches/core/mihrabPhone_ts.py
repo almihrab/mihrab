@@ -23,11 +23,13 @@ _EDITOR_OPTIONS = _SNAP + "src/vs/editor/common/config/editorOptions.ts"
 _WORKBENCH = _SNAP + "src/vs/workbench/browser/workbench.contribution.ts"
 _EXTENSIONS = _SNAP + "src/vs/workbench/contrib/extensions/browser/extensions.contribution.ts"
 _FILES = _SNAP + "src/vs/workbench/contrib/files/browser/files.contribution.ts"
+_LISTS = _SNAP + "src/vs/platform/list/browser/listService.ts"
 _REGISTRIES = (
     _WORKBENCH,
     _SNAP + "src/vs/workbench/contrib/terminal/common/terminalConfiguration.ts",
     _EXTENSIONS,
     _FILES,
+    _LISTS,  # إزاحةُ مستوى الشجرة [T752]
     _SNAP + "src/vs/editor/common/config/editorConfigurationSchema.ts",
     _SNAP + "src/vs/workbench/browser/parts/editor/breadcrumbs.ts",  # سطرُ المسار [T623]
     _SNAP + "src/vs/workbench/contrib/scm/browser/scm.contribution.ts",
@@ -182,13 +184,20 @@ def phone_defaults(src=None):
     return [k for k, _ in phone_entries(src)]
 
 
+def _local_names(text, key):
+    """ثوابتُ الملفّ نفسِه التي تساوي المفتاح: ‏`const treeIndentKey = 'workbench.tree.indent';` [T752]."""
+    return re.findall(r"^const (\w+) = '" + re.escape(key) + r"';$", text, re.M)
+
+
 def setting_registered(registries, constants, key):
-    """أيسجّل أحدُ ملفّات التسجيل المفتاحَ (‏'key': {، وفي package.json بمزدوجتين) أو ثابتًا يساويه (‏[Ns.NAME]: {)؟"""
+    """أيسجّل أحدُ ملفّات التسجيل المفتاحَ (‏'key': {، وفي package.json بمزدوجتين) أو ثابتًا يساويه (‏[Ns.NAME]: {، أو ‏[name]: { لثابتٍ في الملفّ نفسه)؟"""
     names = [n for c in constants for n in re.findall(r"^\s*(\w+) = '" + re.escape(key) + r"',?$", c, re.M)]
     for r in registries:
         if re.search(r"^\+?\s*(['\"])" + re.escape(key) + r"\1: \{", r, re.M):
             return True
         if any(re.search(r"^\s*\[\w+\." + re.escape(n) + r"\]: \{", r, re.M) for n in names):
+            return True
+        if any(re.search(r"^\s*\[" + re.escape(n) + r"\]: \{", r, re.M) for n in _local_names(r, key)):
             return True
     return False
 
@@ -249,7 +258,11 @@ _FILES_T401 = {
     "workbench.view.alwaysShowHeaderActions": _WORKBENCH,
     "explorer.enableDragAndDrop": _FILES,
 }
-_CHECKED = {**_ONE_SCREEN, **_NAV_REPLACES, **_FILES_T401}
+# ‏وإزاحةُ مستوى الشجرة [T752]: مسجَّلةٌ بثابتٍ في الملفّ نفسه ‏(‏[treeIndentKey]).
+_TREE_T752 = {
+    "workbench.tree.indent": _LISTS,
+}
+_CHECKED = {**_ONE_SCREEN, **_NAV_REPLACES, **_FILES_T401, **_TREE_T752}
 
 
 def value(text):
@@ -266,6 +279,7 @@ def _schema(text, key, constants=()):
     """جسمُ تسجيل المفتاح: من ‏`'key': {` أو ثابتٍ يساويه ‏(`[Ns.NAME]: {`) إلى قوسه المُغلق، كما في setting_registered."""
     names = [n for c in constants for n in re.findall(r"^\s*(\w+) = '" + re.escape(key) + r"',?$", c, re.M)]
     heads = [r"'" + re.escape(key) + r"'"] + [r"\[\w+\." + re.escape(n) + r"\]" for n in names]
+    heads += [r"\[" + re.escape(n) + r"\]" for n in _local_names(text, key)]
     for head in heads:
         m = re.search(r"^(\t+)" + head + r": \{\n(.*?)^\1\},", text, re.M | re.S)
         if m:
@@ -289,6 +303,9 @@ def _phone_defaults_known_upstream():
             allowed = re.findall(r"'([^']*)'", enum.group(1))
             assert value in allowed, f"«{key}»: ‏{value!r} ليست من قيم المنبع {allowed}"
         else:
+            low, high = (re.search(rf"^\s*'?{n}'?: (\d+),", schema, re.M) for n in ("minimum", "maximum"))
+            assert not (low and value < int(low.group(1)) or high and value > int(high.group(1))), (
+                f"«{key}»: ‏{value} خارج حدود المنبع، فيُردّ إلى افتراضه")
             kind = re.search(r"^\s*'?type'?: '(\w+)'", schema, re.M)
             assert kind and kind.group(1) == {bool: "boolean", str: "string", int: "number"}[type(value)], (
                 f"«{key}»: نوعُه في المنبع {kind and kind.group(1)} والافتراضُ {value!r}")
@@ -304,12 +321,13 @@ def _phone_values_table():
            "\t'workbench.panel.opensMaximized': 'always',\n"
            "\t'workbench.activityBar.location': 'hidden',\n"
            "\t'workbench.view.alwaysShowHeaderActions': true,\n"
-           "\t'explorer.enableDragAndDrop': false\n"
+           "\t'explorer.enableDragAndDrop': false,\n"
+           "\t'workbench.tree.indent': 12\n"
            "};\n")
     got = dict((k, value(v)) for k, v in phone_entries(src))
     expected = {"editor.fontFamily": "Kawkab Mono, monospace", "workbench.editor.useModal": "off",
                 "extensions.allowOpenInModalEditor": False, "x.y": 1, "workbench.panel.opensMaximized": "always",
                 "workbench.activityBar.location": "hidden", "workbench.view.alwaysShowHeaderActions": True,
-                "explorer.enableDragAndDrop": False}
+                "explorer.enableDragAndDrop": False, "workbench.tree.indent": 12}
     assert got == expected, f"قراءةُ PHONE_DEFAULTS تخالف المتوقَّع: {got}"
     assert _values(src) == {k: expected[k] for k in _CHECKED}, f"قيمُ الشاشة الواحدة: {_values(src)}"

@@ -74,6 +74,9 @@ export const PHONE_DEFAULTS: Readonly<Record<string, unknown>> = {
 	// فيُنقل ملفٌّ بلا قصد، والنقلُ من القائمة.
 	'workbench.view.alwaysShowHeaderActions': true,
 	'explorer.enableDragAndDrop': false,
+	// وإزاحةُ المستوى 12 لا 8 [T752]: الصفُّ 44 لا 22، فخطوطُ الأدلّة بـ8 تتقارب ولا يُعرف ما تحت كلّ مجلّد. وبـ16 يُقصّ الاسمُ
+	// في المستوى الخامس على 360 بالخطّ الكبير قبل أن يُقرأ.
+	'workbench.tree.indent': 12,
 	// أحجامُ المنبع كما هي، ليكبّرها خطُّ النظام (‏phoneDefaults) [T410]: ومعها ترتفع صفوفُ الشريط الجانبيّ واللوحة.
 	'workbench.sideBar.experimental.fontSize': 13,
 	'workbench.bottomPane.experimental.fontSize': 13,

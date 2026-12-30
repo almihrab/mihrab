@@ -160,6 +160,16 @@
     "why": "[T401] قيمةٌ ليست من نوع الإعداد فلا يُطبَّق الافتراض."
   },
   {
+    "id": "t752-indent-over-max",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhone_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhone_ts",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "'workbench.tree.indent': 12,",
+    "new": "'workbench.tree.indent': 48,",
+    "expect": "خارج حدود المنبع",
+    "why": "[T752] فوق 40 يردّه المنبعُ إلى افتراضه."
+  },
+  {
     "id": "t362-schemaless-class",
     "guardFile": "tests/static/lint_checks/patches/core/mihrabPhone_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhone_ts",

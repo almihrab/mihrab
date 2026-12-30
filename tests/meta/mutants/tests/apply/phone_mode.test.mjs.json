@@ -280,6 +280,66 @@
     "why": "[T401] «تراجع» أقصرُ من إصبع."
   },
   {
+    "id": "t751-field-small",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.css",
+    "old": "\theight: 36px;\n\tfont-size: max(",
+    "new": "\theight: 22px;\n\tfont-size: max(",
+    "expect": "حقلُ التسمية أصغرُ من إصبع",
+    "why": "[T751] الحقلُ 22 كما في المنبع."
+  },
+  {
+    "id": "t751-font-zoom",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.css",
+    "old": "font-size: max(16px, var(--vscode-workbench-sidebar-font-size));",
+    "new": "font-size: var(--vscode-workbench-sidebar-font-size);",
+    "expect": "يكبّر به سفاري",
+    "why": "[T751] خطٌّ دون 16 يكبّر به سفاري iPhone الصفحة."
+  },
+  {
+    "id": "t751-hover-covers",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.css",
+    "old": ":has(.explorer-item-edited) .workbench-hover-container {",
+    "new": ":has(.explorer-item-edited) .workbench-hover-containerXX {",
+    "expect": "تلميحُ المسار فوق",
+    "why": "[T751] التلميحُ يغطّي الصفَّ التالي ورسالةَ الاسم الخطأ."
+  },
+  {
+    "id": "t751-input-shorter",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.css",
+    "old": "\theight: 34px;\n\tline-height: 34px;",
+    "new": "\theight: 20px;\n\tline-height: 34px;",
+    "expect": "في إطار الحقل ما ليس حقلًا",
+    "why": "[T751] لمسُ الإطار خارج الحقل يُنهي التسمية."
+  },
+  {
+    "id": "t751-list-reaches-desktop",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.css",
+    "old": ".monaco-workbench.mihrab-phone-rows:has(.explorer-item-edited) .workbench-hover-container {",
+    "new": ".monaco-workbench.mihrab-phone-rows:has(.explorer-item-edited) .workbench-hover-container,\n.workbench-hover-container {",
+    "expect": "تبلغ الحاسوب",
+    "why": "[T751] ثاني محدِّدٍ في القائمة بلا صنف الهاتف: يخفي كلَّ تلميحٍ على الحاسوب."
+  },
+  {
+    "id": "t751-name-jumps",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.css",
+    "old": "\ttext-align: right;\n",
+    "new": "\ttext-align: left;\n",
+    "expect": "يقفز بعيدًا عن أيقونته",
+    "why": "[T751] الاسمُ اللاتينيّ في الطرف الآخر من الصفّ."
+  },
+  {
     "id": "t804-gear-forgotten",
     "guardFile": "tests/apply/phone_mode.test.mjs",
     "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
@@ -1718,6 +1778,16 @@
     "new": "size !== undefined && size <= max",
     "expect": "حجمٌ لم يُعرف يُقال إنّه لا يعود",
     "why": "[T733] تعذّرُ قراءة الحجم يغيّر وعدَ المنبع."
+  },
+  {
+    "id": "t752-indent-upstream",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "\t'workbench.tree.indent': 12,\n",
+    "new": "",
+    "expect": "الافتراضاتُ المعتمدة وحدَها",
+    "why": "[T752] إزاحةُ المستوى 8 كما في المنبع."
   },
   {
     "id": "t410-dialog-fixed",

@@ -97,6 +97,29 @@
 	display: none;
 }
 
+/* حقلُ التسمية (إعادةُ التسمية وملفٌّ جديد) [T751]: 36 لا 22، وكلُّه هدفُ لمس: لمسةٌ على إطاره خارج الحقل نفسِه تُنهي التسمية.
+   والخطُّ 16 على الأقلّ: دونه يكبّر سفاري iPhone الصفحةَ عند التركيز. وفوقه يتبع خطَّ النظام من خطّ الشريط. */
+.monaco-workbench.mihrab-phone-rows .part .explorer-folders-view .monaco-list-row .explorer-item-edited .monaco-inputbox {
+	height: 36px;
+	font-size: max(16px, var(--vscode-workbench-sidebar-font-size));
+}
+
+.monaco-workbench.mihrab-phone-rows .part .explorer-folders-view .explorer-item-edited .monaco-inputbox > .ibwrapper > .input {
+	height: 34px;
+	line-height: 34px;
+	padding: 0 8px;
+}
+
+/* والاسمُ يبقى عند أيقونته: اللاتينيُّ اتّجاهُه من حروفه (القاعدة 4 في mihrab-rtl.css) فيقفز بلا هذا إلى الطرف الآخر من الصفّ. */
+.monaco-workbench.mihrab-phone-rows[dir="rtl"] .part .explorer-folders-view .explorer-item-edited .monaco-inputbox > .ibwrapper > .input {
+	text-align: right;
+}
+
+/* وتلميحُ المسار يغطّي الصفَّ التالي ومكانَ رسالة الاسم الخطأ، والشجرةُ تُظهر المسار. والرسالةُ في حاويةٍ أخرى فتبقى. */
+.monaco-workbench.mihrab-phone-rows:has(.explorer-item-edited) .workbench-hover-container {
+	display: none;
+}
+
 /* رأسُ اللوحة: ما يحسبه التخطيطُ 44 (‏phoneRowSize في modernUI.contribution.ts)، فيُرسم 44. والمنبعُ يرسمه من متغيّره
    (‏--pane-header-size، وتضعه الواجهةُ الحديثة 28)، وVSCodium من خطّ الشريط الجانبيّ بمحدِّدٍ فيه ‏.part.sidebar، فيُوضع الاثنان. */
 .monaco-workbench.mihrab-phone-rows .monaco-pane-view {

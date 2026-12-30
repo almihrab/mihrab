@@ -123,6 +123,7 @@ test('الافتراضاتُ المعتمدة وحدَها: خطُّ المحر�
 		'workbench.activityBar.location': 'hidden',
 		'editor.padding.bottom': 80, 'editor.cursorSurroundingLines': 3,
 		'workbench.view.alwaysShowHeaderActions': true, 'explorer.enableDragAndDrop': false, // إدارةُ الملفّات [T401]
+		'workbench.tree.indent': 12, // إزاحةُ المستوى [T752]
 		'workbench.startupEditor': 'none', 'workbench.tips.enabled': false, // شاشةُ البداية [T404]
 		'workbench.sideBar.experimental.fontSize': 13, 'workbench.bottomPane.experimental.fontSize': 13, 'workbench.tabs.experimental.fontSize': 13, 'workbench.statusBar.experimental.fontSize': 12,
 	}));
@@ -625,8 +626,10 @@ test('ورقةُ الهاتف: بنودُ القوائم 48 بلا اختصار�
 	}
 	assert.match(measure, /font-size: calc\(13px \* var\(--mihrab-text-scale, 1\)\);/, 'الإشعارُ يُقاس بخطٍّ أصغرَ من خطّه فيُقصّ زرُّه [T804]');
 	assert.equal(PHONE_NOTIFICATION_ROW_HEIGHT, 48 + 2 * 4, 'صفُّ الإشعار لا يسع زرًّا بـ48 وهامشَي المنبع (4 و4)');
-	for (const selector of css.match(/^[^\s{}][^{]*\{/gm).map(s => s.trim())) {
-		assert.ok(selector.startsWith('.monaco-workbench.mihrab-phone ') || selector.startsWith(`.monaco-workbench.${PHONE_ROWS_CLASS} `),
+	assert.doesNotMatch(css, /^@/m, 'قاعدةٌ في ورقة الهاتف داخل @: لا يقرأ هذا الفحصُ محدِّداتها');
+	// كلُّ محدِّدٍ في القائمة، والفاصلةُ داخل الأقواس (‏:is(a, b)) ليست فاصلةَ قائمة.
+	for (const selector of css.match(/^[^\s{}][^{]*(?=\{)/gm).flatMap(s => s.split(/,(?![^(]*\))/)).map(s => s.trim())) {
+		assert.ok(['mihrab-phone', PHONE_ROWS_CLASS].some(name => new RegExp(`^\\.monaco-workbench\\.${name}(\\[dir="rtl"\\]|:has\\([^()]*\\))?(?: |$)`).test(selector)),
 			`قاعدةٌ في ورقة الهاتف بلا صنف الهاتف ولا صنف صفوفه تبلغ الحاسوب: ${selector}`);
 	}
 });
@@ -749,6 +752,20 @@ test('ورقةُ صفوف الهاتف: الصفُّ والرأسُ 44 كما ي
 	assert.match(body(`${R} .explorer-folders-view .monaco-tl-contents > .explorer-item`), /flex: 1;[\s\S]*min-width: 0;/, 'الاسمُ الطويل يدفع زرَّ النقاط خارج الصفّ');
 	assert.match(body(`${R} .explorer-folders-view .mihrab-row-menu[hidden]`), /display: none;/, 'زرُّ النقاط ظاهرٌ في صفٍّ بلا ملفّ');
 	assert.match(body(`${R} .part .monaco-pane-view .pane > .pane-header > .actions .action-label`), new RegExp(`width: 48px;[\\s\\S]*height: ${px};`), 'زرُّ الرأس أصغرُ من إصبع');
+});
+
+test('ورقةُ حقل التسمية على الهاتف: 36 كلُّه هدفُ لمس، وخطُّه 16 على الأقلّ، والاسمُ عند أيقونته، والتلميحُ مخفيّ [T751]', () => {
+	const css = readFileSync(join(ROOT, 'patches', 'core', 'mihrabPhone.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+	const R = `.monaco-workbench.${PHONE_ROWS_CLASS}`, field = '.part .explorer-folders-view .explorer-item-edited .monaco-inputbox > .ibwrapper > .input';
+	const body = sel => new RegExp('^' + sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ' \\{([^}]*)\\}', 'm').exec(css)?.[1] ?? '';
+	const box = body(`${R} .part .explorer-folders-view .monaco-list-row .explorer-item-edited .monaco-inputbox`), input = body(`${R} ${field}`);
+	const px = (text, name) => Number(new RegExp(`(?<![\\w-])${name}: (\\d+)px;`).exec(text)?.[1]);
+	assert.equal(px(box, 'height'), 36, 'حقلُ التسمية أصغرُ من إصبع أو أكبرُ من الصفّ');
+	assert.equal(px(input, 'height'), px(box, 'height') - 2, 'في إطار الحقل ما ليس حقلًا: لمسُه يُنهي التسمية');
+	assert.match(box, /font-size: max\(16px, var\(--vscode-workbench-sidebar-font-size\)\);/, 'خطٌّ دون 16 يكبّر به سفاري الصفحةَ، أو لا يتبع خطَّ النظام');
+	assert.match(input, /padding: 0 8px;/, 'التحديدُ يلاصق حافّةَ الحقل');
+	assert.match(body(`${R}[dir="rtl"] ${field}`), /text-align: right;/, 'الاسمُ اللاتينيّ يقفز بعيدًا عن أيقونته');
+	assert.match(body(`${R}:has(.explorer-item-edited) .workbench-hover-container`), /display: none;/, 'تلميحُ المسار فوق رسالة الاسم الخطأ');
 });
 
 
