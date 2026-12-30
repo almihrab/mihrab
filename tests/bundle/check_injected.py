@@ -1290,6 +1290,27 @@ def _sessions_identity_css():
             f"{_IDENTITY_SRC.count(witness)} — أسقطه المصغِّر، أو لم يُحقن استيرادُ ورقة الهويّة فيها [VA-05]")
 
 
+@check("صفُّ الإعداد العربيّ في نافذة الوكلاء: لغةُ مستندها عربيّة، وقواعدُ الرقعة 083 الستّ في ورقتها [T905]")
+def _sessions_settings_row():
+    root = next((r for r in (OUT, MIN_OUT)
+                 if os.path.isfile(os.path.join(r, *_SESSIONS_DIR, _SESSIONS_ENTRY + ".js"))), None)
+    if root is None:  # غيابُ حزمة الوكلاء وحدَها يُفشله فحصُ ورقة الهويّة أعلاه.
+        print("  ⏭️  لا حزمةَ لنافذة الوكلاء — تخطٍّ.")
+        return
+    # ‏:lang(ar) في الرقعة لا يطابق إلّا إن ضبط المُمهِّدُ ‎lang‎ من defaultLocale، ولا يذكره المنبعُ في هذا الملفّ.
+    boot = os.path.join(root, *_SESSIONS_DIR, "electron-browser", "sessions.js")
+    assert os.path.isfile(boot), f"لا مُمهِّدَ لنافذة الوكلاء: {boot} — هل غيّر المنبعُ مكانَه؟ [T905]"
+    assert "defaultLocale" in _readtext(boot), "لغةُ مستند نافذة الوكلاء غيرُ مضبوطة في الحزمة: ‎lang=en‎ ونصُّها عربيّ [T905]"
+    sheet = re.sub(r"\s*([>{:;])\s*", r"\1", _readtext(os.path.join(root, *_SESSIONS_DIR, _SESSIONS_ENTRY + ".css")))
+    ind = ">.setting-indicators-container"
+    for tail, decl in (("", "direction:rtl"), (">.setting-item-cat-label-container", "float:right"),
+                       (" .setting-item-label", "margin-left:7px"), (ind, "font-style:normal"),
+                       (ind + " .setting-indicator", "unicode-bidi:isolate"),
+                       (ind + " .setting-indicator.setting-item-preview", "margin-left:4px")):
+        assert re.search(re.escape(".setting-item-title:lang(ar):dir(ltr)" + tail) + r"\{[^{}]*" + decl, sheet), (
+            f"رقعةُ 083 غائبةٌ عن ورقة نافذة الوكلاء المشحونة: {decl} على «{tail}» [T905]")
+
+
 # ملفّاتُ ‎src/vs/sessions/browser/media/‎ التي يقرؤها CSS يشحنها البناءُ في ‎out/media/‎ بعد تصغيرٍ يُسقط ترويسةَ
 # XML والمسافات، فلا تُقارَن بايتيًّا؛ تُقاس بألوان القوس كـ_surface_svgs (‏stroke للقوس الخطّيّ و‏fill للمملوء).
 # وبلا تخطٍّ: L0 يضمن أنّ المنبعَ يقرؤها وأنّها تُحقَن، فغيابُها أو لونٌ غيرُ لوننا في حزمةٍ مبنيّة انحدار (أو حزمةٌ

@@ -1,0 +1,39 @@
+diff --git a/src/vs/workbench/contrib/preferences/browser/media/settingsEditor2.css b/src/vs/workbench/contrib/preferences/browser/media/settingsEditor2.css
+index 067ca61..5ae2bfe 100644
+--- a/src/vs/workbench/contrib/preferences/browser/media/settingsEditor2.css
++++ b/src/vs/workbench/contrib/preferences/browser/media/settingsEditor2.css
+@@ -490,6 +490,34 @@
+ 	opacity: 0.9;
+ }
+ 
++/* Arabic text in a left-to-right window. The title row runs right-to-left, and the badges neither join nor slant. */
++.settings-editor > .settings-body .settings-tree-container .setting-item-contents .setting-item-title:lang(ar):dir(ltr) {
++	direction: rtl;
++}
++
++.settings-editor > .settings-body .settings-tree-container .setting-item-contents .setting-item-title:lang(ar):dir(ltr) > .setting-item-cat-label-container {
++	float: right;
++}
++
++.settings-editor > .settings-body .settings-tree-container .setting-item-contents .setting-item-title:lang(ar):dir(ltr) .setting-item-label {
++	margin-right: 0;
++	margin-left: 7px;
++}
++
++.settings-editor > .settings-body .settings-tree-container .setting-item-contents .setting-item-title:lang(ar):dir(ltr) > .setting-indicators-container {
++	font-style: normal;
++}
++
++.settings-editor > .settings-body .settings-tree-container .setting-item-contents .setting-item-title:lang(ar):dir(ltr) > .setting-indicators-container .setting-indicator {
++	font-style: normal;
++	unicode-bidi: isolate;
++}
++
++.settings-editor > .settings-body .settings-tree-container .setting-item-contents .setting-item-title:lang(ar):dir(ltr) > .setting-indicators-container .setting-indicator.setting-item-preview {
++	margin-right: 0;
++	margin-left: 4px;
++}
++
+ .settings-editor > .settings-body .settings-tree-container .setting-item-contents .setting-item-deprecation-message {
+ 	margin-top: 3px;
+ 	user-select: text;

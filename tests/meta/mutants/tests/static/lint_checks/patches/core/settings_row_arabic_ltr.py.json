@@ -1,0 +1,42 @@
+[
+  {
+    "id": "t905-rule-every-language",
+    "file": "patches/core/083-settings-row-arabic-ltr.patch",
+    "old": ".setting-item-title:lang(ar):dir(ltr) .setting-item-label",
+    "new": ".setting-item-title:dir(ltr) .setting-item-label",
+    "expect": "بلا الشرط",
+    "why": "[T905] الفسحةُ تسقط من الواجهة الإنجليزيّة.",
+    "guardFile": "tests/static/lint_checks/patches/core/settings_row_arabic_ltr.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.settings_row_arabic_ltr"
+  },
+  {
+    "id": "t905-title-direction-lost",
+    "file": "patches/core/083-settings-row-arabic-ltr.patch",
+    "old": "+\tdirection: rtl;",
+    "new": "+\tunicode-bidi: plaintext;",
+    "expect": "غيرُ المنتظَرة",
+    "why": "[T905] الفئةُ تعود بعد الاسم: plaintext لا يرى حرفًا في نصٍّ معزول.",
+    "guardFile": "tests/static/lint_checks/patches/core/settings_row_arabic_ltr.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.settings_row_arabic_ltr"
+  },
+  {
+    "id": "t905-agents-window-lang-en",
+    "file": "patches/manifest.py",
+    "old": "    (\"patcher\", \"build/patch_html_lang.py\", \"src/vs/sessions/electron-browser/sessions.ts\"),\n",
+    "new": "",
+    "expect": "لغةُ مستند نافذة الوكلاء لا تُضبَط",
+    "why": "[T905] الرقعةُ مطبَّقةٌ ولا أثرَ لها: ‎:lang(ar)‎ لا يطابق.",
+    "guardFile": "tests/static/lint_checks/patches/core/settings_row_arabic_ltr.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.settings_row_arabic_ltr"
+  },
+  {
+    "id": "t905-not-applied",
+    "file": "patches/manifest.py",
+    "old": "    (\"diff\", \"patches/core/083-settings-row-arabic-ltr.patch\", None),\n",
+    "new": "",
+    "expect": "ليست في APPLY_STEPS",
+    "why": "[T905] رقعةٌ في المجلّد لا يطبّقها البناء.",
+    "guardFile": "tests/static/lint_checks/patches/core/settings_row_arabic_ltr.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.settings_row_arabic_ltr"
+  }
+]

@@ -38,7 +38,8 @@
 بخطٍّ خاطئ ويأتي بعد أن تكون قارئة الشاشة قرأت الوثيقة).
 
 idempotent عبر الوسم mihrab-html-lang. كتابة ذرّيّة. Python 3.12-آمن.
-الاستعمال: python patch_html_lang.py <مسار workbench.ts>
+ويُطبَّق على مستندين فيهما السطرُ نفسُه: `workbench.ts`، و`sessions.ts` لنافذة الوكلاء [T905].
+الاستعمال: python patch_html_lang.py <مسار workbench.ts أو sessions.ts>
 """
 import os
 import sys
@@ -101,7 +102,7 @@ def main() -> int:
     anchor = ANCHOR.replace("\n", nl)
     replacement = REPLACEMENT.replace("\n", nl)
     if anchor not in text:
-        print("⚠️ لم تُعثَر مرساة setupNLS في workbench.ts — ربّما تغيّر المنبع.", file=sys.stderr)
+        print(f"⚠️ لم تُعثَر مرساة setupNLS في {path} — ربّما تغيّر المنبع.", file=sys.stderr)
         return 1
 
     text = text.replace(anchor, replacement, 1)
@@ -119,7 +120,7 @@ def main() -> int:
         print(f"⚠️ تعذّر كتابة {path}: {e}", file=sys.stderr)
         return 1
 
-    print("✅ رُقِّع workbench.ts (تصريف لغة المستند <html lang> = product.defaultLocale).")
+    print(f"✅ رُقِّع {os.path.basename(path)} (تصريف لغة المستند <html lang> = product.defaultLocale).")
     return 0
 
 

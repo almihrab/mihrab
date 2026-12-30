@@ -221,6 +221,9 @@ APPLY_STEPS = [
     # ‏076 ⇐ المقترح م-١١٣ [T935]: تكاملُ bash يكتب رموزَه في ملفّ المستخدم حين يُحوَّل إليه ناتجُ حلقةٍ أو كتلة، ومعها رمزُ الجلسة.
     # فتُكتب إلى الطرفيّة نفسِها.
     ("diff", "patches/core/076-bash-redirect-sequences.patch", None),
+    # ‏083 ⇐ المقترح م-١٢٠ [T905]: نافذةُ الوكلاء عربيّةُ النصّ من اليسار، وفيها تُفتح الإعدادات: صفُّ عنوان الإعداد يصير من اليمين
+    # (الفئةُ ثمّ الاسمُ ثمّ الشارات)، وشاراتُه لا تلتصق ولا تميل. لا `unicode-bidi: plaintext`: عناوينُنا معزولةٌ بـFSI/PDI فلا يرى فيها حرفًا. رقعةٌ لا ورقتُنا: النافذةُ لا تحمّل mihrab-rtl.css، ومحدِّداتُها كلُّها من اليمين.
+    ("diff", "patches/core/083-settings-row-arabic-ltr.patch", None),
     ("patcher", "build/patch_welcome_rtl.py",
      "src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.ts"),
     # ‏[SIGN-04] لوحُ الترحيب لا يطلب `announcements-extra.json` (شيفرةُ رقعة VSCodium ‏00-community-add-announcements)،
@@ -263,6 +266,8 @@ APPLY_STEPS = [
     ("patcher", "build/patch_welcome_web_entries.py", "."),
     # تصريح <html lang> من product.defaultLocale (يُفعّل :lang(ar) ويُصلح نطق قارئات الشاشة).
     ("patcher", "build/patch_html_lang.py", "src/vs/code/electron-browser/workbench/workbench.ts"),
+    # ونافذةُ الوكلاء مستندٌ مستقلٌّ فيه السطرُ نفسُه [T905]: بلا هذا يبقى `lang="en"` ونصُّها عربيّ، ولا تطابق الرقعةُ 083 شيئًا.
+    ("patcher", "build/patch_html_lang.py", "src/vs/sessions/electron-browser/sessions.ts"),
     # افتراضُ الحوار المشروط = custom: بدونه يعرض ويندوز حوارَه بلغته وباتّجاه LTR.
     ("patcher", "build/patch_dialog_style.py", "src/vs/workbench/electron-browser/desktop.contribution.ts"),
     # رسالةُ انهيار الصفحة [T169] (مربّعُ نظامٍ، لا نافذةُ الواجهة): العنوانُ جملةٌ واحدة، والسببُ مترجَمًا والرمزُ بين علامتي LRM في سطر التفاصيل.
@@ -526,6 +531,7 @@ DIFF_PROPOSED_TO = {
     "patches/core/072-telemetry-setting-text.patch": PROPOSED_VSCODIUM,
     "patches/core/075-settings-narrow-width.patch": PROPOSED_MICROSOFT,
     "patches/core/076-bash-redirect-sequences.patch": PROPOSED_MICROSOFT,
+    "patches/core/083-settings-row-arabic-ltr.patch": PROPOSED_MICROSOFT,
 }
 
 # طبقة الأنماط (تُفحَص في L0/L2 لا L1):
@@ -898,6 +904,14 @@ UPSTREAM_CONTRACTS += [
     ("src/vs/platform/theme/common/colors/editorColors.ts",
      "export const toolbarHoverOutline = registerColor('toolbar.hoverOutline',\n\t{ dark: null, light: null, hcDark: activeContrastBorder, hcLight: activeContrastBorder },",
      "إطارُ المرور على أزرار النافذة: فارغٌ إلّا في التباين العالي"),
+]
+# ── صفُّ الإعداد العربيّ في نافذةٍ من اليسار [T905] (رقعةُ 083، المقترح م-١٢٠): الرقعةُ تنقل فسحةَ العنوان من يمينه إلى يساره وتلغي
+# ميلَها. لو تغيّرت الفسحةُ أو الميلُ في المنبع لزمت مراجعتُها.
+UPSTREAM_CONTRACTS += [
+    ("src/vs/workbench/contrib/preferences/browser/media/settingsEditor2.css",
+     ".setting-item-contents .setting-item-label {\n\tmargin-right: 7px;\n}", "فسحةُ عنوان الإعداد يمينَه [T905]"),
+    ("src/vs/workbench/contrib/preferences/browser/media/settingsEditor2.css",
+     ".setting-item-title > .setting-indicators-container {\n\tfont-style: italic;\n}", "شاراتُ الإعداد مائلة [T905]"),
 ]
 # ── أيقوناتُ حقلَي البحث وسهمُ قوائم الإعدادات [RTL-6] (القسمان 51 و52 من ورقة الاتّجاه): المنبعُ يثبّتها يمينًا ويضيّق
 # الحقلَ بقدرها، فيبقى مكانُها فارغًا في آخره. لو صارت منطقيّةً في المنبع أو تغيّر الحجزُ لزمت مراجعةُ القسمين.

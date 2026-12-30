@@ -192,6 +192,7 @@
   "src/vs/sessions/contrib/sessions/browser/sessionsActions.ts",
   "src/vs/sessions/contrib/sessions/browser/views/sessionsView.ts",
   "src/vs/sessions/electron-browser/parts/titlebarPart.ts",
+  "src/vs/sessions/electron-browser/sessions.ts",
   "src/vs/workbench/api/browser/mainThreadChatOutputRenderer.ts",
   "src/vs/workbench/api/browser/mainThreadWebviews.ts",
   "src/vs/workbench/api/common/configurationExtensionPoint.ts",
