@@ -10,6 +10,16 @@
     "why": "مرساةُ معجم الإعدادات تنجرف عن المنبع: كانت تُقاس على `.upstream` وحدها فلا تُقاس في الفحص السريع، ولا بعد البناء لأنّ الملفّين مرقَّعان — قِيست 88/88 تحت الراية."
   },
   {
+    "id": "lng01-titles-duplicate-key",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSettingsLexicon_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSettingsLexicon_ts",
+    "file": "patches/core/mihrabSettingsLexicon.ts",
+    "old": "\t'marketplace': 'السوق',\n",
+    "new": "\t'marketplace': 'السوق',\n\t'marketplace': 'المتجر',\n",
+    "expect": "TITLES: مفاتيح مكرّرة",
+    "why": "[LNG-01] عنوانٌ مكرّر في طبقة العناوين الكاملة: الأخيرُ يفوز صامتًا، ولا يكشفه غيرُ هذا الفحص قبل البناء."
+  },
+  {
     "id": "tst04-lexicon-duplicate-key",
     "guardFile": "tests/static/lint_checks/patches/core/mihrabSettingsLexicon_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSettingsLexicon_ts",

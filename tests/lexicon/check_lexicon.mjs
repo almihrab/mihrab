@@ -86,9 +86,23 @@ const GOLDEN = [
 	['Npm', null],
 
 	// صفةٌ لا تُركَّب: الإنجليزيّة أصدقُ من عربيّةٍ غيرِ مطابِقة
-	['Collapse Identical Lines', null],
-	['Show Empty Decorations', null],
+	['Collapse Identical Files', null],
+	['Show Empty Files', null],
 	['Max Visible Suggestions', null],
+
+	// عناوينُ كاملة من TITLES، ولا تدخل في تركيب [LNG-01]
+	['Collapse Identical Lines', 'طيّ الأسطر المتطابقة'],
+	['Code Lens Font Size', 'حجم خطّ عدسة الشيفرة'],
+	['Workbench › Bottom Pane › Experimental', 'بيئة العمل › اللوحة السفليّة › تجريبيّ'],
+	['Marketplace', 'السوق'],
+	['Hide Marketplace', null],
+	['Sticky', 'الثبات'],
+	['Command Center', 'مركز الأوامر'],
+	['Text Direction', 'اتّجاه النصّ'],
+	// عنوانان في القسم نفسه، أحدهما من TITLES والآخر من القواعد: لا يتطابقان
+	['Show Modules', 'إظهار الوحدات'],
+	['Show Units', 'إظهار وحدات القياس'],
+	['Hide Sticky', null],
 
 	// إطلاقٌ كاذب: مقاطعُ من معرّفات حزم
 	['Io', null],
@@ -262,6 +276,13 @@ if (mismatches.length) {
 		fail('الفارغُ لُفَّ بعزل');
 	} else {
 		console.log('  ✅ لا عزلَ حول نصٍّ فارغ');
+	}
+
+	// والعنوانُ من TITLES يُبحث به كما يُقرأ، بلا تشكيل [LNG-01].
+	if (K('editor.codeLensFontSize') !== 'المحرر › حجم خط عدسة الشيفرة') {
+		fail(`نصُّ البحث لعنوانٍ من TITLES: ${K('editor.codeLensFontSize')}`);
+	} else {
+		console.log('  ✅ عنوانُ TITLES في نصّ البحث');
 	}
 
 	// وأخطرُ ما في العزل أنّه **غيرُ مرئيّ**: لو تسرّب إلى الكلمات المفتاحيّة لسقطت

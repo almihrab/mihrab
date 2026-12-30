@@ -10,6 +10,26 @@
     "why": "[BR-15 · T53] عنوانٌ يراه كلُّ مستخدمٍ مقلوبُ الإضافة، والنصُّ سليمُ الشكل فلا يمسّه L0. يشترط مصرِّفًا: MIHRAB_TSC (كما في CI) أو شجرةَ المنبع."
   },
   {
+    "id": "lng01-titles-enter-rules",
+    "guardFile": "tests/lexicon/check_lexicon.mjs",
+    "guard": "node tests/lexicon/check_lexicon.mjs",
+    "file": "patches/core/mihrabSettingsLexicon.ts",
+    "old": "const title = depth === 0 ? TITLES.get(trimmed.toLowerCase()) : undefined;",
+    "new": "const title = TITLES.get(trimmed.toLowerCase());",
+    "expect": "❌ «Hide Marketplace»",
+    "why": "[LNG-01] عبارةٌ مكتوبةٌ لموضعها تدخل في القواعد، فيخرج عنوانٌ مركَّبٌ لم يراجعه أحد. يشترط مصرِّفًا: MIHRAB_TSC (كما في CI) أو شجرةَ المنبع."
+  },
+  {
+    "id": "lng01-titles-not-read",
+    "guardFile": "tests/lexicon/check_lexicon.mjs",
+    "guard": "node tests/lexicon/check_lexicon.mjs",
+    "file": "patches/core/mihrabSettingsLexicon.ts",
+    "old": "\tif (title !== undefined) {\n\t\treturn title;\n\t}\n",
+    "new": "",
+    "expect": "❌ «Code Lens Font Size»",
+    "why": "[LNG-01] طبقةُ العناوين الكاملة موجودةٌ ولا يقرؤها أحد، فتعود مئاتُ العناوين إنجليزيّة. يشترط مصرِّفًا: MIHRAB_TSC (كما في CI) أو شجرةَ المنبع."
+  },
+  {
     "id": "t234-inline-chat-old-word",
     "guardFile": "tests/lexicon/check_lexicon.mjs",
     "guard": "node tests/lexicon/check_lexicon.mjs",

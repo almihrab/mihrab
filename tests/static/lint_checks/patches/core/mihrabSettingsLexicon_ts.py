@@ -40,7 +40,7 @@ def _settings_lexicon_sound():
     lex = _read(lex_path)
 
     # ── مفاتيح مكرّرة داخل كلّ خريطة على حدة ──
-    for map_name in ("PHRASES", "WORDS", "ADJECTIVES"):
+    for map_name in ("PHRASES", "WORDS", "ADJECTIVES", "TITLES"):
         i = lex.find(f"const {map_name} = new Map")
         assert i >= 0, f"{map_name} غير معرَّفة في المعجم."
         j = lex.find("}))", i)
