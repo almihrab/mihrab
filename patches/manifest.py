@@ -1816,6 +1816,21 @@ UPSTREAM_CONTRACTS += [
      "super(MenuId.ViewContainerTitle, MenuId.ViewContainerTitleContext,",
      "قائمةُ العنوان التي يوضع فيها البندان [T1094]"),
 ]
+# ── زرُّ النقاط على الهاتف [T753] (‏patches/core/mihrabPhoneFiles.ts): هدفُ إيماءاتٍ داخل القائمة، يعالج اللمسةَ قبلها ويعلّمها.
+UPSTREAM_CONTRACTS += [
+    ("src/vs/base/browser/touch.ts",
+     "\t\t\ttargets.sort((a, b) => a[0] - b[0]);",
+     "الإيماءةُ تبلغ أقربَ الأهداف أوّلًا، فزرُّ النقاط قبل القائمة [T753]"),
+    ("src/vs/base/browser/touch.ts",
+     "\t\t\tfor (const [_, target] of targets) {\n\t\t\t\ttarget.dispatchEvent(event);",
+     "والحدثُ واحدٌ لكلّ الأهداف، فترى القائمةُ علامةَ الزرّ [T753]"),
+    ("src/vs/base/browser/ui/list/listWidget.ts",
+     "\t\tif (e.browserEvent.isHandledByList) {\n\t\t\treturn;\n\t\t}\n\n\t\te.browserEvent.isHandledByList = true;\n\t\tconst focus = e.index;",
+     "القائمةُ تترك لمسةً عولجت، فلا يُفتح الملفُّ تحت زرّ النقاط [T753]"),
+    ("src/vs/base/browser/ui/tree/abstractTree.ts",
+     "\t\tif (e.browserEvent.isHandledByList) {\n\t\t\treturn;\n\t\t}\n\n\t\tconst node = e.element;",
+     "والشجرةُ كذلك، فلا يُفتح المجلّدُ تحت زرّ النقاط ولا يُطوى [T753]"),
+]
 REFERENCE_FILES += sorted({rel for rel, _n, _w in UPSTREAM_CONTRACTS} - set(REFERENCE_FILES))
 
 # الملفُّ الذي يفحصه حارسُ بصمةِ CSP (‏L1) — مُسمًّى مرّةً ليقرأه الحارسُ والوثائقُ معًا.

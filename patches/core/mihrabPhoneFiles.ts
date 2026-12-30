@@ -14,7 +14,8 @@
 
 import { $, append, getWindow } from '../../../../base/browser/dom.js';
 import { mainWindow } from '../../../../base/browser/window.js';
-import { Gesture } from '../../../../base/browser/touch.js';
+import { EventType as GestureType, Gesture } from '../../../../base/browser/touch.js';
+import { IListBrowserMouseEvent } from '../../../../base/browser/ui/list/list.js';
 import { CancellationToken } from '../../../../base/common/cancellation.js';
 import { Codicon } from '../../../../base/common/codicons.js';
 import { Disposable, DisposableMap, DisposableStore, IDisposable } from '../../../../base/common/lifecycle.js';
@@ -120,8 +121,9 @@ const ROW_MENU_CLASS = 'mihrab-row-menu';
 
 /**
  * زرُّ النقاط في صفّ المستكشف [T401]: يفتح قائمةَ المنبع التي يفتحها الضغطُ المطوّل، بحدث ‏contextmenu على الزرّ نفسه
- * فتعرف القائمةُ صفَّه منه. والإيماءاتُ لا تأخذه (‏Gesture.ignoreTarget)، فتصله اللمسةُ ‏click؛
- * ولو أخذته لبلغت القائمةَ مباشرةً ففتحت الملفَّ باللمسة. ولا يُقرأ للقارئ: الصفُّ عنصرُ شجرة، وقائمتُه بالضغط المطوّل أو ‏Shift+F10.
+ * فتعرف القائمةُ صفَّه منه. وهو هدفُ إيماءاتٍ أقربُ من القائمة فتصله اللمسةُ قبلها، ويعلّمها معالَجةً (‏isHandledByList) فلا تفتح
+ * القائمةُ الملفَّ؛ والسحبُ والضغطُ المطوّل يبلغانها كما يبلغانها من سائر الصفّ [T753] (و‏Gesture.ignoreTarget كان يُسقط كلَّ
+ * إيماءةٍ بدأت عليه، فلا يمرّ السحبُ منه). ولا يُقرأ للقارئ: الصفُّ عنصرُ شجرة، وقائمتُه بالضغط المطوّل أو ‏Shift+F10.
  */
 class PhoneRowMenu implements IExplorerFileContribution {
 	private readonly button: HTMLElement;
@@ -131,9 +133,11 @@ class PhoneRowMenu implements IExplorerFileContribution {
 		this.button = append(container, $(`a.${ROW_MENU_CLASS}${ThemeIcon.asCSSSelector(Codicon.kebabVertical)}`));
 		this.button.setAttribute('aria-hidden', 'true');
 		this.listeners = [
-			Gesture.ignoreTarget(this.button),
-			wirePhoneRowMenu<MouseEvent>({
+			Gesture.addTarget(this.button),
+			wirePhoneRowMenu<IListBrowserMouseEvent>({
 				button: this.button,
+				gestures: { start: GestureType.Start, move: GestureType.Change, tap: GestureType.Tap },
+				handled: e => { e.isHandledByList = true; },
 				stop: e => { e.stopPropagation(); e.preventDefault(); },
 				open: () => {
 					const rect = this.button.getBoundingClientRect();

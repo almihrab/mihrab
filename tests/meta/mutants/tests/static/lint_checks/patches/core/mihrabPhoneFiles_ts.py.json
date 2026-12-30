@@ -204,10 +204,10 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneFiles_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneFiles_ts",
     "file": "patches/core/mihrabPhoneFiles.ts",
-    "old": "\t\t\tGesture.ignoreTarget(this.button),\n",
+    "old": "\t\t\tGesture.addTarget(this.button),\n",
     "new": "",
-    "expect": "زرُّ النقاط تأخذه الإيماءات",
-    "why": "[T401] لمسُ النقاط يفتح الملفّ: الإيماءةُ تبلغ القائمةَ مباشرة."
+    "expect": "زرُّ النقاط لا تبلغه الإيماءات",
+    "why": "[T753] لمسُ النقاط يفتح الملفّ: الإيماءةُ تبلغ القائمةَ وحدَها."
   },
   {
     "id": "t401-dots-no-bubble",
@@ -468,6 +468,26 @@
     "new": "explorerService.select(resource, false)",
     "expect": "وصلُ إشعار التراجع",
     "why": "[T734] الملفُّ العائد يُحدَّد ولا يُمرَّر إليه، أو لا يُحدَّد إن كان في explorer.autoRevealExclude."
+  },
+  {
+    "id": "t753-not-handled",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneFiles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneFiles_ts",
+    "file": "patches/core/mihrabPhoneFiles.ts",
+    "old": "e.isHandledByList = true;",
+    "new": "",
+    "expect": "زرُّ النقاط تأخذ القائمةُ لمستَه",
+    "why": "[T753] لمسُ النقاط يفتح الملفَّ تحتها مع قائمته."
+  },
+  {
+    "id": "t753-contract-tag",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneFiles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneFiles_ts",
+    "file": "patches/manifest.py",
+    "old": "فزرُّ النقاط قبل القائمة [T753]",
+    "new": "فزرُّ النقاط قبل القائمة",
+    "expect": "وعقودُها الأربعة [T753] ناقصةٌ",
+    "why": "[T753] ترقيةُ المنبع تقلب ترتيبَ الإيماءات فيعود لمسُ النقاط يفتح الملفّ، ولا يحمرّ شيء."
   },
   {
     "id": "t366-upstream-open",

@@ -9,7 +9,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = (() => { for (let d = HERE; ; d = dirname(d)) { if (statSync(join(d, 'upstream.json'), { throwIfNoEntry: false })?.isFile()) return d; if (d === dirname(d)) throw new Error(`upstream.json غير موجود فوق ${HERE}`); } })();
-const { isLargeText, isPhone, isSideBySide, LARGE_TEXT_CLASS, phoneDefaults, PHONE_CLASS, PHONE_CONTEXT, PHONE_DEFAULTS, PHONE_SOURCE, PhoneDefaults, PhonePanels, TEXT_SCALE_VARIABLE, textScale, wirePhoneBack, wirePhonePanels, wirePhoneDeleteUndo, deletedMessage, messageName, DELETE_UNDO_MAX_SIZE, PHONE_NOTIFICATION_ROW_HEIGHT, PhoneNotificationRow, PHONE_ROW_HEIGHT, PHONE_ROWS_CLASS, once, rowSize, wirePhoneRowMenu, ROW_MENU_SWALLOWED, PHONE_FILE_MENU, PHONE_EXPLORER_TITLE_MENU, MOVE_FOLDERS_MAX, listFolders, phoneMoveTo, phonePreviousVersions, restorableBySize, PhoneMenuPages, PHONE_EXPLORER_MENU, phoneExplorerMenu, menuPeek } = await import(pathToFileURL(join(ROOT, 'patches', 'core', 'mihrabPhone.ts')).href);
+const { isLargeText, isPhone, isSideBySide, LARGE_TEXT_CLASS, phoneDefaults, PHONE_CLASS, PHONE_CONTEXT, PHONE_DEFAULTS, PHONE_SOURCE, PhoneDefaults, PhonePanels, TEXT_SCALE_VARIABLE, textScale, wirePhoneBack, wirePhonePanels, wirePhoneDeleteUndo, deletedMessage, messageName, DELETE_UNDO_MAX_SIZE, PHONE_NOTIFICATION_ROW_HEIGHT, PhoneNotificationRow, PHONE_ROW_HEIGHT, PHONE_ROWS_CLASS, once, rowSize, wirePhoneRowMenu, ROW_MENU_SWALLOWED, ROW_MENU_SLOP, PHONE_FILE_MENU, PHONE_EXPLORER_TITLE_MENU, MOVE_FOLDERS_MAX, listFolders, phoneMoveTo, phonePreviousVersions, restorableBySize, PhoneMenuPages, PHONE_EXPLORER_MENU, phoneExplorerMenu, menuPeek } = await import(pathToFileURL(join(ROOT, 'patches', 'core', 'mihrabPhone.ts')).href);
 const { BackActions, BackRank } = await import(pathToFileURL(join(ROOT, 'patches', 'core', 'mihrabShell.ts')).href);
 const { Pinch, PINCH_SLOP, storedZoom, ZOOM_MAX, ZOOM_MIN, zoomScale } = await import(pathToFileURL(join(ROOT, 'patches', 'core', 'mihrabPinch.ts')).href);
 const { buttonName, NAME_EDGE, NAME_GAP, namePlace } = await import(pathToFileURL(join(ROOT, 'patches', 'core', 'mihrabNames.ts')).href);
@@ -719,13 +719,14 @@ test('صفوفُ الهاتف: جوابُ الإقلاع يُحسب مرّةً �
 
 // ‏[T401] زرُّ النقاط: زرٌّ مزيّفٌ يحفظ مستمعيه، وحدثٌ يُحصى إيقافُه.
 function rowMenuWired() {
-	const listeners = new Map(), state = { opened: 0, stopped: [] };
+	const listeners = new Map(), state = { opened: 0, stopped: [], handled: 0 };
 	const button = {
 		addEventListener: (type, l) => listeners.set(type, [...(listeners.get(type) ?? []), l]),
 		removeEventListener: (type, l) => listeners.set(type, (listeners.get(type) ?? []).filter(x => x !== l)),
 	};
-	const fire = type => (listeners.get(type) ?? []).forEach(l => l({ type }));
-	const wiring = wirePhoneRowMenu({ button, stop: e => state.stopped.push(e.type), open: () => state.opened++ });
+	const fire = (type, pageX = 0, pageY = 0) => (listeners.get(type) ?? []).forEach(l => l({ type, pageX, pageY }));
+	const gestures = { start: 'gstart', move: 'gmove', tap: 'gtap' };
+	const wiring = wirePhoneRowMenu({ button, gestures, stop: e => state.stopped.push(e.type), handled: () => state.handled++, open: () => state.opened++ });
 	return { state, fire, wiring, count: () => [...listeners.values()].reduce((n, ls) => n + ls.length, 0) };
 }
 
@@ -740,11 +741,28 @@ test('زرُّ النقاط: لمسةٌ تفتح قائمةَ الصفّ مرّ�
 	assert.deepEqual([...ROW_MENU_SWALLOWED], state.stopped);
 });
 
+test('زرُّ النقاط: لمسةُ الإصبع تفتح قائمةَ الصفّ، وسحبٌ بدأ عليه لا يفتح شيئًا حين تُرفع الإصبع [T753]', () => {
+	const { state, fire } = rowMenuWired();
+	const touch = (...points) => { fire('gstart', 100, 100); points.forEach(([x, y]) => fire('gmove', x, y)); fire('gtap', ...(points.at(-1) ?? [100, 100])); };
+	touch();
+	assert.deepEqual([state.opened, state.handled], [1, 1], 'لمسةُ الإصبع لا تفتح قائمةَ الصفّ، أو تتركها للقائمة فتفتح الملفّ');
+	touch([106, 108]);
+	assert.equal(state.opened, 2, 'رعشةُ الإصبع تُحسب سحبًا فلا تُفتح القائمة');
+	touch([100, 100 + ROW_MENU_SLOP + 1]);
+	touch([111, 100]);
+	touch([100, 125], [100, 101]);
+	assert.equal(state.opened, 2, 'سحبٌ بدأ على الزرّ يفتح القائمةَ حين تُرفع الإصبع');
+	assert.equal(state.handled, 5, 'سحبٌ قصيرٌ على الزرّ يُترك للقائمة فتفتح الملفّ');
+	touch();
+	assert.equal(state.opened, 3, 'سحبٌ سابقٌ يُبطل اللمسةَ بعده');
+});
+
 test('زرُّ النقاط: يتخلّص من مستمعيه كلّها [T401]', () => {
 	const { wiring, count, fire, state } = rowMenuWired();
-	assert.equal(count(), ROW_MENU_SWALLOWED.length);
+	assert.equal(count(), ROW_MENU_SWALLOWED.length + 3);
 	wiring.dispose();
 	fire('click');
+	fire('gtap');
 	assert.deepEqual([count(), state.opened], [0, 0], 'مستمعُ الزرّ يبقى بعد أن يُعاد استعمالُ الصفّ أو يُتخلّص منه');
 });
 

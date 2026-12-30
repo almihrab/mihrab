@@ -9,7 +9,7 @@
 import os
 import re
 
-from lint_checks._framework import ROOT, _read, check
+from lint_checks._framework import M, ROOT, _read, check
 
 _SNAP = os.path.join(ROOT, "tests", "apply", "snapshot", "src", "vs", "workbench", "contrib", "files", "browser")
 
@@ -63,7 +63,7 @@ def _phone_delete_undo_upstream():
                                     "أو يتراجع اللمسُ عن غير الحذف [T401]")
 
 
-@check("ملفّاتُ الهاتف: زرُّ النقاط في كلّ صفٍّ من المستكشف على هاتفٍ عند الإقلاع وحدَه، لا تأخذه الإيماءات، ويفتح قائمةَ صفّه [T401]",
+@check("ملفّاتُ الهاتف: زرُّ النقاط في كلّ صفٍّ من المستكشف على هاتفٍ عند الإقلاع وحدَه، واللمسةُ له والسحبُ للقائمة، ويفتح قائمةَ صفّه [T401]",
        subject="patches/core/mihrabPhoneFiles.ts", reads=["patches/core/mihrabPhone.css"])
 def _phone_row_menu_wiring():
     src = _read(os.path.join(ROOT, "patches", "core", "mihrabPhoneFiles.ts"))
@@ -71,7 +71,9 @@ def _phone_row_menu_wiring():
     for what, needle in (
         ("يُسجَّل على غير الهاتف، أو لا يُسجَّل في سجلّ المستكشف",
          "if (phoneAtStartup()) { explorerFileContribRegistry.register({ create: (_insta, container) => new PhoneRowMenu(container) }); }"),
-        ("تأخذه الإيماءات فتفتح اللمسةُ الملفَّ تحت الزرّ", "Gesture.ignoreTarget(this.button),"),
+        ("لا تبلغه الإيماءات قبل القائمة [T753]", "Gesture.addTarget(this.button),"),
+        ("يقرأ غيرَ إيماءات المنبع [T753]", "gestures: { start: GestureType.Start, move: GestureType.Change, tap: GestureType.Tap },"),
+        ("تأخذ القائمةُ لمستَه فتفتح الملفَّ تحته [T753]", "handled: e => { e.isHandledByList = true; },"),
         ("يبلغ حدثُه القائمةَ فتحدّد الملفَّ أو تفتحه", "stop: e => { e.stopPropagation(); e.preventDefault(); },"),
         ("لا يفتح قائمةَ صفّه (حدثُ ‏contextmenu على الزرّ يصعد إلى القائمة فتعرف صفَّه منه)",
          "this.button.dispatchEvent(new (getWindow(this.button).MouseEvent)('contextmenu', { bubbles: true, cancelable: true, button: 2,"),
@@ -83,6 +85,9 @@ def _phone_row_menu_wiring():
     css = _read(os.path.join(ROOT, "patches", "core", "mihrabPhone.css"))
     assert cls and f".explorer-folders-view .{cls.group(1)} {{" in css, (
         f"صنفُ زرّ النقاط ({cls and cls.group(1)}) لا تقرؤه ورقةُ الهاتف: زرٌّ بلا حجمٍ ولا مكان [T401]")
+    pinned = sorted(rel.rsplit("/", 1)[-1] for rel, _n, why in M.UPSTREAM_CONTRACTS if "[T753]" in why)
+    assert pinned == ["abstractTree.ts", "listWidget.ts", "touch.ts", "touch.ts"], (
+        f"لمسةُ زرّ النقاط تعتمد على ترتيب الإيماءات في المنبع، وعقودُها الأربعة [T753] ناقصةٌ من UPSTREAM_CONTRACTS ({pinned})")
 
 
 @check("ملفّاتُ الهاتف: المستكشفُ في المنبع ينشئ مساهماتِ سجلّه في كلّ صفّ ويعطيها ملفَّه، فيقوم عليه زرُّ النقاط [T401]",

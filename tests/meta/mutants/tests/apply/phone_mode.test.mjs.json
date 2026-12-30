@@ -1930,6 +1930,56 @@
     "why": "[T752] إزاحةُ المستوى 8 كما في المنبع."
   },
   {
+    "id": "t753-drag-opens-file",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "\t\t\tw.handled(e);\n\t\t\tif (!dragged) {\n\t\t\t\tw.open();",
+    "new": "\t\t\tif (!dragged) {\n\t\t\t\tw.handled(e);\n\t\t\t\tw.open();",
+    "expect": "يُترك للقائمة فتفتح الملفّ",
+    "why": "[T753] سحبٌ قصيرٌ على زرّ النقاط يفتح الملفّ."
+  },
+  {
+    "id": "t753-last-point",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "dragged ||= Math.hypot",
+    "new": "dragged = Math.hypot",
+    "expect": "سحبٌ بدأ على الزرّ يفتح القائمة",
+    "why": "[T753] سحبٌ عاد إلى موضعه يفتح القائمة."
+  },
+  {
+    "id": "t753-slop-upstream",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "ROW_MENU_SLOP = 10;",
+    "new": "ROW_MENU_SLOP = 30;",
+    "expect": "سحبٌ بدأ على الزرّ يفتح القائمة",
+    "why": "[T753] حدُّ المنبع 30: سحبٌ دونه يفتح القائمةَ حين تُرفع الإصبع."
+  },
+  {
+    "id": "t753-slop-zero",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "ROW_MENU_SLOP = 10;",
+    "new": "ROW_MENU_SLOP = 0;",
+    "expect": "رعشةُ الإصبع",
+    "why": "[T753] اللمسةُ لا تفتح شيئًا إن تحرّكت الإصبعُ بكسلًا."
+  },
+  {
+    "id": "t753-stuck",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "{ from = { x: e.pageX, y: e.pageY }; dragged = false; }",
+    "new": "{ from = { x: e.pageX, y: e.pageY }; }",
+    "expect": "سحبٌ سابقٌ يُبطل",
+    "why": "[T753] بعد أوّل سحبٍ لا تفتح النقاطُ شيئًا."
+  },
+  {
     "id": "t410-dialog-fixed",
     "guardFile": "tests/apply/phone_mode.test.mjs",
     "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",

@@ -609,34 +609,54 @@ export function once(probe: () => boolean): () => boolean {
 /** ما يُبتلع على زرّ النقاط [T401]: لو بلغ القائمةَ فتح الملفَّ أو حدّده قبل أن تُفتح قائمتُه. */
 export const ROW_MENU_SWALLOWED = ['pointerdown', 'mousedown', 'mouseup', 'click', 'dblclick'] as const;
 
-export interface IPhoneRowMenuWiring<E> {
+/** ما فوقه سحبٌ لا لمسة، بالبكسل: يمرّر القائمةَ ولا يفتح قائمةَ الصفّ [T753]. */
+export const ROW_MENU_SLOP = 10;
+
+export interface IPhoneRowMenuWiring<E extends { readonly pageX: number; readonly pageY: number }> {
 	readonly button: {
 		addEventListener(type: string, listener: (e: E) => void): void;
 		removeEventListener(type: string, listener: (e: E) => void): void;
 	};
 	/** يوقف الحدثَ عند الزرّ (‏stopPropagation و‏preventDefault). */
 	stop(e: E): void;
+	/** أسماءُ إيماءات المنبع (‏EventType في touch.ts). */
+	readonly gestures: { readonly start: string; readonly move: string; readonly tap: string };
+	/** يقول للقائمة إنّ اللمسةَ عولجت: تصلها الإيماءةُ بعد الزرّ، ولا يوقفها ‏stopPropagation. */
+	handled(e: E): void;
 	/** يفتح قائمةَ الصفّ: قائمةُ المنبع نفسُها التي يفتحها الضغطُ المطوّل. */
 	open(): void;
 }
 
 /**
  * زرُّ النقاط في صفّ المستكشف [T401]: يفتح قائمةَ صفّه بلمسةٍ واحدة، والضغطُ المطوّل باقٍ. ويبتلع أحداثَ الفأرة على الزرّ فلا
- * تبلغ القائمةَ فتفتحَ الملفّ، ويفتح القائمةَ عند ‏click وحده (ولمسةُ الإصبع تصل ‏click حين لا تأخذها الإيماءات).
- * و‏touchstart يعبره عمدًا: القائمةُ تأخذه تركيزًا لا تحديدًا ولا فتحًا (‏onTouchStart إلى ‏onMouseDown)، ولو ابتُلع لما مُرِّرت
- * القائمةُ بالمتصفّح من فوقه. فإن صار في المنبع يحدّد الملفّ أُضيف إلى ‏ROW_MENU_SWALLOWED.
+ * تبلغ القائمةَ فتفتحَ الملفّ، ويفتح القائمةَ عند ‏click من فأرة، ولمسةُ الإصبع تصله إيماءةً. وسحبٌ بدأ على الزرّ يمرّر القائمةَ
+ * كسائر الصفّ ولا يفتح شيئًا حين تُرفع الإصبع [T753]: المنبعُ يعدّ لمسةً ما انتهى على أقلَّ
+ * من 30 بكسلًا من بدايته، فيُقاس هنا أبعدُ ما بلغته الإصبعُ لا آخرُ موضعها.
+ * و‏touchstart يعبره عمدًا: القائمةُ تأخذه تركيزًا لا تحديدًا ولا فتحًا (‏onTouchStart إلى ‏onMouseDown)، ولو ابتُلع لما بلغ
+ * إيماءاتِ المنبع فلا لمسةَ ولا سحب. فإن صار في المنبع يحدّد الملفّ أُضيف إلى ‏ROW_MENU_SWALLOWED.
  */
-export function wirePhoneRowMenu<E>(w: IPhoneRowMenuWiring<E>): { dispose(): void } {
-	const listeners = ROW_MENU_SWALLOWED.map(type => {
-		const listener = (e: E) => {
+export function wirePhoneRowMenu<E extends { readonly pageX: number; readonly pageY: number }>(w: IPhoneRowMenuWiring<E>): { dispose(): void } {
+	const on = (type: string, listener: (e: E) => void) => {
+		w.button.addEventListener(type, listener);
+		return () => w.button.removeEventListener(type, listener);
+	};
+	let from = { x: 0, y: 0 }, dragged = false;
+	const listeners = [
+		...ROW_MENU_SWALLOWED.map(type => on(type, e => {
 			w.stop(e);
 			if (type === 'click') {
 				w.open();
 			}
-		};
-		w.button.addEventListener(type, listener);
-		return () => w.button.removeEventListener(type, listener);
-	});
+		})),
+		on(w.gestures.start, e => { from = { x: e.pageX, y: e.pageY }; dragged = false; }),
+		on(w.gestures.move, e => { dragged ||= Math.hypot(e.pageX - from.x, e.pageY - from.y) > ROW_MENU_SLOP; }),
+		on(w.gestures.tap, e => {
+			w.handled(e);
+			if (!dragged) {
+				w.open();
+			}
+		}),
+	];
 	return { dispose: () => listeners.splice(0).forEach(remove => remove()) };
 }
 
