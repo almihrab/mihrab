@@ -100,6 +100,16 @@
     "why": "فئةُ الأمر المترجَمة بلا أصل: «Merge Conflict: Accept» لا يُطابق «تعارض الدمج: Accept»."
   },
   {
+    "id": "t331-dropped-translation-stays",
+    "guardFile": "tests/static/lint_checks/build/patch_extension_nls.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_extension_nls",
+    "file": "build/patch_extension_nls.py",
+    "old": "shown != en else token\n            if cmd[field] != want:\n",
+    "new": "shown != en else token\n            if isinstance(want, dict) and cmd[field] != want:\n",
+    "expect": "بقي كائنًا",
+    "why": "[T331] أمرٌ سقطت ترجمتُه يبقى كائنًا بأصلٍ قديم، فلا يعود إلى ما يكتبه المنبع."
+  },
+  {
     "id": "t331-gate-ignores-arabic-original",
     "guardFile": "tests/static/lint_checks/build/patch_extension_nls.py",
     "guard": "python tests/static/lint_patchers.py --module build.patch_extension_nls",
@@ -126,7 +136,7 @@
     "file": "build/patch_extension_nls.py",
     "old": "    token = value.get(\"value\") if isinstance(value, dict) else value",
     "new": "    token = value",
-    "expect": "بقي كائنًا",
+    "expect": "التشغيلُ الثاني على البيان نفسِه غيّره",
     "why": "تشغيلةٌ ثانية لا تعرف ما كتبته الأولى، فأصلٌ قديمٌ يبقى بعد تغيّر المنبع."
   },
   {

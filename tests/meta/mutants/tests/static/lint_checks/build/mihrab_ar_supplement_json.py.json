@@ -308,7 +308,7 @@
     "file": "build/mihrab_ar_supplement.json",
     "old": "استعمِل الأمر `\\\"{0}\\\"` لإيقافها",
     "new": "استعمِل الأمر \\\"{0}\\\" لإيقافها",
-    "expect": "اختلال بنية «`»",
+    "expect": "ناقصٌ ['`\"{0}\"`']",
     "why": "[TST-04] الترجمةُ تُسقط علامتَي الشيفرة حول اسم الأمر، فيُعرض الاسمُ نصًّا عاديًّا يذوب في الجملة."
   },
   {
@@ -320,6 +320,16 @@
     "new": "\"&&Back\": \"رجوع\\u200c (&&B)\",",
     "expect": "محرف غير مرئيّ (ZWNJ)",
     "why": "[TST-04] ترجمةٌ في الملفّ التكميليّ تحمل فاصلًا صفريَّ العرض لا يُرى، فيلوّث النصَّ العربيّ ويُفسد البحثَ فيه بصمت."
+  },
+  {
+    "id": "tst04-ar-supp-link-split",
+    "guardFile": "tests/static/lint_checks/build/mihrab_ar_supplement_json.py",
+    "guard": "python tests/static/lint_patchers.py --module build.mihrab_ar_supplement_json",
+    "file": "build/mihrab_ar_supplement.json",
+    "old": "[الترقية إلى GitHub Copilot Pro+](command:",
+    "new": "[الترقية إلى GitHub Copilot Pro+] (command:",
+    "expect": "اختلال بنية «](»",
+    "why": "[TST-04] مسافةٌ بين اسم الرابط ووجهته: كلُّ حروف الأمر باقية، والرابطُ يُعرض نصًّا لا يُضغط."
   },
   {
     "id": "tst04-ar-supp-mnemonic-letter",
@@ -342,14 +352,14 @@
     "guard": "python tests/static/lint_patchers.py --module build.mihrab_ar_supplement_json"
   },
   {
-    "id": "br09-product-key-fallback",
+    "id": "br09-product-pack-entry",
     "guardFile": "tests/static/lint_checks/build/mihrab_ar_supplement_json.py",
     "guard": "python tests/static/lint_patchers.py --module build.mihrab_ar_supplement_json",
     "file": "extensions/language-pack-ar/translations/main.i18n.json",
-    "old": "\"chat.remoteAgentHosts\": ",
-    "new": "\"petAction\": \"إجراءٌ آخر\", \"chat.remoteAgentHosts\": ",
+    "old": "  \"contents\": {",
+    "new": "  \"contents\": {\n    \"vs/sessions/contrib/chat/browser/newChatWidget\": {\"petAction\": \"إجراءٌ آخر\"},",
     "expect": "تُخبَز من غير الملفّ التكميليّ",
-    "why": "[BR-09] مفتاحٌ عامٌّ بالاسم نفسِه في وحدةٍ أخرى من الحزمة يفوز على ترجمتنا، فتُشحن عربيّةٌ لا صلةَ لها."
+    "why": "[BR-09] مدخلٌ في حزمة اللغة للوحدة نفسِها يفوز على ترجمتنا، فتُشحن عربيّةٌ لا صلةَ لها. والاستعارةُ بالمفتاح من وحدةٍ أخرى يحرسها bake-borrow-over-own."
   },
   {
     "id": "nls02-shell-default",

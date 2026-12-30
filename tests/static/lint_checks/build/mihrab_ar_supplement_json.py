@@ -128,14 +128,14 @@ def _agents_product_texts_baked():
         L2.APP = tmp
         with contextlib.redirect_stdout(io.StringIO()):
             L2._agents_product_texts_shipped()
-        # والمخبوزُ هو عربيّةُ الملفّ التكميليّ نفسُها: مفتاحٌ عامٌّ («petAction») يدخل الحزمةَ لوحدةٍ أخرى يفوز بارتداد
-        # المفتاح، فتُشحن عربيّةٌ لا صلةَ لها، ومِجَسُّ L2 لا يرى إلّا أنّها عربيّة.
+        # والمخبوزُ هو عربيّةُ الملفّ التكميليّ نفسُها: مدخلٌ في حزمة اللغة للوحدة نفسِها يفوز عليها، فتُشحن عربيّةٌ لا
+        # صلةَ لها، ومِجَسُّ L2 لا يرى إلّا أنّها عربيّة. ومثلُه مفتاحٌ من وحدةٍ أخرى إن عادت استعارتُه في الخَبز.
         with open(os.path.join(out, "nls.keys.json"), encoding="utf-8") as f:
             flat = [(m, k) for m, ks in json.load(f) for k in ks]
         with open(os.path.join(out, "nls.messages.json"), encoding="utf-8") as f:
             baked = dict(zip(flat, json.load(f)))
         other = [f"‏{key}: «{baked[(mod, key)][:60]}»" for mod, key, en, whole in rows if whole and baked[(mod, key)] != supp[en]]
-        assert not other, "نصوصٌ تُخبَز من غير الملفّ التكميليّ (ارتدادُ مفتاحٍ في حزمة اللغة؟) [BR-09]:\n    " + "\n    ".join(other)
+        assert not other, "نصوصٌ تُخبَز من غير الملفّ التكميليّ (مدخلٌ في حزمة اللغة يغلبه؟) [BR-09]:\n    " + "\n    ".join(other)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
