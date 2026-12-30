@@ -242,6 +242,9 @@ APPLY_STEPS = [
     # ‏080 ⇐ المقترح م-١١٧ [T969]: عنوانُ الموقع في سؤال فتحه يُعرض في فقرةٍ يمينيّة، فتنتقل شرطتُه الأخيرةُ إلى أوّله. فيُعزل نصًّا يساريًّا، وتُفصل
     # أجزاؤه بعلامة يسارٍ كما في 061، وتُعرض محارفُه الخفيّةُ مرمّزة. قبل patch_name_long_ui.py: كلاهما في trustedDomainsValidator.ts.
     ("diff", "patches/core/080-external-link-address.patch", None),
+    # ‏082 ⇐ المقترح م-١١٩ [T332]: السطرُ المحذوف في محرّر الفروق داخل السطر تنقلب كلماتُه العربيّة، ويُرسم من اليسار في ملفٍّ يمينيّ. علاماتُ
+    # التغيير تقطع الجملةَ قطعًا يُعزل كلٌّ منها وحدَه. فقطعُ الرمز الواحد في غلافٍ واحد، والسطرُ باتّجاه محرّره. تشغّلها `tests/apply/diff_deleted_lines.test.mjs`.
+    ("diff", "patches/core/082-diff-deleted-lines-bidi.patch", None),
     # ‏083 ⇐ المقترح م-١٢٠ [T905]: نافذةُ الوكلاء عربيّةُ النصّ من اليسار، وفيها تُفتح الإعدادات: صفُّ عنوان الإعداد يصير من اليمين
     # (الفئةُ ثمّ الاسمُ ثمّ الشارات)، وشاراتُه لا تلتصق ولا تميل. لا `unicode-bidi: plaintext`: عناوينُنا معزولةٌ بـFSI/PDI فلا يرى فيها حرفًا. رقعةٌ لا ورقتُنا: النافذةُ لا تحمّل mihrab-rtl.css، ومحدِّداتُها كلُّها من اليمين.
     ("diff", "patches/core/083-settings-row-arabic-ltr.patch", None),
@@ -563,6 +566,7 @@ DIFF_PROPOSED_TO = {
     "patches/core/078-notebook-touch-scroll.patch": PROPOSED_MICROSOFT,
     "patches/core/079-arrow-latin-rtl.patch": PROPOSED_MICROSOFT,
     "patches/core/080-external-link-address.patch": PROPOSED_MICROSOFT,
+    "patches/core/082-diff-deleted-lines-bidi.patch": PROPOSED_MICROSOFT,
     "patches/core/083-settings-row-arabic-ltr.patch": PROPOSED_MICROSOFT,
     "patches/core/084-extension-identity.patch": PROPOSED_MICROSOFT,
 }
@@ -1058,6 +1062,14 @@ UPSTREAM_CONTRACTS += [
      "إطارُ التباين العالي [RTL-9]"),
     ("src/vs/platform/theme/browser/defaultStyles.ts",
      "dialogBackground: asCssVariable(editorWidgetBackground),", "خلفيّةُ الحوار [RTL-9]"),
+]
+# ‏والسطرُ المحذوف [T332]: الرقعةُ 082 تعرف قطعَ الجملة بنمط العزل على عنصرها، ومحرفُ الاتّجاه يفصلها لأنّه غيرُ معزول. واختبارُها يحاكي الراسمَ
+# ولا يشغّله، فلو تغيّر أحدُهما بقي أخضرَ والكلماتُ مقلوبة:
+UPSTREAM_CONTRACTS += [
+    ("src/vs/editor/common/viewLayout/viewLineRenderer.ts",
+     "if (partContainsRTL) {\n\t\t\tsb.appendString('style=\"unicode-bidi:isolate\" ');", "السطرُ المحذوف: القطعةُ العربيّةُ معزولةٌ بنمطٍ على عنصرها [T332]"),
+    ("src/vs/editor/common/viewLayout/viewLineRenderer.ts",
+     "lastLinePart = new LinePart(charOffset + 1, 'mtkcontrol', token.metadata, false);", "السطرُ المحذوف: محرفُ الاتّجاه قطعةٌ غيرُ معزولةٍ بهذا الصنف [T332]"),
 ]
 # ── طبقاتُ التحديد والبحث في سمتَي محراب [THM-01] (‏gen_themes.py ‏EDITOR_LAYERS_*): حدودُها في L0
 # (‏lint_checks/extensions/mihrab_themes/gen_themes.py) مبنيّةٌ على حقائق من المنبع، عقدٌ لكلٍّ منها. لو تغيّرت واحدةٌ

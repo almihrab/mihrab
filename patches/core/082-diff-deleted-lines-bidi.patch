@@ -1,0 +1,266 @@
+diff --git a/src/vs/editor/browser/widget/diffEditor/components/diffEditorViewZones/diffEditorViewZones.ts b/src/vs/editor/browser/widget/diffEditor/components/diffEditorViewZones/diffEditorViewZones.ts
+index 56d3850..996e612 100644
+--- a/src/vs/editor/browser/widget/diffEditor/components/diffEditorViewZones/diffEditorViewZones.ts
++++ b/src/vs/editor/browser/widget/diffEditor/components/diffEditorViewZones/diffEditorViewZones.ts
+@@ -85,7 +85,7 @@ export class DiffEditorViewZones extends Disposable {
+ 			if (args.hasChanged(EditorOption.wrappingInfo) || args.hasChanged(EditorOption.lineHeight)) { updateImmediately.schedule(); }
+ 		}));
+ 		this._register(this._editors.modified.onDidChangeConfiguration((args) => {
+-			if (args.hasChanged(EditorOption.wrappingInfo) || args.hasChanged(EditorOption.lineHeight)) { updateImmediately.schedule(); }
++			if (args.hasChanged(EditorOption.wrappingInfo) || args.hasChanged(EditorOption.lineHeight) || args.hasChanged(EditorOption.effectiveTextDirection)) { updateImmediately.schedule(); }
+ 		}));
+ 
+ 		const originalModelTokenizationCompleted = this._diffModel.map(m =>
+diff --git a/src/vs/editor/browser/widget/diffEditor/components/diffEditorViewZones/renderLines.ts b/src/vs/editor/browser/widget/diffEditor/components/diffEditorViewZones/renderLines.ts
+index 87b6bf5..1821ac8 100644
+--- a/src/vs/editor/browser/widget/diffEditor/components/diffEditorViewZones/renderLines.ts
++++ b/src/vs/editor/browser/widget/diffEditor/components/diffEditorViewZones/renderLines.ts
+@@ -10,16 +10,18 @@ import { EditorFontLigatures, EditorOption, FindComputedEditorOptionValueById }
+ import { FontInfo } from '../../../../../common/config/fontInfo.js';
+ import { Position } from '../../../../../common/core/position.js';
+ import { StringBuilder } from '../../../../../common/core/stringBuilder.js';
++import { TextDirection } from '../../../../../common/model.js';
+ import { ModelLineProjectionData } from '../../../../../common/modelLineProjectionData.js';
+ import { IViewLineTokens, LineTokens } from '../../../../../common/tokens/lineTokens.js';
+ import { LineDecoration } from '../../../../../common/viewLayout/lineDecorations.js';
+-import { CharacterMapping, ForeignElementType, RenderLineInput, RenderLineOutput, renderViewLine } from '../../../../../common/viewLayout/viewLineRenderer.js';
++import { CharacterMapping, DomPosition, ForeignElementType, RenderLineInput, RenderLineOutput, renderViewLine } from '../../../../../common/viewLayout/viewLineRenderer.js';
+ import { ViewLineRenderingData } from '../../../../../common/viewModel.js';
+ import { InlineDecoration } from '../../../../../common/viewModel/inlineDecorations.js';
+-import { getColumnOfNodeOffset } from '../../../../viewParts/viewLines/viewLine.js';
+ 
+ const ttPolicy = createTrustedTypesPolicy('diffEditorWidget', { createHTML: value => value });
+ 
++const RTL_TOKEN_CLASS_NAME = 'rtl-token';
++
+ export function renderLines(source: LineSource, options: RenderOptions, decorations: InlineDecoration[], domNode: HTMLElement, noExtra = false): RenderLinesResult {
+ 	applyFontInfo(domNode, options.fontInfo);
+ 
+@@ -30,6 +32,7 @@ export function renderLines(source: LineSource, options: RenderOptions, decorati
+ 	let renderedLineCount = 0;
+ 	const viewLineCounts: number[] = [];
+ 	const renderOutputs: RenderLineOutputWithOffset[] = [];
++	const splitRtlLines: { viewLineIndex: number; tokens: IViewLineTokens }[] = [];
+ 	for (let lineIndex = 0; lineIndex < source.lineTokens.length; lineIndex++) {
+ 		const lineNumber = lineIndex + 1;
+ 		const lineTokens = source.lineTokens[lineIndex];
+@@ -52,6 +55,9 @@ export function renderLines(source: LineSource, options: RenderOptions, decorati
+ 					noExtra,
+ 				);
+ 				maxCharsPerLine = Math.max(maxCharsPerLine, result.maxCharWidth);
++				if (result.containsRTL) {
++					splitRtlLines.push({ viewLineIndex: renderedLineCount, tokens: viewLineTokens });
++				}
+ 				renderOutputs.push(new RenderLineOutputWithOffset(result.output.characterMapping, result.output.containsForeignElements, lastBreakOffset));
+ 				renderedLineCount++;
+ 				lastBreakOffset = breakOffset;
+@@ -71,6 +77,9 @@ export function renderLines(source: LineSource, options: RenderOptions, decorati
+ 				noExtra,
+ 			);
+ 			maxCharsPerLine = Math.max(maxCharsPerLine, result.maxCharWidth);
++			if (result.containsRTL) {
++				splitRtlLines.push({ viewLineIndex: renderedLineCount, tokens: lineTokens });
++			}
+ 			renderOutputs.push(new RenderLineOutputWithOffset(result.output.characterMapping, result.output.containsForeignElements, 0));
+ 			renderedLineCount++;
+ 		}
+@@ -80,6 +89,9 @@ export function renderLines(source: LineSource, options: RenderOptions, decorati
+ 	const html = sb.build();
+ 	const trustedhtml = ttPolicy ? ttPolicy.createHTML(html) : html;
+ 	domNode.innerHTML = trustedhtml as string;
++	for (const { viewLineIndex, tokens } of splitRtlLines) {
++		joinSplitRtlTokens(domNode.children[viewLineIndex], tokens, renderOutputs[viewLineIndex].characterMapping);
++	}
+ 	const minWidthInPx = (maxCharsPerLine * options.typicalHalfwidthCharacterWidth);
+ 
+ 	return new RenderLinesResult(
+@@ -91,6 +103,52 @@ export function renderLines(source: LineSource, options: RenderOptions, decorati
+ 	);
+ }
+ 
++/**
++ * The parts of a line that contain RTL text are isolated from each other, so that neighboring tokens
++ * keep the order of the source. The char changes split a token into several parts though, and isolating
++ * these from each other reverses the words of a sentence and breaks up joined letters. This puts the
++ * neighboring isolated parts of such a token into a single isolated element. Leading whitespace and
++ * control characters are not isolated: they stay where they are and separate the parts, like in the editor.
++ */
++function joinSplitRtlTokens(viewLineElement: Element, tokens: IViewLineTokens, characterMapping: CharacterMapping): void {
++	const parts = Array.from(viewLineElement.firstElementChild!.children) as HTMLElement[];
++	const len = characterMapping.length - 1;
++	let startOffset = 0;
++	for (let i = 0; i < tokens.getCount() && startOffset < len; i++) {
++		const endOffset = Math.min(tokens.getEndOffset(i), len);
++		const lastPartIndex = characterMapping.getDomPosition(endOffset).partIndex;
++		let partIndex = characterMapping.getDomPosition(startOffset + 1).partIndex;
++		while (partIndex <= lastPartIndex) {
++			const isolatedParts: HTMLElement[] = [];
++			for (; partIndex <= lastPartIndex && parts[partIndex].style.unicodeBidi === 'isolate'; partIndex++) {
++				isolatedParts.push(parts[partIndex]);
++			}
++			if (isolatedParts.length > 1) {
++				const tokenElement = document.createElement('span');
++				tokenElement.className = RTL_TOKEN_CLASS_NAME;
++				tokenElement.style.unicodeBidi = 'isolate';
++				isolatedParts[0].before(tokenElement);
++				tokenElement.append(...isolatedParts);
++				for (const part of isolatedParts) {
++					part.style.unicodeBidi = '';
++				}
++			}
++			partIndex++; // Not isolated, or past the token
++		}
++		startOffset = endOffset;
++	}
++}
++
++/** The index of a part in its line, not counting the elements added by {@link joinSplitRtlTokens}. */
++function getPartIndex(part: HTMLElement): number {
++	let result = 0;
++	for (let node = part.previousElementSibling; node; node = node.previousElementSibling) {
++		result += node.classList.contains(RTL_TOKEN_CLASS_NAME) ? node.childElementCount : 1;
++	}
++	const parent = part.parentElement;
++	return parent?.classList.contains(RTL_TOKEN_CLASS_NAME) ? result + getPartIndex(parent) : result;
++}
++
+ export class LineSource {
+ 	constructor(
+ 		public readonly lineTokens: LineTokens[],
+@@ -123,6 +181,8 @@ export class RenderOptions {
+ 			modifiedEditorOptions.get(EditorOption.fontLigatures),
+ 			modifiedEditorOptions.get(EditorOption.scrollbar).verticalScrollbarSize,
+ 			modifiedEditorOptions.get(EditorOption.effectiveFullwidthCharacterWidth) === 'twoCells',
++			true,
++			modifiedEditorOptions.get(EditorOption.effectiveTextDirection) === 'rtl' ? TextDirection.RTL : TextDirection.LTR,
+ 		);
+ 	}
+ 
+@@ -141,6 +201,7 @@ export class RenderOptions {
+ 		public readonly verticalScrollbarSize: number,
+ 		public readonly useTwoCellFullwidthCharacters: boolean = false,
+ 		public readonly setWidth = true,
++		public readonly textDirection = TextDirection.LTR,
+ 	) { }
+ 
+ 	public withSetWidth(setWidth: boolean): RenderOptions {
+@@ -159,6 +220,7 @@ export class RenderOptions {
+ 			this.verticalScrollbarSize,
+ 			this.useTwoCellFullwidthCharacters,
+ 			setWidth,
++			this.textDirection,
+ 		);
+ 	}
+ 
+@@ -178,6 +240,7 @@ export class RenderOptions {
+ 			this.verticalScrollbarSize,
+ 			this.useTwoCellFullwidthCharacters,
+ 			this.setWidth,
++			this.textDirection,
+ 		);
+ 	}
+ }
+@@ -249,7 +312,7 @@ export class RenderLinesResult {
+ 			return undefined;
+ 		}
+ 
+-		const column = getColumnOfNodeOffset(renderOutput.characterMapping, domNode, offset) + renderOutput.offset;
++		const column = renderOutput.characterMapping.getColumn(new DomPosition(getPartIndex(domNode), offset), domNode.textContent.length) + renderOutput.offset;
+ 
+ 		return new Position(modelLineNumber, column);
+ 	}
+@@ -271,24 +334,38 @@ function renderOriginalLine(
+ 	options: RenderOptions,
+ 	sb: StringBuilder,
+ 	noExtra: boolean,
+-): { output: RenderLineOutput; maxCharWidth: number } {
++): { output: RenderLineOutput; maxCharWidth: number; containsRTL: boolean } {
+ 
+-	sb.appendString('<div class="view-line');
++	const lineContent = lineTokens.getLineContent();
++	const isBasicASCII = ViewLineRenderingData.isBasicASCII(lineContent, mightContainNonBasicASCII);
++	const containsRTL = ViewLineRenderingData.containsRTL(lineContent, isBasicASCII, mightContainRTL);
++	// Lines that size to their content are laid out by their owner
++	const isRTL = options.setWidth && options.textDirection === TextDirection.RTL;
++
++	sb.appendString('<div ');
++	if (isRTL) {
++		sb.appendString('dir="rtl" ');
++	} else if (options.setWidth && containsRTL) {
++		sb.appendString('dir="ltr" ');
++	}
++	sb.appendString('class="view-line');
+ 	if (!noExtra && !hasCharChanges) {
+ 		// No char changes
+ 		sb.appendString(' char-delete');
+ 	}
+ 	sb.appendString('" style="top:');
+ 	sb.appendString(String(viewLineIdx * options.lineHeight));
+-	if (options.setWidth) {
++	if (isRTL) {
++		// The same box as the lines of the editor, see `ViewLine#renderLine`
++		sb.appendString('px;padding-right:');
++		sb.appendString(String(options.verticalScrollbarSize));
++		sb.appendString('px;">');
++	} else if (options.setWidth) {
+ 		sb.appendString('px;width:1000000px;">');
+ 	} else {
+ 		sb.appendString('px;">');
+ 	}
+ 
+-	const lineContent = lineTokens.getLineContent();
+-	const isBasicASCII = ViewLineRenderingData.isBasicASCII(lineContent, mightContainNonBasicASCII);
+-	const containsRTL = ViewLineRenderingData.containsRTL(lineContent, isBasicASCII, mightContainRTL);
+ 	const output = renderViewLine(new RenderLineInput(
+ 		(options.fontInfo.isMonospace && !options.disableMonospaceOptimizations),
+ 		options.fontInfo.canUseHalfwidthRightwardsArrow,
+@@ -309,7 +386,7 @@ function renderOriginalLine(
+ 		options.renderControlCharacters,
+ 		options.fontLigatures !== EditorFontLigatures.OFF,
+ 		null, // Send no selections, original line cannot be selected
+-		null,
++		isRTL ? TextDirection.RTL : null,
+ 		options.verticalScrollbarSize,
+ 		false,
+ 		options.useTwoCellFullwidthCharacters
+@@ -318,5 +395,5 @@ function renderOriginalLine(
+ 	sb.appendString('</div>');
+ 
+ 	const maxCharWidth = output.characterMapping.getHorizontalOffset(output.characterMapping.length);
+-	return { output, maxCharWidth };
++	return { output, maxCharWidth, containsRTL };
+ }
+diff --git a/src/vs/editor/browser/widget/diffEditor/style.css b/src/vs/editor/browser/widget/diffEditor/style.css
+index d3a7953..676c82c 100644
+--- a/src/vs/editor/browser/widget/diffEditor/style.css
++++ b/src/vs/editor/browser/widget/diffEditor/style.css
+@@ -366,6 +366,29 @@
+ 	display: inline-block;
+ }
+ 
++/* Bidirectional text has to flow like in the editor: as boxes, the parts of a line would be ordered by
++   the direction of the line alone. The background of a part still fills the height of the line. */
++.monaco-editor .view-zones .view-lines .view-line[dir] > span {
++	clip-path: inset(0 -1ch);
++}
++
++.monaco-editor .view-zones .view-lines .view-line[dir] > span span:not(.mtkz, .mtkfullwidth) {
++	display: inline;
++	padding-block: 2em;
++}
++
++/* High contrast draws a border around the changes instead of a background: it fits the text and is not clipped */
++.monaco-editor.hc-black .view-zones .view-lines .view-line[dir] > span,
++.monaco-editor.hc-light .view-zones .view-lines .view-line[dir] > span {
++	clip-path: none;
++}
++
++.monaco-editor.hc-black .view-zones .view-lines .view-line[dir] > span span:not(.mtkz, .mtkfullwidth),
++.monaco-editor.hc-light .view-zones .view-lines .view-line[dir] > span span:not(.mtkz, .mtkfullwidth),
++.monaco-editor .view-zones .view-lines .view-line[dir] > span span.mtkcontrol {
++	padding-block: 0;
++}
++
+ .monaco-editor .margin-view-zones .lightbulb-glyph:hover {
+ 	cursor: pointer;
+ }

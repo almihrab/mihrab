@@ -1,0 +1,172 @@
+[
+  {
+    "id": "t332-boxes",
+    "guardFile": "tests/apply/diff_deleted_lines.test.mjs",
+    "guard": "node tests/apply/diff_deleted_lines.test.mjs",
+    "file": "patches/core/082-diff-deleted-lines-bidi.patch",
+    "old": "+\tdisplay: inline;",
+    "new": "+\tdisplay: inline-block;",
+    "expect": "الأنماط:",
+    "why": "[T332] القطعُ صناديق: تُرتَّب باتّجاه السطر ولا تتّصل حروفُها."
+  },
+  {
+    "id": "t332-control-moved",
+    "guardFile": "tests/apply/diff_deleted_lines.test.mjs",
+    "guard": "node tests/apply/diff_deleted_lines.test.mjs",
+    "file": "patches/core/082-diff-deleted-lines-bidi.patch",
+    "old": "+\t\t\tfor (; partIndex <= lastPartIndex && parts[partIndex].style.unicodeBidi === 'isolate'; partIndex++) {\n+\t\t\t\tisolatedParts.push(parts[partIndex]);\n",
+    "new": "+\t\t\tfor (; partIndex <= lastPartIndex; partIndex++) {\n+\t\t\t\tif (parts[partIndex].style.unicodeBidi === 'isolate') { isolatedParts.push(parts[partIndex]); }\n",
+    "expect": "محرفُ الاتّجاه في موضعه كما في المحرّر",
+    "why": "[T332] ما حول محرف الاتّجاه يُجمع في غلافٍ واحد، فينتقل المحرفُ إلى آخر الجملة ويختلّ النسخ."
+  },
+  {
+    "id": "t332-copy-index",
+    "guardFile": "tests/apply/diff_deleted_lines.test.mjs",
+    "guard": "node tests/apply/diff_deleted_lines.test.mjs",
+    "file": "patches/core/082-diff-deleted-lines-bidi.patch",
+    "old": "+\t\tresult += node.classList.contains(RTL_TOKEN_CLASS_NAME) ? node.childElementCount : 1;",
+    "new": "+\t\tresult += 1;",
+    "expect": "النسخُ من السطر المحذوف",
+    "why": "[T332] ما بعد الغلاف يُنسخ من عمودٍ قبله."
+  },
+  {
+    "id": "t332-copy-inside",
+    "guardFile": "tests/apply/diff_deleted_lines.test.mjs",
+    "guard": "node tests/apply/diff_deleted_lines.test.mjs",
+    "file": "patches/core/082-diff-deleted-lines-bidi.patch",
+    "old": "? result + getPartIndex(parent) : result;",
+    "new": "? result : result;",
+    "expect": "النسخُ من السطر المحذوف",
+    "why": "[T332] ما في الغلاف يُنسخ من أوّل السطر."
+  },
+  {
+    "id": "t332-copy-length",
+    "guardFile": "tests/apply/diff_deleted_lines.test.mjs",
+    "guard": "node tests/apply/diff_deleted_lines.test.mjs",
+    "file": "patches/core/082-diff-deleted-lines-bidi.patch",
+    "old": "domNode.textContent.length) + renderOutput.offset",
+    "new": "0) + renderOutput.offset",
+    "expect": "النسخُ من السطر المحذوف",
+    "why": "[T332] طولُ القطعة صفر: يُنسخ ما بعد القطعة بدل حرفها."
+  },
+  {
+    "id": "t332-hc-border",
+    "guardFile": "tests/apply/diff_deleted_lines.test.mjs",
+    "guard": "node tests/apply/diff_deleted_lines.test.mjs",
+    "file": "patches/core/082-diff-deleted-lines-bidi.patch",
+    "old": "+\tpadding-block: 0;",
+    "new": "+\tpadding-block: 2em;",
+    "expect": "إطارُ التباين العالي",
+    "why": "[T332] إطارُ الكلمة المحذوفة في التباين العالي بلا أعلى ولا أسفل."
+  },
+  {
+    "id": "t332-hc-clip",
+    "guardFile": "tests/apply/diff_deleted_lines.test.mjs",
+    "guard": "node tests/apply/diff_deleted_lines.test.mjs",
+    "file": "patches/core/082-diff-deleted-lines-bidi.patch",
+    "old": "+\tclip-path: none;",
+    "new": "+\tclip-path: inset(0 -1ch);",
+    "expect": "ولا قصَّ في التباين العالي",
+    "why": "[T332] ضلعُ الإطار الأعلى يُقصّ حيث يساوي ارتفاعُ النصّ ارتفاعَ السطر."
+  },
+  {
+    "id": "t332-leading-space",
+    "guardFile": "tests/apply/diff_deleted_lines.test.mjs",
+    "guard": "node tests/apply/diff_deleted_lines.test.mjs",
+    "file": "patches/core/082-diff-deleted-lines-bidi.patch",
+    "old": "+\t\t\tfor (; partIndex <= lastPartIndex && parts[partIndex].style.unicodeBidi === 'isolate'; partIndex++) {",
+    "new": "+\t\t\tfor (; partIndex <= lastPartIndex; partIndex++) {",
+    "expect": "المسافةُ البادئة خارج الغلاف",
+    "why": "[T332] المسافةُ البادئة تنتقل إلى آخر السطر المرئيّ."
+  },
+  {
+    "id": "t332-line-index",
+    "guardFile": "tests/apply/diff_deleted_lines.test.mjs",
+    "guard": "node tests/apply/diff_deleted_lines.test.mjs",
+    "file": "patches/core/082-diff-deleted-lines-bidi.patch",
+    "old": "viewLineIndex: renderedLineCount, tokens: lineTokens });",
+    "new": "viewLineIndex: 0, tokens: lineTokens });",
+    "expect": "الغلافُ في سطر التغيير",
+    "why": "[T332] تغييرٌ في السطر الثاني يُغلَّف له الأوّل."
+  },
+  {
+    "id": "t332-no-rerender",
+    "guardFile": "tests/apply/diff_deleted_lines.test.mjs",
+    "guard": "node tests/apply/diff_deleted_lines.test.mjs",
+    "file": "patches/core/082-diff-deleted-lines-bidi.patch",
+    "old": " || args.hasChanged(EditorOption.effectiveTextDirection)) {",
+    "new": ") {",
+    "expect": "أمرُ تغيير الاتّجاه",
+    "why": "[T332] المحذوفُ يبقى باتّجاهه القديم بعد الأمر."
+  },
+  {
+    "id": "t332-no-wrapper",
+    "guardFile": "tests/apply/diff_deleted_lines.test.mjs",
+    "guard": "node tests/apply/diff_deleted_lines.test.mjs",
+    "file": "patches/core/082-diff-deleted-lines-bidi.patch",
+    "old": "+\t\t\tif (isolatedParts.length > 1) {",
+    "new": "+\t\t\tif (isolatedParts.length > 99) {",
+    "expect": "قطعُ الجملة الواحدة",
+    "why": "[T332] القطعُ معزولةٌ كلٌّ وحدها: الكلماتُ مقلوبة."
+  },
+  {
+    "id": "t332-options-lose-dir",
+    "guardFile": "tests/apply/diff_deleted_lines.test.mjs",
+    "guard": "node tests/apply/diff_deleted_lines.test.mjs",
+    "file": "patches/core/082-diff-deleted-lines-bidi.patch",
+    "old": " \t\t\tsetWidth,\n+\t\t\tthis.textDirection,",
+    "new": " \t\t\tsetWidth,\n+\t\t\tTextDirection.LTR,",
+    "expect": "النسختان تحملان الاتّجاه",
+    "why": "[T332] نسخةُ الخيارات تفقد الاتّجاه."
+  },
+  {
+    "id": "t332-parts-isolated",
+    "guardFile": "tests/apply/diff_deleted_lines.test.mjs",
+    "guard": "node tests/apply/diff_deleted_lines.test.mjs",
+    "file": "patches/core/082-diff-deleted-lines-bidi.patch",
+    "old": "+\t\t\t\t\tpart.style.unicodeBidi = '';",
+    "new": "+\t\t\t\t\tpart.style.unicodeBidi = 'isolate';",
+    "expect": "وقطعُه غيرُ معزولةٍ",
+    "why": "[T332] في الغلاف وما زالت معزولة: لا يتغيّر شيء."
+  },
+  {
+    "id": "t332-rtl-line",
+    "guardFile": "tests/apply/diff_deleted_lines.test.mjs",
+    "guard": "node tests/apply/diff_deleted_lines.test.mjs",
+    "file": "patches/core/082-diff-deleted-lines-bidi.patch",
+    "old": "+\tconst isRTL = options.setWidth && options.textDirection === TextDirection.RTL;",
+    "new": "+\tconst isRTL = false;",
+    "expect": "ملفٌّ يمينيّ",
+    "why": "[T332] المحذوفُ من Markdown يُرسم من اليسار."
+  },
+  {
+    "id": "t332-suggestion-dir",
+    "guardFile": "tests/apply/diff_deleted_lines.test.mjs",
+    "guard": "node tests/apply/diff_deleted_lines.test.mjs",
+    "file": "patches/core/082-diff-deleted-lines-bidi.patch",
+    "old": "+\tconst isRTL = options.setWidth && options",
+    "new": "+\tconst isRTL = options",
+    "expect": "اقتراحاتُ التعديل",
+    "why": "[T332] اقتراحُ التعديل ينتقل إلى الحافّة الأخرى."
+  },
+  {
+    "id": "t332-wrapped-tokens",
+    "guardFile": "tests/apply/diff_deleted_lines.test.mjs",
+    "guard": "node tests/apply/diff_deleted_lines.test.mjs",
+    "file": "patches/core/082-diff-deleted-lines-bidi.patch",
+    "old": "tokens: viewLineTokens });",
+    "new": "tokens: lineTokens });",
+    "expect": "سطرٌ ملفوف",
+    "why": "[T332] جزءُ السطر الملفوف يُجمع برموز السطر كلِّه: تلتصق جملتان."
+  },
+  {
+    "id": "t332-wrapper-open",
+    "guardFile": "tests/apply/diff_deleted_lines.test.mjs",
+    "guard": "node tests/apply/diff_deleted_lines.test.mjs",
+    "file": "patches/core/082-diff-deleted-lines-bidi.patch",
+    "old": "+\t\t\t\ttokenElement.style.unicodeBidi = 'isolate';",
+    "new": "+\t\t\t\ttokenElement.style.unicodeBidi = '';",
+    "expect": "الغلافُ معزول",
+    "why": "[T332] نصّان متجاوران يختلطان."
+  }
+]
