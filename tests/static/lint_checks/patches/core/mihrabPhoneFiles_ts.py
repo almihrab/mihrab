@@ -211,3 +211,22 @@ def _phone_explorer_title_menu():
         ours = re.search(rf"^const {const} = '([^']+)';$", src, re.M)
         assert ours and re.search(rf"id: '{re.escape(ours.group(1))}', title: (?:(?!registerAction2).)*? id: MenuId.ViewTitle, (?:(?!registerAction2|id: ).)*? order: {order}\b", view), (
             f"أمرُ {const} ({ours and ours.group(1)}) ليس زرَّ رأس المجلّد في المنبع بترتيب {order}: البندُ لا يفعل شيئًا، أو يُخفى غيرُه [T1094]")
+
+
+@check("رسائلُ الملفّات والتصدير وشريط الإيداع على الهاتف: كلُّ اسم ملفٍّ أو مجلّدٍ فيها يمرّ من ‏messageName [SEC-14]",
+       subject="patches/core/mihrabPhone.ts",
+       reads=["patches/core/mihrabPhoneFiles.ts", "patches/core/mihrabExport.ts", "patches/core/mihrabCommitBar.ts"])
+def _phone_message_names():
+    seen = 0
+    for name in ("mihrabPhone.ts", "mihrabPhoneFiles.ts", "mihrabExport.ts", "mihrabCommitBar.ts"):
+        src = _read(os.path.join(ROOT, "patches", "core", name))
+        body = src
+        if name == "mihrabPhone.ts":
+            body, count = re.subn(r"export function messageName\(name: string\): string \{\n.*\n\}\n", "", src)
+            assert count == 1, "‏messageName ليست كما يفترضها الفحص [SEC-14]"
+        assert not re.search(r"[\u2066-\u2069]|\\u206[6-9]", re.sub(r"const NAME_MARKS = .*", "", body)), f"{name} يعزل اسمًا بيده لا بـ‏messageName [SEC-14]"
+        for literal in re.findall(r"`[^`]*[\u0600-\u06ff][^`]*`", _flat(src)):
+            for inner in re.findall(r"\$\{((?:[^{}]|\{[^{}]*\})*)\}", literal):
+                assert not re.fullmatch(r"(?:name|basename\(.*\)|\w+(?:\.\w+)*\.name)", inner), f"{name}: اسمٌ في رسالةٍ بلا ‏messageName: {inner} [SEC-14]"
+                seen += inner.startswith("messageName(")
+    assert seen == 9, f"الفحصُ رأى {seen} أسماءٍ في الرسائل لا تسعة: تغيّر ما يقرؤه [SEC-14]"

@@ -212,7 +212,7 @@ CommandsRegistry.registerCommand(MOVE_TO_ID, async (accessor: ServicesAccessor, 
 		pick: async load => {
 			const store = new DisposableStore();
 			const picker = store.add(quickInput.createQuickPick<IQuickPickItem & { folder: ExplorerItem }>());
-			picker.placeholder = `نقل «${name}» إلى...`;
+			picker.placeholder = `نقل «${messageName(name)}» إلى...`;
 			picker.matchOnDescription = true;
 			picker.busy = true;
 			picker.show();
@@ -241,8 +241,8 @@ CommandsRegistry.registerCommand(MOVE_TO_ID, async (accessor: ServicesAccessor, 
 		confirmReplace: async () => (await dialogs.confirm(getFileOverwriteConfirm(name))).confirmed,
 		move: (folder, overwrite) => explorer.applyBulkEdit([new ResourceFileEdit(source.resource, joinPath(folder.resource, name), { overwrite })], {
 			confirmBeforeUndo: configuration.getValue<IFilesConfiguration>().explorer.confirmUndo === UndoConfirmLevel.Verbose,
-			undoLabel: `نقل ${name}`,
-			progressLabel: `نقل ${name}`,
+			undoLabel: `نقل ${messageName(name)}`,
+			progressLabel: `نقل ${messageName(name)}`,
 		}),
 	});
 });
@@ -267,7 +267,7 @@ CommandsRegistry.registerCommand(VERSIONS_ID, async (accessor: ServicesAccessor,
 			label: date.format(entry.timestamp),
 			description: SaveSourceRegistry.getSourceLabel(entry.source),
 			entry,
-		} satisfies IQuickPickItem & { entry: IWorkingCopyHistoryEntry })), { placeHolder: `النسخ السابقة لـ«${basename(resource)}»` }))?.entry,
+		} satisfies IQuickPickItem & { entry: IWorkingCopyHistoryEntry })), { placeHolder: `النسخ السابقة لـ«${messageName(basename(resource))}»` }))?.entry,
 		open: async entry => { await commands.executeCommand(API_OPEN_DIFF_EDITOR_COMMAND_ID, ...toDiffEditorArguments(entry, resource)); },
 		// يبقى حتى يُغلق: إشعارُ المعلومات في المنبع يختفي بعد عشر ثوانٍ، وقراءةُ المقارنة على الهاتف أطول.
 		offerRestore: entry => notifications.prompt(Severity.Info, `نسخة ${date.format(entry.timestamp)} مفتوحة للمقارنة.`, [{

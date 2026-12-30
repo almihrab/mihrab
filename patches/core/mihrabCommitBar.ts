@@ -21,7 +21,7 @@ import { ICommandService } from '../../../../platform/commands/common/commands.j
 import { IContextKeyService } from '../../../../platform/contextkey/common/contextkey.js';
 import { INotificationService } from '../../../../platform/notification/common/notification.js';
 import { IWorkspaceContextService } from '../../../../platform/workspace/common/workspace.js';
-import { PHONE_CLASS } from '../../../browser/mihrabPhone.js';
+import { messageName, PHONE_CLASS } from '../../../browser/mihrabPhone.js';
 import { phoneBarHeight, reservePhoneBar } from '../../../browser/mihrabPhoneBar.js';
 import { IMihrabShellService } from '../../../browser/mihrabPhoneShell.js';
 import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase } from '../../../common/contributions.js';
@@ -272,7 +272,7 @@ export class MihrabCommitBar extends Disposable implements IWorkbenchContributio
 			this.field.value = repository.input.value;
 		}
 		const several = [...this.scmService.repositories].length > 1 && repository.provider.rootUri;
-		this.field.placeholder = several ? `صف ما غيّرت في \u2068${basename(several)}\u2069` : 'صف ما غيّرت';
+		this.field.placeholder = several ? `صف ما غيّرت في ${messageName(basename(several))}` : 'صف ما غيّرت';
 		this.field.ariaLabel = this.field.placeholder;
 		this.field.disabled = !!this.doing;
 

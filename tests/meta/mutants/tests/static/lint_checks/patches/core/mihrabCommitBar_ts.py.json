@@ -194,7 +194,7 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabCommitBar_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabCommitBar_ts",
     "file": "patches/core/mihrabCommitBar.ts",
-    "old": "\\u2068${basename(several)}\\u2069",
+    "old": "${messageName(basename(several))}",
     "new": "${basename(several)}",
     "expect": "يعكس اسمَ مشروعٍ",
     "why": "[T367] «0-pub» يُقرأ «pub-0»: شوهد على المحاكي 2026-12-27."

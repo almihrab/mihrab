@@ -579,6 +579,12 @@ test('نصُّ الإشعار: اسمٌ واحد، أو ثلاثةٌ على ال
 	assert.equal(deletedMessage(['a.js', 'b.js']), 'حُذفت: \u2068a.js\u2069، \u2068b.js\u2069');
 	assert.equal(deletedMessage(['my-file.test.js']), 'حُذف \u2068my\u2060-\u2060file.test.js\u2069', 'الاسمُ ينكسر عند شرطته في إشعار الحذف [T1098]');
 	assert.equal(messageName('ملف-أ-ب.md'), '\u2068ملف\u2060-\u2060أ\u2060-\u2060ب.md\u2069', 'شرطةٌ بلا وصلٍ ينكسر عندها الاسم [T1098]');
+	assert.equal(messageName('a\u2069\u202Eb.md'), '\u2068a\uFFFD\uFFFDb.md\u2069', 'محرفُ اتّجاهٍ في الاسم بقي [SEC-14]');
+	const spoof = /^const BIDI_SPOOF_RE = \/(\[.*\])\/;$/m.exec(readFileSync(join(ROOT, 'extensions', 'mihrab-welcome', 'validate-name.js'), 'utf8'));
+	assert.ok(spoof, 'قائمةُ الإضافة ليست حيث يقرؤها الاختبار [SEC-14]');
+	const listed = new RegExp(spoof[1]), chars = Array.from({ length: 0x10000 }, (_, i) => String.fromCharCode(i));
+	assert.deepEqual(chars.filter(c => messageName(c) === '\u2068\uFFFD\u2069' && c !== '\uFFFD').map(c => c.charCodeAt(0).toString(16)),
+		chars.filter(c => listed.test(c) && !'\u200C\u200D'.includes(c)).map(c => c.charCodeAt(0).toString(16)), 'القائمتان افترقتا [SEC-14]');
 	assert.equal(deletedMessage(['a', 'b', 'c', 'd']), 'حُذفت: \u2068a\u2069، \u2068b\u2069، \u2068c\u2069…');
 });
 

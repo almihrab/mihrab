@@ -18,6 +18,7 @@ import { INotificationService, Severity } from '../../../../platform/notificatio
 import { IProgressService, ProgressLocation } from '../../../../platform/progress/common/progress.js';
 import { IStorageService, StorageScope, StorageTarget } from '../../../../platform/storage/common/storage.js';
 import { IWorkspaceContextService } from '../../../../platform/workspace/common/workspace.js';
+import { messageName } from '../../../browser/mihrabPhone.js';
 import { IMihrabShellService, MihrabAppContext } from '../../../browser/mihrabPhoneShell.js';
 import { exportName, filesCount } from '../../../browser/mihrabShell.js';
 import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase } from '../../../common/contributions.js';
@@ -60,9 +61,9 @@ async function exportItems(accessor: ServicesAccessor, items: readonly IExportIt
 			storage.store(TOLD_KEY, true, StorageScope.APPLICATION, StorageTarget.MACHINE);
 		}
 		if (done.skipped) {
-			notifications.prompt(Severity.Warning, `النسخة ناقصة: لم يُنسخ منها ${done.skipped} (روابط أو ملفات لا تُقرأ). والباقي في ⁨${done.name}⁩.`, [{ label: 'حسنًا', run: () => { } }], { sticky: true });
+			notifications.prompt(Severity.Warning, `النسخة ناقصة: لم يُنسخ منها ${done.skipped} (روابط أو ملفات لا تُقرأ). والباقي في ${messageName(done.name)}.`, [{ label: 'حسنًا', run: () => { } }], { sticky: true });
 		} else {
-			notifications.info(`صُدّر إلى ⁨${done.name}⁩: ${filesCount(done.files)}.`);
+			notifications.info(`صُدّر إلى ${messageName(done.name)}: ${filesCount(done.files)}.`);
 		}
 	}
 }

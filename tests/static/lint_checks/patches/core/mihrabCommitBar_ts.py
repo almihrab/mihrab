@@ -32,7 +32,7 @@ def _commit_bar_wiring():
         ("يقول غيرَ ما فعل", "now.step === 'commit' ? COMMITTED : synced(now.step, title)"),
         ("يودع في غير مستودع الملفّ المفتوح", "return wanted.map(r => git.find(of => of.id === r?.id)).find(r => r) ?? git[0];"),
         ("يُظهر حقلًا أخفاه صاحبُه", "} else if (!phone && this.hidden.delete(input)) { input.visible = true;"),
-        ("يعكس اسمَ مشروعٍ أوّلُه رقم: «pub-0»", "several ? `صف ما غيّرت في \\u2068${basename(several)}\\u2069` : 'صف ما غيّرت';"),
+        ("يعكس اسمَ مشروعٍ أوّلُه رقم: «pub-0»", "several ? `صف ما غيّرت في ${messageName(basename(several))}` : 'صف ما غيّرت';"),
         ("يقول «أُودع» فوق تعديلٍ جديد", "this.done = changes > this.done.changes ? undefined : { ...this.done, changes };"),
         ("يقول «يودع…» ولا شيءَ يعمل", "enabled: button.enabled || !of('index', 'workingTree') && command === 'git.commit' && of('untracked') > 0 },"),
         ("لا يعرف زرَّ المنبع باسمه المستعار، فلا يعرض النشرَ ولا الدفع", "command = button ? commandName(button.command.id, button.command.arguments) : ''; return {"),

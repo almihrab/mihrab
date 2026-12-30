@@ -1,5 +1,25 @@
 [
   {
+    "id": "sec14-bar-raw",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneFiles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneFiles_ts",
+    "file": "patches/core/mihrabCommitBar.ts",
+    "old": "${messageName(basename(several))}",
+    "new": "${basename(several)}",
+    "expect": "بلا ‏messageName",
+    "why": "[SEC-14]"
+  },
+  {
+    "id": "sec14-export-by-hand",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneFiles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneFiles_ts",
+    "file": "patches/core/mihrabExport.ts",
+    "old": "صُدّر إلى ${messageName(done.name)}",
+    "new": "صُدّر إلى \\u2068${done.name}\\u2069",
+    "expect": "يعزل اسمًا بيده",
+    "why": "[SEC-14]"
+  },
+  {
     "id": "t366-menu-unknown",
     "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneFiles_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneFiles_ts",
@@ -8,6 +28,26 @@
     "new": "'mihrab.phone.versions'",
     "expect": "أمرٌ في ترتيب القائمة لا يُعرف",
     "why": "[T366] «النسخ السابقة...» تقع في «المزيد...»."
+  },
+  {
+    "id": "sec14-undo-raw",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneFiles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneFiles_ts",
+    "file": "patches/core/mihrabPhoneFiles.ts",
+    "old": "undoLabel: `نقل ${messageName(name)}`",
+    "new": "undoLabel: `نقل ${name}`",
+    "expect": "بلا ‏messageName",
+    "why": "[SEC-14]"
+  },
+  {
+    "id": "sec14-versions-raw",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneFiles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneFiles_ts",
+    "file": "patches/core/mihrabPhoneFiles.ts",
+    "old": "placeHolder: `النسخ السابقة لـ«${messageName(basename(resource))}»",
+    "new": "placeHolder: `النسخ السابقة لـ«${basename(resource)}»",
+    "expect": "بلا ‏messageName",
+    "why": "[SEC-14]"
   },
   {
     "id": "t1094-desktop",
