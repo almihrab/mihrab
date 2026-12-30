@@ -1,5 +1,75 @@
 [
   {
+    "id": "t1126-cancel-wrapped",
+    "guardFile": "tests/apply/phone_run.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_run.test.mjs",
+    "file": "patches/core/mihrabRun.ts",
+    "old": "error instanceof Error && error.message === 'Canceled'",
+    "new": "error instanceof Error && error.name === 'Canceled' && error.message === 'Canceled'",
+    "expect": "رسالتُه وحدَها",
+    "why": "[T1126] من ألغى أمرَ الإضافة يقال له «تعذّر التشغيل»."
+  },
+  {
+    "id": "t1126-debug-first",
+    "guardFile": "tests/apply/phone_run.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_run.test.mjs",
+    "file": "patches/core/mihrabRun.ts",
+    "old": "named.length ? named.find(({ enabled }) => enabled) : actions[0]",
+    "new": "actions[0]",
+    "expect": "يسبق «شغّل»",
+    "why": "[T1126] «صحِّح» بدل «شغّل»."
+  },
+  {
+    "id": "t1126-debug-stop",
+    "guardFile": "tests/apply/phone_run.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_run.test.mjs",
+    "file": "patches/core/mihrabRun.ts",
+    "old": "!iconOf(action)?.includes('stop')",
+    "new": "iconOf(action) !== 'stop'",
+    "expect": "وحدَه ليس تشغيلًا",
+    "why": "[T1126] «شغّل» يوقف برنامجًا، وأيقونةُ أمرِه debug-stop."
+  },
+  {
+    "id": "t1126-disabled",
+    "guardFile": "tests/apply/phone_run.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_run.test.mjs",
+    "file": "patches/core/mihrabRun.ts",
+    "old": "named.length ? named.find(({ enabled }) => enabled) : actions[0]",
+    "new": "named.find(({ enabled }) => enabled) ?? actions.find(({ enabled }) => enabled)",
+    "expect": "فلا",
+    "why": "[T1126] أمرٌ آخرُ مكان تشغيلٍ معطَّل."
+  },
+  {
+    "id": "t1126-saved-again",
+    "guardFile": "tests/apply/phone_run.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_run.test.mjs",
+    "file": "patches/core/mihrabRun.ts",
+    "old": "\tpy: 'python',\n",
+    "new": "\tpy: 'python',\n\talif: 'alif',\n",
+    "expect": "تشغّلها إضافتُها",
+    "why": "[T1126] زرٌّ أخضرُ لملفّ ألف يقول إنّه لا يعمل، وإضافتُه تشغّله."
+  },
+  {
+    "id": "t1126-stop-alone",
+    "guardFile": "tests/apply/phone_run.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_run.test.mjs",
+    "file": "patches/core/mihrabRun.ts",
+    "old": "action?.enabled && !iconOf(action)?.includes('stop')",
+    "new": "action?.enabled",
+    "expect": "وحدَه ليس تشغيلًا",
+    "why": "[T1126] «شغّل» يرفض تعديلًا أو يوقف برنامجًا."
+  },
+  {
+    "id": "t1126-untitled-again",
+    "guardFile": "tests/apply/phone_run.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_run.test.mjs",
+    "file": "patches/core/mihrabRun.ts",
+    "old": "python: 'py' }",
+    "new": "python: 'py', alif: 'js' }",
+    "expect": "تشغّلها إضافتُها",
+    "why": "[T1126] والملفُّ الذي لم يُحفظ يُعرف بلغته."
+  },
+  {
     "id": "t365-dash-is-option",
     "guardFile": "tests/apply/phone_run.test.mjs",
     "guard": "node --experimental-strip-types tests/apply/phone_run.test.mjs",

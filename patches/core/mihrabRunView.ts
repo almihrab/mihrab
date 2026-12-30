@@ -23,7 +23,7 @@ import { URI } from '../../../../base/common/uri.js';
 import { isCodeEditor } from '../../../../editor/browser/editorBrowser.js';
 import { ServicesAccessor } from '../../../../editor/browser/editorExtensions.js';
 import { Range } from '../../../../editor/common/core/range.js';
-import { Action2, registerAction2 } from '../../../../platform/actions/common/actions.js';
+import { Action2, IMenu, IMenuService, MenuId, MenuItemAction, registerAction2 } from '../../../../platform/actions/common/actions.js';
 import { IClipboardService } from '../../../../platform/clipboard/common/clipboardService.js';
 import { ContextKeyExpr, IContextKeyService, RawContextKey } from '../../../../platform/contextkey/common/contextkey.js';
 import { INotificationService } from '../../../../platform/notification/common/notification.js';
@@ -38,7 +38,7 @@ import { getWorkbenchContribution, IWorkbenchContribution, registerWorkbenchCont
 import { EditorInputCapabilities, EditorResourceAccessor, SideBySideEditor } from '../../../common/editor.js';
 import { IEditorService } from '../../../services/editor/common/editorService.js';
 import { IWorkbenchLayoutService, Parts } from '../../../services/layout/browser/layoutService.js';
-import { canRun, commandFor, isRunning, outputHeight, outputWidth, RUN_TITLE_HEIGHT, RunState, SETTLE, SettledTap, spokenStatus, statusText, stripLabel } from './mihrabRun.js';
+import { canRun, commandFor, isCancelled, isRunning, outputHeight, outputWidth, RUN_TITLE_HEIGHT, runAction, RunState, SETTLE, SettledTap, spokenStatus, statusText, stripLabel } from './mihrabRun.js';
 import { IMihrabRun, IMihrabRunner } from './mihrabRunner.js';
 import { errorIn, fileName, IRunError } from './mihrabTrace.js';
 
@@ -81,6 +81,9 @@ export class MihrabRunView extends Disposable implements IWorkbenchContribution 
 	/** السطرُ الملوَّن في الملفّ، حتّى يُعدَّل أو يُشغَّل. */
 	private readonly marked = this._register(new MutableDisposable<DisposableStore>());
 	private back: IBackEntry | undefined;
+	/** ما تضيفه الإضافاتُ إلى زرّ التشغيل أعلى المحرّر على الحاسوب، وهو لا يُرى هنا إلّا في «…». */
+	private readonly menu = this._register(new MutableDisposable<IMenu>());
+	private readonly changes = this._register(new MutableDisposable());
 
 	private run: IMihrabRun | undefined;
 	private error: IRunError | undefined;
@@ -112,6 +115,7 @@ export class MihrabRunView extends Disposable implements IWorkbenchContribution 
 		@INotificationService private readonly notificationService: INotificationService,
 		@IContextKeyService private readonly contextKeyService: IContextKeyService,
 		@IClipboardService private readonly clipboardService: IClipboardService,
+		@IMenuService private readonly menuService: IMenuService,
 	) {
 		super();
 		if (!isMobile) {
@@ -134,9 +138,11 @@ export class MihrabRunView extends Disposable implements IWorkbenchContribution 
 		const later = () => this.later();
 		this._register(editorService.onDidActiveEditorChange(() => {
 			this.makeRoom(); // فتحُ ملفٍّ يُراد به الملفّ
+			this.follow();
 			later();
 		}));
 		this._register(runner.onDidChangeAvailable(later));
+		this.follow();
 		this._register(layoutService.onDidLayoutMainContainer(later));
 		this._register(layoutService.onDidChangePartVisibility(later));
 		this._register(addDisposableListener(mainWindow, EventType.FOCUS_IN, later));
@@ -182,15 +188,38 @@ export class MihrabRunView extends Disposable implements IWorkbenchContribution 
 		this.frame.value = scheduleAtNextAnimationFrame(mainWindow, () => this.update());
 	}
 
-	/** الملفُّ الظاهرُ إن كان ممّا يُشغَّل. لا مقارنةَ ملفّين ولا معاينة. */
-	private get file(): URI | undefined {
+	private follow(): void {
+		const control = this.editorService.activeTextEditorControl; // لا ‏activeEditorPane: المقسومُ في مجموعته لا سياقَ له
+		const context = isCodeEditor(control) ? control.invokeWithinContext(accessor => accessor.get(IContextKeyService)) : undefined;
+		this.menu.value = context && this.menuService.createMenu(MenuId.EditorTitleRun, context);
+		this.changes.value = this.menu.value?.onDidChange(() => this.later());
+	}
+
+	/** أمرُ إضافةٍ يشغّل الملفَّ الظاهر، لما لا برنامجَ له في التطبيق. وما له برنامجٌ ينتظره، ولو لم يتّصل الخادمُ بعد. */
+	private get contributed(): MenuItemAction | undefined {
+		const shown = this.shown;
+		if (!shown || shown.ours) {
+			return undefined;
+		}
+		const actions = this.menu.value?.getActions({ arg: shown.resource }).flatMap(([, actions]) => actions).filter(action => action instanceof MenuItemAction);
+		return runAction(actions ?? [], ({ item: { icon } }) => ThemeIcon.isThemeIcon(icon) ? icon.id : undefined);
+	}
+
+	/** الملفُّ الظاهر، وهل له برنامجٌ في التطبيق. لا مقارنةَ ملفّين ولا معاينة. */
+	private get shown(): { readonly resource: URI; readonly ours: boolean } | undefined {
 		const control = this.editorService.activeTextEditorControl, model = isCodeEditor(control) ? control.getModel() : undefined;
 		const resource = EditorResourceAccessor.getOriginalUri(this.editorService.activeEditor, { supportSideBySide: SideBySideEditor.PRIMARY });
-		return model && resource && canRun(resource.path, model.getLanguageId(), !!this.editorService.activeEditor?.hasCapability(EditorInputCapabilities.Untitled)) ? resource : undefined;
+		return model && resource ? { resource, ours: canRun(resource.path, model.getLanguageId(), !!this.editorService.activeEditor?.hasCapability(EditorInputCapabilities.Untitled)) } : undefined;
+	}
+
+	/** الملفُّ الظاهرُ إن كان له برنامجٌ في التطبيق يمكن تشغيلُه الآن. */
+	private get file(): URI | undefined {
+		const shown = this.runner.available ? this.shown : undefined;
+		return shown?.ours ? shown.resource : undefined;
 	}
 
 	private update(): void {
-		const phone = this.layoutService.mainContainer.classList.contains(PHONE_CLASS), file = this.runner.available ? this.file : undefined, run = this.run;
+		const phone = this.layoutService.mainContainer.classList.contains(PHONE_CLASS), file = this.file ?? (this.contributed && this.shown?.resource), run = this.run;
 		const running = !!run && isRunning(run.state);
 		this.hasRun.set(!!run);
 		this.running.set(running);
@@ -434,7 +463,7 @@ export class MihrabRunView extends Disposable implements IWorkbenchContribution 
 		this.run?.type();
 	}
 
-	/** يحفظ ثمّ يشغّل. و‏`path` لما شُغّل من قبل، ولو لم يعد ظاهرًا. */
+	/** يحفظ ثمّ يشغّل، أو ينادي أمرَ الإضافة. و‏`path` لما شُغّل من قبل، ولو لم يعد ظاهرًا. */
 	async start(path?: string): Promise<void> {
 		if (this.busy) {
 			return;
@@ -443,16 +472,38 @@ export class MihrabRunView extends Disposable implements IWorkbenchContribution 
 		try {
 			await this.startNow(path);
 		} catch (error) {
-			onUnexpectedError(error);
-			this.notificationService.error('تعذّر التشغيل.');
+			this.failed(error);
 		} finally {
 			this.busy = false;
 			this.later();
 		}
 	}
 
+	private failed(error: unknown): void {
+		if (isCancelled(error)) {
+			return;
+		}
+		onUnexpectedError(error);
+		this.notificationService.error('تعذّر التشغيل.');
+	}
+
+	/** لا يُنتظر: قد يعمل برنامجُها دقائق، والزرُّ لغيرها من الملفّات. والحفظُ وعرضُ الناتج عليها، كما على الحاسوب. */
+	private startContributed(): boolean {
+		const action = this.contributed;
+		if (action) {
+			if (this.shell.keyboard) {
+				this.closeKeyboard();
+			}
+			action.run().catch(error => this.failed(error));
+		}
+		return !!action;
+	}
+
 	private async startNow(path: string | undefined): Promise<void> {
 		if (!await this.trustService.requestWorkspaceTrust()) {
+			return;
+		}
+		if (!path && this.startContributed()) {
 			return;
 		}
 		const untitled = !path && this.editorService.activeEditor?.hasCapability(EditorInputCapabilities.Untitled), group = this.editorService.activeEditorPane?.group.id;
@@ -468,7 +519,9 @@ export class MihrabRunView extends Disposable implements IWorkbenchContribution 
 		const folder = file ? this.workspaceService.getWorkspaceFolder(file)?.uri.path : this.run?.command.cwd;
 		const command = at && commandFor(at, folder);
 		if (!command) {
-			this.notificationService.error('هذا النوع لا يُشغَّل هنا. جرّب js أو ts أو py أو sh.'); // سُمّي الآن بامتدادٍ لا نعرفه
+			if (!this.startContributed()) { // سُمّي الآن بامتدادٍ لا نعرفه، وقد تعرفه إضافة
+				this.notificationService.error('هذا النوع لا يُشغَّل هنا. جرّب js أو ts أو py أو sh.');
+			}
 			return;
 		}
 		this.origin = file ?? this.origin;

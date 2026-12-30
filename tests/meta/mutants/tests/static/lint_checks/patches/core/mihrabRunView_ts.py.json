@@ -1,5 +1,125 @@
 [
   {
+    "id": "t1126-again-by-extension",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "if (!path && this.startContributed())",
+    "new": "if (this.startContributed())",
+    "expect": "ما شُغّل من قبل",
+    "why": "[T1126] «أعد التشغيل» لملفّ js يشغّل ملفَّ ألف الظاهر."
+  },
+  {
+    "id": "t1126-any-action",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "return runAction(actions ?? [], ({ item: { icon } }) => ThemeIcon.isThemeIcon(icon) ? icon.id : undefined);",
+    "new": "return actions?.[0];",
+    "expect": "غيرَ التشغيل",
+    "why": "[T1126] زرُّ «شغّل» ينادي «صحِّح» أو «ارفض»."
+  },
+  {
+    "id": "t1126-app-first",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "if (!shown || shown.ours) {",
+    "new": "if (!shown || shown.ours && this.runner.available) {",
+    "expect": "ولو قبل أن يتّصل الخادم",
+    "why": "[T1126] ملفُّ py تشغّله إضافةٌ قبل أن يتّصل الخادم."
+  },
+  {
+    "id": "t1126-cancelled",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "\t\tif (isCancelled(error)) {\n\t\t\treturn;\n\t\t}\n",
+    "new": "",
+    "expect": "لمن ألغاه",
+    "why": "[T1126] «تعذّر التشغيل» لمن ألغاه بيده."
+  },
+  {
+    "id": "t1126-file-inverted",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "return shown?.ours ? shown.resource : undefined;",
+    "new": "return shown?.ours ? undefined : shown?.resource;",
+    "expect": "حيث لا خادمَ",
+    "why": "[T1126] الزرُّ لما لا يُشغَّل، ولا زرَّ لما يُشغَّل."
+  },
+  {
+    "id": "t1126-installed-late",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "\t\tthis.changes.value = this.menu.value?.onDidChange(() => this.later());\n",
+    "new": "",
+    "expect": "حين تُثبَّت الإضافة",
+    "why": "[T1126] من ثبّت الإضافةَ والملفُّ مفتوحٌ لا يرى الزرّ."
+  },
+  {
+    "id": "t1126-no-button",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "this.file ?? (this.contributed && this.shown?.resource)",
+    "new": "this.file",
+    "expect": "تشغّله إضافتُه",
+    "why": "[T1126] لا زرَّ لملفّ ألف، وإضافتُه تشغّله."
+  },
+  {
+    "id": "t1126-no-command",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "this.runnable.set(!!file);",
+    "new": "this.runnable.set(!!this.file);",
+    "expect": "لوحة الأوامر",
+    "why": "[T1126] زرٌّ لملفّ ألف، و«تشغيل الملف الحالي» غائبٌ من لوحة الأوامر."
+  },
+  {
+    "id": "t1126-not-called",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "\t\t\taction.run().catch(error => this.failed(error));\n",
+    "new": "",
+    "expect": "لا ينادي أمرَ الإضافة",
+    "why": "[T1126] زرٌّ لا يفعل شيئًا."
+  },
+  {
+    "id": "t1126-open-at-start",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "\t\tthis.follow();\n\t\tthis._register(layoutService",
+    "new": "\t\tthis._register(layoutService",
+    "expect": "حين بدأ التطبيق",
+    "why": "[T1126] ملفُّ ألف المفتوحُ عند البدء بلا زرّ."
+  },
+  {
+    "id": "t1126-split",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "isCodeEditor(control) ? control.invokeWithinContext(accessor => accessor.get(IContextKeyService)) : undefined;",
+    "new": "this.editorService.activeEditorPane?.scopedContextKeyService;",
+    "expect": "والمحرّرُ مقسوم",
+    "why": "[T1126] المحرّرُ المقسومُ بلا زرّ."
+  },
+  {
+    "id": "t1126-unsaved",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
+    "file": "patches/core/mihrabRunView.ts",
+    "old": "model.getLanguageId(), !!this.editorService.activeEditor?.hasCapability(EditorInputCapabilities.Untitled))",
+    "new": "model.getLanguageId(), false)",
+    "expect": "ما لم يُحفظ بلغته",
+    "why": "[T1126] ملفٌّ لم يُحفظ بلا زرّ."
+  },
+  {
     "id": "t365-back-before-keyboard",
     "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
@@ -244,8 +364,8 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
     "file": "patches/core/mihrabRunView.ts",
-    "old": "this.runner.available ? this.file : undefined",
-    "new": "this.file",
+    "old": "this.runner.available ? this.shown : undefined",
+    "new": "this.shown",
     "expect": "حيث لا خادم",
     "why": "[T365] زرٌّ لا يعمل."
   },
@@ -324,8 +444,8 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
     "file": "patches/core/mihrabRunView.ts",
-    "old": "\t\t\tthis.notificationService.error('تعذّر التشغيل.');\n",
-    "new": "",
+    "old": "\t\t\tthis.failed(error);\n\t\t} finally",
+    "new": "\t\t\tonUnexpectedError(error);\n\t\t} finally",
     "expect": "يسكت حين يتعذّر",
     "why": "[T365] لمسةٌ على «شغّل» ولا شيء."
   },
@@ -334,7 +454,7 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabRunView_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabRunView_ts",
     "file": "patches/core/mihrabRunView.ts",
-    "old": "\t\t\tthis.notificationService.error('هذا النوع لا يُشغَّل هنا. جرّب js أو ts أو py أو sh.'); // سُمّي الآن بامتدادٍ لا نعرفه\n",
+    "old": "\t\t\t\tthis.notificationService.error('هذا النوع لا يُشغَّل هنا. جرّب js أو ts أو py أو sh.');\n",
     "new": "",
     "expect": "يسكت عن ملفٍّ",
     "why": "[T365] ملفٌّ جديدٌ يُسمّى ثمّ لا يحدث شيء."

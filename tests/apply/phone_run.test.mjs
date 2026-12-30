@@ -9,20 +9,40 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = (() => { for (let d = HERE; ; d = dirname(d)) { if (statSync(join(d, 'upstream.json'), { throwIfNoEntry: false })?.isFile()) return d; if (d === dirname(d)) throw new Error(`upstream.json غير موجود فوق ${HERE}`); } })();
-const { canRun, commandFor, commandLine, duration, endOf, isRunning, keepOutput, KEEP, lastLine, outputHeight, outputWidth, plainOutput, RUN_TITLE_HEIGHT, SETTLE, SettledTap, spokenStatus, statusText, stripLabel } =
+const { canRun, commandFor, commandLine, duration, endOf, isCancelled, isRunning, keepOutput, KEEP, lastLine, outputHeight, outputWidth, plainOutput, RUN_TITLE_HEIGHT, runAction, SETTLE, SettledTap, spokenStatus, statusText, stripLabel } =
 	await import(pathToFileURL(join(ROOT, 'patches', 'core', 'mihrabRun.ts')).href);
 const css = readFileSync(join(ROOT, 'patches', 'core', 'mihrabRunView.css'), 'utf8');
 
 const HOME = '/home/projects/app';
 
 test('ما يُعرف تشغيلُه له زرّ، وما لا يُعرف لا زرَّ له', () => {
-	for (const name of ['a.js', 'a.MJS', 'a.cjs', 'a.ts', 'a.sh', 'a.py', 'a.alif', 'a.test.js']) {
+	for (const name of ['a.js', 'a.MJS', 'a.cjs', 'a.ts', 'a.sh', 'a.py', 'a.test.js']) {
 		assert.ok(canRun(`${HOME}/${name}`, 'plaintext', false), name);
 	}
 	for (const name of ['a.md', 'a.json', 'js', '.js', 'a.constructor', 'dir.js/readme']) {
 		assert.ok(!canRun(`${HOME}/${name}`, 'javascript', false), name);
 	}
+	assert.ok(!canRun(`${HOME}/a.alif`, 'alif', false) && !canRun('Untitled-1', 'alif', true), 'ملفّاتُ ألف تشغّلها إضافتُها');
 	assert.ok(canRun('Untitled-1', 'python', true) && !canRun('Untitled-1', 'markdown', true) && !canRun('Untitled-1', undefined, true) && !canRun('a.js', 'plaintext', true), 'ما لم يُحفظ يُعرف بلغته وحدَها');
+});
+
+test('أمرُ الإضافة: التشغيلُ لا غيرُه، ولا أمرٌ معطَّل', () => {
+	const pick = (...actions) => runAction(actions.map(([id, icon, enabled = true]) => ({ id, icon, enabled })), action => action.icon)?.id;
+	assert.equal(pick(['run', 'play'], ['stop', 'debug-stop']), 'run');
+	assert.equal(pick(['debug', 'debug-alt'], ['run', 'run']), 'run', '«صحِّح» يسبق «شغّل» في بعض الإضافات');
+	assert.equal(pick(['reject', 'stop']) ?? pick(['stop', 'debug-stop']), undefined, '«أوقف» وحدَه ليس تشغيلًا');
+	assert.equal(pick(['first', 'play'], ['second', 'play']), 'first');
+	assert.equal(pick(['tests', 'run-all'], ['run', 'play']), 'run', 'شغّل الكلَّ غيرُ شغّل الملفّ');
+	assert.equal(pick(['run', 'play', false], ['format', 'gear']), undefined, 'التشغيلُ معطَّل، فلا غيرُه مكانَه');
+	assert.equal(pick(['old', 'play', false], ['run', 'play']), 'run');
+	assert.equal(pick(['build', undefined], ['other', 'gear']), 'build', 'بلا أيقونةِ تشغيلٍ فأوّلُها');
+	assert.equal(pick(['build', undefined, false], ['format', 'gear']), undefined, 'الأوّلُ معطَّل، فلا ما بعده');
+	assert.equal(pick(), undefined);
+});
+
+test('الإلغاءُ ليس فشلًا، ولو لفّه مضيفُ الإضافات', () => {
+	assert.ok(isCancelled(new Error('Canceled')), 'بقيت من الإلغاء رسالتُه وحدَها');
+	assert.ok(!isCancelled(new Error('Canceled by server')) && !isCancelled('Canceled') && !isCancelled(undefined));
 });
 
 test('الأمرُ ما يكتبه صاحبُه في الطرفيّة: من مجلّد المشروع، وبمسارٍ نسبيّ', () => {
@@ -36,7 +56,7 @@ test('الأمرُ ما يكتبه صاحبُه في الطرفيّة: من مج
 	assert.deepEqual(at(`${HOME}/-e.js`, HOME), ['node', ['./-e.js'], HOME], 'اسمٌ يبدأ بشرطةٍ يُحسب خيارًا');
 	assert.equal(commandFor(`${HOME}/a.js`, HOME).path, `${HOME}/a.js`);
 	assert.equal(commandFor(`${HOME}/a.md`, HOME), undefined);
-	assert.match(commandFor('/a.alif').missing, /ألف/);
+	assert.ok(commandFor(`${HOME}/a.js`, HOME).missing, 'ما لم يبدأ يقال عنه شيء');
 });
 
 test('والسطرُ الأوّلُ يُنسخ إلى الطرفيّة فيعمل', () => {

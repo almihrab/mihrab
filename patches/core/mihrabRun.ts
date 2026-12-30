@@ -12,21 +12,21 @@ export interface IRunCommand {
 	readonly executable: string;
 	readonly args: readonly string[];
 	readonly cwd: string;
-	/** ما يقال إن لم يكن البرنامجُ في هذه النسخة من التطبيق. */
+	/** ما يقال إن لم يبدأ. */
 	readonly missing: string;
 }
 
 const NO_START = 'تعذّر التشغيل.';
 
-const RUNNERS: { readonly [extension: string]: readonly [executable: string, missing: string] } = {
-	js: ['node', NO_START], mjs: ['node', NO_START], cjs: ['node', NO_START], ts: ['node', NO_START], mts: ['node', NO_START], cts: ['node', NO_START],
-	sh: ['bash', NO_START],
-	py: ['python', NO_START],
-	alif: ['alif', 'هذه النسخة لا تشغّل ملفات ألف بعد.'],
+/** ما برنامجُه في التطبيق. وما ليس هنا، كملفّات ألف، يشغّله الزرُّ بأمر إضافته (‏mihrabRunView.ts). */
+const RUNNERS: { readonly [extension: string]: string } = {
+	js: 'node', mjs: 'node', cjs: 'node', ts: 'node', mts: 'node', cts: 'node',
+	sh: 'bash',
+	py: 'python',
 };
 
 /** لغةُ ملفٍّ لم يُحفظ بعد، وامتدادُها. */
-const LANGUAGES: { readonly [languageId: string]: string } = { javascript: 'js', typescript: 'ts', shellscript: 'sh', python: 'py', alif: 'alif' };
+const LANGUAGES: { readonly [languageId: string]: string } = { javascript: 'js', typescript: 'ts', shellscript: 'sh', python: 'py' };
 
 const extensionOf = (path: string) => /[^/]\.([^./]+)$/.exec(path)?.[1].toLowerCase() ?? '';
 
@@ -35,17 +35,29 @@ export function canRun(path: string, languageId: string | undefined, untitled: b
 	return Object.hasOwn(RUNNERS, untitled ? LANGUAGES[languageId ?? ''] ?? '' : extensionOf(path));
 }
 
+/**
+ * أمرُ التشغيل بين ما تضعه الإضافاتُ أعلى المحرّر: أوّلُ مفعَّلٍ أيقونتُه تشغيل، فقد يسبقه «صحِّح». وإن كانت كلُّها معطَّلةً فلا شيء.
+ * وإن لم تكن لأيٍّ منها هذه الأيقونةُ فأوّلُها وحدَه، لا ما بعده: قد يكون «أوقف». و«أوقف» وحدَه، كما تضعه بعضُ الإضافات حين تعمل، ليس تشغيلًا.
+ */
+export function runAction<T extends { readonly enabled: boolean }>(actions: readonly T[], iconOf: (action: T) => string | undefined): T | undefined {
+	const named = actions.filter(action => ['play', 'run'].includes(iconOf(action) ?? ''));
+	const action = named.length ? named.find(({ enabled }) => enabled) : actions[0];
+	return action?.enabled && !iconOf(action)?.includes('stop') ? action : undefined;
+}
+
+/** أألغاه صاحبُه؟ مضيفُ الإضافات يلفّ خطأَ أمرها، فلا يبقى من الإلغاء إلّا رسالتُه، ولا تعرفه ‏isCancellationError. */
+export const isCancelled = (error: unknown) => error instanceof Error && error.message === 'Canceled';
+
 /** ‏`folder` مجلّدُ المشروع إن كان الملفُّ فيه. فالأمرُ ما يكتبه صاحبُه في الطرفيّة، والبرنامجُ يجد ملفّاتِه حيث يتوقّعها. */
 export function commandFor(path: string, folder: string | undefined): IRunCommand | undefined {
 	const extension = extensionOf(path);
 	if (!Object.hasOwn(RUNNERS, extension)) {
 		return undefined;
 	}
-	const [executable, missing] = RUNNERS[extension];
 	const cwd = folder && path.startsWith(folder.replace(/\/?$/, '/')) ? folder.replace(/(?<=.)\/$/, '') : path.slice(0, path.lastIndexOf('/')) || '/';
 	const relative = path.slice(cwd === '/' ? 1 : cwd.length + 1);
 	// ما بدأ بشرطةٍ يحسبه البرنامجُ خيارًا لا ملفًّا.
-	return { path, executable, args: [relative.startsWith('-') ? `./${relative}` : relative], cwd, missing };
+	return { path, executable: RUNNERS[extension], args: [relative.startsWith('-') ? `./${relative}` : relative], cwd, missing: NO_START };
 }
 
 /** الأمرُ كما يُكتب في الطرفيّة. */
