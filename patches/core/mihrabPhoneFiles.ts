@@ -79,6 +79,7 @@ class MihrabPhoneFiles extends Disposable implements IWorkbenchContribution {
 		@INotificationService notificationService: INotificationService,
 		@IUndoRedoService undoRedoService: IUndoRedoService,
 		@ISCMService scmService: ISCMService,
+		@IExplorerService explorerService: IExplorerService,
 	) {
 		super();
 		if (!isMobile) {
@@ -96,6 +97,7 @@ class MihrabPhoneFiles extends Disposable implements IWorkbenchContribution {
 				return last?.code === EXPLORER_UNDO_CODE && resources.every(resource => undoRedoService.getLastElement(resource) === last);
 			},
 			undo: () => undoRedoService.undo(UNDO_REDO_SOURCE),
+			reveal: resource => { explorerService.select(resource, 'force'); }, // ولو كان ممّا لا يُحدَّد وحدَه (‏explorer.autoRevealExclude)
 			defer: run => mainWindow.setTimeout(run, 0),
 			isPhone: () => contextKeyService.getContextKeyValue<boolean>(PHONE_CONTEXT) === true,
 		}));

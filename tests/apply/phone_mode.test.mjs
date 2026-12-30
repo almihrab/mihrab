@@ -475,7 +475,7 @@ test('التخلّصُ يُسقط المدخلين والمستمعين [T400]',
 // ‏[T401] إشعارُ «تراجع» بعد الحذف: يُعرض لما يعيده التراجعُ وحده من حذف المستكشف، ويُغلق مع أيّ عمليّةٍ تالية.
 const DELETE = 1, CREATE = 0;
 function undoWired({ phone = true, stats = {} } = {}) {
-	const state = { phone, explorer: true, shown: [], closed: 0, undone: 0, deferred: [], participant: undefined, listeners: [], warnings: 0 };
+	const state = { phone, explorer: true, shown: [], closed: 0, undone: 0, revealed: [], deferred: [], participant: undefined, listeners: [], warnings: 0 };
 	const w = {
 		files: {
 			addFileOperationParticipant: p => { state.participant = p; return { dispose: () => { state.participant = undefined; } }; },
@@ -486,7 +486,8 @@ function undoWired({ phone = true, stats = {} } = {}) {
 		name: r => r.split('/').pop(),
 		notify: (message, action) => { const n = { message, action, open: true, close: () => { if (n.open) { n.open = false; state.closed++; } } }; state.shown.push(n); return n; },
 		fromExplorer: () => state.explorer,
-		undo: () => { state.undone++; },
+		undo: async () => { await null; state.undone++; },
+		reveal: r => { state.revealed.push([r, state.undone]); },
 		defer: run => { state.deferred.push(run); },
 		isPhone: () => state.phone,
 	};
@@ -510,8 +511,9 @@ test('حذفُ ملفٍّ على الهاتف ⇐ إشعارٌ باسمه فيه
 	const { state, run } = undoWired();
 	await run(DELETE, ['/ws/b.txt']);
 	assert.deepEqual(state.shown.map(n => [n.message, n.action.label]), [['حُذف \u2068b.txt\u2069', 'تراجع']]);
-	state.shown[0].action.run();
+	await state.shown[0].action.run();
 	assert.deepEqual([state.undone, state.shown[0].open], [1, false]);
+	assert.deepEqual(state.revealed, [['/ws/b.txt', 1]], 'الملفُّ العائد لا يُحدَّد، أو يُحدَّد قبل أن يعود [T734]');
 });
 
 test('لا «تراجع» لما لا يعيده التراجع: مجلّدٌ بين المحذوفات، أو ملفٌّ أكبر من الحدّ، أو ملفٌّ لا يُقرأ [T401]', async () => {
@@ -548,8 +550,9 @@ test('حذفٌ من غير المستكشف (إضافة أو محادثة) لا 
 	const late = undoWired();
 	await late.run(DELETE, ['/ws/b.txt']);
 	late.state.explorer = false;
-	late.state.shown[0].action.run();
+	await late.state.shown[0].action.run();
 	assert.deepEqual([late.state.undone, late.state.shown[0].open], [0, false], 'اللمسُ يتراجع عن غير هذا الحذف');
+	assert.deepEqual(late.state.revealed, [], 'يُحدَّد ملفٌّ لم يعد [T734]');
 });
 
 test('الإشعارُ لحذف هذه الملفّات نفسِها: حدثُ عمليّةٍ أخرى لا يعرض أسماءَها، وعمليّةٌ قبل التأجيل تُلغيه [T401]', async () => {
@@ -574,12 +577,14 @@ test('عمليّةٌ تالية تُغلق الإشعار، فلا يبقى «ت
 	await run(CREATE, ['/ws/d.md']);
 	assert.deepEqual([state.shown[0].open, state.closed], [false, 1]);
 	await run(DELETE, ['/ws/b.txt', '/ws/c.txt', '/ws/d.md', '/ws/e.md']);
-	assert.deepEqual([state.shown.length, state.shown[1].message], [2, 'حُذفت: \u2068b.txt\u2069، \u2068c.txt\u2069، \u2068d.md\u2069…']);
+	assert.deepEqual([state.shown.length, state.shown[1].message], [2, 'حُذفت 4 ملفات: \u2068b.txt\u2069، \u2068c.txt\u2069، \u2068d.md\u2069…']);
 });
 
-test('نصُّ الإشعار: اسمٌ واحد، أو ثلاثةٌ على الأكثر ثمّ «…» [T401]', () => {
-	assert.equal(deletedMessage(['a.js']), 'حُذف \u2068a.js\u2069', 'اسمٌ غيرُ معزول الاتّجاه [T1098]');
-	assert.equal(deletedMessage(['a.js', 'b.js']), 'حُذفت: \u2068a.js\u2069، \u2068b.js\u2069');
+test('نصُّ الإشعار: اسمٌ واحد، أو العددُ وثلاثةُ أسماءٍ على الأكثر ثمّ «…» [T401][T734]', () => {
+	assert.equal(deletedMessage(['a.js']), 'حُذف \u2068a.js\u2069', 'اسمٌ غيرُ معزول الاتّجاه [T1098][T734]');
+	assert.equal(deletedMessage(['a.js', 'b.js']), 'حُذف ملفان: \u2068a.js\u2069، \u2068b.js\u2069', 'الاثنان لا يُقالان «ملفان» [T734]');
+	assert.equal(deletedMessage(['a', 'b', 'c']), 'حُذفت 3 ملفات: \u2068a\u2069، \u2068b\u2069، \u2068c\u2069');
+	assert.equal(deletedMessage(['a', 'b', 'c', 'd']), 'حُذفت 4 ملفات: \u2068a\u2069، \u2068b\u2069، \u2068c\u2069…');
 	assert.equal(deletedMessage(['my-file.test.js']), 'حُذف \u2068my\u2060-\u2060file.test.js\u2069', 'الاسمُ ينكسر عند شرطته في إشعار الحذف [T1098]');
 	assert.equal(messageName('ملف-أ-ب.md'), '\u2068ملف\u2060-\u2060أ\u2060-\u2060ب.md\u2069', 'شرطةٌ بلا وصلٍ ينكسر عندها الاسم [T1098]');
 	assert.equal(messageName('a\u2069\u202Eb.md'), '\u2068a\uFFFD\uFFFDb.md\u2069', 'محرفُ اتّجاهٍ في الاسم بقي [SEC-14]');
@@ -588,7 +593,8 @@ test('نصُّ الإشعار: اسمٌ واحد، أو ثلاثةٌ على ال
 	const listed = new RegExp(spoof[1]), chars = Array.from({ length: 0x10000 }, (_, i) => String.fromCharCode(i));
 	assert.deepEqual(chars.filter(c => messageName(c) === '\u2068\uFFFD\u2069' && c !== '\uFFFD').map(c => c.charCodeAt(0).toString(16)),
 		chars.filter(c => listed.test(c) && !'\u200C\u200D'.includes(c)).map(c => c.charCodeAt(0).toString(16)), 'القائمتان افترقتا [SEC-14]');
-	assert.equal(deletedMessage(['a', 'b', 'c', 'd']), 'حُذفت: \u2068a\u2069، \u2068b\u2069، \u2068c\u2069…');
+	const many = n => deletedMessage(Array.from({ length: n }, () => 'a')).split(':')[0];
+	assert.deepEqual([10, 11, 12, 99, 100, 102, 103, 111].map(many), ['حُذفت 10 ملفات', 'حُذف 11 ملفًا', 'حُذف 12 ملفًا', 'حُذف 99 ملفًا', 'حُذف 100 ملف', 'حُذف 102 ملف', 'حُذفت 103 ملفات', 'حُذف 111 ملفًا'], 'العددُ ومعدودُه لا يتّفقان [T734]');
 });
 
 test('التخلّصُ يُسقط المشاركَ والمستمعَ ويُغلق الإشعار، ولا يعرض إشعارًا مؤجَّلًا [T401]', async () => {
@@ -626,7 +632,12 @@ test('ورقةُ الهاتف: بنودُ القوائم 48 بلا اختصار�
 		assert.ok(rule.includes(`padding-inline-end: calc(450px - min(450px, 100vw - 16px) + ${extra}px);`), `إشعارٌ أزرارُ شريطه ${actions} يُقاس على عرض الحاسوب فيُقصّ زرُّه [T804]`);
 	}
 	assert.match(measure, /font-size: calc\(13px \* var\(--mihrab-text-scale, 1\)\);/, 'الإشعارُ يُقاس بخطٍّ أصغرَ من خطّه فيُقصّ زرُّه [T804]');
-	assert.equal(PHONE_NOTIFICATION_ROW_HEIGHT, 48 + 2 * 4, 'صفُّ الإشعار لا يسع زرًّا بـ48 وهامشَي المنبع (4 و4)');
+	assert.match(measure, /padding-bottom: max\(0px, \(var\(--mihrab-text-scale, 1\) - 1\) \* 22px\);/, 'بالخطّ الكبير ينقص ارتفاعُ الإشعار عن أسطره [T734]');
+	assert.ok(PHONE_NOTIFICATION_ROW_HEIGHT >= 48, 'صفُّ الإشعار أقصرُ من زرّ إغلاقه');
+	const pad = sel => Number(/padding-block: (\d+)px;/.exec(body(sel))?.[1]), row = item.replace(' .notification-list-item', ' .monaco-list-row .notification-list-item'), gap = pad(row + ':has(.notification-list-item-buttons-container > *)');
+	assert.equal(2 * PHONE_NOTIFICATION_ROW_HEIGHT - 22 - 48, 3 * gap, 'ما فوق الرسالة وما بينها وبين الزرّ وما تحته لا يتساوى [T734]');
+	assert.equal(PHONE_NOTIFICATION_ROW_HEIGHT - 22, 2 * pad(row), 'رسالةٌ بلا زرٍّ ليست في وسط صفّها [T734]');
+	assert.match(body(item + ' .notification-list-item-buttons-container .monaco-button'), /margin-block: 0;/, 'هامشُ المنبع يزيد ما تحت الزرّ [T734]');
 	assert.doesNotMatch(css, /^@/m, 'قاعدةٌ في ورقة الهاتف داخل @: لا يقرأ هذا الفحصُ محدِّداتها');
 	// كلُّ محدِّدٍ في القائمة، والفاصلةُ داخل الأقواس (‏:is(a, b)) ليست فاصلةَ قائمة.
 	for (const selector of css.match(/^[^\s{}][^{]*(?=\{)/gm).flatMap(s => s.split(/,(?![^(]*\))/)).map(s => s.trim())) {
@@ -664,7 +675,7 @@ function rowWired() {
 	return { state, row: new PhoneNotificationRow(setHeight, onDidChange, () => 42), modernUI: setHeight };
 }
 
-test('صفُّ الإشعار: 56 على الهاتف ولو وضعته الواجهةُ الحديثة بعده، وعند المغادرة ما وضعته هي [T401]', () => {
+test('صفُّ الإشعار بارتفاع الهاتف ولو وضعت الواجهةُ الحديثة ارتفاعَها بعده، وعند المغادرة ما وضعته هي [T401]', () => {
 	const { state, row, modernUI } = rowWired();
 	row.set(true);
 	assert.equal(state.height, PHONE_NOTIFICATION_ROW_HEIGHT, 'صفُّ الهاتف لا يُوضع');

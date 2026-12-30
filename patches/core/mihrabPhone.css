@@ -19,6 +19,18 @@
 	line-height: 48px;
 	padding: 0 16px;
 	box-sizing: border-box;
+	margin-block: 0;
+}
+
+/* والمسافاتُ متساوية [T734]: 10 فوق الرسالة وبينها وبين الزرّ وتحته، و14 حول رسالةٍ بلا زرّ لتبقى في وسط صفّها
+   (‏(50 - 22) / 2). وبمسافات المنبع قيس 33 فوق الزرّ و6 تحته. و‏.monaco-list-row لتغلب
+   حشوَ الواجهة الحديثة (‏notificationsDialogs.css) أيًّا كان ترتيبُ التحميل. */
+.monaco-workbench.mihrab-phone .notifications-list-container .monaco-list-row .notification-list-item {
+	padding-block: 14px;
+}
+
+.monaco-workbench.mihrab-phone .notifications-list-container .monaco-list-row .notification-list-item:has(.notification-list-item-buttons-container > *) {
+	padding-block: 10px;
 }
 
 /* والإغلاقُ 48 في صفٍّ ارتفاعُه 22 كما في المنبع: يمتدّ هدفُه فوقه وتحته (‏-13 = ‏(22 - 48) / 2)، فيبقى على سطر الرسالة. */
@@ -39,6 +51,9 @@
 	box-sizing: border-box;
 	padding-inline-end: calc(450px - min(450px, 100vw - 16px) + 26px);
 	font-size: calc(13px * var(--mihrab-text-scale, 1));
+	/* المنبعُ يطرح من الطول المقيس سطرًا بحجم ‏FONT.sidebarSize22، وهو يكبر مع خطّ النظام، والسطرُ المرسومُ 22 ثابتة: فيقصر
+	   الإشعارُ بالفرق، وهذه الحشوةُ تردّه [T734]. */
+	padding-bottom: max(0px, (var(--mihrab-text-scale, 1) - 1) * 22px);
 }
 
 .monaco-workbench.mihrab-phone .notifications-list-container .notification-offset-helper[style*="width: 354px"] {

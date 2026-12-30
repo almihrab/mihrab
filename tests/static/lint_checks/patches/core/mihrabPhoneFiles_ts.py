@@ -27,7 +27,7 @@ def _phone_delete_undo_wiring():
               "notify: (message, action) => notificationService.prompt(Severity.Info, message, [action]), "
               "fromExplorer: resources => { const last = undoRedoService.getLastElement(resources[0]); "
               "return last?.code === EXPLORER_UNDO_CODE && resources.every(resource => undoRedoService.getLastElement(resource) === last); }, "
-              "undo: () => undoRedoService.undo(UNDO_REDO_SOURCE), defer: run => mainWindow.setTimeout(run, 0), "
+              "undo: () => undoRedoService.undo(UNDO_REDO_SOURCE), reveal: resource => { explorerService.select(resource, 'force'); }, defer: run => mainWindow.setTimeout(run, 0), "
               "isPhone: () => contextKeyService.getContextKeyValue<boolean>(PHONE_CONTEXT) === true, }));")
     assert wiring in flat, ("وصلُ إشعار التراجع في mihrabPhoneFiles.ts غيرُ ما يُنتظر (العمليّةُ حذف، وحذفُ المستكشف وحدَه بعد أن "
                             "يُدفع عنصرُه، والتراجعُ بمصدره، والسؤالُ عن الهاتف ساعةَ الحدث): فيُعرض «تراجع» على الحاسوب، أو بعد "

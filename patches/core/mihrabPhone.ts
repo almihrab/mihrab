@@ -18,10 +18,11 @@ export const PHONE_MAX_SHORT_SIDE = 640;
 export const PHONE_SOURCE = 'وضع الهاتف';
 
 /**
- * صفُّ الإشعار على الهاتف [T401]: زرٌّ بارتفاع 48 (هدفُ اللمس في المواصفة) وهامشاه 4 و4 كما في المنبع. والمنبعُ 42 فيه زرٌّ
- * بارتفاع 24 قيس على «تراجع»، والصفُّ ثابتٌ في القائمة الافتراضيّة فلا يكبر الزرُّ إلّا معه (‏setNotificationRowHeight).
+ * صفُّ الإشعار على الهاتف [T401][T734]: الإشعارُ ذو الزرّ صفّان، أي 100: سطرُ الرسالة 22 والزرُّ 48 (هدفُ اللمس في المواصفة)
+ * و10 فوقهما وبينهما وتحتهما (‏mihrabPhone.css). والمنبعُ 42 فيه زرٌّ بارتفاع 24 قيس على «تراجع»، والصفُّ ثابتٌ في القائمة
+ * الافتراضيّة فلا يكبر الزرُّ إلّا معه (‏setNotificationRowHeight). ولا يقلّ عن 48: زرُّ الإغلاق في إشعارٍ بصفٍّ واحد.
  */
-export const PHONE_NOTIFICATION_ROW_HEIGHT = 56;
+export const PHONE_NOTIFICATION_ROW_HEIGHT = 50;
 
 /** افتراضاتُ الهاتف. افتراضاتٌ لا إعدادات: ما يكتبه المستخدمُ يغلبها، ولا تُزامَن إلى الحاسوب. */
 export const PHONE_DEFAULTS: Readonly<Record<string, unknown>> = {
@@ -492,6 +493,8 @@ export interface IPhoneDeleteUndoWiring<R> {
 	/** آخرُ عنصرٍ في مكدّس التراجع لهذه الملفّات كلِّها عمليّةٌ واحدةٌ للمستكشف؟ */
 	fromExplorer(resources: readonly R[]): boolean;
 	undo(): unknown;
+	/** يحدّد الملفَّ في المستكشف ويمرّر إليه. */
+	reveal(resource: R): void;
 	/** بعد المهمّة الجارية: يدفع المنبعُ عنصرَ التراجع بعد أن ينتهي الحذف، أي بعد الحدث. */
 	defer(run: () => void): void;
 	isPhone(): boolean;
@@ -509,10 +512,15 @@ export function messageName(name: string): string {
 	return `\u2068${name.replace(NAME_MARKS, '\uFFFD').replace(/-/g, '\u2060-\u2060')}\u2069`;
 }
 
-/** نصُّ الإشعار: الأسماءُ ثلاثةٌ على الأكثر، وما زاد «…»، فلا يطول الإشعارُ على شاشةٍ ضيّقة. */
+/** نصُّ الإشعار: العددُ [T734]، ثمّ ثلاثةُ أسماءٍ على الأكثر، وما زاد «…»، فلا يطول الإشعارُ على شاشةٍ ضيّقة. */
 export function deletedMessage(names: readonly string[]): string {
-	const shown = names.slice(0, 3).map(messageName).join('، ') + (names.length > 3 ? '…' : '');
-	return names.length === 1 ? `حُذف ${shown}` : `حُذفت: ${shown}`;
+	const count = names.length, tail = count % 100;
+	const shown = names.slice(0, 3).map(messageName).join('، ') + (count > 3 ? '…' : '');
+	if (count === 1) {
+		return `حُذف ${shown}`;
+	}
+	const what = count === 2 ? 'حُذف ملفان' : tail >= 3 && tail <= 10 ? `حُذفت ${count} ملفات` : `حُذف ${count} ${tail >= 11 ? 'ملفًا' : 'ملف'}`;
+	return `${what}: ${shown}`;
 }
 
 /**
@@ -527,6 +535,8 @@ export function deletedMessage(names: readonly string[]): string {
  * الحذفُ نفسُه تلك العمليّة: حذفٌ من إضافةٍ أو من المحادثة يمرّ بالمشارك أيضًا، و«تراجع» عنه يعيد عمليّةً قديمةً للمستكشف.
  * ويُسأل عن ذلك بعد المهمّة (المنبعُ يدفع العنصرَ بعد الحدث)، وثانيةً عند اللمس.
  * ويُغلق الإشعارُ مع أيّ عمليّةٍ تالية على الملفّات (ومنها التراجعُ نفسُه، وهو إنشاء)، فلا يبقى «تراجع» عن حذفٍ قديم.
+ * وبعد التراجع يُحدَّد أوّلُ ما عاد ويُمرَّر إليه [T734]: قد يعود إلى موضعٍ بعيدٍ عمّا على الشاشة. وأوّلُه وحدَه: المستكشفُ في
+ * المنبع لا يحدّد من خارجه إلّا واحدًا.
  * ومن عطّل المشاركين (‏files.participants.timeout صفرًا) لا يرى الإشعار.
  */
 export function wirePhoneDeleteUndo<R>(w: IPhoneDeleteUndoWiring<R>): { dispose(): void } {
@@ -564,10 +574,11 @@ export function wirePhoneDeleteUndo<R>(w: IPhoneDeleteUndoWiring<R>): { dispose(
 			}
 			shown = w.notify(deletedMessage(deleted.map(r => w.name(r))), {
 				label: 'تراجع',
-				run: () => {
+				run: async () => {
 					close();
 					if (w.fromExplorer(deleted)) {
-						w.undo();
+						await w.undo();
+						w.reveal(deleted[0]);
 					}
 				},
 			});

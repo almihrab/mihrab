@@ -320,6 +320,56 @@
     "why": "[T401] «تراجع» أقصرُ من إصبع."
   },
   {
+    "id": "t734-button-margin",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.css",
+    "old": "\tbox-sizing: border-box;\n\tmargin-block: 0;",
+    "new": "\tbox-sizing: border-box;",
+    "expect": "هامشُ المنبع يزيد",
+    "why": "[T734] ما تحت الزرّ أوسعُ ممّا فوقه."
+  },
+  {
+    "id": "t734-gap-uneven",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.css",
+    "old": "> *) {\n\tpadding-block: 10px;",
+    "new": "> *) {\n\tpadding-block: 6px;",
+    "expect": "لا يتساوى",
+    "why": "[T734] مسافاتُ المنبع تعود: الزرُّ بعيدٌ عن رسالته قريبٌ من الحافّة."
+  },
+  {
+    "id": "t734-large-text-short",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.css",
+    "old": "\tpadding-bottom: max(0px, (var(--mihrab-text-scale, 1) - 1) * 22px);\n",
+    "new": "",
+    "expect": "بالخطّ الكبير ينقص",
+    "why": "[T734] بخطّ 1.3 ينقص الإشعارُ 6.6 فيلتصق الزرُّ بآخر سطر."
+  },
+  {
+    "id": "t734-modern-ui-wins",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.css",
+    "old": ".monaco-list-row .notification-list-item {\n\tpadding-block: 14px;",
+    "new": ".notification-list-item {\n\tpadding-block: 14px;",
+    "expect": "ليست في وسط صفّها",
+    "why": "[T734] محدِّدٌ بأولويّة قاعدة الواجهة الحديثة نفسِها: يغلب أيُّهما حُمِّل أخيرًا، فتعود حشوتُها."
+  },
+  {
+    "id": "t734-plain-off-centre",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.css",
+    "old": "padding-block: 14px;",
+    "new": "padding-block: 10px;",
+    "expect": "ليست في وسط صفّها",
+    "why": "[T734] رسالةٌ بلا زرٍّ أقربُ إلى أعلى الإشعار."
+  },
+  {
     "id": "t751-field-small",
     "guardFile": "tests/apply/phone_mode.test.mjs",
     "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
@@ -1454,10 +1504,10 @@
     "guardFile": "tests/apply/phone_mode.test.mjs",
     "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
     "file": "patches/core/mihrabPhone.ts",
-    "old": "export const PHONE_NOTIFICATION_ROW_HEIGHT = 56;",
+    "old": "export const PHONE_NOTIFICATION_ROW_HEIGHT = 50;",
     "new": "export const PHONE_NOTIFICATION_ROW_HEIGHT = 48;",
-    "expect": "ورقةُ الهاتف",
-    "why": "[T401] صفٌّ لا يسع الزرَّ وهامشيه فيُقصّ."
+    "expect": "لا يتساوى",
+    "why": "[T401][T734] صفٌّ لا يسع الزرَّ وما حوله فيضيق ما فوقه."
   },
   {
     "id": "t401-rows-height",
@@ -1557,7 +1607,7 @@
     "old": " || !files.length",
     "new": "",
     "expect": "لا إشعار على غير الهاتف",
-    "why": "[T401] إشعارٌ نصُّه «حُذفت: » بلا اسم."
+    "why": "[T401] إشعارٌ عن حذفٍ بلا ملفّات."
   },
   {
     "id": "t401-undo-explorer",
@@ -1634,8 +1684,8 @@
     "guardFile": "tests/apply/phone_mode.test.mjs",
     "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
     "file": "patches/core/mihrabPhone.ts",
-    "old": "if (w.fromExplorer(deleted)) {\n\t\t\t\t\t\tw.undo();\n\t\t\t\t\t}",
-    "new": "w.undo();",
+    "old": "if (w.fromExplorer(deleted)) {\n\t\t\t\t\t\tawait w.undo();\n\t\t\t\t\t\tw.reveal(deleted[0]);\n\t\t\t\t\t}",
+    "new": "await w.undo();",
     "expect": "حذفٌ من غير المستكشف",
     "why": "[T401] اللمسُ يتراجع عن عمليّةٍ للمستكشف جاءت بعد الحذف."
   },
@@ -1818,6 +1868,56 @@
     "new": "size !== undefined && size <= max",
     "expect": "حجمٌ لم يُعرف يُقال إنّه لا يعود",
     "why": "[T733] تعذّرُ قراءة الحجم يغيّر وعدَ المنبع."
+  },
+  {
+    "id": "t734-count-hundreds",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "tail = count % 100",
+    "new": "tail = count",
+    "expect": "العددُ ومعدودُه لا يتّفقان",
+    "why": "[T734] «حُذف 103 ملفًا»."
+  },
+  {
+    "id": "t734-count-plural",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "tail <= 10 ?",
+    "new": "tail < 10 ?",
+    "expect": "العددُ ومعدودُه لا يتّفقان",
+    "why": "[T734] «حُذف 10 ملف»."
+  },
+  {
+    "id": "t734-dual",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "count === 2 ? 'حُذف ملفان' : ",
+    "new": "",
+    "expect": "الاثنان لا يُقالان",
+    "why": "[T734] «حُذف 2 ملف»."
+  },
+  {
+    "id": "t734-reveal-before-undo",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "await w.undo();",
+    "new": "w.undo();",
+    "expect": "الملفُّ العائد لا يُحدَّد",
+    "why": "[T734] يُحدَّد الملفُّ قبل أن يعود، فلا يُحدَّد شيء."
+  },
+  {
+    "id": "t734-reveal-missing",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "\t\t\t\t\t\tw.reveal(deleted[0]);\n",
+    "new": "",
+    "expect": "الملفُّ العائد لا يُحدَّد",
+    "why": "[T734] الملفُّ يعود إلى موضعٍ بعيدٍ ولا يُرى."
   },
   {
     "id": "t752-indent-upstream",
