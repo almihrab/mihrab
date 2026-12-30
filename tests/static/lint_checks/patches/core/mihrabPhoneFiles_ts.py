@@ -129,6 +129,8 @@ def _phone_file_menu_wiring():
          "open: async entry => { await commands.executeCommand(API_OPEN_DIFF_EDITOR_COMMAND_ID, ...toDiffEditorArguments(entry, resource)); },"),
         ("«استعادة» بعد «النسخ السابقة...» لا تعيد النسخةَ المختارة إلى الملفّ",
          "run: () => commands.executeCommand(RESTORE_ID, { uri: resource, handle: entry.id } satisfies ITimelineCommandArgument),"),
+        ("«لا مجلد آخر» ينكسر فيه الاسمُ عند شرطته فيبدو اسمين [T1098]", "notifications.info(`لا مجلد آخر يمكن نقل «${messageName(name)}» إليه.`),"),
+        ("«لا نسخ سابقة» ينكسر فيه الاسمُ عند شرطته فيبدو اسمين [T1098]", "notifications.info(`لا نسخ سابقة لـ«${messageName(basename(resource))}» بعد."),
         ("إشعارُ «استعادة» يختفي بعد عشر ثوانٍ والمقارنةُ تُقرأ", "}], { sticky: true }),"),
     ):
         assert needle in flat, f"قائمةُ الملفّ على الهاتف: {what} [T401]"

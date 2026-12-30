@@ -35,7 +35,7 @@ import { ServicesAccessor } from '../../../../platform/instantiation/common/inst
 import { FileOperation, IFileService } from '../../../../platform/files/common/files.js';
 import { INotificationService } from '../../../../platform/notification/common/notification.js';
 import { IUndoRedoService } from '../../../../platform/undoRedo/common/undoRedo.js';
-import { listFolders, PHONE_CONTEXT, PHONE_FILE_MENU, phoneMoveTo, phonePreviousVersions, wirePhoneDeleteUndo, wirePhoneRowMenu } from '../../../browser/mihrabPhone.js';
+import { listFolders, messageName, PHONE_CONTEXT, PHONE_FILE_MENU, phoneMoveTo, phonePreviousVersions, wirePhoneDeleteUndo, wirePhoneRowMenu } from '../../../browser/mihrabPhone.js';
 import { API_OPEN_DIFF_EDITOR_COMMAND_ID } from '../../../browser/parts/editor/editorCommands.js';
 import { phoneAtStartup } from '../../../browser/mihrabPhoneRows.js';
 import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase } from '../../../common/contributions.js';
@@ -232,7 +232,7 @@ CommandsRegistry.registerCommand(MOVE_TO_ID, async (accessor: ServicesAccessor, 
 				store.dispose();
 			}
 		},
-		none: () => notifications.info(`لا مجلد آخر يمكن نقل «${name}» إليه.`),
+		none: () => notifications.info(`لا مجلد آخر يمكن نقل «${messageName(name)}» إليه.`),
 		exists: folder => files.exists(joinPath(folder.resource, name)),
 		confirmReplace: async () => (await dialogs.confirm(getFileOverwriteConfirm(name))).confirmed,
 		move: (folder, overwrite) => explorer.applyBulkEdit([new ResourceFileEdit(source.resource, joinPath(folder.resource, name), { overwrite })], {
@@ -258,7 +258,7 @@ CommandsRegistry.registerCommand(VERSIONS_ID, async (accessor: ServicesAccessor,
 	const date = getLocalHistoryDateFormatter();
 	await phonePreviousVersions<IWorkingCopyHistoryEntry>({
 		entries: () => history.getEntries(resource, CancellationToken.None),
-		none: () => notifications.info(`لا نسخ سابقة لـ«${basename(resource)}» بعد. تحفظ نسخة في كل مرة يحفظ فيها الملف.`),
+		none: () => notifications.info(`لا نسخ سابقة لـ«${messageName(basename(resource))}» بعد. تحفظ نسخة في كل مرة يحفظ فيها الملف.`),
 		pick: async entries => (await quickInput.pick(entries.map(entry => ({
 			label: date.format(entry.timestamp),
 			description: SaveSourceRegistry.getSourceLabel(entry.source),

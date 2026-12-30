@@ -486,9 +486,17 @@ export interface IPhoneDeleteUndoWiring<R> {
 	isPhone(): boolean;
 }
 
+/**
+ * اسمُ ملفٍّ داخل رسالة. معزولُ الاتّجاه: وإلّا قُرئت «a.js، b.js» من اليسار، فجاء آخرُها أوّلًا والفاصلةُ في غير موضعها.
+ * ولا ينكسر السطرُ عند شرطةٍ فيه فيبدو اسمين [T1098]: ‏U+2060 حولها يمنع الكسرَ ولا يُرسم. واسمٌ أطولُ من السطر ينكسر حيث ينتهي.
+ */
+export function messageName(name: string): string {
+	return `\u2068${name.replace(/-/g, '\u2060-\u2060')}\u2069`;
+}
+
 /** نصُّ الإشعار: الأسماءُ ثلاثةٌ على الأكثر، وما زاد «…»، فلا يطول الإشعارُ على شاشةٍ ضيّقة. */
 export function deletedMessage(names: readonly string[]): string {
-	const shown = names.slice(0, 3).join('، ') + (names.length > 3 ? '…' : '');
+	const shown = names.slice(0, 3).map(messageName).join('، ') + (names.length > 3 ? '…' : '');
 	return names.length === 1 ? `حُذف ${shown}` : `حُذفت: ${shown}`;
 }
 

@@ -10,6 +10,26 @@
     "why": "[T366] «النسخ السابقة...» تقع في «المزيد...»."
   },
   {
+    "id": "t1098-move-plain",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneFiles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneFiles_ts",
+    "file": "patches/core/mihrabPhoneFiles.ts",
+    "old": "«${messageName(name)}» إليه",
+    "new": "«${name}» إليه",
+    "expect": "«لا مجلد آخر» ينكسر",
+    "why": "[T1098] «لا مجلد آخر» يكسر الاسمَ عند شرطته."
+  },
+  {
+    "id": "t1098-versions-plain",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneFiles_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneFiles_ts",
+    "file": "patches/core/mihrabPhoneFiles.ts",
+    "old": "«${messageName(basename(resource))}» بعد",
+    "new": "«${basename(resource)}» بعد",
+    "expect": "«لا نسخ سابقة» ينكسر",
+    "why": "[T1098] «لا نسخ سابقة» يكسر الاسمَ عند شرطته."
+  },
+  {
     "id": "t366-changes-add",
     "guardFile": "tests/static/lint_checks/patches/core/mihrabPhoneFiles_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhoneFiles_ts",

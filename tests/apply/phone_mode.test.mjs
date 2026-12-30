@@ -9,7 +9,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = (() => { for (let d = HERE; ; d = dirname(d)) { if (statSync(join(d, 'upstream.json'), { throwIfNoEntry: false })?.isFile()) return d; if (d === dirname(d)) throw new Error(`upstream.json غير موجود فوق ${HERE}`); } })();
-const { isLargeText, isPhone, isSideBySide, LARGE_TEXT_CLASS, phoneDefaults, PHONE_CLASS, PHONE_CONTEXT, PHONE_DEFAULTS, PHONE_SOURCE, PhoneDefaults, PhonePanels, TEXT_SCALE_VARIABLE, textScale, wirePhoneBack, wirePhonePanels, wirePhoneDeleteUndo, deletedMessage, DELETE_UNDO_MAX_SIZE, PHONE_NOTIFICATION_ROW_HEIGHT, PhoneNotificationRow, PHONE_ROW_HEIGHT, PHONE_ROWS_CLASS, once, rowSize, wirePhoneRowMenu, ROW_MENU_SWALLOWED, PHONE_FILE_MENU, MOVE_FOLDERS_MAX, listFolders, phoneMoveTo, phonePreviousVersions, restorableBySize, PhoneMenuPages, PHONE_EXPLORER_MENU, phoneExplorerMenu, menuPeek } = await import(pathToFileURL(join(ROOT, 'patches', 'core', 'mihrabPhone.ts')).href);
+const { isLargeText, isPhone, isSideBySide, LARGE_TEXT_CLASS, phoneDefaults, PHONE_CLASS, PHONE_CONTEXT, PHONE_DEFAULTS, PHONE_SOURCE, PhoneDefaults, PhonePanels, TEXT_SCALE_VARIABLE, textScale, wirePhoneBack, wirePhonePanels, wirePhoneDeleteUndo, deletedMessage, messageName, DELETE_UNDO_MAX_SIZE, PHONE_NOTIFICATION_ROW_HEIGHT, PhoneNotificationRow, PHONE_ROW_HEIGHT, PHONE_ROWS_CLASS, once, rowSize, wirePhoneRowMenu, ROW_MENU_SWALLOWED, PHONE_FILE_MENU, MOVE_FOLDERS_MAX, listFolders, phoneMoveTo, phonePreviousVersions, restorableBySize, PhoneMenuPages, PHONE_EXPLORER_MENU, phoneExplorerMenu, menuPeek } = await import(pathToFileURL(join(ROOT, 'patches', 'core', 'mihrabPhone.ts')).href);
 const { BackActions, BackRank } = await import(pathToFileURL(join(ROOT, 'patches', 'core', 'mihrabShell.ts')).href);
 const { Pinch, PINCH_SLOP, storedZoom, ZOOM_MAX, ZOOM_MIN, zoomScale } = await import(pathToFileURL(join(ROOT, 'patches', 'core', 'mihrabPinch.ts')).href);
 
@@ -506,7 +506,7 @@ function undoWired({ phone = true, stats = {} } = {}) {
 test('حذفُ ملفٍّ على الهاتف ⇐ إشعارٌ باسمه فيه «تراجع»، ولمسُه يتراجع عن الحذف ويُغلق الإشعار [T401]', async () => {
 	const { state, run } = undoWired();
 	await run(DELETE, ['/ws/b.txt']);
-	assert.deepEqual(state.shown.map(n => [n.message, n.action.label]), [['حُذف b.txt', 'تراجع']]);
+	assert.deepEqual(state.shown.map(n => [n.message, n.action.label]), [['حُذف \u2068b.txt\u2069', 'تراجع']]);
 	state.shown[0].action.run();
 	assert.deepEqual([state.undone, state.shown[0].open], [1, false]);
 });
@@ -571,13 +571,15 @@ test('عمليّةٌ تالية تُغلق الإشعار، فلا يبقى «ت
 	await run(CREATE, ['/ws/d.md']);
 	assert.deepEqual([state.shown[0].open, state.closed], [false, 1]);
 	await run(DELETE, ['/ws/b.txt', '/ws/c.txt', '/ws/d.md', '/ws/e.md']);
-	assert.deepEqual([state.shown.length, state.shown[1].message], [2, 'حُذفت: b.txt، c.txt، d.md…']);
+	assert.deepEqual([state.shown.length, state.shown[1].message], [2, 'حُذفت: \u2068b.txt\u2069، \u2068c.txt\u2069، \u2068d.md\u2069…']);
 });
 
 test('نصُّ الإشعار: اسمٌ واحد، أو ثلاثةٌ على الأكثر ثمّ «…» [T401]', () => {
-	assert.equal(deletedMessage(['a.js']), 'حُذف a.js');
-	assert.equal(deletedMessage(['a.js', 'b.js']), 'حُذفت: a.js، b.js');
-	assert.equal(deletedMessage(['a', 'b', 'c', 'd']), 'حُذفت: a، b، c…');
+	assert.equal(deletedMessage(['a.js']), 'حُذف \u2068a.js\u2069', 'اسمٌ غيرُ معزول الاتّجاه [T1098]');
+	assert.equal(deletedMessage(['a.js', 'b.js']), 'حُذفت: \u2068a.js\u2069، \u2068b.js\u2069');
+	assert.equal(deletedMessage(['my-file.test.js']), 'حُذف \u2068my\u2060-\u2060file.test.js\u2069', 'الاسمُ ينكسر عند شرطته في إشعار الحذف [T1098]');
+	assert.equal(messageName('ملف-أ-ب.md'), '\u2068ملف\u2060-\u2060أ\u2060-\u2060ب.md\u2069', 'شرطةٌ بلا وصلٍ ينكسر عندها الاسم [T1098]');
+	assert.equal(deletedMessage(['a', 'b', 'c', 'd']), 'حُذفت: \u2068a\u2069، \u2068b\u2069، \u2068c\u2069…');
 });
 
 test('التخلّصُ يُسقط المشاركَ والمستمعَ ويُغلق الإشعار، ولا يعرض إشعارًا مؤجَّلًا [T401]', async () => {
