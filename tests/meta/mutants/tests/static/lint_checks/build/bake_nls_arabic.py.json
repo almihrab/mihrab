@@ -1,0 +1,102 @@
+[
+  {
+    "id": "bake-borrow-all-sources",
+    "guardFile": "tests/static/lint_checks/build/bake_nls_arabic.py",
+    "guard": "python tests/static/lint_patchers.py --module build.bake_nls_arabic",
+    "file": "build/bake_nls_arabic.py",
+    "old": "(any(_same_text(s, english)",
+    "new": "(all(_same_text(s, english)",
+    "expect": "وحدتان وإحداهما بالنصّ نفسِه",
+    "why": "ترجمةٌ صالحةٌ من إحدى وحدتين تُرفض لأنّ الأخرى تقول غيرَها."
+  },
+  {
+    "id": "bake-borrow-ambiguous",
+    "guardFile": "tests/static/lint_checks/build/bake_nls_arabic.py",
+    "guard": "python tests/static/lint_patchers.py --module build.bake_nls_arabic",
+    "file": "build/bake_nls_arabic.py",
+    "old": "if len(v) == 1}",
+    "new": "if len(v) >= 1}",
+    "expect": "مفتاحٌ له ترجمتان",
+    "why": "مفتاحٌ له ترجمتان تُستعار إحداهما كيفما اتّفق."
+  },
+  {
+    "id": "bake-borrow-any-text",
+    "guardFile": "tests/static/lint_checks/build/bake_nls_arabic.py",
+    "guard": "python tests/static/lint_patchers.py --module build.bake_nls_arabic",
+    "file": "build/bake_nls_arabic.py",
+    "old": "    return not holes and (any(_same_text(s, english) for s in sources) if sources else not has_own)",
+    "new": "    return not holes",
+    "expect": "نصٌّ آخر بالمفتاح نفسِه",
+    "why": "تُنقَل الترجمةُ بالمفتاح وحدَه: وصفُ إعدادٍ يعود اسمًا لقائمة."
+  },
+  {
+    "id": "bake-borrow-case",
+    "guardFile": "tests/static/lint_checks/build/bake_nls_arabic.py",
+    "guard": "python tests/static/lint_patchers.py --module build.bake_nls_arabic",
+    "file": "build/bake_nls_arabic.py",
+    "old": ".replace(\"&&\", \"\").casefold() == b.replace(\"&&\", \"\").casefold()",
+    "new": " == b",
+    "expect": "حالةُ الأحرف وعلامةُ الاختصار",
+    "why": "فرقٌ في حالة الأحرف يُسقط ترجمةً سليمة."
+  },
+  {
+    "id": "bake-borrow-holes",
+    "guardFile": "tests/static/lint_checks/build/bake_nls_arabic.py",
+    "guard": "python tests/static/lint_patchers.py --module build.bake_nls_arabic",
+    "file": "build/bake_nls_arabic.py",
+    "old": "    return not holes and (",
+    "new": "    return (",
+    "expect": "حاملٌ لا يملؤه الموضع",
+    "why": "نصٌّ يحمل {0} يصل موضعًا لا يملؤها، فيقرأ المستخدمُ «{0}» حرفيًّا."
+  },
+  {
+    "id": "bake-borrow-over-own",
+    "guardFile": "tests/static/lint_checks/build/bake_nls_arabic.py",
+    "guard": "python tests/static/lint_patchers.py --module build.bake_nls_arabic",
+    "file": "build/bake_nls_arabic.py",
+    "old": "if sources else not has_own)",
+    "new": "if sources else True)",
+    "expect": "وحدةٌ ليست في المنبع وللنصّ ترجمتُه",
+    "why": "[UXJ-02] «Delete...» تظهر «حذف» وترجمتُها «حذف...» في الملفّ التكميليّ."
+  },
+  {
+    "id": "bake-borrow-unknown-source",
+    "guardFile": "tests/static/lint_checks/build/bake_nls_arabic.py",
+    "guard": "python tests/static/lint_patchers.py --module build.bake_nls_arabic",
+    "file": "build/bake_nls_arabic.py",
+    "old": "if sources else not has_own)",
+    "new": "if sources else False)",
+    "expect": "وحدةٌ ليست في المنبع: ",
+    "why": "وحدةٌ نُقلت في المنبع تفقد ترجمتَها السليمة، فتعود مئاتُ النصوص إنجليزيّة."
+  },
+  {
+    "id": "bake-warning-detail-softened",
+    "guardFile": "tests/static/lint_checks/build/bake_nls_arabic.py",
+    "guard": "python tests/static/lint_patchers.py --module build.bake_nls_arabic",
+    "file": "build/mihrab_ar_supplement.json",
+    "old": "مع «{0}» تجري الموافقة تلقائيًّا على كلّ استدعاءات الأدوات دون طلب تأكيد.",
+    "new": "مع «{0}» تجري الموافقة على بعض استدعاءات الأدوات بعد طلب تأكيد.",
+    "expect": "permissions.autoApprove.warning.detail",
+    "why": "تحذيرُ الموافقة التلقائيّة يقول عكسَ ما يحدث."
+  },
+  {
+    "id": "bake-emmet-old-name",
+    "guardFile": "tests/static/lint_checks/build/bake_nls_arabic.py",
+    "guard": "python tests/static/lint_patchers.py --module build.bake_nls_arabic",
+    "file": "extensions/language-pack-ar/translations/main.i18n.json",
+    "old": "\"توسيع اختصار Emmet\"",
+    "new": "\"Emmet: توسيع الاختصار\"",
+    "expect": "miEmmetExpandAbbreviation",
+    "why": "الاسمُ القديمُ يعود إلى قائمة «تحرير»."
+  },
+  {
+    "id": "bake-warning-title-hole",
+    "guardFile": "tests/static/lint_checks/build/bake_nls_arabic.py",
+    "guard": "python tests/static/lint_patchers.py --module build.bake_nls_arabic",
+    "file": "extensions/language-pack-ar/translations/main.i18n.json",
+    "old": "\"permissions.autoApprove.warning.title\": \"تفعيل «{0}»؟\"",
+    "new": "\"permissions.autoApprove.warning.title\": \"تفعيل؟\"",
+    "expect": "permissions.autoApprove.warning.title",
+    "why": "نافذةُ التحذير لا تقول أيَّ مستوى موافقةٍ يُفعَّل."
+  }
+]

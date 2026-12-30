@@ -20,6 +20,10 @@
 أيّ وحدة أخرى **فقط إن كانت غير ملتبسة** (المفتاح ذاته ⇐ ترجمة واحدة في كلّ الحزمة).
 آمن: لا يخمّن عند تعدّد الترجمات لنفس المفتاح؛ يستردّ سلاسل كـ«ملف/عرض» التي نُقِلت
 وحدتها (menubarControl ⇐ menubar.contribution) دون تخمين.
+والمفتاحُ نفسُه لا يعني النصَّ نفسَه: «renderWhitespace» اسمُ قائمةٍ في وحدةٍ ووصفُ إعدادٍ في أخرى، فظهر الوصفُ اسمًا
+للقائمة. فلا يُنقَل نصٌّ إلّا إن طابق أصلُه الإنجليزيُّ أصلَ المنقول إليه (متى عُرف)، ولم يحمل ‎{n}‎ لا يملؤها المنقولُ
+إليه. وإن لم يُعرف
+الأصلُ قُدِّمت ترجمةُ الطبقة التكميليّة للنصّ نفسِه. وما رُدّ تترجمه الطبقةُ التكميليّة أو يبقى إنجليزيًّا، ويُطبَع عددُه.
 
 idempotent: يحفظ الإنجليزيّة الأصليّة في nls.messages.en.json ويقرأ منها مصدرَ
 الارتداد، فإعادة التشغيل لا تُضاعِف الخبز.
@@ -38,6 +42,7 @@ VSCodium — اسمُ منبعٍ يُخدَم للزائر، وجلبٌ من ط�
 import hashlib
 import json
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -53,6 +58,20 @@ for _s in (sys.stdout, sys.stderr):
 def _read_json(path):
     with open(path, "r", encoding="utf-8", newline="") as f:
         return json.load(f)
+
+
+def _same_text(a, b):
+    """أهما النصُّ الإنجليزيُّ نفسُه؟ حالةُ الأحرف وعلامةُ الاختصار ‎&&‎ لا تغيّران العربيّة، و«...» تغيّرها."""
+    return a.replace("&&", "").casefold() == b.replace("&&", "").casefold()
+
+
+def _may_borrow(ar, english, sources, has_own):
+    """أتصلح ترجمةُ المفتاح من وحدةٍ أخرى لهذا النصّ؟ ‏sources: النصوصُ الإنجليزيّةُ للمفتاح في الوحدات التي تُرجم فيها.
+    ‏has_own: للنصّ نفسِه ترجمةٌ في الملفّ التكميليّ.
+
+    وحدةٌ لم تعد في المنبع لا يُعرف نصُّها فلا يُقاس عليها: تُنقَل ترجمتُها كما كانت، إلّا أن يكون في التكميليّ ترجمةُ النصّ نفسِه."""
+    holes = set(re.findall(r"\{\d+\}", ar)) - set(re.findall(r"\{\d+\}", english))
+    return not holes and (any(_same_text(s, english) for s in sources) if sources else not has_own)
 
 
 def main() -> int:
@@ -126,13 +145,17 @@ def main() -> int:
     # خريطة ارتداد على مستوى المفتاح: key -> ar، لكن فقط للمفاتيح غير الملتبسة
     # (ترجمة واحدة عبر كلّ الحزمة). المفاتيح متعدّدة الترجمات تُترَك للتطابق الحرفيّ.
     key_votes: dict[str, set] = {}
+    key_modules: dict[str, list] = {}
     for _mid, _d in contents.items():
         if not isinstance(_d, dict):
             continue
         for _k, _v in _d.items():
             if isinstance(_v, str) and _v:
                 key_votes.setdefault(_k, set()).add(_v)
+                key_modules.setdefault(_k, []).append(_mid)
     key_fallback = {k: next(iter(v)) for k, v in key_votes.items() if len(v) == 1}
+    # الإنجليزيّةُ لكلّ (وحدة، مفتاح) في المنبع الحاليّ: بها يُعرف أنّ المفتاحَين نصٌّ واحد.
+    english_of = dict(zip(((_m, _k) for _m, _ks in nls_keys for _k in _ks), default_messages))
 
     # حلّ الترجمة لكلّ (module, key) بترتيب nls.keys: حرفيّ أوّلًا ثمّ ارتداد المفتاح.
     # نبني معًا: (1) مصفوفة nls.messages.json المخبوزة، (2) حزمة معاد تخطيطها على بِنية
@@ -143,15 +166,23 @@ def main() -> int:
     exact = 0
     fallback = 0
     supp = 0
+    refused = 0
     rebranded = 0
     for module_id, keys in nls_keys:
         mod = contents.get(module_id) or {}
         for key in keys:
             ar = mod.get(key)
+            borrowed = None if ar else key_fallback.get(key)
+            if borrowed and idx < len(default_messages) and not _may_borrow(
+                    borrowed, default_messages[idx],
+                    [english_of[m, key] for m in key_modules[key] if (m, key) in english_of],
+                    default_messages[idx] in supplement):
+                borrowed = None
+                refused += 1
             if ar:
                 exact += 1
-            elif key in key_fallback:
-                ar = key_fallback[key]
+            elif borrowed:
+                ar = borrowed
                 fallback += 1
             else:
                 # الطبقة الثالثة: ملفّ محراب التكميليّ (بمفتاح نصّ الإنجليزيّة المصدر).
@@ -279,7 +310,7 @@ def main() -> int:
     pct = (translated * 100) // idx if idx else 0
     print(
         f"✅ عُرّبت الواجهة: {translated}/{idx} سلسلة ({pct}%) — حرفيّ={exact}، "
-        f"ارتداد-مفتاح={fallback}، تكميليّ-محراب={supp}، تطبيعُ هويّة={rebranded}. "
+        f"ارتداد-مفتاح={fallback} (ورُدّ {refused})، تكميليّ-محراب={supp}، تطبيعُ هويّة={rebranded}. "
         f"(nls.messages.json مخبوز + main.i18n.json معاد تخطيطه)"
     )
     return 0

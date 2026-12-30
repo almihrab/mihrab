@@ -3919,6 +3919,7 @@
       "statusNeedsInput": "يحتاج إدخال"
     },
     "vs/sessions/contrib/sessions/browser/views/sessionsViewActions": {
+      "created": "تاريخ الإنشاء",
       "addChat": "إضافة محادثة",
       "addChat.placeholder": "أدخل طلباً للمحادثة الجديدة",
       "addChat.prompt": "إضافة محادثة جديدة للجلسة النشطة",
@@ -7594,7 +7595,7 @@
       "extensionGroupDescription": "تخصيصات للقراءة فقط مقدّمة من الإضافات المثبّتة.",
       "fromExtension": "إضافة: {0}",
       "fromPlugin": "ملحق: {0}",
-      "groupAriaLabel": "{0}، {1} عناصر، {2}",
+      "groupAriaLabel": "{0}، عدد العناصر: {1}",
       "hook": "خطاف",
       "hookUnset": "(إلغاء)",
       "hooksDescription": "طلبات تُنفّذ في نقاط محددة أثناء سير عمل الوكيل.",
@@ -7734,7 +7735,7 @@
       "installing": "جارٍ التثبيت...",
       "learnMoreMcp": "معرفة المزيد عن خوادم MCP",
       "loadingGallery": "جارٍ تحميل السوق...",
-      "mcpGroupAriaLabel": "{0}، {1} عناصر، {2}",
+      "mcpGroupAriaLabel": "{0}، عدد العناصر: {1}",
       "mcpServersDescription": "معيار مفتوح يتيح للذكاء الاصطناعي استخدام أدوات وخدمات خارجية. توفر خوادم MCP أدوات لعمليات الملفات وقواعد البيانات وواجهات API والمزيد.",
       "mcpServersListAriaLabel": "خوادم MCP",
       "noGalleryResults": "لا توجد خوادم مطابقة لـ \"{0}\"",
@@ -7785,7 +7786,7 @@
       "noMarketplaceResults": "لا توجد ملحقات مطابقة لـ \"{0}\"",
       "noMatchingPlugins": "لا توجد ملحقات مطابقة لـ \"{0}\"",
       "noPlugins": "لا توجد ملحقات مثبّتة",
-      "pluginGroupAriaLabel": "{0}، {1} عناصر، {2}",
+      "pluginGroupAriaLabel": "{0}، عدد العناصر: {1}",
       "pluginsDescription": "وسّع وكيل الذكاء الاصطناعي باستخدام ملحقات تضيف أوامر ومهارات ووكلاء وخطافات وخوادم MCP من حزم قابلة لإعادة الاستخدام.",
       "pluginsListAriaLabel": "الملحقات",
       "searchMarketplacePlaceholder": "البحث في سوق الملحقات...",
@@ -8650,7 +8651,7 @@
     "vs/workbench/contrib/chat/browser/chatSetup/chatSetupController": {
       "enterpriseInstance": "ما هي نسخة {0} الخاصة بك؟",
       "enterpriseInstancePlaceholder": "مثلاً 'octocat' أو 'https://octocat.ghe.com'...",
-      "invalidEnterpriseInstance": "يجب إدخال نسخة {0} صالحة (مثلاً 'octocat' أو 'https://octocat.ghe.com')",
+      "invalidEnterpriseInstance": "أدخل اسم نسخة على GHE.com أو رابطًا يبدأ بـ HTTPS.",
       "retry": "إعادة المحاولة",
       "setupChatProgress": "جارٍ تحضير الدردشة...",
       "unknownSetupError": "حدث خطأ أثناء إعداد الدردشة. هل تريد إعادة المحاولة؟",
@@ -9688,6 +9689,12 @@
       "pastedImageName": "صورة ملصوقة",
       "pastedSymbolReference": "مرجع رمز ملصوق"
     },
+    "vs/workbench/contrib/chat/browser/widget/input/modelPicker/modelPickerCard": {
+      "models.cost": "التكلفة: {0}"
+    },
+    "vs/workbench/contrib/chat/browser/widget/input/modelPicker/modelPickerHover": {
+      "models.cost": "التكلفة: {0}"
+    },
     "vs/workbench/contrib/chat/browser/widget/input/modelPickerActionItem2": {
       "chat.modelPicker.label": "اختر نموذجاً"
     },
@@ -9876,6 +9883,9 @@
       "agentDescription": "صِف ما تريد بناءه",
       "chatDescription": "استكشف وافهم الكود الخاص بك",
       "editsDescription": "عدّل أو أعد هيكلة الكود المحدد"
+    },
+    "vs/workbench/contrib/chat/common/chatPermissionWarnings": {
+      "permissions.autoApprove.warning.title": "تفعيل «{0}»؟"
     },
     "vs/workbench/contrib/chat/common/chatService/chatServiceImpl": {
       "agentDebugLog.troubleshootDisabled": "المهارة `{0}` تتطلب تفعيل الإعدادات التالية: {1}. بعد التفعيل، أعد تحميل النافذة للتطبيق. [تفعيل في الإعدادات](command:workbench.action.openSettings? {2})",
@@ -10769,6 +10779,10 @@
     },
     "vs/workbench/contrib/codeEditor/browser/toggleRenderWhitespace": {
       "miToggleRenderWhitespace": "إظهار المسافات البيضاء",
+      "renderWhitespace": "إظهار المسافات",
+      "renderWhitespace.boundary": "عدا المفردة بين الكلمات",
+      "renderWhitespace.selection": "في النص المحدد",
+      "renderWhitespace.trailing": "في آخر السطر",
       "toggleRenderWhitespace": "تبديل عرض المسافات"
     },
     "vs/workbench/contrib/codeEditor/browser/toggleWordWrap": {
@@ -11955,7 +11969,7 @@
     },
     "vs/workbench/contrib/emmet/browser/actions/expandAbbreviation": {
       "expandAbbreviationAction": "Emmet: توسيع الاختصار",
-      "miEmmetExpandAbbreviation": "Emmet: توسيع الاختصار"
+      "miEmmetExpandAbbreviation": "توسيع اختصار Emmet"
     },
     "vs/workbench/contrib/experiments/browser/experiments.contribution": {
       "workbench.enableExperiments": "يسمح بجلب التجارب من خدمة عبر الإنترنت. لا خدمة تجارب في محراب نفسه، فلا يُجلب شيء؛ وقد تقرأ هذا الإعداد إضافةٌ تثبّتها."
@@ -16116,7 +16130,7 @@
       "invalidWorkspacePrimary": "فتح مساحة عمل...",
       "pauseSocketWriting": "الاتصال: إيقاف كتابة المقبس مؤقتاً",
       "remote": "بعيد",
-      "remote.autoForwardPortFallback": "عدد المنافذ المُعادة التوجيه تلقائياً الذي يؤدي إلى التحول من 'العملية' إلى 'هجين' عند إعادة التوجيه التلقائي و{0} مضبوط على 'العملية' افتراضياً. اضبط على 0 لتعطيل التراجع.",
+      "remote.autoForwardPortFallback": "عدد المنافذ المُعاد توجيهها تلقائيًا الذي يحوّل المصدر من `process` إلى `hybrid`، حين يكون `remote.autoForwardPortsSource` مضبوطًا على `process` افتراضيًا. اضبطه على `0` لتعطيل هذا التحوّل. وإن لم تضبط `remote.autoForwardPortsFallback` وضبطت `remote.autoForwardPortsSource`، عُدّت قيمة `remote.autoForwardPortsFallback` كأنها `0`.",
       "remote.autoForwardPorts": "عند التمكين، يتم اكتشاف العمليات الجديدة قيد التشغيل وإعادة توجيه المنافذ التي تستمع إليها تلقائياً. لا يمنع تعطيل هذا الإعداد إعادة توجيه جميع المنافذ. حتى عند التعطيل، يمكن للإضافات إعادة توجيه المنافذ، وفتح بعض عناوين URL يؤدي دائماً لإعادة التوجيه. انظر أيضاً {0}.",
       "remote.autoForwardPortsSource": "يحدد المصدر الذي يتم منه إعادة توجيه المنافذ تلقائياً عندما يكون {0} مفعّلاً. عندما يكون {0} معطّلاً، يُستخدم {1} للبحث عن معلومات المنافذ المُعادة توجيهها بالفعل. على أجهزة Windows وmacOS البعيدة، خيارات 'العملية' و'الهجين' ليس لها تأثير ويُستخدم خيار 'المخرجات'.",
       "remote.autoForwardPortsSource.hybrid": "يتم إعادة توجيه المنافذ تلقائياً عند اكتشافها من خلال قراءة مخرجات الطرفية والتصحيح. بما أنه ليست كل العمليات التي تستخدم المنافذ تظهر في الطرفية المدمجة أو وحدة تحكم التصحيح، فقد لا يتم اكتشاف بعض المنافذ. لن يتم 'إلغاء إعادة التوجيه' حتى تنتهي العمليات المستمعة على هذا المنفذ.",
@@ -18210,7 +18224,7 @@
       "copilotChat.taskNotFound": "المهمة `{0}` غير موجودة",
       "createAndRunTask.displayName": "إنشاء وتشغيل مهمة",
       "createAndRunTask.userDescription": "إنشاء وتشغيل مهمة في مساحة العمل",
-      "createTask": "سيتم إنشاء مهمة '{0}' بالأمر '{1}'{2}.",
+      "createTask": "ستُنشأ المهمة '{0}' في '{1}' وتُشغَّل بهذا الأمر:",
       "createdTask": "تم إنشاء المهمة `{0}`",
       "createdTaskPast": "تم إنشاء المهمة `{0}`",
       "taskExists": "ملف المهمة `{0}` موجود بالفعل.",
