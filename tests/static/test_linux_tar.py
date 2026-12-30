@@ -451,6 +451,9 @@ report(bool(pres_html) and all(re.fullmatch(r'(<span class="cmd-line">[^<\n]*</s
 steps = re.findall(r"<li>(.*?)</li>", re.search(r'<ol class="dl-steps">(.*?)</ol>', cell, re.S).group(1), re.S) if '<ol class="dl-steps">' in cell else []
 report(len(steps) == 4 and "بصمة الأرشيف" in steps[0] and "التنزيلات" in steps[1] and "<pre>" in steps[2] and "يعود سطرُ الكتابة" in steps[2]
        and "<pre>" in steps[3], "‏[T154] الخطواتُ مرقّمة: البصمة، فالتنزيلات، فالأمرُ ويعود بعده سطرُ الكتابة، فالتشغيل", [s[:40] for s in steps])
+# ‏[T926] الأمرُ يحذف ‎/opt/mihrab‎ كلَّه: ملفٌّ وضعه المستخدمُ فيه يضيع، فيُقال له قبل الأمر لا بعده.
+report(len(steps) == 4 and re.search(r"/opt/mihrab</code> <b>فانقلها [^<]*قبل الأمر</b>: يُحذف المجلّدُ كلُّه", steps[1]) is not None,
+       "‏[T926] والخطوةُ التي قبل الأمر تطلب نقلَ ملفّات المستخدم من ‎/opt/mihrab‎ وتقول إنّه يُحذف", steps[1:2])
 report(cell.startswith("<p><b>الأسهل:</b>") and bool(re.search(r"ممّا يلي\.</p>\s*<p>أمّا الأرشيفُ", cell)),
        "‏[T154] «الأسهل» فقرةٌ وحدَها قبل فقرة الأرشيف: بينهما هامشُ الفقرة لا التصاق", cell[:80])
 _css = open(os.path.join(ROOT, "site", "assets", "mihrab-docs.css"), encoding="utf-8").read()

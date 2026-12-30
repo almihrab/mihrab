@@ -796,6 +796,16 @@
     "why": "[T154] خطوتان في بندٍ واحد: يعود النصُّ كتلةً يضيع فيها القارئ."
   },
   {
+    "id": "t926-page-move-files",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "site/sitegen/pages.py",
+    "old": "يُحذف المجلّدُ كلُّه ويوضع الجديدُ مكانَه.</li>'",
+    "new": "يوضع الجديدُ مكانَ القديم.</li>'",
+    "expect": "والخطوةُ التي قبل الأمر تطلب نقلَ ملفّات المستخدم",
+    "why": "[T926] الأمرُ يحذف ‎/opt/mihrab‎ كلَّه: من لم يُقل له قبله ضاعت ملفّاتُه التي وضعها فيه."
+  },
+  {
     "id": "tar01-page-cd-home",
     "guardFile": "tests/static/test_linux_tar.py",
     "guard": "python tests/static/test_linux_tar.py",
