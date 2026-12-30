@@ -61,6 +61,7 @@
 
 الاستعمال: python patch_extension_nls.py <مسار resources/app>  (قبل bake_nls_arabic.py)
 """
+import copy
 import json
 import os
 import re
@@ -304,6 +305,76 @@ def keep_command_originals(manifest, pk, ar_map, supp=None):
     return changed
 
 
+#: مواضعُ النصوص المعروضة التي يكتبها بعضُ الإضافات بلا مفتاح [T1066]. القائمةُ تُسمّي ما يُترجم، وما ليس فيها (معرّفٌ أو
+#: اسمُ أمرٍ أو نصٌّ يقرؤه النموذج) لا يُمسّ ولو وافق نصُّه ترجمة. و`*` كلُّ مفتاحٍ في الكائن، والقوائمُ تُمشى وحدَها.
+LITERAL_FIELDS = (
+    ("displayName",),
+    ("description",),
+    ("contributes", "configuration", "title"),
+    ("contributes", "configuration", "properties", "*", "markdownDeprecationMessage"),
+    ("contributes", "customEditors", "displayName"),
+    ("contributes", "debuggers", "deprecated"),
+    ("contributes", "languageModelTools", "displayName"),
+    ("contributes", "languageModelTools", "userDescription"),
+    ("contributes", "notebookRenderer", "displayName"),
+    ("contributes", "notebooks", "displayName"),
+    ("contributes", "problemMatchers", "label"),
+    ("contributes", "terminal", "completionProviders", "description"),
+    ("contributes", "views", "*", "name"),
+)
+
+
+def _walk(node, path, at=()):
+    """يمشي `path` في البيان، ويعطي (الموضع، الكائن، النصّ) لكلّ نصٍّ في آخره."""
+    if isinstance(node, list):
+        for i, item in enumerate(node):
+            yield from _walk(item, path, at + (i,))
+    elif isinstance(node, dict):
+        for key in list(node) if path[0] == "*" else [path[0]]:
+            value = node.get(key)
+            if len(path) > 1:
+                yield from _walk(value, path[1:], at + (key,))
+            elif isinstance(value, str):
+                yield at + (key,), node, value
+
+
+def literal_slots(manifest):
+    """النصوصُ الحرفيّة المعروضة: {موضعُها: (حاويها، النصّ)}. وما كان `%key%` يُترجَم في ملفّه.
+
+    وأداةٌ بلا `toolReferenceName` يأخذ المنبعُ `displayName` اسمًا يُنادى به، فلا يُترجم.
+    """
+    return {at: (node, text) for path in LITERAL_FIELDS for at, node, text in _walk(manifest, path)
+            if text.strip() and _nls_key(text) is None
+            and not (path[1:] == ("languageModelTools", "displayName") and not node.get("toolReferenceName"))}
+
+
+def translate_literals(manifest, supp):
+    """يترجم من `supp` ما كُتب في البيان نصًّا بلا مفتاح، في غير الأوامر [T1066]. يعيد هل تغيّر البيان."""
+    changed = False
+    for at, (item, text) in literal_slots(manifest).items():
+        shown = brand.rebrand(supp[text])[0] if text in supp else text
+        if shown != text:
+            item[at[-1]] = shown
+            changed = True
+    return changed
+
+
+def left_literals(ext_dir, supp):
+    """يقرأ المشحون: ما له ترجمةٌ في `supp` وبقي إنجليزيًّا في البيان، أمرًا كان أو غيرَه [T1066]."""
+    bad = []
+    for e in sorted(os.listdir(ext_dir)) if os.path.isdir(ext_dir) else []:
+        try:
+            manifest = _read_json(os.path.join(ext_dir, e, "package.json"))
+        except (ValueError, OSError):
+            continue
+        if not isinstance(manifest, dict):
+            continue
+        shown = [text for _item, text in literal_slots(manifest).values()]
+        shown += [c[f] for c in _commands(manifest) for f in COMMAND_FIELDS if isinstance(c.get(f), str)]
+        bad += [f"{e}: «{t}»" for t in shown if supp.get(t, t) != t]
+    return bad
+
+
 def missing_originals(ext_dir):
     """يقرأ المشحون: (عددُ حقول الأوامر المترجَمة، [ما بلا اسمٍ إنجليزيّ منها])."""
     n, bad = 0, []
@@ -312,6 +383,8 @@ def missing_originals(ext_dir):
             manifest = _read_json(os.path.join(ext_dir, e, "package.json"))
             shown = _read_json(os.path.join(ext_dir, e, "package.nls.json"))
         except (ValueError, OSError):
+            continue
+        if not isinstance(manifest, dict) or not isinstance(shown, dict):
             continue
         for cmd in _commands(manifest):
             for field in COMMAND_FIELDS:
@@ -431,12 +504,19 @@ def _wanted_entry(entry, ext_dir):
     want = dict(entry)
     if "packageNLS" in entry:
         want["packageNLS"] = _read_json(os.path.join(d, "package.nls.json"))
-    shipped = _read_json(os.path.join(d, "package.json")).get("contributes")
+    manifest = _read_json(os.path.join(d, "package.json"))
+    shipped = manifest.get("contributes")
     contributes = entry["packageJSON"].get("contributes")
     if isinstance(contributes, dict) and "commands" in contributes:
         if not isinstance(shipped, dict) or "commands" not in shipped:
             raise ValueError(f"أوامرُ {entry['extensionPath']} في الحزمة وليست في package.json على القرص")
         want["packageJSON"] = dict(entry["packageJSON"], contributes=dict(contributes, commands=shipped["commands"]))
+    want["packageJSON"] = copy.deepcopy(want["packageJSON"])
+    on_disk = literal_slots(manifest)
+    for slot, (item, _text) in literal_slots(want["packageJSON"]).items():
+        if slot not in on_disk:
+            raise ValueError(f"نصٌّ في بيان {entry['extensionPath']} في الحزمة وليس في package.json على القرص: {slot}")
+        item[slot[-1]] = on_disk[slot][1]
     return want
 
 
@@ -557,6 +637,10 @@ def verify(app, include_core=True) -> int:
     if no_original:
         bad.append(f"{len(no_original)} من {n_cmd} حقلَ أمرٍ مترجَمٍ بلا اسمٍ إنجليزيّ يُبحث به: "
                    + "، ".join(no_original[:3]))
+    # [T1066] وما كُتب في البيان نصًّا بلا مفتاحٍ ونعرف ترجمتَه مترجَمٌ في المشحون.
+    left = left_literals(ext_dir, _load_supplement())
+    if left:
+        bad.append(f"{len(left)} نصًّا في بيانات الامتدادات له ترجمةٌ وبقي إنجليزيًّا: " + "، ".join(left[:3]))
     # [T916] والمتصفّحُ يقرأ نسختَه داخل الحزمة لا هذه الملفّات.
     bad += embedded_errors(app)
     # الشاهدُ يجب أن يوجد: غيابُه كان يعني تخطّيَ الحرس صمتًا. ويُختار بشكل الشجرة
@@ -627,6 +711,20 @@ def verify(app, include_core=True) -> int:
     return 0
 
 
+def _load_supplement():
+    """الملفُّ التكميليّ (ملكيّةُ محراب): إنجليزيّ→عربيّ مسطّح."""
+    supp = {}
+    supp_file = os.path.join(os.path.dirname(os.path.abspath(__file__)), "mihrab_ext_nls_ar.json")
+    if os.path.isfile(supp_file):
+        try:
+            raw = _read_json(supp_file)
+            supp = {k: v for k, v in raw.items()
+                    if isinstance(k, str) and isinstance(v, str) and v and not k.startswith("//")}
+        except (ValueError, OSError) as e:
+            print(f"⚠️ الملفّ التكميليّ للبيانات تالف ({supp_file}): {e} — يُتخطّى.", file=sys.stderr)
+    return supp
+
+
 def main() -> int:
     if len(sys.argv) == 3 and sys.argv[1] == "--verify":
         return verify(sys.argv[2])
@@ -640,16 +738,7 @@ def main() -> int:
         print(f"⚠️ لا مجلّد extensions في {app} — تُخطّى ترجمة البيانات.", file=sys.stderr)
         return 0
 
-    # الملفّ التكميليّ (ملكيّة محراب): إنجليزيّ→عربيّ مسطّح.
-    supp = {}
-    supp_file = os.path.join(os.path.dirname(os.path.abspath(__file__)), "mihrab_ext_nls_ar.json")
-    if os.path.isfile(supp_file):
-        try:
-            raw = _read_json(supp_file)
-            supp = {k: v for k, v in raw.items()
-                    if isinstance(k, str) and isinstance(v, str) and v and not k.startswith("//")}
-        except (ValueError, OSError) as e:
-            print(f"⚠️ الملفّ التكميليّ للبيانات تالف ({supp_file}): {e} — يُتخطّى.", file=sys.stderr)
+    supp = _load_supplement()
 
     # فهرس ملفّات i18n لحزمة اللغة بالاسم الأساس (المفتاح = ${publisher}.${name} عادةً).
     lp_tr_dir = os.path.join(ext_dir, LP_DIR, "translations", "extensions")
@@ -665,7 +754,20 @@ def main() -> int:
             continue
         ed = os.path.join(ext_dir, e)
         pnls = os.path.join(ed, "package.nls.json")
-        if not os.path.isfile(pnls):
+        manifest = os.path.join(ed, "package.json")
+        try:
+            pj = _read_json(manifest)
+        except (ValueError, OSError):
+            pj = None
+        pj = pj if isinstance(pj, dict) else {}
+        # [T1066] نصوصُ البيان الحرفيّة لا تحتاج `package.nls.json`، وبعضُ الامتدادات بلا واحد.
+        has_nls = os.path.isfile(pnls)
+        changed = translate_literals(pj, supp)
+        if not has_nls:
+            changed = keep_command_originals(pj, {}, {}, supp) or changed
+        if changed:
+            _write_json_atomic(manifest, pj)
+        if not has_nls:
             continue
         # الأصلُ الإنجليزيُّ مرجعُ المفاتيح والارتداد في كلّ تشغيلة (تساكنٌ في المكان).
         try:
@@ -674,13 +776,9 @@ def main() -> int:
             continue
 
         # المعرّف الحقيقيّ = publisher.name من package.json (حتميّ)، لا تخمين بلاحقة المجلّد.
-        pub_id = pj = None
-        try:
-            pj = _read_json(os.path.join(ed, "package.json"))
-            if isinstance(pj.get("publisher"), str) and isinstance(pj.get("name"), str):
-                pub_id = f"{pj['publisher']}.{pj['name']}"
-        except (ValueError, OSError):
-            pub_id = None
+        pub_id = None
+        if isinstance(pj.get("publisher"), str) and isinstance(pj.get("name"), str):
+            pub_id = f"{pj['publisher']}.{pj['name']}"
         cand = ([pub_id] if pub_id else []) + [f"vscode.{e}", e]
         i18n_path = next((tr_index[c] for c in cand if c in tr_index), None)
 
@@ -701,8 +799,8 @@ def main() -> int:
         if not ar_map:
             continue
 
-        if isinstance(pj, dict) and keep_command_originals(pj, pk, ar_map, supp):
-            _write_json_atomic(os.path.join(ed, "package.json"), pj)
+        if keep_command_originals(pj, pk, ar_map, supp):
+            _write_json_atomic(manifest, pj)
         # (1) **المسارُ المقروء فعلًا** حين لا حزمةَ لغةٍ مسجَّلة — وهو حالُ محراب دائمًا.
         _write_json_atomic(pnls, ar_map)
         # (2+3) تحصينٌ لِما لو سُجِّلت حزمةُ لغةٍ أو مُرِّر --locale=ar: المساران الآخران

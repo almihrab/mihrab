@@ -1,5 +1,95 @@
 [
   {
+    "id": "t1066-bare-commands",
+    "guardFile": "tests/static/lint_checks/build/patch_extension_nls.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_extension_nls",
+    "file": "build/patch_extension_nls.py",
+    "old": "            changed = keep_command_originals(pj, {}, {}, supp) or changed\n",
+    "new": "            pass\n",
+    "expect": "بيانٌ بلا package.nls.json",
+    "why": "[T1066] أمرٌ في إضافةٍ بلا package.nls.json يبقى إنجليزيًّا في لوحة الأوامر."
+  },
+  {
+    "id": "t1066-brand-untranslated",
+    "guardFile": "tests/static/lint_checks/build/patch_extension_nls.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_extension_nls",
+    "file": "build/patch_extension_nls.py",
+    "old": "brand.rebrand(supp[text])[0] if text in supp else text",
+    "new": "brand.rebrand(supp.get(text, text))[0]",
+    "expect": "بيانٌ بلا package.nls.json",
+    "why": "[T1066] نصٌّ بلا ترجمةٍ يُبدَل فيه اسمُ VS Code، فيقول أمرُ الاستيراد «استورد من محراب»."
+  },
+  {
+    "id": "t1066-field-dropped",
+    "guardFile": "tests/static/lint_checks/build/patch_extension_nls.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_extension_nls",
+    "file": "build/patch_extension_nls.py",
+    "old": "    (\"contributes\", \"views\", \"*\", \"name\"),\n",
+    "new": "",
+    "expect": "البوّابةُ قبلت بيانًا إنجليزيًّا",
+    "why": "[T1066] حقلٌ يسقط من القائمة فتبقى أسماءُ العروض إنجليزيّة."
+  },
+  {
+    "id": "t1066-gate-unwired",
+    "guardFile": "tests/static/lint_checks/build/patch_extension_nls.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_extension_nls",
+    "file": "build/patch_extension_nls.py",
+    "old": "    left = left_literals(ext_dir, _load_supplement())\n",
+    "new": "    left = []\n",
+    "expect": "البوّابةُ قبلت بيانًا إنجليزيًّا",
+    "why": "[T1066] بوّابةُ المشحون لا تنظر في نصوص البيان."
+  },
+  {
+    "id": "t1066-identifier-added",
+    "guardFile": "tests/static/lint_checks/build/patch_extension_nls.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_extension_nls",
+    "file": "build/patch_extension_nls.py",
+    "old": "    (\"displayName\",),\n",
+    "new": "    (\"displayName\",),\n    (\"name\",),\n",
+    "expect": "البوّابةُ قبلت بيانًا إنجليزيًّا",
+    "why": "[T1066] معرّفُ الإضافة يُترجم فلا تُحمَّل."
+  },
+  {
+    "id": "t1066-no-nls-skipped",
+    "guardFile": "tests/static/lint_checks/build/patch_extension_nls.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_extension_nls",
+    "file": "build/patch_extension_nls.py",
+    "old": "        changed = translate_literals(pj, supp)\n",
+    "new": "        changed = has_nls and translate_literals(pj, supp)\n",
+    "expect": "بيانٌ بلا package.nls.json",
+    "why": "[T1066] إضافةٌ بلا package.nls.json تبقى أسماؤها ومحرّراتُها إنجليزيّة."
+  },
+  {
+    "id": "t1066-tool-name",
+    "guardFile": "tests/static/lint_checks/build/patch_extension_nls.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_extension_nls",
+    "file": "build/patch_extension_nls.py",
+    "old": "\n            and not (path[1:] == (\"languageModelTools\", \"displayName\") and not node.get(\"toolReferenceName\"))}",
+    "new": "}",
+    "expect": "البوّابةُ قبلت بيانًا إنجليزيًّا",
+    "why": "[T1066] أداةٌ تُنادى باسمها المعروض يُترجم اسمُها فلا تُنادى."
+  },
+  {
+    "id": "t1066-web-list-mutated",
+    "guardFile": "tests/static/lint_checks/build/patch_extension_nls.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_extension_nls",
+    "file": "build/patch_extension_nls.py",
+    "old": "    want[\"packageJSON\"] = copy.deepcopy(want[\"packageJSON\"])\n",
+    "new": "",
+    "expect": "تغيّرت القائمةُ الأصل",
+    "why": "[T1066] الأصلُ يتغيّر مع المطلوب، فلا يرى المرقِّعُ فرقًا ولا يكتب."
+  },
+  {
+    "id": "t1066-web-list-stays",
+    "guardFile": "tests/static/lint_checks/build/patch_extension_nls.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_extension_nls",
+    "file": "build/patch_extension_nls.py",
+    "old": "        item[slot[-1]] = on_disk[slot][1]\n",
+    "new": "        pass\n",
+    "expect": "قائمةُ المتصفّح لم تأخذ",
+    "why": "[T1066] نسخةُ المتصفّح تعرض أسماءَ الإضافات ومحرّراتها بالإنجليزيّة."
+  },
+  {
     "id": "t331-category-forgotten",
     "guardFile": "tests/static/lint_checks/build/patch_extension_nls.py",
     "guard": "python tests/static/lint_patchers.py --module build.patch_extension_nls",
@@ -54,9 +144,9 @@
     "guardFile": "tests/static/lint_checks/build/patch_extension_nls.py",
     "guard": "python tests/static/lint_patchers.py --module build.patch_extension_nls",
     "file": "build/patch_extension_nls.py",
-    "old": "        if isinstance(pj, dict) and keep_command_originals(pj, pk, ar_map, supp):",
+    "old": "        if keep_command_originals(pj, pk, ar_map, supp):",
     "new": "        if False:",
-    "expect": "لا تستدعي keep_command_originals",
+    "expect": "بيانٌ له package.nls.json",
     "why": "الاسمُ الإنجليزيّ لا يُكتب في بيان الامتداد، فالبحثُ «git clone» لا يجد «Git: استنساخ»."
   },
   {
@@ -156,7 +246,7 @@
     "file": "build/patch_extension_nls.py",
     "old": "keep_command_originals(pj, pk, ar_map, supp)",
     "new": "keep_command_originals(pj, pk, ar_map)",
-    "expect": "لا تمرّر التكميليّ",
+    "expect": "بيانٌ له package.nls.json",
     "why": "[T916] الترجمةُ في الملفّ ولا تبلغ فئاتِ الأوامر."
   },
   {

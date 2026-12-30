@@ -6,11 +6,14 @@
 تشغيلُه وحدَه: ‏`python tests/static/lint_patchers.py --module build.patch_extension_nls` (ثانية)،
 و`--where build/patch_extension_nls.py` يسرده.
 """
+import contextlib
 import copy
 import importlib.util
+import io
 import json
 import os
 import shutil
+import sys
 import tempfile
 
 from lint_checks._framework import BUILD, _read, check
@@ -101,7 +104,6 @@ def _missing_originals_gate():
     # والبوّابةُ نفسُها تحكم به، لا الدالّةُ وحدَها.
     calls = mod.verify.__code__.co_names
     assert "missing_originals" in calls, "‏verify لا تستدعي missing_originals"
-    assert "keep_command_originals" in mod.main.__code__.co_names, "‏main لا تستدعي keep_command_originals"
 
 
 @check("امتدادٌ مدمج: فئةُ الأمر أو عنوانُه المكتوبان نصًّا بلا مفتاح يُترجمان من التكميليّ، والإنجليزيّةُ تبقى للبحث [T916]",
@@ -121,8 +123,88 @@ def _literal_fields():
         shipped = json.load(f)
     missing = [w for w in ("Calls", "Types", "Create", "Notebook", "Markdown Editor", "Show") if w not in shipped]
     assert not missing, f"فئاتٌ كُتبت نصًّا في المنبع بلا ترجمة: {missing}"
-    assert "supp" in mod.main.__code__.co_varnames and "keep_command_originals(pj, pk, ar_map, supp)" in _read(
-        os.path.join(BUILD, "patch_extension_nls.py")), "‏main لا تمرّر التكميليّ إلى أوامر البيان"
+
+
+#: بيانُ إضافةٍ نصوصُه بلا مفاتيح، كما في `ms-vscode.vscode-js-profile-table`: صفٌّ لكلّ حقلٍ في `LITERAL_FIELDS`. و`@` علامةُ
+#: ما يُترجم، وما بلا علامةٍ معرّفٌ أو نصٌّ للنموذج يوافق لفظُه ترجمةً ولا يُمسّ.
+_MARKED = {"name": "Table", "displayName": "@Table", "description": "@Table", "contributes": {
+    "commands": [{"command": "Table", "title": "Clear"}],
+    "configuration": {"title": "@Table", "properties": {"Table": {"default": "Table", "enum": ["Table"],
+                                                                  "markdownDeprecationMessage": "@Table"}}},
+    "customEditors": [{"viewType": "Table", "displayName": "@Table"}, {"displayName": "Heap in VSCodium"},
+                      {"displayName": "VS Code"}, {"displayName": "%d%"}],
+    "debuggers": [{"type": "Table", "deprecated": "@Table"}],
+    "languageModelTools": [{"name": "Table", "toolReferenceName": "Table", "displayName": "@Table", "userDescription": "@Table",
+                            "modelDescription": "Table"}, {"name": "Table", "displayName": "Table"}],
+    "notebookRenderer": [{"id": "Table", "displayName": "@Table"}],
+    "notebooks": [{"type": "Table", "displayName": "@Table"}],
+    "problemMatchers": [{"name": "Table", "owner": "Table", "label": "@Table"}],
+    "terminal": {"completionProviders": [{"id": "Table", "description": "@Table"}]},
+    "views": {"Table": [{"id": "Table", "name": "@Table"}]}}}
+_BARE, _BARE_AR = (json.loads(json.dumps(_MARKED, ensure_ascii=False).replace("@Table", to)) for to in ("Table", "جدول"))
+_SUPP = {"Table": "جدول", "Clear": "مسح", "Clone": "استنساخ", "Heap in VSCodium": "الكومة في VSCodium", "%d%": "لا يُقرأ"}
+
+
+@check("امتدادٌ مدمج: نصوصُ البيان المكتوبةُ بلا مفتاح في غير الأوامر تُترجم، ولو كان بلا package.nls.json، وفي نسخة المتصفّح أيضًا، والبوّابةُ ترفض ما بقي [T1066]",
+       subject="build/patch_extension_nls.py", reads=["build/mihrab_ext_nls_ar.json"])
+def _literal_manifest():
+    mod = _load()
+    names = [w for w in ("CPU Profile Table Visualizer", "Heap Profile Table Visualizer", "Heap Snapshot Table Visualizer",
+                         "Clear Profile Code Lenses", "Table Visualizer for JavaScript Profiles", "Markdown Preview", "Terminal")
+             if w not in mod._load_supplement()]
+    assert not names, f"نصوصٌ حرفيّةٌ في المنبع بلا ترجمة: {names}"
+    tmp = tempfile.mkdtemp(prefix="mihrab-ext-bare-")
+    path = os.path.join(tmp, "extensions", "bare", "package.json")
+    argv, mod._load_supplement = sys.argv, lambda: dict(_SUPP)
+    try:
+        def write(obj, to=path):
+            os.makedirs(os.path.dirname(to), exist_ok=True)
+            with open(to, "w", encoding="utf-8") as f:
+                json.dump(obj, f, ensure_ascii=False)
+
+        def run():
+            sys.argv, err = ["x", tmp], io.StringIO()
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
+                mod.main()   # شجرةٌ من إضافةٍ واحدة ترفضها البوّابةُ لأسبابٍ أخرى: يُنظر في قولها عن النصوص وحدَه
+            return err.getvalue()
+
+        write(_BARE)
+        gate = io.StringIO()
+        with contextlib.redirect_stderr(gate), contextlib.redirect_stdout(io.StringIO()):
+            mod.verify(tmp, include_core=False)
+        assert "15 نصًّا في بيانات الامتدادات له ترجمةٌ وبقي إنجليزيًّا: bare: «Table»" in gate.getvalue(), f"البوّابةُ قبلت بيانًا إنجليزيًّا: {gate.getvalue()}"
+        said, got = run(), json.loads(_read(path))
+        want = copy.deepcopy(_BARE_AR)
+        want["contributes"]["customEditors"][1]["displayName"] = "الكومة في محراب"
+        want["contributes"]["commands"][0]["title"] = {"value": "مسح", "original": "Clear"}
+        assert got == want, f"بيانٌ بلا package.nls.json: {got}"
+        assert "وبقي إنجليزيًّا" not in said, f"بيانٌ مترجَمٌ رُفض: {said}"
+        run()
+        assert json.loads(_read(path)) == want, "التشغيلُ الثاني غيّر البيان"
+        # إضافةٌ لها package.nls.json وفيها نصٌّ مباشر: الأصلُ الإنجليزيّ يُكتب للبحث، والمباشرُ يُترجم.
+        keyed = os.path.join(tmp, "extensions", "keyed", "package.json")
+        write({"name": "keyed", "displayName": "Table", "contributes": {"commands": [
+            {"command": "x", "title": "%clone%", "category": "Clear"}]}}, keyed)
+        write({"clone": "Clone"}, os.path.join(os.path.dirname(keyed), "package.nls.json"))
+        for turn in ("الأوّل", "الثاني"):
+            run()
+            assert json.loads(_read(keyed)) == {"name": "keyed", "displayName": "جدول", "contributes": {"commands": [
+                {"command": "x", "title": {"value": "%clone%", "original": "Clone"},
+                 "category": {"value": "مسح", "original": "Clear"}}]}}, f"بيانٌ له package.nls.json، التشغيلُ {turn}: {_read(keyed)}"
+        # نسخةُ المتصفّح تأخذ ما على القرص.
+        entry = {"extensionPath": "bare", "packageJSON": copy.deepcopy(_BARE)}
+        assert mod._wanted_entry(entry, os.path.join(tmp, "extensions"))["packageJSON"] == want, "قائمةُ المتصفّح لم تأخذ نصوصَ البيان"
+        assert entry["packageJSON"] == _BARE, "تغيّرت القائمةُ الأصل، فلا يُعرف أنّها تحتاج كتابة"
+        write({"name": "bare", "contributes": {"commands": []}})
+        try:
+            mod._wanted_entry(entry, os.path.join(tmp, "extensions"))
+        except ValueError as e:
+            assert "ليس في package.json على القرص" in str(e), e
+        else:
+            raise AssertionError("نصٌّ سقط من القرص وبقي في الحزمة قُبل")
+    finally:
+        sys.argv = argv
+        shutil.rmtree(tmp, ignore_errors=True)
 
 
 # كما يكتبه المصغِّر: مفاتيحُ بلا اقتباس، ونصٌّ بثلاثة أصناف، و!0، وأُسٌّ، وقوسٌ داخل نصّ، وسطرٌ جديد في قالب.
