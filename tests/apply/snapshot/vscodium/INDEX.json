@@ -72,6 +72,7 @@
   "src/vs/base/common/filters.ts",
   "src/vs/base/common/keybindingLabels.ts",
   "src/vs/base/common/labels.ts",
+  "src/vs/base/common/linkedText.ts",
   "src/vs/base/common/network.ts",
   "src/vs/base/common/normalization.ts",
   "src/vs/base/common/platform.ts",

@@ -23,6 +23,7 @@
  */
 
 const scan = require("./bidi-scan.js");
+const { plain } = require("./plain-text.js");
 
 /** أوامرُ الحافظة — تُصدَّر كي لا يُكتَب المعرّفُ حرفيًّا في مكانَين. */
 const COPY_SAFE_CMD = "mihrab.copyForSharing";
@@ -214,10 +215,10 @@ async function copyForSharing(vscode) {
   try {
     await vscode.env.clipboard.writeText(text);
   } catch (e) {
-    vscode.window.showErrorMessage(COPY.copyFailed((e && e.message) || String(e)));
+    vscode.window.showErrorMessage(plain(COPY.copyFailed((e && e.message) || String(e))));
     return 0;
   }
-  vscode.window.showInformationMessage(COPY.copied(lines));
+  vscode.window.showInformationMessage(plain(COPY.copied(lines)));
   return lines;
 }
 
@@ -247,7 +248,7 @@ async function stripIsolatesCommand(vscode) {
     vscode.window.showErrorMessage(COPY.stripFailed);
     return 0;
   }
-  vscode.window.showInformationMessage(COPY.stripped(lines));
+  vscode.window.showInformationMessage(plain(COPY.stripped(lines)));
   return lines;
 }
 
@@ -314,7 +315,7 @@ function activatePasteNotice(vscode, context, opts) {
     if (removeCmd) buttons.push(COPY.pasteFix);
     if (showCmd) buttons.push(COPY.pasteShow);
     buttons.push(COPY.pasteMute);
-    const pick = await vscode.window.showWarningMessage(COPY.pasteWarn(n), ...buttons);
+    const pick = await vscode.window.showWarningMessage(plain(COPY.pasteWarn(n)), ...buttons);
     if (pick === COPY.pasteFix && removeCmd) {
       await vscode.commands.executeCommand(removeCmd);
       notified.delete(key); // عاد الملفُّ نظيفًا ⇒ الخطرُ التالي جديد

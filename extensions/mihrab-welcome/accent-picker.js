@@ -30,6 +30,7 @@
  */
 
 const { randomNonce } = require("./help-panel.js");
+const { plain } = require("./plain-text.js");
 
 const PANEL_TYPE = "mihrab.accentPicker";
 const PANEL_TITLE = "ألوانُ محراب";
@@ -909,7 +910,7 @@ function openPicker(vscode, { start, presets, model, fit, fitPreset, checkLook, 
   let warned = false;
   const fail = (e) => {
     console.error("[AC-02] أداةُ لون التطبيق:", e);
-    void vscode.window.showErrorMessage(`تعذّرت كتابةُ لون التطبيق في الإعدادات: ${(e && e.message) || e}`);
+    void vscode.window.showErrorMessage(plain(`تعذّرت كتابةُ لون التطبيق في الإعدادات: ${(e && e.message) || e}`));
   };
   const enqueue = (f) => (queue = queue.then(f).catch((e) => console.error("[AC-02] أداةُ لون التطبيق:", e)));
   // يقرأ رسالةَ الصفحة: لونٌ مخصَّصٌ بكودٍ نصّيّ، أو لونٌ جاهزٌ بمعرّف — وما سواهما لا يُصدَّق. ومعرّفٌ مجهولٌ أو كودٌ

@@ -62,6 +62,7 @@ const WELCOME_SHOWN_KEY = "mihrab.web.welcome.shown";
 
 // ‏[URL-02] من `data/urls.json` الذي يكتبه البناء — يحزمه esbuild مع المدخل.
 const URLS = require("./data/urls.json");
+const { plain } = require("./plain-text.js");
 const DOWNLOAD_URL = URLS.download_page;
 
 /**
@@ -117,7 +118,7 @@ const COPY = {
 function unavailable(id, message, withDownload) {
   return vscode.commands.registerCommand(id, async () => {
     const buttons = withDownload ? [COPY.download, COPY.ok] : [COPY.ok];
-    const pick = await vscode.window.showInformationMessage(message, ...buttons);
+    const pick = await vscode.window.showInformationMessage(plain(message), ...buttons);
     if (pick === COPY.download) {
       await vscode.env.openExternal(vscode.Uri.parse(DOWNLOAD_URL));
     }

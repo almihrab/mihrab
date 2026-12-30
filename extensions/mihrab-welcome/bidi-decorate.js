@@ -20,6 +20,7 @@
  */
 
 const scan = require("./bidi-scan.js");
+const { plain } = require("./plain-text.js");
 
 /** أمرُ التبديل — يُصدَّر كي لا يُكتَب المعرّفُ حرفيًّا في مكانين. */
 const TOGGLE_CMD = "mihrab.toggleBidiMarkers";
@@ -111,7 +112,7 @@ class BidiMarkerDecorator {
     else if (!n) vscode.window.showInformationMessage(COPY.none);
     // **الاقتطاعُ يُعلَن**: بلوغُ السقف صامتًا يجعل المستخدمَ يظنّ أنّه رأى كلَّ شيء.
     else vscode.window.showInformationMessage(
-      n >= MAX_DECORATIONS ? COPY.on + " " + COPY.truncated(MAX_DECORATIONS) : COPY.on);
+      plain(n >= MAX_DECORATIONS ? COPY.on + " " + COPY.truncated(MAX_DECORATIONS) : COPY.on));
     return this.enabled;
   }
 

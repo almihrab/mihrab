@@ -17,6 +17,7 @@ const path = require("node:path");
 const { buildPrintHtml } = require("./print-export");
 const { loadFontDataUri } = require("./bundled-font");
 const { arCount } = require("./clipboard-safety");
+const { plain } = require("./plain-text.js");
 
 const EXPORT_CMD = "mihrab.exportForPrint";
 
@@ -58,7 +59,7 @@ async function exportForPrint(vscode, context) {
     });
     count = (html.match(/<mark class="bidi"/g) || []).length;
   } catch (e) {
-    vscode.window.showErrorMessage(COPY.failed(e && e.message ? e.message : String(e)));
+    vscode.window.showErrorMessage(plain(COPY.failed(e && e.message ? e.message : String(e))));
     return;
   }
 
@@ -76,11 +77,11 @@ async function exportForPrint(vscode, context) {
   try {
     await vscode.workspace.fs.writeFile(target, Buffer.from(html, "utf8"));
   } catch (e) {
-    vscode.window.showErrorMessage(COPY.failed(e && e.message ? e.message : String(e)));
+    vscode.window.showErrorMessage(plain(COPY.failed(e && e.message ? e.message : String(e))));
     return;
   }
 
-  const pick = await vscode.window.showInformationMessage(COPY.done(base, count), COPY.open);
+  const pick = await vscode.window.showInformationMessage(plain(COPY.done(base, count)), COPY.open);
   if (pick === COPY.open) await vscode.env.openExternal(target);
 }
 

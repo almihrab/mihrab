@@ -636,6 +636,8 @@ REFERENCE_FILES = [
     # ‏ما تستورده filters.ts ويمسّ العربيّة: يشغّلهما اختبارُ البحث بلا تشكيل كما هما، لا ببديل [T325].
     "src/vs/base/common/charCode.ts",
     "src/vs/base/common/normalization.ts",
+    # ‏يقرؤه ‏extensions/mihrab-welcome/plain-text.test.js [SEC-11].
+    "src/vs/base/common/linkedText.ts",
     # ‏أسماءُ الرموز المشتقّة بالاسم (‏register('dialog-error', 'error')): يقيس منها L0 أنّ لا اسمَ آخرَ يرسم حرفَ VS Code
     # تحت صنفٍ لا قاعدةَ له في القسم 35 من ورقة الهويّة [BR-07].
     "src/vs/base/common/codicons.ts",

@@ -1,0 +1,72 @@
+[
+  {
+    "id": "sec11-added-after",
+    "file": "extensions/mihrab-welcome/clipboard-safety.js",
+    "old": "plain(COPY.copyFailed((e && e.message) || String(e)))",
+    "new": "plain(COPY.copyFailed(\"\")) + ((e && e.message) || String(e))",
+    "expect": "ليست ثابتةً ولا تمرّ من plain",
+    "why": "[SEC-11] نصٌّ يُلحق بعد plain لا يمرّ منها.",
+    "guardFile": "extensions/mihrab-welcome/plain-text.test.js",
+    "guard": "node --test extensions/mihrab-welcome/plain-text.test.js"
+  },
+  {
+    "id": "sec11-name-guard",
+    "file": "extensions/mihrab-welcome/name-guard.js",
+    "old": "plain(COPY.warn(clean0, chars))",
+    "new": "COPY.warn(clean0, chars)",
+    "expect": "الرسالةُ لا تُعرض كما كُتبت",
+    "why": "[SEC-11] التحذيرُ لا يمرّ من plain.",
+    "guardFile": "extensions/mihrab-welcome/plain-text.test.js",
+    "guard": "node --test extensions/mihrab-welcome/plain-text.test.js"
+  },
+  {
+    "id": "sec11-phone-git",
+    "file": "extensions/mihrab-welcome/phone-git.js",
+    "old": "plain([first, problem.text, then].filter(Boolean).join(\" \"))",
+    "new": "[first, problem.text, then].filter(Boolean).join(\" \")",
+    "expect": "الرسالةُ لا تُعرض كما كُتبت",
+    "why": "[SEC-11] رسالةُ Git على الهاتف لا تمرّ من plain.",
+    "guardFile": "extensions/mihrab-welcome/plain-text.test.js",
+    "guard": "node --test extensions/mihrab-welcome/plain-text.test.js"
+  },
+  {
+    "id": "sec11-first-only",
+    "file": "extensions/mihrab-welcome/plain-text.js",
+    "old": "/g, \"] \")",
+    "new": "/, \"] \")",
+    "expect": "كلُّ المواضع",
+    "why": "[SEC-11] plain تغيّر أوّلَ موضعٍ وحده.",
+    "guardFile": "extensions/mihrab-welcome/plain-text.test.js",
+    "guard": "node --test extensions/mihrab-welcome/plain-text.test.js"
+  },
+  {
+    "id": "sec11-unchanged",
+    "file": "extensions/mihrab-welcome/plain-text.js",
+    "old": ".replace(/\\](?=\\()/g, \"] \")",
+    "new": "",
+    "expect": "الرسالةُ لا تُعرض كما كُتبت",
+    "why": "[SEC-11] plain لا تغيّر شيئًا.",
+    "guardFile": "extensions/mihrab-welcome/plain-text.test.js",
+    "guard": "node --test extensions/mihrab-welcome/plain-text.test.js"
+  },
+  {
+    "id": "sec11-print",
+    "file": "extensions/mihrab-welcome/print-command.js",
+    "old": "plain(COPY.done(base, count))",
+    "new": "COPY.done(base, count)",
+    "expect": "الرسالةُ لا تُعرض كما كُتبت",
+    "why": "[SEC-11] رسالةُ التصدير لا تمرّ من plain.",
+    "guardFile": "extensions/mihrab-welcome/plain-text.test.js",
+    "guard": "node --test extensions/mihrab-welcome/plain-text.test.js"
+  },
+  {
+    "id": "sec11-loose-call",
+    "file": "extensions/mihrab-welcome/unicode-guard.js",
+    "old": "plain(COPY.stubborn(left.map(describe).join(\"، \")))",
+    "new": "COPY.stubborn(left.map(describe).join(\"، \"))",
+    "expect": "ليست ثابتةً ولا تمرّ من plain",
+    "why": "[SEC-11] رسالةٌ جديدةٌ تُكتب بلا plain.",
+    "guardFile": "extensions/mihrab-welcome/plain-text.test.js",
+    "guard": "node --test extensions/mihrab-welcome/plain-text.test.js"
+  }
+]

@@ -562,8 +562,8 @@
   {
     "id": "picker-fail-silent",
     "file": "extensions/mihrab-welcome/accent-picker.js",
-    "old": "    void vscode.window.showErrorMessage(`",
-    "new": "    void ((m) => m)(`",
+    "old": "    void vscode.window.showErrorMessage(plain(`",
+    "new": "    void ((m) => m)((`",
     "expect": "الكتابةُ الفاشلة تُقال",
     "why": "[القسم 6أ — أداةُ الالتقاط] كتابةٌ فاشلةٌ بلا رسالة: الأداةُ «لا تفعل شيئًا».",
     "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",

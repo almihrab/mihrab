@@ -27,6 +27,8 @@
  *   ‏(٣) **لا يُرسَل شيءٌ عنك**: طلبُ `GET` لملفٍّ ثابتٍ بلا معرّفٍ ولا بصمة.
  */
 
+const { plain } = require("./plain-text.js");
+
 /** مفاتيحُ الحالة: الإذنُ (‏`true`/`false`/غير مسؤول) وآخرُ إصدارٍ أُخبِر عنه. */
 const CONSENT_KEY = "mihrab.release.checkConsent";
 const LAST_NOTIFIED_KEY = "mihrab.release.lastNotified";
@@ -262,7 +264,7 @@ async function checkForUpdate(vscode, memento, deps) {
     return { checked: true, newer: false, version: null };
   }
   if (!newer) {
-    if (answer) vscode.window.showInformationMessage(COPY.upToDate(currentVersion));
+    if (answer) vscode.window.showInformationMessage(plain(COPY.upToDate(currentVersion)));
     return { checked: true, newer: false, version };
   }
   // لا نُكرّر الخبرَ عن الإصدار نفسِه (إلّا لمن طلب الفحص).
@@ -271,7 +273,7 @@ async function checkForUpdate(vscode, memento, deps) {
   }
   if (memento) await memento.update(LAST_NOTIFIED_KEY, version);
   const pick = await vscode.window.showInformationMessage(
-    COPY.available(version, currentVersion), COPY.open, COPY.later);
+    plain(COPY.available(version, currentVersion)), COPY.open, COPY.later);
   if (pick === COPY.open) {
     await vscode.env.openExternal(vscode.Uri.parse(downloadUrl));
   }

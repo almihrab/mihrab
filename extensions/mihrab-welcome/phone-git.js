@@ -9,6 +9,7 @@
 const fs = require("fs");
 const path = require("path");
 const { execFile } = require("child_process");
+const { plain } = require("./plain-text.js");
 
 const COMMANDS = {
   commit: "mihrab.phoneGit.commit",
@@ -191,7 +192,7 @@ class PhoneGit {
   async askBig(repo, big, entering, staged) {
     const { window } = this.vscode, one = big.length === 1, names = big.map((f) => iso(path.posix.basename(f))).join("، ");
     const leave = one ? "استثنه" : "استثنها", keep = one ? "أودعه على الهاتف فقط" : "أودعها على الهاتف فقط";
-    const said = await window.showWarningMessage(one ? `${names} أكبر من 100 م.ب، وGitHub لا يقبله.` : `ملفات أكبر من 100 م.ب، وGitHub لا يقبلها: ${names}.`, { modal: true, detail: one ? "إن أودعته فلن يُدفع هذا الإيداع ولا ما بعده." : "إن أودعتها فلن يُدفع هذا الإيداع ولا ما بعده." }, leave, keep);
+    const said = await window.showWarningMessage(plain(one ? `${names} أكبر من 100 م.ب، وGitHub لا يقبله.` : `ملفات أكبر من 100 م.ب، وGitHub لا يقبلها: ${names}.`), { modal: true, detail: one ? "إن أودعته فلن يُدفع هذا الإيداع ولا ما بعده." : "إن أودعتها فلن يُدفع هذا الإيداع ولا ما بعده." }, leave, keep);
     if (said === keep) return { staged };
     if (said !== leave) return undefined;
     const root = repo.rootUri.fsPath, tracked = (await this.git1(repo, "-c", "core.quotePath=false", "ls-tree", "-r", "--name-only", "HEAD")).split("\n");
@@ -206,7 +207,7 @@ class PhoneGit {
     else if (rest.length || fresh.length) await repo.add(fresh.length ? [...new Set([...rest, ignore])] : rest);
     await repo.status();
     if (rest.length || (!staged && fresh.length)) return { staged: true };
-    void window.showInformationMessage(one ? "استُثني الملف، فلم يبق ما يُودع." : "استُثنيت الملفات، فلم يبق ما يُودع.");
+    void window.showInformationMessage(plain(one ? "استُثني الملف، فلم يبق ما يُودع." : "استُثنيت الملفات، فلم يبق ما يُودع."));
     return undefined;
   }
 
@@ -277,7 +278,7 @@ class PhoneGit {
     if (action === "undo" && !(await this.inLast(repo, problem))) { action = "details"; then = ""; }
     this.log(`${error?.gitErrorCode ?? ""} ${error?.stderr ?? error?.message ?? error}`);
     const button = ACTIONS[action];
-    if ((await window.showErrorMessage([first, problem.text, then].filter(Boolean).join(" "), button, LATER)) !== button) return;
+    if ((await window.showErrorMessage(plain([first, problem.text, then].filter(Boolean).join(" ")), button, LATER)) !== button) return;
     switch (action) {
       // من المنبع: يعيد الملفّاتِ إلى التغييرات، والوصفَ إلى حقله.
       case "undo": await commands.executeCommand("git.undoCommit", repo.rootUri); break;

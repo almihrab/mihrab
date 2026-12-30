@@ -40,6 +40,7 @@
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
+const { plain } = require("./plain-text.js");
 
 const IMPORT_CMD = "mihrab.importVSCodeSettings";
 const UNDO_CMD = "mihrab.undoVSCodeImport";
@@ -484,8 +485,8 @@ async function openImportPanel(vscode, context) {
   const model = collect(picked.dir, owned);
   if (model.settingsError) {
     vscode.window.showWarningMessage(
-      `تعذّرت قراءةُ settings.json من ${picked.dir}: ${model.settingsError} — ` +
-      "تُعرَض الاختصاراتُ والمقتطفاتُ وحدَها.");
+      plain(`تعذّرت قراءةُ settings.json من ${picked.dir}: ${model.settingsError} — ` +
+      "تُعرَض الاختصاراتُ والمقتطفاتُ وحدَها."));
   }
 
   const panel = vscode.window.createWebviewPanel(
@@ -519,7 +520,7 @@ async function openImportPanel(vscode, context) {
     }
     panel.dispose();
     const pick = await vscode.window.showInformationMessage(
-      `استُورد ${written} إعدادًا و${kb} اختصارًا و${sn} ملفَّ مقتطفات. ${COPY.undoHint}`,
+      plain(`استُورد ${written} إعدادًا و${kb} اختصارًا و${sn} ملفَّ مقتطفات. ${COPY.undoHint}`),
       "تراجع عن الاستيراد");
     if (pick) await vscode.commands.executeCommand(UNDO_CMD);
   }, undefined, context.subscriptions);
@@ -585,7 +586,7 @@ async function undoImport(vscode, context) {
     msg += ` و${kept.length} مفاتيحَ غيّرتَها بنفسك بعد الاستيراد — تُركت كما ضبطتَها: ` +
       kept.slice(0, 5).join(" · ") + (kept.length > 5 ? " …" : "");
   }
-  vscode.window.showInformationMessage(msg);
+  vscode.window.showInformationMessage(plain(msg));
 }
 
 /** يوصل الأمرين. يُستدعى من `activate` مرّةً واحدة. */

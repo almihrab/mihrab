@@ -2702,8 +2702,8 @@
   {
     "id": "thm01q-button-dead",
     "file": "extensions/mihrab-welcome/accent-color.js",
-    "old": "if (await vscode.window.showInformationMessage(text, keep) !== keep) return;",
-    "new": "await vscode.window.showInformationMessage(text, keep); return;",
+    "old": "if (await vscode.window.showInformationMessage(plain(text), keep) !== keep) return;",
+    "new": "await vscode.window.showInformationMessage(plain(text), keep); return;",
     "expect": "الزرُّ لم يحفظ اللون",
     "why": "[THM-01q] الزرُّ لا يكتب الإعداد.",
     "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
@@ -2712,8 +2712,8 @@
   {
     "id": "thm01q-close-writes",
     "file": "extensions/mihrab-welcome/accent-color.js",
-    "old": "if (await vscode.window.showInformationMessage(text, keep) !== keep) return;",
-    "new": "await vscode.window.showInformationMessage(text, keep);",
+    "old": "if (await vscode.window.showInformationMessage(plain(text), keep) !== keep) return;",
+    "new": "await vscode.window.showInformationMessage(plain(text), keep);",
     "expect": "أُغلق الإشعارُ فكُتب الإعداد",
     "why": "[THM-01q] إغلاقُ الإشعار يكتب الإعداد.",
     "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
@@ -2742,7 +2742,7 @@
   {
     "id": "thm01q-fail-silent",
     "file": "extensions/mihrab-welcome/accent-color.js",
-    "old": "    void vscode.window.showErrorMessage(ERASED_COPY.failed((e && e.message) || e));\n",
+    "old": "    void vscode.window.showErrorMessage(plain(ERASED_COPY.failed((e && e.message) || e)));\n",
     "new": "",
     "expect": "فشل الحفظُ بصمت",
     "why": "[THM-01q] الزرُّ لا يحفظ ولا يقول.",
@@ -2812,8 +2812,8 @@
   {
     "id": "thm01q-told-after-answer",
     "file": "extensions/mihrab-welcome/accent-color.js",
-    "old": "  await state.update(ERASED_STATE_KEY, told.concat(fresh.map(([t, hex]) => `${t}|${hex}`)));\n  const two = fresh.length === 2, keep = two ? ERASED_COPY.keepBoth : ERASED_COPY.keep;\n  const text = two ? ERASED_COPY.both(erased.dark, erased.light) : ERASED_COPY.one(fresh[0][1], THEMES[fresh[0][0]].label);\n  if (await vscode.window.showInformationMessage(text, keep) !== keep) return;\n",
-    "new": "  const two = fresh.length === 2, keep = two ? ERASED_COPY.keepBoth : ERASED_COPY.keep;\n  const text = two ? ERASED_COPY.both(erased.dark, erased.light) : ERASED_COPY.one(fresh[0][1], THEMES[fresh[0][0]].label);\n  const pick = await vscode.window.showInformationMessage(text, keep);\n  await state.update(ERASED_STATE_KEY, told.concat(fresh.map(([t, hex]) => `${t}|${hex}`)));\n  if (pick !== keep) return;\n",
+    "old": "  await state.update(ERASED_STATE_KEY, told.concat(fresh.map(([t, hex]) => `${t}|${hex}`)));\n  const two = fresh.length === 2, keep = two ? ERASED_COPY.keepBoth : ERASED_COPY.keep;\n  const text = two ? ERASED_COPY.both(erased.dark, erased.light) : ERASED_COPY.one(fresh[0][1], THEMES[fresh[0][0]].label);\n  if (await vscode.window.showInformationMessage(plain(text), keep) !== keep) return;\n",
+    "new": "  const two = fresh.length === 2, keep = two ? ERASED_COPY.keepBoth : ERASED_COPY.keep;\n  const text = two ? ERASED_COPY.both(erased.dark, erased.light) : ERASED_COPY.one(fresh[0][1], THEMES[fresh[0][0]].label);\n  const pick = await vscode.window.showInformationMessage(plain(text), keep);\n  await state.update(ERASED_STATE_KEY, told.concat(fresh.map(([t, hex]) => `${t}|${hex}`)));\n  if (pick !== keep) return;\n",
     "expect": "أُعيد الإشعارُ وهو ظاهر",
     "why": "[THM-01q] الوسمُ بعد الجواب: يتكرّر الإشعارُ وهو ظاهر.",
     "guardFile": "extensions/mihrab-welcome/accent-color.test.js",

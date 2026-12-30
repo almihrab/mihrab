@@ -14,6 +14,7 @@
  */
 
 const { checkName, stripSpoofChars, REASON } = require("./validate-name.js");
+const { plain } = require("./plain-text.js");
 
 /**
  * يعزل مقطعًا لاتينيًّا داخل جملةٍ عربيّة (`FSI…PDI`) — نظيرُ `iso` في `bidi-guard.js`.
@@ -67,7 +68,7 @@ function activateNameGuard(vscode, context) {
     if (!chars) return false;
     const clean0 = stripSpoofChars(name);
     const pick = await vscode.window.showWarningMessage(
-      COPY.warn(clean0, chars), COPY.fix, COPY.keep);
+      plain(COPY.warn(clean0, chars)), COPY.fix, COPY.keep);
     if (pick !== COPY.fix) return false;
     const clean = stripSpoofChars(name);
     // اسمٌ لا يبقى منه شيءٌ بعد التنظيف لا يصلح هدفًا — نمتنع بدل أن نُنشئ فوضى.
@@ -79,14 +80,14 @@ function activateNameGuard(vscode, context) {
       const ok = await vscode.workspace.applyEdit(edit);
       // **إقرارٌ بالأثر لا بعدم الرمي** — نمطُ المستودع في `unicode-guard` و`bidi-guard`.
       if (!ok) {
-        vscode.window.showErrorMessage(COPY.renameFailed("رُفض التحرير"));
+        vscode.window.showErrorMessage(plain(COPY.renameFailed("رُفض التحرير")));
         return false;
       }
     } catch (e) {
-      vscode.window.showErrorMessage(COPY.renameFailed((e && e.message) || String(e)));
+      vscode.window.showErrorMessage(plain(COPY.renameFailed((e && e.message) || String(e))));
       return false;
     }
-    vscode.window.showInformationMessage(COPY.renamed(clean0, clean));
+    vscode.window.showInformationMessage(plain(COPY.renamed(clean0, clean)));
     return true;
   }
 

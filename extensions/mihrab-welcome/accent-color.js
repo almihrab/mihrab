@@ -33,6 +33,7 @@
  */
 
 const { openPicker, revealOpenPicker, refreshOpenPicker } = require("./accent-picker.js");
+const { plain } = require("./plain-text.js");
 
 const SECTION = "mihrab.appearance";
 const ACCENT_KEY = "accentColor";
@@ -1531,13 +1532,13 @@ async function noticeErased(vscode, state, erased) {
   await state.update(ERASED_STATE_KEY, told.concat(fresh.map(([t, hex]) => `${t}|${hex}`)));
   const two = fresh.length === 2, keep = two ? ERASED_COPY.keepBoth : ERASED_COPY.keep;
   const text = two ? ERASED_COPY.both(erased.dark, erased.light) : ERASED_COPY.one(fresh[0][1], THEMES[fresh[0][0]].label);
-  if (await vscode.window.showInformationMessage(text, keep) !== keep) return;
+  if (await vscode.window.showInformationMessage(plain(text), keep) !== keep) return;
   try {
     for (const [t, hex] of fresh.filter(unset)) {
       await vscode.workspace.getConfiguration(SECTION).update(EDITOR_KEYS[t], hex, vscode.ConfigurationTarget.Global);
     }
   } catch (e) {
-    void vscode.window.showErrorMessage(ERASED_COPY.failed((e && e.message) || e));
+    void vscode.window.showErrorMessage(plain(ERASED_COPY.failed((e && e.message) || e)));
   }
 }
 

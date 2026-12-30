@@ -13,6 +13,7 @@
  */
 
 const scan = require("./bidi-scan.js");
+const { plain } = require("./plain-text.js");
 
 /** معرّفُ مصدر التشخيص — يظهر في لوحة المشاكل بجانب الرسالة. */
 const SOURCE = "محراب — اتّجاه";
@@ -273,10 +274,10 @@ async function removeCommand(vscode, uriArg, rangeArg) {
     return 0;
   }
   if (left.length) {
-    vscode.window.showWarningMessage(COPY.removePartial(removed, left.length));
+    vscode.window.showWarningMessage(plain(COPY.removePartial(removed, left.length)));
     return removed;
   }
-  vscode.window.showInformationMessage(COPY.removed(removed));
+  vscode.window.showInformationMessage(plain(COPY.removed(removed)));
   return removed;
 }
 

@@ -18,6 +18,8 @@
  * تُنذر على ما لا يضرّ، وتصمت عمّا يضرّ، وتقول للمستخدم «لا إعداد» والإطاراتُ أمامه.
  */
 
+const { plain } = require("./plain-text.js");
+
 const SECTION = "editor.unicodeHighlight";
 // المفاتيحُ التي تطالها نقرةٌ واحدةٌ من قائمة الاستبعاد أو شريطِ مساحة العمل المقيَّدة.
 // ‏`allowedLocales` منها: `excludeLocaleFromBeingHighlighted` يكتبها بنقرة.
@@ -147,7 +149,7 @@ async function resetCommand(vscode, memento) {
     // الفرعَ الآخرَ يَعِد بأنّ الثقةَ تُزيل الإطارات فلا يُقال إلّا عن يقين.
     const doc = vscode.window.activeTextEditor && vscode.window.activeTextEditor.document;
     const choice = await vscode.window.showInformationMessage(
-      COPY.clean((doc && doc.languageId) || null, vscode.workspace.isTrusted !== false),
+      plain(COPY.clean((doc && doc.languageId) || null, vscode.workspace.isTrusted !== false)),
       COPY.openSettings);
     if (choice === COPY.openSettings) {
       await vscode.commands.executeCommand(OPEN_SETTINGS_CMD, SECTION);
@@ -171,7 +173,7 @@ async function resetCommand(vscode, memento) {
       const msg = (e && e.message) || String(e);
       // فشلٌ جزئيٌّ يُقال كما هو: ادّعاءُ النجاح يترك المستخدمَ يظنّ حالَه سليمةً وهي نصفُ ممسوحة.
       vscode.window.showErrorMessage(
-        cleared ? COPY.partial(cleared, found.length, msg) : COPY.failed(msg));
+        plain(cleared ? COPY.partial(cleared, found.length, msg) : COPY.failed(msg)));
       return cleared;
     }
   }
@@ -179,10 +181,10 @@ async function resetCommand(vscode, memento) {
   // القراءةَ ونقول ما بقي. رسالةُ نجاحٍ بلا أثرٍ أسوأُ من رسالة فشل: تُنهي بحثَ المستخدم.
   const left = findOverrides(vscode);
   if (left.length) {
-    vscode.window.showErrorMessage(COPY.stubborn(left.map(describe).join("، ")));
+    vscode.window.showErrorMessage(plain(COPY.stubborn(left.map(describe).join("، "))));
     return cleared;
   }
-  vscode.window.showInformationMessage(COPY.done(found.map(describe).join("، ")));
+  vscode.window.showInformationMessage(plain(COPY.done(found.map(describe).join("، "))));
   return cleared;
 }
 
