@@ -10,6 +10,46 @@
     "why": "[T401] الورقةُ تخفي باسمٍ لا يقرؤه أحد فتبقى الاختصارات."
   },
   {
+    "id": "t679-above-screen",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabNames.ts",
+    "old": "above + name.height + NAME_EDGE <= button.top ? above : button.top + button.height + NAME_GAP",
+    "new": "above",
+    "expect": "يخرج من أعلى الشاشة",
+    "why": "[T679] أزرارُ رأس الهاتف لا يُرى اسمُها."
+  },
+  {
+    "id": "t679-off-edge",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabNames.ts",
+    "old": "Math.max(NAME_EDGE, Math.min(left, screen.width - NAME_EDGE - name.width))",
+    "new": "left",
+    "expect": "يخرج من يسار الشاشة",
+    "why": "[T679] اسمُ زرّ الحافة مقصوص."
+  },
+  {
+    "id": "t679-shortcut-said",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabNames.ts",
+    "old": ".replace(SHORTCUT, '')",
+    "new": "",
+    "expect": "اسمُ الزرّ بلا اختصار",
+    "why": "[T679] «حفظ (Ctrl+S)» على هاتفٍ بلا Ctrl."
+  },
+  {
+    "id": "t679-under-hand",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabNames.ts",
+    "old": "Math.max(NAME_EDGE, button.top - NAME_GAP - name.height)",
+    "new": "button.top - NAME_GAP - name.height",
+    "expect": "يخرج من أعلى الشاشة",
+    "why": "[T679] يُكتب خارج الشاشة حيث يضيق ما فوق الزرّ."
+  },
+  {
     "id": "t888-everywhere",
     "guardFile": "tests/apply/phone_mode.test.mjs",
     "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",

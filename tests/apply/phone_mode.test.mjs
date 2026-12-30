@@ -1,5 +1,5 @@
 // ‏[PHN-01 · T391] وضعُ الهاتف سلوكيًّا: متى يعمل، وأيُّ افتراضٍ يغلب، وكم يكبر الخطُّ بإصبعين.
-// يشغّل patches/core/mihrabPhone.ts وmihrabPinch.ts أنفسَهما (بلا استيراد، فلا يلزمهما بناء):
+// يشغّل patches/core/mihrabPhone.ts وmihrabPinch.ts وmihrabNames.ts أنفسَها (بلا استيراد، فلا يلزمها بناء):
 //   node --experimental-strip-types tests/apply/phone_mode.test.mjs
 import assert from 'node:assert/strict';
 import { readFileSync, statSync } from 'node:fs';
@@ -12,6 +12,7 @@ const ROOT = (() => { for (let d = HERE; ; d = dirname(d)) { if (statSync(join(d
 const { isLargeText, isPhone, isSideBySide, LARGE_TEXT_CLASS, phoneDefaults, PHONE_CLASS, PHONE_CONTEXT, PHONE_DEFAULTS, PHONE_SOURCE, PhoneDefaults, PhonePanels, TEXT_SCALE_VARIABLE, textScale, wirePhoneBack, wirePhonePanels, wirePhoneDeleteUndo, deletedMessage, messageName, DELETE_UNDO_MAX_SIZE, PHONE_NOTIFICATION_ROW_HEIGHT, PhoneNotificationRow, PHONE_ROW_HEIGHT, PHONE_ROWS_CLASS, once, rowSize, wirePhoneRowMenu, ROW_MENU_SWALLOWED, PHONE_FILE_MENU, PHONE_EXPLORER_TITLE_MENU, MOVE_FOLDERS_MAX, listFolders, phoneMoveTo, phonePreviousVersions, restorableBySize, PhoneMenuPages, PHONE_EXPLORER_MENU, phoneExplorerMenu, menuPeek } = await import(pathToFileURL(join(ROOT, 'patches', 'core', 'mihrabPhone.ts')).href);
 const { BackActions, BackRank } = await import(pathToFileURL(join(ROOT, 'patches', 'core', 'mihrabShell.ts')).href);
 const { Pinch, PINCH_SLOP, storedZoom, ZOOM_MAX, ZOOM_MIN, zoomScale } = await import(pathToFileURL(join(ROOT, 'patches', 'core', 'mihrabPinch.ts')).href);
+const { buttonName, NAME_EDGE, NAME_GAP, namePlace } = await import(pathToFileURL(join(ROOT, 'patches', 'core', 'mihrabNames.ts')).href);
 
 const SCREENS = [
 	['هاتف التجربة طولًا', true, 411, 914, true],
@@ -880,6 +881,38 @@ test('[T407] الخطُّ بنسبة ما بين الإصبعين، ولا يق�
 	assert.deepEqual([wide.move(240), wide.move(1e4), wide.move(1)], [ZOOM_MAX, ZOOM_MAX, ZOOM_MIN]);
 	assert.ok(13 * zoomScale(ZOOM_MIN) >= 7.5 && 13 * zoomScale(ZOOM_MAX) <= 33, 'حدٌّ لا يُقرأ عنده الخطّ');
 	assert.deepEqual([storedZoom('2.5'), storedZoom(null), storedZoom('كبير'), storedZoom('99'), storedZoom('-99')], [2.5, 0, 0, ZOOM_MAX, ZOOM_MIN], 'المحفوظُ يكسر الخطّ');
+});
+
+test('[T679] اسمُ الزرّ بلا اختصارٍ يُضغط، ويبقى ما بين قوسين منه', () => {
+	for (const [label, name] of [
+		['ملف جديد', 'ملف جديد'],
+		['حفظ (Ctrl+S)', 'حفظ'],
+		['فتح (Ctrl+K Ctrl+O)', 'فتح'],
+		['إعادة تسمية (F2)', 'إعادة تسمية'],
+		['حذف (Delete)', 'حذف'],
+		['إغلاق (Escape)', 'إغلاق'],
+		['فتح الملفّ (Enter)', 'فتح الملفّ'],
+		['تقسيم المحرر (Ctrl+\\)\n[Alt] تقسيم المحرر لأسفل (Ctrl+K Ctrl+\\)', 'تقسيم المحرر'],
+		['التغييرات (3)', 'التغييرات (3)'],
+		['تشغيل (بلا تنقيح)', 'تشغيل (بلا تنقيح)'],
+		[' ', ''],
+		[null, ''],
+	]) {
+		assert.equal(buttonName(label), name);
+	}
+});
+
+test('[T679] اسمُ الزرّ فوقه في وسطه، وتحته حيث لا مكانَ فوقه، ولا يخرج من الشاشة', () => {
+	const screen = { width: 360, height: 740 }, name = { width: 120, height: 34 };
+	const button = (left, top) => ({ left, top, width: 48, height: 44 });
+	assert.deepEqual(namePlace(button(150, 300), name, screen), { left: 114, top: 300 - NAME_GAP - 34 });
+	assert.deepEqual(namePlace(button(150, 0), name, screen), { left: 114, top: 44 + NAME_GAP }, 'يخرج من أعلى الشاشة');
+	const tight = NAME_EDGE + 34 + NAME_EDGE;
+	assert.equal(namePlace(button(150, tight), name, screen).top, NAME_EDGE, 'يتّسع ما فوقه ويُكتب تحت اليد');
+	assert.equal(namePlace(button(150, tight - 1), name, screen).top, tight - 1 + 44 + NAME_GAP, 'يلاصق الزرّ، أو يُكتب عليه');
+	assert.equal(namePlace(button(0, 300), name, screen).left, NAME_EDGE, 'يخرج من يسار الشاشة');
+	assert.equal(namePlace(button(312, 300), name, screen).left, 360 - NAME_EDGE - 120, 'يخرج من يمين الشاشة');
+	assert.equal(namePlace(button(312, 300), { width: 360 - 2 * NAME_EDGE, height: 58 }, screen).left, NAME_EDGE, 'اسمٌ في سطرين يخرج من الشاشة');
 });
 
 test('[T407] والطرفيّةُ تتبعه، ولا يُضرب خطُّ المحرّر مرّتين، ومعه خطُّ النظام', () => {

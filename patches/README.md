@@ -155,6 +155,9 @@ patches/
 │  │        mihrabSuggestStrip.css
 │  │        mihrabPinch.ts               ← حجمُ الشيفرة بإصبعين، محفوظًا على الجهاز [T407]
 │  │        mihrabPinchZoom.ts
+│  │        mihrabNames.ts               ← اسمُ الزرّ الذي لا نصَّ عليه بالضغط المطوّل: ما يُكتب وأين [T679]
+│  │        mihrabButtonNames.ts
+│  │        mihrabButtonNames.css
 │  │        mihrabExport.ts              ← تصديرُ المشروع ZIP من تطبيق أندرويد [T402]
 │  │        mihrabMirror.ts              ← الإعداداتُ وما لم يُحفظ منسوخةٌ خارج الصفحة، وتُعاد إن حُذف تخزينُها [T781 · T805]
 │  │        mihrabSettingsMirror.ts

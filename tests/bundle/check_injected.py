@@ -3000,6 +3000,8 @@ _STRIP_ID = '"workbench.contrib.mihrabSelectionStrip"'
 _SUGGEST_ID = '"workbench.contrib.mihrabSuggestStrip"'
 # والتكبيرُ بإصبعين [T407]: معه حيث كان.
 _PINCH_ID = '"workbench.contrib.mihrabPinchZoom"'
+# واسمُ الزرّ بالضغط المطوّل [T679]: معه حيث كان.
+_NAMES_ID = '"workbench.contrib.mihrabButtonNames"'
 # وزرُّ التشغيل [T365]: معه حيث كان.
 _RUN_ID = '"workbench.contrib.mihrabRunView"'
 # وشريطُ الإيداع [T367]: معه حيث كان.
@@ -3045,6 +3047,8 @@ def _phone_mode_web_only():
         assert got == want, f"شريطُ الاقتراحات في {os.path.basename(path)} ×{got} لا ×{want} [T408]"
         got = text.count(_PINCH_ID)
         assert got == want, f"التكبيرُ بإصبعين في {os.path.basename(path)} ×{got} لا ×{want} [T407]"
+        got = text.count(_NAMES_ID)
+        assert got == want, f"اسمُ الزرّ بالضغط المطوّل في {os.path.basename(path)} ×{got} لا ×{want} [T679]"
         got = text.count(_RUN_ID)
         assert got == want, f"زرُّ التشغيل في {os.path.basename(path)} ×{got} لا ×{want} [T365]"
         got = text.count(_COMMIT_ID)

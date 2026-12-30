@@ -1,0 +1,39 @@
+/*---------------------------------------------------------------------------------------------
+ *  رُقعة نواة محراب — اسمُ الزرّ بالضغط المطوّل على الهاتف [PHN-01 · T679]. يستورده mihrabButtonNames.ts.
+ *--------------------------------------------------------------------------------------------*/
+
+.monaco-workbench > .mihrab-button-name {
+	position: absolute;
+	z-index: 2600; /* فوق الألواح ولوحة الأوامر (2550): فيها أزرارٌ بأيقونات */
+	box-sizing: border-box;
+	width: max-content;
+	max-width: calc(100vw - 16px);
+	padding: 6px 10px;
+	border: 1px solid var(--vscode-editorHoverWidget-border);
+	border-radius: 6px;
+	background: var(--vscode-editorHoverWidget-background);
+	box-shadow: 0 2px 8px var(--vscode-widget-shadow); /* لونُه كلون اللوح تحته، والحدُّ خافت */
+	color: var(--vscode-editorHoverWidget-foreground);
+	font-size: calc(13px * var(--mihrab-text-scale, 1));
+	line-height: 1.5;
+	overflow-wrap: anywhere;
+	unicode-bidi: plaintext;
+	pointer-events: none;
+	transition: opacity 150ms;
+}
+
+.monaco-workbench > .mihrab-button-name.leaving {
+	opacity: 0;
+}
+
+.monaco-workbench.monaco-reduce-motion > .mihrab-button-name {
+	transition: none;
+}
+
+/* الضغطُ المطوّلُ لنا: لا يحدّد النظامُ شيئًا ولا يفتح قائمتَه. */
+.monaco-workbench.mihrab-phone button[aria-label],
+.monaco-workbench.mihrab-phone .action-label[aria-label] {
+	-webkit-touch-callout: none;
+	-webkit-user-select: none;
+	user-select: none;
+}

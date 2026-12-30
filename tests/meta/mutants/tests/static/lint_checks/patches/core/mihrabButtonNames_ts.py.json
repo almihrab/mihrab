@@ -1,0 +1,132 @@
+[
+  {
+    "id": "t679-eats-touch",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabButtonNames_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabButtonNames_ts",
+    "file": "patches/core/mihrabButtonNames.css",
+    "old": "\tpointer-events: none;\n",
+    "new": "",
+    "expect": "يأخذ اللمسةَ",
+    "why": "[T679] لمسةُ ما تحت الاسم لا تصل إليه."
+  },
+  {
+    "id": "t679-fade-differs",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabButtonNames_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabButtonNames_ts",
+    "file": "patches/core/mihrabButtonNames.css",
+    "old": "opacity 150ms",
+    "new": "opacity 400ms",
+    "expect": "ينقطع زوالُه",
+    "why": "[T679] يُزال قبل أن يكتمل زوالُه."
+  },
+  {
+    "id": "t679-early-menu",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabButtonNames_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabButtonNames_ts",
+    "file": "patches/core/mihrabButtonNames.ts",
+    "old": "this.held || (this.press.value && type === EventType.CONTEXT_MENU)",
+    "new": "this.held",
+    "expect": "تسبقه قائمةُ النظام",
+    "why": "[T679] من قصّر مهلةَ الضغط المطوّل تفتح له قائمةُ الأقسام."
+  },
+  {
+    "id": "t679-hidden-returns",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabButtonNames_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabButtonNames_ts",
+    "file": "patches/core/mihrabButtonNames.ts",
+    "old": "\tprivate hide(): void {\n\t\tthis.press.clear();\n",
+    "new": "\tprivate hide(): void {\n",
+    "expect": "يظهر بعد أن أُخفي",
+    "why": "[T679] التمريرُ الذي يبدأ على زرٍّ يظهر اسمَه."
+  },
+  {
+    "id": "t679-keys-stop",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabButtonNames_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabButtonNames_ts",
+    "file": "patches/core/mihrabButtonNames.ts",
+    "old": "'.mihrab-phone-nav, .mihrab-key-row'",
+    "new": "'.mihrab-phone-nav'",
+    "expect": "يمنع تكرارَ المفتاح",
+    "why": "[T679] السهمُ المضغوطُ في صفّ المفاتيح يُسكته الاسم."
+  },
+  {
+    "id": "t679-lift-runs",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabButtonNames_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabButtonNames_ts",
+    "file": "patches/core/mihrabButtonNames.ts",
+    "old": ", TouchEventType.Tap, EventType.MOUSE_DOWN, EventType.MOUSE_UP, EventType.CLICK]",
+    "new": ", EventType.MOUSE_DOWN, EventType.MOUSE_UP]",
+    "expect": "يشغّل الزرَّ أو يفتح",
+    "why": "[T679] من أراد اسمَ «حذف» حذف."
+  },
+  {
+    "id": "t679-old-timer",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabButtonNames_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabButtonNames_ts",
+    "file": "patches/core/mihrabButtonNames.ts",
+    "old": "\t\tthis.leaving.clear();\n",
+    "new": "",
+    "expect": "يزيله مؤقّتُ ما قبله",
+    "why": "[T679] اسمُ الزرّ الثاني يزول والإصبعُ عليه."
+  },
+  {
+    "id": "t679-scroll-shows",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabButtonNames_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabButtonNames_ts",
+    "file": "patches/core/mihrabButtonNames.ts",
+    "old": "\t\t\t\tthis.hide();\n\t\t\t}\n\t\t}, true));",
+    "new": "\t\t\t}\n\t\t}, true));",
+    "expect": "يظهر لمن يمرّر",
+    "why": "[T679] كلُّ تمريرٍ يبدأ على زرٍّ يظهر اسمَه."
+  },
+  {
+    "id": "t679-second-finger",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabButtonNames_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabButtonNames_ts",
+    "file": "patches/core/mihrabButtonNames.ts",
+    "old": "\t\tif (!e.isPrimary) {\n\t\t\treturn; // إصبعٌ ثانية: لا اسمَ لها، والزرُّ الذي ظهر اسمُه بالأولى لا يعمل\n\t\t}\n",
+    "new": "",
+    "expect": "الإصبعُ الثانية",
+    "why": "[T679] إصبعٌ ثانيةٌ تشغّل ما ضُغط بالأولى."
+  },
+  {
+    "id": "t679-short-shows",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabButtonNames_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabButtonNames_ts",
+    "file": "patches/core/mihrabButtonNames.ts",
+    "old": "\t\tthis.press.clear();\n\t\tthis.pressed = undefined;\n",
+    "new": "\t\tthis.pressed = undefined;\n",
+    "expect": "يظهر بعد ضغطةٍ قصيرة",
+    "why": "[T679] كلُّ ضغطةٍ قصيرةٍ تترك اسمَ الزرّ معلَّقًا بعدها."
+  },
+  {
+    "id": "t679-stays-faded",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabButtonNames_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabButtonNames_ts",
+    "file": "patches/core/mihrabButtonNames.ts",
+    "old": "\t\tthis.element.classList.remove('leaving');\n",
+    "new": "",
+    "expect": "يظهر باهتًا",
+    "why": "[T679] الاسمُ لا يُرى في الضغط الثاني."
+  },
+  {
+    "id": "t679-swallows-next",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabButtonNames_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabButtonNames_ts",
+    "file": "patches/core/mihrabButtonNames.ts",
+    "old": "\t\tthis.release.value = disposableTimeout(() => this.held = false, LATE);\n",
+    "new": "",
+    "expect": "يبتلع ما بعد الضغط",
+    "why": "[T679] زرٌّ يُشغَّل بقارئ الشاشة بعد الاسم لا يعمل."
+  },
+  {
+    "id": "t679-two-names",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabButtonNames_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabButtonNames_ts",
+    "file": "patches/core/mihrabButtonNames.ts",
+    "old": "\t\tthis.hide();\n\t\tif (!e.isPrimary)",
+    "new": "\t\tif (!e.isPrimary)",
+    "expect": "يبقى والإصبعُ على زرٍّ آخر",
+    "why": "[T679] اسمُ الزرّ الأوّل يبقى ويُضغط غيرُه."
+  }
+]

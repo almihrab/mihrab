@@ -480,6 +480,16 @@
     "why": "[T672] اللوحُ يُنسخ ولا يُستورد، فلا بندَ ولا تلميحَ على الهاتف."
   },
   {
+    "id": "t679-not-imported",
+    "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
+    "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",
+    "file": "build/patch_phone_mode.py",
+    "old": "import './browser/mihrabButtonNames.js';\\n",
+    "new": "",
+    "expect": "لا يستورد اسمَ الزرّ",
+    "why": "[T679] الشيفرةُ في المصدر ولا تُبنى."
+  },
+  {
     "id": "t733-patch-await",
     "guardFile": "tests/static/lint_checks/build/patch_phone_mode.py",
     "guard": "python tests/static/lint_patchers.py --module build.patch_phone_mode",

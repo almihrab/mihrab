@@ -1440,6 +1440,16 @@
     "why": "[T662] إصلاحُ العرض في الواجهة اليمينيّة ساقطٌ من الحزمة، وL2 أخضر."
   },
   {
+    "id": "t679-l2-no-count",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "        got = text.count(_NAMES_ID)\n        assert got == want, f\"اسمُ الزرّ بالضغط المطوّل في {os.path.basename(path)} ×{got} لا ×{want} [T679]\"\n",
+    "new": "",
+    "expect": "«بلا اسم الزرّ بالضغط المطوّل»",
+    "why": "[T679] حزمةٌ بلا الاسم تمرّ في L2."
+  },
+  {
     "id": "t781-l2-anywhere",
     "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
     "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
