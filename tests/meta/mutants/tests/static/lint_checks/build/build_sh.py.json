@@ -23,7 +23,7 @@
   {
     "id": "brand-literal-repo-in-patch",
     "guardFile": "tests/static/lint_checks/build/build_sh.py",
-    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "guard": "python tests/static/lint_patchers.py --require-upstream --module build.build_sh",
     "file": ".upstream/patches/00-ui-report-issue.patch",
     "old": "+\t\t\tthis.searchGitHub('!!GH_REPO_PATH!!', title, this.similarIssueSearchGeneration);",
     "new": "+\t\t\tthis.searchGitHub('VSCodium/vscodium', title, this.similarIssueSearchGeneration);",

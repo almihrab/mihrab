@@ -265,6 +265,12 @@ tests/meta/mutants/extensions/mihrab-welcome/accent-color.test.js.json
     su t -c "cd /w && git config --global --add safe.directory /w \
       && PYTHONUTF8=1 node tests/meta/mutation_shards.mjs 3 --platform-only"'
   ```
+- **طفرةٌ تحتاج المنبعَ** [UP-01] (ملفُّها تحت `.upstream`، أو حارسُها لا يخضرّ إلّا به): ‏`"requires": ".upstream/<مسار>"`،
+  وحارسُها بـ`--require-upstream`. تُتخطّى حيث يغيب المسارُ «لم يُزرَع (مُعلَن)»، إلّا مع ‏`MIHRAB_REQUIRE_UPSTREAM=1`: غيابُه
+  عندئذٍ فشل. ويقيسها CI آخرَ بناء لينكس x64، بعد التغليف والرفع،
+  لأنّها تعدّل المنبعَ مؤقّتًا: ‏`MIHRAB_REQUIRE_UPSTREAM=1 node tests/meta/mutation.mjs --guard --require-upstream`، وهو أمرُها
+  محلّيًّا بعد البناء. وما ملفُّه في شجرةٍ مبنيّة (‏`.upstream/VSCode-win32-x64/…`) حارسُه **بلا** الراية، ويُقاس محلّيًّا وحدَه.
+  ولا تُكتب طفرةٌ تحتاج شجرةً مبنيّةً على ملفٍّ مودَع: يطلب أحدُ الفحصين الرايةَ والآخرُ حذفَها.
 - **ما سيُختار بلا زرع** [T196]: ‏`--dry-run` مع أيّ مرشِّح يطبع المعرّفاتِ ويخرج قبل الزرع، بلا قفلٍ ولا استعادةٍ
   من السجلّ — فهو آمنٌ داخل تشغيلٍ آخر (به يقيس `meta/changed.test.mjs` مرشِّحَ ‎--platform-only‎).
 - **ما يمسّه تغييرُك وحده** [TST-07]: ‏`git fetch` ثمّ `node tests/meta/mutation.mjs --changed origin/main`.

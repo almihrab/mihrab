@@ -190,6 +190,76 @@
     "why": "[UP-01] رايةُ المنبع تسقط من وظيفة البناء: ما يقرأ `.upstream` من L0 يعود «لم يُقَس» في كلّ موضعٍ من CI، والسيرُ أخضر."
   },
   {
+    "id": "up01-linux-row-not-native",
+    "guardFile": "tests/static/lint_checks/github/workflows/build_matrix_yml.py",
+    "guard": "python tests/static/lint_patchers.py --module github.workflows.build_matrix_yml",
+    "file": ".github/workflows/build-matrix.yml",
+    "old": "assets: linux-x64-tar linux-x64-deb linux-x64-rpm web, native: true }",
+    "new": "assets: linux-x64-tar linux-x64-deb linux-x64-rpm web, native: false }",
+    "expect": "وحدَها)، والموجود 0",
+    "why": "[UP-01] طفراتُ المنبع ومِجَسُّ الهاتف تُتخطّى كلُّها بصمت، والسيرُ أخضر."
+  },
+  {
+    "id": "up01-mutants-conditional",
+    "guardFile": "tests/static/lint_checks/github/workflows/build_matrix_yml.py",
+    "guard": "python tests/static/lint_patchers.py --module github.workflows.build_matrix_yml",
+    "file": ".github/workflows/build-matrix.yml",
+    "old": "      - name: الطفراتُ على المنبع الحاضر\n        if: runner.os == 'Linux' && matrix.native\n",
+    "new": "      - name: الطفراتُ على المنبع الحاضر\n        if: runner.os == 'Linux' && matrix.native && github.event_name == 'push'\n",
+    "expect": "شرطُ خطوة طفرات المنبع تغيّر",
+    "why": "[UP-01] لا تُشغَّل على طلبات الدمج، والوظيفةُ خضراء."
+  },
+  {
+    "id": "up01-mutants-dry-run",
+    "guardFile": "tests/static/lint_checks/github/workflows/build_matrix_yml.py",
+    "guard": "python tests/static/lint_patchers.py --module github.workflows.build_matrix_yml",
+    "file": ".github/workflows/build-matrix.yml",
+    "old": "        run: node tests/meta/mutation.mjs --guard --require-upstream\n",
+    "new": "        run: node tests/meta/mutation.mjs --guard --require-upstream --dry-run\n",
+    "expect": "طفراتُ المنبع لا تُقاس في CI",
+    "why": "[UP-01] يطبع المعرّفاتِ ولا يزرع شيئًا، والسيرُ أخضر."
+  },
+  {
+    "id": "up01-mutants-flag-dropped",
+    "guardFile": "tests/static/lint_checks/github/workflows/build_matrix_yml.py",
+    "guard": "python tests/static/lint_patchers.py --module github.workflows.build_matrix_yml",
+    "file": ".github/workflows/build-matrix.yml",
+    "old": "        env: { MIHRAB_REQUIRE_UPSTREAM: '1', PYTHONUTF8: '1' }\n",
+    "new": "        env: { PYTHONUTF8: '1' }\n",
+    "expect": "خطوةُ طفرات المنبع بلا `MIHRAB_REQUIRE_UPSTREAM",
+    "why": "[UP-01] ملفٌّ نقله المنبعُ يُسكت طفراتِه: تُتخطّى مُعلَنةً والسيرُ أخضر."
+  },
+  {
+    "id": "up01-mutants-may-not-fail",
+    "guardFile": "tests/static/lint_checks/github/workflows/build_matrix_yml.py",
+    "guard": "python tests/static/lint_patchers.py --module github.workflows.build_matrix_yml",
+    "file": ".github/workflows/build-matrix.yml",
+    "old": "        run: node tests/meta/mutation.mjs --guard --require-upstream\n",
+    "new": "        run: node tests/meta/mutation.mjs --guard --require-upstream\n        continue-on-error: true\n",
+    "expect": "خطوةُ طفرات المنبع لا تُفشِل السيرَ",
+    "why": "[UP-01] طفرةٌ ناجيةٌ لا يحمرّ بها شيء."
+  },
+  {
+    "id": "up01-mutants-not-last",
+    "guardFile": "tests/static/lint_checks/github/workflows/build_matrix_yml.py",
+    "guard": "python tests/static/lint_patchers.py --module github.workflows.build_matrix_yml",
+    "file": ".github/workflows/build-matrix.yml",
+    "old": "        run: node tests/meta/mutation.mjs --guard --require-upstream\n",
+    "new": "        run: node tests/meta/mutation.mjs --guard --require-upstream\n      - name: رفعٌ متأخّر\n        run: bash build/late.sh\n",
+    "expect": "بعد خطوة طفرات المنبع خطوةٌ أخرى",
+    "why": "[UP-01] خطوةٌ بعد الطفرات قد ترفع ملفًّا معطوبًا لم يُعَد."
+  },
+  {
+    "id": "up01-mutants-twice",
+    "guardFile": "tests/static/lint_checks/github/workflows/build_matrix_yml.py",
+    "guard": "python tests/static/lint_patchers.py --module github.workflows.build_matrix_yml",
+    "file": ".github/workflows/build-matrix.yml",
+    "old": "      - name: الطفراتُ على المنبع الحاضر\n",
+    "new": "      - name: نسخة\n        run: node tests/meta/mutation.mjs --guard --require-upstream\n      - name: الطفراتُ على المنبع الحاضر\n",
+    "expect": "عددُ خطوات طفرات المنبع في وظيفة `build`: 2",
+    "why": "[UP-01] نسخةٌ أولى قبل غيرها تعدّل المنبعَ وما بعدها يقرؤه."
+  },
+  {
     "id": "up01-step-may-not-fail",
     "guardFile": "tests/static/lint_checks/github/workflows/build_matrix_yml.py",
     "guard": "python tests/static/lint_patchers.py --module github.workflows.build_matrix_yml",
@@ -248,5 +318,35 @@
     "why": "[T893] المنبعُ يكفّ عن إرسال الرمز ولا يُرى.",
     "guardFile": "tests/static/lint_checks/github/workflows/build_matrix_yml.py",
     "guard": "python tests/static/lint_patchers.py --module github.workflows.build_matrix_yml"
+  },
+  {
+    "id": "up01-mutant-other-build",
+    "guardFile": "tests/static/lint_checks/github/workflows/build_matrix_yml.py",
+    "guard": "python tests/static/lint_patchers.py --module github.workflows.build_matrix_yml",
+    "file": "tests/meta/mutants/tests/static/lint_checks/build/build_sh.py.json",
+    "old": "\"id\": \"br05-policy-file-upstream-url\",\n    \"guardFile\": \"tests/static/lint_checks/build/build_sh.py\",\n    \"guard\": \"python tests/static/lint_patchers.py --module",
+    "new": "\"id\": \"br05-policy-file-upstream-url\",\n    \"guardFile\": \"tests/static/lint_checks/build/build_sh.py\",\n    \"guard\": \"python tests/static/lint_patchers.py --require-upstream --module",
+    "expect": "احذف `--require-upstream` من حارسها",
+    "why": "[UP-01] طفرةٌ تحتاج شجرةَ ويندوز المبنيّة يختارها عدّاءُ لينكس، فيحمرّ البناءُ بلا عطب."
+  },
+  {
+    "id": "up01-mutant-unselected",
+    "guardFile": "tests/static/lint_checks/github/workflows/build_matrix_yml.py",
+    "guard": "python tests/static/lint_patchers.py --module github.workflows.build_matrix_yml",
+    "file": "tests/meta/mutants/tests/static/lint_checks/build/build_sh.py.json",
+    "old": "\"id\": \"brand-literal-repo-in-patch\",\n    \"guardFile\": \"tests/static/lint_checks/build/build_sh.py\",\n    \"guard\": \"python tests/static/lint_patchers.py --require-upstream --module",
+    "new": "\"id\": \"brand-literal-repo-in-patch\",\n    \"guardFile\": \"tests/static/lint_checks/build/build_sh.py\",\n    \"guard\": \"python tests/static/lint_patchers.py --module",
+    "expect": "أضِف `--require-upstream` إلى حارسها",
+    "why": "[UP-01] طفرةٌ تحتاج المنبعَ لا يختارها أمرُ CI، فلا تُقاس فيه."
+  },
+  {
+    "id": "up01-mutants-scan-blind",
+    "guardFile": "tests/static/lint_checks/github/workflows/build_matrix_yml.py",
+    "guard": "python tests/static/lint_patchers.py --module github.workflows.build_matrix_yml",
+    "file": "tests/static/lint_checks/github/workflows/build_matrix_yml.py",
+    "old": "json.loads(text) if '\"requires\"' in text",
+    "new": "json.loads(text) if '\"requires_\"' in text",
+    "expect": "لا طفرةَ فيها `requires`",
+    "why": "[UP-01] المسحُ لا يرى طفرةً واحدة، فيخضرّ الفحصُ فارغًا."
   }
 ]

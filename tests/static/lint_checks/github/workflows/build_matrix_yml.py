@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """‏`.github/workflows/build-matrix.yml`، سيرُ بناء الإصدار: وظيفةُ `build` تشغّل L0 بالمنبع مطلوبًا بعد
 `bash build/build.sh`، بلا `if:` ولا `continue-on-error` [UP-01]؛ ومُصاباتُ لينكس تُقاس في وظيفةٍ لا ينتظرها البناء [T361]؛
+وطفراتُ المنبع آخرُ خطوةٍ في بناء لينكس، وأمرُها يختارها كلَّها إلّا ما يحتاج شجرةً مبنيّةً بعينها [UP-01]؛
 ومِجَسُّ الهاتف يعمل على بناء لينكس [T392]؛ وخطوةُ التغليف تمرّر `GITHUB_TOKEN` وصلاحيّةُ السير قراءةٌ لا غير [T893]؛
 وأداةُ التحديث تُبنى وتُختبَر على x64 وarm64 [UPD-09].
 
@@ -8,6 +9,7 @@
 تشغيلُه وحدَه: ‏`python tests/static/lint_patchers.py --module github.workflows.build_matrix_yml` (ثانية)،
 و`--where .github/workflows/build-matrix.yml` يسرده.
 """
+import json
 import os
 import re
 
@@ -87,6 +89,69 @@ def _linux_mutants_job():
         assert not (needs and "linux-mutants" in needs.group(1)), (
             f"`{job}` ينتظر `linux-mutants`، فيتأخّر البناءُ في كلّ طلبٍ بزمن المُصابات — "
             f"احذفها من `needs` في وظيفة `{job}` [T361]")
+
+
+# ── طفراتُ المنبع آخرَ وظيفة البناء [UP-01]
+@check("طفراتُ المنبع تُقاس في CI آخرَ بناء لينكس، بعد كلّ تغليفٍ ورفع [UP-01]",
+       subject=".github/workflows/build-matrix.yml")
+def _upstream_mutants_last():
+    """الطفرةُ تعدّل ملفَّ المنبع ثمّ تعيده: خطوةٌ بعدها قد تغلّف ملفًّا معطوبًا إن انقطعت الإعادة. وإن سقطت الخطوةُ
+    أو عُطِّلت بقي السيرُ أخضرَ، والفحوصُ التي تقرأ المنبعَ لا يُعرف أتحمرّ حين يجب."""
+    steps = _steps(_job(_read(os.path.join(ROOT, ".github", "workflows", "build-matrix.yml")), "build"))
+    mine = [i for i, s in enumerate(steps)
+            if re.search(r"(?m)^\s+run: node tests/meta/mutation\.mjs --guard --require-upstream$", s)]
+    assert mine, (
+        "لا خطوةَ في وظيفة `build` سطرُها بلا زيادة: `run: node tests/meta/mutation.mjs --guard --require-upstream` — "
+        "طفراتُ المنبع لا تُقاس في CI [UP-01]")
+    assert len(mine) == 1, f"عددُ خطوات طفرات المنبع في وظيفة `build`: {len(mine)} — أبقِ الأخيرةَ وحدَها [UP-01]"
+    step = steps[mine[0]]
+    found = re.findall(r"(?m)^\s+(?:- )?if: *(.*?)\s*$", step)
+    assert found == ["runner.os == 'Linux' && matrix.native"], (
+        "شرطُ خطوة طفرات المنبع تغيّر — المطلوب بلا زيادة: `if: runner.os == 'Linux' && matrix.native`، "
+        f"والموجود: {found or 'لا شرط'} [UP-01]")
+    assert "continue-on-error" not in step, "خطوةُ طفرات المنبع لا تُفشِل السيرَ (`continue-on-error`) [UP-01]"
+    assert re.search(r"MIHRAB_REQUIRE_UPSTREAM: '1'", step), (
+        "خطوةُ طفرات المنبع بلا `MIHRAB_REQUIRE_UPSTREAM: '1'` — طفرةٌ غاب ملفُّها تُتخطّى والسيرُ أخضر [UP-01]")
+    assert mine[0] == len(steps) - 1, (
+        "بعد خطوة طفرات المنبع خطوةٌ أخرى في وظيفة `build` — انقلها إلى ما قبلها: الطفراتُ تعدّل `.upstream`، فلا "
+        "يُغلَّف ولا يُرفع ولا يُقاس شيءٌ بعدها [UP-01]")
+
+
+@check("في مصفوفة البناء صفُّ لينكس واحدٌ أصليّ: عليه تعمل خطواتُ `runner.os == 'Linux' && matrix.native` [UP-01]",
+       subject=".github/workflows/build-matrix.yml")
+def _one_native_linux_row():
+    """طفراتُ المنبع ومِجَسُّ الهاتف شرطُهما هذا الصفّ: إن صار `native: false` أو تغيّر نظامُه تُتخطّيان بصمتٍ والسيرُ أخضر."""
+    body = _job(_read(os.path.join(ROOT, ".github", "workflows", "build-matrix.yml")), "build")
+    rows = [r for r in re.findall(r"(?m)^ +- (\{[^}]*\})", body)
+            if re.search(r"\bos: ubuntu-", r) and re.search(r"\bnative: true\b", r)]
+    assert len(rows) == 1, (
+        f"المطلوب في مصفوفة `build` صفٌّ واحدٌ فيه `os: ubuntu-…` و`native: true` (يُقرأ بصيغة ‎`- {{ … }}`‎ وحدَها)، والموجود "
+        f"{len(rows)}{': ' + '، '.join(re.findall(r'name: *([^,}]+)', ' '.join(rows))) if rows else ''} — بغيره تُتخطّى طفراتُ "
+        "المنبع ومِجَسُّ الهاتف بصمت، أو تتكرّر [UP-01]")
+
+
+@check("كلُّ طفرةٍ تحتاج المنبعَ يختارها أمرُ CI، إلّا ما يحتاج شجرةً مبنيّةً بعينها [UP-01]",
+       subject=".github/workflows/build-matrix.yml", reads=["tests/meta/mutants"])
+def _upstream_mutants_selected():
+    """الأمرُ يختار بنصّ الحارس (‏`--require-upstream`): طفرةٌ حارسُها بلا الراية لا تُقاس في CI ولا يقول أحد. وما يحتاج
+    شجرةً مبنيّةً (‏`.upstream/VSCode-<منصّة>`) عكسُه: قد لا تكون على عدّاء لينكس، فالرايةُ تُحمِّر الخطوةَ بلا عطب."""
+    seen, bad = 0, []
+    for base, _dirs, names in os.walk(os.path.join(ROOT, "tests", "meta", "mutants")):
+        for n in sorted(names):
+            text = _read(os.path.join(base, n)) if n.endswith(".json") else ""
+            for m in json.loads(text) if '"requires"' in text and n != "_meta.json" else []:
+                req = m.get("requires")
+                if req is None:
+                    continue
+                seen += 1
+                req = req if isinstance(req, list) else [req]
+                elsewhere = any(re.match(r"\.upstream/VSCode-", r) for r in req)
+                if elsewhere == ("--require-upstream" in m["guard"].split()):
+                    rel = os.path.relpath(os.path.join(base, n), ROOT).replace(os.sep, "/")
+                    bad.append(f"‏`{m['id']}` في {rel}: " + ("احذف `--require-upstream` من حارسها، فهي تحتاج شجرةً مبنيّةً تختلف بالمنصّة"
+                        if elsewhere else "أضِف `--require-upstream` إلى حارسها"))
+    assert seen, "لا طفرةَ فيها `requires` في tests/meta/mutants — خطوةُ طفرات المنبع لا تقيس شيئًا [UP-01]"
+    assert not bad, "طفراتٌ لا يختارها أمرُ CI كما يجب — " + "؛ ".join(bad) + " [UP-01]"
 
 
 # ── مِجَسُّ الهاتف على بناء لينكس [T392]

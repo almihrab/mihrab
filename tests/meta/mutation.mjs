@@ -38,6 +38,7 @@
 //   node tests/meta/mutation.mjs --guard check_site --baseline-each   # أساسٌ قبل كلّ مُصاب (تشخيصُ أثرٍ متسرّب) [TST-08]
 //   node tests/meta/mutation.mjs --platform-only   # مُصاباتُ منصّة العدّاء بالاسم وحدَها (‏"platform") — خطوةُ CI على لينكس [T196]
 //   node tests/meta/mutation_shards.mjs 3 --platform-only   # المختارُ نفسُه موزَّعًا على 3 نسخٍ متوازيةٍ من الشجرة [T901]
+//   MIHRAB_REQUIRE_UPSTREAM=1 node tests/meta/mutation.mjs --guard --require-upstream   # طفراتُ المنبع بعد البناء، وغيابُ ملفّها فشل [UP-01]
 //   node tests/meta/mutation.mjs --guard check_site --dry-run   # معرّفاتُ المختار بلا زرعٍ ولا قفل (آمنٌ داخل تشغيلٍ آخر) [T196]
 // خرج 0 = كلُّ حارسٍ يستطيع أن يحمرّ · 1 = حارسٌ لا يفشل، أو تغطيةٌ ناقصة · 2 = خطأٌ تشغيليّ، أو مرشِّحٌ
 // لا يطابق شيئًا (ومنه ‎--platform-only‎ بلا مُصابٍ لهذه المنصّة)، أو `--changed` توقّف قبل كلِّ مُصابات حارسٍ
