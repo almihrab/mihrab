@@ -71,6 +71,11 @@ function host(repos, { answers = [], button, account } = {}) {
 }
 /** ينتظر ما يقع بعد أن يعود الأمر. وبلا شرطٍ ينتظر ليُعرف أنّه لم يقع. */
 const settled = async (done) => { for (let i = 0; i < (done ? 200 : 8) && !done?.(); i++) await new Promise((r) => setTimeout(r, 50)); };
+/** نتيجةُ الأمر، أو «معلّق» إن لم يعد. وينتهي الانتظارُ معه: حلقةٌ باقيةٌ بعد آخر اختبارٍ تُحسب عملًا عالقًا [T1084]. */
+const returned = async (command) => {
+  let over = false;
+  try { return await Promise.race([command, settled(() => over).then(() => "معلّق")]); } finally { over = true; }
+};
 
 let n = 0;
 /** ⇒ خادمٌ فارغٌ ونسختان منه: الهاتفُ وغيرُه. */
@@ -330,11 +335,11 @@ test("نصُّ Git لمن طلب التفاصيل: للقراءة ومن الي�
 test("ما دامت الرسالةُ مفتوحةً لا يتعطّل الزرّ. ومن انتهى دخولُه يدخل من جديد لا بالجلسة نفسِها", async () => {
   const { phone: root } = pair(), repo = repository(root), { phone, seen } = host([repo], { button: () => new Promise(() => { }) });
   const commit = repo.commit; repo.commit = async () => { throw new Error("hook"); };
-  fs.writeFileSync(path.join(root, "c"), "c"); repo.inputBox.value = "و"; assert.equal(await Promise.race([phone.commit(root), settled(() => false).then(() => "معلّق")]), false);
+  fs.writeFileSync(path.join(root, "c"), "c"); repo.inputBox.value = "و"; assert.equal(await returned(phone.commit(root)), false);
   await settled(() => seen.said.length); assert.match(seen.said[0], /^لم يُودع/); repo.commit = commit; assert.equal(await phone.commit(root), true);
   // والدفعُ كذلك: رُفض ورسالتُه مفتوحة، ثمّ عادت الشبكةُ فيُدفع بلمسةٍ ثانية.
   const push = repo.push; repo.push = async () => { throw Object.assign(new Error("x"), { gitErrorCode: "RemoteConnectionError" }); };
-  assert.equal(await Promise.race([phone.sync(root), settled(() => false).then(() => "معلّق")]), false); await settled(() => seen.said.length > 1); assert.match(seen.said[1], /أعد المحاولة/); repo.push = push; assert.equal(await phone.sync(root), true);
+  assert.equal(await returned(phone.sync(root)), false); await settled(() => seen.said.length > 1); assert.match(seen.said[1], /أعد المحاولة/); repo.push = push; assert.equal(await phone.sync(root), true);
   const again = host([repo], { button: G.ACTIONS.login, account: { id: "1", label: "m" } }); await again.phone.say("", G.pushProblem({ gitErrorCode: "AuthenticationFailed" }), {}, repo); assert.equal(again.seen.anew, true);
 });
 
