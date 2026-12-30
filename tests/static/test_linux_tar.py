@@ -480,6 +480,12 @@ report(bool(pres) and "\n".join("  " + l for l in pres[0].split("\n")) + "\n" in
 # ‏[T150] وأمرا الأداة سطرًا بإزاحة سطرين ثمّ في الجملة، بالعربيّة والإنجليزيّة.
 report(tpl.count("\n  ./mihrab-sandbox-fix\n") == 2 and tpl.count("\n  ./mihrab-sandbox-fix --remove\n") == 2,
        "و«اقرأني.txt» فيه أمرُ ‎./mihrab-sandbox-fix‎ سطرًا، وأمرُ ‎--remove‎ بالعربيّة والإنجليزيّة")
+# الأمرُ يحذف ‎/opt/mihrab‎ كلَّه: فالتنبيهُ إلى نقل ملفّات المستخدم قبل الأمر في كلّ لغة، والأمرُ مرّةٌ واحدةٌ في قسم العربيّة.
+_ar, _, _en = (re.sub(r"\s+", " ", x) for x in tpl.partition("\nMihrab — portable archive for Linux\n"))
+report(re.search(r"داخل /opt/mihrab فانقلها [^.]*قبل الأمر: يُحذف المجلّدُ كلُّه.*sudo rm -rf /opt/mihrab &&", _ar) is not None,
+       "و«اقرأني.txt» يطلب بالعربيّة نقلَ ملفّات المستخدم من ‎/opt/mihrab‎ قبل الأمر الذي يحذفه", _ar[:200])
+report(re.search(r"files of your own in /opt/mihrab, move them [^.]*: it deletes that whole folder.*Then paste the command", _en) is not None,
+       "و«اقرأني.txt» يطلب بالإنجليزيّة نقلَ ملفّات المستخدم من ‎/opt/mihrab‎ قبل الأمر الذي يحذفه", _en[:200])
 report(tpl.count("\n  " + UPDATE + "\n") == 2, "‏[T153] وأمرُ الإصدار الأحدث كذلك، كما في الصفحة")
 report(text.count("sudo mkdir -m 755 /opt/mihrab.new") == 1, "والأمرُ في الصفحة مرّةً واحدة")
 report("24.04" in cell and ".deb" in cell and ".rpm" in cell and "chrome-sandbox" in cell and "لا حاجز" not in cell,

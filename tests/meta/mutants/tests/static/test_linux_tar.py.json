@@ -20,6 +20,26 @@
     "why": "[T238] أمرٌ في الأرشيف غيرُ أمر الصفحة."
   },
   {
+    "id": "tar01-readme-move-files-ar",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "build/lib/tar_readme.txt",
+    "old": "قبل الأمر: يُحذف المجلّدُ كلُّه\nويوضع الجديدُ مكانَه.",
+    "new": "إن شئت.",
+    "expect": "يطلب بالعربيّة نقلَ ملفّات المستخدم",
+    "why": "الأمرُ يحذف ‎/opt/mihrab‎ كلَّه: من لم يُقل له قبله ضاعت ملفّاتُه التي وضعها فيه."
+  },
+  {
+    "id": "tar01-readme-move-files-en",
+    "guardFile": "tests/static/test_linux_tar.py",
+    "guard": "python tests/static/test_linux_tar.py",
+    "file": "build/lib/tar_readme.txt",
+    "old": ": it deletes that whole folder and puts the new one in its place.",
+    "new": ".",
+    "expect": "يطلب بالإنجليزيّة نقلَ ملفّات المستخدم",
+    "why": "قارئُ القسم الإنجليزيّ لا يقرأ التنبيهَ العربيّ، والأمرُ واحد."
+  },
+  {
     "id": "t150-pkg-mode",
     "guardFile": "tests/static/test_linux_tar.py",
     "guard": "python tests/static/test_linux_tar.py",

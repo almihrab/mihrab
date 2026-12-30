@@ -9,8 +9,9 @@ bin/mihrab يفتحه نصًّا في «الملفّات».
 
 على أوبنتو 24.04 وما بعده لا يُفتح محرابٌ من مجلّدٍ فككتَ فيه الأرشيفَ بحسابك العاديّ، والأرشيفُ سليم:
 النظامُ يمنع وسيلةَ الحماية التي يعتمد عليها، وبديلُها chrome-sandbox لا يعمل إلّا إذا ملكه المدير (root).
-فضعه في /opt بصلاحيّة المدير. ضع الأرشيفَ في مجلّد التنزيلات، وأغلق محرابًا إن كان مفتوحًا، ثمّ الصق هذا
-في الطرفيّة واكتب كلمةَ مرور حسابك حين تُطلب:
+فضعه في /opt بصلاحيّة المدير. ضع الأرشيفَ في مجلّد التنزيلات، وأغلق محرابًا إن كان مفتوحًا.
+وإن كنت تحدّث ووضعتَ ملفّاتٍ لك داخل /opt/mihrab فانقلها إلى مجلّدك الشخصيّ قبل الأمر: يُحذف المجلّدُ كلُّه
+ويوضع الجديدُ مكانَه. ثمّ الصق هذا في الطرفيّة واكتب كلمةَ مرور حسابك حين تُطلب:
 
   cd "$(xdg-user-dir DOWNLOAD)" &&
   sudo rm -rf /opt/mihrab.new &&
@@ -73,10 +74,11 @@ and double-clicking bin/mihrab opens it as text in Files.
 On Ubuntu 24.04 and later, Mihrab cannot start from a folder you extracted with your normal account (the
 archive is fine): the system blocks the sandbox it relies on, and its fallback, chrome-sandbox, works only
 when owned by root. Put it in /opt as root: keep the archive in your Downloads folder, close Mihrab if it is
-open, then paste the command in the Arabic section above (it is the same in both languages) into a terminal
-and type your password when asked. Then run /opt/mihrab/bin/mihrab. The same command updates to a newer
-release, and also fixes the "nosuid" case: /opt is on the system disk. Or install the deb or rpm instead:
-then you need none of this.
+open. If you are updating and you put files of your own in /opt/mihrab, move them to your home folder before
+you run the command: it deletes that whole folder and puts the new one in its place. Then paste the command
+in the Arabic section above (it is the same in both languages) into a terminal and type your password when
+asked. Then run /opt/mihrab/bin/mihrab. The same command updates to a newer release, and also fixes the
+"nosuid" case: /opt is on the system disk. Or install the deb or rpm instead: then you need none of this.
 
 Or keep it in this folder: run this in a terminal here and type your account password when asked:
 
