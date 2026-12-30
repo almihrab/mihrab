@@ -1,0 +1,27 @@
+name: قياس — T934
+on:
+  push:
+    branches: [spike/t934]
+permissions: { contents: read }
+jobs:
+  n:
+    strategy: { fail-fast: false, matrix: { os: [macos-15] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: spike }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $c = "C:\Program Files\Google\Chrome\Application\chrome.exe"
+          foreach ($l in 'ar-SA','ar-EG','fa-IR') { Set-Culture $l; $k='HKCU:\Control Panel\International'; "$l dec=$((gp $k).sDecimal) digits=$((gp $k).sNativeDigits) sub=$((gp $k).NumShape)"; node spike/num3.mjs $c "win-$l" }
+          Set-Culture ar-SA; Set-ItemProperty 'HKCU:\Control Panel\International' NumShape 2; node spike/num3.mjs $c win-ar-native
+      - if: runner.os == 'macOS'
+        run: |
+          C="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+          for l in ar en; do defaults write -g AppleLanguages -array "$l"; node spike/num3.mjs "$C" "mac-$l" "0:ar;1:en;1:ar;1:ar-EG;1:ar-AE;1:ar-MA;1:ar-u-nu-latn;1:fa"; done
+      - uses: actions/upload-artifact@v4
+        with: { name: "out-${{ matrix.os }}", path: out }
