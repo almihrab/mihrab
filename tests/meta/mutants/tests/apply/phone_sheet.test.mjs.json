@@ -120,6 +120,16 @@
     "why": "[T672] اللوحُ تحت الشريط السفليّ، فيغطّي الشريطُ أسفلَ التلميح."
   },
   {
+    "id": "t687-jumps",
+    "guardFile": "tests/apply/phone_sheet.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_sheet.test.mjs",
+    "file": "patches/core/mihrabHoverSheet.css",
+    "old": "\tmin-height: 25%; /* [T687] لا يقفز حين يحلّ التلميحُ محلَّ «جارٍ التحميل» */\n",
+    "new": "",
+    "expect": "يقفز حين يحلّ التلميح",
+    "why": "[T687] اللوحُ يُفتح سطرًا ثمّ يقفز إلى طوله."
+  },
+  {
     "id": "t700-actions-uneven",
     "guardFile": "tests/apply/phone_sheet.test.mjs",
     "guard": "node --experimental-strip-types tests/apply/phone_sheet.test.mjs",
@@ -314,8 +324,8 @@
     "guardFile": "tests/apply/phone_sheet.test.mjs",
     "guard": "node --experimental-strip-types tests/apply/phone_sheet.test.mjs",
     "file": "patches/core/mihrabSheet.ts",
-    "old": "return Math.abs(dy) < SHEET_TAP ? sheetAfterTap(state) : sheetAfterDrag(state, dy);",
-    "new": "return sheetAfterDrag(state, dy);",
+    "old": "const next = Math.abs(dy) < SHEET_TAP ? sheetAfterTap(state) : sheetAfterDrag(state, dy);",
+    "new": "const next = sheetAfterDrag(state, dy);",
     "expect": "لا تُحسب لمسة",
     "why": "[T672] لمسةُ المقبض لا تكبّر اللوح."
   },
@@ -348,6 +358,46 @@
     "new": "return state;",
     "expect": "لمسةُ المقبض بلا سحب",
     "why": "[T672] من لا يسحب لا يصل إلى الشاشة كلّها."
+  },
+  {
+    "id": "t687-empty-full",
+    "guardFile": "tests/apply/phone_sheet.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_sheet.test.mjs",
+    "file": "patches/core/mihrabSheet.ts",
+    "old": "next === 'full' && !grows ? state : next",
+    "new": "next",
+    "expect": "لا يزيد فيه إلّا الفراغ",
+    "why": "[T687] لمسةُ المقبض تملأ الشاشةَ بفراغ."
+  },
+  {
+    "id": "t687-line-touches",
+    "guardFile": "tests/apply/phone_sheet.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_sheet.test.mjs",
+    "file": "patches/core/mihrabSheet.ts",
+    "old": "lineTop + lineHeight + SHEET_LINE_GAP > sheetTop",
+    "new": "lineTop > sheetTop",
+    "expect": "السطرُ يلاصق اللوح",
+    "why": "[T687] نصفُ السطر تحت اللوح ويُحسب ظاهرًا."
+  },
+  {
+    "id": "t687-no-room",
+    "guardFile": "tests/apply/phone_sheet.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_sheet.test.mjs",
+    "file": "patches/core/mihrabSheet.ts",
+    "old": "hidden && middle >= editorTop",
+    "new": "hidden",
+    "expect": "لم يبق منه ما يتّسع",
+    "why": "[T687] محرّرٌ يغطّيه اللوحُ كلَّه يُمرَّر بلا نفع."
+  },
+  {
+    "id": "t687-visible-jumps",
+    "guardFile": "tests/apply/phone_sheet.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_sheet.test.mjs",
+    "file": "patches/core/mihrabSheet.ts",
+    "old": "\treturn hidden && middle >= editorTop",
+    "new": "\treturn middle >= editorTop",
+    "expect": "سطرٌ ظاهرٌ يقفز",
+    "why": "[T687] كلُّ تلميحٍ يحرّك ما يُقرأ."
   },
   {
     "id": "t917-hint-everywhere",

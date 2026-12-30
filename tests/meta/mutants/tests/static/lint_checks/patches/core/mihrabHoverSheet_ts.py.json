@@ -114,7 +114,7 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabHoverSheet_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHoverSheet_ts",
     "file": "patches/core/mihrabHoverSheet.ts",
-    "old": "\t\tthis.handle.setAttribute('aria-expanded', String(state === 'full'));\n",
+    "old": "\t\t\tthis.handle.setAttribute('aria-expanded', String(full));\n",
     "new": "",
     "expect": "لا يقول قارئُ الشاشة حالَه",
     "why": "[T672] TalkBack لا يقول أكبيرٌ اللوحُ أم صغير."
@@ -204,7 +204,7 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabHoverSheet_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHoverSheet_ts",
     "file": "patches/core/mihrabHoverSheet.ts",
-    "old": "const next = sheetAfterRelease(this.state, e.clientY - start);",
+    "old": "const next = sheetAfterRelease(this.state, e.clientY - start, this.grows);",
     "new": "const next = sheetAfterDrag(this.state, e.clientY - start);",
     "expect": "يقرّر اللمسةَ والسحبَ بغير sheetAfterRelease",
     "why": "[T672] لمسةُ المقبض لا تبدّل اللوح."
@@ -288,6 +288,56 @@
     "new": ";",
     "expect": "يأخذ مشاركي التلميح",
     "why": "[T672] أجزاءُ التلميح بغير ترتيب المنبع: التشخيصُ بعد الشرح أو قبله على غير عادته."
+  },
+  {
+    "id": "t687-always-grows",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHoverSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHoverSheet_ts",
+    "file": "patches/core/mihrabHoverSheet.ts",
+    "old": "full || this.body.scrollHeight > this.body.clientHeight + 1",
+    "new": "true",
+    "expect": "يكبّره المقبضُ وما فيه ظاهرٌ كلُّه",
+    "why": "[T687] لمسةُ المقبض تملأ الشاشةَ بفراغ."
+  },
+  {
+    "id": "t687-covers-line",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHoverSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHoverSheet_ts",
+    "file": "patches/core/mihrabHoverSheet.ts",
+    "old": "\t\t\t\tthis.editor!.setScrollTop(this.editor!.getScrollTop() + hidden);\n",
+    "new": "",
+    "expect": "يغطّي السطرَ",
+    "why": "[T687] من فتح تلميحًا في أسفل الشاشة لا يرى الكلمة."
+  },
+  {
+    "id": "t687-full-scrolls",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHoverSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHoverSheet_ts",
+    "file": "patches/core/mihrabHoverSheet.ts",
+    "old": "if (!full && line)",
+    "new": "if (line)",
+    "expect": "يمرّر المحرّرَ وهو يملأ الشاشة",
+    "why": "[T687] السطرُ يقفز تحت لوحٍ يملأ الشاشة."
+  },
+  {
+    "id": "t687-no-resize-watch",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHoverSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHoverSheet_ts",
+    "file": "patches/core/mihrabHoverSheet.ts",
+    "old": "\t\tthis._register(size.observe(this.body));\n",
+    "new": "",
+    "expect": "لا يعرف أنّ طولَه تغيّر",
+    "why": "[T687] التلميحُ الطويلُ يغطّي السطرَ بعد التحميل، ولا يكبر بلمسة."
+  },
+  {
+    "id": "t687-reader-lies",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabHoverSheet_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabHoverSheet_ts",
+    "file": "patches/core/mihrabHoverSheet.ts",
+    "old": "\t\t\tthis.handle.setAttribute('aria-hidden', 'true');\n",
+    "new": "",
+    "expect": "يعرض على قارئ الشاشة",
+    "why": "[T687] قارئُ الشاشة يقف على مقبضٍ بلا اسم."
   },
   {
     "id": "t700-detail-first",

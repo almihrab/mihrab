@@ -9,7 +9,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import './media/mihrabHoverSheet.css';
-import { $, addDisposableListener, append, clearNode, EventType, getActiveElement } from '../../base/browser/dom.js';
+import { $, addDisposableListener, append, clearNode, DisposableResizeObserver, EventType, getActiveElement } from '../../base/browser/dom.js';
 import { mainWindow } from '../../base/browser/window.js';
 import { CancellationTokenSource } from '../../base/common/cancellation.js';
 import { onUnexpectedError } from '../../base/common/errors.js';
@@ -35,7 +35,7 @@ import { IWorkbenchLayoutService } from '../services/layout/browser/layoutServic
 import { PHONE_CONTEXT } from './mihrabPhone.js';
 import { IMihrabShellService } from './mihrabPhoneShell.js';
 import { BackRank } from './mihrabShell.js';
-import { SheetState, sheetAfterRelease } from './mihrabSheet.js';
+import { scrollAboveSheet, SheetState, sheetAfterRelease } from './mihrabSheet.js';
 
 /** أمرُ «إظهار التلميح» على الهاتف: لا يشغّل ‏editor.action.showHover، فلا يظهر العائمُ فوق الكلمة. */
 export const HOVER_SHEET_COMMAND = 'mihrab.phone.showHover';
@@ -58,6 +58,8 @@ export class MihrabHoverSheet extends Disposable implements IWorkbenchContributi
 	/** ما رُسم من تلميح اللغة، ومن رسمه: لزرَّي «+» و«−». */
 	private details: { participant: MarkdownHoverParticipant; rendered: IRenderedHoverParts<IHoverPart> }[] = [];
 	private state: SheetState = 'half';
+	/** لا يتّسع النصفُ لما في اللوح: يكبّره المقبض. */
+	private grows = false;
 	private request = 0;
 	/** المحرّرُ الذي يُعرض تلميحُه. */
 	private editor: ICodeEditor | undefined;
@@ -74,7 +76,7 @@ export class MihrabHoverSheet extends Disposable implements IWorkbenchContributi
 		this.visible = MihrabHoverSheetVisible.bindTo(contextKeyService);
 		this.back = this._register(shell.back.add(BackRank.Hover, () => this.hide()));
 		const head = append(this.sheet, $('div.head'));
-		this.handle = append(head, $('div.handle', { role: 'button', 'aria-label': 'تكبير التلميح', 'aria-expanded': 'false' }));
+		this.handle = append(head, $('div.handle'));
 		append(this.handle, $('span.grip'));
 		const close = append(head, $('button.close', { type: 'button', 'aria-label': 'إغلاق التلميح' }));
 		append(close, $('span.codicon.codicon-close'));
@@ -94,6 +96,12 @@ export class MihrabHoverSheet extends Disposable implements IWorkbenchContributi
 		this._register(addDisposableListener(this.scrim, EventType.MOUSE_DOWN, e => e.preventDefault()));
 		this._register(addDisposableListener(this.scrim, EventType.CLICK, () => { if (scrimDown) { this.hide(); } scrimDown = false; }));
 		this._register(addDisposableListener(close, EventType.CLICK, () => this.hide()));
+		const size = this._register(new DisposableResizeObserver('mihrabHoverSheet', () => {
+			if (this.sheet.isConnected) {
+				this.fit();
+			}
+		}));
+		this._register(size.observe(this.body));
 		let start: number | undefined;
 		this._register(addDisposableListener(this.handle, EventType.POINTER_DOWN, e => { start = e.clientY; scrimDown = false; this.handle.setPointerCapture(e.pointerId); }));
 		// سحبٌ يقطعه النظامُ لا يُحسب، ولا تبقى بدايتُه لما بعده.
@@ -102,7 +110,7 @@ export class MihrabHoverSheet extends Disposable implements IWorkbenchContributi
 			if (start === undefined) {
 				return;
 			}
-			const next = sheetAfterRelease(this.state, e.clientY - start);
+			const next = sheetAfterRelease(this.state, e.clientY - start, this.grows);
 			start = undefined;
 			if (next === 'closed') {
 				this.hide();
@@ -117,9 +125,34 @@ export class MihrabHoverSheet extends Disposable implements IWorkbenchContributi
 	private setState(state: SheetState): void {
 		this.state = state;
 		this.sheet.classList.toggle('full', state === 'full');
-		this.handle.setAttribute('aria-expanded', String(state === 'full'));
-		this.handle.setAttribute('aria-label', state === 'full' ? 'تصغير التلميح' : 'تكبير التلميح');
+		this.fit();
 		this.resized();
+	}
+
+	/** [T687] بعد كلّ تغيّرٍ في طول اللوح: هل يكبّره المقبض، وهل غطّى السطرَ الذي يُعرض تلميحُه. */
+	private fit(): void {
+		const full = this.state === 'full';
+		this.grows = full || this.body.scrollHeight > this.body.clientHeight + 1;
+		if (this.grows) {
+			this.handle.setAttribute('role', 'button');
+			this.handle.setAttribute('aria-expanded', String(full));
+			this.handle.setAttribute('aria-label', full ? 'تصغير التلميح' : 'تكبير التلميح');
+			this.handle.removeAttribute('aria-hidden');
+		} else {
+			// يبقى ظاهرًا ليُسحب إلى أسفل. ولقارئ الشاشة زرُّ الإغلاق.
+			this.handle.setAttribute('role', 'presentation');
+			this.handle.setAttribute('aria-hidden', 'true');
+			this.handle.removeAttribute('aria-expanded');
+			this.handle.removeAttribute('aria-label');
+		}
+		const position = this.editor?.getPosition(), line = position && this.editor!.getScrolledVisiblePosition(position);
+		if (!full && line) {
+			const top = this.editor!.getContainerDomNode().getBoundingClientRect().top;
+			const hidden = scrollAboveSheet(top, this.sheet.getBoundingClientRect().top, top + line.top, line.height);
+			if (hidden) {
+				this.editor!.setScrollTop(this.editor!.getScrollTop() + hidden);
+			}
+		}
 	}
 
 	/** منتقي الألوان يقيس نفسَه حين يُنشأ، وهو في جزءٍ غيرِ معلَّق، فقد يخرج صفرًا. فيُعاد قياسُه كما يفعل العائمُ بعد عرضه. */
@@ -192,8 +225,8 @@ export class MihrabHoverSheet extends Disposable implements IWorkbenchContributi
 	private open(store: DisposableStore): void {
 		clearNode(this.body);
 		append(this.body, $('div.hover-row.empty')).textContent = 'جارٍ تحميل التلميح…';
-		this.setState('half');
 		this.layoutService.mainContainer.append(this.scrim, this.sheet);
+		this.setState('half');
 		store.add(toDisposable(() => { this.scrim.remove(); this.sheet.remove(); }));
 		this.visible.set(true);
 		this.back.set(true);

@@ -10,7 +10,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = (() => { for (let d = HERE; ; d = dirname(d)) { if (statSync(join(d, 'upstream.json'), { throwIfNoEntry: false })?.isFile()) return d; if (d === dirname(d)) throw new Error(`upstream.json غير موجود فوق ${HERE}`); } })();
 const core = name => join(ROOT, 'patches', 'core', name);
-const { commandHint, QuickTyping, SHEET_DRAG, SHEET_HANDLE, SHEET_TAP, sheetAfterDrag, sheetAfterRelease, sheetAfterTap } = await import(pathToFileURL(core('mihrabSheet.ts')).href);
+const { commandHint, QuickTyping, scrollAboveSheet, SHEET_DRAG, SHEET_HANDLE, SHEET_LINE_GAP, SHEET_TAP, sheetAfterDrag, sheetAfterRelease, sheetAfterTap } = await import(pathToFileURL(core('mihrabSheet.ts')).href);
 const { BackActions, BackRank } = await import(pathToFileURL(core('mihrabShell.ts')).href);
 const { inputMessage, phoneQuickRow, QUICK_ROW_HEIGHT, quickRowPeek, quickRowSize, setInputKeyboard, setQuickRowSize } = await import(pathToFileURL(core('mihrabQuickRows.ts')).href);
 const css = readFileSync(core('mihrabHoverSheet.css'), 'utf8');
@@ -52,6 +52,25 @@ test('رفعُ الإصبع: ما دون اللمسة يبدّل، وما بين
 	assert.equal(sheetAfterRelease('half', 48), 'closed');
 });
 
+test('ما اتّسع له النصفُ كلُّه لا يكبر، ويُغلق بالسحب كما كان [T687]', () => {
+	for (const dy of [0, 11, -48, -300]) {
+		assert.equal(sheetAfterRelease('half', dy, false), 'half', `حركةُ ${dy} تكبّر لوحًا لا يزيد فيه إلّا الفراغ`);
+	}
+	assert.equal(sheetAfterRelease('half', 48, false), 'closed');
+	assert.equal(sheetAfterRelease('half', -48, true), 'full');
+});
+
+test('سطرُ المؤشّر يبقى ظاهرًا فوق اللوح، ولا يتحرّك المحرّرُ إن كان ظاهرًا [T687]', () => {
+	assert.equal(scrollAboveSheet(50, 400, 100, 26), 0, 'سطرٌ ظاهرٌ يقفز');
+	assert.equal(scrollAboveSheet(50, 400, 50, 26), 0, 'أوّلُ سطرٍ ظاهرٍ يقفز');
+	assert.equal(scrollAboveSheet(50, 400, 400 - SHEET_LINE_GAP - 26, 26), 0);
+	assert.notEqual(scrollAboveSheet(50, 400, 400 - SHEET_LINE_GAP - 25, 26), 0, 'السطرُ يلاصق اللوح');
+	const moved = scrollAboveSheet(50, 400, 600, 26);
+	assert.equal(600 - moved, 212, 'السطرُ ليس في وسط ما بقي من المحرّر');
+	assert.equal(20 - scrollAboveSheet(50, 400, 20, 26), 212, 'سطرٌ مُرِّر فوق المحرّر لا يعود');
+	assert.equal(scrollAboveSheet(390, 400, 395, 26), 0, 'يُمرَّر محرّرٌ لم يبق منه ما يتّسع لسطر');
+});
+
 test('لوحُ التلميح يغلقه الرجوعُ قبل الشريط واللوحة، وبعد لوحة الأوامر والقوائم [T672]', () => {
 	assert.ok(BackRank.Panel < BackRank.Hover && BackRank.Hover < BackRank.QuickInput, `رتبةُ التلميح ${BackRank.Hover} في غير موضعها`);
 	assert.ok(BackRank.Selection < BackRank.Output && BackRank.Output < BackRank.Hover, 'الرجوعُ يغلق ما تحت لوح التلميح قبله [T700]');
@@ -66,9 +85,10 @@ test('لوحُ التلميح يغلقه الرجوعُ قبل الشريط وا
 	assert.deepEqual(closed, ['quick', 'hover', 'sidebar']);
 });
 
-test('اللوحُ أقصاه نصفُ الشاشة وكلُّها إلّا رأسَها، فوق الشريط السفليّ، ورأسُه وأزرارُه بهدف لمسٍ 48 [T672]', () => {
+test('اللوحُ بين ربع الشاشة ونصفِها، وكلُّها إلّا رأسَها، فوق الشريط السفليّ، ورأسُه وأزرارُه بهدف لمسٍ 48 [T672]', () => {
 	assert.equal(SHEET_HANDLE, 48);
 	assert.match(css, /\.mihrab-hover-sheet \{[^}]*bottom: 0;[^}]*max-height: 50%;/, 'اللوحُ في غير أسفل المنضدة أو يتجاوز نصفَها');
+	assert.match(css, /\.monaco-workbench > \.mihrab-hover-sheet \{[^}]*min-height: 25%;/, 'اللوحُ يقفز حين يحلّ التلميحُ محلَّ «جارٍ التحميل» [T687]');
 	assert.doesNotMatch(css, /\.mihrab-hover-sheet \{[^}]*[^-]height: \d/, 'اللوحُ بارتفاعٍ ثابتٍ لا بأقصى، فتلميحٌ قصيرٌ في لوحٍ أغلبُه فارغ');
 	assert.match(css, /\.mihrab-hover-sheet\.full \{\s*height: calc\(100% - 48px\);\s*max-height: calc\(100% - 48px\);/, 'اللوحُ المكبَّر يغطّي رأسَ المنضدة أو لا يكبر');
 	assert.match(css, /\.mihrab-hover-sheet > \.body \{[^}]*position: relative;/, 'جسمُ اللوح مطلقُ الموضع كتلميح المنبع، فيخرج من اللوح ويبقى اللوحُ برأسه');

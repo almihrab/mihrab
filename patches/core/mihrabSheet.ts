@@ -36,9 +36,26 @@ export function sheetAfterTap(state: SheetState): SheetState {
 	return state === 'full' ? 'half' : 'full';
 }
 
-/** ما يصير إليه اللوحُ حين يُرفع الإصبعُ عن المقبض بعد حركةٍ ‏`dy`: لمسةٌ تبدّل، وسحبٌ يكبّر أو يصغّر أو يُغلق. */
-export function sheetAfterRelease(state: SheetState, dy: number): SheetState | 'closed' {
-	return Math.abs(dy) < SHEET_TAP ? sheetAfterTap(state) : sheetAfterDrag(state, dy);
+/**
+ * ما يصير إليه اللوحُ حين يُرفع الإصبعُ عن المقبض بعد حركةٍ ‏`dy`: لمسةٌ تبدّل، وسحبٌ يكبّر أو يصغّر أو يُغلق. وما اتّسع له النصفُ كلُّه
+ * (‏`grows` كاذبة) لا يكبر: لا يزيد إلّا فراغًا [T687].
+ */
+export function sheetAfterRelease(state: SheetState, dy: number, grows = true): SheetState | 'closed' {
+	const next = Math.abs(dy) < SHEET_TAP ? sheetAfterTap(state) : sheetAfterDrag(state, dy);
+	return next === 'full' && !grows ? state : next;
+}
+
+/** أقلُّ ما بين السطر وأعلى اللوح. */
+export const SHEET_LINE_GAP = 8;
+
+/**
+ * [T687] كم يُمرَّر المحرّر ليبقى سطرُ المؤشّر ظاهرًا فوق اللوح: 0 إن كان ظاهرًا، وإلّا فإلى وسط ما بقي منه. والأماكنُ على الشاشة.
+ * وإن لم يبق من المحرّر ما يتّسع لسطرٍ لا يُمرَّر.
+ */
+export function scrollAboveSheet(editorTop: number, sheetTop: number, lineTop: number, lineHeight: number): number {
+	const hidden = lineTop < editorTop || lineTop + lineHeight + SHEET_LINE_GAP > sheetTop;
+	const middle = (editorTop + sheetTop - lineHeight) / 2;
+	return hidden && middle >= editorTop ? lineTop - middle : 0;
 }
 
 /** أتنفتح لوحةُ المفاتيح للاختيار السريع (‏mihrabQuickSheet.ts): لما يُكتب فيه دائمًا، ولما يُختار منه بعد أن يُلمس حقلُه، حتّى يُغلق [T366]. */
