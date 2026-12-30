@@ -2318,7 +2318,7 @@
       "selectFolder": "تحديد مجلد"
     },
     "vs/platform/dnd/browser/dnd": {
-      "fileTooLarge": "الملف كبير جداً لفتحه كمحرر بدون عنوان. قم بتحميله أولاً في مستكشف الملفات ثم حاول مجدداً."
+      "fileTooLarge": "الملفّ أكبر من أن يُفتح في محرّر بلا عنوان. ارفعه أوّلًا إلى مستكشف الملفّات ثمّ أعد المحاولة."
     },
     "vs/platform/environment/node/argv": {
       "add": "إضافة مجلد أو أكثر إلى آخر نافذة نشطة.",
@@ -3667,14 +3667,14 @@
       "permissions.autoApprove.warning.title": "تفعيل تجاوز الموافقات؟",
       "permissions.autopilot": "الطيار الآلي (معاينة)",
       "permissions.autopilot.label": "الطيار الآلي (معاينة)",
-      "permissions.autopilot.subtext": "يتكرر بشكل مستقل من البداية إلى النهاية",
+      "permissions.autopilot.subtext": "يعمل باستقلاليّة ضمن الأذونات",
       "permissions.autopilot.warning.cancel": "إلغاء",
       "permissions.autopilot.warning.confirm": "تفعيل",
       "permissions.autopilot.warning.detail": "الطيار الآلي يوافق تلقائياً على جميع استدعاءات الأدوات ويستمر في العمل بشكل مستقل حتى اكتمال المهمة. سيتخذ الوكيل القرارات نيابةً عنك دون طلب تأكيد.\r\n\r\nيمكنك إيقاف الوكيل في أي وقت بالنقر على زر الإيقاف. ينطبق هذا فقط على الجلسة الحالية.",
       "permissions.autopilot.warning.title": "تفعيل الطيار الآلي؟",
-      "permissions.default": "الموافقات الافتراضية",
-      "permissions.default.label": "الموافقات الافتراضية",
-      "permissions.default.subtext": "Copilot يستخدم إعداداتك المُكوّنة",
+      "permissions.default": "الأذونات الافتراضيّة",
+      "permissions.default.label": "الأذونات الافتراضيّة",
+      "permissions.default.subtext": "يسأل حين لا تنطبق إعدادات الموافقة",
       "permissions.learnMore": "اعرف المزيد عن الأذونات"
     },
     "vs/sessions/contrib/chat/browser/newChatViewPane": {
@@ -8030,7 +8030,7 @@
       "chat.tools.autoApprove.edits": "يتحكم في الموافقة التلقائية على تعديلات الوكيل.",
       "chat.tools.autoExpandFailures": "عند التفعيل، تُوسّع أخطاء الأدوات تلقائياً في واجهة الدردشة لعرض تفاصيل الخطأ.",
       "chat.tools.eligibleForAutoApproval": "يتحكم في الأدوات المؤهلة للموافقة التلقائية.",
-      "chat.tools.fetchPage.approvedUrls": "يتحكم في عناوين URL المعتمدة تلقائياً عند طلبها من أدوات الدردشة.",
+      "chat.tools.fetchPage.approvedUrls": "يتحكّم في عناوين URL التي يُوافَق عليها تلقائيًّا حين تطلبها أدوات المحادثة.",
       "chat.tools.renameTool.enabled": "يتحكم في توفر أداة إعادة التسمية لإعادة تسمية رموز الكود في مساحة العمل.",
       "chat.tools.terminal.simpleCollapsible": "عند التفعيل، تُعرض استدعاءات أدوات الطرفية دائماً في حاوية قابلة للطي مع عرض مبسّط.",
       "chat.tools.todos.showWidget": "يتحكم في عرض عنصر قائمة المهام فوق منطقة إدخال الدردشة.",
@@ -8715,7 +8715,7 @@
     "vs/workbench/contrib/chat/browser/chatSlashCommands": {
       "agents": "تكوين الوكلاء المخصصين",
       "autoApprove": "تعيين الأذونات لتجاوز الموافقات",
-      "autopilot": "تعيين الأذونات في وضع الطيار الآلي",
+      "autopilot": "ضبط الأذونات على وضع الطيّار الآليّ",
       "clear": "بدء دردشة جديدة وأرشفة الحالية",
       "debug": "عرض عرض تصحيح الدردشة",
       "disableAutoApprove": "استعادة الأذونات الافتراضية",
@@ -8817,18 +8817,18 @@
       "tip.attachFiles": "أشر إلى الملفات أو المجلدات باستخدام الرمز # لتزويد الوكيل بمزيد من السياق حول المهمة.",
       "tip.autoAcceptDelay": "اضبط [{0}](command:workbench.action.openSettings?%5B%22chat.editing.autoAcceptDelay%22%5D \"فتح الإعدادات\") لقبول تعديلات الوكيل تلقائياً بعد عد تنازلي قصير.",
       "tip.codeActions": "حدد كتلة كود في المحرر وانقر بزر الماوس الأيمن للوصول إلى المزيد من إجراءات الذكاء الاصطناعي.",
-      "tip.createAgent": "استخدم [{0}](command: {1} \"تشغيل /create-agent\"){2} لإنشاء وكيل مخصص لسير عملك.",
-      "tip.createPrompt": "استخدم [{0}](command: {1} \"تشغيل /create-prompt\"){2} لإنشاء ملف طلب قابل لإعادة الاستخدام مع الوكيل.",
-      "tip.createSkill": "استخدم [{0}](command: {1} \"تشغيل /create-skill\"){2} لإنشاء مهارة يمكن للوكيل تحميلها عند الحاجة.",
-      "tip.forkConversation": "استخدم [{0}](command: {1} \"تشغيل /fork\"){2} لتفريع المحادثة. استكشف نهجاً مختلفاً دون فقدان السياق الأصلي.",
-      "tip.init": "استخدم [{0}](command: {1} \"تشغيل /init\"){2} لإنشاء أو تحديث ملف تعليمات مساحة العمل لوكلاء البرمجة بالذكاء الاصطناعي.",
+      "tip.createAgent": "استخدم [{0}](command:{1} \"تشغيل /create-agent\"){2} لإنشاء وكيل مخصص لسير عملك.",
+      "tip.createPrompt": "استخدم [{0}](command:{1} \"تشغيل /create-prompt\"){2} لإنشاء ملف طلب قابل لإعادة الاستخدام مع الوكيل.",
+      "tip.createSkill": "استخدم [{0}](command:{1} \"تشغيل /create-skill\"){2} لإنشاء مهارة يمكن للوكيل تحميلها عند الحاجة.",
+      "tip.forkConversation": "استخدم [{0}](command:{1} \"تشغيل /fork\"){2} لتفريع المحادثة. استكشف نهجاً مختلفاً دون فقدان السياق الأصلي.",
+      "tip.init": "استخدم [{0}](command:{1} \"تشغيل /init\"){2} لإنشاء أو تحديث ملف تعليمات مساحة العمل لوكلاء البرمجة بالذكاء الاصطناعي.",
       "tip.mermaid": "اطلب من الوكيل رسم مخطط معماري أو مخطط انسيابي. يمكنه عرض مخططات Mermaid مباشرةً في المحادثة.",
       "tip.messageQueueing": "وجّه الوكيل أثناء العمل بإرسال رسائل متابعة. يتم وضعها في طابور وتطبيقها بالترتيب.",
       "tip.planMode": "جرّب [{0}](command:workbench.action.chat.openPlan \"بدء وضع الخطة\"){1} للبحث والتخطيط قبل تنفيذ التعديلات.",
       "tip.subagents": "لديك مهمة أخرى؟ ابدأ جلسة جديدة لتشغيل عدة وكلاء في وقت واحد.",
       "tip.switchToAuto": "هل تستخدم GPT-4.1؟ جرّب التبديل إلى [تلقائي](command:workbench.action.chat.openModelPicker \"فتح منتقي النماذج\") في منتقي النماذج لأداء برمجة أفضل.",
       "tip.thinkingPhrases": "خصّص رسائل التحميل المعروضة أثناء عمل الوكيل عبر [{0}](command:workbench.action.openSettings?%5B%22{1}%22%5D \"فتح الإعدادات\").",
-      "tip.troubleshoot": "شيء لا يعمل؟ اكتب [{0}](command: {1} \"تشغيل /troubleshoot\"){2} <سؤال> لتشخيص المشاكل من سجلات التصحيح.",
+      "tip.troubleshoot": "شيء لا يعمل؟ اكتب [{0}](command:{1} \"تشغيل /troubleshoot\"){2} <سؤال> لتشخيص المشاكل من سجلات التصحيح.",
       "tip.undoChanges": "مرر فوق طلب سابق وحدد \"استعادة نقطة التحقق\" للتراجع عن التعديلات بعد تلك النقطة في المحادثة."
     },
     "vs/workbench/contrib/chat/browser/chatTipService": {
@@ -9367,7 +9367,7 @@
       "chat.proceedFrom": "المتابعة من {0}",
       "chat.suggestNext.item": "{0}",
       "chat.suggestNext.moreOptions": "خيارات أخرى لـ {0}",
-      "chat.suggestNext.startWithAutopilot": "البدء مع Autopilot",
+      "chat.suggestNext.startWithAutopilot": "البدء بالطيّار الآليّ",
       "continueIn": "المتابعة في {0}"
     },
     "vs/workbench/contrib/chat/browser/widget/chatContentParts/chatTextEditContentPart": {
@@ -9727,20 +9727,20 @@
       "permissions.autoApprove.warning.confirm": "تفعيل",
       "permissions.autoApprove.warning.detail": "خيار \"تجاوز الموافقات\" سيوافق تلقائياً على جميع استدعاءات الأدوات بدون طلب تأكيد. يشمل ذلك تعديل الملفات وأوامر الطرفية واستدعاءات الأدوات الخارجية.",
       "permissions.autoApprove.warning.title": "تفعيل تجاوز الموافقات؟",
-      "permissions.autopilot": "Autopilot (معاينة)",
-      "permissions.autopilot.description": "الموافقة التلقائية على جميع استدعاءات الأدوات والمتابعة حتى اكتمال المهمة",
-      "permissions.autopilot.label": "Autopilot (معاينة)",
+      "permissions.autopilot": "الطيّار الآليّ (معاينة)",
+      "permissions.autopilot.description": "الموافقة التلقائيّة على كلّ استدعاءات الأدوات والمتابعة حتّى تكتمل المهمّة. وقد يزيد الطيّار الآليّ التكلفة.",
+      "permissions.autopilot.label": "الطيّار الآليّ (معاينة)",
       "permissions.autopilot.policyDescription": "معطّل بواسطة سياسة المؤسسة",
       "permissions.autopilot.policyDisabled": "معطّل بواسطة سياسة المؤسسة",
-      "permissions.autopilot.subtext": "يعمل بشكل مستقل من البداية إلى النهاية",
+      "permissions.autopilot.subtext": "يعمل باستقلاليّة ضمن الأذونات",
       "permissions.autopilot.warning.cancel": "إلغاء",
       "permissions.autopilot.warning.confirm": "تفعيل",
-      "permissions.autopilot.warning.detail": "Autopilot سيوافق تلقائياً على جميع استدعاءات الأدوات ويتابع العمل بشكل مستقل حتى اكتمال المهمة. يشمل ذلك أوامر الطرفية وتعديل الملفات واستدعاءات الأدوات الخارجية. سيتخذ الوكيل قرارات نيابة عنك بدون طلب تأكيد.\n\nيمكنك إيقاف الوكيل في أي وقت بالنقر على زر الإيقاف. ينطبق هذا على الجلسة الحالية فقط.",
-      "permissions.autopilot.warning.title": "تفعيل Autopilot؟",
-      "permissions.default": "الموافقات الافتراضية",
+      "permissions.autopilot.warning.detail": "الطيّار الآليّ يوافق تلقائيًّا على جميع استدعاءات الأدوات ويتابع العمل بشكل مستقل حتى اكتمال المهمة. يشمل ذلك أوامر الطرفية وتعديل الملفات واستدعاءات الأدوات الخارجية. سيتخذ الوكيل قرارات نيابة عنك بدون طلب تأكيد.\n\nيمكنك إيقاف الوكيل في أي وقت بالنقر على زر الإيقاف. ينطبق هذا على الجلسة الحالية فقط.",
+      "permissions.autopilot.warning.title": "تفعيل «الطيّار الآليّ»؟",
+      "permissions.default": "الأذونات الافتراضيّة",
       "permissions.default.description": "استخدام إعدادات الموافقة المكوّنة",
-      "permissions.default.label": "الموافقات الافتراضية",
-      "permissions.default.subtext": "يستخدم Copilot إعداداتك المكوّنة",
+      "permissions.default.label": "الأذونات الافتراضيّة",
+      "permissions.default.subtext": "يسأل حين لا تنطبق إعدادات الموافقة",
       "permissions.learnMore": "معرفة المزيد عن الأذونات"
     },
     "vs/workbench/contrib/chat/browser/widget/input/sessionTargetPickerActionItem": {
@@ -12910,7 +12910,7 @@
       "undoBinFiles": "يمكنك استعادة هذه الملفات من سلة المحذوفات.",
       "undoTrash": "يمكنك استعادة هذا الملف من سلة المحذوفات.",
       "undoTrashFiles": "يمكنك استعادة هذه الملفات من سلة المحذوفات.",
-      "upload": "تحميل..."
+      "upload": "رفع ملفّات..."
     },
     "vs/workbench/contrib/files/browser/fileActions.contribution": {
       "acceptLocalChanges": "استخدام تغييراتك واستبدال محتوى الملف",
@@ -12999,7 +12999,7 @@
       "replaceButtonLabel": "استبدال",
       "uploadProgressLarge": "{0} ({1} من {2}، {3}/ث)",
       "uploadProgressSmallMany": "{0} ملف(ات) من {1} ({2}/ث)",
-      "uploadingFiles": "جارٍ التحميل"
+      "uploadingFiles": "جارٍ الرفع"
     },
     "vs/workbench/contrib/files/browser/files.contribution": {
       "askUser": "رفض الحفظ وطلب حل تعارض الحفظ يدوياً.",
@@ -17986,7 +17986,7 @@
       "openShellHistoryFile": "فتح ملف",
       "removeCommand": "حذف من سجل الأوامر",
       "selectRecentCommand": "اختر أمراً للتنفيذ (اضغط مع Alt لتعديل الأمر)",
-      "selectRecentCommandMac": "اختر أمراً للتنفيذ (اضغط مع Alt لتعديل الأمر)",
+      "selectRecentCommandMac": "اختر أمراً للتنفيذ (اضغط مع Option لتعديل الأمر)",
       "selectRecentDirectory": "اختر دليلاً للوصول إليه (اضغط مع Alt لتعديل الأمر)",
       "selectRecentDirectoryMac": "اختر دليلاً للوصول إليه (اضغط مع Option لتعديل الأمر)",
       "shellFileHistoryCategory": "سجل {0}",
@@ -19363,7 +19363,7 @@
       "videoAltText": "فيديو لـ {0}",
       "videoShowing": "فيديو يُظهر {0}",
       "walkthroughs": "الإرشادات التفصيلية",
-      "welcome": "مرحباً",
+      "welcome": "صفحة الترحيب",
       "welcomeAriaLabel": "نظرة عامة للتعرف على المحرر.",
       "welcomePage.openFolderWithPath": "فتح المجلد {0} بالمسار {1}",
       "welcomePage.removeRecent": "إزالة من المفتوحة أخيراً",
@@ -19372,10 +19372,10 @@
     },
     "vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.contribution": {
       "deprecationMessage": "مهمل، استخدم 'workbench.reduceMotion' العام.",
-      "miWelcome": "مرحباً",
+      "miWelcome": "صفحة الترحيب",
       "minWelcomeDescription": "يفتح إرشاداً تفصيلياً لمساعدتك على البدء في VS Code.",
       "pickWalkthroughs": "تحديد إرشاد تفصيلي لفتحه",
-      "welcome": "مرحباً",
+      "welcome": "الترحيب",
       "welcome.goBack": "السابق",
       "welcome.markStepComplete": "تعليم الخطوة كمكتملة",
       "welcome.markStepInomplete": "تعليم الخطوة كغير مكتملة",

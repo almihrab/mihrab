@@ -1206,7 +1206,7 @@ const TITLES = new Map<string, string>(Object.entries({
 	'diff editor associations': 'ارتباطات محرّر المقارنة',
 	'dim unfocused': 'تعتيم ما ليس عليه التركيز',
 	'disable ai features': 'تعطيل ميزات الذكاء الاصطناعيّ',
-	'disable assisted permissions mode': 'تعطيل وضع «أذونات بمساعدة»',
+	'disable assisted permissions mode': 'تعطيل وضع «أذونات بمساعدة النموذج»',
 	'disable automatic type acquisition': 'تعطيل جلب الأنواع التلقائيّ',
 	'disable bypass permissions mode': 'تعطيل وضع تجاوز الأذونات',
 	'disassembly view': 'عرض التفكيك',
