@@ -560,7 +560,7 @@ report("await cdp.evaluate(FEEL);\n      adb([\"shell\", \"input\", \"swipe\"," 
 report("() => secret() === `kept-${pid}`" in smoke and "/secret-${pid}.txt`); killServer(); anew = await editor(" in smoke and "ok(anew && await happens(\"السرُّ بعد إعادة الفتح\"," in smoke and "ok(!/kept-/.test(await cdp.evaluate(" in smoke and "localStorage.getItem('secrets.provider')" in smoke, "المُجرِّبُ يقيس أنّ سرًّا حُفظ يُقرأ بعد إعادة الفتح، ومُعمًّى في التخزين")
 report("""ok(offered && await happens("حقلُ المنبع", () => cdp.evaluate("!document.querySelector('.scm-view .scm-input')"), 5000),""" in smoke,
        "المُجرِّبُ يقيس ألّا حقلَ آخرَ للوصف في قائمة التغييرات")
-report("ok(saved && /^[0-9a-f]{40}$/m.test(inApp(`cat ${git}/refs/heads/main " in smoke and 'await happens("عرضُ النشر", async () => (await bar()).includes("انشر على GitHub")),' in smoke and "ok(least >= 48," in smoke and ".placeholder.includes('${depot}') &&" in smoke and "for (const at of [`0-a-git-${pid}`, depot])" in smoke,
+report("ok(saved && /^[0-9a-f]{40}$/m.test(inApp(`cat ${git}/refs/heads/main " in smoke and 'await happens("عرضُ النشر", async () => (await bar()).includes("انشر على GitHub")),' in smoke and "ok(least >= 48," in smoke and ".placeholder.replaceAll('\\u2060', '').includes('${depot}') &&" in smoke and "for (const at of [`0-a-git-${pid}`, depot])" in smoke,
        "المُجرِّبُ يقيس أنّ الإيداعَ من شاشة التغييرات صار في Git، وأنّ ما يُلمس فيها بارتفاع الإصبع")
 report("() => tip(hub) !== before && tip(hub) === tip(git), 30000);" in smoke and 'await arrived("انشر على GitHub", "")' in smoke and 'ok(second && await arrived("دفع إيداع واحد", sent),' in smoke,
        "المُجرِّبُ يقيس أنّ زرَّ النشر ثمّ زرَّ الدفع أوصلا الإيداعَ إلى الخادم، لا أنّ الشريطَ قال ذلك")

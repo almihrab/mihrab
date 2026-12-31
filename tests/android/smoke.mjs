@@ -618,7 +618,7 @@ s.listen(0, "127.0.0.1", () => spawn("git", ["ls-remote", "http://127.0.0.1:" + 
     await happens("الملفُّ في المحرّر", () => cdp.evaluate(`[...document.querySelectorAll('.editor-instance .view-line')].some(e => e.innerText.includes('${depot}'))`), 20000); // وفتحُه يغلق الشريط
     await chord("G");
     const bar = () => cdp.evaluate("document.querySelector('.mihrab-commit-bar')?.innerText ?? ''"), step = ".mihrab-commit-bar .step:not(.second)";
-    const offered = await happens("شريطُ الإيداع", () => cdp.evaluate(`!!document.querySelector('.mihrab-commit-bar .message')?.placeholder.includes('${depot}') && document.querySelector('${step}')?.innerText === 'إيداع'`), 40000);
+    const offered = await happens("شريطُ الإيداع", () => cdp.evaluate(`!!document.querySelector('.mihrab-commit-bar .message')?.placeholder.replaceAll('\u2060', '').includes('${depot}') && document.querySelector('${step}')?.innerText === 'إيداع'`), 40000);
     ok(offered && await happens("حقلُ المنبع", () => cdp.evaluate("!document.querySelector('.scm-view .scm-input')"), 5000), "ولا حقلَ آخرَ في القائمة، ولو كثرت المستودعات");
     const commit = async text => {
       await touch(".mihrab-commit-bar .message");
