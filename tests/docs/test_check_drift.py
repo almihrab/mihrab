@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""متى تُعَدّ الصفحةُ منجرفةً في `check_drift.py`؟ [DRIFT-01..06] — بلا شبكة.
+"""متى تُعَدّ الصفحةُ منجرفةً في `check_drift.py`؟ [DRIFT-01..07] — بلا شبكة.
 
 الفحصُ الحيّ يعمل مجدولًا وبعد الدفع إلى main، ولا يُفشل التشغيل، فعطبُه لا يراه أحد. فيُشغَّل هنا `main()` نفسُه
 على مجلّد محتوى مؤقّت، ونسخُ المنبع ثابتةٌ في هذا الملفّ، و`gh` والشبكةُ يُسقطان الاختبارَ إن طُلبا.
@@ -137,6 +137,22 @@ def main():
     code, out, _ = run({"a": (OLD, None)})
     expect("DRIFT-06", code == 0 and "0 مواكِبة، 0 منجرفة، 0 ناقصة، 1 غير محقَّقة" in out and "شغّل --seed" not in out,
            "المنبعُ لا يُبلَغ: غيرُ محقَّقة، بلا احمرار")
+
+    # الصفحةُ الأصيلة: لا تُسأل الشبكةُ عنها ولا تُعدّ ناقصة، ولا يُقبَل معها منبع.
+    for head, want, what in (("original: true\n", (0, "0 مواكِبة، 0 منجرفة، 0 ناقصة، 0 غير محقَّقة", "1 أصيلة"), "أصيلةٌ بلا منبع"),
+                             ("original: true\nsource_path: docs/x.md\n", (1, "1 ناقصة", "original ومعه source_path —"), "أصيلةٌ لها منبع"),
+                             ("original: true\nsource_sha: \"x\"\ntranslated_at: 2026-01-01\ndrift: major\n",
+                              (1, "1 ناقصة", "original ومعه source_sha، translated_at، drift —"), "أصيلةٌ بقي فيها حقلُ ترجمة"),
+                             ("description: نصّ\n", (1, "1 ناقصة", "لا source_path"), "لا هذه ولا تلك")):
+        buf = io.StringIO()
+        with tempfile.TemporaryDirectory() as tmp:
+            with open(os.path.join(tmp, "p.md"), "w", encoding="utf-8", newline="\n") as f:
+                f.write("---\n" + head + "---\nنصّ\n")
+            cd.CONTENT, cd.api = tmp, no_network
+            with contextlib.redirect_stdout(buf):
+                code = cd.main()
+        out = buf.getvalue()
+        expect("DRIFT-07", code == want[0] and want[1] in out and want[2] in out, what)
 
     if fails:
         print("\n❌ %d فشلت:" % len(fails))

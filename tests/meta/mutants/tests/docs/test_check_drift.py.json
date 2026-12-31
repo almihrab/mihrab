@@ -140,6 +140,46 @@
     "why": "ردٌّ بلا محتوًى يُسقِط الفحصَ كلَّه بدل أن تُعلَّم صفحتُه."
   },
   {
+    "id": "drift-original-as-missing",
+    "guardFile": "tests/docs/test_check_drift.py",
+    "guard": "python tests/docs/test_check_drift.py",
+    "file": "tests/docs/check_drift.py",
+    "old": "meta.get(\"original\") == \"true\"",
+    "new": "meta.get(\"original\") == \"yes\"",
+    "expect": "[DRIFT-07] أصيلةٌ بلا منبع",
+    "why": "الصفحةُ الأصيلة تُعدّ ناقصةَ المنبع."
+  },
+  {
+    "id": "drift-original-counted-current",
+    "guardFile": "tests/docs/test_check_drift.py",
+    "guard": "python tests/docs/test_check_drift.py",
+    "file": "tests/docs/check_drift.py",
+    "old": "                own += 1\n",
+    "new": "                own += 1\n                ok += 1\n",
+    "expect": "[DRIFT-07] أصيلةٌ بلا منبع",
+    "why": "الصفحةُ الأصيلة تُعدّ مواكِبةً لمنبعٍ لا وجودَ له."
+  },
+  {
+    "id": "drift-original-hides-source",
+    "guardFile": "tests/docs/test_check_drift.py",
+    "guard": "python tests/docs/test_check_drift.py",
+    "file": "tests/docs/check_drift.py",
+    "old": "            if both:\n",
+    "new": "            if False:\n",
+    "expect": "[DRIFT-07] أصيلةٌ لها منبع",
+    "why": "صفحةٌ مترجَمة تُعلَن أصيلةً فتسقط نسبتُها ومتابعتُها بصمت."
+  },
+  {
+    "id": "drift-original-keeps-leftovers",
+    "guardFile": "tests/docs/test_check_drift.py",
+    "guard": "python tests/docs/test_check_drift.py",
+    "file": "tests/docs/check_drift.py",
+    "old": "(\"source_path\", \"source_sha\", \"translated_at\", \"drift\")",
+    "new": "(\"source_path\",)",
+    "expect": "[DRIFT-07] أصيلةٌ بقي فيها حقلُ ترجمة",
+    "why": "حقلُ ترجمةٍ باقٍ في صفحةٍ أصيلة يُظهر لافتةَ «الترجمة أقدم» برابطٍ خاطئ."
+  },
+  {
     "id": "drift-space-ignored",
     "guardFile": "tests/docs/test_check_drift.py",
     "guard": "python tests/docs/test_check_drift.py",

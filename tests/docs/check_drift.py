@@ -5,6 +5,8 @@
 هنا تموت ترجماتُ التوثيق عادةً: تُترجَم مرّةً، ثمّ يتغيّر المنبع، فتبقى الترجمةُ
 **تكذب بثقة** — وهي حينئذٍ أسوأُ من غيابها، لأنّ القارئ يثق بها ولا يتحقّق.
 
+والصفحةُ الأصيلة التي لا منبعَ لها تكتب `original: true` وحدَه، فلا تُتابَع [DRIFT-07].
+
 فلكلّ صفحةٍ مترجَمة `source_path` و`source_sha`: بصمةُ آخر نسخةٍ من المنبع روجعت عليها.
 وهذا الفحصُ يقارنها بالبصمة الحاليّة في `microsoft/vscode-docs` فيرفع رايةً على كلّ
 صفحةٍ تحرّك أصلُها — تحويلُ انجرافٍ صامتٍ يُكتشَف بعد شهور إلى أحمرَ فوريّ.
@@ -109,14 +111,21 @@ def main():
         print("لا مجلّد محتوى: %s" % CONTENT)
         return 1
 
-    missing, drifted, ok, dated, unknown = [], [], 0, 0, []
+    missing, drifted, ok, own, dated, unknown = [], [], 0, 0, 0, []
     for fn in sorted(os.listdir(CONTENT)):
         if not fn.endswith(".md"):
             continue
         path = os.path.join(CONTENT, fn)
         meta, _raw = read_front_matter(path)
+        if meta is not None and meta.get("original") == "true":
+            both = [k for k in ("source_path", "source_sha", "translated_at", "drift") if k in meta]
+            if both:
+                missing.append((fn, "original ومعه %s — الصفحةُ إمّا أصيلةٌ وإمّا مترجَمة" % "، ".join(both)))
+            else:
+                own += 1
+            continue
         if meta is None or not meta.get("source_path"):
-            missing.append((fn, "لا source_path — كلُّ صفحةٍ مترجَمة تُنسَب إلى أصلها (شرطُ CC BY)"))
+            missing.append((fn, "لا source_path — كلُّ صفحةٍ مترجَمة تُنسَب إلى أصلها (شرطُ CC BY)، والأصيلةُ تكتب original: true"))
             continue
         if "source_sha" not in meta:
             missing.append((fn, "لا حقل source_sha في الترويسة"))
@@ -165,6 +174,8 @@ def main():
               " التفصيل: site/dev/authoring.md، «عدل صفحة»")
     for fn, why in unknown:
         print("  ⏭️  %s — تعذّر التحقّق: %s" % (fn, why))
+    if own:
+        print("  ℹ️  %d أصيلةٌ لا أصلَ لها يُتابَع (‏original: true)" % own)
     if dated:
         print("  ℹ️  لم يتغيّر في أصل %d من المواكِبة إلّا تاريخُ الإصدار" % dated)
     print("─── %d مواكِبة، %d منجرفة، %d ناقصة، %d غير محقَّقة ───"

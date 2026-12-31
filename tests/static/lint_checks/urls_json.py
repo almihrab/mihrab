@@ -196,6 +196,7 @@ _URL_RENDERED = {
     "site/content/policies.md": _URL_SITE_CONTENT,
     "site/content/start.md": _URL_SITE_CONTENT,
     "site/content/terminal.md": _URL_SITE_CONTENT,
+    "site/content/whats-new.md": _URL_SITE_CONTENT,
     # ودليلُ المساهم (‏`site/dev/`) يمرّ بالدالّة نفسِها (‏`_collect` في `build.py`): روابطُه إلى ملفّات المستودع.
     "site/dev/start.md": _URL_SITE_CONTENT,
     "site/dev/authoring.md": _URL_SITE_CONTENT,

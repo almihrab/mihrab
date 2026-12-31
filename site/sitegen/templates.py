@@ -274,7 +274,7 @@ def footer_html(base, guide="user"):
         # الأولى هو من قد يظنّ محرابًا منتجَ مايكروسوفت، لا قارئُ صفحةِ الاختصارات.
         '<div class="footer-legal">محراب مشروعٌ مستقلٌّ لا صلةَ له بمايكروسوفت ولا '
         'برعايتها. مبنيٌّ على <a href="https://vscodium.com/">VSCodium</a>، '
-        'والتوثيقُ مترجَمٌ عن <a href="https://github.com/microsoft/vscode-docs">vscode-docs</a> '
+        'ومعظمُ التوثيق مترجَمٌ عن <a href="https://github.com/microsoft/vscode-docs">vscode-docs</a> '
         'بترخيص CC BY 3.0 US.</div></footer>'
         % (base, MARK_SVG % "mark", "".join(cols)))
 
