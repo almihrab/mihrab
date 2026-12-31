@@ -190,6 +190,26 @@
     "guard": "python tests/static/test_app_deploy.py"
   },
   {
+    "id": "app-ext-cors-dropped",
+    "file": "build/lib/app_host.py",
+    "old": "    (\"/extensions/*\", (\n        (\"Access-Control-Allow-Origin\", \"*\"),\n    )),\n",
+    "new": "",
+    "expect": "ملفّاتُ `/extensions/` وحدها",
+    "why": "[T962] بلا الترويسة تبقى معاينةُ Markdown فارغةً، وفي خلايا نصّ الدفتر خطأُ تحميل، في محراب المتصفّح.",
+    "guardFile": "tests/static/test_app_deploy.py",
+    "guard": "python tests/static/test_app_deploy.py"
+  },
+  {
+    "id": "app-ext-cors-everywhere",
+    "file": "build/lib/app_host.py",
+    "old": "        (\"X-Content-Type-Options\", \"nosniff\"),\n",
+    "new": "        (\"X-Content-Type-Options\", \"nosniff\"),\n        (\"Access-Control-Allow-Origin\", \"*\"),\n",
+    "expect": "ملفّاتُ `/extensions/` وحدها",
+    "why": "[T962] على كلّ ملفّ: أوسعُ ممّا يلزم، والمضيفُ يجمع الاسمَ من كتلتين بفاصلة فتصير القيمةُ `*, *` ويرفضها المتصفّح.",
+    "guardFile": "tests/static/test_app_deploy.py",
+    "guard": "python tests/static/test_app_deploy.py"
+  },
+  {
     "id": "app-frames-file-unwritten",
     "file": "build/lib/app_host.py",
     "old": "        f.write(\"\".join(p + \"\\n\" for p in FRAMES))\n",

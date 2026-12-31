@@ -39,7 +39,7 @@ import web_tree  # noqa: E402
 
 bad = ran = 0
 # العددُ ثابت: حالةٌ تسقط من الجدول، أو فرعٌ لا يُبلَغ، يُنقص `ran` والاختبارُ أخضر.
-TOTAL = 70
+TOTAL = 71
 
 
 def report(ok, label, detail=""):
@@ -239,7 +239,8 @@ def parse_headers(text):
             cur = blocks.setdefault(line, {})
         elif line.strip():
             k, _, v = line.strip().partition(":")
-            cur[k.strip().lower()] = v.strip()
+            k, v = k.strip().lower(), v.strip()
+            cur[k] = cur[k] + ", " + v if k in cur else v   # المضيفُ يجمع المكرّرَ بفاصلة
     return blocks
 
 
@@ -269,8 +270,12 @@ for _page in ("/", "/index.html"):   # كلاهما يخدم الصفحة (بل�
     csp = {w[0]: set(w[1:]) for w in (p.split() for p in H.get(_page, {}).get("content-security-policy", "").split(";")) if w}
     report(csp == WANT, "السياسةُ على `%s` توجيهًا توجيهًا بقيمه كاملة (‏frame-ancestors 'none' وأصلُ site في connect-src)" % _page,
            repr({k: (csp.get(k), WANT.get(k)) for k in set(csp) | set(WANT) if csp.get(k) != WANT.get(k)}))
-report(set(H) == {"/*", "/", "/index.html"} and "content-security-policy" not in H.get("/*", {}),
+report(set(H) == {"/*", "/", "/index.html", "/extensions/*"} and
+       not any("content-security-policy" in H.get(p, {}) for p in ("/*", "/extensions/*")),
        "لا سياسةَ إلّا على الصفحة (‏`/out/*` يحمل سياستَيه المنبعيّتين)", repr(H))
+report([p for p in H if "access-control-allow-origin" in H[p]] == ["/extensions/*"] and
+       H["/extensions/*"] == {"access-control-allow-origin": "*"},
+       "ملفّاتُ `/extensions/` وحدها تُقرأ من أصلٍ آخر: سكربتاتُ معاينة Markdown وخلايا الدفتر تطلبها صفحةٌ على نطاق `webview` [T962]", repr(H))
 report(ah.build_redirects() == "/ /index.html 200\n",
        "‏`/` يُعاد كتابتُه إلى الصفحة بـ‎200‎ (بلا معالجة HTML لا يُخدَم)", repr(ah.build_redirects()))
 report(not (set(H.get("/*", {})) & (set(H.get("/", {})) | set(H.get("/index.html", {}))))
