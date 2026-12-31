@@ -1271,7 +1271,7 @@ def _l2_hc_system_theme_selftest():
         _sh.rmtree(tmp, ignore_errors=True)
 
 
-@check("مِجَسُّ L2 لشرط عرض الطرفيّة يعضّ على حزمٍ وهميّة (مرقَّعة · الشرطُ القديم · بلا شرط · بلا الخادم المتّصل · سطحُ المكتب مقلوب · وصفان · لا حزمة)، في كلٍّ من الحزم الخمس وحدها [T343]",
+@check("مِجَسُّ L2 لشرط عرض الطرفيّة يعضّ على حزمٍ وهميّة (مرقَّعة · الشرطُ القديم · بلا شرط · بلا الخادم المتّصل · بلا طرفيّة الإضافة · سطحُ المكتب مقلوب · وصفان · لا حزمة)، في كلٍّ من الحزم الخمس وحدها [T343 · T1164]",
        subject="tests/bundle/check_injected.py")
 def _l2_terminal_view_condition_selftest():
     import contextlib
@@ -1287,7 +1287,7 @@ def _l2_terminal_view_condition_selftest():
     old = ('canToggleVisibility:!0,canMoveView:!0,ctorDescriptor:new pi(mrt),windowEnablement:3,when:D.or(kt.processSupported,kt.webExtensionContributedProfile),openCommandActionDescriptor:{id:"workbench.action.terminal.toggleTerminal"')
     was = "D.or(kt.processSupported,kt.webExtensionContributedProfile)"
     assert old.count(was) == 1
-    good = old.replace(was, "D.or(cu.negate(),SC,kt.webExtensionContributedProfile)")
+    good = old.replace(was, "D.or(cu.negate(),SC,kt.webExtensionContributedProfile,kt.groupCount)")
     tmp = tempfile.mkdtemp()
     try:
         web, static = os.path.join(tmp, "web"), os.path.join(tmp, "static")
@@ -1321,6 +1321,7 @@ def _l2_terminal_view_condition_selftest():
             ("الشرطُ القديم", False, old),
             ("بلا شرط", False, old.replace("when:" + was + ",", "")),
             ("بلا الخادم المتّصل", False, good.replace("cu.negate(),SC,", "cu.negate(),")),
+            ("بلا طرفيّة الإضافة", False, good.replace(",kt.groupCount)", ")")),
             ("سطحُ المكتب مقلوب", False, good.replace("cu.negate()", "cu")),
             ("وصفان", False, good + good),
             ("لا حزمة", False, None),

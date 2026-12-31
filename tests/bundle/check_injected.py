@@ -3133,15 +3133,16 @@ def _terminal_view_bundles():
                 os.path.join(static, "out", "vs", "sessions", "sessions.web.main.internal.js")] if static else []))
 
 
-@check("شرطُ عرض الطرفيّة لا يقرأ مفتاحًا تضبطه خدمتُها وهي تُنشأ (034)، في كلّ حزمةٍ مشحونة [T343]")
+@check("شرطُ عرض الطرفيّة لا يقرأ مفتاحًا تضبطه خدمتُها وهي تُنشأ، ويُظهر طرفيّةَ الإضافة (034)، في كلّ حزمةٍ مشحونة [T343 · T1164]")
 def _terminal_view_condition_shipped():
     for path in _terminal_view_bundles():
         assert os.path.isfile(path), f"لا شيفرةَ مجمَّعة: {path}"
         cond, name = terminal_view_condition(_readtext(path)), os.path.basename(path)
         assert cond, f"المتوقَّع في {name} وصفٌ واحدٌ لعرض الطرفيّة وله شرط، ولم يُوجد — هل سقطت 034، أو تكرّر الوصف، أو تغيّر شكلُه؟"
         # ‏processSupported تضبطه TerminalService في مُنشئها: يظهر العرضُ وهي لم تكتمل فيطلبها، فتدور حتّى يفيض المكدّس.
-        assert re.fullmatch(r'[\w$]+\.or\([\w$]+\.negate\(\),[\w$]+,[\w$]+\.webExtensionContributedProfile\)', cond), (
-            f"شرطُ عرض الطرفيّة في {name} ليس «سطحُ مكتبٍ، أو خادمٌ متّصل، أو ملفُّ طرفيّةٍ من إضافة»: {cond}")
+        # و‏groupCount [T1164] عددُ مجموعات اللوحة، وبلاه تكتب الإضافةُ في طرفيّتها ولا يراها أحدٌ في المتصفّح.
+        assert re.fullmatch(r'[\w$]+\.or\([\w$]+\.negate\(\),[\w$]+,[\w$]+\.webExtensionContributedProfile,[\w$]+\.groupCount\)', cond), (
+            f"شرطُ عرض الطرفيّة في {name} ليس «سطحُ مكتبٍ، أو خادمٌ متّصل، أو ملفُّ طرفيّةٍ من إضافة، أو طرفيّةٌ في اللوحة»: {cond}")
 
 
 # ‏[T417 · T418] الرقعةُ 050 كما يُخرجها المصغِّر (قِيست الأنماطُ على حزمة ويبٍ كاملةٍ بالرقعة وبلاها). وأسماءُ الخدمات والأوامر

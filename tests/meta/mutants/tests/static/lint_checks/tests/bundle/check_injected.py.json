@@ -690,6 +690,16 @@
     "why": "[VA-05] المنبعُ يغيّر اسمَ حزمة الوكلاء فيتخطّى الحارسُ في كلّ بناءٍ كامل، والنافذةُ بهويّة VS Code."
   },
   {
+    "id": "t1164-l2-no-group-count",
+    "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
+    "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",
+    "file": "tests/bundle/check_injected.py",
+    "old": "webExtensionContributedProfile,[\\w$]+\\.groupCount\\)', cond)",
+    "new": "webExtensionContributedProfile(,[\\w$]+\\.groupCount)?\\)', cond)",
+    "expect": "مِجَسُّ L2 لشرط عرض الطرفيّة يقبل حالةَ «بلا طرفيّة الإضافة»",
+    "why": "[T1164] حزمةٌ بلا عدد المجموعات تمرّ، فلا يظهر ناتجُ إضافةٍ في طرفيّتها في المتصفّح."
+  },
+  {
     "id": "t168-l2-any-count",
     "guardFile": "tests/static/lint_checks/tests/bundle/check_injected.py",
     "guard": "python tests/static/lint_patchers.py --module tests.bundle.check_injected",

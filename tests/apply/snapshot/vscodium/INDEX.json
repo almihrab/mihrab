@@ -351,6 +351,7 @@
   "src/vs/workbench/contrib/terminal/browser/media/xterm.css",
   "src/vs/workbench/contrib/terminal/browser/terminal.contribution.ts",
   "src/vs/workbench/contrib/terminal/browser/terminal.web.contribution.ts",
+  "src/vs/workbench/contrib/terminal/browser/terminalGroupService.ts",
   "src/vs/workbench/contrib/terminal/browser/terminalInstance.ts",
   "src/vs/workbench/contrib/terminal/browser/terminalMenus.ts",
   "src/vs/workbench/contrib/terminal/browser/xterm/decorationStyles.ts",

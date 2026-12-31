@@ -1,5 +1,5 @@
 diff --git a/src/vs/workbench/contrib/terminal/browser/terminal.contribution.ts b/src/vs/workbench/contrib/terminal/browser/terminal.contribution.ts
-index 4a994f9f..287cebd9 100644
+index 4a994f9f..797c53ba 100644
 --- a/src/vs/workbench/contrib/terminal/browser/terminal.contribution.ts
 +++ b/src/vs/workbench/contrib/terminal/browser/terminal.contribution.ts
 @@ -22,6 +22,10 @@ import { EditorExtensions, IEditorFactoryRegistry } from '../../../common/editor
@@ -13,7 +13,7 @@ index 4a994f9f..287cebd9 100644
  import { registerColors } from '../common/terminalColorRegistry.js';
  import { registerTerminalConfiguration } from '../common/terminalConfiguration.js';
  import { terminalStrings } from '../common/terminalStrings.js';
-@@ -121,6 +125,21 @@ Registry.as<IViewsRegistry>(ViewContainerExtensions.ViewsRegistry).registerViews
+@@ -121,6 +125,27 @@ Registry.as<IViewsRegistry>(ViewContainerExtensions.ViewsRegistry).registerViews
  	canMoveView: true,
  	ctorDescriptor: new SyncDescriptor(TerminalViewPane),
  	windowEnablement: WindowEnablement.Both,
@@ -31,7 +31,13 @@ index 4a994f9f..287cebd9 100644
 +	// `isWeb` and `remoteName` are both set before the layout is restored.
 +	// `webExtensionContributedProfile` is set later, but not from that constructor. A web
 +	// extension may contribute a profile that makes terminals possible again without a remote.
-+	when: ContextKeyExpr.or(IsWebContext.negate(), RemoteNameContext, TerminalContextKeys.webExtensionContributedProfile),
++	// `groupCount` covers an extension that opens its own terminal (a `Pseudoterminal`) and
++	// needs no process: without it that terminal is created and written to, but never shown.
++	// It is the number of terminal groups in this view, so it leaves out terminals that live
++	// in the editor area or are hidden from the user. `TerminalGroupService` sets it, not
++	// `TerminalService`, and it is 0 until the first terminal exists, so the loop above cannot
++	// happen. When the last one closes the panel is hidden and the view goes away again.
++	when: ContextKeyExpr.or(IsWebContext.negate(), RemoteNameContext, TerminalContextKeys.webExtensionContributedProfile, TerminalContextKeys.groupCount),
  	openCommandActionDescriptor: {
  		id: TerminalCommandId.Toggle,
  		mnemonicTitle: nls.localize({ key: 'miToggleIntegratedTerminal', comment: ['&& denotes a mnemonic'] }, "&&Terminal"),
@@ -61,11 +67,30 @@ index 31f5fd1b..27305262 100644
 +	when: ContextKeyExpr.and(TerminalContextKeys.notFocus, ContextKeyExpr.or(TerminalContextKeys.processSupported, TerminalContextKeys.webExtensionContributedProfile)),
  	primary: KeyMod.CtrlCmd | KeyMod.Shift | KeyCode.KeyC
  });
+diff --git a/src/vs/workbench/contrib/terminal/browser/terminalGroupService.ts b/src/vs/workbench/contrib/terminal/browser/terminalGroupService.ts
+index 506dd049..8dc6c3a6 100644
+--- a/src/vs/workbench/contrib/terminal/browser/terminalGroupService.ts
++++ b/src/vs/workbench/contrib/terminal/browser/terminalGroupService.ts
+@@ -218,7 +218,13 @@ export class TerminalGroupService extends Disposable implements ITerminalGroupSe
+ 		const index = this.groups.indexOf(group);
+ 		if (index !== -1) {
+ 			this.groups.splice(index, 1);
+-			this._onDidChangeGroups.fire();
++			// Removing the last group is announced at the end of this method only. The terminal view
++			// can depend on `groupCount` (a web workbench with no remote), so announcing it here took
++			// the view away before `hideOnLastClosed` could hide the panel. The panel then stayed open
++			// on another view, or empty, over the editor.
++			if (this.groups.length > 0) {
++				this._onDidChangeGroups.fire();
++			}
+ 		}
+ 
+ 		if (wasActiveGroup) {
 diff --git a/src/vs/workbench/contrib/terminal/browser/terminalMenus.ts b/src/vs/workbench/contrib/terminal/browser/terminalMenus.ts
-index 4e645b1c..7b094333 100644
+index 576424a1..f937ce90 100644
 --- a/src/vs/workbench/contrib/terminal/browser/terminalMenus.ts
 +++ b/src/vs/workbench/contrib/terminal/browser/terminalMenus.ts
-@@ -49,7 +49,12 @@ export function setupTerminalMenus(): void {
+@@ -61,7 +61,12 @@ export function setupTerminalMenus(): void {
  						id: TerminalCommandId.New,
  						title: localize({ key: 'miNewTerminal', comment: ['&& denotes a mnemonic'] }, "&&New Terminal")
  					},
@@ -76,6 +101,36 @@ index 4e645b1c..7b094333 100644
 +					// left standing — and the command behind it is `precondition`-gated off, so
 +					// it opened a pane that never produces a terminal.
 +					when: TerminalContextKeys.processSupported
+ 				}
+ 			},
+ 			{
+@@ -478,10 +483,16 @@ export function setupTerminalMenus(): void {
+ 						id: TerminalCommandId.Split,
+ 						title: terminalStrings.split,
+ 						icon: Codicon.splitHorizontal
+ 					},
+ 					group: 'navigation',
+ 					order: 2,
+-					when: TerminalContextKeys.shouldShowViewInlineActions
++					// `TerminalViewPane` runs its own split action for this button, which skips the
++					// command's `precondition`. Splitting starts a process, so where none can start
++					// it only reported an error.
++					when: ContextKeyExpr.and(
++						TerminalContextKeys.shouldShowViewInlineActions,
++						ContextKeyExpr.or(TerminalContextKeys.webExtensionContributedProfile, TerminalContextKeys.processSupported)
++					)
+ 				}
+ 			},
+ 			{
+@@ -598,8 +609,10 @@ export function setupTerminalMenus(): void {
+ 						id: TerminalCommandId.SplitActiveTab,
+ 						title: terminalStrings.split.value,
+ 					},
+ 					group: TerminalContextMenuGroup.Create,
+-					order: 1
++					order: 1,
++					// The same condition as the split button in the view title, for the same reason.
++					when: ContextKeyExpr.or(TerminalContextKeys.webExtensionContributedProfile, TerminalContextKeys.processSupported)
  				}
  			},
  			{

@@ -1,5 +1,65 @@
 [
   {
+    "id": "t1164-patch-last-group-early",
+    "guardFile": "tests/static/lint_checks/patches/core/terminal_unavailable_in_web.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.terminal_unavailable_in_web",
+    "file": "patches/core/034-terminal-unavailable-in-web.patch",
+    "old": "+\t\t\tif (this.groups.length > 0) {\n",
+    "new": "+\t\t\tif (index !== -1) {\n",
+    "expect": "إعلانُ حذف المجموعة في الرقعة",
+    "why": "[T1164] آخرُ طرفيّةٍ تُعلَن قبل إخفاء اللوحة: تبقى مفتوحةً على «المشاكل»، أو فارغةً فوق المحرّر في الهاتف."
+  },
+  {
+    "id": "t1164-patch-last-group-kept-both",
+    "guardFile": "tests/static/lint_checks/patches/core/terminal_unavailable_in_web.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.terminal_unavailable_in_web",
+    "file": "patches/core/034-terminal-unavailable-in-web.patch",
+    "old": "-\t\t\tthis._onDidChangeGroups.fire();\n",
+    "new": " \t\t\tthis._onDidChangeGroups.fire();\n",
+    "expect": "إعلانُ حذف المجموعة في الرقعة",
+    "why": "[T1164] تعارضُ ترقيةٍ حُلّ بإبقاء الطرفين: الإعلانُ المبكّرُ باقٍ قبل المشروط، فتبقى اللوحةُ مفتوحة."
+  },
+  {
+    "id": "t1164-patch-no-group-count",
+    "guardFile": "tests/static/lint_checks/patches/core/terminal_unavailable_in_web.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.terminal_unavailable_in_web",
+    "file": "patches/core/034-terminal-unavailable-in-web.patch",
+    "old": "TerminalContextKeys.webExtensionContributedProfile, TerminalContextKeys.groupCount),",
+    "new": "TerminalContextKeys.webExtensionContributedProfile),",
+    "expect": "شرطُ عرض الطرفيّة في الرقعة",
+    "why": "[T1164] بلا عدد المجموعات تعود الإضافةُ تكتب في طرفيّةٍ لا يراها أحدٌ في المتصفّح (‏ألف 0.8.3)."
+  },
+  {
+    "id": "t1164-patch-split-tab-unguarded",
+    "guardFile": "tests/static/lint_checks/patches/core/terminal_unavailable_in_web.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.terminal_unavailable_in_web",
+    "file": "patches/core/034-terminal-unavailable-in-web.patch",
+    "old": "+\t\t\t\t\twhen: ContextKeyExpr.or(TerminalContextKeys.webExtensionContributedProfile, TerminalContextKeys.processSupported)\n",
+    "new": "+\t\t\t\t\twhen: TerminalContextKeys.groupCount\n",
+    "expect": "شرطُ بند «تقسيم» في قائمة الاسم",
+    "why": "[T1164] «تقسيم» في قائمة اسم الطرفيّة يظهر مع طرفيّة الإضافة في المتصفّح ولا يعطي إلّا رسالةَ خطأ."
+  },
+  {
+    "id": "t1164-patch-split-unguarded",
+    "guardFile": "tests/static/lint_checks/patches/core/terminal_unavailable_in_web.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.terminal_unavailable_in_web",
+    "file": "patches/core/034-terminal-unavailable-in-web.patch",
+    "old": "+\t\t\t\t\t\tContextKeyExpr.or(TerminalContextKeys.webExtensionContributedProfile, TerminalContextKeys.processSupported)\n",
+    "new": "+\t\t\t\t\t\tContextKeyExpr.or(TerminalContextKeys.webExtensionContributedProfile, TerminalContextKeys.groupCount)\n",
+    "expect": "شرطُ زرّ التقسيم في رأس العرض",
+    "why": "[T1164] زرُّ التقسيم يظهر مع طرفيّة الإضافة في المتصفّح ولا يعطي إلّا رسالةَ خطأ."
+  },
+  {
+    "id": "t1164-patch-split-wrong-button",
+    "guardFile": "tests/static/lint_checks/patches/core/terminal_unavailable_in_web.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.terminal_unavailable_in_web",
+    "file": "patches/core/034-terminal-unavailable-in-web.patch",
+    "old": " \t\t\t\t\t\tid: TerminalCommandId.Split,\n",
+    "new": " \t\t\t\t\t\tid: TerminalCommandId.Kill,\n",
+    "expect": "فيه «id: TerminalCommandId.Split,»، ووُجد 0",
+    "why": "[T1164] الشرطُ على زرّ السلّة بدل التقسيم: يختفي زرُّ الإغلاق في المتصفّح ويبقى التقسيم."
+  },
+  {
     "id": "t343-patch-process-supported",
     "guardFile": "tests/static/lint_checks/patches/core/terminal_unavailable_in_web.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.terminal_unavailable_in_web",
@@ -18,5 +78,15 @@
     "new": "when: ContextKeyExpr.or(RemoteNameContext.negate(), IsWebContext, ",
     "expect": "شرطُ عرض الطرفيّة في الرقعة",
     "why": "[T343] مفتاحان متبادلان: تظهر الطرفيّةُ في متصفّحٍ بلا خادم، ومِجَسُّ L2 يقيس شكلَ الشرط لا اسمَ المفتاح فلا يراه."
+  },
+  {
+    "id": "t1164-snapshot-no-final-announce",
+    "guardFile": "tests/static/lint_checks/patches/core/terminal_unavailable_in_web.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.terminal_unavailable_in_web",
+    "file": "tests/apply/snapshot/src/vs/workbench/contrib/terminal/browser/terminalGroupService.ts",
+    "old": "\t\tthis._onDidChangeInstances.fire();\n\t\tthis._onDidChangeGroups.fire();\n\t\tif (wasActiveGroup) {\n",
+    "new": "\t\tthis._onDidChangeInstances.fire();\n\t\tif (wasActiveGroup) {\n",
+    "expect": "المنبعُ لا يعلن تغيّرَ المجموعات بعد تغيّر الطرفيّات",
+    "why": "[T1164] منبعٌ جديدٌ يحذف الإعلانَ الأخير: الرقعةُ تنطبق، والعرضُ يبقى ظاهرًا بلا طرفيّة."
   }
 ]
