@@ -122,7 +122,7 @@
   {
     "id": "look-default-from-inspect",
     "file": "extensions/mihrab-welcome/accent-color.js",
-    "old": "const d = ins && ins.defaultValue !== undefined ? ins.defaultValue : def;",
+    "old": "const d = conf.inspect(key).defaultValue;",
     "new": "const d = def;",
     "expect": "الافتراضُ من inspect لم يُقرأ",
     "why": "[القسم 6ب-2 — المظهرُ في الأداة] افتراضُ المنتج يُتجاهَل: قيمةٌ تساويه تُكتب بدل أن تُمحى (مراجعةُ الاختبارات).",
@@ -366,6 +366,66 @@
     "new": "  const conf",
     "expect": "أداةٌ واحدة",
     "why": "[القسم 6أ — أداةُ الالتقاط] طلبُ الأداة وهي مفتوحةٌ يحفظ معاينتَها «ما قبل الأداة».",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
+  },
+  {
+    "id": "t1173-glass-any-key",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "return registered(vscode, \"workbench\", FROSTED_KEY) && registered",
+    "new": "return registered(vscode, \"workbench\", FROSTED_KEY) || registered",
+    "expect": "ظهر قسمُ «المظهر»",
+    "why": "[T1173] أحدُ الإعدادين غيرُ مسجَّل ومنزلقُه ظاهرٌ لا يفعل شيئًا.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
+  },
+  {
+    "id": "t1173-registered-by-value",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "return !!ins && ins.defaultValue !== undefined;",
+    "new": "return !!ins && (ins.defaultValue !== undefined || ins.globalValue !== undefined);",
+    "expect": "الأداةُ لا تعرف أنّ البناءَ بلا زجاج",
+    "why": "[T1173] قيمةٌ زامنها المستخدمُ من المكتب تُحسب تسجيلًا: يعود العطبُ لمن زامن إعداداته.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
+  },
+  {
+    "id": "t1173-registered-truthy",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "return !!ins && ins.defaultValue !== undefined;",
+    "new": "return !!ins && !!ins.defaultValue;",
+    "expect": "أُخفي فيه قسمُ",
+    "why": "[T1173] يجعل المنبعُ افتراضَ الزجاج ‏false فيختفي قسمُ «المظهر» في المكتب بلا خطأ.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
+  },
+  {
+    "id": "t1173-restore-unregistered",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "    if (!registered(vscode, section, key)) continue;\n    const conf = vscode.workspace.getConfiguration(section);\n    const was",
+    "new": "    const conf = vscode.workspace.getConfiguration(section);\n    const was",
+    "expect": "قيمةٌ زامنها المستخدمُ وتغيّرت والأداةُ مفتوحة",
+    "why": "[T1173] الإلغاءُ يكتب إعدادًا لا يعرفه البناء فيفشل، ولا يعود لونُ المحرّر.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
+  },
+  {
+    "id": "t1173-skip-all-without-glass",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "    if (!registered(vscode, section, key)) continue;\n    const conf = vscode.workspace.getConfiguration(section);\n    if (base &&",
+    "new": "    if (!hasGlass(vscode)) continue;\n    const conf = vscode.workspace.getConfiguration(section);\n    if (base &&",
+    "expect": "المسجَّلُ منهما لم يُكتب",
+    "why": "[T1173] بناءٌ يعرف أحدَ الإعدادين لا يُكتب فيه المعروفُ منهما.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
+  },
+  {
+    "id": "t1173-write-unregistered",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "    if (!registered(vscode, section, key)) continue;\n    const conf = vscode.workspace.getConfiguration(section);\n    if (base &&",
+    "new": "    const conf = vscode.workspace.getConfiguration(section);\n    if (base &&",
+    "expect": "كُتب إعدادُ زجاجٍ لا يعرفه البناء",
+    "why": "[T1173] إعدادُ الزجاج يُكتب في بناءٍ لا يعرفه: الكتابةُ ترمي ولا يُحفظ اللون.",
     "guardFile": "extensions/mihrab-welcome/accent-picker.test.js",
     "guard": "node --test extensions/mihrab-welcome/accent-picker.test.js"
   },

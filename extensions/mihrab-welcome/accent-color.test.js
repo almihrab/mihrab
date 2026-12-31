@@ -484,8 +484,11 @@ function fakeVscode(initial, opts = {}) {
           const g = (sec + "." + k) in cfg ? cfg[sec + "." + k] : d;
           return ws && typeof ws === "object" ? { ...(g || {}), ...ws } : g;
         },
-        inspect: (k) => ({ globalValue: cfg[sec + "." + k], workspaceValue: (opts.workspace || {})[sec + "." + k] }),
+        // ‏[T1173] للمسجَّل افتراضٌ في inspect، وبه تعرفه الأداة.
+        inspect: (k) => ({ globalValue: cfg[sec + "." + k], workspaceValue: (opts.workspace || {})[sec + "." + k],
+          defaultValue: { ...(opts.noGlass ? {} : { modernUIFrostedGlass: true, modernUIFrostedGlassOpacity: 80 }), glowStrength: 100 }[k] }),
         update: async (k, v) => {
+          if (opts.noGlass && v !== undefined && k.startsWith("modernUIFrostedGlass")) throw new Error(`${sec}.${k} is not a registered configuration.`);
           inflight++;
           try { await new Promise((r) => setTimeout(r, opts.writeDelay || 5)); } finally { inflight--; }
           if (sec === "workbench" && opts.beforeWrite) opts.beforeWrite();
@@ -1795,6 +1798,19 @@ test("[AC-02] معاينةُ أداةٍ لم تُعتمَد ولم تُلغَ (�
   g.store[A.PICKER_PENDING_KEY] = "oops";
   A.activateAccent(g.vs, g.context); await settle();
   assert.strictEqual(g.cfg["mihrab.appearance.accentColor"], "amber");
+});
+
+test("[T1173] إقلاعٌ بحالةٍ عالقةٍ من العطب في بناءٍ بلا زجاج: اللونان يعودان وتُمحى الحالة", async () => {
+  const f = fakeVscode({ "mihrab.appearance.accentColor": "custom", "mihrab.appearance.customAccentColor": "#C04080",
+    "mihrab.appearance.editorColorDark": "#331020" }, { noGlass: true });
+  // الكثافةُ زامنها المستخدمُ من المكتب ثمّ حُذفت من ملفّه: استعادتُها كانت ترمي عند كلّ إقلاع.
+  f.store[A.PICKER_PENDING_KEY] = { id: "lapis", hex: "", look: { frosted: null, opacity: 60, glow: null },
+    editor: { dark: null, light: null, legacy: null } };
+  A.activateAccent(f.vs, f.context); await settle();
+  assert.strictEqual(f.cfg["mihrab.appearance.accentColor"], "lapis");
+  assert.ok(!("mihrab.appearance.editorColorDark" in f.cfg), "لونُ المحرّر المعايَنُ بقي");
+  assert.ok(!("workbench.modernUIFrostedGlassOpacity" in f.cfg));
+  assert.strictEqual(f.store[A.PICKER_PENDING_KEY], undefined, "الحالةُ باقيةٌ: تعود عند كلّ إقلاع");
 });
 
 test("[AC-03/04] والمظهرُ الذي عاينته الأداةُ يعود عند الإقلاع: المكتوبُ كما كان، وغيرُ المكتوب يُمحى", async () => {

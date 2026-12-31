@@ -1330,6 +1330,16 @@
     "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
   },
   {
+    "id": "t1173-boot-restores-unregistered",
+    "file": "extensions/mihrab-welcome/accent-color.js",
+    "old": "    if (!registered(vscode, section, key)) continue;\n    const conf = vscode.workspace.getConfiguration(section);\n    const was",
+    "new": "    const conf = vscode.workspace.getConfiguration(section);\n    const was",
+    "expect": "لونُ المحرّر المعايَنُ بقي",
+    "why": "[T1173] حالةٌ علقت من العطب تُستعاد فترمي عند كلّ إقلاع، ولا يعود لونُ المحرّر.",
+    "guardFile": "extensions/mihrab-welcome/accent-color.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-color.test.js"
+  },
+  {
     "id": "thm01b-accent-line-layers",
     "file": "extensions/mihrab-welcome/accent-color.js",
     "old": "const EDITOR_COLOR_KEYS = [\"editor.background\", ...EDITOR_FOLLOWERS, ...WRITTEN_LAYERS, TERMINAL_SELECTION];",

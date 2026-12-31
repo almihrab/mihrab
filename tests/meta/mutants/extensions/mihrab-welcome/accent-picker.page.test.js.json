@@ -32,7 +32,7 @@
   {
     "id": "ac10-page-glow-focus-only",
     "file": "extensions/mihrab-welcome/accent-picker.js",
-    "old": "    if (t && (k.includes('focusBorder') || k.includes('mihrab.glassGlow'))) parts.push(COPY.accGlow);",
+    "old": "    if (t && !START.noGlass && (k.includes('focusBorder') || k.includes('mihrab.glassGlow'))) parts.push(COPY.accGlow);",
     "new": "    if (t && k.includes('focusBorder')) parts.push(COPY.accGlow);",
     "expect": "التوهّجُ مع قيمته لا يُقال",
     "why": "[AC-10 — ما يقرؤه VS Code أعلى الملفّ وما تُرك للسمة] ‏mihrab.glassGlow كتبه المستخدم: لا يُقال إنّ التوهّجَ يتبعه.",
@@ -42,7 +42,7 @@
   {
     "id": "ac10-page-glow-value-only",
     "file": "extensions/mihrab-welcome/accent-picker.js",
-    "old": "    if (t && (k.includes('focusBorder') || k.includes('mihrab.glassGlow'))) parts.push(COPY.accGlow);",
+    "old": "    if (t && !START.noGlass && (k.includes('focusBorder') || k.includes('mihrab.glassGlow'))) parts.push(COPY.accGlow);",
     "new": "    if (t && k.includes('mihrab.glassGlow')) parts.push(COPY.accGlow);",
     "expect": "ترتيبُ الجمل",
     "why": "[AC-10 — ما يقرؤه VS Code أعلى الملفّ وما تُرك للسمة] ‏focusBorder كتبه المستخدم: لا يُقال إنّ التوهّجَ يتبعه.",
@@ -766,6 +766,36 @@
     "new": "  });",
     "expect": "تبديلُ السمة يعيد تلوينها",
     "why": "[القسم 6أ — أداةُ الالتقاط] تبديلُ السمة والأداةُ مفتوحةٌ يُبقي ألوانَ السمة السابقة.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
+  },
+  {
+    "id": "t1173-page-glow-sentence",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "if (t && !START.noGlass && (k",
+    "new": "if (t && (k",
+    "expect": "يذكر منزلقًا لا يظهر",
+    "why": "[T1173] الأداةُ تذكر منزلقَ التوهّج وهو غيرُ ظاهر.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
+  },
+  {
+    "id": "t1173-page-hint-glass",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": ": START.noGlass ? (dropper ? COPY.hintNoGlass : COPY.hintNoDropperNoGlass) : (dropper",
+    "new": ": (dropper",
+    "expect": "التلميحُ يَعِد بزجاج",
+    "why": "[T1173] الأداةُ تقول «اختر مظهرَ البطاقات: زجاجًا أو مُصمَتًا» ولا شيءَ تحتها.",
+    "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
+    "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
+  },
+  {
+    "id": "t1173-page-look-shown",
+    "file": "extensions/mihrab-welcome/accent-picker.js",
+    "old": "hidden = onEd || !!START.noGlass; ",
+    "new": "hidden = onEd; ",
+    "expect": "قسمُ «المظهر» ظاهر",
+    "why": "[T1173] منزلقا التوهّج والشفافيّة ظاهران في المتصفّح ولا أثرَ لهما.",
     "guardFile": "extensions/mihrab-welcome/accent-picker.page.test.js",
     "guard": "node --test extensions/mihrab-welcome/accent-picker.page.test.js"
   },

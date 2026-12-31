@@ -21,9 +21,13 @@ test.afterEach(async () => {
  * (كالكتابة الحقيقيّة إلى settings.json) — فيظهر ما يفعله ترتيبُ الرسائل.
  */
 // ‏`opts`: ‏`{ workspace, defaults }` — قيمُ مساحة العمل (تغلب العامّة في ‏get) وافتراضاتُ الإعداد كما يعطيها ‏inspect.
+const FROSTED = "workbench.modernUIFrostedGlass";
+const OPACITY = "workbench.modernUIFrostedGlassOpacity";
+const GLOW = "mihrab.appearance.glowStrength";
 function fakeHost(initial = {}, themeKind = 2, opts = {}) {
   const settings = { ...initial };
-  const ws = opts.workspace || {}, defs = opts.defaults || {};
+  // ‏[T1173] المنبعُ يسجّل إعدادَي الزجاج في سطح المكتب وحدَه: ‏noGlass بناءٌ بلاهما، وكتابتُهما فيه ترمي كما يرمي المحرّر (والمحوُ لا يرمي).
+  const ws = opts.workspace || {}, defs = { ...(opts.noGlass ? {} : { [FROSTED]: true, [OPACITY]: 80 }), [GLOW]: 100, ...opts.defaults };
   const writes = [];
   const errors = [];
   const commands = [];
@@ -40,6 +44,9 @@ function fakeHost(initial = {}, themeKind = 2, opts = {}) {
         update: async (k, v) => {
           await new Promise((r) => setTimeout(r, 5));
           if (ctl.fail) throw new Error("Unable to write into user settings: the file has errors");
+          if (v !== undefined && [FROSTED, OPACITY].includes(section + "." + k) && !(section + "." + k in defs)) {
+            throw new Error(`Unable to write to User Settings because ${section}.${k} is not a registered configuration.`);
+          }
           writes.push([k, v]);
           if (v === undefined) delete settings[section + "." + k]; else settings[section + "." + k] = v;
         },
@@ -438,9 +445,6 @@ test("[AC-02] ‏openPicker نفسُه لا يفتح ثانيةً: طلبٌ وا
 });
 
 // ── ‏[AC-03/04] المظهرُ في الأداة ──
-const FROSTED = "workbench.modernUIFrostedGlass";
-const OPACITY = "workbench.modernUIFrostedGlassOpacity";
-const GLOW = "mihrab.appearance.glowStrength";
 // ‏glowOf لـ‏lapis بكثافة ‏50: الداكنةُ ‎74‎ والفاتحةُ ‎64‎ — مقيسةٌ مرّةً وتُثبَّت هنا حرفيًّا (الحَكَمُ مستقلٌّ عن الشيفرة).
 const LAPIS_FIT = { dark: "#5B95E5", light: "#3770B8" };
 
@@ -482,6 +486,70 @@ test("[AC-03/04] المظهرُ يُعايَن مع اللون ويُلغى مع
   assert.strictEqual(h.settings[OPACITY], 90, "الكثافةُ المكتوبةُ لم تُعَد");
   assert.ok(!(GLOW in h.settings) && !(FROSTED in h.settings), "ما لم يكن مكتوبًا بقي بعد الإلغاء");
   assert.ok(!(A.PICKER_PENDING_KEY in state.store));
+});
+
+test("[T1173] بناءٌ بلا زجاج: اللونُ يُعايَن ويُعتمَد ويُلغى، وإعداداه لا يُكتبان ولو أرسلتهما الصفحة", async () => {
+  // قيمةٌ زامنها المستخدمُ من المكتب: في ملفّه، والبناءُ لا يعرفها — تبقى كما هي.
+  for (const synced of [{}, { [OPACITY]: 60, [FROSTED]: false }]) {
+    const h = fakeHost({ [ACCENT]: "lapis", ...synced }, 2, { noGlass: true });
+    const state = fakeState();
+    let done = A.pickCustom(h.vscode, undefined, { state });
+    await h.opened();
+    assert.strictEqual(startFull(h.panel().webview.html).noGlass, true, "الأداةُ لا تعرف أنّ البناءَ بلا زجاج");
+    await h.panel().send({ type: "preview", hex: "#7A1F5C", look: { frosted: true, opacity: 100, glow: 20 } });
+    assert.deepStrictEqual(h.errors, [], "كُتب إعدادُ زجاجٍ لا يعرفه البناء");
+    assert.strictEqual(h.panel().posted.at(-1).glow, null, "بلا زجاجٍ لا توهّج");
+    await h.panel().send({ type: "cancel" });
+    assert.strictEqual(await done, false);
+    assert.strictEqual(h.settings[ACCENT], "lapis", "الإلغاءُ لم يُعِد اللون");
+    assert.ok(!(GLOW in h.settings) && !(A.PICKER_PENDING_KEY in state.store), "الإلغاءُ لم يكتمل");
+    done = A.pickCustom(h.vscode, undefined, { state });
+    await h.opened();
+    await h.panel().send({ type: "accept", hex: "#7A1F5C", look: { frosted: false, opacity: 50, glow: 100 } });
+    assert.strictEqual(await done, true, "لم يُعتمَد");
+    assert.deepStrictEqual([h.settings[ACCENT], h.settings[CUSTOM]], ["custom", "#7A1F5C"]);
+    assert.ok(!(A.PICKER_PENDING_KEY in state.store), "بقيت حالةُ «ما قبل الأداة»: يعود اللونُ القديم بعد إعادة التحميل");
+    for (const k of [FROSTED, OPACITY]) assert.strictEqual(h.settings[k], synced[k], `${k}: تغيّرت قيمةُ المستخدم`);
+    assert.deepStrictEqual(h.errors, []);
+    await closed();
+  }
+});
+
+test("[T1173] بناءٌ بلا زجاج: قيمةٌ زامنها المستخدمُ وتغيّرت والأداةُ مفتوحة لا تُفشل الإلغاء", async () => {
+  const h = fakeHost({ [ACCENT]: "lapis", [OPACITY]: 60 }, 2, { noGlass: true });
+  const state = fakeState();
+  const done = A.pickCustom(h.vscode, undefined, { state });
+  await h.opened();
+  await h.panel().send({ type: "preview", hex: "#7A1F5C", look: { frosted: true, opacity: 60, glow: 100 } });
+  delete h.settings[OPACITY];
+  await h.panel().send({ type: "cancel" });
+  assert.strictEqual(await done, false);
+  assert.deepStrictEqual([h.settings[ACCENT], A.PICKER_PENDING_KEY in state.store, h.errors], ["lapis", false, []]);
+  await closed();
+});
+
+test("[T1173] إعدادٌ واحدٌ من إعدادَي الزجاج غيرُ مسجَّل: لا قسمَ «المظهر»، والمسجَّلُ منهما يُكتب", async () => {
+  for (const [known, value] of [[FROSTED, true], [OPACITY, 80]]) {
+    const h = fakeHost({ [ACCENT]: "lapis" }, 2, { noGlass: true, defaults: { [known]: value } });
+    const done = A.pickCustom(h.vscode);
+    await h.opened();
+    assert.strictEqual(startFull(h.panel().webview.html).noGlass, true, `${known}: ظهر قسمُ «المظهر»`);
+    await h.panel().send({ type: "accept", id: "lapis", look: { frosted: false, opacity: 50, glow: 100 } });
+    assert.strictEqual(await done, true, known);
+    assert.deepStrictEqual(h.errors, [], known);
+    assert.deepStrictEqual([h.settings[FROSTED], h.settings[OPACITY]], known === FROSTED ? [false, undefined] : [undefined, 50],
+      `${known}: المسجَّلُ منهما لم يُكتب`);
+    await closed();
+  }
+  // وافتراضُ المنبع ‏false تسجيلٌ أيضًا: القسمُ يبقى في المكتب.
+  for (const defaults of [{}, { [FROSTED]: false }]) {
+    const h = fakeHost({ [ACCENT]: "lapis" }, 2, { defaults });
+    void A.pickCustom(h.vscode);
+    await h.opened();
+    assert.ok(!("noGlass" in startFull(h.panel().webview.html)), "بناءٌ بزجاجٍ أُخفي فيه قسمُ «المظهر»");
+    h.panel().dispose();
+    await closed();
+  }
 });
 
 test("[AC-03/04] الاعتمادُ يكتب اللونَ والمظهرَ معًا، والقيمةُ الافتراضيّةُ تُمحى لا تُكتب", async () => {

@@ -40,6 +40,9 @@ const COPY = {
   title: "اختر لونَ التطبيق",
   hint: "اسحب في المربّع والشريط، أو التقط لونًا من الشاشة، أو اختر لونًا جاهزًا أو اكتب كودَه — والواجهةُ تتلوّن وأنت تختار؛ واختر تحتها مظهرَ البطاقات: زجاجًا أو مُصمَتًا.",
   hintNoDropper: "اسحب في المربّع والشريط، أو اختر لونًا جاهزًا أو اكتب كودَه — والواجهةُ تتلوّن وأنت تختار؛ واختر تحتها مظهرَ البطاقات: زجاجًا أو مُصمَتًا.",
+  // ‏[T1173] في بناءٍ بلا زجاجٍ لا مظهرَ للبطاقات يُختار.
+  hintNoGlass: "اسحب في المربّع والشريط، أو التقط لونًا من الشاشة، أو اختر لونًا جاهزًا أو اكتب كودَه — والواجهةُ تتلوّن وأنت تختار.",
+  hintNoDropperNoGlass: "اسحب في المربّع والشريط، أو اختر لونًا جاهزًا أو اكتب كودَه — والواجهةُ تتلوّن وأنت تختار.",
   keys: "الأسهمُ الأفقيّةُ للتشبّع والعموديّةُ للإضاءة، وShift لخطوةٍ أكبر.",
   area: "التشبّعُ والإضاءة",
   areaRole: "مربّعُ ألوان",
@@ -66,6 +69,8 @@ const COPY = {
   accentUnreadable: "لا يُعتمَد شيء: لونُ التطبيق المختارُ لا يمكن جعلُه مقروءًا في السمتين — عُد إلى «التطبيق» وغيّره.",
   badHex: "الصيغة: ‎#RRGGBB‎ أو ‎#RGB‎، مثل ‎#3A7BD5‎",
   temporary: "ما تراه معاينة: «إلغاء» أو إغلاقُ التبويب يعيد ما كان — الألوانَ والمظهر.",
+  // ‏[T1173] في بناءٍ بلا زجاجٍ لا يظهر قسمُ «المظهر»، فلا يُسمّى.
+  temporaryNoGlass: "ما تراه معاينة: «إلغاء» أو إغلاقُ التبويب يعيد الألوانَ كما كانت.",
   look: "المظهر",
   glass: "زجاج",
   solid: "مُصمَت",
@@ -170,7 +175,7 @@ const START_LOOK = Object.freeze({ frosted: true, opacity: 80, glow: 100 });
 
 /**
  * ‏`start`: ‏`{ hex, preset, look? }` — اللونُ الذي تبدأ منه الأداة، و‏`preset` معرّفُ لونٍ جاهزٍ إن كان هو، و‏`look`
- * ‏`{ frosted, opacity, glow }` المظهرُ الحاليّ. ‏`presets`: ‏`[{ id, label, dark, light }]`. ‏`model`: مدى المظهر (‏LOOK_MODEL).
+ * ‏`{ frosted, opacity, glow }` المظهرُ الحاليّ، و‏`noGlass` بناءٌ بلا زجاج: لا يظهر قسمُ «المظهر» [T1173]. ‏`presets`: ‏`[{ id, label, dark, light }]`. ‏`model`: مدى المظهر (‏LOOK_MODEL).
  * ‏[9b] ‏`start.target`: ‏`"editor"` تبدأ على لون المحرّر. ‏`start.editor`: ‏`{ dark, light, from, themeEditor, fit, blocked, left, themeOff, sample }` —
  * لونُ كلّ سمةٍ الآن (‏"" لونُ السمة)، ومن أين جاء (‏`"legacy"`: من الإعداد القديم)، ومحرّرُ السمة، وما يُرسَم منه، وما يمنعه،
  * وما كتبه المستخدمُ من التوابع لكلّ سمة (‏`left`: ‏`{ sel, find, keys }` من ‏editorLeft)، وهل السمةُ الحاليّةُ لغير محراب،
@@ -280,7 +285,7 @@ function buildPickerHtml(start, presets, model = LOOK_MODEL) {
   <button id="tgtAccent" role="radio" aria-checked="true">${esc(COPY.targetAccent)}</button>
   <button id="tgtEditor" role="radio" aria-checked="false" tabindex="-1">${esc(COPY.targetEditor)}</button>
 </div>
-<p id="hint" class="hint">${esc(COPY.hintNoDropper)}</p>
+<p id="hint" class="hint">${esc(start.noGlass ? COPY.hintNoDropperNoGlass : COPY.hintNoDropper)}</p>
 <p id="keys" class="sr">${esc(COPY.keys)}</p>
 <div class="layout">
   <div class="col">
@@ -335,7 +340,7 @@ function buildPickerHtml(start, presets, model = LOOK_MODEL) {
       <button id="accept" class="primary">${esc(COPY.accept)}</button>
       <button id="cancel">${esc(COPY.cancel)}</button>
     </div>
-    <p class="temp">${esc(COPY.temporary)}</p>
+    <p class="temp">${esc(start.noGlass ? COPY.temporaryNoGlass : COPY.temporary)}</p>
   </div>
 </div>
 <script nonce="${nonce}">
@@ -519,7 +524,7 @@ function buildPickerHtml(start, presets, model = LOOK_MODEL) {
   const dropper = 'EyeDropper' in window;
   if ('EyeDropper' in window) {
     $('drop').hidden = false;
-    $('hint').textContent = COPY.hint;
+    $('hint').textContent = START.noGlass ? COPY.hintNoGlass : COPY.hint;
     $('drop').addEventListener('click', async () => {
       try { const r = await new EyeDropper().open(); setHex(r.sRGBHex); } catch { /* أُلغي الالتقاط */ }
     });
@@ -788,11 +793,11 @@ function buildPickerHtml(start, presets, model = LOOK_MODEL) {
     const radio = (id, on) => { $(id).setAttribute('aria-checked', String(on)); $(id).tabIndex = on ? 0 : -1; };
     radio('tgtAccent', !onEd); radio('tgtEditor', onEd);
     radio('edDark', edTheme === 'dark'); radio('edLight', edTheme === 'light');
-    $('presetsBox').hidden = onEd; $('lookBox').hidden = onEd; $('edBox').hidden = !onEd;
+    $('presetsBox').hidden = onEd; $('lookBox').hidden = onEd || !!START.noGlass; $('edBox').hidden = !onEd;
     $('title').textContent = onEd ? COPY.titleEditor : COPY.title;
     $('hint').textContent = onEd
       ? (dropper ? COPY.hintEditor : COPY.hintEditorNoDropper) + (ED0.themeOff ? '' : ' ' + COPY.hintEditorLive)
-      : (dropper ? COPY.hint : COPY.hintNoDropper);
+      : START.noGlass ? (dropper ? COPY.hintNoGlass : COPY.hintNoDropperNoGlass) : (dropper ? COPY.hint : COPY.hintNoDropper);
     paintReset();
     // ما يمنعه: مفتاحٌ واحدٌ يمنع السمتين يُقال مرّةً (مراجعةُ التجربة).
     const name = (k) => (k === 'dark' ? COPY.themeDark : COPY.themeLight);
@@ -821,7 +826,7 @@ function buildPickerHtml(start, presets, model = LOOK_MODEL) {
     const parts = t ? [t] : [];
     if (t && accLeft.length) parts.push(accLeft.length === 1 ? COPY.accLeft1.replace('{key}', accLeft[0])
       : COPY.accLeftMany.replace('{keys}', accLeft.map((x) => '\u200e' + x + '\u200e').join('، ')));
-    if (t && (k.includes('focusBorder') || k.includes('mihrab.glassGlow'))) parts.push(COPY.accGlow);
+    if (t && !START.noGlass && (k.includes('focusBorder') || k.includes('mihrab.glassGlow'))) parts.push(COPY.accGlow);
     const text = parts.join(' ');
     if ($('accInfo').textContent !== text) $('accInfo').textContent = text;
     $('accInfo').hidden = target === 'editor' || !text;

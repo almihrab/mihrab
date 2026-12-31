@@ -650,6 +650,20 @@ function desiredBlocks(id, customHex, look = DEFAULT_LOOK, editorHex = "") {
   return out;
 }
 
+/**
+ * ‏[T1173] أيعرف هذا البناءُ الإعداد؟ المنبعُ يسجّل إعدادَي الزجاج في سطح المكتب وحدَه، وكتابةُ غير المسجَّل ترمي فلا يُحفظ اللونُ
+ * بعدها. وللمسجَّل افتراضٌ دائمًا، وقيمةٌ في ملفّ المستخدم (زامنها من المكتب) لا تعني أنّه مسجَّل.
+ */
+function registered(vscode, section, key) {
+  const ins = vscode.workspace.getConfiguration(section).inspect(key);
+  return !!ins && ins.defaultValue !== undefined;
+}
+
+/** أفي هذا البناء زجاج؟ بلا إعدادَيه لا يُرسَم زجاجٌ ولا توهّج، فلا تعرض الأداةُ أدواتِهما. */
+function hasGlass(vscode) {
+  return registered(vscode, "workbench", FROSTED_KEY) && registered(vscode, "workbench", OPACITY_KEY);
+}
+
 /** المظهرُ الحاليّ من الإعدادات. */
 function readLook(vscode) {
   const wb = vscode.workspace.getConfiguration("workbench");
@@ -705,10 +719,11 @@ function lockedLook(vscode) {
 /**
  * يكتب المظهرَ: ما غيّره المستخدمُ وحدَه (‏`base`: ما بدأت به الصفحة). والحقلُ الذي عاد إلى ما بدأ به يُعاد إلى المكتوب قبل
  * الأداة (‏`prev` من lookGlobals) — لا تُكتب قيمتُه المقرَّبةُ أو المقصورةُ على المدى (‏72.5 لا تصير 72 بالاعتماد — مراجعةُ
- * الشيفرة). والقيمةُ التي تساوي الافتراضَ تُمحى بدل أن تُكتب.
+ * الشيفرة). والقيمةُ التي تساوي الافتراضَ تُمحى بدل أن تُكتب. وما لا يعرفه البناءُ لا يُكتب ‏[T1173].
  */
 async function writeLook(vscode, look, base, prev) {
   for (const [f, section, key, def] of LOOK_KEYS) {
+    if (!registered(vscode, section, key)) continue;
     const conf = vscode.workspace.getConfiguration(section);
     if (base && look[f] === base[f]) {
       const was = prev && prev[f] !== null && prev[f] !== undefined ? prev[f] : undefined;
@@ -717,15 +732,15 @@ async function writeLook(vscode, look, base, prev) {
       continue;
     }
     if (conf.get(key, def) === look[f]) continue;
-    const ins = conf.inspect(key);
-    const d = ins && ins.defaultValue !== undefined ? ins.defaultValue : def;
+    const d = conf.inspect(key).defaultValue; // مسجَّلٌ، فله افتراض
     await conf.update(key, look[f] === d ? undefined : look[f], vscode.ConfigurationTarget.Global);
   }
 }
 
-/** يعيد القيمَ المكتوبةَ كما كانت (‏lookGlobals)، ولا يكتب ما لم يتغيّر. */
+/** يعيد القيمَ المكتوبةَ كما كانت (‏lookGlobals)، ولا يكتب ما لم يتغيّر ولا ما لا يعرفه البناء. */
 async function restoreLook(vscode, prev) {
   for (const [f, section, key] of LOOK_KEYS) {
+    if (!registered(vscode, section, key)) continue;
     const conf = vscode.workspace.getConfiguration(section);
     const was = prev && prev[f] !== null && prev[f] !== undefined ? prev[f] : undefined;
     const ins = conf.inspect(key);
@@ -1610,6 +1625,8 @@ async function pickCustom(vscode, previousId, ctx = {}, target = "accent") {
   start.look = pageLook(readLook(vscode));
   const locked = lockedLook(vscode);
   if (locked.length) start.locked = locked;
+  const glass = hasGlass(vscode);
+  if (!glass) start.noGlass = true;
   // الزجاجُ لا يُرسَم إلّا مع سِمتَي محراب والواجهةِ الحديثة: يُقال ذلك ولا يُخفى ما يُحفَظ لهما.
   const theme = vscode.workspace.getConfiguration("workbench").get("colorTheme", "");
   if (vscode.workspace.getConfiguration("workbench").get("experimental.modernUI", true) === false ||
@@ -1677,7 +1694,7 @@ async function pickCustom(vscode, previousId, ctx = {}, target = "accent") {
     start,
     model: LOOK_MODEL,
     checkLook,
-    glowOf: (fit, look) => glowOf(fit, effective(look)),
+    glowOf: (fit, look) => (glass ? glowOf(fit, effective(look)) : null),
     onWindowSetting: () => vscode.commands.executeCommand("workbench.action.openSettings", "mihrab.appearance.windowBackdrop"),
     presets: ACCENTS.map((a) => ({ id: a.id, label: a.label, dark: a.dark, light: a.light })),
     fit: (hex) => (parseHex(hex) ? resolveAccent(CUSTOM_ID, hex) : null),

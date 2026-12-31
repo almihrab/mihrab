@@ -380,6 +380,28 @@ const TERM_FOLLOW = { both: "edTermFollowBoth", sel: "edTermFollowSel", bg: "edT
 const termLeft = (kind, mode = "both") => P.COPY[kind].replace("{follow}", P.COPY[TERM_FOLLOW[mode]]);
 const ED0 = (o = {}) => ({ dark: "", light: "", from: { dark: "", light: "" }, themeEditor: TE, fit: { dark: "", light: "" }, blocked: { dark: "", light: "" }, themeOff: false, ...o });
 
+test("[T1173] الصفحة: بناءٌ بلا زجاج لا يعرض قسمَ «المظهر» ولا يذكره، على التطبيق وبعد الرجوع من المحرّر", () => {
+  const start = { hex: "#5B95E5", preset: "lapis", accBlocked: ["focusBorder"] };
+  const p = page({ ...start, noGlass: true });
+  assert.strictEqual(p.$("lookBox").hidden, true, "قسمُ «المظهر» ظاهر");
+  assert.ok(p.$("accInfo").textContent && !p.$("accInfo").textContent.includes("التوهّج"), "يذكر منزلقًا لا يظهر");
+  p.$("tgtEditor").click();
+  p.$("tgtAccent").click();
+  assert.strictEqual(p.$("lookBox").hidden, true, "الرجوعُ من المحرّر أظهره");
+  const temp = (s) => /<p class="temp">([^<]*)<\/p>/.exec(P.buildPickerHtml(s, PRESETS))[1];
+  assert.ok(!temp({ ...start, noGlass: true }).includes("المظهر"), "يَعِد بإعادة مظهرٍ لا يُضبط");
+  // والتلميحُ بقطّارةٍ وبلاها، في الصفحة قبل نصّها وبعده.
+  const hints = (s) => [/<p id="hint" class="hint">([^<]*)<\/p>/.exec(P.buildPickerHtml(s, PRESETS))[1],
+    ...[{}, { dropper: "#000000" }].map((o) => page(s, o).$("hint").textContent)];
+  for (const h of hints({ ...start, noGlass: true })) assert.ok(h && !h.includes("زجاج"), `التلميحُ يَعِد بزجاج: ${h}`);
+  assert.ok(hints(start).every((h) => h.includes("زجاج")));
+  // والبناءُ بزجاجٍ كما كان.
+  const g = page(start);
+  assert.strictEqual(g.$("lookBox").hidden, false);
+  assert.ok(g.$("accInfo").textContent.includes("التوهّج"));
+  assert.ok(temp(start).includes("المظهر"));
+});
+
 test("[9b] الصفحة: الانتقالُ إلى المحرّر لا يكتب، ويُخفي الجاهزةَ والمظهر، والأدواتُ تضبط محرّرَ السمة — ولونُ التطبيق محفوظ", () => {
   const p = page({ hex: "#5B95E5", preset: "lapis", editor: ED0() });
   p.flush();
