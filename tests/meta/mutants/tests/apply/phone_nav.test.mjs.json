@@ -280,6 +280,76 @@
     "why": "[T978] الإضافاتُ في المتصفّح مرّتين: في الشريط وفي «المزيد»."
   },
   {
+    "id": "t1195-minimum-counts-cut",
+    "guardFile": "tests/apply/phone_nav.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_nav.test.mjs",
+    "file": "patches/core/mihrabPhoneBar.ts",
+    "old": "tight.mainContainer.clientHeight - reservedAt('bottom')",
+    "new": "tight.mainContainer.clientHeight - phoneTakenHeight()",
+    "expect": "أقلُّ ارتفاع المحرّر لا يزيد",
+    "why": "[T1195] ما خرج عن الشاشة يُطرح ممّا حُجز، فيعود المحرّرُ 70 ويدخل تحت صفّ المفاتيح."
+  },
+  {
+    "id": "t1195-minimum-kept",
+    "guardFile": "tests/apply/phone_nav.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_nav.test.mjs",
+    "file": "patches/core/mihrabPhoneBar.ts",
+    "old": "return tight ? Math.min(height, Math.max(0, tight.mainContainer.clientHeight - reservedAt('bottom'))) : height;",
+    "new": "return height;",
+    "expect": "أقلُّ ارتفاع المحرّر لا يزيد",
+    "why": "[T1195] يدخل آخرُ المحرّر تحت صفّ المفاتيح."
+  },
+  {
+    "id": "t1195-minimum-negative",
+    "guardFile": "tests/apply/phone_nav.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_nav.test.mjs",
+    "file": "patches/core/mihrabPhoneBar.ts",
+    "old": "Math.max(0, tight.mainContainer.clientHeight - reservedAt('bottom'))",
+    "new": "tight.mainContainer.clientHeight - reservedAt('bottom')",
+    "expect": "أقلُّ ارتفاع المحرّر لا يزيد",
+    "why": "[T1195] ارتفاعٌ سالبٌ للمحرّر في نافذةٍ أقصرَ من صفّ المفاتيح."
+  },
+  {
+    "id": "t1195-minimum-not-laid-out",
+    "guardFile": "tests/apply/phone_nav.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_nav.test.mjs",
+    "file": "patches/core/mihrabPhoneBar.ts",
+    "old": " && now === !!tight",
+    "new": "",
+    "expect": "أقلُّ ارتفاع المحرّر لا يزيد",
+    "why": "[T1195] لا شيءَ فوق الشيفرة يُخرج، فلا يُخطَّط بالأقلّ الجديد."
+  },
+  {
+    "id": "t1195-minimum-over-row",
+    "guardFile": "tests/apply/phone_nav.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_nav.test.mjs",
+    "file": "patches/core/mihrabPhoneBar.ts",
+    "old": " - reservedAt('bottom'))) : height;",
+    "new": ")) : height;",
+    "expect": "أقلُّ ارتفاع المحرّر لا يزيد",
+    "why": "[T1195] يُحسب ما تحت صفّ المفاتيح للمحرّر."
+  },
+  {
+    "id": "t1195-minimum-portrait",
+    "guardFile": "tests/apply/phone_nav.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_nav.test.mjs",
+    "file": "patches/core/mihrabPhoneBar.ts",
+    "old": "\ttight = now ? host : undefined;\n",
+    "new": "\ttight = host;\n",
+    "expect": "أقلُّ ارتفاع المحرّر لا يزيد",
+    "why": "[T1195] يبقى الأقلُّ صغيرًا بعد إغلاق اللوحة، فيأخذ ما تحت المحرّر مكانَه بالطول."
+  },
+  {
+    "id": "t1195-minimum-zero",
+    "guardFile": "tests/apply/phone_nav.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_nav.test.mjs",
+    "file": "patches/core/mihrabPhoneBar.ts",
+    "old": "return tight ? Math.min(height, Math.max(0, tight.mainContainer.clientHeight - reservedAt('bottom'))) : height;",
+    "new": "return tight ? 0 : height;",
+    "expect": "أقلُّ ارتفاع المحرّر لا يزيد",
+    "why": "[T1195] لوحةٌ أو محرّرٌ تحته يأخذ مكانَه كلَّه ومن يكتب لا يرى ما يكتب."
+  },
+  {
     "id": "t399-bar-sum",
     "guardFile": "tests/apply/phone_nav.test.mjs",
     "guard": "node --experimental-strip-types tests/apply/phone_nav.test.mjs",
@@ -304,7 +374,7 @@
     "guardFile": "tests/apply/phone_nav.test.mjs",
     "guard": "node --experimental-strip-types tests/apply/phone_nav.test.mjs",
     "file": "patches/core/mihrabPhoneBar.ts",
-    "old": "\tif (top === cut.top && bottom === cut.bottom) {\n\t\treturn;\n\t}\n",
+    "old": "\tif (top === cut.top && bottom === cut.bottom && now === !!tight) {\n\t\treturn;\n\t}\n",
     "new": "",
     "expect": "خُطِّطت ولم يتغيّر شيء",
     "why": "[T409] كلُّ تخطيطٍ يطلب تخطيطًا بعده بلا نهاية."

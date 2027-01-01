@@ -34,8 +34,8 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabSelectionStrip_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSelectionStrip_ts",
     "file": "patches/core/mihrabSelectionStrip.ts",
-    "old": "const edge = fits ? top : floor;",
-    "new": "const edge = top;",
+    "old": "\tif (!fits) {\n\t\tshowCursor(editor, floor);\n",
+    "new": "\tif (!fits) {\n",
     "expect": "تحت صفّ المفاتيح حيث لا شريط",
     "why": "[T1194] في كروم بالعرض يغطّي صفُّ المفاتيح السطرَ المحدَّد."
   },
@@ -58,6 +58,16 @@
     "new": "",
     "expect": "لا يعود حين تُغلق لوحةُ المفاتيح",
     "why": "[T1194] أُغلقت لوحةُ المفاتيح والنصُّ محدَّد، ولا شريط."
+  },
+  {
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSelectionStrip_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSelectionStrip_ts",
+    "id": "t1195-cursor-half-hidden",
+    "file": "patches/core/mihrabSelectionStrip.ts",
+    "old": "\t\t\t\tshowCursor(this.editor);\n",
+    "new": "",
+    "expect": "يُبقي سطرَ المؤشّر تحت صفّ المفاتيح ولا شيءَ محدَّد",
+    "why": "[T1195] من يكتب في كروم بالعرض يرى 16 من 26 من سطره."
   },
   {
     "id": "t398-back-leaves-selection",
@@ -300,16 +310,6 @@
     "why": "[T398] الشريطُ فوق مفاتيح الشيفرة."
   },
   {
-    "id": "t398-strip-covers-selection",
-    "guardFile": "tests/static/lint_checks/patches/core/mihrabSelectionStrip_ts.py",
-    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSelectionStrip_ts",
-    "file": "patches/core/mihrabSelectionStrip.ts",
-    "old": "\t\teditor.setScrollTop(editor.getScrollTop() + by);\n",
-    "new": "",
-    "expect": "يغطّي ما يُحدَّد",
-    "why": "[T398] آخرُ سطرٍ محدَّدٍ تحت الشريط."
-  },
-  {
     "id": "t398-strip-gone-after-copy",
     "guardFile": "tests/static/lint_checks/patches/core/mihrabSelectionStrip_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSelectionStrip_ts",
@@ -474,8 +474,8 @@
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSelectionStrip_ts",
     "id": "t406-strip-over-handle",
     "file": "patches/core/mihrabSelectionStrip.ts",
-    "old": "fits && !selection.isEmpty() ? HANDLE_HEIGHT : 0;",
-    "new": "0;",
+    "old": "editor.getSelection()!.isEmpty() ? 0 : HANDLE_HEIGHT);",
+    "new": "0);",
     "expect": "يغطّي مقبضَ ما حُدِّد",
     "why": "[T406] المقبضُ تحت الشريط فلا يُمسك."
   },

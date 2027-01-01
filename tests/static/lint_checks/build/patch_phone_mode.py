@@ -26,6 +26,7 @@ _QUICK_LIST = "src/vs/platform/quickinput/browser/quickInputList.ts"
 _QUICK_TREE_ROW = "src/vs/platform/quickinput/browser/tree/quickInputDelegate.ts"
 _QUICK_TREE = "src/vs/platform/quickinput/browser/tree/quickInputTreeController.ts"
 _PART = "src/vs/workbench/browser/parts/editor/editorPart.ts"
+_GROUP = "src/vs/workbench/browser/parts/editor/editorGroupView.ts"
 _SNAP = "tests/apply/snapshot/"
 _SCM = "src/vs/workbench/contrib/scm/browser/scmViewPane.ts"
 _WEB_MAIN = "src/vs/workbench/browser/web.main.ts"
@@ -88,6 +89,10 @@ _EDITS = {
     _PART: ("mainWindow.vscodeWindowId, instantiationService, themeService", (
         (r"\n\t// mihrab-phone-mode: .*\n\toverride get minimumWidth\(\): number \{ return this\.layoutService\.mainContainer\.classList\.contains\('@CLASS@'\) \? 0 : super\.minimumWidth; \}\n",
          "", "أقلُّ عرض المحرّر ليس صفرًا بصنف الهاتف وحدَه [T364]"),)),
+    _GROUP: ("get minimumHeight(): number { return this.editorPane.minimumHeight; }", (
+        (r"import \{ phoneEditorMinimum \} from '\.\./\.\./mihrabPhoneBar\.js';\n", "", "المحرّرُ لا يستورد أقلَّ ارتفاعه على الهاتف [T1195]"),
+        (r"(?<=get minimumHeight\(\): number \{ return )phoneEditorMinimum\(this\.editorPane\.minimumHeight\)(?=; \})", "this.editorPane.minimumHeight",
+         "يدخل آخرُ المحرّر تحت صفّ المفاتيح والهاتفُ بالعرض [T1195]"))),
     _WEB_MAIN: ("await provider?.reset();", (
         (r"(?<=\t\t\t\tconst logService = accessor\.get\(ILogService\);\n)\t\t\t\tconst commandService = accessor\.get\(ICommandService\);\n", "", "إعادةُ التعيين بلا خدمة الأوامر [T806]"),
         (r"\t\t\t\t\t\tawait commandService\.executeCommand\('_mihrab\.forgetSettingsMirror'\);\n(?=\t\t\t\t\t\tawait provider\?\.reset\(\);\n)", "",
@@ -226,7 +231,7 @@ def _raw(path):
 
 
 @check("وضعُ الهاتف: المُرقِّعُ يضيف ما قُصد وحدَه مرّةً في كلّ ملفٍّ يمسّه، ويُعيد التشغيلَ بلا أثر، وعلى CRLF، ويفشل إن غابت مرساةٌ أيًّا كانت [T391، T345، T394، T363، T399، T672، T401، T733، T636، T366، T623، T1094]؛ "
-       "وأقلُّ عرض المحرّر الرئيس صفرٌ بصنف الهاتف وحدَه [T364]",
+       "وأقلُّ عرض المحرّر الرئيس صفرٌ بصنف الهاتف وحدَه [T364]، وأقلُّ ارتفاعه من ‏mihrabPhoneBar.ts [T1195]",
        subject="build/patch_phone_mode.py", reads=["build/mihrab_ar_supplement.json", *(_SNAP + f for f in _EDITS), "tests/apply/snapshot/vscodium/linux.patch", "tests/apply/vscodium_tree.py", "patches/manifest.py", *("patches/core/" + n for n in _NEW)])
 def _phone_mode_patcher():
     assert ("patcher", "build/patch_phone_mode.py", ".") in [tuple(x) for x in M.APPLY_STEPS], "ليست خطوةً في APPLY_STEPS"

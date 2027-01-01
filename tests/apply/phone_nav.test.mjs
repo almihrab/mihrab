@@ -11,7 +11,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = (() => { for (let d = HERE; ; d = dirname(d)) { if (statSync(join(d, 'upstream.json'), { throwIfNoEntry: false })?.isFile()) return d; if (d === dirname(d)) throw new Error(`upstream.json غير موجود فوق ${HERE}`); } })();
 const core = name => join(ROOT, 'patches', 'core', name);
 const { ACCOUNT_COMMAND, ALL_MENUS, MORE_COMMAND, NAV_HEIGHT, NAV_SIDE_WIDTH, moreItems, moreRows, phoneAccounts, navAction, navActive, navItems } = await import(pathToFileURL(core('mihrabNav.ts')).href);
-const { cutPhoneEdges, phoneBarHeight, phoneSideWidth, phoneTakenHeight, reservePhoneBar } = await import(pathToFileURL(core('mihrabPhoneBar.ts')).href);
+const { cutPhoneEdges, phoneBarHeight, phoneEditorMinimum, phoneSideWidth, phoneTakenHeight, reservePhoneBar } = await import(pathToFileURL(core('mihrabPhoneBar.ts')).href);
 const css = readFileSync(core('mihrabPhoneNav.css'), 'utf8');
 const ids = items => items.map(i => i?.id ?? null);
 
@@ -186,6 +186,28 @@ test('من يكتب بالعرض: ما فوق الشيفرة وما تحتها �
 	reservePhoneBar(host, 'mihrabKeyRow', 0);
 	assert.deepEqual([seen, vars['--mihrab-phone-cut']], [[44, -103, 44, 0], '0px']);
 	assert.match(css, /\.mihrab-phone > \.monaco-grid-view \{\s*height: calc\(100% - var\(--mihrab-phone-top, 0px\) \+ var\(--mihrab-phone-cut, 0px\)\);\s*margin-top: calc\(var\(--mihrab-phone-top, 0px\) - var\(--mihrab-phone-cut, 0px\)\);/, 'الورقةُ لا ترفع المنضدة');
+});
+
+test('[T1195] أقلُّ ارتفاع المحرّر لا يزيد على ما بقي لمن يكتب بالعرض ولا ينزل عنه، ولو لم يكن فوق الشيفرة شيءٌ يُخرج، ويعود بإغلاق اللوحة', () => {
+	const seen = [], mainContainer = { clientHeight: 122, style: { setProperty() { } } }, minimum = () => phoneEditorMinimum(70);
+	const host = { mainContainer, layout: () => seen.push(minimum()), isRestored: () => true, whenRestored: Promise.resolve() };
+	assert.equal(minimum(), 70, 'في المنبع وعلى سطح المكتب وبالطول كما هو');
+	reservePhoneBar(host, 'mihrabKeyRow', 57);
+	cutPhoneEdges(host, 0, 0, true);
+	cutPhoneEdges(host, 0, 0, true);
+	assert.deepEqual(seen, [70, 65], 'لم يُخطَّط بأقلَّ جديد');
+	cutPhoneEdges(host, 11, 67, true);
+	assert.equal(minimum(), 65, 'طُرح ما خرج عن الشاشة ممّا حُجز');
+	mainContainer.clientHeight = 89;
+	assert.equal(minimum(), 32, 'تأخّر عن ارتفاع النافذة');
+	mainContainer.clientHeight = 40;
+	assert.equal(minimum(), 0, 'سالبٌ في نافذةٍ أقصرَ من الصفّ');
+	mainContainer.clientHeight = 145;
+	assert.equal(minimum(), 70, 'زاد على ما في المنبع');
+	cutPhoneEdges(host, 0, 0);
+	mainContainer.clientHeight = 89;
+	assert.equal(minimum(), 70, 'بقي بعد إغلاق اللوحة');
+	reservePhoneBar(host, 'mihrabKeyRow', 0);
 });
 
 test('والمنضدةُ لم تُبنَ شبكتُها: لا عمودَ ولا رفعَ يخطّطها، وبعد الترميم مرّةً واحدة [T409]', async () => {

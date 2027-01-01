@@ -247,6 +247,7 @@
   "src/vs/workbench/browser/parts/editor/editor.ts",
   "src/vs/workbench/browser/parts/editor/editorActions.ts",
   "src/vs/workbench/browser/parts/editor/editorCommands.ts",
+  "src/vs/workbench/browser/parts/editor/editorGroupView.ts",
   "src/vs/workbench/browser/parts/editor/editorGroupWatermark.ts",
   "src/vs/workbench/browser/parts/editor/editorPart.ts",
   "src/vs/workbench/browser/parts/editor/editorQuickAccess.ts",

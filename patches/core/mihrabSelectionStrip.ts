@@ -29,13 +29,13 @@ import { ContextKeyExpr } from '../../platform/contextkey/common/contextkey.js';
 import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase } from '../common/contributions.js';
 import { IWorkbenchLayoutService } from '../services/layout/browser/layoutService.js';
 import { HANDLING_CLASS, SelectionHandles } from './mihrabHandles.js';
-import { keyRowArrows } from './mihrabKeyRow.js';
+import { keyRowArrows, showCursor } from './mihrabKeyRow.js';
 import { PHONE_CLASS } from './mihrabPhone.js';
 import { phoneBarHeight } from './mihrabPhoneBar.js';
 import { MihrabPhoneContext } from './mihrabPhoneMode.js';
 import { IMihrabShellService } from './mihrabPhoneShell.js';
 import { BackRank, IBackEntry } from './mihrabShell.js';
-import { COPY, CUT, HANDLE_HEIGHT, IStripButton, nearestWord, PASTE, STRIP_BUTTONS, stripButtonEnabled, stripFits, stripScroll, stripTop } from './mihrabSelection.js';
+import { COPY, CUT, HANDLE_HEIGHT, IStripButton, nearestWord, PASTE, STRIP_BUTTONS, stripButtonEnabled, stripFits, stripTop } from './mihrabSelection.js';
 
 /** كم يبقى «نُسخ» مكان «نسخ». */
 const DONE_FOR = 2000;
@@ -59,12 +59,10 @@ export function placeStrip(editor: ICodeEditor, element: HTMLElement, within: HT
 	if (within.classList.contains(HANDLING_CLASS)) {
 		return fits; // المقبضُ يمرّر وحدَه، ولا يُنقل النصُّ تحت الإصبع
 	}
-	// الشريطُ يغطّي آخرَ المحرّر: لا يقع تحته ما يحدّده صاحبُه أو يكتبه، ولا مقبضُ ما حدّد.
-	const selection = editor.getSelection()!, cursor = editor.getScrolledVisiblePosition(selection.getPosition()), handle = fits && !selection.isEmpty() ? HANDLE_HEIGHT : 0;
-	const edge = fits ? top : floor;
-	const by = cursor && edge < at.bottom && cursor.top < at.height ? stripScroll(cursor.top, cursor.height, handle, edge - at.top) : 0;
-	if (by > 0) {
-		editor.setScrollTop(editor.getScrollTop() + by);
+	if (!fits) {
+		showCursor(editor, floor);
+	} else if (top < at.bottom) { // الشريطُ يغطّي آخرَ المحرّر: لا يقع تحته ما يحدّده صاحبُه أو يكتبه، ولا مقبضُ ما حدّد
+		showCursor(editor, top, editor.getSelection()!.isEmpty() ? 0 : HANDLE_HEIGHT);
 	}
 	return fits;
 }
@@ -184,6 +182,9 @@ export class MihrabSelectionStrip extends Disposable implements IWorkbenchContri
 			this.back?.set(false);
 			this.handles.show(undefined);
 			this.element.remove();
+			if (this.shell.keyboard && this.editor?.hasModel()) {
+				showCursor(this.editor);
+			}
 			return;
 		}
 		const writable = !this.editor!.getOption(EditorOption.readOnly);

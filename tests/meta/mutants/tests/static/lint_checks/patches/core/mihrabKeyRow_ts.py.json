@@ -260,6 +260,56 @@
     "why": "[T1172] المفتاحُ يُلمس ويُسحب بلا أثر."
   },
   {
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
+    "id": "t1195-cursor-off-editor",
+    "file": "patches/core/mihrabKeyRow.ts",
+    "old": "Math.min(edge, at.bottom) - at.top",
+    "new": "edge - at.top",
+    "expect": "يقيس سطرَ المؤشّر من غير محرّره",
+    "why": "[T1195] بلا شريطٍ الحدُّ لا نهاية له، فلا يُرفع السطرُ أبدًا."
+  },
+  {
+    "id": "t1195-open-half-line",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
+    "file": "patches/core/mihrabKeyRow.ts",
+    "old": "\t\t\tshowCursor(this.editor!);\n",
+    "new": "",
+    "expect": "يُبقي سطرَ المؤشّر ناقصًا حين تُفتح",
+    "why": "[T1195] من لمس سطرًا بعيدًا في كروم بالعرض رأى 16 من 26 منه."
+  },
+  {
+    "id": "t1195-panel-other-part",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
+    "file": "patches/core/mihrabKeyRow.ts",
+    "old": "grid.querySelector<HTMLElement>('.part.panel')",
+    "new": "grid.querySelector<HTMLElement>('.part.sidebar')",
+    "expect": "يدع اللوحةَ تحت المحرّر",
+    "why": "[T1195] الطرفيّةُ تحت المحرّر تغطّي سطرَ المؤشّر والهاتفُ بالعرض."
+  },
+  {
+    "id": "t1195-panel-over-cursor",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
+    "file": "patches/core/mihrabKeyRow.ts",
+    "old": ", endOf(cellOf(panel)));",
+    "new": ");",
+    "expect": "يدع اللوحةَ تحت المحرّر",
+    "why": "[T1195] الطرفيّةُ تحت المحرّر تغطّي سطرَ المؤشّر والهاتفُ بالعرض."
+  },
+  {
+    "id": "t1195-room-untold",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
+    "file": "patches/core/mihrabKeyRow.ts",
+    "old": " - endOf(part), true);",
+    "new": " - endOf(part), false);",
+    "expect": "لا يقول إنّ صاحبَه يكتب",
+    "why": "[T1195] يبقى المحرّرُ 70 ويدخل تحت صفّ المفاتيح."
+  },
+  {
     "id": "t363-arrow-never-repeats",
     "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
@@ -274,7 +324,7 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
     "file": "patches/core/mihrabKeyRow.ts",
-    "old": "\t\t\tthis.editor!.revealPositionInCenterIfOutsideViewport(position);\n",
+    "old": "\t\t\tthis.editor!.revealPositionInCenterIfOutsideViewport(position, ScrollType.Immediate);\n",
     "new": "",
     "expect": "وراء ما قصُر",
     "why": "[T363] من لمس آخرَ الشاشة يكتب ولا يرى ما يكتب."
@@ -1050,6 +1100,16 @@
     "why": "[T397] نقرةٌ على هاتفٍ مشغولٍ تفتح قائمة."
   },
   {
+    "id": "t398-strip-covers-selection",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
+    "file": "patches/core/mihrabKeyRow.ts",
+    "old": "\t\teditor.setScrollTop(editor.getScrollTop() + by);\n",
+    "new": "",
+    "expect": "لا يرفع السطرَ إلى ما يُرى",
+    "why": "[T398] آخرُ سطرٍ محدَّدٍ تحت الشريط."
+  },
+  {
     "id": "t409-cut-in-dialogs",
     "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
@@ -1144,8 +1204,8 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
     "file": "patches/core/mihrabKeyRow.ts",
-    "old": "status?.offsetHeight ? status : part.closest<HTMLElement>('.split-view-view') ?? part;",
-    "new": "status?.offsetHeight ? status : part;",
+    "old": "status?.offsetHeight ? status : cellOf(part)",
+    "new": "status?.offsetHeight ? status : part",
     "expect": "أو هامشَ المحرّر",
     "why": "[T623] خمسُ بكسلات فارغة بين الشيفرة وصفّ المفاتيح بالعرض."
   },

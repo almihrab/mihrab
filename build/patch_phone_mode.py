@@ -32,7 +32,7 @@
 
 وينسخ وحدات صفّ مفاتيح الشيفرة والطرفيّة [T363، T396]: ‏`mihrabKeys.ts` و`mihrabKeyRow.ts` وورقتَه في نسخة المتصفّح وحدَها. ويعدّل ‏`layout.ts`:
 تطرح المنضدةُ ما يحجزه ‏`mihrabPhoneBar.ts` في أسفلها، ويُغلق شريطُ المحادثة في أوّل فتحٍ على الهاتف. و‏`layout.ts` في النسختين،
-فيأخذ سطحُ المكتب منه ‏`mihrabPhone.ts` و`mihrabPhoneBar.ts` بلا أثر.
+فيأخذ سطحُ المكتب منه ‏`mihrabPhone.ts` و`mihrabPhoneBar.ts` بلا أثر. ومثلُه ‏`editorGroupView.ts` [T1195]: أقلُّ ارتفاع المحرّر لا يزيد على ما بقي لمن يكتب والهاتفُ بالعرض.
 
 وينسخ لوحَ التلميح [T672]: ‏`mihrabSheet.ts` (منطقُ السحب) و`mihrabHoverSheet.ts` وورقتَه في نسخة المتصفّح وحدَها:
 بندُ «إظهار التلميح» في قائمة المحرّر (من «المزيد» في شريط التحديد) ولوحة الأوامر على الهاتف، ومحتواه من مشاركي تلميح المنبع في لوحٍ سفليّ.
@@ -149,6 +149,8 @@ _LAYOUT_PLATFORM = "isWeb, isIOS }"
 _PART_IMPORT = "import { assertReturnsDefined } from '../../base/common/types.js';\n"
 _PART_TITLE = "const titleHeight = this.options.titleHeight?.() ?? (this.layoutService.isFloatingPanelsEnabled() ? PartLayout.AREA_HEIGHT_MODERN_UI : PartLayout.TITLE_HEIGHT);"
 _CHAT_HIDDEN = "if (isWeb && !this.environmentService.remoteAuthority) {"
+_GROUP_IMPORT = "import { EditorInput } from '../../../common/editor/editorInput.js';\n"
+_GROUP_HEIGHT = "\tget minimumHeight(): number { return this.editorPane.minimumHeight; }\n"
 _GRID_LAYOUT = "this.workbenchGrid.layout(this._mainContainerDimension.width, this._mainContainerDimension.height);"
 _MENU_RESIZE = "this.delegate!.canRelayout === false && !("
 _MENU_FONT = ".monaco-menu {\n\tfont-size: 13px;"
@@ -288,6 +290,15 @@ FILES = [
             (_LAYOUT_PLATFORM, "isWeb, isIOS, isMobile }", 1),
             (_CHAT_HIDDEN, "if (isWeb && (!this.environmentService.remoteAuthority || isPhone(isMobile, mainWindow.screen))) {", 1),
             (_GRID_LAYOUT, "this.workbenchGrid.layout(this._mainContainerDimension.width - phoneSideWidth(), this._mainContainerDimension.height - phoneTakenHeight());", 1),
+        ],
+    ),
+    (
+        # [T1195] أقلُّ ارتفاع المحرّر 70، وما بقي فوق صفّ المفاتيح لمن يكتب والهاتفُ بالعرض قد يكون أقلَّ منه.
+        "src/vs/workbench/browser/parts/editor/editorGroupView.ts",
+        "mihrabPhoneBar.js",
+        [
+            (_GROUP_IMPORT, _GROUP_IMPORT + "import { phoneEditorMinimum } from '../../mihrabPhoneBar.js';\n", 1),
+            (_GROUP_HEIGHT, _GROUP_HEIGHT.replace("this.editorPane.minimumHeight", "phoneEditorMinimum(this.editorPane.minimumHeight)"), 1),
         ],
     ),
     (

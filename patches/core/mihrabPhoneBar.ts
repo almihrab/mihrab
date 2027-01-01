@@ -17,7 +17,7 @@ export type PhoneEdge = keyof typeof EDGES;
 
 /** ما يلزم من ‏`IWorkbenchLayoutService`، مكتوبًا هنا ليبقى الملفُّ بلا استيراد. */
 export interface IPhoneBarHost {
-	readonly mainContainer: { readonly style: { setProperty(name: string, value: string): void } };
+	readonly mainContainer: { readonly clientHeight: number; readonly style: { setProperty(name: string, value: string): void } };
 	layout(): void;
 	isRestored(): boolean;
 	readonly whenRestored: Promise<void>;
@@ -66,11 +66,15 @@ export const PHONE_CUT_VARIABLE = '--mihrab-phone-cut';
 
 let cut = { top: 0, bottom: 0 };
 
-/** يُخرج هذا القدرَ من أعلى المنضدة ومن أسفلها عن الشاشة، أو يعيده بصفرين. */
-export function cutPhoneEdges(host: IPhoneBarHost, top: number, bottom: number): void {
-	if (top === cut.top && bottom === cut.bottom) {
+/** منضدةُ من يكتب والهاتفُ بالعرض. */
+let tight: IPhoneBarHost | undefined;
+
+/** يُخرج هذا القدرَ من أعلى المنضدة ومن أسفلها عن الشاشة لمن يكتب والهاتفُ بالعرض، أو يعيده بصفرين. و‏`now`: يكتب الآن. */
+export function cutPhoneEdges(host: IPhoneBarHost, top: number, bottom: number, now = false): void {
+	if (top === cut.top && bottom === cut.bottom && now === !!tight) {
 		return;
 	}
+	tight = now ? host : undefined;
 	cut = { top, bottom };
 	host.mainContainer.style.setProperty(PHONE_CUT_VARIABLE, `${top}px`);
 	relayout(host);
@@ -79,6 +83,11 @@ export function cutPhoneEdges(host: IPhoneBarHost, top: number, bottom: number):
 /** ما يُطرح من ارتفاع المنضدة: المحجوزُ من أعلاها [T623] ومن أسفلها، إلّا ما خرج عن الشاشة. */
 export function phoneTakenHeight(): number {
 	return reservedAt('top') + reservedAt('bottom') - cut.top - cut.bottom;
+}
+
+/** أقلُّ ارتفاع المحرّر: كما في المنبع (70)، ولا يزيد على ما بقي لمن يكتب والهاتفُ بالعرض [T1195]: وإلّا دخل آخرُه تحت صفّ المفاتيح، ومعه سطرُ المؤشّر. ولا ينزل عنه: يحفظ المحرّرَ من محرّرٍ تحته. ويُحسب حين يُسأل: المحفوظُ يتأخّر عن ارتفاع النافذة. */
+export function phoneEditorMinimum(height: number): number {
+	return tight ? Math.min(height, Math.max(0, tight.mainContainer.clientHeight - reservedAt('bottom'))) : height;
 }
 
 /** المحجوزُ من أسفل الآن. و‏`except` لمن يقف فوق غيره فيسأل عمّا تحته. */

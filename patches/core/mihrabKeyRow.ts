@@ -21,7 +21,7 @@ import { Selection } from '../../editor/common/core/selection.js';
 import { CursorState } from '../../editor/common/cursorCommon.js';
 import { CursorChangeReason } from '../../editor/common/cursorEvents.js';
 import { StandardTokenType } from '../../editor/common/encodedTokenAttributes.js';
-import { Handler } from '../../editor/common/editorCommon.js';
+import { Handler, ScrollType } from '../../editor/common/editorCommon.js';
 import { CommandsRegistry, ICommandService } from '../../platform/commands/common/commands.js';
 import { IContextKeyService } from '../../platform/contextkey/common/contextkey.js';
 import { IKeybindingService } from '../../platform/keybinding/common/keybinding.js';
@@ -32,6 +32,7 @@ import { arrowEntrance, arrowTarget, capitalOf, choicesLeft, chordOf, codeDigits
 import { isSideBySide, PHONE_CLASS } from './mihrabPhone.js';
 import { cutPhoneEdges, reservePhoneBar } from './mihrabPhoneBar.js';
 import { IMihrabShellService } from './mihrabPhoneShell.js';
+import { stripScroll } from './mihrabSelection.js';
 
 const OWNER = 'mihrabKeyRow';
 
@@ -60,6 +61,15 @@ const NONE: Modifiers = {};
 const CLIPBOARD: { readonly [chord: string]: string } = {
 	'ctrl+c': 'editor.action.clipboardCopyAction', 'ctrl+x': 'editor.action.clipboardCutAction', 'ctrl+v': 'editor.action.clipboardPasteAction',
 };
+
+/** يرفع النصَّ ليظهر سطرُ المؤشّر كلُّه، إن وسعه المحرّر، فوق ‏`edge` أو في المحرّر، ومعه ما تحته. والمنبعُ لا يظهره كلَّه في محرّرٍ أقصرَ من سطرين [T1195]: يُبقي نصفَ المحرّر فوقه. */
+export function showCursor(editor: ICodeEditor, edge = Infinity, below = 0): void {
+	const at = editor.getContainerDomNode().getBoundingClientRect(), cursor = editor.getScrolledVisiblePosition(editor.getSelection()!.getPosition());
+	const by = cursor && cursor.top < at.height ? stripScroll(cursor.top, cursor.height, below, Math.min(edge, at.bottom) - at.top) : 0;
+	if (by > 0) {
+		editor.setScrollTop(editor.getScrollTop() + by);
+	}
+}
 
 export class MihrabKeyRow extends Disposable implements IWorkbenchContribution {
 
@@ -186,10 +196,11 @@ export class MihrabKeyRow extends Disposable implements IWorkbenchContribution {
 			return top;
 		};
 		// eslint-disable-next-line no-restricted-syntax
-		const status = grid.querySelector<HTMLElement>('.part.statusbar'), end = topOf(part) + part.offsetHeight;
-		// وشريطُ الحالة مخفيٌّ على الهاتف [T623]: فآخرُ المنضدة آخرُ خانة الجزء، وبينهما هامشُه.
-		const last = status?.offsetHeight ? status : part.closest<HTMLElement>('.split-view-view') ?? part;
-		cutPhoneEdges(this.layoutService, title ? topOf(title) + title.offsetHeight : topOf(part), topOf(last) + last.offsetHeight - end);
+		const status = grid.querySelector<HTMLElement>('.part.statusbar'), panel = grid.querySelector<HTMLElement>('.part.panel');
+		const endOf = (node?: HTMLElement | null) => node?.offsetHeight ? topOf(node) + node.offsetHeight : 0, cellOf = (node: HTMLElement | null) => node?.closest<HTMLElement>('.split-view-view') ?? node;
+		// وشريطُ الحالة مخفيٌّ على الهاتف [T623]: فآخرُ المنضدة آخرُ خانة الجزء، وبينهما هامشُه. أو آخرُ خانة اللوحة تحت المحرّر [T1195]: وإلّا أخذت مكانَه وغطّت سطرَ المؤشّر.
+		const last = Math.max(endOf(status?.offsetHeight ? status : cellOf(part)), endOf(cellOf(panel)));
+		cutPhoneEdges(this.layoutService, title ? topOf(title) + title.offsetHeight : topOf(part), last - endOf(part), true);
 	}
 
 	private get shown(): boolean {
@@ -206,7 +217,8 @@ export class MihrabKeyRow extends Disposable implements IWorkbenchContribution {
 		// قصُر المحرّرُ باللوحة والصفّ، وقد يكون المؤشّرُ فيما غاب منه.
 		const position = this.editor?.getPosition();
 		if (position) {
-			this.editor!.revealPositionInCenterIfOutsideViewport(position);
+			this.editor!.revealPositionInCenterIfOutsideViewport(position, ScrollType.Immediate);
+			showCursor(this.editor!);
 		}
 	}
 
