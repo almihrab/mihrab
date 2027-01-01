@@ -323,6 +323,7 @@
   "src/vs/workbench/contrib/notebook/browser/view/renderers/backLayerWebView.ts",
   "src/vs/workbench/contrib/notebook/browser/view/renderers/webviewMessages.ts",
   "src/vs/workbench/contrib/notebook/browser/view/renderers/webviewPreloads.ts",
+  "src/vs/workbench/contrib/output/browser/output.contribution.ts",
   "src/vs/workbench/contrib/preferences/browser/keybindingsEditorContribution.ts",
   "src/vs/workbench/contrib/preferences/browser/media/settingsEditor2.css",
   "src/vs/workbench/contrib/preferences/browser/preferences.contribution.ts",

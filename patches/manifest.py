@@ -251,6 +251,9 @@ APPLY_STEPS = [
     ("diff", "patches/core/083-settings-row-arabic-ltr.patch", None),
     # ‏084 ⇐ المقترح م-١٢١ [SEC-2]: حسابُ هويّة الإضافة على المكتب والخادم كما صار في المتصفّح بالرقعة 064.
     ("diff", "patches/core/084-extension-identity.patch", None),
+    # ‏097 ⇐ المقترح م-١٣٤ [T1156]: السطرُ العربيّ في لوحة «المخرجات» يبدأ من اليمين، والإنجليزيُّ يبقى من اليسار. زخرفةُ اتّجاهٍ لكلّ سطرٍ
+    # أوّلُ حرفٍ فيه عربيّ، لا إعدادُ لغة: اللوحةُ تخلط اللغتين. تشغّلها `tests/apply/output_direction.test.mjs`.
+    ("diff", "patches/core/097-output-line-direction.patch", None),
     ("patcher", "build/patch_welcome_rtl.py",
      "src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.ts"),
     # ‏[SIGN-04] لوحُ الترحيب لا يطلب `announcements-extra.json` (شيفرةُ رقعة VSCodium ‏00-community-add-announcements)،
@@ -570,6 +573,7 @@ DIFF_PROPOSED_TO = {
     "patches/core/082-diff-deleted-lines-bidi.patch": PROPOSED_MICROSOFT,
     "patches/core/083-settings-row-arabic-ltr.patch": PROPOSED_MICROSOFT,
     "patches/core/084-extension-identity.patch": PROPOSED_MICROSOFT,
+    "patches/core/097-output-line-direction.patch": PROPOSED_MICROSOFT,
 }
 
 # طبقة الأنماط (تُفحَص في L0/L2 لا L1):

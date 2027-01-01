@@ -1,0 +1,152 @@
+diff --git a/src/vs/editor/common/viewModel/viewModelImpl.ts b/src/vs/editor/common/viewModel/viewModelImpl.ts
+index 332407f..b933f30 100644
+--- a/src/vs/editor/common/viewModel/viewModelImpl.ts
++++ b/src/vs/editor/common/viewModel/viewModelImpl.ts
+@@ -873,6 +873,10 @@ export class ViewModel extends Disposable implements IViewModel {
+ 			if (range.startLineNumber > lineNumber || range.endLineNumber < lineNumber) {
+ 				continue;
+ 			}
++			if (range.isEmpty() && range.startColumn > 1) {
++				// Covers none of the text of this line. The decorations of a hidden line can end up here, at the end of the visible line before it.
++				continue;
++			}
+ 			const textDirection = decoration.options.textDirection;
+ 			if (textDirection === TextDirection.RTL) {
+ 				rtlCount++;
+diff --git a/src/vs/workbench/contrib/output/browser/output.contribution.ts b/src/vs/workbench/contrib/output/browser/output.contribution.ts
+index 023eae2..d015348 100644
+--- a/src/vs/workbench/contrib/output/browser/output.contribution.ts
++++ b/src/vs/workbench/contrib/output/browser/output.contribution.ts
+@@ -12,6 +12,7 @@ import { InstantiationType, registerSingleton } from '../../../../platform/insta
+ import { OutputService } from './outputServices.js';
+ import { OUTPUT_MODE_ID, OUTPUT_MIME, OUTPUT_VIEW_ID, IOutputService, CONTEXT_IN_OUTPUT, LOG_MODE_ID, LOG_MIME, CONTEXT_OUTPUT_SCROLL_LOCK, IOutputChannelDescriptor, ACTIVE_OUTPUT_CHANNEL_CONTEXT, CONTEXT_ACTIVE_OUTPUT_LEVEL_SETTABLE, IOutputChannelRegistry, Extensions, CONTEXT_ACTIVE_OUTPUT_LEVEL, CONTEXT_ACTIVE_OUTPUT_LEVEL_IS_DEFAULT, SHOW_INFO_FILTER_CONTEXT, SHOW_TRACE_FILTER_CONTEXT, SHOW_DEBUG_FILTER_CONTEXT, SHOW_ERROR_FILTER_CONTEXT, SHOW_WARNING_FILTER_CONTEXT, OUTPUT_FILTER_FOCUS_CONTEXT, CONTEXT_ACTIVE_LOG_FILE_OUTPUT, isSingleSourceOutputChannelDescriptor } from '../../../services/output/common/output.js';
+ import { OutputViewPane } from './outputView.js';
++import './outputTextDirection.js';
+ import { SyncDescriptor } from '../../../../platform/instantiation/common/descriptors.js';
+ import { IWorkbenchContributionsRegistry, Extensions as WorkbenchExtensions, IWorkbenchContribution } from '../../../common/contributions.js';
+ import { LifecyclePhase } from '../../../services/lifecycle/common/lifecycle.js';
+diff --git a/src/vs/workbench/contrib/output/browser/outputTextDirection.ts b/src/vs/workbench/contrib/output/browser/outputTextDirection.ts
+new file mode 100644
+index 0000000..62b1a7a
+--- /dev/null
++++ b/src/vs/workbench/contrib/output/browser/outputTextDirection.ts
+@@ -0,0 +1,119 @@
++/*---------------------------------------------------------------------------------------------
++ *  Copyright (c) Microsoft Corporation. All rights reserved.
++ *  Licensed under the MIT License. See License.txt in the project root for license information.
++ *--------------------------------------------------------------------------------------------*/
++
++import { Disposable } from '../../../../base/common/lifecycle.js';
++import { Schemas } from '../../../../base/common/network.js';
++import { containsRTL } from '../../../../base/common/strings.js';
++import { ICodeEditor } from '../../../../editor/browser/editorBrowser.js';
++import { EditorContributionInstantiation, registerEditorContribution } from '../../../../editor/browser/editorExtensions.js';
++import { EditorOption } from '../../../../editor/common/config/editorOptions.js';
++import { Range } from '../../../../editor/common/core/range.js';
++import { IEditorContribution } from '../../../../editor/common/editorCommon.js';
++import { IModelDeltaDecoration, TextDirection } from '../../../../editor/common/model.js';
++import { IModelContentChange } from '../../../../editor/common/model/mirrorTextModel.js';
++import { ModelDecorationOptions } from '../../../../editor/common/model/textModel.js';
++
++/** The characters that decide the direction of a line: a letter, or one of the invisible directional marks. */
++const STRONG_CHARACTER = /[\p{L}\u200e\u200f\u061c]/u;
++
++const RTL_LINE = ModelDecorationOptions.register({ description: 'output-rtl-line', textDirection: TextDirection.RTL });
++
++/** Whether the first strong character of the line is right-to-left, as in `dir="auto"`. */
++export function isRTLOutputLine(line: string): boolean {
++	const first = STRONG_CHARACTER.exec(line);
++	return !!first && containsRTL(first[0]);
++}
++
++/**
++ * The lines that `changes` left behind, in the coordinates of the text after them. The result is sorted and does not
++ * overlap. Appending to a long output yields only the line appended to and the new lines.
++ */
++export function changedLines(changes: readonly IModelContentChange[]): { start: number; end: number }[] {
++	const result: { start: number; end: number }[] = [];
++	let delta = 0;
++	for (const { range, text } of [...changes].sort((a, b) => Range.compareRangesUsingEnds(a.range, b.range))) {
++		const inserted = text.split(/\r\n|\r|\n/).length - 1;
++		const start = range.startLineNumber + delta;
++		const end = start + inserted;
++		const last = result.at(-1);
++		if (last && start <= last.end) {
++			last.end = Math.max(last.end, end);
++		} else {
++			result.push({ start, end });
++		}
++		delta += inserted - (range.endLineNumber - range.startLineNumber);
++	}
++	return result;
++}
++
++/**
++ * Lays out each line of an output channel in the direction of its own text. Output mixes languages, a program printing
++ * Arabic next to English tool messages, so neither direction suits the whole panel. Nothing is scanned
++ * until right-to-left text arrives.
++ *
++ * Only while lines wrap at the edge of the editor, as they do in the panel by default. Otherwise one long line makes the
++ * content wider than the editor, and the two directions start too far apart to be seen together.
++ */
++export class OutputTextDirectionController extends Disposable implements IEditorContribution {
++
++	static readonly ID = 'editor.contrib.outputTextDirection';
++
++	private enabled = false;
++
++	constructor(private readonly editor: ICodeEditor) {
++		super();
++		this._register(editor.onDidChangeModel(() => this.reset()));
++		this._register(editor.onDidChangeConfiguration(e => {
++			if (e.hasChanged(EditorOption.wrappingInfo) && this.enabled !== this.shouldEnable()) {
++				this.reset();
++			}
++		}));
++		this._register(editor.onDidChangeModelContent(e => {
++			if (!this.enabled) {
++				return;
++			}
++			if (e.isFlush) {
++				this.reset();
++				return;
++			}
++			for (const { start, end } of changedLines(e.changes)) {
++				this.update(start, end);
++			}
++		}));
++		this.reset();
++	}
++
++	private shouldEnable(): boolean {
++		return this.editor.getModel()?.uri.scheme === Schemas.outputChannel && this.editor.getOption(EditorOption.wrappingInfo).isViewportWrapping;
++	}
++
++	private reset(): void {
++		const wasEnabled = this.enabled;
++		this.enabled = this.shouldEnable();
++		const model = this.editor.getModel();
++		if (model && (this.enabled || wasEnabled)) {
++			this.update(1, model.getLineCount());
++		}
++	}
++
++	private update(start: number, end: number): void {
++		const model = this.editor.getModel();
++		if (!model?.mightContainRTL()) {
++			return;
++		}
++		const old = this.editor.getDecorationsInRange(new Range(start, 1, end, model.getLineMaxColumn(end)))?.filter(d => d.options === RTL_LINE).map(d => d.id) ?? [];
++		const decorations: IModelDeltaDecoration[] = [];
++		for (let line = start; this.enabled && line <= end; line++) {
++			if (isRTLOutputLine(model.getLineContent(line))) {
++				decorations.push({ range: new Range(line, 1, line, model.getLineMaxColumn(line)), options: RTL_LINE });
++			}
++		}
++		if (old.length || decorations.length) {
++			this.editor.changeDecorations(accessor => accessor.deltaDecorations(old, decorations));
++		}
++	}
++}
++
++registerEditorContribution(OutputTextDirectionController.ID, OutputTextDirectionController, EditorContributionInstantiation.Eager); // eager because it needs to lay out the lines before they are first rendered

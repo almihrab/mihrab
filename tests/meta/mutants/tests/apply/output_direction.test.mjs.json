@@ -1,0 +1,262 @@
+[
+  {
+    "id": "t1156-any-rtl",
+    "guardFile": "tests/apply/output_direction.test.mjs",
+    "guard": "node --no-warnings tests/apply/output_direction.test.mjs",
+    "file": "patches/core/097-output-line-direction.patch",
+    "old": "return !!first && containsRTL(first[0]);",
+    "new": "return !!first && containsRTL(line);",
+    "expect": "والأرقامُ والعلاماتُ",
+    "why": "[T1156] سطرٌ إنجليزيٌّ فيه كلمةٌ عربيّةٌ ينقلب."
+  },
+  {
+    "id": "t1156-channel-switch",
+    "guardFile": "tests/apply/output_direction.test.mjs",
+    "guard": "node --no-warnings tests/apply/output_direction.test.mjs",
+    "file": "patches/core/097-output-line-direction.patch",
+    "old": "this._register(editor.onDidChangeModel(() => this.reset()));",
+    "new": "",
+    "expect": "ومع كلّ قناةٍ تُفتح",
+    "why": "[T1156] تبديلُ القناة يُبقي الناتجَ من اليسار."
+  },
+  {
+    "id": "t1156-closed-editor",
+    "guardFile": "tests/apply/output_direction.test.mjs",
+    "guard": "node --no-warnings tests/apply/output_direction.test.mjs",
+    "file": "patches/core/097-output-line-direction.patch",
+    "old": "this._register(editor.onDidChangeModelContent(e => {",
+    "new": "(editor.onDidChangeModelContent(e => {",
+    "expect": "ومحرّرٌ أُغلق لا يُتابَع",
+    "why": "[T1156] محرّرٌ أُغلق يبقى يفحص الناتج."
+  },
+  {
+    "id": "t1156-delta",
+    "guardFile": "tests/apply/output_direction.test.mjs",
+    "guard": "node --no-warnings tests/apply/output_direction.test.mjs",
+    "file": "patches/core/097-output-line-direction.patch",
+    "old": "delta += inserted - (range.endLineNumber - range.startLineNumber);",
+    "new": "delta += inserted;",
+    "expect": "كلٌّ بعد ما أزاحه",
+    "why": "[T1156] تعديلان معًا يُفحص بعدهما سطرٌ غيرُ الذي تغيّر."
+  },
+  {
+    "id": "t1156-disabled-leftovers",
+    "guardFile": "tests/apply/output_direction.test.mjs",
+    "guard": "node --no-warnings tests/apply/output_direction.test.mjs",
+    "file": "patches/core/097-output-line-direction.patch",
+    "old": "if (model && (this.enabled || wasEnabled)) {",
+    "new": "if (model && this.enabled) {",
+    "expect": "وحيث تلتفّ الأسطرُ",
+    "why": "[T1156] أُطفئ الالتفافُ والأسطرُ ما زالت مقلوبة."
+  },
+  {
+    "id": "t1156-empty-line",
+    "guardFile": "tests/apply/output_direction.test.mjs",
+    "guard": "node --no-warnings tests/apply/output_direction.test.mjs",
+    "file": "patches/core/097-output-line-direction.patch",
+    "old": "if (range.isEmpty() && range.startColumn > 1) {",
+    "new": "if (range.isEmpty()) {",
+    "expect": "وسطرٌ أخفاه المرشّح",
+    "why": "[T1156] سطرٌ فارغٌ له زخرفةُ اتّجاهٍ يفقد اتّجاهَها."
+  },
+  {
+    "id": "t1156-every-model",
+    "guardFile": "tests/apply/output_direction.test.mjs",
+    "guard": "node --no-warnings tests/apply/output_direction.test.mjs",
+    "file": "patches/core/097-output-line-direction.patch",
+    "old": "this.editor.getModel()?.uri.scheme === Schemas.outputChannel && ",
+    "new": "",
+    "expect": "في «المخرجات» وحدَها",
+    "why": "[T1156] ينقلب كلُّ ملفٍّ مفتوح."
+  },
+  {
+    "id": "t1156-every-resize",
+    "guardFile": "tests/apply/output_direction.test.mjs",
+    "guard": "node --no-warnings tests/apply/output_direction.test.mjs",
+    "file": "patches/core/097-output-line-direction.patch",
+    "old": " && this.enabled !== this.shouldEnable()) {",
+    "new": ") {",
+    "expect": "وحيث تلتفّ الأسطرُ",
+    "why": "[T1156] سحبُ حافّة اللوحة يعيد فحصَ الناتج كلِّه مع كلّ حركة."
+  },
+  {
+    "id": "t1156-first-letter",
+    "guardFile": "tests/apply/output_direction.test.mjs",
+    "guard": "node --no-warnings tests/apply/output_direction.test.mjs",
+    "file": "patches/core/097-output-line-direction.patch",
+    "old": "/[\\p{L}\\u200e\\u200f\\u061c]/u",
+    "new": "/[\\p{L}\\p{N}\\u200e\\u200f\\u061c]/u",
+    "expect": "والأرقامُ والعلاماتُ",
+    "why": "[T1156] رقمٌ في أوّل السطر العربيّ يُبقيه من اليسار."
+  },
+  {
+    "id": "t1156-first-line-only",
+    "guardFile": "tests/apply/output_direction.test.mjs",
+    "guard": "node --no-warnings tests/apply/output_direction.test.mjs",
+    "file": "patches/core/097-output-line-direction.patch",
+    "old": "new Range(start, 1, end, model.getLineMaxColumn(end))",
+    "new": "new Range(start, 1, start, model.getLineMaxColumn(start))",
+    "expect": "وآلافُ التعديلات",
+    "why": "[T1156] زخرفةٌ قديمةٌ تبقى في آخر ما تغيّر."
+  },
+  {
+    "id": "t1156-first-row-only",
+    "guardFile": "tests/apply/output_direction.test.mjs",
+    "guard": "node --no-warnings tests/apply/output_direction.test.mjs",
+    "file": "patches/core/097-output-line-direction.patch",
+    "old": "new Range(line, 1, line, model.getLineMaxColumn(line))",
+    "new": "new Range(line, 1, line, 1)",
+    "expect": "الزخرفةُ لا تغطّي السطرَ",
+    "why": "[T1156] أوّلُ صفٍّ من السطر الملتفّ من اليمين وبقيّتُه من اليسار."
+  },
+  {
+    "id": "t1156-foreign-decorations",
+    "guardFile": "tests/apply/output_direction.test.mjs",
+    "guard": "node --no-warnings tests/apply/output_direction.test.mjs",
+    "file": "patches/core/097-output-line-direction.patch",
+    "old": ".filter(d => d.options === RTL_LINE).map(",
+    "new": ".map(",
+    "expect": "ولا تُمسّ زخارفُ غيرها",
+    "why": "[T1156] تزول علاماتُ البحث والروابطُ من الأسطر المتغيّرة."
+  },
+  {
+    "id": "t1156-hidden-line",
+    "guardFile": "tests/apply/output_direction.test.mjs",
+    "guard": "node --no-warnings tests/apply/output_direction.test.mjs",
+    "file": "patches/core/097-output-line-direction.patch",
+    "old": "if (range.isEmpty() && range.startColumn > 1) {",
+    "new": "if (range.isEmpty() && range.startColumn > 999) {",
+    "expect": "وسطرٌ أخفاه المرشّح",
+    "why": "[T1156] مرشّحُ اللوحة يخفي سطرًا عربيًّا فينقلب آخرُ صفٍّ من الإنجليزيّ قبله."
+  },
+  {
+    "id": "t1156-late",
+    "guardFile": "tests/apply/output_direction.test.mjs",
+    "guard": "node --no-warnings tests/apply/output_direction.test.mjs",
+    "file": "patches/core/097-output-line-direction.patch",
+    "old": "EditorContributionInstantiation.Eager",
+    "new": "EditorContributionInstantiation.Idle",
+    "expect": "من أوّل رسمه",
+    "why": "[T1156] اللوحةُ تظهر من اليسار ثمّ تنقلب."
+  },
+  {
+    "id": "t1156-no-append",
+    "guardFile": "tests/apply/output_direction.test.mjs",
+    "guard": "node --no-warnings tests/apply/output_direction.test.mjs",
+    "file": "patches/core/097-output-line-direction.patch",
+    "old": "if (!this.enabled) {",
+    "new": "if (true) {",
+    "expect": "يُكتب على دفعاتٍ",
+    "why": "[T1156] الناتجُ الجديدُ يبقى من اليسار."
+  },
+  {
+    "id": "t1156-no-wrap",
+    "guardFile": "tests/apply/output_direction.test.mjs",
+    "guard": "node --no-warnings tests/apply/output_direction.test.mjs",
+    "file": "patches/core/097-output-line-direction.patch",
+    "old": " && this.editor.getOption(EditorOption.wrappingInfo).isViewportWrapping;",
+    "new": ";",
+    "expect": "وحيث تلتفّ الأسطرُ",
+    "why": "[T1156] بلا التفافٍ وبسطرٍ طويلٍ يخرج السطرُ العربيّ القصيرُ من الشاشة."
+  },
+  {
+    "id": "t1156-not-loaded",
+    "guardFile": "tests/apply/output_direction.test.mjs",
+    "guard": "node --no-warnings tests/apply/output_direction.test.mjs",
+    "file": "patches/core/097-output-line-direction.patch",
+    "old": "+import './outputTextDirection.js';\n",
+    "new": "+// import './outputTextDirection.js';\n",
+    "expect": "يحمّلها مع لوحة المخرجات",
+    "why": "[T1156] الوحدةُ في البناء ولا يحمّلها شيء."
+  },
+  {
+    "id": "t1156-old-decorations",
+    "guardFile": "tests/apply/output_direction.test.mjs",
+    "guard": "node --no-warnings tests/apply/output_direction.test.mjs",
+    "file": "patches/core/097-output-line-direction.patch",
+    "old": ".filter(d => d.options === RTL_LINE).map(d => d.id) ?? [];",
+    "new": ".filter(d => false).map(d => d.id) ?? [];",
+    "expect": "وحذفُ أوّل الناتج",
+    "why": "[T1156] سطرٌ إنجليزيٌّ يرث اتّجاهَ عربيٍّ حُذف."
+  },
+  {
+    "id": "t1156-only-known-letters",
+    "guardFile": "tests/apply/output_direction.test.mjs",
+    "guard": "node --no-warnings tests/apply/output_direction.test.mjs",
+    "file": "patches/core/097-output-line-direction.patch",
+    "old": "/[\\p{L}\\u200e\\u200f\\u061c]/u",
+    "new": "/[a-zA-Z\\u05d0-\\u05ea\\u0621-\\u064a\\u200e\\u200f\\u061c]/u",
+    "expect": "والأرقامُ والعلاماتُ",
+    "why": "[T1156] سطرٌ يبدأ بالصينيّة وفيه كلمةٌ عربيّةٌ ينقلب."
+  },
+  {
+    "id": "t1156-partial-decoration",
+    "guardFile": "tests/apply/output_direction.test.mjs",
+    "guard": "node --no-warnings tests/apply/output_direction.test.mjs",
+    "file": "patches/core/097-output-line-direction.patch",
+    "old": "if (range.isEmpty() && range.startColumn > 1) {",
+    "new": "if (range.startColumn > 1) {",
+    "expect": "وسطرٌ أخفاه المرشّح",
+    "why": "[T1156] زخرفةُ اتّجاهٍ تبدأ من وسط السطر لا تقرّر اتّجاهَه."
+  },
+  {
+    "id": "t1156-rescan-all",
+    "guardFile": "tests/apply/output_direction.test.mjs",
+    "guard": "node --no-warnings tests/apply/output_direction.test.mjs",
+    "file": "patches/core/097-output-line-direction.patch",
+    "old": "for (const { start, end } of changedLines(e.changes)) {",
+    "new": "for (const { start, end } of [{ start: 1, end: editor.getModel()!.getLineCount() }]) {",
+    "expect": "لا يُفحص منه إلّا ما تغيّر",
+    "why": "[T1156] كلُّ سطرٍ جديدٍ يعيد فحصَ الناتج كلِّه."
+  },
+  {
+    "id": "t1156-scan-latin",
+    "guardFile": "tests/apply/output_direction.test.mjs",
+    "guard": "node --no-warnings tests/apply/output_direction.test.mjs",
+    "file": "patches/core/097-output-line-direction.patch",
+    "old": "if (!model?.mightContainRTL()) {",
+    "new": "if (!model) {",
+    "expect": "لا يُفحص منه إلّا ما تغيّر",
+    "why": "[T1156] يُفحص كلُّ ناتجٍ ولا عربيّةَ فيه."
+  },
+  {
+    "id": "t1156-sorted",
+    "guardFile": "tests/apply/output_direction.test.mjs",
+    "guard": "node --no-warnings tests/apply/output_direction.test.mjs",
+    "file": "patches/core/097-output-line-direction.patch",
+    "old": "[...changes].sort((a, b) => Range.compareRangesUsingEnds(a.range, b.range))",
+    "new": "changes",
+    "expect": "كلٌّ بعد ما أزاحه",
+    "why": "[T1156] المحرّرُ يخبر بالأخير أوّلًا، فتُحسب الإزاحةُ خطأ."
+  },
+  {
+    "id": "t1156-sorted-by-start",
+    "guardFile": "tests/apply/output_direction.test.mjs",
+    "guard": "node --no-warnings tests/apply/output_direction.test.mjs",
+    "file": "patches/core/097-output-line-direction.patch",
+    "old": "Range.compareRangesUsingEnds(a.range, b.range)",
+    "new": "a.range.startLineNumber - b.range.startLineNumber",
+    "expect": "كلٌّ بعد ما أزاحه",
+    "why": "[T1156] إدراجٌ واستبدالٌ من موضعٍ واحدٍ يُحسبان معكوسَين."
+  },
+  {
+    "id": "t1156-unregistered",
+    "guardFile": "tests/apply/output_direction.test.mjs",
+    "guard": "node --no-warnings tests/apply/output_direction.test.mjs",
+    "file": "patches/core/097-output-line-direction.patch",
+    "old": "ModelDecorationOptions.register({ description: 'output-rtl-line', textDirection: TextDirection.RTL });",
+    "new": "({ description: 'output-rtl-line', textDirection: TextDirection.RTL }) as ModelDecorationOptions;",
+    "expect": "وحذفُ أوّل الناتج",
+    "why": "[T1156] المحرّرُ ينسخ الخيارات، فلا تُعرف الزخرفةُ القديمةُ وتتراكم."
+  },
+  {
+    "id": "t1156-wrap-change",
+    "guardFile": "tests/apply/output_direction.test.mjs",
+    "guard": "node --no-warnings tests/apply/output_direction.test.mjs",
+    "file": "patches/core/097-output-line-direction.patch",
+    "old": "if (e.hasChanged(EditorOption.wrappingInfo) && this.enabled !== this.shouldEnable()) {",
+    "new": "if (false) {",
+    "expect": "وحيث تلتفّ الأسطرُ",
+    "why": "[T1156] إعدادُ الالتفاف يتغيّر واللوحةُ كما كانت."
+  }
+]
