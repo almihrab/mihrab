@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """فحصُ رقعة النواة `patches/core/034-terminal-unavailable-in-web.patch` [T343]: شرطُ عرض الطرفيّة لا يقرأ مفتاحًا تضبطه
 خدمةُ الطرفيّة في مُنشئها، ويُظهر طرفيّةً تنشئها إضافة، والتقسيمُ
-لا يظهر حيث لا عمليّة، وإغلاقُ آخر طرفيّةٍ لا يُعلَن قبل إخفاء اللوحة [T1164]. مِجَسُّ L2 يقيس شرطَ العرض في الحزمة بعد بناءٍ كامل، وهذا يقيسه في الرقعة
+لا يظهر حيث لا عمليّة، وإغلاقُ آخر طرفيّةٍ لا يُعلَن قبل إخفاء اللوحة [T1164]، وطرفيّةُ الإضافة تأخذ التركيز [T1189]. مِجَسُّ L2 يقيس شرطَ العرض في الحزمة بعد بناءٍ كامل، وهذا يقيسه في الرقعة
 قبل البناء.
 تشغيلُه وحدَه: ‏`python tests/static/lint_patchers.py --module patches.core.terminal_unavailable_in_web`.
 """
@@ -16,6 +16,8 @@ _WHEN = "when: ContextKeyExpr.or(IsWebContext.negate(), RemoteNameContext, Termi
 _MENUS = "src/vs/workbench/contrib/terminal/browser/terminalMenus.ts"
 _GROUPS = "src/vs/workbench/contrib/terminal/browser/terminalGroupService.ts"
 _GROUPS_SNAPSHOT = "tests/apply/snapshot/" + _GROUPS
+_PANE = "src/vs/workbench/contrib/terminal/browser/terminalView.ts"
+_CONNECTED = "this._terminalService.connectionState === TerminalConnectionState.Connected"
 _FIRE = "this._onDidChangeGroups.fire();"
 _CAN_START = "ContextKeyExpr.or(TerminalContextKeys.webExtensionContributedProfile, TerminalContextKeys.processSupported)"
 
@@ -64,3 +66,14 @@ def _terminal_last_group_order():
     body = re.search(r"\n\tprivate _removeGroup\(.*?\n\t\}\n", _read(os.path.join(ROOT, _GROUPS_SNAPSHOT)).replace("\r\n", "\n"), flags=re.S)
     assert body and f"\n\t\tthis._onDidChangeInstances.fire();\n\t\t{_FIRE}\n" in body.group(0), (
         "المنبعُ لا يعلن تغيّرَ المجموعات بعد تغيّر الطرفيّات في آخر _removeGroup — فلا يعود عددُها إلى الصفر ويبقى العرضُ بلا طرفيّة")
+
+
+@check("عرضُ الطرفيّة يركّز طرفيّةَ الإضافة حيث لا عمليّة، في الرقعة 034: بلاه تذهب الكتابةُ إلى الملفّ المفتوح [T1189]", subject=_REL)
+def _terminal_focus_without_backend():
+    removed, added = _hunk(_PANE, f"if ({_CONNECTED}) {{")
+    # شرطُ المنبع يبقى بنصّه طرفًا في الشرط الجديد: سطحُ المكتب والمتّصلُ بخادمٍ لا يتغيّران.
+    # و`instances.length > 0` يمنع فرعَ المنبع من إنشاء طرفيّةٍ لا تعمل في متصفّحٍ بلا خادم.
+    want = ("const hasExtensionTerminalOnly = !this._terminalService.isProcessSupportRegistered && this._terminalGroupService.instances.length > 0; "
+            f"if (hasExtensionTerminalOnly || {_CONNECTED}) {{")
+    assert removed == [f"if ({_CONNECTED}) {{"] and added == want, (
+        f"شرطُ التركيز في الرقعة: حُذف {removed} وأُضيف «{added}» — وبلا خادمٍ لا تصير الحالةُ Connected أبدًا، فيبقى التركيزُ في المحرّر والطرفيّةُ ظاهرة")

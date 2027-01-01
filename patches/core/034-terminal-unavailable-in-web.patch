@@ -134,3 +134,21 @@ index 576424a1..f937ce90 100644
  				}
  			},
  			{
+diff --git a/src/vs/workbench/contrib/terminal/browser/terminalView.ts b/src/vs/workbench/contrib/terminal/browser/terminalView.ts
+index d845f788..cac68eff 100644
+--- a/src/vs/workbench/contrib/terminal/browser/terminalView.ts
++++ b/src/vs/workbench/contrib/terminal/browser/terminalView.ts
+@@ -324,7 +324,12 @@ export class TerminalViewPane extends ViewPane {
+ 
+ 	override focus() {
+ 		super.focus();
+-		if (this._terminalService.connectionState === TerminalConnectionState.Connected) {
++		// Where no process can start there is no backend to wait for, so the state never becomes
++		// `Connected` in a web workbench with no remote. A terminal that an extension opened is
++		// already there: without this the view was shown, but the editor kept the focus and what the
++		// user typed went into the open file.
++		const hasExtensionTerminalOnly = !this._terminalService.isProcessSupportRegistered && this._terminalGroupService.instances.length > 0;
++		if (hasExtensionTerminalOnly || this._terminalService.connectionState === TerminalConnectionState.Connected) {
+ 			if (this._terminalGroupService.instances.length === 0 && !this._isTerminalBeingCreated) {
+ 				this._isTerminalBeingCreated = true;
+ 				this._terminalService.createTerminal({ location: TerminalLocation.Panel }).finally(() => this._isTerminalBeingCreated = false);

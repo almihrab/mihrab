@@ -60,6 +60,36 @@
     "why": "[T1164] الشرطُ على زرّ السلّة بدل التقسيم: يختفي زرُّ الإغلاق في المتصفّح ويبقى التقسيم."
   },
   {
+    "id": "t1189-patch-connected-only",
+    "guardFile": "tests/static/lint_checks/patches/core/terminal_unavailable_in_web.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.terminal_unavailable_in_web",
+    "file": "patches/core/034-terminal-unavailable-in-web.patch",
+    "old": "+\t\tif (hasExtensionTerminalOnly || this",
+    "new": "+\t\tif (this",
+    "expect": "شرطُ التركيز في الرقعة",
+    "why": "[T1189] الحالةُ لا تصير Connected في متصفّحٍ بلا خادم: Ctrl+` يعيد طرفيّةَ الإضافة والكتابةُ تدخل الملفَّ المفتوح."
+  },
+  {
+    "id": "t1189-patch-every-platform",
+    "guardFile": "tests/static/lint_checks/patches/core/terminal_unavailable_in_web.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.terminal_unavailable_in_web",
+    "file": "patches/core/034-terminal-unavailable-in-web.patch",
+    "old": "= !this._terminalService.isProcessSupportRegistered && this",
+    "new": "= this",
+    "expect": "شرطُ التركيز في الرقعة",
+    "why": "[T1189] الشرطُ يشمل سطحَ المكتب والمتّصلَ بخادم: يتخطّى العرضُ انتظارَ الاتّصال هناك."
+  },
+  {
+    "id": "t1189-patch-no-instances",
+    "guardFile": "tests/static/lint_checks/patches/core/terminal_unavailable_in_web.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.terminal_unavailable_in_web",
+    "file": "patches/core/034-terminal-unavailable-in-web.patch",
+    "old": "isProcessSupportRegistered && this._terminalGroupService.instances.length > 0;",
+    "new": "isProcessSupportRegistered;",
+    "expect": "شرطُ التركيز في الرقعة",
+    "why": "[T1189] بلا شرط وجود طرفيّة يدخل العرضُ الفرعَ الذي ينشئ طرفيّةً لا تعمل في المتصفّح."
+  },
+  {
     "id": "t343-patch-process-supported",
     "guardFile": "tests/static/lint_checks/patches/core/terminal_unavailable_in_web.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.terminal_unavailable_in_web",
