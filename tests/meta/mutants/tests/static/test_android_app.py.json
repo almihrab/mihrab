@@ -1810,6 +1810,26 @@
     "guard": "python tests/static/test_android_app.py"
   },
   {
+    "id": "t1191-cutout-ignored",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "tests/android/smoke.mjs",
+    "old": "(i % 2 ? screenY : screenX)",
+    "new": "(i % 2 ? screenY : 0)",
+    "expect": "فتحةُ الكاميرا عن يسارها",
+    "why": "[T1191] هاتفٌ بالعرض فتحةُ كاميرته عن يساره: تقع اللمسةُ قبل الشيفرة بعرضها، فلا تُفتح لوحةُ المفاتيح."
+  },
+  {
+    "id": "t1191-drag-unaimed",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "tests/android/smoke.mjs",
+    "old": "...await onScreen(drag)",
+    "new": "...drag.map(v => String(Math.round(v)))",
+    "expect": "فتحةُ الكاميرا عن يسارها",
+    "why": "[T1191] سحبةٌ بإحداثيّات الصفحة لا الشاشة: تقع فوق مكانها بشريط الحالة."
+  },
+  {
     "id": "t347-smoke-bare-unread",
     "guardFile": "tests/static/test_android_app.py",
     "guard": "python tests/static/test_android_app.py",

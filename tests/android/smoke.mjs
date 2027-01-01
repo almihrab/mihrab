@@ -190,9 +190,11 @@ const PROJECTS = "files/home/projects", KEPT = `${PROJECTS}/.smoke-kept`, KEEPER
       await press("rawKeyDown", { modifiers: 3, key: "b", code: "KeyB", windowsVirtualKeyCode: 66 });
       await until("إغلاقُ المحادثة", async () => !await chat(), 10000);
     }
-    // لمسةٌ على وسط العنصر. وما فوق الصفحة من شريط الحالة تقريبًا، ويُقاس واللوحةُ مغلقة: ما يُلمس أوسعُ من الخطأ فيه.
-    const tall = Number(/(\d+)x(\d+)\s*$/.exec(adb(["shell", "wm", "size"]).trim())[2]);
-    const above = (tall - await cdp.evaluate("innerHeight * devicePixelRatio")) / 2;
+    // لمسةٌ على وسط العنصر. وموضعُ الصفحة من الشاشة كما يقوله WebView: فوقها شريطُ الحالة، وعن يسارها بالعرض فتحةُ الكاميرا.
+    const onScreen = async points => {
+      const { screenX, screenY } = JSON.parse((await pages()).find(t => t.id === at).description);
+      return points.map((v, i) => String(Math.round(v + (i % 2 ? screenY : screenX))));
+    };
     // وما تصفه الصفحةُ من اللمسة يُقال إن لم تفعل شيئًا: على جهازٍ مثقلٍ قد تصل ضغطةً مطوّلة، فتُعاد. وما لم يصل لا يُعاد: ذلك عيب.
     let felt = "";
     const FEEL = `(() => { window.mihrabFelt = []; if (!window.mihrabFeels) { window.mihrabFeels = true; for (const type of ["pointerdown", "pointerup", "pointercancel"]) addEventListener(type, e => { const on = e.composedPath()[0]; window.mihrabFelt.push([type, e.timeStamp, on.ariaLabel || on.className || on.nodeName]); }, true); } })()`;
@@ -200,9 +202,9 @@ const PROJECTS = "files/home/projects", KEPT = `${PROJECTS}/.smoke-kept`, KEEPER
       const where = () => cdp.evaluate(`(() => { const r = ${root}.querySelector('${selector}').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2].map(v => v * devicePixelRatio); })()`);
       let [x, y] = await where();
       for (let was; was !== y;) { was = y; await sleep(400); [x, y] = await where(); } // لوحةُ المفاتيح تصعد فترفع الصفَّ معها
-      const at = up => [String(Math.round(x)), String(Math.round(y + above - up))];
+      const path = await onScreen([x, y, x, y - up]);
       await cdp.evaluate(FEEL);
-      adb(["shell", "input", "swipe", ...at(0), ...at(up), String(hold)]);
+      adb(["shell", "input", "swipe", ...path, String(hold)]);
       await happens("رفعُ الإصبع", () => cdp.evaluate("window.mihrabFelt?.length > 1"), 5000);
       const [down, end] = await cdp.evaluate("window.mihrabFelt ?? []"), ms = end && Math.round(end[1] - down[1]);
       felt = down ? `اللمسةُ على «${down[2]}» ${end ? `${ms} م.ث (${end[0]})` : "ولم تنتهِ"}` : "لم تصل اللمسةُ إلى الصفحة";
@@ -223,7 +225,7 @@ const PROJECTS = "files/home/projects", KEPT = `${PROJECTS}/.smoke-kept`, KEEPER
     const breadth = () => cdp.evaluate("document.querySelector('.editor-instance .selected-text')?.getBoundingClientRect().width ?? 0");
     const pull = async by => {
       const [x, y, to] = await cdp.evaluate(`(() => { const r = document.querySelector('.mihrab-selection-handle:not(.left)').getBoundingClientRect(); return [r.x + r.width / 2, r.y + 12, r.x + r.width / 2 + ${by}].map(v => v * devicePixelRatio); })()`);
-      adb(["shell", "input", "swipe", ...[x, y + above, to, y + above].map(v => String(Math.round(v))), "600"]);
+      adb(["shell", "input", "swipe", ...await onScreen([x, y, to, y]), "600"]);
     };
     const whole = await breadth();
     await pull(-whole / 2);
@@ -270,7 +272,7 @@ const PROJECTS = "files/home/projects", KEPT = `${PROJECTS}/.smoke-kept`, KEEPER
       for (let i = 0; i < 9 && await pageNow() !== page; i++) {
         const was = await pageNow(), next = page > was;
         const [y, from, to] = await cdp.evaluate(`(() => { const r = document.querySelector('.mihrab-key-row .pages').getBoundingClientRect(); return [r.y + r.height / 2, r.width * ${next ? 0.97 : 0.03}, r.width * ${next ? 0.3 : 0.7}].map(v => v * devicePixelRatio); })()`);
-        adb(["shell", "input", "swipe", ...[from, y + above, to, y + above].map(v => String(Math.round(v))), "150"]);
+        adb(["shell", "input", "swipe", ...await onScreen([from, y, to, y]), "150"]);
         await happens("تقليبُ الصفحة", async () => await pageNow() !== was, 5000);
         await sleep(400); // حتّى تقف
       }
@@ -331,7 +333,7 @@ const PROJECTS = "files/home/projects", KEPT = `${PROJECTS}/.smoke-kept`, KEEPER
     await touch(shift);
     const armed = await happens("ضغطُ Shift", held, 5000);
     const drag = await cdp.evaluate("(() => { const r = document.querySelector('.mihrab-key-row .pad').getBoundingClientRect(), y = r.y + r.height / 2; return [r.x + r.width / 2, y, r.x + r.width / 2 - 45, y].map(v => v * devicePixelRatio); })()");
-    adb(["shell", "input", "swipe", ...drag.map((v, i) => String(Math.round(i % 2 ? v + above : v))), "400"]);
+    adb(["shell", "input", "swipe", ...await onScreen(drag), "400"]);
     ok(armed && await happens("التحديد", async () => !await held() && await picked(), 5000) && await pageNow() === 0, "‏Shift ثمّ سحبُ مفتاح الأسهم يحدّد، ثمّ يُرفع، ولا تُقلَّب الصفحة");
     await press("rawKeyDown", { key: "End", code: "End", windowsVirtualKeyCode: 35 });
     await sleep(1000); // النظامُ يهمل رجوعًا يأتي مع رفع الإصبع

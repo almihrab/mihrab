@@ -566,6 +566,10 @@ report('ok(lines[0] === "hook 42" && lines[1] === "1",' in smoke and 'ok(lines[2
 report("ariaLabel === \"اذهب إلى الخطأ: NameError: name 'missing' is not defined، ${py}، السطر 3\"`));\n    ok(bitten," in smoke, "وزرَّ التشغيل لملفّ بايثون، وبطاقةَ خطئه")
 report("await cdp.evaluate(FEEL);\n      adb([\"shell\", \"input\", \"swipe\"," in smoke and "if (hold < 500 && ms >= 500) {" in smoke and "if (again) await touch(selector, hold, root, up, false);" in smoke,
        "ولمسةٌ أطالها الجهازُ تُعاد مرّةً واحدةً ويُقال، وما لم يصل لا يُعاد")
+aimed = re.findall(r'"swipe", \.\.\.([^\n]*?), (?:String\(hold\)|"\d+")', smoke)
+report(len(aimed) == smoke.count('"swipe"') and all(a == "path" or a.startswith("await onScreen(") for a in aimed) and "const path = await onScreen([x, y, x, y - up]);" in smoke
+       and "const { screenX, screenY } = JSON.parse((await pages()).find(t => t.id === at).description);" in smoke and "(i % 2 ? screenY : screenX)" in smoke,
+       "وكلَّ لمسةٍ حيث الصفحةُ من الشاشة كما يقوله WebView: فتحةُ الكاميرا عن يسارها بالعرض [T1191]", aimed)
 report("() => secret() === `kept-${pid}`" in smoke and "/secret-${pid}.txt`); killServer(); anew = await editor(" in smoke and "ok(anew && await happens(\"السرُّ بعد إعادة الفتح\"," in smoke and "ok(!/kept-/.test(await cdp.evaluate(" in smoke and "localStorage.getItem('secrets.provider')" in smoke, "المُجرِّبُ يقيس أنّ سرًّا حُفظ يُقرأ بعد إعادة الفتح، ومُعمًّى في التخزين")
 report("""ok(offered && await happens("حقلُ المنبع", () => cdp.evaluate("!document.querySelector('.scm-view .scm-input')"), 5000),""" in smoke,
        "المُجرِّبُ يقيس ألّا حقلَ آخرَ للوصف في قائمة التغييرات")
