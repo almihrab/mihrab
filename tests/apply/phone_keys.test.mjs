@@ -10,63 +10,112 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = (() => { for (let d = HERE; ; d = dirname(d)) { if (statSync(join(d, 'upstream.json'), { throwIfNoEntry: false })?.isFile()) return d; if (d === dirname(d)) throw new Error(`upstream.json غير موجود فوق ${HERE}`); } })();
 const load = name => import(pathToFileURL(join(ROOT, 'patches', 'core', name)).href);
-const { arrowEntrance, arrowTarget, choicesLeft, chordOf, codeDigits, controlOf, firstRow, KEY_ROW_HEIGHT, MOVE_X, MOVE_Y, MovePad, secondRow, strokeOf, SWIPE_UP, swipesUp, tabLeavesPair, terminalFirstRow, terminalSecondRow } = await load('mihrabKeys.ts');
+const { arrowEntrance, arrowTarget, capitalOf, choicesLeft, chordOf, codeDigits, codePages, controlOf, KEY_ROW_HEIGHT, MOVE_X, MOVE_Y, MovePad, padArrow, strokeOf, SWIPE_UP, swipesUp, tabLeavesPair, terminalPages, terminalText, withModifiers } = await load('mihrabKeys.ts');
 const { PHONE_BAR_VARIABLE, phoneBarHeight, reservePhoneBar } = await load('mihrabPhoneBar.ts');
 const css = readFileSync(join(ROOT, 'patches', 'core', 'mihrabKeyRow.css'), 'utf8');
 const does = k => k.type ?? k.press ?? k.act;
 
-test('الصفُّ الأوّل كما في التصميم: ثمانيةٌ تسعها أضيقُ الهواتف، و`:` في بايثون وألف مكانَ `;`', () => {
-	assert.deepEqual(firstRow('javascript').map(does), ['tab', '{', '(', '"', ';', '=', 'move', 'more']);
-	for (const language of ['python', 'alif', 'yaml']) {
-		assert.deepEqual(firstRow(language).map(does), ['tab', '{', '(', '"', ':', '=', 'move', 'more'], language);
+/** نموُّ مفتاح الأسهم في الورقة: هو وحدَه أعرضُ من غيره. */
+const PAD_GROWS = Number(css.match(/\.key\.pad \{\s*flex-grow: ([\d.]+);/)?.[1]);
+/** أوساطُ مفاتيح الصفحة وعرضُ كلٍّ منها، كما ترسمها الورقة. */
+const laidOut = (page, width) => {
+	const side = Number(css.match(/\.page \{[^}]*padding: 0 (\d+)px;/)[1]), grows = page.map(k => k.act === 'move' ? PAD_GROWS : 1), unit = (width - 2 * side) / grows.reduce((a, b) => a + b);
+	let at = side;
+	return grows.map(grow => ({ wide: grow * unit, center: (at += grow * unit) - grow * unit / 2 }));
+};
+
+test('[T1172] الصفحةُ الأولى كما اختارها المالك، ومكانَ ‏shift في الطرفيّة إيقافُ الأمر', () => {
+	const first = ['tab', 'escape', 'ctrl', 'alt', 'shift', 'move', '{'];
+	for (const language of ['javascript', 'python', undefined]) {
+		assert.deepEqual(codePages(language)[0].map(does), first, language);
 	}
-	assert.equal(does(firstRow(undefined)[4]), ';');
-	assert.match(css, /\.monaco-workbench > \.mihrab-key-row \{\s*position: absolute;[^}]*bottom: 0;[^}]*direction: ltr;/, 'الصفُّ في غير أسفل المنضدة، أو ينقلب مع الواجهة');
-	assert.match(css, /\.key \{[^}]*touch-action: none;/, 'السحبُ والتكرارُ يصيران تمريرًا');
-	assert.match(css, /\.keys\.more \{\s*overflow-x: auto;[^]*\.keys\.more \.key \{[^}]*touch-action: pan-x;/, 'الصفُّ الثاني لا يُسحب');
-	const [, shrinks, least] = css.match(/\.key \{\s*flex: 1 (\d) 48px;\s*min-width: (\d+)px;/);
-	assert.ok(shrinks === '1' && firstRow().length * least <= 320, 'آخرُ المفاتيح يخرج من شاشةٍ ضيّقة');
-	assert.ok(360 / firstRow().length >= 44, 'على عرض 360 مفتاحٌ أضيقُ من إصبع');
+	assert.deepEqual(codePages('javascript')[0].map(k => k.label), ['tab', 'esc', 'ctrl', 'alt', 'shift', '', '{ }']);
+	assert.deepEqual(terminalPages()[0].map(does), ['tab', 'escape', 'ctrl', 'alt', '\x03', 'move', '/']);
+	assert.deepEqual(codePages('scminput', true)[0].map(does), ['tab', 'escape', '-', ':', '#', 'move', '{'], 'في رسالة الإيداع ما يغيّر المفتاحَ التالي: يكتب الحرفَ فوق المحدَّد');
 });
 
-test('والثاني يكمله: الأسهمُ تتكرّر، والرمزُ الذي ليس في الأوّل فيه، ولا مفتاحَ في الصفّين مرّتين', () => {
-	for (const language of ['javascript', 'python']) {
-		const all = [...firstRow(language), ...secondRow(language)];
-		assert.equal(new Set(all.map(does)).size, all.length, `مكرَّرٌ في ${language}`);
-		for (const symbol of '{}()[];:=_,.\'"`<>/\\|&!?+-*%#@$^~') {
-			assert.ok(all.some(k => k.type === symbol), `${symbol} ليس في ${language}`);
-		}
-		assert.ok(all.every(k => k.name && [k.type, k.press, k.act].filter(Boolean).length === 1), 'مفتاحٌ بلا اسمٍ يُنطق، أو بفعلين');
+test('[T1172] والثانيةُ الأقواسُ وعلاماتُ التنصيص، و`:` في بايثون وألف مكانَ `;`، والأخيرةُ الأسهمُ تتكرّر', () => {
+	assert.deepEqual(codePages('javascript')[1].map(does), ['(', '[', '"', '\'', ';', '=', '`', '_']);
+	for (const language of ['python', 'alif', 'yaml']) {
+		assert.deepEqual([codePages(language)[1][4], codePages(language)[2][0]].map(does), [':', ';'], language);
 	}
-	assert.deepEqual(secondRow().filter(k => k.repeat).map(k => k.press), ['left', 'down', 'up', 'right']);
-	assert.deepEqual(secondRow('javascript').slice(0, 8).map(does), ['escape', 'ctrl', '[', ':', 'left', 'down', 'up', 'right'], 'ما يظهر بلا سحبٍ غيرُ التصميم');
-	assert.deepEqual(secondRow('scminput', true).map(does), secondRow('scminput').map(does).filter(k => k !== 'ctrl'), '‏Ctrl في رسالة الإيداع يكتب الحرفَ فوق المحدَّد');
-	const second = secondRow('python').map(does), gestures = new Set(firstRow('python').flatMap(k => [k.up, ...(k.hold ?? [])]).filter(Boolean).map(does));
-	assert.ok(second.findLastIndex(k => !gestures.has(k)) < second.findIndex((k, i) => i > 8 && gestures.has(k)), 'ما لا بابَ له غيرُ هذا الصفّ بعيدٌ في آخره');
+	assert.deepEqual([codePages(undefined)[1][4], codePages(undefined)[2][0]].map(does), [';', ':']);
+	for (const pages of [codePages('javascript'), codePages('scminput', true), terminalPages()]) {
+		assert.deepEqual(pages.at(-1).map(k => [k.press, k.repeat]), [['left', true], ['down', true], ['up', true], ['right', true]]);
+		assert.ok(pages.slice(0, -1).flat().every(k => !k.repeat), 'سهمٌ مفردٌ خارج صفحته: شريطُ التحديد يظهر معها وحدَها');
+	}
+});
+
+test('[T1172] كلُّ رمزٍ في صفحةٍ مرّةً واحدة، وكلُّ مفتاحٍ يسعه إصبعٌ على 320', () => {
+	for (const [name, pages, symbols] of [
+		...['javascript', 'python'].map(language => [language, codePages(language), '{}()[];:=_,.\'"`<>/\\|&!?+-*%#@$^~']),
+		['رسالة الإيداع', codePages('scminput', true), '{}()[];:=_,.\'"`<>/\\|&!?+-*%#@$^~'],
+		['الطرفيّة', terminalPages(), '~$"\'`/\\|-._*&<>=:;()[]{}!?#%@+^,']]) {
+		const all = pages.flat();
+		assert.equal(new Set(all.map(does)).size, all.length, `مكرَّرٌ في ${name}`);
+		for (const symbol of symbols) {
+			assert.ok(all.some(k => k.type === symbol), `${symbol} ليس في ${name}`);
+		}
+		assert.ok(all.some(k => k.press === 'shift+tab'), `لا إزاحةَ عكسيّةً في ${name}`);
+		assert.ok(all.every(k => k.name && [k.type, k.press, k.act].filter(Boolean).length === 1), 'مفتاحٌ بلا اسمٍ يُنطق، أو بفعلين');
+		for (const page of pages) {
+			assert.ok(laidOut(page, 320).every(({ wide }) => wide >= 39), `صفحةٌ في ${name} مفاتيحُها أضيقُ من 39 على 320`);
+			assert.ok(laidOut(page, 360).every(({ wide }) => wide >= 44), `صفحةٌ في ${name} مفاتيحُها أضيقُ من 44 على 360`);
+		}
+	}
+	for (const operator of ['==', '===', '!=', '!==', '=>', '<=', '>=']) {
+		assert.ok(codePages('javascript').flat().some(k => k.type === operator), `${operator} بالضغط المطوّل وحدَه`);
+	}
+});
+
+test('[T1172] الصفحاتُ تُقلَّب بالسحب، ومفتاحُ الأسهم لا يقلبها، والسحبُ إلى أعلى يبقى لنا', () => {
+	assert.match(css, /\.monaco-workbench > \.mihrab-key-row \{\s*position: absolute;[^}]*bottom: 0;[^}]*direction: ltr;/, 'الصفُّ في غير أسفل المنضدة، أو ينقلب مع الواجهة');
+	assert.match(css, /\.pages \{[^}]*overflow-x: auto;[^}]*scroll-snap-type: x mandatory;[^}]*overscroll-behavior-x: contain;/, 'الصفُّ يقف بين صفحتين، أو يسحب الشاشةَ معه');
+	assert.match(css, /\.page \{[^}]*flex: 0 0 100%;[^}]*scroll-snap-align: start;[^}]*scroll-snap-stop: always;/, 'سحبةٌ تقفز صفحات');
+	assert.match(css, /\.mihrab-key-row \.key \{[^}]*touch-action: pan-x;/, 'السحبُ على المفتاح لا يقلب، أو يأخذ المتصفّحُ ما إلى أعلى');
+	assert.match(css, /\.key\.pad \{[^}]*touch-action: none;/, 'سحبُ الأسهم يقلب الصفحة');
+	assert.match(css, /@media \(prefers-reduced-motion: no-preference\) \{\s*\.mihrab-key-row \.pages \{\s*scroll-behavior: smooth;/, 'حركةٌ لمن طلب ألّا يراها');
+	assert.ok(PAD_GROWS > 1.4 && PAD_GROWS < 2.2, 'مفتاحُ الأسهم لا يسع أربعَ جهات، أو يضيّق غيرَه');
+});
+
+test('[T1172] لمسةُ مفتاح الأسهم إلى جهتها، ووسطُه لا جهةَ له', () => {
+	const at = (x, y) => padArrow(x, y, 80, 48);
+	assert.deepEqual([at(-30, 0), at(30, 0), at(0, -16), at(0, 16)], ['left', 'right', 'up', 'down']);
+	assert.deepEqual([at(-38, -20), at(38, 20)], ['left', 'right'], 'ركنُ المفتاح أقربُ إلى جنبه: هو أعرضُ من ارتفاعه');
+	assert.deepEqual([at(14, -12), at(-14, 12)], ['up', 'down'], 'لمسةٌ قرب الأعلى أخذها الجنب');
+	assert.deepEqual([at(0, 0), at(4, -4)], [undefined, undefined], 'وسطُه يحرّك المؤشّر');
+	assert.deepEqual([at(0, -9), at(9, 0)], ['up', 'right'], 'وسطُه يأخذ جهاتِه');
 });
 
 test('[T397] لكلّ ما في السحب والضغط المطوّل مفتاحٌ ظاهر، والمعروضُ تسعه 360', () => {
-	assert.deepEqual(firstRow('javascript').map(k => k.up && does(k.up)), ['shift+tab', '}', ')', '\'', ',', '=>', undefined, undefined], 'السحبُ إلى أعلى غيرُ التصميم');
-	for (const language of ['javascript', 'python']) {
-		const row = firstRow(language), shown = new Set([...row, ...secondRow(language)].map(does));
-		for (const gesture of row.flatMap(k => [k.up, ...(k.hold ?? [])]).filter(Boolean)) {
+	const ups = pages => pages.flat().filter(k => k.up).map(k => [does(k), does(k.up)]);
+	assert.deepEqual(ups(codePages('javascript')), [['tab', 'shift+tab'], ['{', '}'], ['(', ')'], ['[', ']'], ['"', '\''], [';', ','], ['=', '=>']], 'السحبُ إلى أعلى غيرُ التصميم');
+	assert.deepEqual(ups(terminalPages()), [['tab', 'shift+tab']]);
+	for (const pages of [codePages('javascript'), codePages('python'), codePages('scminput', true), terminalPages()]) {
+		const all = pages.flat(), shown = new Set(all.map(does));
+		for (const gesture of all.flatMap(k => [k.up, ...(k.hold ?? [])]).filter(Boolean)) {
 			assert.ok(shown.has(does(gesture)), `إيماءةٌ بلا مفتاحٍ ظاهر: ${does(gesture)}`);
 		}
-		assert.ok(row.every(k => (k.hold ?? []).length * 48 + 10 <= 360), 'المعروضُ أعرضُ من الشاشة');
-		assert.match(css, /\.mihrab-key-choices \.key \{[^}]*\swidth: 48px;/, 'المعروضُ أضيقُ من إصبع');
-		assert.ok(row.every(k => !k.hold || !k.repeat), 'مفتاحٌ يتكرّر ويعرض معًا');
-		assert.deepEqual(row.find(k => k.type === '=').hold.map(does), ['==', '===', '!=', '!==', '=>', '<=', '>=']);
+		assert.ok(all.every(k => (k.hold ?? []).length * 48 + 10 <= 360), 'المعروضُ أعرضُ من الشاشة');
+		assert.ok(all.every(k => !k.hold || (!k.repeat && k.act !== 'move')), 'مفتاحٌ يتكرّر ويعرض معًا');
 		// من سحب ببطءٍ فتح المعروض، وفوق إصبعه رمزُ السحب نفسُه لا غيرُه.
 		for (const width of [320, 360, 393, 411, 480]) {
-			row.forEach((k, i) => {
-				if (k.hold) {
-					const count = k.hold.length, list = Math.min(count * 48 + 2, width - 8), center = (i + 0.5) * width / row.length, left = choicesLeft(center, k.hold.indexOf(k.up), count, list, width);
-					assert.ok(left >= 4 && left + list <= width - 4, `معروضُ ${k.type} يخرج من ${width}`);
-					assert.equal(k.hold[Math.floor((center - left) * count / list)], k.up, `فوق ${k.type} على ${width} غيرُ رمز سحبه`);
-				}
-			});
+			for (const page of pages) {
+				const places = laidOut(page, width);
+				page.forEach((k, i) => {
+					if (k.hold) {
+						const count = k.hold.length, list = Math.min(count * 48 + 2, width - 8), { center } = places[i], left = choicesLeft(center, k.hold.indexOf(k.up), count, list, width);
+						assert.ok(left >= 4 && left + list <= width - 4, `معروضُ ${k.type} يخرج من ${width}`);
+						assert.equal(k.hold[Math.floor((center - left) * count / list)], k.up, `فوق ${k.type} على ${width} غيرُ رمز سحبه`);
+					}
+				});
+			}
 		}
 	}
+	const holds = language => Object.fromEntries(codePages(language).flat().filter(k => k.hold).map(k => [k.type, k.hold.map(does)]));
+	assert.deepEqual(holds('javascript'), { '{': ['<', '>', '}'], '(': [')', '[', ']'], '"': ['\'', '`'], ';': [',', ':', '.'], '=': ['==', '===', '!=', '!==', '=>', '<=', '>='] });
+	assert.deepEqual(holds('python')[':'], [',', ';', '.']);
+	assert.match(css, /\.mihrab-key-choices \.key \{[^}]*\swidth: 48px;/, 'المعروضُ أضيقُ من إصبع');
 	assert.ok(SWIPE_UP >= 10 && SWIPE_UP <= 30, 'رجفةٌ تُحسب سحبًا، أو لا يبلغه الإصبع');
 	assert.equal(swipesUp(4, -SWIPE_UP), true);
 	assert.equal(swipesUp(4, 1 - SWIPE_UP), false, 'رجفةُ اللمسة حُسبت سحبًا');
@@ -76,11 +125,25 @@ test('[T397] لكلّ ما في السحب والضغط المطوّل مفتا�
 
 test('[T397] ‏Ctrl في المحرّر اختصار: العربيُّ بموضعه، والرمزُ باسمه، وما لا اختصارَ له يُكتب', () => {
 	for (const [text, chord] of [['c', 'ctrl+c'], ['S', 'ctrl+s'], ['ؤ', 'ctrl+c'], ['ر', 'ctrl+v'], ['ئ', 'ctrl+z'], ['/', 'ctrl+/'], [' ', 'ctrl+space'], ['لا', 'ctrl+b']]) {
-		assert.equal(chordOf(text), chord, text);
+		assert.equal(chordOf(text, { ctrl: true }), chord, text);
 	}
 	for (const text of ['', '{', '===', 'سلام', '٣', '\n']) {
-		assert.equal(chordOf(text), undefined, text);
+		assert.equal(chordOf(text, { ctrl: true }), undefined, text);
 	}
+});
+
+test('[T1172] ‏Alt و‏Shift كـ‏Ctrl، وتجتمع. و‏Shift وحدَه حرفٌ كبيرٌ لا اختصار', () => {
+	assert.equal(chordOf('z', { alt: true }), 'alt+z');
+	assert.equal(chordOf('ح', { ctrl: true, shift: true }), 'ctrl+shift+p', 'العربيُّ بموضعه');
+	assert.equal(chordOf('f', { ctrl: true, alt: true, shift: true }), 'ctrl+alt+shift+f');
+	assert.equal(chordOf('a', { shift: true }), undefined);
+	assert.equal(chordOf('a', {}), undefined);
+	assert.deepEqual(['a', 'é', 'A', '1', 'س', 'ab', '{'].map(text => capitalOf(text, { shift: true })), ['A', 'É', undefined, undefined, undefined, undefined, undefined]);
+	assert.deepEqual([{}, { ctrl: true, shift: true }, { alt: true, shift: true }].map(modifiers => capitalOf('a', modifiers)), [undefined, undefined, undefined], 'اختصارٌ يكتب حرفًا');
+	assert.equal(withModifiers('left', { ctrl: true, shift: true }), 'ctrl+shift+left');
+	assert.equal(withModifiers('down', { alt: true }), 'alt+down');
+	assert.equal(withModifiers('tab', {}), 'tab');
+	assert.equal(withModifiers('shift+tab', { shift: true }), 'shift+tab', '‏shift مرّتين لا يعرفه ملفُّ الاختصارات');
 });
 
 test('[T397] أرقامُ اللوحة العربيّة تصير 0 إلى 9 في الشيفرة، وتبقى في النصّ والتعليق والكلام', () => {
@@ -97,18 +160,10 @@ test('[T397] أرقامُ اللوحة العربيّة تصير 0 إلى 9 في
 	}
 });
 
-test('[T396] صفُّ الطرفيّة: ‏Ctrl و^C والأنبوبُ في المتناول، وكلُّ رمزٍ في الصدفة في أحد الصفّين مرّةً واحدة', () => {
-	assert.deepEqual(terminalFirstRow().map(does), ['ctrl', 'tab', '\x03', '/', '-', '|', 'move', 'more']);
-	assert.equal(terminalFirstRow().length, firstRow().length, 'لا يسعها ما يسع صفَّ الشيفرة');
-	const all = [...terminalFirstRow(), ...terminalSecondRow()];
-	assert.equal(new Set(all.map(does)).size, all.length, 'مكرَّر');
-	for (const symbol of '~$"\'`/\\|-._*&<>=:;()[]{}!?#%@+^,') {
-		assert.ok(all.some(k => k.type === symbol), `${symbol} ليس في الصفّين`);
-	}
-	assert.ok(all.every(k => k.name && [k.type, k.press, k.act].filter(Boolean).length === 1), 'مفتاحٌ بلا اسمٍ يُنطق، أو بفعلين');
+test('[T396] مفاتيحُ الطرفيّة: كلُّ رمزٍ حرفٌ واحد، ولكلّ مفتاحٍ حدث', () => {
+	const all = terminalPages().flat();
 	assert.ok(all.filter(k => k.type).every(k => k.type.length === 1), 'الطرفيّةُ لا تغلق القوس، فلا يُكتب زوجُه');
-	assert.deepEqual(all.filter(k => k.repeat).map(k => k.press), ['left', 'down', 'up', 'right']);
-	assert.ok(all.filter(k => k.press).every(k => strokeOf(k.press, false).keyCode), 'مفتاحٌ لا حدثَ له');
+	assert.ok(all.filter(k => k.press).every(k => strokeOf(k.press, {}).keyCode), 'مفتاحٌ لا حدثَ له');
 });
 
 test('[T396] ‏Ctrl مع حرفٍ يصير ما ترسله لوحةٌ موصولة، والعربيُّ بموضعه، وما لا معنى له لا يصير شيئًا', () => {
@@ -119,10 +174,41 @@ test('[T396] ‏Ctrl مع حرفٍ يصير ما ترسله لوحةٌ موصو�
 	for (const text of ['', '1', '.', 'ls', 'سلام', '\n', 'é']) {
 		assert.equal(controlOf(text), undefined, text);
 	}
-	assert.deepEqual(strokeOf('left', true), { key: 'ArrowLeft', code: 'ArrowLeft', keyCode: 37, ctrlKey: true, bubbles: true, cancelable: true });
+	assert.deepEqual(strokeOf('left', { ctrl: true }), { key: 'ArrowLeft', code: 'ArrowLeft', keyCode: 37, ctrlKey: true, altKey: false, shiftKey: false, bubbles: true, cancelable: true });
 	for (const [name, key, keyCode] of [['tab', 'Tab', 9], ['escape', 'Escape', 27], ['left', 'ArrowLeft', 37], ['up', 'ArrowUp', 38], ['right', 'ArrowRight', 39], ['down', 'ArrowDown', 40]]) {
-		const stroke = strokeOf(name, false);
-		assert.deepEqual([stroke.key, stroke.code, stroke.keyCode, stroke.ctrlKey], [key, key, keyCode, false], name);
+		const stroke = strokeOf(name, {});
+		assert.deepEqual([stroke.key, stroke.code, stroke.keyCode, stroke.ctrlKey, stroke.altKey, stroke.shiftKey], [key, key, keyCode, false, false, false], name);
+	}
+	assert.deepEqual([strokeOf('up', { alt: true }).altKey, strokeOf('up', { shift: true }).shiftKey], [true, true]);
+	const back = strokeOf('shift+tab', {});
+	assert.deepEqual([back.key, back.keyCode, back.shiftKey], ['Tab', 9, true]);
+});
+
+test('[T1172] و‏Alt في الطرفيّة يسبق الحرفَ بـ‏Esc، وما لا معنى له يصل كما كُتب', () => {
+	for (const [text, modifiers, sent] of [['b', { alt: true }, '\x1bb'], ['لا', { alt: true }, '\x1bb'], ['c', { ctrl: true }, '\x03'], ['ؤ', { ctrl: true, alt: true }, '\x1b\x03'], ['f', { alt: true, shift: true }, '\x1bF'],
+		['a', { shift: true }, 'A'], ['س', { shift: true }, 'س'], ['1', { ctrl: true }, '1'], ['ls', { alt: true }, 'ls'], ['x', {}, 'x']]) {
+		assert.equal(terminalText(text, modifiers), sent, `${text} ${JSON.stringify(modifiers)}`);
+	}
+});
+
+test('[T1172] حذفٌ من لوحة الشاشة بلا نصٍّ يرفع ‏Ctrl في الطرفيّة، فلا يوقف ‏c بعده الأمر، ويبقى في المحرّر لحرفه', () => {
+	const src = readFileSync(join(ROOT, 'patches', 'core', 'mihrabKeyRow.ts'), 'utf8').replaceAll('\r\n', '\n');
+	const body = src.match(/\tprivate modify\(e: Event, text: string \| null\): void \{\n([\s\S]*?)\n\t\}\n/)?.[1];
+	assert.ok(body, 'لا ‏modify في صفّ المفاتيح');
+	const NONE = {}, terminal = { is: 'terminal' }, input = { is: 'editor' };
+	const modify = new Function('NONE', 'terminalText', 'getActiveElement', `return function (e, text) {${body}}`)(NONE, terminalText, () => input);
+	const typed = (where, ...texts) => {
+		const row = {
+			modifiers: { ctrl: true }, sent: [], taken: [], ...where, get modified() { return this.modifiers !== NONE; },
+			setModifiers(modifiers) { this.modifiers = modifiers; }, takes: () => true, take(text) { this.taken.push(text); this.setModifiers(NONE); }, write(text) { this.sent.push(text); this.setModifiers(NONE); },
+		};
+		const stopped = texts.map(text => { let held = false; modify.call(row, { target: row.terminal ?? input, preventDefault() { held = true; }, stopPropagation() { } }, text); return held; });
+		return { stopped, sent: row.sent, taken: row.taken, modified: row.modified };
+	};
+	assert.deepEqual(typed({ terminal }, 'c'), { stopped: [true], sent: ['\x03'], taken: [], modified: false }, '‏Ctrl ثمّ c يوقف الأمر');
+	for (const nothing of [null, '']) {
+		assert.deepEqual(typed({ terminal }, nothing, 'c'), { stopped: [false, false], sent: [], taken: [], modified: false }, 'الحذفُ يصل الطرفيّة، و‏c بعده حرف');
+		assert.deepEqual(typed({ editor: {} }, nothing), { stopped: [false], sent: [], taken: [], modified: true }, 'وفي المحرّر ينتظر حرفَه');
 	}
 });
 
@@ -191,7 +277,31 @@ test('مكانُ الشريط: يُخطَّط حين يتغيّر وحدَه، �
 	reservePhoneBar(host, 'تنقّل', 0);
 	assert.equal(phoneBarHeight(), 0, 'بقي مكانٌ لا يشغله أحد');
 	assert.ok(css.includes(`margin-bottom: var(${PHONE_BAR_VARIABLE}, 0px);`), 'الإشعاراتُ تغطّي المفاتيح');
-	assert.match(css, new RegExp(`\\.keys \\{[^}]*height: ${KEY_ROW_HEIGHT - 1}px;[^}]*border-top: 1px `), 'ارتفاعُ الصفّ في الورقة ليس ما يُحجز له');
+	const height = selector => Number(css.match(new RegExp(`\\.mihrab-key-row \\.${selector} \\{[^}]*\\sheight: (\\d+)px;`))[1]);
+	assert.match(css, /\.pages \{[^}]*border-top: 1px /);
+	assert.equal(1 + height('pages') + height('dots'), KEY_ROW_HEIGHT, 'ارتفاعُ الصفّ في الورقة ليس ما يُحجز له');
+	assert.equal(height('key'), height('pages'), 'مفتاحٌ لا يملأ صفَّه');
+});
+
+test('[T1172] شكلُ الصفّ وألوانُه: أزرارٌ بارزةٌ مدوّرة، والمضغوطُ والصفحةُ الحاليّةُ يُعرفان، وكلُّ لونٍ من السمة', () => {
+	assert.match(css, /\.mihrab-key-row \.key::before \{[^}]*border-radius: [1-9]\d*px;[^}]*background: color-mix\(in srgb, var\(--vscode-foreground\) [1-9]\d+%, transparent\);[^}]*border: 1px solid var\(--vscode-contrastBorder, transparent\);/, 'المفتاحُ غيرُ بارزٍ أو غيرُ مدوّر');
+	assert.match(css, /\.monaco-workbench > \.mihrab-key-row \{[^}]*--mihrab-key-on: var\(--vscode-button-background\);/, 'المضغوطُ بلا لونٍ في السمات العاديّة');
+	assert.match(css, /\.monaco-workbench > \.mihrab-key-row \{[^}]*--mihrab-key-on-text: var\(--vscode-button-foreground\);/, 'حرفُ المضغوط بلا لونه في السمات العاديّة');
+	assert.match(css, /\.key:is\(\[aria-pressed='true'\], \.swiped\),[^{}]*\{[^}]*color: var\(--mihrab-key-on-text\);/, 'حرفُ المضغوط بلون غيره');
+	assert.match(css, /\.key\.down::before \{[^}]*background: color-mix\(in srgb, var\(--vscode-foreground\) [1-9]\d+%, transparent\);/, 'المفتاحُ يُلمس بلا أثر');
+	assert.match(css, /\.key\[aria-pressed='true'\]::before,\s*\.mihrab-key-row \.key\.swiped::before \{[^}]*background: var\(--mihrab-key-on\);/, 'المضغوطُ كغير المضغوط');
+	assert.match(css, /:is\(\.hc-black, \.hc-light\) > \.mihrab-key-row \{[^}]*--mihrab-key-on: var\(--vscode-foreground\);[^}]*--mihrab-key-on-text: var\(--vscode-editor-background\);/, 'لا ينقلب لونُ المضغوط في التباين العالي');
+	assert.match(css, /\.modified \.pages \{[^}]*border-top-color: var\(--mihrab-key-on\);/, 'لا يُرى في الصفحات الأخرى أنّ مفتاحًا مضغوط');
+	const dot = name => Number(css.match(new RegExp(`\\.dots ${name} \\{[^}]*\\swidth: (\\d+)px;`))?.[1]);
+	assert.ok(dot('\\.now') >= 2 * dot('span') && /\.dots \.now \{[^}]*background: var\(--vscode-foreground\);/.test(css), 'الصفحةُ الحاليّةُ لا تُعرف من نقطتها');
+	assert.ok(Number(css.match(/\.dots span \{[^}]*var\(--vscode-foreground\) (\d+)%/)?.[1]) >= 65, 'النقاطُ باهتةٌ في السمة الفاتحة');
+	for (const [side, edge] of [['left', 'left'], ['right', 'right'], ['up', 'top'], ['down', 'bottom']]) {
+		assert.match(css, new RegExp(`\\.pad \\.${side} \\{\\s*${edge}: `), 'سهمٌ مرسومٌ في غير جهته');
+	}
+	assert.doesNotMatch(css, /display: none/, 'شيءٌ في الصفّ لا يُرى');
+	for (const [, name, value] of css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([\w-]+):\s*([^;{}]+);/g)) {
+		assert.doesNotMatch(value, /#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?)\(|\b(?:white|black)\b/i, `لونٌ ثابتٌ لا من السمة: ${name}`);
+	}
 });
 
 test('مكانُ الشريط قبل شبكة المنضدة [T689]: يُكتب المتغيّرُ فورًا، والتخطيطُ بعد الترميم مرّةً واحدة', async () => {

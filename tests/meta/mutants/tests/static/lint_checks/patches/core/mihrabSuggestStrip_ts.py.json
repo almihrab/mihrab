@@ -137,7 +137,7 @@
     "old": "container.lastElementChild !== this.element",
     "new": "!this.element.isConnected",
     "expect": "يغطّيه شريطُ التحديد",
-    "why": "[T408] مع الصفّ الثاني لا تُرى الاقتراحات."
+    "why": "[T408] مع صفحة الأسهم لا تُرى الاقتراحات."
   },
   {
     "id": "t408-without-keyboard",

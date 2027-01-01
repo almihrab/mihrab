@@ -1,4 +1,4 @@
-/* صفُّ مفاتيح الشيفرة والطرفيّة فوق لوحة شاشة الهاتف [T363، T396، T397]. يستورده mihrabKeyRow.ts، فلا يبلغ نسخةَ سطح المكتب. */
+/* صفُّ مفاتيح الشيفرة والطرفيّة فوق لوحة شاشة الهاتف [T363، T396، T397، T1172]. يستورده mihrabKeyRow.ts، فلا يبلغ نسخةَ سطح المكتب. */
 
 .monaco-workbench > .mihrab-key-row {
 	position: absolute;
@@ -12,18 +12,68 @@
 	-webkit-user-select: none;
 	user-select: none;
 	-webkit-touch-callout: none;
+	--mihrab-key-on: var(--vscode-button-background);
+	--mihrab-key-on-text: var(--vscode-button-foreground);
 }
 
-.mihrab-key-row .keys {
+/* الزرُّ هناك بلون الخلفيّة، فلا يُرى المضغوطُ إلّا بخطٍّ رفيع: يُقلب لونُه. */
+.monaco-workbench:is(.hc-black, .hc-light) > .mihrab-key-row {
+	--mihrab-key-on: var(--vscode-foreground);
+	--mihrab-key-on-text: var(--vscode-editor-background);
+}
+
+/* الارتفاعُ كلُّه ‏KEY_ROW_HEIGHT: خطٌّ ‏1، ومفاتيحُ ‏48، ونقاطٌ ‏8. */
+.mihrab-key-row .pages {
 	display: flex;
-	height: 50px;
+	height: 48px;
 	border-top: 1px solid var(--vscode-widget-border, var(--vscode-contrastBorder, transparent));
+	overflow-x: auto;
+	scroll-snap-type: x mandatory;
+	scrollbar-width: none;
+	overscroll-behavior-x: contain;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.mihrab-key-row .pages {
+		scroll-behavior: smooth;
+	}
+}
+
+.mihrab-key-row .page {
+	display: flex;
+	flex: 0 0 100%;
+	box-sizing: border-box;
+	padding: 0 2px;
+	scroll-snap-align: start;
+	scroll-snap-stop: always; /* سحبةٌ واحدةٌ صفحةٌ واحدة */
+}
+
+.mihrab-key-row .dots {
+	display: flex;
+	justify-content: center;
+	gap: 5px;
+	height: 8px;
+}
+
+.mihrab-key-row .dots span {
+	width: 4px;
+	height: 4px;
+	border-radius: 2px;
+	background: color-mix(in srgb, var(--vscode-foreground) 65%, transparent); /* 3.3 إلى 1 في الفاتحة، وهي الدليلُ على سائر الصفحات */
+}
+
+/* والحاليّةُ أطولُ لا بلونها وحدَه. */
+.mihrab-key-row .dots .now {
+	width: 12px;
+	background: var(--vscode-foreground);
 }
 
 .mihrab-key-row .key {
-	flex: 1 1 48px;
-	min-width: 40px; /* ثمانيةٌ يسعها عرضُ 320، وعلى 360 كلٌّ منها 45 */
-	height: 50px;
+	position: relative;
+	z-index: 0; /* وجهُ المفتاح تحت حرفه لا تحت الصفّ */
+	flex: 1 1 0;
+	min-width: 0;
+	height: 48px;
 	padding: 0;
 	border: 0;
 	background: none;
@@ -31,32 +81,84 @@
 	font: inherit;
 	font-size: calc(17px * var(--mihrab-text-scale, 1));
 	white-space: nowrap;
-	touch-action: none; /* السحبُ والتكرارُ لنا، لا لتمرير الصفحة */
+	touch-action: pan-x; /* أفقيًّا تُقلَّب الصفحة، والسحبُ إلى أعلى لنا */
 	-webkit-tap-highlight-color: transparent;
 }
 
-/* ما يفعله سحبُ المفتاح إلى أعلى: صغيرٌ في ركنه، ويحلّ محلَّه والإصبعُ يسحب. */
-.mihrab-key-row .key {
-	position: relative;
+/* وجهُ المفتاح بارزٌ دون حدوده: اللمسُ لها كلِّها، فلا فراغَ بين مفتاحين. */
+.mihrab-key-row .key::before {
+	content: '';
+	position: absolute;
+	inset: 3px 2px;
+	z-index: -1;
+	border-radius: 8px;
+	background: color-mix(in srgb, var(--vscode-foreground) 10%, transparent);
+	border: 1px solid var(--vscode-contrastBorder, transparent);
 }
 
-.mihrab-key-row .key .up {
+.mihrab-key-row .key.pad {
+	flex-grow: 1.7;
+	touch-action: none; /* السحبُ عليه يحرّك المؤشّر */
+}
+
+.mihrab-key-row .key.pad::before {
+	background: color-mix(in srgb, var(--vscode-foreground) 18%, transparent);
+}
+
+.mihrab-key-row .pad span {
 	position: absolute;
-	top: 3px;
+	font-size: min(calc(12px * var(--mihrab-text-scale, 1)), 14px); /* وأكبرُ من ذلك يتراكب */
+	line-height: 14px;
+}
+
+.mihrab-key-row .pad :is(.left, .right) {
+	top: 15px; /* السهمان أنزلُ من وسط سطرهما */
+}
+
+.mihrab-key-row .pad .left {
+	left: 9px;
+}
+
+.mihrab-key-row .pad .right {
+	right: 9px;
+}
+
+.mihrab-key-row .pad :is(.up, .down, .codicon) {
+	left: 0;
+	right: 0;
+	text-align: center;
+}
+
+.mihrab-key-row .pad .up {
+	top: 4px;
+}
+
+.mihrab-key-row .pad .down {
+	bottom: 4px;
+}
+
+.mihrab-key-row .pad .codicon {
+	top: 17px;
+}
+
+/* ما يفعله سحبُ المفتاح إلى أعلى: صغيرٌ في ركنه، ويحلّ محلَّه والإصبعُ يسحب. */
+.mihrab-key-row .key .swipe {
+	position: absolute;
+	top: 4px;
 	right: 6px;
-	font-size: calc(11px * var(--mihrab-text-scale, 1));
+	font-size: min(calc(11px * var(--mihrab-text-scale, 1)), 12px); /* الركنُ لا يسع أكبر: يلامس الكلمةَ تحته */
 	line-height: 1;
 	color: color-mix(in srgb, var(--vscode-foreground) 85%, transparent);
 }
 
-.mihrab-key-row .key.swiped > :not(.up) {
+.mihrab-key-row .key.swiped > :not(.swipe) {
 	visibility: hidden;
 }
 
-.mihrab-key-row .key.swiped .up {
+.mihrab-key-row .key.swiped .swipe {
 	inset: 0;
 	font-size: calc(17px * var(--mihrab-text-scale, 1));
-	line-height: 50px;
+	line-height: 48px;
 	color: inherit;
 }
 
@@ -78,42 +180,38 @@
 	width: 48px; /* القائمةُ بعرض محتواها، فلا يكفيها أساسُ flex */
 }
 
+.mihrab-key-choices .key::before {
+	content: none;
+}
+
 .mihrab-key-row .key.word {
 	font-size: calc(13px * var(--mihrab-text-scale, 1));
 }
 
-.mihrab-key-row .key .codicon {
-	font-size: 20px;
-	vertical-align: middle;
-	color: inherit;
+.mihrab-key-row .key.down::before {
+	background: color-mix(in srgb, var(--vscode-foreground) 28%, transparent);
 }
 
-.mihrab-key-row .key.down,
-.mihrab-key-row .key[aria-pressed='true'] {
-	background: var(--vscode-toolbar-activeBackground, var(--vscode-list-hoverBackground));
-	color: var(--vscode-focusBorder);
+/* والمضغوطُ ‏ctrl وأخواه يُرى من بعيد: الحرفُ التالي أمرٌ، وقد يوقف برنامجًا. ومثلُه ما سيُكتب من سحبٍ أو ضغطٍ مطوّل: الإصبعُ يغطّيه، فلا يُعرف إلّا بلونه. */
+.mihrab-key-row .key[aria-pressed='true']::before,
+.mihrab-key-row .key.swiped::before {
+	background: var(--mihrab-key-on);
 }
 
-/* والمضغوطُ ‏Ctrl يُرى من بعيد: الحرفُ التالي أمرٌ، وقد يوقف برنامجًا. ومثلُه ما سيُكتب من سحبٍ أو ضغطٍ مطوّل: الإصبعُ يغطّيه، فلا يُعرف إلّا بلونه. */
-.mihrab-key-row .key.word[aria-pressed='true'],
-.mihrab-key-row .key.swiped,
 .mihrab-key-choices .key.down {
-	background: var(--vscode-button-background);
-	color: var(--vscode-button-foreground);
-	outline: 1px solid var(--vscode-contrastActiveBorder, transparent);
-	outline-offset: -1px;
+	background: var(--mihrab-key-on);
 }
 
-/* الثاني أعرضُ من الشاشة: يُسحب أفقيًّا، ويطلّ منه نصفُ مفتاحٍ يقول إنّ بعده غيرَه. */
-.mihrab-key-row .keys.more {
-	overflow-x: auto;
-	scrollbar-width: none;
-	overscroll-behavior-x: contain;
+.mihrab-key-row .key:is([aria-pressed='true'], .swiped),
+.mihrab-key-row .key.swiped .swipe,
+.mihrab-key-choices .key.down {
+	color: var(--mihrab-key-on-text);
 }
 
-.mihrab-key-row .keys.more .key {
-	flex: 0 0 48px;
-	touch-action: pan-x;
+/* وفي الصفحات الأخرى حيث لا يُرى مفتاحُه: خطٌّ فوق الصفّ كلِّه. */
+.mihrab-key-row.modified .pages {
+	border-top-color: var(--mihrab-key-on);
+	box-shadow: inset 0 1px var(--mihrab-key-on);
 }
 
 /* الإشعاراتُ فوق الصفّ لا عليه: وإلّا غطّت المفاتيحَ وصاحبُها يكتب. */

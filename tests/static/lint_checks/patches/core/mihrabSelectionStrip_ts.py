@@ -21,8 +21,8 @@ def _selection_strip_wiring():
         ("يظهر على جهازٍ لوحيّ", "editor = this.phone && active ? this.editorOf(active) : undefined; this.listen(editor?.hasTextFocus() ? editor : undefined);"),
         ("يظهر في حقول المحادثة والإيداع", "find(e => !e.isSimpleWidget && "),
         ("يأخذ ضغطةً في نافذة المعاينة إلى المحرّر الذي تحتها", "const nearest = node.closest('.monaco-editor'); return this.codeEditorService.listCodeEditors().find(e => !e.isSimpleWidget && e.getDomNode() === nearest);"),
-        ("لا يظهر بالتحديد، أو بعد النسخ، أو مع الصفّ الثاني", "(selected || this.waiting || keyRowMore.get());"),
-        ("لا يتبع الصفَّ الثاني", "keyRowMore.read(reader); this.later();"),
+        ("لا يظهر بالتحديد، أو بعد النسخ، أو مع صفحة الأسهم", "(selected || this.waiting || keyRowArrows.get());"),
+        ("لا يتبع صفحةَ الأسهم", "keyRowArrows.read(reader); this.later();"),
         ("ينسخ السطرَ خفيةً بلا تحديد", "node.disabled = !stripButtonEnabled(button, selected, writable);"),
         ("يغلقه الرجوعُ وهو من صفّ المفاتيح وحدَه، أو لا يغلقه", "this.back?.set(shown && (selected || this.waiting));"),
         ("لا يزيل التحديدَ بالرجوع", "this.waiting = false; const position = this.editor?.getPosition(); if (position) { this.editor!.setPosition(position); } this.update();"),
@@ -73,7 +73,7 @@ def _selection_strip_wiring():
         ("يقرأ قارئُ الشاشة «سطر» وحدَها", "{ tabIndex: -1, 'aria-label': button.name }, button.label));"),
     ):
         assert needle in flat, f"شريطُ التحديد {what}"
-    assert "private reserve(): void { keyRowMore.set(this.shown && this.more, undefined);" in row, "صفُّ المفاتيح لا يخبر شريطَ التحديد بصفّه الثاني"
+    assert "export const keyRowArrows = observableValue<boolean>(" in row and "keyRowArrows.set(arrows, undefined);" in row, "صفُّ المفاتيح لا يخبر شريطَ التحديد بصفحة أسهمه"
     ident = re.search(r"static readonly ID = '([^']+)'", flat).group(1)
     l2 = re.search(r"^_STRIP_ID = '\"([^\"]+)\"'$", _read(os.path.join(ROOT, "tests", "bundle", "check_injected.py")), re.M)
     assert l2 and l2.group(1) == ident, f"‏L2 يبحث عن غير اسم المساهمة «{ident}»"

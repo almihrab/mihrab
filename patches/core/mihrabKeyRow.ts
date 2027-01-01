@@ -1,5 +1,5 @@
 /*---------------------------------------------------------------------------------------------
- *  رُقعة نواة محراب — صفُّ مفاتيح الشيفرة والطرفيّة فوق لوحة الشاشة (الطبقة 3) [PHN-01 · T363، T396، T397].
+ *  رُقعة نواة محراب — صفُّ مفاتيح الشيفرة والطرفيّة فوق لوحة الشاشة (الطبقة 3) [PHN-01 · T363، T396، T397، T1172].
  *
  *  لوحةُ مفاتيح الهاتف بلا ‏Tab ولا أسهم، وأقواسُها بعد صفحةٍ أو صفحتين. يستورده ‏workbench.web.main.ts وحدَه
  *  (‏build/patch_phone_mode.py). والمفاتيحُ ومنطقُها في ‏mihrabKeys.ts، والمكانُ في ‏mihrabPhoneBar.ts.
@@ -28,15 +28,15 @@ import { IKeybindingService } from '../../platform/keybinding/common/keybinding.
 import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase } from '../common/contributions.js';
 import { ITerminalService } from '../contrib/terminal/browser/terminal.js';
 import { IWorkbenchLayoutService, Parts } from '../services/layout/browser/layoutService.js';
-import { arrowEntrance, arrowTarget, choicesLeft, chordOf, codeDigits, controlOf, firstRow, ICaretStop, IPhoneKey, KEY_ROW_HEIGHT, MovePad, secondRow, strokeOf, swipesUp, tabLeavesPair, terminalFirstRow, terminalSecondRow } from './mihrabKeys.js';
+import { arrowEntrance, arrowTarget, capitalOf, choicesLeft, chordOf, codeDigits, codePages, ICaretStop, IPhoneKey, KEY_ROW_HEIGHT, Modifier, Modifiers, MovePad, padArrow, strokeOf, swipesUp, tabLeavesPair, terminalPages, terminalText, withModifiers } from './mihrabKeys.js';
 import { isSideBySide, PHONE_CLASS } from './mihrabPhone.js';
 import { cutPhoneEdges, reservePhoneBar } from './mihrabPhoneBar.js';
 import { IMihrabShellService } from './mihrabPhoneShell.js';
 
 const OWNER = 'mihrabKeyRow';
 
-/** الصفُّ الثاني ظاهر: يقرؤه شريطُ التحديد [T398]. */
-export const keyRowMore = observableValue<boolean>('mihrabKeyRowMore', false);
+/** صفحةُ الأسهم، وهي الأخيرة، ظاهرة: يقرؤه شريطُ التحديد [T398]. */
+export const keyRowArrows = observableValue<boolean>('mihrabKeyRowArrows', false);
 
 /** ما يمضي قبل أن يتكرّر المفتاحُ المضغوط أو يعرض ما وراءه، ثمّ ما بين التكرارين. */
 const HOLD_AFTER = 420, REPEAT_EVERY = 60;
@@ -51,7 +51,10 @@ const TAB_TAKEN = ['suggestWidgetVisible', 'inlineSuggestionVisible', 'inlineEdi
 const TERMINAL_INPUT = '.xterm-helper-textarea';
 
 /** ما ليس مفتاحًا بعدُ: تطلقه لوحةُ الشاشة قبل الحرف، أو يُضغط مع غيره. */
-const KEEPS_CTRL = new Set(['Unidentified', 'Process', 'Dead', 'Shift', 'Control', 'Alt', 'AltGraph', 'Meta', 'CapsLock']);
+const KEEPS_MODIFIERS = new Set(['Unidentified', 'Process', 'Dead', 'Shift', 'Control', 'Alt', 'AltGraph', 'Meta', 'CapsLock']);
+
+/** لم يُضغط شيءٌ يغيّر المفتاحَ التالي. */
+const NONE: Modifiers = {};
 
 /** لا اختصارَ لها في المتصفّح: يتولّاها هو حين تُضغط على لوحةٍ موصولة. */
 const CLIPBOARD: { readonly [chord: string]: string } = {
@@ -68,7 +71,7 @@ export class MihrabKeyRow extends Disposable implements IWorkbenchContribution {
 	private readonly repeat = this._register(new MutableDisposable<DisposableStore>());
 	/** ما يعرضه مفتاحٌ مضغوط، إلى أن يُختار منه. */
 	private readonly choices = this._register(new MutableDisposable<DisposableStore>());
-	/** يأخذ الحرفَ التالي لـ‏Ctrl قبل أن يكتبه المحرّر. */
+	/** يأخذ الحرفَ التالي لـ‏Ctrl وأخويه قبل أن يكتبه المحرّر. */
 	private readonly nextText = this._register(new MutableDisposable());
 	private readonly digits = this._register(new MutableDisposable());
 
@@ -78,10 +81,14 @@ export class MihrabKeyRow extends Disposable implements IWorkbenchContribution {
 	private terminal: HTMLElement | undefined;
 	/** ما رُسم، ليُعاد الرسمُ إن تغيّر. */
 	private drawn: string | undefined;
-	private more = false;
-	/** ضُغط ‏Ctrl وينتظر مفتاحَه. */
-	private ctrl = false;
-	private ctrlKey: HTMLElement | undefined;
+	/** الصفحاتُ التي تُقلَّب، ونقاطُها. */
+	private pages: HTMLElement | undefined;
+	private dots: HTMLElement | undefined;
+	/** ما ضُغط من ‏Ctrl وأخويه وينتظر مفتاحَه، ومفاتيحُها. */
+	private modifiers = NONE;
+	private readonly modifierKeys = new Map<Modifier, HTMLElement>();
+	/** الإصبعُ على سهم: كلُّ ما يحرّكه مفتاحٌ واحد، فيحدّد ‏Shift ما سُحب كلَّه. */
+	private holding = false;
 
 	constructor(
 		@IWorkbenchLayoutService private readonly layoutService: IWorkbenchLayoutService,
@@ -104,15 +111,15 @@ export class MihrabKeyRow extends Disposable implements IWorkbenchContribution {
 		this._register(shell.onDidChangeKeyboard(later));
 		this._register(layoutService.onDidLayoutMainContainer(later)); // أُدير الهاتفُ واللوحةُ مفتوحة
 		this._register(layoutService.onDidChangePartVisibility(later)); // كُبِّرت اللوحةُ وفيها حقلٌ بلا صفّ مفاتيح، فلا يتغيّر بعدها حجمُ المنضدة
-		// لوحةُ الشاشة تكتب الحرفَ بلا مفتاح، والموصولةُ تضغطه: أيُّهما جاء أخذه ‏Ctrl.
-		this._register(addDisposableListener(mainWindow, 'beforeinput', (e: InputEvent) => this.withCtrl(e, e.data), true));
+		// لوحةُ الشاشة تكتب الحرفَ بلا مفتاح، والموصولةُ تضغطه: أيُّهما جاء أخذه ‏Ctrl وأخواه.
+		this._register(addDisposableListener(mainWindow, 'beforeinput', (e: InputEvent) => this.modify(e, e.data), true));
 		this._register(addDisposableListener(mainWindow, EventType.KEY_DOWN, e => {
 			if (e.key?.length === 1) {
 				if (!e.ctrlKey && !e.altKey && !e.metaKey) {
-					this.withCtrl(e, e.key);
+					this.modify(e, e.key);
 				}
-			} else if (!KEEPS_CTRL.has(e.key)) {
-				this.setCtrl(false); // ‏Enter أو الحذف: ‏Ctrl لمفتاحٍ واحد، أيًّا كان
+			} else if (e.isTrusted && !KEEPS_MODIFIERS.has(e.key)) {
+				this.setModifiers(NONE); // ‏Enter أو الحذف: لمفتاحٍ واحد، أيًّا كان. وما نطلقه نحن في الطرفيّة نرفعه نحن
 			}
 		}, true));
 		this._register(addDisposableListener(mainWindow, EventType.POINTER_DOWN, e => {
@@ -134,7 +141,7 @@ export class MihrabKeyRow extends Disposable implements IWorkbenchContribution {
 		this.editor = phone && !this.terminal ? this.focusedEditor() : undefined;
 		if (before !== (this.editor ?? this.terminal)) {
 			this.choices.clear();
-			this.setCtrl(false);
+			this.setModifiers(NONE);
 			this.digits.value = this.editor?.onDidType(text => {
 				this.choices.clear(); // لمسةُ لوحة الشاشة لا تصل الصفحة، فلا يُغلق بها المعروض
 				this.toCodeDigits(text);
@@ -144,13 +151,16 @@ export class MihrabKeyRow extends Disposable implements IWorkbenchContribution {
 			this.draw();
 			if (!wasShown) {
 				append(this.layoutService.mainContainer, this.element);
+				this.turned(); // ما أُزيل من المنضدة يعود إلى صفحته الأولى
 			}
 		} else {
+			this.holding = false;
 			this.repeat.clear(); // قد يختفي الصفُّ والإصبعُ على سهم، فلا يصل رفعُه
 			this.element.remove();
 		}
 		this.cut(phone && isHTMLElement(active) ? active.closest<HTMLElement>('.part') : null);
 		this.reserve();
+		this.tellArrows();
 	}
 
 	/** بالعرض [T409]: لا يبقى فوق لوحة المفاتيح إلّا ما يُكتب فيه، وعنوانُه وشريطا العنوان والحالة خارج الشاشة. */
@@ -192,8 +202,7 @@ export class MihrabKeyRow extends Disposable implements IWorkbenchContribution {
 	}
 
 	private reserve(): void {
-		keyRowMore.set(this.shown && this.more, undefined);
-		reservePhoneBar(this.layoutService, OWNER, this.shown ? KEY_ROW_HEIGHT * (this.more ? 2 : 1) : 0);
+		reservePhoneBar(this.layoutService, OWNER, this.shown ? KEY_ROW_HEIGHT : 0);
 		// قصُر المحرّرُ باللوحة والصفّ، وقد يكون المؤشّرُ فيما غاب منه.
 		const position = this.editor?.getPosition();
 		if (position) {
@@ -203,7 +212,7 @@ export class MihrabKeyRow extends Disposable implements IWorkbenchContribution {
 
 	private draw(): void {
 		const languageId = this.editor?.getModel()?.getLanguageId();
-		const key = `${!!this.terminal} ${languageId} ${this.more} ${this.editor?.isSimpleWidget}`;
+		const key = `${!!this.terminal} ${languageId} ${this.editor?.isSimpleWidget}`;
 		if (key === this.drawn) {
 			return;
 		}
@@ -211,42 +220,81 @@ export class MihrabKeyRow extends Disposable implements IWorkbenchContribution {
 		this.keys.clear();
 		this.repeat.clear();
 		this.choices.clear();
+		this.modifierKeys.clear();
 		clearNode(this.element);
 		this.element.ariaLabel = this.terminal ? 'مفاتيح الطرفيّة' : 'مفاتيح الشيفرة';
-		if (this.more) {
-			this.drawRow('.keys.more', this.terminal ? terminalSecondRow() : secondRow(languageId, !!this.editor?.isSimpleWidget));
-		}
-		this.drawRow('.keys', this.terminal ? terminalFirstRow() : firstRow(languageId));
+		const pages = this.terminal ? terminalPages() : codePages(languageId, !!this.editor?.isSimpleWidget);
+		this.pages = append(this.element, $('.pages'));
+		this.dots = append(this.element, $('.dots', { 'aria-hidden': 'true' }));
+		pages.forEach((keys, i) => {
+			this.drawPage(append(this.pages!, $('.page', { role: 'group', 'aria-label': `صفحة ${i + 1} من ${pages.length}` })), keys);
+			append(this.dots!, $('span'));
+		});
+		this.keys.add(addDisposableListener(this.pages, EventType.SCROLL, () => this.turned()));
+		// ومن فتح المعروضَ بالضغط المطوّل يسحب إصبعَه ليختار، ولا يقلب الصفحة.
+		this.keys.add(addDisposableListener(this.pages, 'touchmove', (e: TouchEvent) => {
+			if (this.choices.value && e.cancelable) {
+				e.preventDefault();
+			}
+		}, { passive: false }));
+		this.turned();
 	}
 
-	private drawRow(row: string, keys: readonly IPhoneKey[]): void {
-		const container = append(this.element, $(row));
+	/** أيُّ صفحةٍ ظاهرة، من 0. */
+	private get page(): number {
+		return this.pages?.clientWidth ? Math.round(this.pages.scrollLeft / this.pages.clientWidth) : 0;
+	}
+
+	/** قُلبت الصفحة: تتبعها النقاط، ويتبعها شريطُ التحديد. */
+	private turned(): void {
+		[...this.dots!.children].forEach((dot, i) => dot.classList.toggle('now', i === this.page));
+		this.tellArrows();
+	}
+
+	private tellArrows(): void {
+		const arrows = this.shown && this.page === this.pages!.childElementCount - 1;
+		if (arrows !== keyRowArrows.get()) {
+			keyRowArrows.set(arrows, undefined);
+		}
+	}
+
+	private drawPage(page: HTMLElement, keys: readonly IPhoneKey[]): void {
 		for (const key of keys) {
-			const button = append(container, $('button.key', { tabIndex: -1, 'aria-label': key.name }));
+			const button = append(page, $('button.key', { tabIndex: -1, 'aria-label': key.name }));
 			if (key.up) {
-				append(button, $('span.up', { 'aria-hidden': 'true' }, key.up.label));
+				append(button, $('span.swipe', { 'aria-hidden': 'true' }, key.up.label));
 			}
-			if (key.act && !key.label) {
-				append(button, $(key.act === 'move' ? 'span.codicon.codicon-move' : 'span.codicon.codicon-ellipsis'));
+			if (key.act === 'move') {
+				button.classList.add('pad');
+				for (const [side, arrow] of [['left', '←'], ['up', '↑'], ['right', '→'], ['down', '↓']]) {
+					append(button, $(`span.${side}`, { 'aria-hidden': 'true' }, arrow));
+				}
+				append(button, $('span.codicon.codicon-add'));
 			} else {
 				append(button, $('span', undefined, key.label));
 				button.classList.toggle('word', key.label.length > 2 && !key.type);
 			}
-			if (key.act === 'more') {
-				button.ariaPressed = String(this.more);
-			} else if (key.act === 'ctrl') {
-				button.ariaPressed = String(this.ctrl);
-				this.ctrlKey = button;
+			if (key.act && key.act !== 'move') {
+				button.ariaPressed = String(!!this.modifiers[key.act]);
+				this.modifierKeys.set(key.act, button);
 			}
 			this.listen(button, key);
 		}
 	}
 
 	private listen(button: HTMLElement, key: IPhoneKey): void {
+		/** سهمُ الجهة التي نزل فيها الإصبع. وقارئُ الشاشة ينقر بلا إصبع، فلا جهةَ له. */
+		let side: string | undefined;
 		let pad: MovePad | undefined, used = false, x = 0, y = 0, at = 0;
 		const up = () => {
 			this.repeat.clear();
 			button.classList.remove('down', 'swiped');
+			if (this.holding) {
+				this.holding = false;
+				if (used || pad?.moved) {
+					this.setModifiers(NONE); // رُفع الإصبعُ عن سهمٍ حرّك: انتهى المفتاحُ الواحد
+				}
+			}
 		};
 		const swipes = (e: PointerEvent) => !!key.up && swipesUp(e.clientX - x, e.clientY - y);
 		// بوقت اللمسة لا بوقت وصولها: على هاتفٍ مشغولٍ يسبقها مؤقّتُ الضغط المطوّل، فيُعرض ما لم يُطلب ويُختار منه.
@@ -264,20 +312,25 @@ export class MihrabKeyRow extends Disposable implements IWorkbenchContribution {
 			if (key.act === 'move' || key.up || key.hold) {
 				button.setPointerCapture(e.pointerId);
 			}
+			this.holding = key.act === 'move' || !!key.repeat;
 			if (key.act === 'move') {
+				const { left, top, width, height } = button.getBoundingClientRect();
 				pad = new MovePad();
-			} else if (key.hold) {
+				side = padArrow(x - left - width / 2, y - top - height / 2, width, height);
+			}
+			const arrow = key.repeat ? key.press : side;
+			if (key.hold) {
 				this.repeat.value = new DisposableStore();
 				this.repeat.value.add(disposableTimeout(() => {
 					used = true;
 					this.offer(button, key);
 				}, HOLD_AFTER));
-			} else if (key.repeat) {
+			} else if (arrow) {
 				const store = this.repeat.value = new DisposableStore();
 				const again = () => {
 					used = true;
 					store.add(disposableTimeout(again, REPEAT_EVERY)); // قبل الفعل: فإن أخفى الصفَّ أُلغي
-					this.run(key);
+					this.press(arrow);
 				};
 				store.add(disposableTimeout(again, HOLD_AFTER));
 			}
@@ -299,20 +352,21 @@ export class MihrabKeyRow extends Disposable implements IWorkbenchContribution {
 				return;
 			}
 			for (const step of pad.drag(e.clientX - x, e.clientY - y)) {
+				this.repeat.clear(); // صار سحبًا، فلا يتكرّر ما بدأ منه
 				this.press(step);
 				this.shell.tap();
 			}
 			[x, y] = [e.clientX, e.clientY];
 		}));
 		this.keys.add(addDisposableListener(button, 'pointercancel', () => {
-			pad = undefined;
 			up();
+			pad = side = undefined;
 		}));
 		this.keys.add(addDisposableListener(button, EventType.POINTER_LEAVE, up));
 		this.keys.add(addDisposableListener(button, EventType.POINTER_UP, e => {
 			used ||= !!pad?.moved;
-			pad = undefined;
 			up();
+			pad = undefined;
 			tooEarly(e);
 			if (used && key.hold) {
 				this.point(e)?.click(); // رُفع الإصبعُ على ما اختاره. وإن رُفع على المفتاح بقي المعروضُ ليُلمس
@@ -323,9 +377,15 @@ export class MihrabKeyRow extends Disposable implements IWorkbenchContribution {
 		}));
 		// النقرةُ لا رفعُ الإصبع: يطلقها قارئُ الشاشة كذلك، ولا تأتي بعد تمرير الصفّ.
 		this.keys.add(addDisposableListener(button, EventType.CLICK, () => {
-			const skip = used;
+			const skip = used, arrow = side;
+			side = undefined;
 			used = false; // قارئُ الشاشة قد يطلق النقرةَ التاليةَ وحدَها
-			if (!skip) {
+			if (skip) {
+				return;
+			}
+			if (arrow) {
+				this.press(arrow);
+			} else {
 				this.run(key);
 			}
 		}));
@@ -363,56 +423,70 @@ export class MihrabKeyRow extends Disposable implements IWorkbenchContribution {
 	}
 
 	private run(key: IPhoneKey): void {
-		if (key.act === 'ctrl') {
-			this.setCtrl(!this.ctrl);
+		if (key.act === 'move') {
+			// وسطُ مفتاح الأسهم: كلُّ سهمٍ في مفتاح، في آخر صفحة.
+			this.pages!.scrollLeft = this.pages!.scrollWidth;
 		} else if (key.act) {
-			// لمسةُ التحريك تُظهر الأسهم، وهي بديلُ السحب. ولا تُخفيها: من لمسه يريدها.
-			this.more = key.act === 'move' || !this.more;
-			if (!this.more && this.editor) {
-				this.setCtrl(false); // اختفى مفتاحُه، فلا يُعرف أنّه مضغوط
-			}
-			this.draw();
-			this.reserve();
+			this.setModifiers({ ...this.modifiers, [key.act]: !this.modifiers[key.act] });
 		} else if (key.press) {
 			this.press(key.press);
 		} else if (key.type) {
 			if (this.terminal) {
-				this.write(this.ctrl ? controlOf(key.type) ?? key.type : key.type);
-			} else if (!this.ctrl || !this.chord(key.type)) {
+				this.write(terminalText(key.type, this.modifiers));
+			} else if (!this.take(key.type)) {
 				this.editor?.trigger('keyboard', Handler.Type, { text: key.type });
 			}
 		}
 	}
 
-	/** بلا إعادة رسم: يبقى الصفُّ الثاني حيث سُحب، وينطق قارئُ الشاشة أنّ المفتاحَ صار مضغوطًا. */
-	private setCtrl(on: boolean): void {
-		this.ctrl = on;
-		this.nextText.value = on && this.editor ? this.takeNextText() : undefined;
-		if (this.ctrlKey) {
-			this.ctrlKey.ariaPressed = String(on);
+	private get modified(): boolean {
+		return !!(this.modifiers.ctrl || this.modifiers.alt || this.modifiers.shift);
+	}
+
+	/** بلا إعادة رسم: تبقى الصفحةُ حيث هي، وينطق قارئُ الشاشة أنّ المفتاحَ صار مضغوطًا. ويُرى في كلّ صفحة: ‏ctrl في الأولى و‏/ في الثالثة. */
+	private setModifiers(modifiers: Modifiers): void {
+		this.modifiers = modifiers;
+		this.nextText.value = this.modified && this.editor ? this.takeNextText() : undefined;
+		this.element.classList.toggle('modified', this.modified);
+		for (const [name, button] of this.modifierKeys) {
+			button.ariaPressed = String(!!modifiers[name]);
 		}
 	}
 
-	/** يكتب في الطرفيّة، ويرفع ‏Ctrl: لمفتاحٍ واحد. */
+	/** عمل مفتاحٌ بما ضُغط قبله، فيُرفع. إلّا والإصبعُ على سهم: يُرفع معه. */
+	private spend(): void {
+		if (!this.holding && this.modified) {
+			this.setModifiers(NONE);
+		}
+	}
+
+	/** يكتب في الطرفيّة، ويرفع ما ضُغط قبله: لمفتاحٍ واحد. */
 	private write(text: string): void {
 		// لا بحدث ‏input: يهمله ‏xterm في وضع قارئ الشاشة.
 		this.terminalService.instances.find(terminal => terminal.xterm?.raw.textarea === this.terminal)?.sendText(text, false);
-		this.setCtrl(false);
+		this.setModifiers(NONE);
 	}
 
-	/** ‏Ctrl مع هذا الحرف في المحرّر، كما لو ضُغطا على لوحةٍ موصولة. ⇒ أله معه معنى؟ */
-	private chord(text: string): boolean {
-		const chord = chordOf(text), target = getActiveElement();
-		this.setCtrl(false);
-		if (!chord || !target) {
+	/** هذا الحرفُ في المحرّر مع ما ضُغط قبله، كما لو ضُغطا على لوحةٍ موصولة. ⇒ أله معه معنى؟ */
+	private take(text: string): boolean {
+		const chord = chordOf(text, this.modifiers), capital = capitalOf(text, this.modifiers), target = getActiveElement();
+		this.setModifiers(NONE);
+		if (!target || !(chord ?? capital)) {
 			return false;
 		}
-		if (CLIPBOARD[chord] && !this.keybindingService.inChordMode) {
+		if (!chord) {
+			this.editor!.trigger('keyboard', Handler.Type, { text: capital });
+		} else if (CLIPBOARD[chord] && !this.keybindingService.inChordMode) {
 			this.commandService.executeCommand(CLIPBOARD[chord]);
 		} else {
 			this.keybindingService.dispatchByUserSettingsLabel(chord, target);
 		}
 		return true;
+	}
+
+	/** أللحرف معنًى مع ما ضُغط قبله؟ */
+	private takes(text: string): boolean {
+		return !!(chordOf(text, this.modifiers) ?? capitalOf(text, this.modifiers));
 	}
 
 	/**
@@ -444,11 +518,11 @@ export class MihrabKeyRow extends Disposable implements IWorkbenchContribution {
 			}
 			if (!text) {
 				// فوق المحدَّد ترسل اللوحةُ طيَّه وحذفَه ثمّ الحرف. وإن لم يأتِ حرفٌ فهو الحذف.
-				waiting.value = disposableTimeout(() => this.setCtrl(false), LETTER_WITHIN);
+				waiting.value = disposableTimeout(() => this.setModifiers(NONE), LETTER_WITHIN);
 				return;
 			}
-			if (!chordOf(text)) {
-				this.setCtrl(false);
+			if (!this.takes(text)) {
+				this.setModifiers(NONE);
 				return;
 			}
 			taken = [];
@@ -458,7 +532,7 @@ export class MihrabKeyRow extends Disposable implements IWorkbenchContribution {
 			restoring = false;
 			context.updateText(0, context.text.length, was.text);
 			context.updateSelection(was.start, was.end);
-			this.chord(text);
+			this.take(text);
 		};
 		context.addEventListener('textupdate', heard);
 		store.add(toDisposable(() => {
@@ -495,42 +569,52 @@ export class MihrabKeyRow extends Disposable implements IWorkbenchContribution {
 		}
 	}
 
-	/** حرفٌ كُتب و‏Ctrl ينتظره. وما لا معنى له معه يُكتب كما هو. */
-	private withCtrl(e: Event, text: string | null): void {
-		if (this.ctrl && this.editor && e.target === getActiveElement() && text && chordOf(text)) {
+	/** حرفٌ كُتب وما ضُغط قبله ينتظره. وما لا معنى له معه يُكتب كما هو. */
+	private modify(e: Event, text: string | null): void {
+		if (!this.modified) {
+			return;
+		}
+		if (!text) {
+			// حذفٌ من لوحة الشاشة في الطرفيّة: لا نصَّ له، ومفتاحُه قد لا يُعرف. وفي المحرّر قد يتبعه الحرف: في ‏takeNextText.
+			if (e.target === this.terminal) {
+				this.setModifiers(NONE);
+			}
+			return;
+		}
+		if (this.editor && e.target === getActiveElement() && this.takes(text)) {
 			e.preventDefault();
 			e.stopPropagation();
-			this.chord(text);
+			this.take(text);
 			return;
 		}
-		if (!this.ctrl || e.target !== this.terminal) {
+		if (e.target !== this.terminal) {
 			return;
 		}
-		const control = controlOf(text ?? '');
-		if (control === undefined) {
-			this.setCtrl(false);
+		const sent = terminalText(text, this.modifiers);
+		if (sent === text) {
+			this.setModifiers(NONE);
 			return;
 		}
 		e.preventDefault();
 		e.stopPropagation();
-		this.write(control);
+		this.write(sent);
 	}
 
 	private press(name: string): void {
 		if (this.terminal) {
-			const stroke = strokeOf(name, this.ctrl);
+			const stroke = strokeOf(name, this.modifiers);
 			this.terminal.dispatchEvent(new KeyboardEvent('keydown', stroke));
 			this.terminal.dispatchEvent(new KeyboardEvent('keyup', stroke));
-			this.setCtrl(false);
+			this.spend();
 			return;
 		}
 		const target = getActiveElement();
 		if (!target) {
 			return;
 		}
-		if (this.ctrl) {
-			name = `ctrl+${name}`;
-			this.setCtrl(false);
+		if (this.modified) {
+			name = withModifiers(name, this.modifiers);
+			this.spend();
 		} else if (name === 'tab' && this.leavePair(target)) {
 			// بترتيب النصّ لا بسهم: السهمُ الأيمنُ في سطرٍ من اليمين يرجع حرفًا.
 			this.editor!.setSelections(this.editor!.getSelections()!.map(s => Selection.fromPositions(s.getPosition().delta(0, 1))));

@@ -16,6 +16,7 @@ import android.widget.*;
 import android.window.OnBackInvokedDispatcher;
 import android.window.SystemOnBackInvokedCallbacks;
 import java.io.File;
+import java.util.List;
 
 /** One window: Mihrab's own interface, served by the server inside this app. */
 public class MainActivity extends Activity {
@@ -27,6 +28,8 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> files;
     /** The server the page was opened on, by its token; and where to open it again. */
     private String shown, address;
+    /** The keyboard is open. */
+    private boolean typing;
 
     @Override protected void onCreate(Bundle s) {
         super.onCreate(s);
@@ -36,12 +39,19 @@ public class MainActivity extends Activity {
                 Insets i = in.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.ime() | WindowInsets.Type.displayCutout());
                 v.setPadding(i.left, i.top, i.right, i.bottom);
                 if (shell != null) shell.setKeyboard(in.isVisible(WindowInsets.Type.ime()));
+                typing = in.isVisible(WindowInsets.Type.ime());
             } else {
                 v.setPadding(in.getSystemWindowInsetLeft(), in.getSystemWindowInsetTop(), in.getSystemWindowInsetRight(), in.getSystemWindowInsetBottom());
                 if (shell != null) shell.setKeyboard(in.getSystemWindowInsetBottom() > in.getStableInsetBottom());
             }
             // The padding above is their room: a newer WebView handed them again adds it a second time, as safe-area-inset-bottom under every bottom sheet.
             return Build.VERSION.SDK_INT >= 30 ? WindowInsets.CONSUMED : in.consumeSystemWindowInsets().consumeDisplayCutout();
+        });
+        // A swipe that turns a page of the key row may begin at the edge of the screen: the system would take it for Back and close the keyboard. Only the row's own strip, above the keyboard, and only while it is open.
+        root.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (Build.VERSION.SDK_INT < 30) return;
+            int end = b - t - v.getPaddingBottom(), row = Math.round(57 * getResources().getDisplayMetrics().density); // KEY_ROW_HEIGHT
+            v.setSystemGestureExclusionRects(typing ? List.of(new Rect(0, end - row, r - l, end)) : List.of());
         });
         text = new TextView(this); text.setTextColor(0xffd7e4e0); text.setTextSize(18); text.setGravity(Gravity.CENTER); text.setTextDirection(View.TEXT_DIRECTION_RTL);
         text.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);

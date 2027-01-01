@@ -29,7 +29,7 @@ import { ContextKeyExpr } from '../../platform/contextkey/common/contextkey.js';
 import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase } from '../common/contributions.js';
 import { IWorkbenchLayoutService } from '../services/layout/browser/layoutService.js';
 import { HANDLING_CLASS, SelectionHandles } from './mihrabHandles.js';
-import { keyRowMore } from './mihrabKeyRow.js';
+import { keyRowArrows } from './mihrabKeyRow.js';
 import { PHONE_CLASS } from './mihrabPhone.js';
 import { phoneBarHeight } from './mihrabPhoneBar.js';
 import { MihrabPhoneContext } from './mihrabPhoneMode.js';
@@ -109,7 +109,7 @@ export class MihrabSelectionStrip extends Disposable implements IWorkbenchContri
 		this._register(addDisposableListener(mainWindow, EventType.FOCUS_OUT, this.later));
 		this._register(shell.onDidChangeKeyboard(this.later));
 		this._register(autorun(reader => {
-			keyRowMore.read(reader);
+			keyRowArrows.read(reader);
 			this.later();
 		}));
 		this.back = this._register(shell.back.add(BackRank.Selection, () => this.leave()));
@@ -172,7 +172,7 @@ export class MihrabSelectionStrip extends Disposable implements IWorkbenchContri
 		const active = getActiveElement(), editor = this.phone && active ? this.editorOf(active) : undefined;
 		this.listen(editor?.hasTextFocus() ? editor : undefined);
 		const selected = !!this.editor && !this.editor.getSelection()?.isEmpty();
-		const shown = !!this.editor?.hasModel() && (selected || this.waiting || keyRowMore.get());
+		const shown = !!this.editor?.hasModel() && (selected || this.waiting || keyRowArrows.get());
 		this.back?.set(shown && (selected || this.waiting));
 		if (!shown) {
 			this.handles.show(undefined);

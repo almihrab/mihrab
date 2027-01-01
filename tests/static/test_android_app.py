@@ -474,6 +474,15 @@ report("ClipData many = data.getClipData();" in activity and ".putExtra(Intent.E
 shell = read("src/dev/mihrab/android/Shell.java")
 report(all(n in activity for n in ("shell.setKeyboard(in.isVisible(WindowInsets.Type.ime()));", "shell.setKeyboard(in.getSystemWindowInsetBottom() > in.getStableInsetBottom());",
                                    "if (shell != null) shell.setFontScale(c.fontScale);")), "التطبيقُ يخبر الصفحةَ بلوحة المفاتيح وخطّ النظام")
+# [T1172] سحبةٌ تبدأ من طرف الشاشة يأخذها النظامُ «رجوعًا» فيغلق لوحةَ المفاتيح، والصفحةُ لا تراها. ويقيسه المُجرِّبُ حيًّا حيث الرجوعُ بالإيماءة، ويفعّلها emulator.sh.
+row = re.search(r"KEY_ROW_HEIGHT = (\d+);", pathlib.Path(ROOT, "patches", "core", "mihrabKeys.ts").read_text(encoding="utf-8")).group(1)
+report("                typing = in.isVisible(WindowInsets.Type.ime());\n" in activity
+       and "        root.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {\n            if (Build.VERSION.SDK_INT < 30) return;\n" in activity
+       and f"int end = b - t - v.getPaddingBottom(), row = Math.round({row} * getResources().getDisplayMetrics().density);" in activity
+       and "v.setSystemGestureExclusionRects(typing ? List.of(new Rect(0, end - row, r - l, end)) : List.of());" in activity,
+       "وتقليبُ صفّ المفاتيح من طرف الشاشة لا يُحسب رجوعًا: ارتفاعُ الصفّ وحدَه، ما دامت لوحةُ المفاتيح مفتوحة")
+report("\nadb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.gestural\n" in pathlib.Path(ROOT, "tests", "android", "emulator.sh").read_text(encoding="utf-8"),
+       "والمحاكي يرجع بالإيماءة: بغيرها لا يقيس المُجرِّبُ سحبةَ الطرف")
 report("onPageStarted(WebView v, String u, Bitmap icon) { page.pageEnded(); }" in activity and re.search(r"onPageFinished\([^)]*\) \{[^}]*page\.pageFinished\(\);", activity)
        and 'case "ready": ready = true; sendState(); break;' in shell, "التطبيقُ يحيّي كلَّ صفحةٍ حتّى تجيب، ثمّ يخبرها بالحال")
 report("        if (!loaded || !visible || ready) return;" in shell and "ui.postDelayed(greeting, ++greetings < MINUTE ? RETRY_MS : LATER_MS);" in shell

@@ -950,6 +950,46 @@
     "why": "[T393] سقط الخادمُ والمحرّرُ ظاهر: يبقى مقطوعًا إلى أن يُغلَق التطبيق."
   },
   {
+    "id": "t1172-edge-is-back",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/MainActivity.java",
+    "old": "v.setSystemGestureExclusionRects(typing ?",
+    "new": "v.setSystemGestureExclusionRects(false ?",
+    "expect": "من طرف الشاشة",
+    "why": "[T1172] من قلب الصفحةَ من طرف الشاشة أُغلقت لوحةُ مفاتيحه."
+  },
+  {
+    "id": "t1172-edge-never-back",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/MainActivity.java",
+    "old": "v.setSystemGestureExclusionRects(typing ?",
+    "new": "v.setSystemGestureExclusionRects(true ?",
+    "expect": "من طرف الشاشة",
+    "why": "[T1172] أسفلُ الشاشة لا يرجع بالإيماءة ولو أُغلقت لوحةُ المفاتيح."
+  },
+  {
+    "id": "t1172-edge-no-android",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/MainActivity.java",
+    "old": "            if (Build.VERSION.SDK_INT < 30) return;\n            int end",
+    "new": "            if (Build.VERSION.SDK_INT < 99) return;\n            int end",
+    "expect": "من طرف الشاشة",
+    "why": "[T1172] لا يُستثنى الصفُّ على أيّ جهاز."
+  },
+  {
+    "id": "t1172-edge-wrong-view",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "android/src/dev/mihrab/android/MainActivity.java",
+    "old": "root.addOnLayoutChangeListener(",
+    "new": "text.addOnLayoutChangeListener(",
+    "expect": "من طرف الشاشة",
+    "why": "[T1172] يُستثنى مكانُ نصّ الانتظار لا مكانُ الصفّ."
+  },
+  {
     "id": "t347-closed-page-files-unanswered",
     "guardFile": "tests/static/test_android_app.py",
     "guard": "python tests/static/test_android_app.py",
@@ -1700,6 +1740,16 @@
     "why": "[T817] عطلٌ عابرٌ يُقرأ حذفًا."
   },
   {
+    "id": "t1172-edge-old-height",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "patches/core/mihrabKeys.ts",
+    "old": "KEY_ROW_HEIGHT = 57;",
+    "new": "KEY_ROW_HEIGHT = 58;",
+    "expect": "من طرف الشاشة",
+    "why": "[T1172] تغيّر ارتفاعُ الصفّ وبقي الشريطُ المستثنى على القديم."
+  },
+  {
     "id": "t366-sheet-renamed",
     "file": "patches/core/mihrabMenuSheet.ts",
     "old": "const SHEET_CLASS = 'mihrab-menu-sheet';",
@@ -1718,6 +1768,16 @@
     "new": "",
     "expect": "بلا شبكة",
     "why": "[T393] التطبيقُ صار يحتاج الشبكةَ والتجربةُ خضراء."
+  },
+  {
+    "id": "t1172-edge-unmeasured",
+    "guardFile": "tests/static/test_android_app.py",
+    "guard": "python tests/static/test_android_app.py",
+    "file": "tests/android/emulator.sh",
+    "old": "adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.gestural\n",
+    "new": "",
+    "expect": "يرجع بالإيماءة",
+    "why": "[T1172] المُجرِّبُ يسحب من الطرف ولا نظامَ يأخذ السحبة."
   },
   {
     "id": "t394-second-run-blind",

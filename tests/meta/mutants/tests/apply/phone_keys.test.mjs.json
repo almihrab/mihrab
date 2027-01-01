@@ -1,31 +1,211 @@
 [
   {
-    "id": "t363-hold-scrolls",
+    "id": "t1172-armed-elsewhere-unseen",
     "guardFile": "tests/apply/phone_keys.test.mjs",
     "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
     "file": "patches/core/mihrabKeyRow.css",
-    "old": "\ttouch-action: none;",
-    "new": "\ttouch-action: auto;",
-    "expect": "يصيران تمريرًا",
-    "why": "[T363] السحبُ على مفتاح التحريك يمرّر الصفحة."
+    "old": "\tborder-top-color: var(--mihrab-key-on);\n",
+    "new": "",
+    "expect": "في الصفحات الأخرى",
+    "why": "[T1172] ‏ctrl مضغوطٌ في الأولى ولا أثرَ له في الثالثة."
+  },
+  {
+    "id": "t1172-arrow-wrong-side",
+    "guardFile": "tests/apply/phone_keys.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
+    "file": "patches/core/mihrabKeyRow.css",
+    "old": "\tleft: 9px;\n",
+    "new": "\tright: 9px;\n",
+    "expect": "في غير جهته",
+    "why": "[T1172] السهمُ الأيسرُ مرسومٌ يمينًا."
+  },
+  {
+    "id": "t1172-between-pages",
+    "guardFile": "tests/apply/phone_keys.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
+    "file": "patches/core/mihrabKeyRow.css",
+    "old": "\tscroll-snap-type: x mandatory;\n",
+    "new": "",
+    "expect": "بين صفحتين",
+    "why": "[T1172] الصفُّ يقف بين صفحتين."
+  },
+  {
+    "id": "t1172-dots-faint",
+    "guardFile": "tests/apply/phone_keys.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
+    "file": "patches/core/mihrabKeyRow.css",
+    "old": "var(--vscode-foreground) 65%",
+    "new": "var(--vscode-foreground) 45%",
+    "expect": "باهتة",
+    "why": "[T1172] لا تُرى النقاطُ في الفاتحة، فلا يُعرف أنّ بعد الصفحة صفحات."
+  },
+  {
+    "id": "t1172-fixed-colour",
+    "guardFile": "tests/apply/phone_keys.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
+    "file": "patches/core/mihrabKeyRow.css",
+    "old": "\tcolor: var(--vscode-menu-foreground);\n",
+    "new": "\tcolor: #fff;\n",
+    "expect": "لونٌ ثابت",
+    "why": "[T1172] أبيضُ على أبيضَ في الفاتحة."
+  },
+  {
+    "id": "t1172-flat-keys",
+    "guardFile": "tests/apply/phone_keys.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
+    "file": "patches/core/mihrabKeyRow.css",
+    "old": "\tborder-radius: 8px;\n\tbackground: color-mix(in srgb, var(--vscode-foreground) 10%, transparent);\n",
+    "new": "",
+    "expect": "غيرُ بارز",
+    "why": "[T1172] حروفٌ على الصفّ بلا أزرار."
+  },
+  {
+    "id": "t1172-hc-pressed-unseen",
+    "guardFile": "tests/apply/phone_keys.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
+    "file": "patches/core/mihrabKeyRow.css",
+    "old": "\t--mihrab-key-on: var(--vscode-foreground);\n",
+    "new": "",
+    "expect": "في التباين العالي",
+    "why": "[T1172] المضغوطُ في التباين العالي بلون الخلفيّة."
+  },
+  {
+    "id": "t1172-motion-forced",
+    "guardFile": "tests/apply/phone_keys.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
+    "file": "patches/core/mihrabKeyRow.css",
+    "old": "@media (prefers-reduced-motion: no-preference) {",
+    "new": "@media all {",
+    "expect": "لمن طلب ألّا يراها",
+    "why": "[T1172] حركةٌ لمن أوقف الحركة."
+  },
+  {
+    "id": "t1172-on-colourless",
+    "guardFile": "tests/apply/phone_keys.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
+    "file": "patches/core/mihrabKeyRow.css",
+    "old": "\t--mihrab-key-on: var(--vscode-button-background);\n",
+    "new": "",
+    "expect": "المضغوطُ بلا لون",
+    "why": "[T1172] ‏ctrl مضغوطٌ ولا يُرى في الفاتحة والداكنة."
+  },
+  {
+    "id": "t1172-on-text-colourless",
+    "guardFile": "tests/apply/phone_keys.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
+    "file": "patches/core/mihrabKeyRow.css",
+    "old": "\t--mihrab-key-on-text: var(--vscode-button-foreground);\n",
+    "new": "",
+    "expect": "حرفُ المضغوط بلا لونه",
+    "why": "[T1172] حرفُ المضغوط لا يوافق لونَ زرّه."
+  },
+  {
+    "id": "t1172-on-text-unused",
+    "guardFile": "tests/apply/phone_keys.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
+    "file": "patches/core/mihrabKeyRow.css",
+    "old": "\tcolor: var(--mihrab-key-on-text);\n",
+    "new": "",
+    "expect": "بلون غيره",
+    "why": "[T1172] حرفُ المضغوط داكنٌ على داكن."
+  },
+  {
+    "id": "t1172-pad-turns-page",
+    "guardFile": "tests/apply/phone_keys.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
+    "file": "patches/core/mihrabKeyRow.css",
+    "old": "\tflex-grow: 1.7;\n\ttouch-action: none;",
+    "new": "\tflex-grow: 1.7;\n\ttouch-action: pan-x;",
+    "expect": "سحبُ الأسهم يقلب الصفحة",
+    "why": "[T1172] سحبُ المؤشّر إلى الجانب يقلب الصفحة."
+  },
+  {
+    "id": "t1172-page-not-swiped",
+    "guardFile": "tests/apply/phone_keys.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
+    "file": "patches/core/mihrabKeyRow.css",
+    "old": "touch-action: pan-x;",
+    "new": "touch-action: none;",
+    "expect": "لا يقلب",
+    "why": "[T1172] السحبُ على مفتاحٍ لا يقلب الصفحة، ولا فراغَ بين المفاتيح."
+  },
+  {
+    "id": "t1172-page-skipped",
+    "guardFile": "tests/apply/phone_keys.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
+    "file": "patches/core/mihrabKeyRow.css",
+    "old": "\tscroll-snap-stop: always;",
+    "new": "\tscroll-snap-stop: normal;",
+    "expect": "تقفز صفحات",
+    "why": "[T1172] سحبةٌ سريعةٌ تتجاوز صفحة."
+  },
+  {
+    "id": "t1172-page-unmarked",
+    "guardFile": "tests/apply/phone_keys.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
+    "file": "patches/core/mihrabKeyRow.css",
+    "old": "\twidth: 12px;\n",
+    "new": "\twidth: 4px;\n",
+    "expect": "لا تُعرف من نقطتها",
+    "why": "[T1172] النقاطُ كلُّها سواء."
+  },
+  {
+    "id": "t1172-pressed-unseen",
+    "guardFile": "tests/apply/phone_keys.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
+    "file": "patches/core/mihrabKeyRow.css",
+    "old": ".mihrab-key-row .key[aria-pressed='true']::before,\n",
+    "new": "",
+    "expect": "كغير المضغوط",
+    "why": "[T1172] ‏ctrl مضغوطٌ ولا يُرى."
+  },
+  {
+    "id": "t1172-swipe-hidden",
+    "guardFile": "tests/apply/phone_keys.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
+    "file": "patches/core/mihrabKeyRow.css",
+    "old": "\ttop: 4px;\n\tright: 6px;\n",
+    "new": "\tdisplay: none;\n",
+    "expect": "لا يُرى",
+    "why": "[T1172] رمزُ السحب مرسومٌ ولا يُرى."
+  },
+  {
+    "id": "t1172-touch-colourless",
+    "guardFile": "tests/apply/phone_keys.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
+    "file": "patches/core/mihrabKeyRow.css",
+    "old": "var(--vscode-foreground) 28%, transparent)",
+    "new": "var(--vscode-foreground) 0%, transparent)",
+    "expect": "بلا أثر",
+    "why": "[T1172] المفتاحُ يُلمس ولا يتغيّر."
+  },
+  {
+    "id": "t1172-up-below",
+    "guardFile": "tests/apply/phone_keys.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
+    "file": "patches/core/mihrabKeyRow.css",
+    "old": "\ttop: 4px;\n}\n\n.mihrab-key-row .pad .down",
+    "new": "\tbottom: 4px;\n}\n\n.mihrab-key-row .pad .down",
+    "expect": "في غير جهته",
+    "why": "[T1172] سهمُ الأعلى مرسومٌ أسفل."
   },
   {
     "id": "t363-last-key-cut",
     "guardFile": "tests/apply/phone_keys.test.mjs",
     "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
     "file": "patches/core/mihrabKeyRow.css",
-    "old": "\tflex: 1 1 48px;\n\tmin-width: 40px;",
-    "new": "\tflex: 1 0 48px;\n\tmin-width: 40px;",
-    "expect": "شاشةٍ ضيّقة",
-    "why": "[T363] على عرض 360 يُقصّ «أكثر»، وهو بابُ الصفّ الثاني."
+    "old": "\tflex-grow: 1.7;",
+    "new": "\tflex-grow: 3;",
+    "expect": "يضيّق غيرَه",
+    "why": "[T363] مفتاحُ الأسهم يأخذ عرضَ جيرانه، فلا يسعها إصبع."
   },
   {
     "id": "t363-row-taller",
     "guardFile": "tests/apply/phone_keys.test.mjs",
     "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
     "file": "patches/core/mihrabKeyRow.css",
-    "old": ".mihrab-key-row .keys {\n\tdisplay: flex;\n\theight: 50px;",
-    "new": ".mihrab-key-row .keys {\n\tdisplay: flex;\n\theight: 58px;",
+    "old": ".mihrab-key-row .pages {\n\tdisplay: flex;\n\theight: 48px;",
+    "new": ".mihrab-key-row .pages {\n\tdisplay: flex;\n\theight: 56px;",
     "expect": "ارتفاعُ الصفّ في الورقة",
     "why": "[T363] الصفُّ يغطّي آخرَ سطر."
   },
@@ -60,13 +240,123 @@
     "why": "[T397] إصبعٌ على == يكتب ===."
   },
   {
+    "id": "t1172-delete-drops-editor-ctrl",
+    "guardFile": "tests/apply/phone_keys.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
+    "file": "patches/core/mihrabKeyRow.ts",
+    "old": "\t\t\tif (e.target === this.terminal) {\n\t\t\t\tthis.setModifiers(NONE);\n\t\t\t}\n",
+    "new": "\t\t\tthis.setModifiers(NONE);\n",
+    "expect": "حذفٌ من لوحة الشاشة",
+    "why": "[T1172] لوحةُ الشاشة تحذف المحدَّدَ قبل الحرف، فيُرفع ‏Ctrl ويُمحى ما أُريد نسخُه."
+  },
+  {
+    "id": "t1172-delete-keeps-ctrl",
+    "guardFile": "tests/apply/phone_keys.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
+    "file": "patches/core/mihrabKeyRow.ts",
+    "old": "\t\t\tif (e.target === this.terminal) {\n\t\t\t\tthis.setModifiers(NONE);\n\t\t\t}\n",
+    "new": "",
+    "expect": "حذفٌ من لوحة الشاشة",
+    "why": "[T1172] ‏Ctrl ثمّ حذفٌ ثمّ c يوقف الأمرَ بدل أن يكتب c."
+  },
+  {
+    "id": "t1172-alt-lost-in-shell",
+    "guardFile": "tests/apply/phone_keys.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
+    "file": "patches/core/mihrabKeys.ts",
+    "old": "return modifiers.alt && latin.length === 1 ? `\\x1b${latin}` : sent;",
+    "new": "return sent;",
+    "expect": "يسبق الحرفَ بـ",
+    "why": "[T1172] ‏alt في الطرفيّة لا يفعل شيئًا."
+  },
+  {
+    "id": "t1172-capital-with-ctrl",
+    "guardFile": "tests/apply/phone_keys.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
+    "file": "patches/core/mihrabKeys.ts",
+    "old": "return shift && !ctrl && !alt && ",
+    "new": "return shift && ",
+    "expect": "اختصارٌ يكتب حرفًا",
+    "why": "[T1172] ‏ctrl+shift+حرف يكتب الحرفَ الكبير."
+  },
+  {
+    "id": "t1172-first-page-order",
+    "guardFile": "tests/apply/phone_keys.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
+    "file": "patches/core/mihrabKeys.ts",
+    "old": "\t\tESC,\n\t\t...simple",
+    "new": "\t\t...simple",
+    "expect": "كما اختارها المالك",
+    "why": "[T1172] ‏esc ليس في الصفحة الأولى."
+  },
+  {
+    "id": "t1172-operators-hidden",
+    "guardFile": "tests/apply/phone_keys.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
+    "file": "patches/core/mihrabKeys.ts",
+    "old": "\t\tEQUALS,\n\t\tARROWS,",
+    "new": "\t\tARROWS,",
+    "expect": "بالضغط المطوّل وحدَه",
+    "why": "[T1172] المقارنةُ لا يبلغها إلّا الضغطُ المطوّل، ولا يعرفه قارئُ الشاشة."
+  },
+  {
+    "id": "t1172-outdent-no-shift",
+    "guardFile": "tests/apply/phone_keys.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
+    "file": "patches/core/mihrabKeys.ts",
+    "old": "shiftKey: shift || name.startsWith('shift+')",
+    "new": "shiftKey: shift",
+    "expect": "لا معنى له لا يصير شيئًا",
+    "why": "[T1172] ‏⇤ في الطرفيّة إكمالٌ لا رجوع."
+  },
+  {
+    "id": "t1172-pad-corner",
+    "guardFile": "tests/apply/phone_keys.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
+    "file": "patches/core/mihrabKeys.ts",
+    "old": "Math.abs(x) / width >= Math.abs(y) / height",
+    "new": "Math.abs(x) >= Math.abs(y)",
+    "expect": "إلى جهتها",
+    "why": "[T1172] لمسةٌ فوق السهم الأعلى بقليلٍ من يمينه تذهب يمينًا."
+  },
+  {
+    "id": "t1172-pad-no-center",
+    "guardFile": "tests/apply/phone_keys.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
+    "file": "patches/core/mihrabKeys.ts",
+    "old": "Math.hypot(x, y) < PAD_CENTER ? undefined : ",
+    "new": "",
+    "expect": "وسطُه يحرّك المؤشّر",
+    "why": "[T1172] لا بابَ إلى الأسهم مفردةً لمن لا يسحب."
+  },
+  {
+    "id": "t1172-shift-chord",
+    "guardFile": "tests/apply/phone_keys.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
+    "file": "patches/core/mihrabKeys.ts",
+    "old": "key && (modifiers.ctrl || modifiers.alt) ?",
+    "new": "key ?",
+    "expect": "لا اختصار",
+    "why": "[T1172] ‏shift ثمّ ‏a اختصارٌ لا حرفٌ كبير."
+  },
+  {
+    "id": "t1172-shift-twice",
+    "guardFile": "tests/apply/phone_keys.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
+    "file": "patches/core/mihrabKeys.ts",
+    "old": "shift && !key.startsWith('shift+') ? 'shift+'",
+    "new": "shift ? 'shift+'",
+    "expect": "مرّتين",
+    "why": "[T1172] ‏shift مع ‏⇤ لا يفعل شيئًا."
+  },
+  {
     "id": "t363-arrow-once",
     "guardFile": "tests/apply/phone_keys.test.mjs",
     "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
     "file": "patches/core/mihrabKeys.ts",
     "old": "'يسار', 'left', true)",
     "new": "'يسار', 'left')",
-    "expect": "والثاني يكمله",
+    "expect": "الأسهمُ تتكرّر",
     "why": "[T363] السهمُ لا يتكرّر: ثلاثون لمسةً إلى أوّل السطر."
   },
   {
@@ -84,10 +374,10 @@
     "guardFile": "tests/apply/phone_keys.test.mjs",
     "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
     "file": "patches/core/mihrabKeys.ts",
-    "old": "\t\tSQUARES,\n\t\tCOLON_LANGUAGES.has(languageId ?? '') ? SEMICOLON : COLON,",
-    "new": "\t\tSQUARES,\n\t\tCOLON,",
+    "old": "[colon && !simple ? SEMICOLON : COLON, COMMA,",
+    "new": "[COLON, COMMA,",
     "expect": "مكرَّرٌ في python",
-    "why": "[T363] `:` في الصفّين و`;` في أيٍّ منهما."
+    "why": "[T363] `:` في صفحتين، و`;` ليس مفتاحًا في أيّ صفحة."
   },
   {
     "id": "t363-python-semicolon",
@@ -97,7 +387,7 @@
     "old": "new Set(['python', 'alif',",
     "new": "new Set(['alif',",
     "expect": "python",
-    "why": "[T363] من يكتب بايثون يحتاج `:` في كلّ كتلة، وهو في الصفّ الثاني."
+    "why": "[T363] من يكتب بايثون يحتاج `:` في كلّ كتلة، وهو في الصفحة الثالثة."
   },
   {
     "id": "t363-slant-jumps",
@@ -124,8 +414,8 @@
     "guardFile": "tests/apply/phone_keys.test.mjs",
     "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
     "file": "patches/core/mihrabKeys.ts",
-    "old": "\t\ttype('|', 'خطّ عموديّ'),\n\t\ttype('!'",
-    "new": "\t\ttype('!'",
+    "old": "GREATER, type('&', 'علامة و'), type('|', 'خطّ عموديّ'), type('!'",
+    "new": "GREATER, type('&', 'علامة و'), type('!'",
     "expect": "| ليس في",
     "why": "[T363] رمزٌ لا يُكتب إلّا بعد صفحةٍ أو صفحتين في لوحة الهاتف."
   },
@@ -226,7 +516,7 @@
     "file": "patches/core/mihrabKeys.ts",
     "old": "type('(', 'قوس يفتح')",
     "new": "type('()', 'قوس يفتح')",
-    "expect": "صفُّ الطرفيّة",
+    "expect": "مفاتيحُ الطرفيّة",
     "why": "[T396] الصدفةُ لا تغلق القوس، فيُكتب زائدًا."
   },
   {
@@ -234,9 +524,9 @@
     "guardFile": "tests/apply/phone_keys.test.mjs",
     "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
     "file": "patches/core/mihrabKeys.ts",
-    "old": "\t\ttype('\\x03', 'أوقف الأمر', '^C'),\n",
-    "new": "",
-    "expect": "صفُّ الطرفيّة",
+    "old": "ESC, CTRL, ALT, type('\\x03', 'أوقف الأمر', '^C'), MOVE",
+    "new": "ESC, CTRL, ALT, SHIFT, MOVE",
+    "expect": "إيقافُ الأمر",
     "why": "[T396] لا مفتاحَ يوقف الأمرَ بلمسة."
   },
   {
@@ -264,8 +554,8 @@
     "guardFile": "tests/apply/phone_keys.test.mjs",
     "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
     "file": "patches/core/mihrabKeys.ts",
-    "old": "...simple ? [] : [CTRL],",
-    "new": "CTRL,",
+    "old": "...simple ? [DASH, COLON, HASH] : [CTRL, ALT, SHIFT],",
+    "new": "CTRL, ALT, SHIFT,",
     "expect": "فوق المحدَّد",
     "why": "[T397] ‏Ctrl+c في رسالة الإيداع يمحوها."
   },
@@ -314,20 +604,10 @@
     "guardFile": "tests/apply/phone_keys.test.mjs",
     "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
     "file": "patches/core/mihrabKeys.ts",
-    "old": "\t\tOUTDENT,\n",
-    "new": "",
-    "expect": "إيماءةٌ بلا مفتاحٍ",
+    "old": "type('~', 'مَدّة'), OUTDENT],\n\t\tEQUALS,",
+    "new": "type('~', 'مَدّة')],\n\t\tEQUALS,",
+    "expect": "لا إزاحةَ عكسيّةً في",
     "why": "[T397] من لا يسحب لا يجد الإزاحةَ العكسيّة."
-  },
-  {
-    "id": "t397-second-row-order",
-    "guardFile": "tests/apply/phone_keys.test.mjs",
-    "guard": "node --experimental-strip-types tests/apply/phone_keys.test.mjs",
-    "file": "patches/core/mihrabKeys.ts",
-    "old": "\t\t...simple ? [] : [CTRL],\n\t\tSQUARES,\n",
-    "new": "\t\tSQUARES,\n\t\t...simple ? [] : [CTRL],\n",
-    "expect": "ما يظهر بلا سحبٍ",
-    "why": "[T397] Ctrl ليس حيث اعتُمد."
   },
   {
     "id": "t397-sideways-is-swipe",

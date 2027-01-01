@@ -263,10 +263,26 @@ const PROJECTS = "files/home/projects", KEPT = `${PROJECTS}/.smoke-kept`, KEEPER
     // [T363] من صفّ المفاتيح: القوسُ بزوجه، و‏Tab يخرج منه. والملفُّ نصٌّ عاديّ، فسطرُه من اليمين: السهمُ الأيمنُ فيه يرجع.
     const key = name => `.mihrab-key-row .key[aria-label="${name}"]`;
     const caret = () => cdp.evaluate("document.querySelector('.editor-instance .cursor')?.getBoundingClientRect().x");
+    // [T1172] الصفحاتُ تُقلَّب بسحبةٍ لكلّ صفحة، من طرف الشاشة: هناك يأخذها النظامُ «رجوعًا» لولا التطبيق. وفي وسط الصفّ مفتاحُ الأسهم، وسحبُه يحرّك المؤشّر.
+    const pageNow = () => cdp.evaluate("[...document.querySelectorAll('.mihrab-key-row .dots span')].findIndex(e => e.classList.contains('now'))");
+    const turnTo = async page => {
+      await happens("صفُّ المفاتيح", async () => await pageNow() >= 0); // يظهر بعد لوحة المفاتيح بلحظة
+      for (let i = 0; i < 9 && await pageNow() !== page; i++) {
+        const was = await pageNow(), next = page > was;
+        const [y, from, to] = await cdp.evaluate(`(() => { const r = document.querySelector('.mihrab-key-row .pages').getBoundingClientRect(); return [r.y + r.height / 2, r.width * ${next ? 0.97 : 0.03}, r.width * ${next ? 0.3 : 0.7}].map(v => v * devicePixelRatio); })()`);
+        adb(["shell", "input", "swipe", ...[from, y + above, to, y + above].map(v => String(Math.round(v))), "150"]);
+        await happens("تقليبُ الصفحة", async () => await pageNow() !== was, 5000);
+        await sleep(400); // حتّى تقف
+      }
+      return await pageNow() === page;
+    };
+    const gestures = adb(["shell", "settings", "get", "secure", "navigation_mode"]).trim() === "2"; // وبأزرار النظام لا يأخذ الطرفَ أحد
+    ok(await turnTo(1), `سحبةٌ من طرف الشاشة على صفّ المفاتيح تقلب صفحتَه${gestures ? "" : " (ولم يُقَس أنّ النظامَ لا يأخذها: لا رجوعَ بالإيماءة على هذا الجهاز)"}`);
     await touch(key("قوسان"));
     await happens("القوس", async () => (await wrote()).includes("()"), 5000);
+    await turnTo(0);
     const inside = await caret();
-    await touch(key("إزاحة، أو قبول الاقتراح"));
+    await touch(key("إزاحة، Tab، أو قبول الاقتراح"));
     await happens("حركةُ المؤشّر", async () => await caret() !== inside, 5000); // قبلها يسبق الحرفُ الخروج
     await cdp.cmd("Input.insertText", { text: "x" });
     ok(await happens("القوس", async () => (await wrote()).includes("()x"), 5000), `صفُّ المفاتيح يكتب القوسَ بزوجه، و‏Tab يخرج منه في سطرٍ من اليمين (${await wrote()})`);
@@ -281,15 +297,15 @@ const PROJECTS = "files/home/projects", KEPT = `${PROJECTS}/.smoke-kept`, KEEPER
 
     // [T397] المفتاحُ يُسحب إلى أعلى، ثمّ ‏Ctrl وحرفٌ كما تكتبه لوحةُ الشاشة: يتراجع ولا يُكتب.
     // والسحبُ هنا أطولُ من مهلة الضغط المطوّل: رمزُه واحدٌ أسرع الإصبعُ أم أبطأ.
+    await turnTo(1);
     await touch(key("يساوي"), 500, "document", 100);
     ok(await happens("السهم", async () => (await wrote()).includes("=>"), 5000), "وسحبُ = ببطءٍ إلى أعلى يكتب =>");
     const before = await wrote();
     await touch(key("قوسان"), 300, "document", 100);
     ok(await happens("القوس", async () => (await wrote()).length === before.length + 1 && (await wrote()).includes(")"), 5000), "سحبُ ( إلى أعلى يكتب )");
-    await touch(key("مفاتيح أكثر"));
-    await happens("الصفُّ الثاني", () => cdp.evaluate(`!!document.querySelector('${key("تحكّم، مع المفتاح التالي وحدَه")}')`), 5000);
-    await touch(key("تحكّم، مع المفتاح التالي وحدَه"));
-    await happens("ضغطُ Ctrl", () => cdp.evaluate(`document.querySelector('${key("تحكّم، مع المفتاح التالي وحدَه")}').getAttribute('aria-pressed') === 'true'`), 5000);
+    await turnTo(0);
+    await touch(key("تحكّم، Ctrl، مع المفتاح التالي وحدَه"));
+    await happens("ضغطُ Ctrl", () => cdp.evaluate(`document.querySelector('${key("تحكّم، Ctrl، مع المفتاح التالي وحدَه")}').getAttribute('aria-pressed') === 'true'`), 5000);
     await cdp.cmd("Input.insertText", { text: "z" });
     ok(await happens("التراجع", async () => (await wrote()).length <= before.length, 5000), "‏Ctrl ثمّ z في المحرّر يتراجع، ولا يُكتب الحرف");
     // [T623] رأسُ الهاتف: اسمُ الملفّ المفتوح، و«تراجع» يعمل ولوحةُ المفاتيح باقية.
@@ -304,11 +320,20 @@ const PROJECTS = "files/home/projects", KEPT = `${PROJECTS}/.smoke-kept`, KEEPER
     await press("rawKeyDown", { key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
     await cdp.cmd("Input.insertText", { text: "قل hi" });
     const taps = async name => { const xs = [Math.round(await caret())]; for (let i = 0; i < 5; i++) { await touch(key(name)); await sleep(400); xs.push(Math.round(await caret())); } return xs; };
+    const arrows = await turnTo(await cdp.evaluate("document.querySelectorAll('.mihrab-key-row .page').length") - 1);
+    ok(arrows && await happens("شريطُ التحديد مع الأسهم", () => cdp.evaluate(`!!document.querySelector('${strip(3)}')`), 5000), "وآخرُ الصفحات الأسهمُ مفردةً، ومعها شريطُ التحديد");
     await taps("يسار");
     const rightward = await taps("يمين"), leftward = await taps("يسار");
     ok(new Set(rightward).size >= 5 && rightward.every((x, i) => !i || x >= rightward[i - 1]) && String(leftward) === String(rightward.toReversed()), `السهمان في سطرٍ مختلطٍ إلى حيث يشيران (${rightward} ثمّ ${leftward})`);
-    await touch(key("مفاتيح أكثر"));
-    await happens("إخفاءُ الصفّ الثاني", () => cdp.evaluate("!document.querySelector('.mihrab-key-row .more')"), 5000);
+    await turnTo(0);
+    // ‏Shift ثمّ سحبُ مفتاح الأسهم: يحدّد كلَّ ما سُحب لا حرفًا، ثمّ يُرفع.
+    const shift = key("عالٍ، Shift، مع المفتاح التالي وحدَه"), held = () => cdp.evaluate(`document.querySelector('${shift}').getAttribute('aria-pressed') === 'true'`);
+    await touch(shift);
+    const armed = await happens("ضغطُ Shift", held, 5000);
+    const drag = await cdp.evaluate("(() => { const r = document.querySelector('.mihrab-key-row .pad').getBoundingClientRect(), y = r.y + r.height / 2; return [r.x + r.width / 2, y, r.x + r.width / 2 - 45, y].map(v => v * devicePixelRatio); })()");
+    adb(["shell", "input", "swipe", ...drag.map((v, i) => String(Math.round(i % 2 ? v + above : v))), "400"]);
+    ok(armed && await happens("التحديد", async () => !await held() && await picked(), 5000) && await pageNow() === 0, "‏Shift ثمّ سحبُ مفتاح الأسهم يحدّد، ثمّ يُرفع، ولا تُقلَّب الصفحة");
+    await press("rawKeyDown", { key: "End", code: "End", windowsVirtualKeyCode: 35 });
     await sleep(1000); // النظامُ يهمل رجوعًا يأتي مع رفع الإصبع
     back();
     ok(await happens("إغلاقُها", async () => !shown() && !await known()) && front(), "زرُّ الرجوع يغلق لوحةَ المفاتيح، والصفحةُ تعرف");
@@ -403,13 +428,19 @@ const PROJECTS = "files/home/projects", KEPT = `${PROJECTS}/.smoke-kept`, KEEPER
     // [T396] ‏Ctrl من صفّ الطرفيّة ثمّ حرفٌ كما تكتبه لوحةُ الشاشة، بلا مفتاح. والصدفةُ لا تكتب الملفَّ إلّا إن توقّف ما قبله.
     const line = async t => { await cdp.cmd("Input.insertText", { text: t }); await press("keyDown", { key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, text: "\r" }); };
     await touch(".terminal-wrapper.active .xterm-screen");
-    const row = await happens("صفُّ الطرفيّة", () => cdp.evaluate("document.querySelector('.mihrab-key-row .key')?.textContent === 'Ctrl'"));
+    const row = await happens("صفُّ الطرفيّة", () => cdp.evaluate("document.querySelector('.mihrab-key-row')?.ariaLabel === 'مفاتيح الطرفيّة'"));
     ok(row, "صفُّ الطرفيّة يظهر فوق لوحة المفاتيح");
     if (row) {
+      // [T1172] وحذفٌ كما ترسله لوحةُ الشاشة، بلا نصٍّ ولا مفتاح، يرفع ‏Ctrl.
+      const armed = () => cdp.evaluate("!!document.querySelector('.mihrab-key-row .key[aria-pressed=true]')");
+      await touch(key("تحكّم، Ctrl، مع المفتاح التالي وحدَه"));
+      const held = await happens("ضغطُ Ctrl", armed, 5000);
+      await cdp.evaluate("document.activeElement.dispatchEvent(new InputEvent('beforeinput', { inputType: 'deleteContentBackward', bubbles: true, cancelable: true }))");
+      ok(held && await happens("رفعُ Ctrl", async () => !await armed(), 5000), "‏Ctrl ثمّ حذفٌ في الطرفيّة يرفع ‏Ctrl، فلا يأخذ الحرفَ بعده");
       await line("sleep 99");
       await sleep(1500);
-      await touch(".mihrab-key-row .key");
-      await happens("ضغطُ Ctrl", () => cdp.evaluate("document.querySelector('.mihrab-key-row .key').getAttribute('aria-pressed') === 'true'"), 5000);
+      await touch(key("تحكّم، Ctrl، مع المفتاح التالي وحدَه"));
+      await happens("ضغطُ Ctrl", armed, 5000);
       await cdp.cmd("Input.insertText", { text: "c" });
       await sleep(500);
       await line(`echo end > ~/${mark}`);

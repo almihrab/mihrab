@@ -1,5 +1,265 @@
 [
   {
+    "id": "t1172-armed-unseen",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
+    "file": "patches/core/mihrabKeyRow.ts",
+    "old": "\t\tthis.element.classList.toggle('modified', this.modified);\n",
+    "new": "",
+    "expect": "في صفحةٍ أخرى",
+    "why": "[T1172] ‏ctrl مضغوطٌ ولا يُرى في الصفحة الثالثة."
+  },
+  {
+    "id": "t1172-back-on-old-dot",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
+    "file": "patches/core/mihrabKeyRow.ts",
+    "old": "\t\t\t\tthis.turned(); // ما أُزيل",
+    "new": "\t\t\t\t// ما أُزيل",
+    "expect": "بعد أن يختفي ويعود",
+    "why": "[T1172] الصفُّ في صفحته الأولى ونقطةُ غيرها مضاءة."
+  },
+  {
+    "id": "t1172-choice-turns-page",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
+    "file": "patches/core/mihrabKeyRow.ts",
+    "old": "\t\t\tif (this.choices.value && e.cancelable) {\n\t\t\t\te.preventDefault();\n\t\t\t}\n",
+    "new": "",
+    "expect": "من يختار من المعروض",
+    "why": "[T1172] من يسحب ليختار يقلب الصفحة."
+  },
+  {
+    "id": "t1172-delete-keeps-ctrl-l0",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
+    "file": "patches/core/mihrabKeyRow.ts",
+    "old": "\t\t\tif (e.target === this.terminal) {\n\t\t\t\tthis.setModifiers(NONE);\n\t\t\t}\n",
+    "new": "",
+    "expect": "بعد حذفٍ من لوحة الشاشة",
+    "why": "[T1172] ‏Ctrl ثمّ حذفٌ ثمّ c يوقف الأمرَ بدل أن يكتب c."
+  },
+  {
+    "id": "t1172-dots-frozen",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
+    "file": "patches/core/mihrabKeyRow.ts",
+    "old": "this.keys.add(addDisposableListener(this.pages, EventType.SCROLL, () => this.turned()));",
+    "new": "",
+    "expect": "لا تتبع نقاطُه",
+    "why": "[T1172] النقطةُ المضاءةُ غيرُ الصفحة الظاهرة."
+  },
+  {
+    "id": "t1172-dots-unread",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
+    "file": "patches/core/mihrabKeyRow.ts",
+    "old": "$('.dots', { 'aria-hidden': 'true' })",
+    "new": "$('.dots')",
+    "expect": "تنقصه صفحةٌ أو نقطتُها",
+    "why": "[T1172] قارئُ الشاشة يقف على نقاطٍ بلا اسم."
+  },
+  {
+    "id": "t1172-hold-too-long",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
+    "file": "patches/core/mihrabKeyRow.ts",
+    "old": "HOLD_AFTER = 420",
+    "new": "HOLD_AFTER = 4200",
+    "expect": "انتظارٍ طويل",
+    "why": "[T1172] أربعُ ثوانٍ حتّى يتكرّر السهم."
+  },
+  {
+    "id": "t1172-hold-unknown",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
+    "file": "patches/core/mihrabKeyRow.ts",
+    "old": "this.holding = key.act === 'move' || !!key.repeat;",
+    "new": "this.holding = false;",
+    "expect": "أنّ الإصبعَ على سهم",
+    "why": "[T1172] السحبُ لا يحدّد."
+  },
+  {
+    "id": "t1172-leave-unheard",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
+    "file": "patches/core/mihrabKeyRow.ts",
+    "old": "\t\tthis.keys.add(addDisposableListener(button, EventType.POINTER_LEAVE, up));\n",
+    "new": "",
+    "expect": "يبقى مضاءً",
+    "why": "[T1172] خرج الإصبعُ وبقي المفتاحُ مضاءً."
+  },
+  {
+    "id": "t1172-one-modifier",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
+    "file": "patches/core/mihrabKeyRow.ts",
+    "old": "{ ...this.modifiers, [key.act]",
+    "new": "{ [key.act]",
+    "expect": "لا تجتمع",
+    "why": "[T1172] ‏ctrl ثمّ ‏shift يترك ‏ctrl."
+  },
+  {
+    "id": "t1172-pad-blank",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
+    "file": "patches/core/mihrabKeyRow.ts",
+    "old": "\t\t\t\t\tappend(button, $(`span.${side}`, { 'aria-hidden': 'true' }, arrow));\n",
+    "new": "",
+    "expect": "بلا أسهم",
+    "why": "[T1172] مفتاحٌ عريضٌ لا يقول ما يفعل."
+  },
+  {
+    "id": "t1172-pad-center-dead",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
+    "file": "patches/core/mihrabKeyRow.ts",
+    "old": "this.pages!.scrollLeft = this.pages!.scrollWidth;",
+    "new": "",
+    "expect": "لا يفتح وسطُ",
+    "why": "[T1172] وسطُ مفتاح الأسهم لا يعرضها مفردة."
+  },
+  {
+    "id": "t1172-pad-no-centre",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
+    "file": "patches/core/mihrabKeyRow.ts",
+    "old": "\t\t\t\tappend(button, $('span.codicon.codicon-add'));\n",
+    "new": "",
+    "expect": "مفتاحُ الأسهم بلا أسهم",
+    "why": "[T1172] لا يُعرف أنّ في وسط مفتاح الأسهم شيئًا."
+  },
+  {
+    "id": "t1172-page-unnamed",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
+    "file": "patches/core/mihrabKeyRow.ts",
+    "old": ", 'aria-label': `صفحة ${i + 1} من ${pages.length}`",
+    "new": "",
+    "expect": "تنقصه صفحةٌ أو نقطتُها",
+    "why": "[T1172] قارئُ الشاشة لا يعرف في أيّ صفحةٍ هو."
+  },
+  {
+    "id": "t1172-reader-on-old-side",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
+    "file": "patches/core/mihrabKeyRow.ts",
+    "old": "\t\t\tside = undefined;\n\t\t\tused = false;",
+    "new": "\t\t\tused = false;",
+    "expect": "جهةَ لمسةٍ سبقته",
+    "why": "[T1172] نقرةُ قارئ الشاشة تأخذ آخرَ جهةٍ لُمست."
+  },
+  {
+    "id": "t1172-repeat-while-dragging",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
+    "file": "patches/core/mihrabKeyRow.ts",
+    "old": "\t\t\t\tthis.repeat.clear(); // صار سحبًا، فلا يتكرّر ما بدأ منه\n",
+    "new": "",
+    "expect": "والإصبعُ يسحب",
+    "why": "[T1172] السهمُ الذي بدأ منه السحبُ يتكرّر معه."
+  },
+  {
+    "id": "t1172-row-covers",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
+    "file": "patches/core/mihrabKeyRow.ts",
+    "old": "this.shown ? KEY_ROW_HEIGHT : 0",
+    "new": "0",
+    "expect": "لا يحجز مكانَه",
+    "why": "[T1172] الصفُّ يغطّي آخرَ سطور المحرّر."
+  },
+  {
+    "id": "t1172-shift-dropped-in-shell",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
+    "file": "patches/core/mihrabKeyRow.ts",
+    "old": "} else if (e.isTrusted && !KEEPS",
+    "new": "} else if (!KEEPS",
+    "expect": "سهمُنا في الطرفيّة",
+    "why": "[T1172] أوّلُ سهمٍ في الطرفيّة يرفع ما ضُغط والإصبعُ يسحب."
+  },
+  {
+    "id": "t1172-shift-one-letter",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
+    "file": "patches/core/mihrabKeyRow.ts",
+    "old": "if (!this.holding && this.modified) {",
+    "new": "if (this.modified) {",
+    "expect": "بعد أوّل حرف",
+    "why": "[T1172] ‏shift مع السحب يحدّد حرفًا واحدًا ثمّ يفلته."
+  },
+  {
+    "id": "t1172-shift-small-letter",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
+    "file": "patches/core/mihrabKeyRow.ts",
+    "old": "{ text: capital }",
+    "new": "{ text }",
+    "expect": "صغيرًا بعد",
+    "why": "[T1172] ‏shift ثمّ حرفٌ يكتبه صغيرًا."
+  },
+  {
+    "id": "t1172-shift-stays",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
+    "file": "patches/core/mihrabKeyRow.ts",
+    "old": "\t\t\t\tif (used || pad?.moved) {\n\t\t\t\t\tthis.setModifiers(NONE);",
+    "new": "\t\t\t\tif (used) {\n\t\t\t\t\tthis.setModifiers(NONE);",
+    "expect": "بعد رفع الإصبع عمّا",
+    "why": "[T1172] ‏shift يبقى مضغوطًا بعد السحب."
+  },
+  {
+    "id": "t1172-shift-unheard",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
+    "file": "patches/core/mihrabKeyRow.ts",
+    "old": "\t\treturn !!(chordOf(text, this.modifiers) ?? capitalOf(text, this.modifiers));",
+    "new": "\t\treturn !!chordOf(text, this.modifiers);",
+    "expect": "حرفٌ كبير",
+    "why": "[T1172] ‏shift لا يفعل شيئًا بحرف لوحة الشاشة."
+  },
+  {
+    "id": "t1172-side-unknown",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
+    "file": "patches/core/mihrabKeyRow.ts",
+    "old": "\t\t\t\tside = padArrow(x - left - width / 2, y - top - height / 2, width, height);\n",
+    "new": "",
+    "expect": "لا يعرف جهةَ",
+    "why": "[T1172] لمسُ جهةٍ لا يحرّك المؤشّر."
+  },
+  {
+    "id": "t1172-strip-outlives-row",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
+    "file": "patches/core/mihrabKeyRow.ts",
+    "old": "\t\tthis.reserve();\n\t\tthis.tellArrows();",
+    "new": "\t\tthis.reserve();",
+    "expect": "شريطَ التحديد وقد اختفى",
+    "why": "[T1172] شريطُ التحديد يبقى بعد إغلاق اللوحة."
+  },
+  {
+    "id": "t1172-swipe-undrawn",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
+    "file": "patches/core/mihrabKeyRow.ts",
+    "old": "\t\t\t\tappend(button, $('span.swipe', { 'aria-hidden': 'true' }, key.up.label));\n",
+    "new": "",
+    "expect": "ما يفعله السحب",
+    "why": "[T1172] لا يُعرف أنّ المفتاحَ يُسحب إلى أعلى."
+  },
+  {
+    "id": "t1172-touch-unseen",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
+    "file": "patches/core/mihrabKeyRow.ts",
+    "old": "\t\t\tbutton.classList.add('down');\n",
+    "new": "",
+    "expect": "لا يُرى أنّه لُمس",
+    "why": "[T1172] المفتاحُ يُلمس ويُسحب بلا أثر."
+  },
+  {
     "id": "t363-arrow-never-repeats",
     "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
@@ -44,9 +304,9 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
     "file": "patches/core/mihrabKeyRow.ts",
-    "old": "\t\t\tif (!skip) {",
-    "new": "\t\t\tif (true) {",
-    "expect": "آخرَ السحب نقرة",
+    "old": "\t\t\tif (skip) {\n\t\t\t\treturn;\n\t\t\t}\n",
+    "new": "",
+    "expect": "تُضيع لمسةُ جهةٍ",
     "why": "[T363] بعد التكرار حركةٌ زائدة."
   },
   {
@@ -84,8 +344,8 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
     "file": "patches/core/mihrabKeyRow.ts",
-    "old": "`${!!this.terminal} ${languageId} ${this.more} ",
-    "new": "`${!!this.terminal} ${this.more} ",
+    "old": "`${!!this.terminal} ${languageId} ${this",
+    "new": "`${!!this.terminal} ${this",
     "expect": "لا تغيّر لغتُه",
     "why": "[T363] من فتح بايثون بعد جافاسكربت يبقى له `;`."
   },
@@ -98,26 +358,6 @@
     "new": "",
     "expect": "لا يُسجَّل",
     "why": "[T363] الملفُّ في الحزمة ولا صفّ."
-  },
-  {
-    "id": "t363-more-does-nothing",
-    "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
-    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
-    "file": "patches/core/mihrabKeyRow.ts",
-    "old": "\t\t\tthis.drawRow('.keys.more', this.terminal ? terminalSecondRow() : secondRow(languageId, !!this.editor?.isSimpleWidget));\n",
-    "new": "",
-    "expect": "ينقصه صفُّه",
-    "why": "[T363] لا سبيلَ إلى Esc ولا إلى الأسهم."
-  },
-  {
-    "id": "t363-more-stays",
-    "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
-    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
-    "file": "patches/core/mihrabKeyRow.ts",
-    "old": "this.more = key.act === 'move' || !this.more;",
-    "new": "this.more = true;",
-    "expect": "ثمّ تخفيه",
-    "why": "[T363] الصفُّ الثاني يأخذ من الشاشة إلى آخر الجلسة."
   },
   {
     "id": "t363-pair-wrong-side",
@@ -134,8 +374,8 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
     "file": "patches/core/mihrabKeyRow.ts",
-    "old": "\t\t\tpad = undefined;\n\t\t\tup();\n\t\t\ttooEarly",
-    "new": "\t\t\tpad = undefined;\n\t\t\ttooEarly",
+    "old": "\t\t\tused ||= !!pad?.moved;\n\t\t\tup();",
+    "new": "\t\t\tused ||= !!pad?.moved;",
     "expect": "بعد رفع الإصبع",
     "why": "[T363] المؤشّرُ يمضي وحدَه."
   },
@@ -154,8 +394,8 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
     "file": "patches/core/mihrabKeyRow.ts",
-    "old": "\t\t\t\t\tstore.add(disposableTimeout(again, REPEAT_EVERY)); // قبل الفعل: فإن أخفى الصفَّ أُلغي\n\t\t\t\t\tthis.run(key);\n",
-    "new": "\t\t\t\t\tthis.run(key);\n\t\t\t\t\tstore.add(disposableTimeout(again, REPEAT_EVERY));\n",
+    "old": "\t\t\t\t\tstore.add(disposableTimeout(again, REPEAT_EVERY)); // قبل الفعل: فإن أخفى الصفَّ أُلغي\n\t\t\t\t\tthis.press(arrow);\n",
+    "new": "\t\t\t\t\tthis.press(arrow);\n\t\t\t\t\tstore.add(disposableTimeout(again, REPEAT_EVERY));\n",
     "expect": "بفعلٍ أخفاه",
     "why": "[T363] مؤقّتٌ في مخزنٍ أُتلف لا يوقفه شيء."
   },
@@ -220,16 +460,6 @@
     "why": "[T363] صفُّ مفاتيحَ فوق ملفٍّ لا يُعدَّل."
   },
   {
-    "id": "t363-second-row-covers",
-    "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
-    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
-    "file": "patches/core/mihrabKeyRow.ts",
-    "old": "KEY_ROW_HEIGHT * (this.more ? 2 : 1)",
-    "new": "KEY_ROW_HEIGHT",
-    "expect": "مكانَهما",
-    "why": "[T363] الصفُّ الثاني فوق آخر سطرين."
-  },
-  {
     "id": "t363-tab-back-in-arabic",
     "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
@@ -266,7 +496,7 @@
     "file": "patches/core/mihrabKeyRow.ts",
     "old": "\t\t\tused = false; // قارئُ الشاشة قد يطلق النقرةَ التاليةَ وحدَها\n",
     "new": "",
-    "expect": "يضيع النقرةَ بعده",
+    "expect": "تُضيع لمسةُ جهةٍ",
     "why": "[T363] من سحب مفتاحَ التحريك ثمّ لمسه بقارئ الشاشة لم يجد أثرًا للنقرة الأولى."
   },
   {
@@ -274,8 +504,8 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
     "file": "patches/core/mihrabKeyRow.ts",
-    "old": "trigger('keyboard', Handler.Type",
-    "new": "trigger('keyboard', Handler.Paste",
+    "old": "\t\t\t\tthis.editor?.trigger('keyboard', Handler.Type",
+    "new": "\t\t\t\tthis.editor?.trigger('keyboard', Handler.Paste",
     "expect": "بلا إغلاق القوس",
     "why": "[T363] القوسُ يأتي بلا زوجه."
   },
@@ -404,9 +634,9 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
     "file": "patches/core/mihrabKeyRow.ts",
-    "old": "button.ariaPressed = String(this.ctrl);",
-    "new": "button.ariaPressed = String(false);",
-    "expect": "لا يقول إنّ",
+    "old": "button.ariaPressed = String(!!this.modifiers[key.act]);",
+    "new": "button.ariaPressed = 'false';",
+    "expect": "يرسم المضغوطَ",
     "why": "[T396] لا يُعرف أنّ ‏Ctrl ينتظر."
   },
   {
@@ -414,8 +644,8 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
     "file": "patches/core/mihrabKeyRow.ts",
-    "old": "controlOf(key.type) ?? key.type :",
-    "new": "controlOf(key.type) ?? '' :",
+    "old": "this.write(terminalText(key.type, this.modifiers));",
+    "new": "this.write(key.type);",
     "expect": "لا تكتب رموزُه",
     "why": "[T396] Ctrl ثمّ رمزٌ لا معنى له معه: يضيع الرمز."
   },
@@ -424,7 +654,7 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
     "file": "patches/core/mihrabKeyRow.ts",
-    "old": "\t\t\t\t\tthis.withCtrl(e, e.key);\n",
+    "old": "\t\t\t\t\tthis.modify(e, e.key);\n",
     "new": "",
     "expect": "حرفَ لوحةٍ موصولة",
     "why": "[T396] لوحةٌ ترسل مفاتيحَ لا نصًّا: ‏Ctrl ثمّ C يكتب الحرف."
@@ -434,8 +664,8 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
     "file": "patches/core/mihrabKeyRow.ts",
-    "old": "\t\tthis._register(addDisposableListener(mainWindow, 'beforeinput', (e: InputEvent) => this.withCtrl(e, e.data), true));\n",
-    "new": "",
+    "old": "=> this.modify(e, e.data), true)",
+    "new": "=> { }, true)",
     "expect": "حرفَ لوحة الشاشة",
     "why": "[T396] ‏Ctrl ثمّ C يكتب الحرفَ ولا يوقف الأمر."
   },
@@ -444,7 +674,7 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
     "file": "patches/core/mihrabKeyRow.ts",
-    "old": "\t\t\tthis.choices.clear();\n\t\t\tthis.setCtrl(false);\n\t\t\tthis.digits",
+    "old": "\t\t\tthis.choices.clear();\n\t\t\tthis.setModifiers(NONE);\n\t\t\tthis.digits",
     "new": "\t\t\tthis.choices.clear();\n\t\t\tthis.digits",
     "expect": "بعد أن يُترك ما ضُغط فيه",
     "why": "[T396] من عاد إلى الطرفيّة وجد أوّلَ حرفٍ يُبتلع."
@@ -454,9 +684,9 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
     "file": "patches/core/mihrabKeyRow.ts",
-    "old": "\t\t\tthis.ctrlKey.ariaPressed = String(on);\n",
-    "new": "\t\t\tthis.draw();\n",
-    "expect": "إلى أوّله",
+    "old": "\t\t\tbutton.ariaPressed = String(!!modifiers[name]);",
+    "new": "\t\t\tthis.draw();",
+    "expect": "لا يقول إنّ",
     "why": "[T396] من سحب الصفَّ إلى `\\` ثمّ ضغط Ctrl يسحب من جديد."
   },
   {
@@ -464,9 +694,9 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
     "file": "patches/core/mihrabKeyRow.ts",
-    "old": "this.setCtrl(!this.ctrl);",
-    "new": "this.setCtrl(true);",
-    "expect": "لا يرفعه بثانية",
+    "old": "[key.act]: !this.modifiers[key.act] }",
+    "new": "[key.act]: true }",
+    "expect": "لا يرفعها بثانية",
     "why": "[T396] من ضغط Ctrl خطأً لا يلغيه."
   },
   {
@@ -474,8 +704,8 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
     "file": "patches/core/mihrabKeyRow.ts",
-    "old": "\t\t\t} else if (!KEEPS_CTRL.has(e.key)) {\n\t\t\t\tthis.setCtrl(false);",
-    "new": "\t\t\t} else if (!KEEPS_CTRL.has(e.key)) {\n",
+    "old": "!KEEPS_MODIFIERS.has(e.key)) {\n\t\t\t\tthis.setModifiers(NONE);",
+    "new": "!KEEPS_MODIFIERS.has(e.key)) {\n",
     "expect": "بعد ‏Enter",
     "why": "[T396] Ctrl ثمّ Enter ثمّ d يغلق الطرفيّة."
   },
@@ -484,8 +714,8 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
     "file": "patches/core/mihrabKeyRow.ts",
-    "old": "\t\tif (control === undefined) {\n\t\t\tthis.setCtrl(false);\n",
-    "new": "\t\tif (control === undefined) {\n",
+    "old": "\t\tif (sent === text) {\n\t\t\tthis.setModifiers(NONE);\n",
+    "new": "\t\tif (sent === text) {\n",
     "expect": "حرفٍ لا معنى له",
     "why": "[T396] Ctrl ثمّ 5 ثمّ c يوقف الأمر."
   },
@@ -494,8 +724,8 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
     "file": "patches/core/mihrabKeyRow.ts",
-    "old": "if (!this.ctrl || e.target !== this.terminal) {",
-    "new": "if (!this.ctrl) {",
+    "old": "\t\tif (e.target !== this.terminal) {\n\t\t\treturn;\n\t\t}\n",
+    "new": "",
     "expect": "في غير الطرفيّة",
     "why": "[T396] حرفٌ كُتب في لوحة الأوامر يُبتلع."
   },
@@ -504,8 +734,8 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
     "file": "patches/core/mihrabKeyRow.ts",
-    "old": "\t\te.preventDefault();\n\t\te.stopPropagation();\n\t\tthis.write(control);",
-    "new": "\t\tthis.write(control);",
+    "old": "\t\te.preventDefault();\n\t\te.stopPropagation();\n\t\tthis.write(sent);",
+    "new": "\t\tthis.write(sent);",
     "expect": "يكتب الحرفَ مع أثره",
     "why": "[T396] يتوقّف الأمرُ ويبقى حرفٌ على السطر التالي."
   },
@@ -528,16 +758,6 @@
     "new": "'مفاتيح الشيفرة'",
     "expect": "يسمّي مفاتيحَ الطرفيّة",
     "why": "[T396] قارئُ الشاشة يقول غيرَ ما تحت الإصبع."
-  },
-  {
-    "id": "t396-symbols-dead",
-    "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
-    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
-    "file": "patches/core/mihrabKeyRow.ts",
-    "old": "this.write(this.ctrl ? controlOf(key.type) ?? key.type : key.type);",
-    "new": "",
-    "expect": "لا تكتب رموزُه",
-    "why": "[T396] ^C و/ و| في الصفّ لا تكتب شيئًا."
   },
   {
     "id": "t396-terminal-no-row",
@@ -614,8 +834,8 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
     "file": "patches/core/mihrabKeyRow.ts",
-    "old": "\t\tconst chord = chordOf(text), target = getActiveElement();\n\t\tthis.setCtrl(false);\n",
-    "new": "\t\tconst chord = chordOf(text), target = getActiveElement();\n",
+    "old": "target = getActiveElement();\n\t\tthis.setModifiers(NONE);\n",
+    "new": "target = getActiveElement();\n",
     "expect": "بعد مفتاحٍ واحد",
     "why": "[T397] كلُّ ما يُكتب بعده اختصار."
   },
@@ -664,9 +884,9 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
     "file": "patches/core/mihrabKeyRow.ts",
-    "old": "secondRow(languageId, !!this.editor?.isSimpleWidget)",
-    "new": "secondRow(languageId)",
-    "expect": "ينقصه صفُّه",
+    "old": "codePages(languageId, !!this.editor?.isSimpleWidget)",
+    "new": "codePages(languageId)",
+    "expect": "تنقصه صفحةٌ",
     "why": "[T397] ‏Ctrl+c في رسالة الإيداع يمحوها."
   },
   {
@@ -684,8 +904,8 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
     "file": "patches/core/mihrabKeyRow.ts",
-    "old": "\t\t\tif (!chordOf(text)) {\n\t\t\t\tthis.setCtrl(false);\n",
-    "new": "\t\t\tif (!chordOf(text)) {\n",
+    "old": "\t\t\tif (!this.takes(text)) {\n\t\t\t\tthis.setModifiers(NONE);\n",
+    "new": "\t\t\tif (!this.takes(text)) {\n",
     "expect": "يبتلع ما",
     "why": "[T397] كلُّ ما يُكتب بعده أوامر."
   },
@@ -748,16 +968,6 @@
     "new": "for (const key of hold.slice(0, 0)) {\n\t\t\tconst choice",
     "expect": "قائمةً فارغةً",
     "why": "[T397] ضغطةٌ مطوّلةٌ بلا رموز."
-  },
-  {
-    "id": "t397-hidden-ctrl-held",
-    "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
-    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
-    "file": "patches/core/mihrabKeyRow.ts",
-    "old": "\t\t\t\tthis.setCtrl(false); // اختفى مفتاحُه، فلا يُعرف أنّه مضغوط\n",
-    "new": "",
-    "expect": "اختفى مفتاحُه",
-    "why": "[T397] ‏x تقصّ السطرَ بلا علامةٍ تسبقها."
   },
   {
     "id": "t397-hold-shows-nothing",
@@ -834,8 +1044,8 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabKeyRow_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabKeyRow_ts",
     "file": "patches/core/mihrabKeyRow.ts",
-    "old": "\t\t\tup();\n\t\t\ttooEarly(e);\n",
-    "new": "\t\t\tup();\n",
+    "old": "\t\t\tpad = undefined;\n\t\t\ttooEarly(e);\n",
+    "new": "\t\t\tpad = undefined;\n",
     "expect": "ضغطًا مطوّلًا",
     "why": "[T397] نقرةٌ على هاتفٍ مشغولٍ تفتح قائمة."
   },

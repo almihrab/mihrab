@@ -32,6 +32,8 @@ for ((i = 0; ; i++)); do
   sleep 5
 done
 echo "▶ أقلع المحاكي بعد $SECONDS ث"
+# الرجوعُ بالإيماءة: سحبةُ صفّ المفاتيح من طرف الشاشة لا تُقاس بغيره [T1172].
+adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.gestural
 # بلا شبكة: التطبيقُ يعمل من نفسه. والمحاكي وحدَه: لا يُقطع عن هاتفٍ ما هو فيه.
 adb shell cmd connectivity airplane-mode enable
 for ((i = 0; ; i++)); do

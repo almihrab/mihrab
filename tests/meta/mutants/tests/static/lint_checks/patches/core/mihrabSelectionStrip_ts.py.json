@@ -4,10 +4,10 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabSelectionStrip_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSelectionStrip_ts",
     "file": "patches/core/mihrabKeyRow.ts",
-    "old": "\t\tkeyRowMore.set(this.shown && this.more, undefined);\n",
+    "old": "\t\t\tkeyRowArrows.set(arrows, undefined);\n",
     "new": "",
     "expect": "صفُّ المفاتيح لا يخبر",
-    "why": "[T398] لا يظهر الشريطُ مع الصفّ الثاني."
+    "why": "[T398] لا يظهر الشريطُ مع صفحة الأسهم."
   },
   {
     "id": "t398-back-leaves-selection",
@@ -197,7 +197,7 @@
     "old": "{ this.frame.value = scheduleAtNextAnimationFrame(mainWindow, () => this.update()); }",
     "new": "{ }",
     "expect": "لا يُعاد حسابُه",
-    "why": "[T398] الشريطُ لا يتبع الكتابةَ ولا الصفَّ الثاني."
+    "why": "[T398] الشريطُ لا يتبع الكتابةَ ولا صفحةَ الأسهم."
   },
   {
     "id": "t398-peek-under",
@@ -304,9 +304,9 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabSelectionStrip_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSelectionStrip_ts",
     "file": "patches/core/mihrabSelectionStrip.ts",
-    "old": "\t\t\tkeyRowMore.read(reader);\n",
+    "old": "\t\t\tkeyRowArrows.read(reader);\n",
     "new": "",
-    "expect": "لا يتبع الصفَّ الثاني",
+    "expect": "لا يتبع صفحةَ الأسهم",
     "why": "[T398] لا سبيلَ إلى التحديد وأنت تكتب."
   },
   {
