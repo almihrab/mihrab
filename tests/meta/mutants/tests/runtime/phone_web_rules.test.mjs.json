@@ -78,5 +78,15 @@
     "why": "[T392 — مِجَسّ الهاتف] مفتاحٌ لم يُقَس يُعدّ مطابقًا: مُنتقٍ تغيّر في المنبع يجعل المِجَسَّ أخضرَ وهو لا يقرأ شيئًا.",
     "guardFile": "tests/runtime/phone_web_rules.test.mjs",
     "guard": "node --test tests/runtime/phone_web_rules.test.mjs"
+  },
+  {
+    "id": "t1188-own-terminal-unmeasured",
+    "file": "tests/runtime/phone_web_rules.mjs",
+    "old": "value: 16 } }, see: { phone: true, term: \"16px\" } }",
+    "new": "value: 16 } }, see: { phone: true, term: PHONE_TERM } }",
+    "expect": "لا يُنتظر ما كتبه المستخدم",
+    "why": "[T1188] خطُّ الهاتف يغلب ما كتبه المستخدم للطرفيّة والمِجَسُّ أخضر.",
+    "guardFile": "tests/runtime/phone_web_rules.test.mjs",
+    "guard": "node --test tests/runtime/phone_web_rules.test.mjs"
   }
 ]

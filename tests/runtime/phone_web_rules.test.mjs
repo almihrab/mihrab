@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { CASES, DESKTOP_FONT, LATE_FONT, PHONE_FONT, mismatch, settle } from "./phone_web_rules.mjs";
+import { CASES, DESKTOP_FONT, LATE_FONT, PHONE_FONT, PHONE_TERM, mismatch, settle } from "./phone_web_rules.mjs";
 
 const sleep = async () => {};
 /** قارئٌ يعطي القيمَ بترتيبها، ثمّ آخرَها. */
@@ -37,11 +37,20 @@ test("الحالات: تقيس الهاتفَ وما ليس هاتفًا، وك�
     assert.ok(all.some(s => s.c.id === "fold" && s.see[k] === v), `${k}: لا يُقاس زوالُه حين يُفتح المطويّ`);
   // الحاسوبُ واللوحيّ لا يُنتظر منهما شيءٌ من الهاتف، وإلّا نجح التسرّب.
   for (const s of all.filter(s => ["desktop", "tablet"].includes(s.c.id)))
-    for (const [k, v] of Object.entries(s.see)) assert.ok(![true, 1, PHONE_FONT].includes(v), `${s.c.id}: ينتظر ${k}=${v}`);
+    for (const [k, v] of Object.entries(s.see)) assert.ok(![true, 1, PHONE_FONT, PHONE_TERM].includes(v), `${s.c.id}: ينتظر ${k}=${v}`);
 });
 
 test("الإضافةُ المتأخّرة: افتراضُها ما تنتظره الحالة، ولا يساوي ما عداه", () => {
   const pkg = JSON.parse(readFileSync(new URL("./phone/late/package.json", import.meta.url), "utf8"));
   assert.deepEqual(pkg.contributes.configurationDefaults, { "editor.fontSize": parseInt(LATE_FONT, 10), "terminal.integrated.fontSize": parseInt(LATE_FONT, 10) });
-  assert.equal(new Set([LATE_FONT, PHONE_FONT, DESKTOP_FONT]).size, 3);
+  assert.equal(new Set([LATE_FONT, PHONE_FONT, PHONE_TERM, DESKTOP_FONT]).size, 4);
+});
+
+test("وما يكتبه المستخدمُ يغلب في المحرّر والطرفيّة: رقمٌ لا يضعه غيرُه [T1188]", () => {
+  const { steps } = CASES.find(c => c.id === "own");
+  for (const [key, k] of [["editor.fontSize", "font"], ["terminal.integrated.fontSize", "term"]]) {
+    const step = steps.find(s => s.do?.set?.key === key);
+    assert.equal(step?.see[k], `${step?.do.set.value}px`, `${key}: لا يُنتظر ما كتبه المستخدم`);
+    assert.ok(![PHONE_FONT, PHONE_TERM, DESKTOP_FONT, LATE_FONT].includes(step.see[k]), `${key}: رقمٌ يضعه غيرُ المستخدم`);
+  }
 });

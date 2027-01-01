@@ -400,6 +400,16 @@
     "why": "[T1098] اسمٌ بشرطتين ينكسر عند الثانية."
   },
   {
+    "id": "t1188-no-floor",
+    "guardFile": "tests/apply/phone_mode.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
+    "file": "patches/core/mihrabPhone.ts",
+    "old": "Math.max(FONT_MIN, Math.round(Number(value) * scale * (key.startsWith('terminal.') ? pinched : 1)))",
+    "new": "Math.round(Number(value) * scale * (key.startsWith('terminal.') ? pinched : 1))",
+    "expect": "لا تنزل عن 8",
+    "why": "[T1188] من صغّر بإصبعين يصير خطُّ الطرفيّة 7، وما دون 8 لا يُقرأ."
+  },
+  {
     "id": "t362-glyph-margin",
     "guardFile": "tests/apply/phone_mode.test.mjs",
     "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
@@ -1024,10 +1034,10 @@
     "guardFile": "tests/apply/phone_mode.test.mjs",
     "guard": "node --experimental-strip-types tests/apply/phone_mode.test.mjs",
     "file": "patches/core/mihrabPhone.ts",
-    "old": "'terminal.integrated.fontSize': 13",
-    "new": "'terminal.integrated.fontSize': 15",
+    "old": "'terminal.integrated.fontSize': 11",
+    "new": "'terminal.integrated.fontSize': 13",
     "expect": "الافتراضاتُ المعتمدة وحدَها",
-    "why": "[T391] الناتجُ أكبرُ من الشيفرة على أضيق شاشة [VA-04]."
+    "why": "[T1188] خطُّ الطرفيّة يعود كبيرًا: 36 حرفًا في السطر بدل 43."
   },
   {
     "id": "t391-zero-screen",

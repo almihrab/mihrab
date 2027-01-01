@@ -25,9 +25,10 @@ export const PHONE_NOTIFICATION_ROW_HEIGHT = 56;
 
 /** افتراضاتُ الهاتف. افتراضاتٌ لا إعدادات: ما يكتبه المستخدمُ يغلبها، ولا تُزامَن إلى الحاسوب. */
 export const PHONE_DEFAULTS: Readonly<Record<string, unknown>> = {
-	// قرارُ التصميم: 13 لا 15، ليتّسع السطرُ لحروفٍ أكثر على الشاشة الضيّقة. والطرفيّةُ بحجم المحرّر كما في سطح المكتب [VA-04].
+	// قرارُ التصميم: 13 لا 15، ليتّسع السطرُ لحروفٍ أكثر على الشاشة الضيّقة.
 	'editor.fontSize': 13,
-	'terminal.integrated.fontSize': 13,
+	// والطرفيّةُ 11 لا بحجم المحرّر [T1188]: على Galaxy A06 ولوحةُ المفاتيح مفتوحة 43 حرفًا في 9 أسطر، وكانت 36 في 8 عند 13. والتشكيلُ واضحٌ ولا يزيد قصُّه.
+	'terminal.integrated.fontSize': 11,
 	// شاشةُ المحرّر [T362]، قِيست في كروم بمحاكاة هاتفٍ بعرض 412: السطرُ يلتفّ وبقيّتُه مُزاحة، وملفٌّ واحدٌ في الأعلى
 	// بلا شريط ألسنة، وعمودُ الأرقام 37 بدل 89 من عرض المحرّر 338 (بلا هامش الرموز ولا الطيّ)، ولا خريطةَ مصغّرة.
 	// ولا يضيق أكثر بافتراض: editor.lineNumbersMinChars وeditor.lineDecorationsWidth خياران بلا schema في المنبع،
@@ -96,6 +97,9 @@ export function isSideBySide(width: number, height: number): boolean {
 /** حدّا ما يُتبَع من خطّ النظام: فوق 1.3 لا يبقى للسطر ما يُقرأ، ودون 0.85 لا يُقرأ الحرف. */
 const FONT_SCALE_MIN = 0.85, FONT_SCALE_MAX = 1.3;
 
+/** أصغرُ خطٍّ للطرفيّة، مهما صغّر النظامُ والإصبعان معًا [T1188]: دونه لا يُقرأ الحرف. والمحرّرُ يصغّره المنبعُ بعدنا، فلا يبلغه هذا الحدّ. */
+const FONT_MIN = 8;
+
 /** نصُّ الواجهة كلِّها بهذه النسبة [T410]، متغيّرَ CSS على حاوية المنضدة: تضرب فيه أوراقُنا أحجامَها. */
 export const TEXT_SCALE_VARIABLE = '--mihrab-text-scale';
 
@@ -117,7 +121,7 @@ export function isLargeText(fontScale: number): boolean {
 export function phoneDefaults(fontScale: number, pinched = 1): Record<string, unknown> {
 	const scale = textScale(fontScale);
 	return Object.fromEntries(Object.entries(PHONE_DEFAULTS).map(([key, value]) =>
-		[key, key.endsWith('.fontSize') ? Math.round(Number(value) * scale * (key.startsWith('terminal.') ? pinched : 1)) : value]));
+		[key, key.endsWith('.fontSize') ? Math.max(FONT_MIN, Math.round(Number(value) * scale * (key.startsWith('terminal.') ? pinched : 1))) : value]));
 }
 
 /**

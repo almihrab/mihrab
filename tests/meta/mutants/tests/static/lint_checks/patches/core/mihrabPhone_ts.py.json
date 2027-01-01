@@ -64,8 +64,8 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabPhone_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabPhone_ts",
     "file": "patches/core/mihrabPhone.ts",
-    "old": "'terminal.integrated.fontSize': 13,",
-    "new": "'terminal.integrated.fontSizes': 13,",
+    "old": "'terminal.integrated.fontSize': 11,",
+    "new": "'terminal.integrated.fontSizes': 11,",
     "expect": "لا يسجّلها المنبعُ إعداداتٍ",
     "why": "[T362] مفتاحٌ لا يسجّله المنبع: الطرفيّةُ بخطّ الحاسوب."
   },

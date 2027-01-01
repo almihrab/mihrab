@@ -150,7 +150,7 @@ test('والناتجُ فوق المحرّر يُغلق قبل التحديد ا
 test('خطُّ النظام: يتبعه خطُّ المحرّر والطرفيّة بين حدّين، ولا يمسّ غيرَهما', () => {
 	const sizes = s => [phoneDefaults(s)['editor.fontSize'], phoneDefaults(s)['terminal.integrated.fontSize']];
 	assert.deepEqual(phoneDefaults(1), PHONE_DEFAULTS);
-	assert.deepEqual([0.5, 0.85, 1.15, 1.3, 2].map(s => sizes(s)), [[11, 11], [11, 11], [15, 15], [17, 17], [17, 17]]);
+	assert.deepEqual([0.5, 0.85, 1.15, 1.3, 2].map(s => sizes(s)), [[11, 9], [11, 9], [15, 13], [17, 14], [17, 14]]);
 	assert.deepEqual(Object.keys(phoneDefaults(2)), Object.keys(PHONE_DEFAULTS));
 });
 

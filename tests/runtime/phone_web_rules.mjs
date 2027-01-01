@@ -4,6 +4,7 @@
 // والأرقامُ مكتوبةٌ هنا لا مقروءةٌ من الشيفرة: لو تغيّر حجمُ خطّ الهاتف بلا قصدٍ احمرّ المِجَسّ.
 
 export const PHONE_FONT = "13px";
+export const PHONE_TERM = "11px";   // [T1188]
 export const DESKTOP_FONT = "15px";
 export const LATE_FONT = "21px";   // ما تسجّله phone/late
 
@@ -27,23 +28,26 @@ export const CASES = [
     { name: "طولًا ولوحةُ المفاتيح مفتوحة، أو الشاشةُ مقسومة", do: { size: size(411, 450, 411, 914) }, see: PHONE },
   ] },
   { id: "fold", name: "هاتفٌ مطويٌّ والطرفيّةُ مفتوحة", mobile: true, at: TALL, steps: [
-    { name: "مطويًّا", do: { terminal: true }, see: { ...PHONE, term: PHONE_FONT } },
+    { name: "مطويًّا", do: { terminal: true }, see: { ...PHONE, term: PHONE_TERM } },
     { name: "فُتح", do: { size: size(720, 840) }, see: { ...NOT_PHONE, term: DESKTOP_FONT } },
     { name: "وهو مفتوحٌ لا يعمل اختصارُه", do: { key: true }, see: { keys: 0 } },
-    { name: "ثمّ طُوي", do: { size: TALL }, see: { ...PHONE, term: PHONE_FONT } },
+    { name: "ثمّ طُوي", do: { size: TALL }, see: { ...PHONE, term: PHONE_TERM } },
     { name: "فعاد اختصارُه", do: { key: true }, see: { keys: 1 } },
   ] },
   { id: "late", name: "إضافةٌ تسجّل حجمَ خطٍّ والطرفيّةُ مفتوحة", mobile: true, at: TALL, alone: true, steps: [
-    { name: "قبلها", do: { terminal: true }, see: { ...PHONE, term: PHONE_FONT } },
-    { name: "بعدها يبقى خطُّ الهاتف", do: { install: true }, see: { ...PHONE, term: PHONE_FONT } },
+    { name: "قبلها", do: { terminal: true }, see: { ...PHONE, term: PHONE_TERM } },
+    { name: "بعدها يبقى خطُّ الهاتف", do: { install: true }, see: { ...PHONE, term: PHONE_TERM } },
     { name: "وفُتح الهاتف: قيمةُ الإضافة", do: { size: size(720, 840) }, see: { phone: false, font: LATE_FONT, term: LATE_FONT } },
   ] },
   { id: "alif", name: "هاتفٌ وملفُّ ألف", mobile: true, at: TALL, steps: [
     { name: "من اليمين وبخطّ الهاتف", do: { open: "a.alif" }, see: { ...PHONE, dir: "rtl" } },
   ] },
+  // المحرّرُ قبل الطرفيّة: تغطّيه حين تُفتح على الهاتف، فلا يُعاد رسمُه ويُقرأ خطُّه القديم.
   { id: "own", name: "هاتفٌ وإعدادٌ من المستخدم", mobile: true, at: TALL, steps: [
     { name: "قبله", see: PHONE },
     { name: "كبّر الخطَّ والملفُّ مفتوح: إعدادُه يغلب", do: { set: { key: "editor.fontSize", value: 18 } }, see: { phone: true, font: "18px" } },
+    { name: "ثمّ فتح الطرفيّة: خطُّها كما هو", do: { terminal: true }, see: { phone: true, term: PHONE_TERM } },
+    { name: "وكبّره وهي مفتوحة: إعدادُه يغلب", do: { set: { key: "terminal.integrated.fontSize", value: 16 } }, see: { phone: true, term: "16px" } },
   ] },
   { id: "reload", name: "هاتفٌ يعيد التحميل", mobile: true, at: TALL, steps: [
     { name: "قبله", see: PHONE },

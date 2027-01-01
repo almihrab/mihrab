@@ -111,9 +111,9 @@ test('من أعاد المنبعُ حجمَ نصّه: تُسجَّل الافت�
 	assert.deepEqual([registry.events - events, registry.list.length, registry.value('editor.fontSize')], [1, length, 13]);
 });
 
-test('الافتراضاتُ المعتمدة وحدَها: خطُّ المحرّر 13 والطرفيّةُ بحجمه، وشاشةُ المحرّر [T362]، وشريطُ النشاط مخفيٌّ للتنقّل السفليّ [T399]، وآخرُ سطرٍ وسطرُ المؤشّر فوق زرّ التشغيل [T365]، وشاشةُ التغييرات [T367]', () =>
+test('الافتراضاتُ المعتمدة وحدَها: خطُّ المحرّر 13 والطرفيّةُ 11 [T1188]، وشاشةُ المحرّر [T362]، وشريطُ النشاط مخفيٌّ للتنقّل السفليّ [T399]، وآخرُ سطرٍ وسطرُ المؤشّر فوق زرّ التشغيل [T365]، وشاشةُ التغييرات [T367]', () =>
 	assert.deepEqual(PHONE_DEFAULTS, {
-		'editor.fontSize': 13, 'terminal.integrated.fontSize': 13,
+		'editor.fontSize': 13, 'terminal.integrated.fontSize': 11,
 		'editor.wordWrap': 'on', 'editor.wrappingIndent': 'indent', 'workbench.editor.showTabs': 'none', 'editor.glyphMargin': false, 'editor.folding': false,
 		'editor.minimap.enabled': false,
 		'workbench.layoutControl.enabled': false, 'workbench.statusBar.visible': false, 'window.commandCenter': false, 'window.menuBarVisibility': 'hidden', 'workbench.editor.editorActionsLocation': 'hidden', 'breadcrumbs.enabled': false,
@@ -868,11 +868,16 @@ test('[T407] والطرفيّةُ تتبعه، ولا يُضرب خطُّ الم
 	const { registry, phone } = setup(), sizes = () => ['editor.fontSize', 'terminal.integrated.fontSize'].map(key => registry.value(key));
 	phone.setFontScale(1, 1.5);
 	phone.set(true);
-	assert.deepEqual(sizes(), [13, 20]);
+	assert.deepEqual(sizes(), [13, 17]);
 	phone.setFontScale(1.3, 2);
-	assert.deepEqual(sizes(), [17, 34]);
+	assert.deepEqual(sizes(), [17, 29]);
 	phone.setFontScale(1);
-	assert.deepEqual(sizes(), [13, 13]);
+	assert.deepEqual(sizes(), [13, 11]);
+});
+
+test('[T1188] والطرفيّةُ لا تنزل عن 8 مهما صغّر الإصبعان وخطُّ النظام', () => {
+	const size = (scale, level) => phoneDefaults(scale, zoomScale(level))['terminal.integrated.fontSize'];
+	assert.deepEqual([size(1, ZOOM_MIN), size(0.85, ZOOM_MIN), size(1, -2)], [8, 8, 9]);
 });
 
 /** قائمةٌ بدلاليّة المنبع: حين يُلمس بندٌ يُعلَم به، ثمّ تُخفى القائمة، ثمّ يُشغَّل. */
