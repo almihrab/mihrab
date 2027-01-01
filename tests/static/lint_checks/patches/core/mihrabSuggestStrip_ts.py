@@ -32,7 +32,7 @@ def _suggest_strip_wiring():
         ("يبقى بعد أن أُلغيت الاقتراحات", "store.add(controller.model.onDidCancel(({ retrigger }) => { if (!retrigger) { this.forget(editor); } }));"),
         ("يُزيل اقتراحاتِ محرّرٍ حين تُغلق في غيره", "private forget(editor: ICodeEditor): void { if (this.editor === editor) {"),
         ("يغطّيه شريطُ التحديد، أو يعود تمريرُه إلى أوّله", "if (container.lastElementChild !== this.element) { append(container, this.element); }"),
-        ("يقف في غير مكانه", "placeStrip(this.editor!, this.element, container);"),
+        ("يقف في غير مكانه، أو يُبقي اقتراحًا لا يُرى فيقبله Tab أو Enter [T1194]", "if (!placeStrip(this.editor!, this.element, container)) { SuggestController.get(this.editor!)?.cancelSuggestWidget(); }"),
         ("يقف حيث كان بعد أن يتغيّر المحرّر", "store.add(editor.onDidLayoutChange(this.later));"),
         ("يعيد رسمَ أزراره تحت الإصبع", "if (this.drawn !== this.items) { this.drawn = this.items;"),
         ("أزرارُه لا تسمع اللمس", "node.addEventListener(EventType.CLICK, () => this.accept(item, index));"),

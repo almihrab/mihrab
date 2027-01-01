@@ -35,7 +35,7 @@ import { phoneBarHeight } from './mihrabPhoneBar.js';
 import { MihrabPhoneContext } from './mihrabPhoneMode.js';
 import { IMihrabShellService } from './mihrabPhoneShell.js';
 import { BackRank, IBackEntry } from './mihrabShell.js';
-import { COPY, CUT, HANDLE_HEIGHT, IStripButton, nearestWord, PASTE, STRIP_BUTTONS, STRIP_HEIGHT, stripButtonEnabled, stripTop } from './mihrabSelection.js';
+import { COPY, CUT, HANDLE_HEIGHT, IStripButton, nearestWord, PASTE, STRIP_BUTTONS, stripButtonEnabled, stripFits, stripScroll, stripTop } from './mihrabSelection.js';
 
 /** كم يبقى «نُسخ» مكان «نسخ». */
 const DONE_FOR = 2000;
@@ -46,20 +46,27 @@ const HOLD_AFTER = 500, HOLD_MOVE = 10;
 /** نصُّ المحرّر: لا هامشُه ولا شريطُ البحث فوقه. */
 const LINES = '.monaco-editor .lines-content';
 
-/** يضع شريطًا في آخر محرّره. ولشريط الاقتراحات [T408] المكانُ نفسُه. */
-export function placeStrip(editor: ICodeEditor, element: HTMLElement, within: HTMLElement): void {
+/** يضع شريطًا في آخر محرّره. ولشريط الاقتراحات [T408] المكانُ نفسُه. ولا يظهر حيث لا يبقى فوقه سطر [T1194]: رؤيةُ النصّ أولى منه. ⇒ هل ظهر. */
+export function placeStrip(editor: ICodeEditor, element: HTMLElement, within: HTMLElement): boolean {
 	const container = within.getBoundingClientRect(), at = editor.getContainerDomNode().getBoundingClientRect();
-	const top = stripTop(at.top, at.bottom, container.bottom - phoneBarHeight());
-	element.style.top = `${top - container.top}px`;
+	const floor = container.bottom - phoneBarHeight(), top = stripTop(at.top, at.bottom, floor);
+	const fits = stripFits(top, at.top, at.bottom, editor.getOption(EditorOption.lineHeight));
+	if (fits) {
+		element.style.top = `${top - container.top}px`;
+	} else {
+		element.remove();
+	}
 	if (within.classList.contains(HANDLING_CLASS)) {
-		return; // المقبضُ يمرّر وحدَه، ولا يُنقل النصُّ تحت الإصبع
+		return fits; // المقبضُ يمرّر وحدَه، ولا يُنقل النصُّ تحت الإصبع
 	}
 	// الشريطُ يغطّي آخرَ المحرّر: لا يقع تحته ما يحدّده صاحبُه أو يكتبه، ولا مقبضُ ما حدّد.
-	const selection = editor.getSelection()!, cursor = editor.getScrolledVisiblePosition(selection.getPosition()), handle = selection.isEmpty() ? 0 : HANDLE_HEIGHT;
-	const hidden = cursor ? at.top + cursor.top + cursor.height + handle - top : 0;
-	if (hidden > 0 && top < at.bottom && cursor!.top < at.height) {
-		editor.setScrollTop(editor.getScrollTop() + Math.min(hidden, STRIP_HEIGHT + handle));
+	const selection = editor.getSelection()!, cursor = editor.getScrolledVisiblePosition(selection.getPosition()), handle = fits && !selection.isEmpty() ? HANDLE_HEIGHT : 0;
+	const edge = fits ? top : floor;
+	const by = cursor && edge < at.bottom && cursor.top < at.height ? stripScroll(cursor.top, cursor.height, handle, edge - at.top) : 0;
+	if (by > 0) {
+		editor.setScrollTop(editor.getScrollTop() + by);
 	}
+	return fits;
 }
 
 export class MihrabSelectionStrip extends Disposable implements IWorkbenchContribution {
@@ -90,7 +97,7 @@ export class MihrabSelectionStrip extends Disposable implements IWorkbenchContri
 		@IClipboardService private readonly clipboardService: IClipboardService,
 	) {
 		super();
-		this.handles = this._register(new SelectionHandles(layoutService.mainContainer, () => this.element.getBoundingClientRect().top));
+		this.handles = this._register(new SelectionHandles(layoutService.mainContainer, () => this.element.isConnected ? this.element.getBoundingClientRect().top : layoutService.mainContainer.getBoundingClientRect().bottom - phoneBarHeight()));
 		if (!isMobile) {
 			return;
 		}
@@ -173,8 +180,8 @@ export class MihrabSelectionStrip extends Disposable implements IWorkbenchContri
 		this.listen(editor?.hasTextFocus() ? editor : undefined);
 		const selected = !!this.editor && !this.editor.getSelection()?.isEmpty();
 		const shown = !!this.editor?.hasModel() && (selected || this.waiting || keyRowArrows.get());
-		this.back?.set(shown && (selected || this.waiting));
 		if (!shown) {
+			this.back?.set(false);
 			this.handles.show(undefined);
 			this.element.remove();
 			return;
@@ -186,7 +193,8 @@ export class MihrabSelectionStrip extends Disposable implements IWorkbenchContri
 		if (!this.element.isConnected) {
 			append(this.layoutService.mainContainer, this.element);
 		}
-		placeStrip(this.editor!, this.element, this.layoutService.mainContainer);
+		const fits = placeStrip(this.editor!, this.element, this.layoutService.mainContainer);
+		this.back?.set(selected || fits && this.waiting); // ما لا يُرى لا يأخذ ضغطةَ الرجوع
 		this.handles.show(selected && this.editor!.getSelections()!.length === 1 ? this.editor : undefined);
 	}
 

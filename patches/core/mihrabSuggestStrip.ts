@@ -134,7 +134,9 @@ export class MihrabSuggestStrip extends Disposable implements IWorkbenchContribu
 		if (this.focused) {
 			this.element.children[this.focused]?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 		}
-		placeStrip(this.editor!, this.element, container);
+		if (!placeStrip(this.editor!, this.element, container)) {
+			SuggestController.get(this.editor!)?.cancelSuggestWidget(); // لا مكانَ للشريط [T1194]: لا يبقى اقتراحٌ لا يُرى فيقبله Tab أو Enter
+		}
 	}
 
 	private button(item: CompletionItem, index: number): HTMLElement {

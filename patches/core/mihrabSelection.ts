@@ -65,8 +65,21 @@ export function stripTop(editorTop: number, editorBottom: number, floor: number)
 	return inside - editorTop < COVERED_MIN_HEIGHT - STRIP_HEIGHT && editorBottom + STRIP_HEIGHT <= floor ? editorBottom : inside;
 }
 
+/** أيبقى فوق الشريط سطر؟ في كروم والهاتفُ بالعرض ولوحةُ المفاتيح مفتوحة يغطّي الشريطُ السطرَ الوحيد [T1194]. */
+export function stripFits(top: number, editorTop: number, editorBottom: number, line: number): boolean {
+	return top >= editorBottom || top - editorTop >= line;
+}
+
 /** نصفُ مربّع اللمس حول طرف المحدَّد، وارتفاعُه تحت السطر كلُّه. */
 export const HANDLE_REACH = 24, HANDLE_HEIGHT = 40;
+
+/**
+ * ⇒ كم يُرفع النصُّ ليظهر سطرُ المؤشّر ومقبضُه فوق الشريط. ‏`top` أعلى السطر و`room` أعلى الشريط، كلاهما من أعلى المحرّر.
+ * والهاتفُ بالعرض ولوحةُ المفاتيح مفتوحة [T1194]: لا يسعهما ما بقي، فيقف السطرُ عند أعلى المحرّر ولا يُرفع فوقه.
+ */
+export function stripScroll(top: number, height: number, handle: number, room: number): number {
+	return Math.max(0, Math.min(top + height + handle - room, STRIP_HEIGHT + handle, top));
+}
 
 export interface IEditorLayout {
 	readonly contentLeft: number;
@@ -130,11 +143,12 @@ export function offsetBeside(hit: number, x: number, y: number, pointOf: (offset
 	return best;
 }
 
-/** ما دونه من الحافة يُمرَّر المحرّر، وأكثرُ ما يُمرَّر في الخطوة. */
+/** ما دونه من الحافة يُمرَّر المحرّر، ولا يزيد على ربع ما يُرى: وإلّا مرّر سطرًا وحيدًا والإصبعُ في وسطه [T1194]. وأكثرُ ما يُمرَّر في الخطوة. */
 const EDGE = 24, EDGE_STEP = 24;
 
 /** ⇒ كم يُمرَّر المحرّرُ والإصبعُ هنا: كلّما قرب من الحافة أو جاوزها زاد. */
 export function edgeScroll(y: number, top: number, bottom: number): number {
-	const over = y < top + EDGE ? y - (top + EDGE) : y > bottom - EDGE ? y - (bottom - EDGE) : 0;
+	const edge = Math.min(EDGE, (bottom - top) / 4);
+	const over = y < top + edge ? y - (top + edge) : y > bottom - edge ? y - (bottom - edge) : 0;
 	return Math.max(-EDGE_STEP, Math.min(EDGE_STEP, Math.round(over / 2)));
 }

@@ -1,8 +1,8 @@
 /*---------------------------------------------------------------------------------------------
  *  رُقعة نواة محراب — مقبضا التحديد على الهاتف (الطبقة 3) [PHN-01 · T406].
  *
- *  لا فأرةَ تسحب ولا ‏Shift مع سهم: يُسحب أوّلُ المحدَّد وآخرُه بالإصبع. يظهران مع شريط التحديد (‏mihrabSelectionStrip.ts) ويختفيان
- *  معه، وحسابُ أماكنهما في ‏mihrabSelection.ts.
+ *  لا فأرةَ تسحب ولا ‏Shift مع سهم: يُسحب أوّلُ المحدَّد وآخرُه بالإصبع. يُظهرهما ‏mihrabSelectionStrip.ts ما دام شيءٌ محدَّدًا، ولو لم
+ *  يبقَ للشريط مكان [T1194]. وحسابُ أماكنهما في ‏mihrabSelection.ts.
  *--------------------------------------------------------------------------------------------*/
 
 import { $, addDisposableListener, EventType, scheduleAtNextAnimationFrame } from '../../base/browser/dom.js';
@@ -52,7 +52,7 @@ export class SelectionHandles extends Disposable {
 	private active: End = 1;
 	private drag: IDrag | undefined;
 
-	/** @param floor آخرُ ما يُرى من المحرّر: ما بعده تحت الشريط. */
+	/** @param floor آخرُ ما يُرى من المحرّر: ما بعده تحت الشريط، أو تحت صفّ المفاتيح حيث لا شريط. */
 	constructor(private readonly container: HTMLElement, private readonly floor: () => number) {
 		super();
 	}

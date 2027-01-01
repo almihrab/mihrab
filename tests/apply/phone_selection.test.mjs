@@ -9,7 +9,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = (() => { for (let d = HERE; ; d = dirname(d)) { if (statSync(join(d, 'upstream.json'), { throwIfNoEntry: false })?.isFile()) return d; if (d === dirname(d)) throw new Error(`upstream.json غير موجود فوق ${HERE}`); } })();
-const { caretLeft, edgeScroll, endShifts, HANDLE_HEIGHT, HANDLE_REACH, HANDLE_SLOP, handleSides, nearestWord, offsetBeside, STRIP_BUTTONS, STRIP_HEIGHT, stripButtonEnabled, stripTop } = await import(pathToFileURL(join(ROOT, 'patches', 'core', 'mihrabSelection.ts')).href);
+const { caretLeft, edgeScroll, endShifts, HANDLE_HEIGHT, HANDLE_REACH, HANDLE_SLOP, handleSides, nearestWord, offsetBeside, STRIP_BUTTONS, STRIP_HEIGHT, stripButtonEnabled, stripFits, stripScroll, stripTop } = await import(pathToFileURL(join(ROOT, 'patches', 'core', 'mihrabSelection.ts')).href);
 const css = readFileSync(join(ROOT, 'patches', 'core', 'mihrabSelectionStrip.css'), 'utf8');
 
 test('الأزرارُ وترتيبُها من اليمين، وأوامرُها، وتسعها أضيقُ الشاشات', () => {
@@ -52,6 +52,24 @@ test('مكانُ الشريط: آخرُ المحرّر، وتحته إن كان 
 	assert.equal(stripTop(80, 180, 480), 180 - STRIP_HEIGHT, 'وما يبقى فيه سطران يعلوه');
 	assert.equal(stripTop(80, 140, 150), 140 - STRIP_HEIGHT, 'قصيرٌ ولا مكانَ تحته');
 	assert.equal(stripTop(80, 900, 480), 480 - STRIP_HEIGHT, 'محرّرٌ ينزل تحت صفّ المفاتيح: يبقى الشريطُ فوقه');
+});
+
+test('[T1194] السطرُ المحدَّد يظهر، ومقبضُه فوق الشريط ما اتّسع المكان، ولا يُرفع فوق المحرّر حين يضيق', () => {
+	assert.equal(stripScroll(100, 26, HANDLE_HEIGHT, 300), 0, 'ظاهرٌ فلا يُنقل');
+	assert.equal(stripScroll(280, 26, 0, 300), 6, 'سطرٌ بلا تحديد');
+	assert.equal(stripScroll(280, 26, HANDLE_HEIGHT, 300), 46, 'ومقبضُه');
+	assert.equal(stripScroll(400, 26, HANDLE_HEIGHT, 300), STRIP_HEIGHT + HANDLE_HEIGHT, 'لا يُرفع أكثرَ ممّا يغطّيه الشريط');
+	// Galaxy A06 بالعرض: المحرّرُ 88 فوق صفّ المفاتيح، وفوق الشريط 37. وكان السطران يُرفعان 29 و55.
+	assert.deepEqual([0, 26].map(top => stripScroll(top, 26, HANDLE_HEIGHT, 88 - STRIP_HEIGHT)), [0, 26], 'اختفى السطرُ المحدَّد فوق الشاشة');
+	assert.equal(stripScroll(-10, 26, HANDLE_HEIGHT, 30), 0, 'سطرٌ أوّلُه فوق المحرّر: لا يُنزَل ولا يُرفع');
+});
+
+test('[T1194] ولا يظهر الشريطُ حيث يغطّي السطرَ الوحيد', () => {
+	assert.equal(stripFits(37, 0, 88, 26), true, 'يبقى فوقه سطر');
+	assert.equal(stripFits(26, 0, 88, 26), true, 'سطرٌ بتمامه');
+	assert.equal(stripFits(-19, 0, 70, 26), false, 'كروم على A06 بالعرض: 32 فوق صفّ المفاتيح');
+	assert.equal(stripFits(100, 80, 100, 26), true, 'تحت محرّرٍ أقصرَ من سطر: لا يغطّي شيئًا');
+	assert.equal(stripFits(95, 80, 200, 26), false, 'يُقاس من أعلى المحرّر لا من أعلى الشاشة');
 });
 
 test('مقبضُ التحديد: عند الحرف في محرّرٍ من اليمين ومن اليسار، ويسع الإصبع', () => {
@@ -111,4 +129,7 @@ test('السحبُ إلى حافة المحرّر يمرّره، وأسرعَ ك
 	assert.equal(edgeScroll(490, 100, 500), 7, 'أسفل');
 	assert.equal(edgeScroll(-300, 100, 500), -24, 'لا يزيد على أكثر خطوة');
 	assert.equal(edgeScroll(900, 100, 500), 24, 'ولا إلى أسفل');
+	assert.equal(edgeScroll(13, 0, 37), 0, 'السطرُ الوحيدُ بالعرض يمرّ والإصبعُ في وسطه [T1194]');
+	assert.equal(edgeScroll(4, 0, 37), -3, 'ويُمرَّر من حافته إلى أعلى');
+	assert.equal(edgeScroll(33, 0, 37), 3, 'وإلى أسفل');
 });

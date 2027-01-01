@@ -20,6 +20,16 @@
     "why": "[T408] إشعارٌ ظاهرٌ يغطّي الاقتراحات، ولمستُها تقع عليه."
   },
   {
+    "id": "t1194-unseen-suggestion",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSuggestStrip_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSuggestStrip_ts",
+    "file": "patches/core/mihrabSuggestStrip.ts",
+    "old": "if (!placeStrip(this.editor!, this.element, container)) {\n\t\t\tSuggestController.get(this.editor!)?.cancelSuggestWidget(); // لا مكانَ للشريط [T1194]: لا يبقى اقتراحٌ لا يُرى فيقبله Tab أو Enter\n\t\t}",
+    "new": "placeStrip(this.editor!, this.element, container);",
+    "expect": "يُبقي اقتراحًا لا يُرى",
+    "why": "[T1194] لا شريطَ ولا نافذة، وEnter يكتب اقتراحًا لم يره صاحبه."
+  },
+  {
     "id": "t408-accepts-anyway",
     "guardFile": "tests/static/lint_checks/patches/core/mihrabSuggestStrip_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSuggestStrip_ts",

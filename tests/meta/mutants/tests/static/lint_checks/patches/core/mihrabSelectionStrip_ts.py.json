@@ -10,11 +10,61 @@
     "why": "[T398] لا يظهر الشريطُ مع صفحة الأسهم."
   },
   {
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSelectionStrip_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSelectionStrip_ts",
+    "id": "t1194-back-takes-unseen",
+    "file": "patches/core/mihrabSelectionStrip.ts",
+    "old": "this.back?.set(selected || fits && this.waiting);",
+    "new": "this.back?.set(selected || this.waiting);",
+    "expect": "يغلقه الرجوعُ وهو من صفّ المفاتيح وحدَه",
+    "why": "[T1194] ضغطةُ رجوعٍ تذهب في شريطٍ لا يُرى."
+  },
+  {
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSelectionStrip_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSelectionStrip_ts",
+    "id": "t1194-handle-floor-gone",
+    "file": "patches/core/mihrabSelectionStrip.ts",
+    "old": "this.element.isConnected ? this.element.getBoundingClientRect().top : layoutService.mainContainer.getBoundingClientRect().bottom - phoneBarHeight()",
+    "new": "this.element.getBoundingClientRect().top",
+    "expect": "يمرّر بمقبضه إلى حدٍّ غيرِ ما يُرى",
+    "why": "[T1194] شريطٌ خارج الصفحة يقيس صفرًا، فيُمرَّر المحرّرُ ما دام الإصبعُ على المقبض."
+  },
+  {
+    "id": "t1194-line-under-keys",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSelectionStrip_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSelectionStrip_ts",
+    "file": "patches/core/mihrabSelectionStrip.ts",
+    "old": "const edge = fits ? top : floor;",
+    "new": "const edge = top;",
+    "expect": "تحت صفّ المفاتيح حيث لا شريط",
+    "why": "[T1194] في كروم بالعرض يغطّي صفُّ المفاتيح السطرَ المحدَّد."
+  },
+  {
+    "id": "t1194-strip-over-only-line",
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSelectionStrip_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSelectionStrip_ts",
+    "file": "patches/core/mihrabSelectionStrip.ts",
+    "old": "\t} else {\n\t\telement.remove();\n\t}\n",
+    "new": "\t}\n",
+    "expect": "يغطّي السطرَ الوحيد",
+    "why": "[T1194] في كروم بالعرض ولوحةُ المفاتيح مفتوحة يغطّي الشريطُ السطرَ الوحيد."
+  },
+  {
+    "guardFile": "tests/static/lint_checks/patches/core/mihrabSelectionStrip_ts.py",
+    "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSelectionStrip_ts",
+    "id": "t1194-strip-stays-away",
+    "file": "patches/core/mihrabSelectionStrip.ts",
+    "old": "this._register(shell.onDidChangeKeyboard(this.later));",
+    "new": "",
+    "expect": "لا يعود حين تُغلق لوحةُ المفاتيح",
+    "why": "[T1194] أُغلقت لوحةُ المفاتيح والنصُّ محدَّد، ولا شريط."
+  },
+  {
     "id": "t398-back-leaves-selection",
     "guardFile": "tests/static/lint_checks/patches/core/mihrabSelectionStrip_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSelectionStrip_ts",
     "file": "patches/core/mihrabSelectionStrip.ts",
-    "old": "this.back?.set(shown && (selected || this.waiting));",
+    "old": "this.back?.set(selected || fits && this.waiting);",
     "new": "this.back?.set(false);",
     "expect": "لا يغلقه",
     "why": "[T398] الرجوعُ يخرج من التطبيق والنصُّ محدَّد."
@@ -254,7 +304,7 @@
     "guardFile": "tests/static/lint_checks/patches/core/mihrabSelectionStrip_ts.py",
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSelectionStrip_ts",
     "file": "patches/core/mihrabSelectionStrip.ts",
-    "old": "\t\teditor.setScrollTop(editor.getScrollTop() + Math.min(hidden, STRIP_HEIGHT + handle));\n",
+    "old": "\t\teditor.setScrollTop(editor.getScrollTop() + by);\n",
     "new": "",
     "expect": "يغطّي ما يُحدَّد",
     "why": "[T398] آخرُ سطرٍ محدَّدٍ تحت الشريط."
@@ -424,7 +474,7 @@
     "guard": "python tests/static/lint_patchers.py --module patches.core.mihrabSelectionStrip_ts",
     "id": "t406-strip-over-handle",
     "file": "patches/core/mihrabSelectionStrip.ts",
-    "old": "selection.isEmpty() ? 0 : HANDLE_HEIGHT;",
+    "old": "fits && !selection.isEmpty() ? HANDLE_HEIGHT : 0;",
     "new": "0;",
     "expect": "يغطّي مقبضَ ما حُدِّد",
     "why": "[T406] المقبضُ تحت الشريط فلا يُمسك."

@@ -1,5 +1,45 @@
 [
   {
+    "guardFile": "tests/apply/phone_selection.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_selection.test.mjs",
+    "id": "t1194-edge-whole-line",
+    "file": "patches/core/mihrabSelection.ts",
+    "old": "const edge = Math.min(EDGE, (bottom - top) / 4);",
+    "new": "const edge = EDGE;",
+    "expect": "يمرّره",
+    "why": "[T1194] سحبُ المقبض بالعرض يمرّر السطرَ الوحيد فيقع التحديدُ على غيره."
+  },
+  {
+    "id": "t1194-fits-from-screen",
+    "guardFile": "tests/apply/phone_selection.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_selection.test.mjs",
+    "file": "patches/core/mihrabSelection.ts",
+    "old": "|| top - editorTop >= line",
+    "new": "|| top >= line",
+    "expect": "حيث يغطّي السطرَ الوحيد",
+    "why": "[T1194] يُقاس من أعلى الشاشة: يغطّي الشريطُ السطرَ الوحيد في محرّرٍ تحته رأس."
+  },
+  {
+    "id": "t1194-line-over-top",
+    "guardFile": "tests/apply/phone_selection.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_selection.test.mjs",
+    "file": "patches/core/mihrabSelection.ts",
+    "old": "STRIP_HEIGHT + handle, top))",
+    "new": "STRIP_HEIGHT + handle))",
+    "expect": "يظهر، ومقبضُه فوق الشريط",
+    "why": "[T1194] الهاتفُ بالعرض: السطرُ المحدَّد يختفي فوق الشاشة."
+  },
+  {
+    "id": "t1194-strip-below-hides",
+    "guardFile": "tests/apply/phone_selection.test.mjs",
+    "guard": "node --experimental-strip-types tests/apply/phone_selection.test.mjs",
+    "file": "patches/core/mihrabSelection.ts",
+    "old": "return top >= editorBottom || top - editorTop >= line;",
+    "new": "return top - editorTop >= line;",
+    "expect": "حيث يغطّي السطرَ الوحيد",
+    "why": "[T1194] شريطٌ تحت محرّرٍ قصيرٍ لا يغطّي شيئًا ولا يظهر."
+  },
+  {
     "id": "t398-buttons-reordered",
     "guardFile": "tests/apply/phone_selection.test.mjs",
     "guard": "node --experimental-strip-types tests/apply/phone_selection.test.mjs",
@@ -84,7 +124,7 @@
     "guard": "node --experimental-strip-types tests/apply/phone_selection.test.mjs",
     "id": "t406-edge-one-way",
     "file": "patches/core/mihrabSelection.ts",
-    "old": "y > bottom - EDGE ? y - (bottom - EDGE) : 0;",
+    "old": "y > bottom - edge ? y - (bottom - edge) : 0;",
     "new": "0;",
     "expect": "يمرّره",
     "why": "[T406] لا يُحدَّد ما بعد آخر سطرٍ يُرى."
