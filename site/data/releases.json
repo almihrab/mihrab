@@ -1,66 +1,66 @@
 {
   "_comment": "مانيفستُ الإصدار، يُخدَم من الموقع في `dl/releases.json` (‏`releases_manifest` في urls.json): يجلبه site.js عند فتح صفحة التنزيل، ويقرأ منه إشعارُ الإصدار في امتداد الترحيب رقمَ الإصدار. والثنائيّاتُ في إصدارات GitHub: رابطُ كلٍّ منها `origin` + `base` + `file`، و`origin` هو `downloads` في urls.json.\n\nولا نسخةَ حيّةً بجوار الثنائيّات: متصفّحٌ يجلب ملفًّا من إصدارات GitHub يحجبه CORS (قِيس)، فتحديثُ الإصدار إيداعٌ لهذا الملفّ يُنشَر مع الموقع. وصفحةُ التنزيل تُبنى منه أيضًا، فتصدق إن حُجب الجلب (بلا شبكة، أو حاجبُ سكربتات).\n\nيكتب الملفَّ `build/publish_release.sh` بعد نشر الإصدار، فلا يُحرَّر باليد. الحجومُ والبصماتُ من `size` و`digest` في إصدار GitHub بعد الرفع — تصف ما وصل لا ما غادر — وقد قُوبلت بالملفّ المحلّيّ. والإيداعُ الذي بُنيت منه هو ما يشير إليه وسمُ الإصدار (‏`--target`).\n\nومنه تُبنى تغذيةُ المحدِّث (‏`update_feed` في urls.json، `site/sitegen/update.py`) [UPD-01]: ‏`commit` هو `--target`، و`published` وقتُ النشر UTC بالثانية، يكتبه publish_release.sh عند كتابة المانيفست — بدايةُ مهلة `update.minReleaseAge`، ومن دونه يُسقط المحدِّثُ التغذيةَ صامتًا ما دامت المهلةُ غيرَ صفر. و`date` يومُ `published` نفسُه (UTC). والتغذيةُ تحمل معرّفَ البناء المحسوبَ من `version` لا `commit`.",
 
-  "version": "1.143.18767",
-  "date": "2026-12-31",
+  "version": "1.143.18814",
+  "date": "2027-01-02",
   "origin": "https://github.com/almihrab/mihrab/releases/download/",
   "notes_url": "https://github.com/almihrab/mihrab/releases",
-  "base": "v1.143.18767/",
+  "base": "v1.143.18814/",
   "assets": [
     {
       "id": "win-x64-setup",
-      "file": "Mihrab-1.143.18767-win-x64-setup.exe",
-      "size": 165674070,
-      "sha256": "56d693cc4c4326052a63de9b67fb81fea3386a8d022e1e87b424904972ff98ab"
+      "file": "Mihrab-1.143.18814-win-x64-setup.exe",
+      "size": 165688394,
+      "sha256": "99bd97ac27f0d04a7e7b33c15843490b00eb8509c2b29f9bbce603698045878c"
     },
     {
       "id": "win-x64-zip",
-      "file": "Mihrab-1.143.18767-win-x64-zip.zip",
-      "size": 233543049,
-      "sha256": "ce16ed6e7d63d51b1218a5da0f649bd43b523332544a591253a4fea7f032d6ec"
+      "file": "Mihrab-1.143.18814-win-x64-zip.zip",
+      "size": 233554310,
+      "sha256": "b8cf121721cec22b7a5b79e8ed79745ba866d2b702ff5eee5c3e16decaeea957"
     },
     {
       "id": "win-arm64-setup",
-      "file": "Mihrab-1.143.18767-win-arm64-setup.exe",
-      "size": 156326306,
-      "sha256": "084f389e98e96a14f79ecd548f193aa40c19c16a283f785c68a26ff8c57d289d"
+      "file": "Mihrab-1.143.18814-win-arm64-setup.exe",
+      "size": 156334343,
+      "sha256": "4edb9a02ecb3339e79611e0e46d9a952c4d071c6186e43821851c3af52ff1846"
     },
     {
       "id": "linux-x64-deb",
-      "file": "Mihrab-1.143.18767-linux-x64-deb.deb",
-      "size": 151057376,
-      "sha256": "8065e9269735f3bb5fb178598f71c29e3e42f5deb4d09c8776434f475eb3b32a"
+      "file": "Mihrab-1.143.18814-linux-x64-deb.deb",
+      "size": 151070268,
+      "sha256": "55e22ecb23f357e34dd4f7ec4ca9fe93f516eafe9d82da576f12512f6aa1d5a4"
     },
     {
       "id": "linux-x64-rpm",
-      "file": "Mihrab-1.143.18767-linux-x64-rpm.rpm",
-      "size": 213469383,
-      "sha256": "5afb6bef9785655881ea30da9854b4680f4a38fab35a3c18210e3adda98ee22a"
+      "file": "Mihrab-1.143.18814-linux-x64-rpm.rpm",
+      "size": 213482184,
+      "sha256": "f093fc9a6b51b8c4a02f12f789b9f5ec389f4ab3bd93040d09927c3bfd297cb5"
     },
     {
       "id": "linux-x64-tar",
-      "file": "Mihrab-1.143.18767-linux-x64-tar.tar.gz",
-      "size": 214310585,
-      "sha256": "b7cc734748673c0007b1c0e297f43e13c0a07286b27efee2d2195e024d866f79"
-    },
-    {
-      "id": "mac-arm64",
-      "file": "Mihrab-1.143.18767-mac-arm64.zip",
-      "size": 208765082,
-      "sha256": "ef86c45ece86285e188b4c94fa1774e71bd38ca040b29756c0cd5713b4a13111"
+      "file": "Mihrab-1.143.18814-linux-x64-tar.tar.gz",
+      "size": 214325215,
+      "sha256": "c5fd8b5e65d298a379b3262fa3abee160ad9e37788bf9c8e5efc2f7a5800e63f"
     },
     {
       "id": "mac-x64",
-      "file": "Mihrab-1.143.18767-mac-x64.zip",
-      "size": 215875871,
-      "sha256": "8c6556f91392aa205c3535cbff682bc615063f4194931e7223791dd4eaaabbc2"
+      "file": "Mihrab-1.143.18814-mac-x64.zip",
+      "size": 215883851,
+      "sha256": "e38f0bd18685dfe7296f7a08e2b2951bdf8b9b8fa62e5632e093fe88be1753ac"
+    },
+    {
+      "id": "mac-arm64",
+      "file": "Mihrab-1.143.18814-mac-arm64.zip",
+      "size": 208769947,
+      "sha256": "fc4dfedbd1afca99e127acab34a01a7f48bf2c541beb6b089a1e9109c525a46a"
     }
   ],
-  "commit": "d440b52eb2da5734568e5555d830d38473ae1c56",
-  "published": "2026-12-31T15:58:44Z",
+  "commit": "de5b8490746c9aec1238a68a204ec807cf09d868",
+  "published": "2027-01-02T10:36:44Z",
   "web": {
-    "file": "Mihrab-1.143.18767-web.tar.gz",
-    "size": 55593035,
-    "sha256": "68addeb7b034fb21544f1e3e5178b6c1cf472aa4a16c01f06ef3af8cd580f40b"
+    "file": "Mihrab-1.143.18814-web.tar.gz",
+    "size": 55598927,
+    "sha256": "9294375eb46e756e2b64b23bec1fde79dc2fc985277e6e5472ca817d91fe1ccb"
   }
 }
