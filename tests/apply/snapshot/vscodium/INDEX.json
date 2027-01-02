@@ -404,6 +404,7 @@
   "src/vs/workbench/services/extensions/common/extensions.ts",
   "src/vs/workbench/services/host/browser/browserHostService.ts",
   "src/vs/workbench/services/integrity/electron-browser/integrityService.ts",
+  "src/vs/workbench/services/keybinding/common/macLinuxKeyboardMapper.ts",
   "src/vs/workbench/services/label/common/labelService.ts",
   "src/vs/workbench/services/layout/browser/layoutService.ts",
   "src/vs/workbench/services/localization/browser/localeService.ts",

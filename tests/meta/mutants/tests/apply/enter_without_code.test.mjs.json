@@ -1,0 +1,32 @@
+[
+  {
+    "id": "t1208-any-code",
+    "guardFile": "tests/apply/enter_without_code.test.mjs",
+    "guard": "node --no-warnings tests/apply/enter_without_code.test.mjs",
+    "file": "patches/core/098-enter-without-code.patch",
+    "old": "+\t\t\t|| (keyCode === KeyCode.Enter && code === ScanCode.None)\n",
+    "new": "+\t\t\t|| (keyCode === KeyCode.Enter && code >= ScanCode.None)\n",
+    "expect": "مفتاحٌ له موضعٌ عُدّ Enter",
+    "why": "[T1208] يغلب keyCode موضعَ المفتاح في كلّ جهاز، لا حيث غاب الموضعُ وحدَه."
+  },
+  {
+    "id": "t1208-any-key",
+    "guardFile": "tests/apply/enter_without_code.test.mjs",
+    "guard": "node --no-warnings tests/apply/enter_without_code.test.mjs",
+    "file": "patches/core/098-enter-without-code.patch",
+    "old": "+\t\t\t|| (keyCode === KeyCode.Enter && code === ScanCode.None)\n",
+    "new": "+\t\t\t|| (code === ScanCode.None)\n",
+    "expect": "مفتاحٌ غيرُ Enter عُرف بلا code",
+    "why": "[T1208] يتغيّر ما ترسله لوحةُ المفاتيح من غير Enter."
+  },
+  {
+    "id": "t1208-not-enter",
+    "guardFile": "tests/apply/enter_without_code.test.mjs",
+    "guard": "node --no-warnings tests/apply/enter_without_code.test.mjs",
+    "file": "patches/core/098-enter-without-code.patch",
+    "old": "+\t\t\t|| (keyCode === KeyCode.Enter && code === ScanCode.None)\n",
+    "new": "+\t\t\t|| (keyCode === KeyCode.Backspace && code === ScanCode.None)\n",
+    "expect": "«تم» في لوحة مفاتيح الشاشة",
+    "why": "[T1208] «تم» لا يقبل ما كُتب: لا يعمل اختصارٌ على Enter."
+  }
+]

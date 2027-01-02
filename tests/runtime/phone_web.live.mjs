@@ -143,7 +143,7 @@ async function runCase(c, origin, tmp, late, results) {
     if (text) errors.push(text.slice(0, 300));
     if (m.method === "Fetch.requestPaused") onRequest(m.params);
   };
-  const read = async () => ({ ...await cdp.evaluate(STATE), keys: await ask("keys"), errors: errors.slice(0, 3).join(" | ") });
+  const read = async () => ({ ...await cdp.evaluate(STATE), keys: await ask("keys"), answer: await ask("answer"), errors: errors.slice(0, 3).join(" | ") });
   /** لمسةٌ في وسط عنصرٍ تنزل ‏dy بكسلًا. */
   const touch = async (selector, dy = 0) => {
     const at = await until(`ظهورُ ${selector}`, () => cdp.evaluate(`(() => { const r = document.querySelector(${JSON.stringify(selector)})?.getBoundingClientRect(); return r?.height ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null; })()`), 20000);
@@ -164,6 +164,14 @@ async function runCase(c, origin, tmp, late, results) {
     if (d.hover) await ask("hover", { character: d.hover });
     if (d.tap) await touch(d.tap);
     if (d.drag) await touch(d.drag, 120);
+    if (d.done) {
+      await ask("input", { value: d.done });
+      await until("حقلُ الإدخال", () => cdp.evaluate(`document.activeElement?.closest(".quick-input-widget") && document.activeElement.value === ${JSON.stringify(d.done)}`), 20000);
+      // بلا ‏code، كما تصل «تم» من لوحة مفاتيح الشاشة في كروم أندرويد.
+      const k = { key: "Enter", windowsVirtualKeyCode: 13 };
+      await cdp.cmd("Input.dispatchKeyEvent", { type: "rawKeyDown", ...k });
+      await cdp.cmd("Input.dispatchKeyEvent", { type: "keyUp", ...k });
+    }
     if (d.key) {
       // من المحرّر: الطرفيّةُ على لينكس ترسل Ctrl+Alt إلى الصدفة ولا تبلّغه محراب، فيُقرأ 0 دائمًا.
       await ask("open", { file: "a.js" });

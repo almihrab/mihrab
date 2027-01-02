@@ -48,6 +48,11 @@ test("الألواحُ السفليّة: التلميحُ يُفتح ويكبر 
   assert.deepEqual(seen("menu"), [MORE_ITEMS, null], "«المزيد» لا يُعدّ أو لا يُغلق");
 });
 
+test("«تم»: يُنتظر ما كُتب في الحقل بعينه [T1208]", () => {
+  const step = CASES.find(c => c.id === "phone").steps.find(s => s.do?.done);
+  assert.ok(step?.do.done && step.see.answer === step.do.done, "لا يُقاس أنّ «تم» يقبل ما كُتب");
+});
+
 test("وحدةُ التحكّم: الخطأُ والاستثناءُ وما لم يُحمَّل أخطاء، والتحذيرُ لا [T701]", () => {
   const log = (type, ...args) => ({ method: "Runtime.consoleAPICalled", params: { type, args } });
   assert.equal(consoleError(log("error", { value: "تعذّر" }, { description: "Error: x" })), "تعذّر Error: x");

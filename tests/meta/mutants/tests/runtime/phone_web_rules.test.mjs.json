@@ -178,5 +178,15 @@
     "why": "[T1188] خطُّ الهاتف يغلب ما كتبه المستخدم للطرفيّة والمِجَسُّ أخضر.",
     "guardFile": "tests/runtime/phone_web_rules.test.mjs",
     "guard": "node --test tests/runtime/phone_web_rules.test.mjs"
+  },
+  {
+    "id": "t1208-done-not-read",
+    "guardFile": "tests/runtime/phone_web_rules.test.mjs",
+    "guard": "node --test tests/runtime/phone_web_rules.test.mjs",
+    "file": "tests/runtime/phone_web_rules.mjs",
+    "old": "do: { done: \"main.py\" }, see: { answer: \"main.py\" }",
+    "new": "do: { done: \"main.py\" }, see: {}",
+    "expect": "لا يُقاس أنّ «تم» يقبل ما كُتب",
+    "why": "[T1208] يُضغط «تم» ولا يُنظر هل قُبل الاسم."
   }
 ]

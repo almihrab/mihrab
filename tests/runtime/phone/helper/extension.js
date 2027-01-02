@@ -5,7 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vscode = require("vscode");
 
-let keys = 0;
+let keys = 0, answer = null;
 const ACTIONS = {
   open: async ({ file }) => {
     const uri = vscode.Uri.joinPath(vscode.workspace.workspaceFolders[0].uri, file);
@@ -19,6 +19,9 @@ const ACTIONS = {
   // الافتراضُ كما يراه السجلُّ بعد كلّ من سجّل فيه.
   defaultOf: async ({ key }) => vscode.workspace.getConfiguration().inspect(key)?.defaultValue ?? null,
   keys: async () => keys,
+  // حقلُ إدخالٍ فيه اسم، ولا يُنتظر جوابُه: يقبله «تم» بعده [T1208].
+  input: async ({ value }) => { answer = null; vscode.window.showInputBox({ value, ignoreFocusOut: true }).then(v => { answer = v ?? ""; }); return true; },
+  answer: async () => answer,
   // التلميحُ عند حرفٍ من السطر الثاني في الملفّ المفتوح، بالأمر الذي في قائمة المحرّر [T686].
   hover: async ({ character }) => {
     const at = new vscode.Position(1, character);
