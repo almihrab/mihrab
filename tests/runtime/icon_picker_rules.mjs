@@ -52,20 +52,13 @@ export function witnesses(js, css) {
 
 /**
  * ساعةُ إيداع محراب الذي بُنيت منه الحزمة، من رقم إصدارها [VER-01]: ‏build.sh يلصق بوسم المنبع (آخرُ خاناته 0–5)
- * ‏`yday*24+hour` بأربع خانات (‏UTC، ‏yday من 1). فالخانةُ الثالثة خمسةُ أرقام: الأوّلُ من الوسم والأربعةُ الساعة.
- * والسنةُ غيرُ مكتوبة: أقربُ سنةٍ لا تجعل الساعةَ بعد ‏`now` بأكثرَ من يوم. ‏null إن لم يُقرأ (وسمٌ آخر، أو ختمُ ساعة البناء).
+ * ساعاتِ ما مضى من 2026-01-01 ‏UTC وفوقها 24، بأربع خانات، ولا يبدأ العدُّ من جديدٍ مع السنة [T1202]. فالخانةُ الثالثة
+ * خمسةُ أرقام: الأوّلُ من الوسم والأربعةُ الساعة. ‏null إن لم يُقرأ (وسمٌ آخر، أو ساعةٌ قبل أوّل العدّ).
  */
-export function commitHourFromVersion(version, now = Date.now()) {
-  const m = /^\d+\.\d+\.([0-5])(\d{4})$/.exec(String(version ?? ""));
-  if (!m) return null;
-  const h = Number(m[2]), yday = Math.floor(h / 24), hour = h % 24;
-  if (yday < 1 || yday > 366) return null;
-  const year = new Date(now).getUTCFullYear();
-  for (const y of [year, year - 1]) {
-    const t = Date.UTC(y, 0, yday, hour);
-    if (t <= now + 86400000) return t;
-  }
-  return null;
+export function commitHourFromVersion(version) {
+  const m = /^\d+\.\d+\.[0-5](\d{4})$/.exec(String(version ?? ""));
+  const h = m ? Number(m[1]) : 0;
+  return h < 24 ? null : Date.UTC(2026, 0, 1) + (h - 24) * 3600000;
 }
 
 /**

@@ -1,0 +1,32 @@
+[
+  {
+    "id": "ver-read-before-epoch",
+    "guardFile": "tests/runtime/icon_picker_rules.test.mjs",
+    "guard": "node --test tests/runtime/icon_picker_rules.test.mjs",
+    "file": "tests/runtime/icon_picker_rules.mjs",
+    "old": "return h < 24 ?",
+    "new": "return h < 23 ?",
+    "expect": "عمرُ الحزمة: ساعةُ الإيداع من رقم الإصدار",
+    "why": "[T1202] رقمٌ قبل أوّل العدّ يُقرأ ساعةً، فيُحكم على الحزمة بعمرٍ ليس لها."
+  },
+  {
+    "id": "ver-read-first-hour",
+    "guardFile": "tests/runtime/icon_picker_rules.test.mjs",
+    "guard": "node --test tests/runtime/icon_picker_rules.test.mjs",
+    "file": "tests/runtime/icon_picker_rules.mjs",
+    "old": "return h < 24 ?",
+    "new": "return h <= 24 ?",
+    "expect": "عمرُ الحزمة: ساعةُ الإيداع من رقم الإصدار",
+    "why": "[T1202] أوّلُ ساعةٍ في العدّ لا تُقرأ."
+  },
+  {
+    "id": "ver-read-year-reset",
+    "guardFile": "tests/runtime/icon_picker_rules.test.mjs",
+    "guard": "node --test tests/runtime/icon_picker_rules.test.mjs",
+    "file": "tests/runtime/icon_picker_rules.mjs",
+    "old": "Date.UTC(2026, 0, 1)",
+    "new": "Date.UTC(new Date().getUTCFullYear(), 0, 1)",
+    "expect": "عمرُ الحزمة: ساعةُ الإيداع من رقم الإصدار",
+    "why": "[T1202] العدُّ من بداية السنة الجارية: حزمةُ ديسمبر 2026 تُقرأ من ديسمبر 2027."
+  }
+]

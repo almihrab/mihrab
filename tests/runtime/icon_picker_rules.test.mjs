@@ -29,13 +29,15 @@ test("الشواهد: تحتمل تغيّرَ التصغير (أسماءٌ بـ$
 });
 
 test("عمرُ الحزمة: ساعةُ الإيداع من رقم الإصدار [VER-01]", () => {
-  const now = Date.UTC(2026, 11, 20, 22);
   // ‏1.143.18514: الوسم 1.143.1 والساعة 8514 = اليوم 354 الساعة 18 ⇒ 20 ديسمبر 18:00 UTC.
-  assert.equal(commitHourFromVersion("1.143.18514", now), Date.UTC(2026, 11, 20, 18));
-  assert.equal(commitHourFromVersion("1.143.17878", now), Date.UTC(2026, 10, 24, 6)); // 7878 = اليوم 328 الساعة 6
-  // ساعةٌ بعد «الآن» بأكثر من يوم ⇒ السنةُ الماضية.
-  assert.equal(commitHourFromVersion("1.143.18514", Date.UTC(2027, 0, 2)), Date.UTC(2026, 11, 20, 18));
-  for (const v of ["1.143.6", "1.143.10", "1.143.68514", "1.143.10000", "", null]) assert.equal(commitHourFromVersion(v, now), null, String(v));
+  assert.equal(commitHourFromVersion("1.143.18514"), Date.UTC(2026, 11, 20, 18));
+  assert.equal(commitHourFromVersion("1.143.17878"), Date.UTC(2026, 10, 24, 6)); // 7878 = اليوم 328 الساعة 6
+  // العدُّ يستمرّ عبر رأس السنة [T1202]، وأوّلُه وآخرُه.
+  assert.equal(commitHourFromVersion("1.143.18783"), Date.UTC(2026, 11, 31, 23));
+  assert.equal(commitHourFromVersion("1.143.18784"), Date.UTC(2027, 0, 1));
+  assert.equal(commitHourFromVersion("1.143.10024"), Date.UTC(2026, 0, 1));
+  assert.equal(commitHourFromVersion("1.143.19999"), Date.UTC(2027, 1, 20, 15));
+  for (const v of ["1.143.6", "1.143.10", "1.143.68514", "1.143.10023", "1.143.110000", "", null]) assert.equal(commitHourFromVersion(v), null, String(v));
 });
 
 test("عمرُ الحزمة: يحمل ⇒ يُقاس · أقدم ⇒ فجوة · أحدثُ ولا يحمل ⇒ فشل · لا يُعرف ⇒ فجوة", () => {

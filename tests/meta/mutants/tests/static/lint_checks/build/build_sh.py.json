@@ -643,22 +643,62 @@
     "why": "[VER-01] المنصّاتُ الخمس تبني الإيداعَ نفسَه في ساعاتٍ مختلفة؛ رقمٌ يفترق بينها يشحن «حول» برقمٍ غير رقم الإصدار (‏0989e19: macOS arm64 ‏18205 والبقيّةُ 18204)."
   },
   {
+    "id": "ver-build-before-epoch",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/build.sh",
+    "old": "24 <= h <= 9999",
+    "new": "0 <= h <= 9999",
+    "expect": "والمطلوب أن يقف البناءُ",
+    "why": "[T1202] إيداعٌ قبل بداية العدّ يأخذ رقمًا بدل أن يقف."
+  },
+  {
     "id": "ver-build-clock",
     "guardFile": "tests/static/lint_checks/build/build_sh.py",
     "guard": "python tests/static/lint_patchers.py --module build.build_sh",
     "file": "build/build.sh",
-    "old": "t=time.gmtime(int(sys.argv[1]))",
-    "new": "t=time.gmtime()",
+    "old": "(int(sys.argv[1])-1767225600)",
+    "new": "(int(__import__(\"time\").time())-1767225600)",
     "expect": "الرقمُ من ساعة الإيداع لا ساعةِ البناء",
     "why": "[VER-01] المنصّاتُ الخمس تبني الإيداعَ نفسَه في ساعاتٍ مختلفة؛ رقمٌ يفترق بينها يشحن «حول» برقمٍ غير رقم الإصدار (‏0989e19: macOS arm64 ‏18205 والبقيّةُ 18204)."
+  },
+  {
+    "id": "ver-build-first-hour-refused",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/build.sh",
+    "old": "24 <= h <= 9999",
+    "new": "24 < h <= 9999",
+    "expect": "أربعُ خاناتٍ محشوّةٌ بالأصفار",
+    "why": "[T1202] أوّلُ ساعةٍ في العدّ تُرفض."
+  },
+  {
+    "id": "ver-build-five-digits",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/build.sh",
+    "old": "24 <= h <= 9999 else \"\")' \"$_CT\")\"\n    [[ \"$_PATCH\" =~ ^[0-9]{4}$ ]]",
+    "new": "24 <= h else \"\")' \"$_CT\")\"\n    [[ \"$_PATCH\" =~ ^[0-9]{4,}$ ]]",
+    "expect": "والمطلوب أن يقف البناءُ",
+    "why": "[T1202] الساعةُ 10000 تخرج بخمس خانات، فيصير الرقمُ 1.143.110000 فوق ما يسعه إصدارُ ملفّات ويندوز."
+  },
+  {
+    "id": "ver-build-last-hour-refused",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/build.sh",
+    "old": "24 <= h <= 9999",
+    "new": "24 <= h < 9999",
+    "expect": "آخرُ ساعةٍ تسعها أربعُ خاناتٍ تُقبل",
+    "why": "[T1202] آخرُ ساعةٍ تسعها أربعُ خاناتٍ تُرفض، فيقف البناءُ قبل أوانه."
   },
   {
     "id": "ver-build-local-time",
     "guardFile": "tests/static/lint_checks/build/build_sh.py",
     "guard": "python tests/static/lint_patchers.py --module build.build_sh",
     "file": "build/build.sh",
-    "old": "t=time.gmtime(int(sys.argv[1]))",
-    "new": "t=time.localtime(int(sys.argv[1]))",
+    "old": "(int(sys.argv[1])-1767225600)",
+    "new": "(int(sys.argv[1])-int(__import__(\"time\").mktime((2026,1,1,0,0,0,0,0,0))))",
     "expect": "الرقمُ من ساعة الإيداع لا ساعةِ البناء",
     "why": "[VER-01] المنصّاتُ الخمس تبني الإيداعَ نفسَه في ساعاتٍ مختلفة؛ رقمٌ يفترق بينها يشحن «حول» برقمٍ غير رقم الإصدار (‏0989e19: macOS arm64 ‏18205 والبقيّةُ 18204)."
   },
@@ -667,9 +707,9 @@
     "guardFile": "tests/static/lint_checks/build/build_sh.py",
     "guard": "python tests/static/lint_patchers.py --module build.build_sh",
     "file": "build/build.sh",
-    "old": "print(\"%04d\" % (t.tm_yday",
-    "new": "print(\"%d\" % (t.tm_yday",
-    "expect": "الساعةُ أربعُ خاناتٍ محشوّةٌ بالأصفار",
+    "old": "print(\"%04d\" % h",
+    "new": "print(\"%d\" % h",
+    "expect": "أربعُ خاناتٍ محشوّةٌ بالأصفار",
     "why": "[VER-01] المنصّاتُ الخمس تبني الإيداعَ نفسَه في ساعاتٍ مختلفة؛ رقمٌ يفترق بينها يشحن «حول» برقمٍ غير رقم الإصدار (‏0989e19: macOS arm64 ‏18205 والبقيّةُ 18204)."
   },
   {
@@ -701,6 +741,16 @@
     "new": "if false; then\n  log \"الإصدار: من dev/build.env",
     "expect": "dev/build.env هو المصدر",
     "why": "[VER-01] المنصّاتُ الخمس تبني الإيداعَ نفسَه في ساعاتٍ مختلفة؛ رقمٌ يفترق بينها يشحن «حول» برقمٍ غير رقم الإصدار (‏0989e19: macOS arm64 ‏18205 والبقيّةُ 18204)."
+  },
+  {
+    "id": "ver-build-year-reset",
+    "guardFile": "tests/static/lint_checks/build/build_sh.py",
+    "guard": "python tests/static/lint_patchers.py --module build.build_sh",
+    "file": "build/build.sh",
+    "old": "import sys; h=(int(sys.argv[1])-1767225600)//3600+24;",
+    "new": "import sys,time; t=time.gmtime(int(sys.argv[1])); h=t.tm_yday*24+t.tm_hour;",
+    "expect": "العدُّ لا يبدأ من جديدٍ مع السنة",
+    "why": "[T1202] إيداعُ 2027-01-01 أخذ 1.143.10044 بعد إصدار 1.143.18767: العدُّ من يوم السنة يعود إلى أوّله، فيراه المحدِّثُ أقدمَ ولا يعرضه."
   },
   {
     "id": "web-bake-unwired",
